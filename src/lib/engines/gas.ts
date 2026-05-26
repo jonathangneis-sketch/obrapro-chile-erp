@@ -65,6 +65,7 @@ export interface GasAuditResult {
   totalPressureDropMbar: number;
   nominalPressureMbar: number;
   maxAllowedDropMbar: number;
+  maxVelocityMs?: number;
   gasType: GasType;
   globalWarnings: string[];
 }
@@ -148,12 +149,17 @@ export class GasEngine {
       globalWarnings.push(`INFRACCIÓN DS N°66: Pérdida total (${totalPressureDropMbar.toFixed(2)} mbar) supera límite permitido de ${props.maxLossMbar.toFixed(2)} mbar para ${props.name}.`);
     }
 
+    const maxVelocityMs = sectionResults.length > 0 
+      ? Math.max(...sectionResults.map(s => s.velocityMs || 0))
+      : 0;
+
     return {
       isValid: globalWarnings.length === 0,
       sections: sectionResults,
       totalPressureDropMbar,
       nominalPressureMbar: props.nominalPressureMbar,
       maxAllowedDropMbar: props.maxLossMbar,
+      maxVelocityMs,
       gasType,
       globalWarnings
     };

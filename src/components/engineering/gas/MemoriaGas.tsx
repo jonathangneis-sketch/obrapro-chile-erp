@@ -376,10 +376,10 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
               },
               {
                 descripcion: "Velocidad Máxima en Tubería",
-                valorCalculado: "Pendiente", // GasEngine doesn't seem to expose max velocity in result directly, or I need to check
+                valorCalculado: result?.maxVelocityMs?.toFixed(2) ?? "Pendiente",
                 unidad: "m/s",
                 limiteNormativo: "≤ 20 m/s",
-                cumple: false,
+                cumple: result !== null && (result.maxVelocityMs ?? 0) <= 20,
                 normativa: "DS N°66"
               }
             ]}
