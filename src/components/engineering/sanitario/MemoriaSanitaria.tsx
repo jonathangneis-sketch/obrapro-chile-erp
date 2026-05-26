@@ -21,6 +21,8 @@ import EnterpriseDataGrid, { DataGridColumn } from "@/components/ui/EnterpriseDa
 import { DataBridgeButton } from "@/components/ui/DataBridgeButton";
 import { cn } from "@/lib/utils";
 import { BOMItemV1 } from "@/types/engineering";
+import { PlanillaTecnica } from "@/components/ui/PlanillaTecnica";
+import { TablaResultados, FilaResultado } from "@/components/ui/TablaResultados";
 
 function uid(): string {
   return Math.random().toString(36).slice(2, 9);
@@ -416,106 +418,95 @@ export default function MemoriaSanitaria({ projectId }: { projectId?: string }) 
       {/* MAIN CONTENT */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
-        {/* LEFT COLUMN: Data Grids */}
-        <div className="lg:col-span-8 space-y-6">
-          {activeNetwork !== "ALCANTARILLADO" ? (
-            <div className="bg-white dark:bg-slate-900 border rounded-xl p-4 shadow-sm">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-xs font-black uppercase">Tramos e Instalaciones (Longitud Equivalente Activa)</h3>
-                <button onClick={addAPSegment} className="flex items-center gap-2 px-4 py-2 bg-slate-800 text-white rounded-xl text-[9px] font-black uppercase"><Plus size={12} /> Tramo</button>
-              </div>
-              <EnterpriseDataGrid columns={apColumns} data={apData} onChange={handleAPChange} onDeleteRow={deleteAPSegment} rowClassName={(row) => row.status === "FALLA" ? "bg-red-50" : ""} />
-            </div>
-          ) : (
-            <div className="space-y-6">
-              <div className="bg-white dark:bg-slate-900 border rounded-xl p-4 shadow-sm">
-                <div className="flex justify-between items-center mb-4">
-                  <h3 className="text-xs font-black uppercase">Cuadro de Cámaras (Gravity Engine)</h3>
-                  <div className="flex gap-2">
-                    <div className="flex items-center gap-2">
-                      <label className="text-[10px] font-bold uppercase">Cota Inicial:</label>
-                      <input type="number" className="border p-1 w-20 text-xs rounded" value={sewerCotaInicial} onChange={e => setSewerCotaInicial(Number(e.target.value))} />
-                    </div>
-                    <button onClick={() => setSewerCamaras([...sewerCamaras, buildDefaultCamara()])} className="flex items-center gap-2 px-4 py-2 bg-slate-800 text-white rounded-xl text-[9px] font-black uppercase"><Plus size={12} /> Cámara</button>
-                  </div>
-                </div>
-                <EnterpriseDataGrid columns={sewerCamarasColumns} data={sewerCamarasData} onChange={handleSewerCamarasChange} onDeleteRow={(idx) => { const n = [...sewerCamaras]; n.splice(idx,1); setSewerCamaras(n); }} />
-              </div>
+        </div>
+      </div>
 
-              <div className="bg-white dark:bg-slate-900 border rounded-xl p-4 shadow-sm">
-                 <h3 className="text-xs font-black uppercase mb-4">Resultados Topográficos</h3>
-                 <div className="overflow-x-auto">
-                   <table className="w-full text-left text-xs">
-                     <thead>
-                       <tr className="border-b uppercase font-bold text-slate-400">
-                         <th className="py-2">Cámara</th>
-                         <th className="py-2">Cota Tapa</th>
-                         <th className="py-2">Radier Ent(m)</th>
-                         <th className="py-2">Radier Sal(m)</th>
-                         <th className="py-2">Altura(m)</th>
-                         <th className="py-2">Estado</th>
-                       </tr>
-                     </thead>
-                     <tbody>
-                       {sewerCamarasResult.map((cr, i) => (
-                         <tr key={i} className="border-b last:border-0">
-                           <td className="py-2 font-bold">{cr.camara.nombre}</td>
-                           <td className="py-2">{cr.camara.cotaTerreno.toFixed(2)}</td>
-                           <td className="py-2 text-teal-600">{cr.cotaRadierEntrada.toFixed(3)}</td>
-                           <td className="py-2 text-teal-600">{cr.cotaRadierSalida.toFixed(3)}</td>
-                           <td className="py-2">{(cr.alturaMm/1000).toFixed(2)}</td>
-                           <td className="py-2">
-                             {cr.isValid ? <span className="text-emerald-500 font-bold">CUMPLE</span> : <span className="text-red-500 font-bold">FALLA</span>}
-                           </td>
-                         </tr>
-                       ))}
-                     </tbody>
-                   </table>
-                 </div>
-              </div>
+      {/* SECCIÓN DE RESULTADOS NORMATIVOS */}
+      <div className="mt-8">
+        <PlanillaTecnica
+          titulo="Memoria de Cálculo Sanitario"
+          especialidad="sanitario"
+          normativa="DS N°50 — RIDAA"
+          proyectista={isToolMode ? "Usuario Local" : "Proyectista ObraPro"}
+        >
+          <TablaResultados
+            titulo="Resultados de Validación Normativa"
+            resultados={[
+              {
+                descripcion: "Consumo Diario Total",
+                valorCalculado: consumoDiarioTotal,
+                unidad: "L/día",
+                limiteNormativo: "N/A",
+                cumple: true,
+                normativa: "RIDAA"
+              },
+              {
+                descripcion: "Unidades de Equivalencia Hidráulica (UEH)",
+                valorCalculado: globalResultFria.totalUeh,
+                unidad: "UEH",
+                limiteNormativo: "N/A",
+                cumple: true,
+                normativa: "RIDAA Anexo N°3"
+              },
+              {
+                descripcion: "Gasto Máximo Probable (QMP)",
+                valorCalculado: globalResultFria.maxQmpLmin.toFixed(2),
+                unidad: "L/min",
+                limiteNormativo: "N/A",
+                cumple: true,
+                normativa: "RIDAA Anexo N°3"
+              },
+              {
+                descripcion: "Diámetro Medidor MAP Sugerido",
+                valorCalculado: globalResultFria.medidorSugeridoMm,
+                unidad: "mm",
+                limiteNormativo: "Según Consumo",
+                cumple: true,
+                normativa: "RIDAA"
+              },
+              {
+                descripcion: "Velocidad en Tuberías (Agua)",
+                valorCalculado: activeNetwork !== "ALCANTARILLADO" ? (currentEngineResult.isValid ? "Dentro de norma" : "Excedida") : "-",
+                unidad: "m/s",
+                limiteNormativo: "Int: 2.0 m/s | Ext: 2.5 m/s",
+                cumple: activeNetwork !== "ALCANTARILLADO" ? currentEngineResult.isValid : true,
+                normativa: "DS N°50 Art. 52"
+              },
+              {
+                descripcion: "Cotas y Pendientes de Alcantarillado",
+                valorCalculado: sewerCamaras.length > 0 ? (sewerCamarasResult.every(c => c.isValid) ? "Adecuadas" : "Infracción") : "-",
+                unidad: "% / m",
+                limiteNormativo: "Pend. min 3% / Altura admisible",
+                cumple: sewerCamarasResult.length === 0 || sewerCamarasResult.every(c => c.isValid),
+                normativa: "DS N°50 Art. 82"
+              }
+            ]}
+          />
+
+          {/* Errores detallados (solo si hay infracciones) */}
+          {activeNetwork !== "ALCANTARILLADO" && currentEngineResult?.segmentsAudit.filter(s => !s.isValid).length > 0 && (
+            <div className="mt-4 p-4 border border-red-200 bg-red-50 rounded-lg">
+              <h4 className="text-sm font-bold text-red-800 uppercase mb-2">Detalle Infracciones Agua Potable</h4>
+              {currentEngineResult?.segmentsAudit.filter(s => !s.isValid).map(sAud => (
+                <div key={sAud.segmentId} className="mb-2 text-sm text-red-700">
+                  <span className="font-semibold">Tramo {networks[activeNetwork as 'AGUA_FRIA'|'AGUA_CALIENTE'].find(s => s.id === sAud.segmentId)?.tramo}:</span> {sAud.warnings.join(" - ")}
+                </div>
+              ))}
             </div>
           )}
-        </div>
 
-        {/* RIGHT COLUMN: Summary & Errors */}
-        <div className="lg:col-span-4 space-y-4">
-           <div className={cn("rounded-[2rem] border p-8 text-center", (activeNetwork !== "ALCANTARILLADO" ? currentEngineResult?.isValid : sewerCamarasResult.every(c => c.isValid)) ? "bg-green-50 border-green-200" : "bg-red-50 border-red-200")}>
-              <h3 className={cn("text-lg font-black uppercase", (activeNetwork !== "ALCANTARILLADO" ? currentEngineResult?.isValid : sewerCamarasResult.every(c => c.isValid)) ? "text-green-600" : "text-red-600")}>
-                {(activeNetwork !== "ALCANTARILLADO" ? currentEngineResult?.isValid : sewerCamarasResult.every(c => c.isValid)) ? "CUMPLE RIDAA" : "INFRACCIÓN RIDAA"}
-              </h3>
-              <StatusBadge status={(activeNetwork !== "ALCANTARILLADO" ? currentEngineResult?.isValid : sewerCamarasResult.every(c => c.isValid)) ? "APROBADO" : "RECHAZADO"} variant={(activeNetwork !== "ALCANTARILLADO" ? currentEngineResult?.isValid : sewerCamarasResult.every(c => c.isValid)) ? "green" : "red"} />
-           </div>
-
-           {/* Warnings list for AP */}
-           {activeNetwork !== "ALCANTARILLADO" && currentEngineResult?.segmentsAudit.filter(s => !s.isValid).map(sAud => (
-              <div key={sAud.segmentId} className="bg-red-50 border border-red-200 rounded-[2rem] p-5 space-y-2">
-                <h4 className="text-[10px] font-black text-red-600 uppercase">Falla en Tramo: {networks[activeNetwork as 'AGUA_FRIA'|'AGUA_CALIENTE'].find(s => s.id === sAud.segmentId)?.tramo}</h4>
-                {sAud.warnings.map((w, i) => <p key={i} className="text-[10px] font-bold text-red-700 bg-white/50 p-2 rounded-lg">{w}</p>)}
-              </div>
-           ))}
-
-           {/* Warnings list for Sewer */}
-           {activeNetwork === "ALCANTARILLADO" && sewerCamarasResult.filter(c => !c.isValid).map(cAud => (
-             <div key={cAud.camara.id} className="bg-red-50 border border-red-200 rounded-[2rem] p-5 space-y-2">
-                <h4 className="text-[10px] font-black text-red-600 uppercase">Falla en Cámara: {cAud.camara.nombre}</h4>
-                {cAud.warnings.map((w, i) => <p key={i} className="text-[10px] font-bold text-red-700 bg-white/50 p-2 rounded-lg">{w}</p>)}
-              </div>
-           ))}
-        </div>
+          {activeNetwork === "ALCANTARILLADO" && sewerCamarasResult.filter(c => !c.isValid).length > 0 && (
+            <div className="mt-4 p-4 border border-red-200 bg-red-50 rounded-lg">
+              <h4 className="text-sm font-bold text-red-800 uppercase mb-2">Detalle Infracciones Alcantarillado</h4>
+              {sewerCamarasResult.filter(c => !c.isValid).map(cAud => (
+                <div key={cAud.camara.id} className="mb-2 text-sm text-red-700">
+                  <span className="font-semibold">Cámara {cAud.camara.nombre}:</span> {cAud.warnings.join(" - ")}
+                </div>
+              ))}
+            </div>
+          )}
+        </PlanillaTecnica>
       </div>
-
-      {/* HUD RIDAA SUMMARY */}
-      <div className="mt-8 bg-slate-900 rounded-[2rem] p-8 relative overflow-hidden">
-        <h3 className="text-white text-sm font-black uppercase mb-6 flex items-center gap-2"><Droplets className="text-teal-500" size={16} /> Resumen General del Proyecto (RIDAA)</h3>
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
-          <div className="p-5 bg-white/5 rounded-2xl"><p className="text-[10px] text-slate-400 uppercase font-bold mb-1">Consumo Diario</p><p className="text-xl font-black text-white">{consumoDiarioTotal} L</p></div>
-          <div className="p-5 bg-white/5 rounded-2xl"><p className="text-[10px] text-slate-400 uppercase font-bold mb-1">UEH Total Fría</p><p className="text-xl font-black text-white">{globalResultFria.totalUeh}</p></div>
-          <div className="p-5 bg-white/5 rounded-2xl"><p className="text-[10px] text-slate-400 uppercase font-bold mb-1">QMP Total</p><p className="text-xl font-black text-teal-500">{globalResultFria.maxQmpLmin.toFixed(2)} L/min</p></div>
-          <div className="p-5 bg-white/5 rounded-2xl"><p className="text-[10px] text-slate-400 uppercase font-bold mb-1">Medidor MAP</p><p className="text-xl font-black text-white">{globalResultFria.medidorSugeridoMm} mm</p></div>
-          <div className="p-5 bg-white/5 rounded-2xl"><p className="text-[10px] text-slate-400 uppercase font-bold mb-1">Cámaras ALC</p><p className="text-xl font-black text-white">{sewerCamaras.length}</p></div>
-        </div>
-      </div>
-
     </div>
   );
 }

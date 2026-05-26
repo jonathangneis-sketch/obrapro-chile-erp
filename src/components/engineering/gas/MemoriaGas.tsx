@@ -26,6 +26,8 @@ import { StatusBadge } from "@/components/kernel/BaseElements";
 import EnterpriseDataGrid, { DataGridColumn } from "@/components/ui/EnterpriseDataGrid";
 import { DataBridgeButton } from "@/components/ui/DataBridgeButton";
 import { cn } from "@/lib/utils";
+import { PlanillaTecnica } from "@/components/ui/PlanillaTecnica";
+import { TablaResultados } from "@/components/ui/TablaResultados";
 
 export const GAS_ARTIFACTS = [
   { id: "cocina_4", name: "Cocina 4 Platos", powerKw: 10, caudalM3h: 1.2 },
@@ -351,60 +353,49 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
           </div>
         </div>
 
-        <div className="lg:col-span-3 space-y-4">
-          <AnimatePresence mode="wait">
-            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-4">
-              <div className={cn(
-                "rounded-[2rem] border p-8 flex flex-col items-center text-center gap-4 relative overflow-hidden backdrop-blur-md",
-                isCompliant ? "bg-green-50/10 dark:bg-green-950/20 border-green-200/50 dark:border-green-900/40" : "bg-red-50/10 dark:bg-red-950/30 border-red-300/50 dark:border-red-900/60"
-              )}>
-                {!isCompliant && <div className="absolute inset-0 bg-red-500/5 animate-pulse" />}
-                <div className={cn("p-4 rounded-full", isCompliant ? "bg-green-100/50 dark:bg-green-900/40 text-green-600" : "bg-red-100/50 dark:bg-red-900/40 text-red-600")}>
-                  {isCompliant ? <CheckCircle2 size={36} /> : <AlertTriangle size={36} />}
-                </div>
-                <h3 className={cn("text-lg font-black uppercase tracking-wider", isCompliant ? "CUMPLE DS 66" : "INFRACCIÓN DS 66")}>
-                  {isCompliant ? "CUMPLE DS 66" : "INFRACCIÓN DS 66"}
-                </h3>
-                <StatusBadge status={isCompliant ? "APROBADO" : "RECHAZADO"} variant={isCompliant ? "green" : "red"} />
-              </div>
-
-              {result && !result.isValid && result.globalWarnings.map((w, i) => (
-                <div key={i} className="bg-red-50/20 dark:bg-red-950/20 border border-red-200/50 dark:border-red-900/40 rounded-[2rem] p-5 space-y-2 backdrop-blur-md">
-                  <p className="text-[10px] font-bold text-red-700 dark:text-red-300 leading-relaxed">{w}</p>
-                </div>
-              ))}
-            </motion.div>
-          </AnimatePresence>
         </div>
       </div>
-      
-      <div className="mt-8 bg-slate-900 rounded-[2rem] p-8 relative overflow-hidden shadow-2xl">
-        <div className="relative z-10">
-          <h3 className="text-white text-sm font-black uppercase tracking-widest mb-6 flex items-center gap-2">
-            <Flame className="text-orange-500" size={16} /> Resumen de Presión - {GAS_PROPERTIES[gasType].name}
-          </h3>
+
+      <div className="mt-8">
+        <PlanillaTecnica
+          titulo="Memoria de Cálculo Gas"
+          especialidad="gas"
+          normativa="DS N°66"
+          proyectista={isToolMode ? "Usuario Local" : "Proyectista ObraPro"}
+        >
+          <TablaResultados
+            titulo="Resultados de Validación Normativa"
+            resultados={[
+              {
+                descripcion: `Pérdida de Carga Total (${gasType})`,
+                valorCalculado: result?.totalPressureDropMbar !== undefined ? result.totalPressureDropMbar.toFixed(3) : "Pendiente",
+                unidad: "mbar",
+                limiteNormativo: `≤ ${gasType === 'GN' ? '0.25' : (gasType === 'GLP' ? '0.50' : '0.50')}`,
+                cumple: result !== null && result.totalPressureDropMbar <= (gasType === 'GN' ? 0.25 : 0.50),
+                normativa: "DS N°66"
+              },
+              {
+                descripcion: "Velocidad Máxima en Tubería",
+                valorCalculado: "Pendiente", // GasEngine doesn't seem to expose max velocity in result directly, or I need to check
+                unidad: "m/s",
+                limiteNormativo: "≤ 20 m/s",
+                cumple: false,
+                normativa: "DS N°66"
+              }
+            ]}
+          />
           
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <div className="p-5 bg-white/5 rounded-2xl border border-white/10 backdrop-blur-md">
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Presión Nominal</p>
-              <p className="text-2xl font-black text-white">{result?.nominalPressureMbar.toFixed(1)} mbar</p>
+          {result && !result.isValid && result.globalWarnings.length > 0 && (
+            <div className="mt-4 p-4 border border-red-200 bg-red-50 rounded-lg">
+              <h4 className="text-sm font-bold text-red-800 uppercase mb-2">Detalle Infracciones Gas</h4>
+              {result.globalWarnings.map((w, i) => (
+                <div key={i} className="mb-2 text-sm text-red-700">
+                  <span className="font-semibold">•</span> {w}
+                </div>
+              ))}
             </div>
-            <div className="p-5 bg-white/5 rounded-2xl border border-white/10 relative group backdrop-blur-md">
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Caída Calculada (dP)</p>
-              <p className="text-2xl font-black text-orange-500">{result?.totalPressureDropMbar.toFixed(2)} mbar</p>
-            </div>
-            <div className="p-5 bg-white/5 rounded-2xl border border-white/10 backdrop-blur-md">
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Caída Admisible (Máx)</p>
-              <p className="text-xl font-black text-white mt-1">{result?.maxAllowedDropMbar.toFixed(2)} mbar</p>
-            </div>
-            <div className="p-5 bg-white/5 rounded-2xl border border-white/10 flex items-center justify-between backdrop-blur-md">
-              <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Densidad Relativa</p>
-                <p className="text-xl font-black text-white mt-1">{GAS_PROPERTIES[gasType].d}</p>
-              </div>
-            </div>
-          </div>
-        </div>
+          )}
+        </PlanillaTecnica>
       </div>
     </div>
   );

@@ -24,6 +24,8 @@ import { StatusBadge } from "@/components/kernel/BaseElements";
 import EnterpriseDataGrid, { DataGridColumn } from "@/components/ui/EnterpriseDataGrid";
 import { DataBridgeButton } from "@/components/ui/DataBridgeButton";
 import { cn } from "@/lib/utils";
+import { PlanillaTecnica } from "@/components/ui/PlanillaTecnica";
+import { TablaResultados } from "@/components/ui/TablaResultados";
 
 function uid(): string {
   return Math.random().toString(36).slice(2, 9);
@@ -356,31 +358,57 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
           </button>
         </div>
 
-        <div className="lg:col-span-4 space-y-4">
-          <AnimatePresence mode="wait">
-            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-4">
-              <div className={cn(
-                "rounded-[2rem] border p-8 flex flex-col items-center text-center gap-4 relative overflow-hidden backdrop-blur-md",
-                isCompliant ? "bg-green-50/10 dark:bg-green-950/20 border-green-200/50 dark:border-green-900/40" : "bg-red-50/10 dark:bg-red-950/30 border-red-300/50 dark:border-red-900/60"
-              )}>
-                {!isCompliant && <div className="absolute inset-0 bg-red-500/5 animate-pulse" />}
-                <div className={cn("p-4 rounded-full", isCompliant ? "bg-green-100/50 dark:bg-green-900/40 text-green-600" : "bg-red-100/50 dark:bg-red-900/40 text-red-600")}>
-                  {isCompliant ? <CheckCircle2 size={36} /> : <AlertTriangle size={36} />}
-                </div>
-                <h3 className={cn("text-lg font-black uppercase tracking-wider", isCompliant ? "CUMPLE OGUC 4.1.10" : "INFRACCIÓN OGUC 4.1.10")}>
-                  {isCompliant ? "CUMPLE OGUC" : "INFRACCIÓN TÉRMICA"}
-                </h3>
-                <StatusBadge status={isCompliant ? "APROBADO" : "RECHAZADO"} variant={isCompliant ? "green" : "red"} />
-              </div>
+        </div>
+      </div>
 
-              {result && !result.isValid && result.globalWarnings.map((w, i) => (
-                <div key={i} className="bg-red-50/20 dark:bg-red-950/20 border border-red-200/50 dark:border-red-900/40 rounded-[2rem] p-5 space-y-2 backdrop-blur-md">
-                  <p className="text-[10px] font-bold text-red-700 dark:text-red-300 leading-relaxed">{w}</p>
+      <div className="mt-8">
+        <PlanillaTecnica
+          titulo="Memoria de Cálculo Térmico"
+          especialidad="termico"
+          normativa="Res. Exenta N°1802 — MINVU / NCh853"
+          proyectista={isToolMode ? "Usuario Local" : "Proyectista ObraPro"}
+        >
+          <TablaResultados
+            titulo="Resultados de Validación Normativa"
+            resultados={[
+              {
+                descripcion: "Transmitancia Muros (U)",
+                valorCalculado: result?.complexResults.filter(c => c.type === 'muro').length ? Math.max(...result.complexResults.filter(c => c.type === 'muro').map(c => c.uValue)).toFixed(2) : "Pendiente",
+                unidad: "W/m²K",
+                limiteNormativo: `≤ ${limites.muro.toFixed(2)}`,
+                cumple: result !== null && result.complexResults.filter(c => c.type === 'muro').every(c => c.isValid),
+                normativa: "Res. N°1802"
+              },
+              {
+                descripcion: "Transmitancia Techumbre (U)",
+                valorCalculado: result?.complexResults.filter(c => c.type === 'techo').length ? Math.max(...result.complexResults.filter(c => c.type === 'techo').map(c => c.uValue)).toFixed(2) : "Pendiente",
+                unidad: "W/m²K",
+                limiteNormativo: `≤ ${limites.techo.toFixed(2)}`,
+                cumple: result !== null && result.complexResults.filter(c => c.type === 'techo').every(c => c.isValid),
+                normativa: "Res. N°1802"
+              },
+              {
+                descripcion: "Zona Climática Declarada",
+                valorCalculado: zonaClimatica,
+                unidad: "-",
+                limiteNormativo: "Informativo",
+                cumple: true,
+                normativa: "OGUC 4.1.10"
+              }
+            ]}
+          />
+
+          {result && !result.isValid && result.globalWarnings.length > 0 && (
+            <div className="mt-4 p-4 border border-red-200 bg-red-50 rounded-lg">
+              <h4 className="text-sm font-bold text-red-800 uppercase mb-2">Detalle Infracciones Térmicas</h4>
+              {result.globalWarnings.map((w, i) => (
+                <div key={i} className="mb-2 text-sm text-red-700">
+                  <span className="font-semibold">•</span> {w}
                 </div>
               ))}
-            </motion.div>
-          </AnimatePresence>
-        </div>
+            </div>
+          )}
+        </PlanillaTecnica>
       </div>
     </div>
   );

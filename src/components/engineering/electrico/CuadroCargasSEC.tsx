@@ -19,6 +19,8 @@ import {
 import { cn } from "@/lib/utils";
 import { ElectricalEngine } from "@/lib/engines/electric";
 import { ElectricalMemoGenerator, ElectricalMemoPayload } from "@/lib/services/pdf/generators/ElectricalMemoGenerator";
+import { PlanillaTecnica } from "@/components/ui/PlanillaTecnica";
+import { TablaResultados } from "@/components/ui/TablaResultados";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // DOMAIN CONSTANTS — RIC normativa SEC Chile
@@ -405,6 +407,35 @@ function fmtKW(watts: number): string {
     ? `${(watts / 1000).toFixed(2)} kW`
     : `${watts.toFixed(0)} W`;
 }
+
+                unidad: "%",
+                limiteNormativo: "≤ 5%",
+                cumple: circuits.filter(c => c.type === CircuitType.Empalme && c.voltageDrop).every(c => c.voltageDrop!.dropPct <= 5.0),
+                normativa: "RIC N°4"
+              },
+              {
+                descripcion: "Sección de Conductor",
+                valorCalculado: "Según circuito",
+                unidad: "mm²",
+                limiteNormativo: "≥ Mínimo (Alumb:1.5 / Ench:2.5)",
+                cumple: circuits.every(c => c.validation.status !== ComplianceStatus.CRITICAL || !c.validation.alerts.some(a => a.includes("Sección mínima"))),
+                normativa: "RIC N°4"
+              }
+            ]}
+          />
+          
+          {summary.overallStatus !== ComplianceStatus.OK && summary.overallStatus !== ComplianceStatus.INCOMPLETE && (
+            <div className="mt-4 p-4 border border-red-200 bg-red-50 rounded-lg">
+              <h4 className="text-sm font-bold text-red-800 uppercase mb-2">Detalle Infracciones Eléctricas</h4>
+              {circuits.filter(c => c.validation.status !== ComplianceStatus.OK && c.validation.status !== ComplianceStatus.INCOMPLETE).map((c, i) => (
+                <div key={c.id} className="mb-2 text-sm text-red-700">
+                  <span className="font-semibold">Circuito {c.type} ({i+1}):</span> {c.validation.alerts.join(" - ")}
+                </div>
+              ))}
+            </div>
+          )}
+        </PlanillaTecnica>
+      </div>
 
 // ─────────────────────────────────────────────────────────────────────────────
 // STATUS VISUAL MAPS (Light Mode HUD Aesthetic)
@@ -1641,6 +1672,56 @@ export default function CuadroCargasSEC({ projectId }: { projectId?: string }) {
             </div>
           </>
         )}
+
+        <div className="mt-8">
+          <PlanillaTecnica
+            titulo="Memoria de Cálculo Eléctrico"
+            especialidad="electrico"
+            normativa="RIC N°4 — SEC"
+            proyectista={isToolMode ? "Usuario Local" : "Proyectista ObraPro"}
+          >
+            <TablaResultados
+              titulo="Resultados de Validación Normativa"
+              resultados={[
+                {
+                  descripcion: "Caída de Tensión Circuito Terminal",
+                  valorCalculado: calculatedCircuits.filter(c => c.type !== CircuitType.Empalme && c.voltageDrop).length > 0 ? Math.max(...calculatedCircuits.filter(c => c.type !== CircuitType.Empalme && c.voltageDrop).map(c => c.voltageDrop!.dropPct)).toFixed(2) : "Pendiente",
+                  unidad: "%",
+                  limiteNormativo: "≤ 3%",
+                  cumple: calculatedCircuits.filter(c => c.type !== CircuitType.Empalme && c.voltageDrop).length > 0 && calculatedCircuits.filter(c => c.type !== CircuitType.Empalme && c.voltageDrop).every(c => c.voltageDrop!.dropPct <= 3.0),
+                  normativa: "RIC N°4"
+                },
+                {
+                  descripcion: "Caída de Tensión Total (desde empalme)",
+                  valorCalculado: calculatedCircuits.filter(c => c.type === CircuitType.Empalme && c.voltageDrop).length > 0 ? Math.max(...calculatedCircuits.filter(c => c.type === CircuitType.Empalme && c.voltageDrop).map(c => c.voltageDrop!.dropPct)).toFixed(2) : "Pendiente",
+                  unidad: "%",
+                  limiteNormativo: "≤ 5%",
+                  cumple: calculatedCircuits.filter(c => c.type === CircuitType.Empalme && c.voltageDrop).length > 0 ? calculatedCircuits.filter(c => c.type === CircuitType.Empalme && c.voltageDrop).every(c => c.voltageDrop!.dropPct <= 5.0) : false,
+                  normativa: "RIC N°4"
+                },
+                {
+                  descripcion: "Sección de Conductor",
+                  valorCalculado: "Según circuito",
+                  unidad: "mm²",
+                  limiteNormativo: "≥ Mínimo (Alumb:1.5 / Ench:2.5)",
+                  cumple: calculatedCircuits.length > 0 && calculatedCircuits.every(c => c.validation.status !== ComplianceStatus.CRITICAL || !c.validation.alerts.some(a => a.includes("Sección mínima"))),
+                  normativa: "RIC N°4"
+                }
+              ]}
+            />
+            
+            {summary.overallStatus !== ComplianceStatus.OK && summary.overallStatus !== ComplianceStatus.INCOMPLETE && (
+              <div className="mt-4 p-4 border border-red-200 bg-red-50 rounded-lg">
+                <h4 className="text-sm font-bold text-red-800 uppercase mb-2">Detalle Infracciones Eléctricas</h4>
+                {calculatedCircuits.filter(c => c.validation.status !== ComplianceStatus.OK && c.validation.status !== ComplianceStatus.INCOMPLETE).map((c, i) => (
+                  <div key={c.id} className="mb-2 text-sm text-red-700">
+                    <span className="font-semibold">Circuito {c.type} ({i+1}):</span> {c.validation.alerts.join(" - ")}
+                  </div>
+                ))}
+              </div>
+            )}
+          </PlanillaTecnica>
+        </div>
 
         {/* ── FOOTER ──────────────────────────────────────────────────────── */}
         <footer className="flex flex-col sm:flex-row items-center justify-between text-[8px] font-sec-mono font-black text-slate-400 border-t border-slate-100 pt-4 uppercase tracking-widest gap-2">
