@@ -56,6 +56,7 @@ export interface ThermalAuditResult {
   isValid: boolean;
   complexResults: Array<{
     id: string;
+    type: ThermalComplex['type'];
     rtTotal: number;
     uValue: number;
     uMaxAllowed: number;
@@ -104,6 +105,7 @@ export class ThermalEngine {
 
       return {
         id: comp.id,
+        type: comp.type,
         rtTotal,
         uValue,
         uMaxAllowed,

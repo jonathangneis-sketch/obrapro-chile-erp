@@ -26,6 +26,9 @@ import { DataBridgeButton } from "@/components/ui/DataBridgeButton";
 import { cn } from "@/lib/utils";
 import { PlanillaTecnica } from "@/components/ui/PlanillaTecnica";
 import { TablaResultados } from "@/components/ui/TablaResultados";
+import { exportarMemoriaPDF } from "@/lib/export/exportPDF";
+import { exportarMemoriaDOCX } from "@/lib/export/exportDOCX";
+import { MemoriaExplicativa } from "@/lib/memoria-template";
 
 function uid(): string {
   return Math.random().toString(36).slice(2, 9);
@@ -359,7 +362,6 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
         </div>
 
         </div>
-      </div>
 
       <div className="mt-8">
         <PlanillaTecnica
@@ -408,6 +410,73 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
               ))}
             </div>
           )}
+
+          {/* Botones de Exportación */}
+          <div className="flex gap-3 mt-6 no-print">
+            <button
+              onClick={() => exportarMemoriaPDF("Memoria-Termico-EstudiosMVP")}
+              className="px-4 py-2 text-sm font-semibold text-white rounded"
+              style={{ backgroundColor: "#1B365D" }}
+            >
+              Exportar PDF
+            </button>
+            <button
+              onClick={() => {
+                const memoriaData: MemoriaExplicativa = {
+                  proyecto: {
+                    nombre: projectName,
+                    ubicacion: "Av. Principal 1234, Santiago",
+                    propietario: "Propietario del Proyecto",
+                    proyectista: isToolMode ? "Usuario Local" : "Proyectista ObraPro",
+                    fecha: new Date().toLocaleDateString("es-CL"),
+                    revision: "Rev. 1",
+                  },
+                  especialidad: "termico",
+                  normativaAplicable: ["Res. Exenta N°1802 MINVU", "NCh853", "OGUC 4.1.10"],
+                  descripcionProyecto: `Cálculo térmico de complejos estructurales. Zona Climática ${zonaClimatica}. ${complexes.length} complejo(s) evaluado(s).`,
+                  parametrosDiseno: {
+                    "Zona Climática": zonaClimatica,
+                    "Número de Complejos": complexes.length,
+                    "Estado Global": result?.isValid ? "CUMPLE" : "NO CUMPLE",
+                  },
+                  resultadosCalculo: [
+                    {
+                      descripcion: "Transmitancia Muros (U máx)",
+                      valor: result?.complexResults.filter(c => c.type === 'muro').length ? Number(Math.max(...result.complexResults.filter(c => c.type === 'muro').map(c => c.uValue)).toFixed(2)) : 0,
+                      unidad: "W/m²K",
+                      limiteNormativo: `≤ ${limites.muro.toFixed(2)}`,
+                      normativa: "Res. N°1802",
+                      cumple: result !== null && result.complexResults.filter(c => c.type === 'muro').every(c => c.isValid)
+                    },
+                    {
+                      descripcion: "Transmitancia Techumbre (U máx)",
+                      valor: result?.complexResults.filter(c => c.type === 'techo').length ? Number(Math.max(...result.complexResults.filter(c => c.type === 'techo').map(c => c.uValue)).toFixed(2)) : 0,
+                      unidad: "W/m²K",
+                      limiteNormativo: `≤ ${limites.techo.toFixed(2)}`,
+                      normativa: "Res. N°1802",
+                      cumple: result !== null && result.complexResults.filter(c => c.type === 'techo').every(c => c.isValid)
+                    },
+                    {
+                      descripcion: "Zona Climática Declarada",
+                      valor: zonaClimatica,
+                      unidad: "-",
+                      limiteNormativo: "Informativo",
+                      normativa: "OGUC 4.1.10",
+                      cumple: true
+                    },
+                  ],
+                  conclusiones: result?.isValid
+                    ? `Los complejos estructurales del proyecto cumplen con los límites de transmitancia térmica exigidos por la Res. Exenta N°1802 del MINVU para la Zona Climática ${zonaClimatica}.`
+                    : `Se detectaron incumplimientos térmicos en uno o más complejos. Se requiere aumentar el aislamiento térmico antes de la presentación al SERVIU/DOM.`,
+                };
+                exportarMemoriaDOCX(memoriaData, "Memoria-Termico-EstudiosMVP");
+              }}
+              className="px-4 py-2 text-sm font-semibold text-white rounded"
+              style={{ backgroundColor: "#2E7D52" }}
+            >
+              Exportar Word
+            </button>
+          </div>
         </PlanillaTecnica>
       </div>
     </div>

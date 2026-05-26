@@ -74,6 +74,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signInAsGuest = async () => {
     const guestUser = { uid: "guest123", email: "guest@inacap.cl", displayName: "Invitado Temporal" };
     localStorage.setItem("local_user_session", JSON.stringify(guestUser));
+    // Set cookie so middleware (which reads cookies) can also detect the session
+    document.cookie = `local_user_session=${encodeURIComponent(JSON.stringify(guestUser))}; path=/; max-age=86400; SameSite=Lax`;
     setUser(guestUser as unknown as User);
     setLoading(false);
   };

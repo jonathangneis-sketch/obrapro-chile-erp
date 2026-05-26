@@ -23,6 +23,9 @@ import { cn } from "@/lib/utils";
 import { BOMItemV1 } from "@/types/engineering";
 import { PlanillaTecnica } from "@/components/ui/PlanillaTecnica";
 import { TablaResultados, FilaResultado } from "@/components/ui/TablaResultados";
+import { exportarMemoriaPDF } from "@/lib/export/exportPDF";
+import { exportarMemoriaDOCX } from "@/lib/export/exportDOCX";
+import { MemoriaExplicativa } from "@/lib/memoria-template";
 
 function uid(): string {
   return Math.random().toString(36).slice(2, 9);
@@ -419,7 +422,6 @@ export default function MemoriaSanitaria({ projectId }: { projectId?: string }) 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
         </div>
-      </div>
 
       {/* SECCIÓN DE RESULTADOS NORMATIVOS */}
       <div className="mt-8">
@@ -505,6 +507,56 @@ export default function MemoriaSanitaria({ projectId }: { projectId?: string }) 
               ))}
             </div>
           )}
+
+          {/* Botones de Exportación */}
+          <div className="flex gap-3 mt-6 no-print">
+            <button
+              onClick={() => exportarMemoriaPDF("Memoria-Sanitario-EstudiosMVP")}
+              className="px-4 py-2 text-sm font-semibold text-white rounded"
+              style={{ backgroundColor: "#1B365D" }}
+            >
+              Exportar PDF
+            </button>
+            <button
+              onClick={() => {
+                const memoriaData: MemoriaExplicativa = {
+                  proyecto: {
+                    nombre: projectName,
+                    ubicacion: "Av. Principal 1234, Santiago",
+                    propietario: "Propietario del Proyecto",
+                    proyectista: isToolMode ? "Usuario Local" : "Proyectista ObraPro",
+                    fecha: new Date().toLocaleDateString("es-CL"),
+                    revision: "Rev. 1",
+                  },
+                  especialidad: "sanitario",
+                  normativaAplicable: ["DS N°50 — RIDAA", "NCh 2485"],
+                  descripcionProyecto: `Instalaciones sanitarias para ${designParams.tipoEdificacion}. ${designParams.personas} usuarios, dotación de ${designParams.dotacion} L/hab/día.`,
+                  parametrosDiseno: {
+                    "Tipo Edificación": designParams.tipoEdificacion,
+                    "Personas": designParams.personas,
+                    "Dotación": `${designParams.dotacion} L/hab/día`,
+                    "Consumo Diario Total": `${consumoDiarioTotal} L/día`,
+                  },
+                  resultadosCalculo: [
+                    { descripcion: "Consumo Diario Total", valor: consumoDiarioTotal, unidad: "L/día", limiteNormativo: "N/A", normativa: "RIDAA", cumple: true },
+                    { descripcion: "UEH Totales", valor: globalResultFria.totalUeh, unidad: "UEH", limiteNormativo: "N/A", normativa: "RIDAA Anexo N°3", cumple: true },
+                    { descripcion: "QMP Agua Fría", valor: Number(globalResultFria.maxQmpLmin.toFixed(2)), unidad: "L/min", limiteNormativo: "N/A", normativa: "RIDAA Anexo N°3", cumple: true },
+                    { descripcion: "Diámetro MAP Sugerido", valor: globalResultFria.medidorSugeridoMm, unidad: "mm", limiteNormativo: "Según Consumo", normativa: "RIDAA", cumple: true },
+                    { descripcion: "Velocidad en Tuberías (AF)", valor: currentEngineResult.isValid ? "Dentro de norma" : "Excedida", unidad: "m/s", limiteNormativo: "Int: 2.0 / Ext: 2.5 m/s", normativa: "DS N°50 Art. 52", cumple: currentEngineResult.isValid },
+                    { descripcion: "Cotas Alcantarillado", valor: sewerCamarasResult.every(c => c.isValid) ? "Adecuadas" : "Infracción", unidad: "% / m", limiteNormativo: "Pend. min 3%", normativa: "DS N°50 Art. 82", cumple: sewerCamarasResult.length === 0 || sewerCamarasResult.every(c => c.isValid) },
+                  ],
+                  conclusiones: globalResultFria.isValid
+                    ? `La instalación sanitaria cumple con los requisitos del DS N°50 (RIDAA). El consumo diario de ${consumoDiarioTotal} L/día y el caudal máximo probable de ${globalResultFria.maxQmpLmin.toFixed(2)} L/min están dentro de los parámetros normativos.`
+                    : `Se detectaron incumplimientos en la red de agua potable. Se requiere revisión de los tramos marcados con infracción antes de la presentación al SERVIU/DOM.`,
+                };
+                exportarMemoriaDOCX(memoriaData, "Memoria-Sanitario-EstudiosMVP");
+              }}
+              className="px-4 py-2 text-sm font-semibold text-white rounded"
+              style={{ backgroundColor: "#2E7D52" }}
+            >
+              Exportar Word
+            </button>
+          </div>
         </PlanillaTecnica>
       </div>
     </div>

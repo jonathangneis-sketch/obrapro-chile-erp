@@ -28,6 +28,9 @@ import { DataBridgeButton } from "@/components/ui/DataBridgeButton";
 import { cn } from "@/lib/utils";
 import { PlanillaTecnica } from "@/components/ui/PlanillaTecnica";
 import { TablaResultados } from "@/components/ui/TablaResultados";
+import { exportarMemoriaPDF } from "@/lib/export/exportPDF";
+import { exportarMemoriaDOCX } from "@/lib/export/exportDOCX";
+import { MemoriaExplicativa } from "@/lib/memoria-template";
 
 export const GAS_ARTIFACTS = [
   { id: "cocina_4", name: "Cocina 4 Platos", powerKw: 10, caudalM3h: 1.2 },
@@ -354,7 +357,6 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
         </div>
 
         </div>
-      </div>
 
       <div className="mt-8">
         <PlanillaTecnica
@@ -395,6 +397,67 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
               ))}
             </div>
           )}
+
+          {/* Botones de Exportación */}
+          <div className="flex gap-3 mt-6 no-print">
+            <button
+              onClick={() => exportarMemoriaPDF("Memoria-Gas-EstudiosMVP")}
+              className="px-4 py-2 text-sm font-semibold text-white rounded"
+              style={{ backgroundColor: "#1B365D" }}
+            >
+              Exportar PDF
+            </button>
+            <button
+              onClick={() => {
+                const props = GAS_PROPERTIES[gasType];
+                const memoriaData: MemoriaExplicativa = {
+                  proyecto: {
+                    nombre: projectName,
+                    ubicacion: "Av. Principal 1234, Santiago",
+                    propietario: "Propietario del Proyecto",
+                    proyectista: isToolMode ? "Usuario Local" : "Proyectista ObraPro",
+                    fecha: new Date().toLocaleDateString("es-CL"),
+                    revision: "Rev. 1",
+                  },
+                  especialidad: "gas",
+                  normativaAplicable: ["DS N°66 SEC", "NCh 2485"],
+                  descripcionProyecto: `Instalación de gas combustible tipo ${props.name}. Presión nominal: ${props.nominalPressureMbar} mbar. ${segments.length} tramo(s) evaluado(s).`,
+                  parametrosDiseno: {
+                    "Tipo de Gas": props.name,
+                    "Presión Nominal": `${props.nominalPressureMbar} mbar`,
+                    "Pérdida Máxima Permitida": `${props.maxLossMbar} mbar`,
+                    "Número de Tramos": segments.length,
+                  },
+                  resultadosCalculo: [
+                    {
+                      descripcion: `Pérdida de Carga Total (${gasType})`,
+                      valor: result ? Number(result.totalPressureDropMbar.toFixed(3)) : 0,
+                      unidad: "mbar",
+                      limiteNormativo: `≤ ${props.maxLossMbar}`,
+                      normativa: "DS N°66",
+                      cumple: result !== null && result.totalPressureDropMbar <= props.maxLossMbar
+                    },
+                    {
+                      descripcion: "Velocidad Máxima en Tubería",
+                      valor: result?.maxVelocityMs ?? 0,
+                      unidad: "m/s",
+                      limiteNormativo: "≤ 20 m/s",
+                      normativa: "DS N°66",
+                      cumple: result !== null && (result.maxVelocityMs ?? 0) <= 20
+                    },
+                  ],
+                  conclusiones: result?.isValid
+                    ? `La instalación de gas cumple con los requisitos del DS N°66 (SEC Chile). La pérdida de carga total de ${result?.totalPressureDropMbar.toFixed(3)} mbar se encuentra dentro del límite de ${props.maxLossMbar} mbar.`
+                    : `Se detectaron incumplimientos en la instalación de gas. La pérdida de carga supera el límite permitido. Se requiere rediseño de tramos antes de la presentación a SEC.`,
+                };
+                exportarMemoriaDOCX(memoriaData, "Memoria-Gas-EstudiosMVP");
+              }}
+              className="px-4 py-2 text-sm font-semibold text-white rounded"
+              style={{ backgroundColor: "#2E7D52" }}
+            >
+              Exportar Word
+            </button>
+          </div>
         </PlanillaTecnica>
       </div>
     </div>

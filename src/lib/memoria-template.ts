@@ -13,8 +13,9 @@ export interface MemoriaExplicativa {
   parametrosDiseno: Record<string, string | number>;
   resultadosCalculo: {
     descripcion: string;
-    valor: number;
+    valor: number | string;
     unidad: string;
+    limiteNormativo: string;
     normativa: string;
     cumple: boolean;
   }[];

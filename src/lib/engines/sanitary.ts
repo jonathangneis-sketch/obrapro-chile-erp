@@ -18,6 +18,16 @@ export const SANITARY_ARTIFACTS: SanitaryArtifact[] = [
   { id: "lavadora", name: "Lavadora", uehFria: 3, uehCaliente: 3, uehAlcantarillado: 3 },
 ];
 
+// ── Límites Normativos DS N°50 Art. 52 ──────────────────────────────────────
+/** Velocidad máxima en red interior (tuberías internas) — DS N°50 Art. 52 */
+export const VELOCIDAD_MAX_INTERIOR_MS = 2.0;
+/** Velocidad máxima en red exterior y distribución principal — DS N°50 Art. 52 */
+export const VELOCIDAD_MAX_EXTERIOR_MS = 2.5;
+/** Presión mínima en artefacto más desfavorable (abastecido por medios mecánicos) — DS N°50 Art. 52d */
+export const PRESION_MIN_KPA = 70; // 7 m.c.a. = 70 kPa
+/** Presión máxima en instalaciones interiores — DS N°50 / NCh2485 */
+export const PRESION_MAX_KPA = 500;
+
 export interface SanitarySegment {
   id: string;
   tramo: string;
@@ -130,7 +140,7 @@ export class SanitaryEngine {
       const warnings: string[] = [];
       let segmentValid = true;
 
-      const maxVel = 2.0;
+      const maxVel = VELOCIDAD_MAX_INTERIOR_MS;
       if (actualVelocity > maxVel && type !== "ALCANTARILLADO") {
         warnings.push(`Velocidad excede ${maxVel}m/s (V=${actualVelocity.toFixed(2)} m/s). Aumente el diámetro.`);
         segmentValid = false;
