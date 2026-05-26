@@ -130,8 +130,9 @@ export class SanitaryEngine {
       const warnings: string[] = [];
       let segmentValid = true;
 
-      if (actualVelocity > 2.5 && type !== "ALCANTARILLADO") {
-        warnings.push(`Velocidad excede 2.5m/s (V=${actualVelocity.toFixed(2)} m/s). Aumente el diámetro.`);
+      const maxVel = seg.material.startsWith("Cobre") ? 3.0 : 2.5;
+      if (actualVelocity > maxVel && type !== "ALCANTARILLADO") {
+        warnings.push(`Velocidad excede ${maxVel}m/s (V=${actualVelocity.toFixed(2)} m/s). Aumente el diámetro.`);
         segmentValid = false;
       }
 

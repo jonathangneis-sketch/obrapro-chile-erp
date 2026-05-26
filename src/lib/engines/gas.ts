@@ -6,20 +6,22 @@
 
 export type GasType = "GN" | "GLP" | "GC";
 
-// 1. Densidades Relativas (d)
-export const GAS_PROPERTIES: Record<GasType, { name: string; d: number; nominalPressureMbar: number; maxLossMbar: number; description: string }> = {
+// 1. Densidades Relativas (d) y PCI
+export const GAS_PROPERTIES: Record<GasType, { name: string; d: number; nominalPressureMbar: number; maxLossMbar: number; pciMjM3: number; description: string }> = {
   GN: { 
     name: "Gas Natural", 
     d: 0.60, 
     nominalPressureMbar: 20.0, 
-    maxLossMbar: 2.0, // 10% de 20
+    maxLossMbar: 0.25, // 25 Pa = 0.25 mbar
+    pciMjM3: 34.4,
     description: "Gas menos denso que el aire. Permite instalación desde subterráneos." 
   },
   GLP: { 
     name: "Gas Licuado de Petróleo", 
     d: 1.52, 
     nominalPressureMbar: 28.0, 
-    maxLossMbar: 1.8, // Fallback normativo si el 10% de 28 es 2.8, el texto extraído dice max 1.8 mbar en algunos contextos, pero la regla general es 10%. Usaremos el estricto: 1.8 mbar citado en NotebookLM.
+    maxLossMbar: 0.50, // 50 Pa = 0.50 mbar
+    pciMjM3: 93.1,
     description: "Gas más denso que el aire. Prohibido bajo nivel de terreno sin 2m de distancia a fosos." 
   },
   GC: { 
@@ -27,6 +29,7 @@ export const GAS_PROPERTIES: Record<GasType, { name: string; d: number; nominalP
     d: 0.80, 
     nominalPressureMbar: 15.0, 
     maxLossMbar: 1.5,
+    pciMjM3: 17.5,
     description: "Gas manufacturado menos denso que el aire."
   }
 };
@@ -123,12 +126,19 @@ export class GasEngine {
       
       const warnings: string[] = [];
       if (sec.diameterMm < 10) warnings.push("Diámetro no recomendable (< 10mm).");
+      
+      const areaM2 = Math.PI * Math.pow(sec.diameterMm / 2000, 2);
+      const velocityMs = areaM2 > 0 ? (sec.flowRateM3h / 3600) / areaM2 : 0;
+      if (velocityMs > 20) {
+        warnings.push(`Velocidad (${velocityMs.toFixed(2)} m/s) excede el límite de 20 m/s para cobre.`);
+      }
 
       return {
         id: sec.id,
         equivalentLengthMeters: leq,
         totalLengthMeters: totalL,
         pressureDropMbar: drop,
+        velocityMs,
         warnings,
         isValid: warnings.length === 0
       };

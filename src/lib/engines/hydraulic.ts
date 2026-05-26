@@ -114,7 +114,7 @@ export class HydraulicEngine {
     const qmp = this.calculateQMP(unidadesConsumo);
     const qinst = qmp * 2.5;
 
-    const speedLimit = (material === 'Cobre' || material === 'Cobre Tipo L' || material === 'Cobre Tipo K') ? 2.0 : 2.5;
+    const speedLimit = (material === 'Cobre' || material === 'Cobre Tipo L' || material === 'Cobre Tipo K') ? 3.0 : 2.5;
     const flowM3s = (qmp / 60) / 1000; // Convert L/min to m3/s
     const areaRequired = flowM3s / speedLimit;
     const internalDiameterM = Math.sqrt((4 * areaRequired) / Math.PI);
@@ -250,8 +250,8 @@ export class HydraulicEngine {
     if (velocidadArranque > 2.5) {
       warnings.push(`VEL_ARRANQUE_ELEVADA: Velocidad en arranque (${velocidadArranque.toFixed(2)} m/s) supera el límite exterior de 2.5 m/s.`);
     }
-    if (presionUtilInicial < 4.0) {
-      warnings.push(`PRESION_INSUFICIENTE_INICIO: Presión útil inicial (${presionUtilInicial.toFixed(2)} mca) es menor a 4 mca.`);
+    if (presionUtilInicial < 7.0) {
+      warnings.push(`PRESION_INSUFICIENTE_INICIO: Presión útil inicial (${presionUtilInicial.toFixed(2)} mca) es menor a 7 mca (70 kPa).`);
     }
     
     return {
@@ -351,8 +351,9 @@ export class HydraulicEngine {
       const perdidaCarga = this.calculateHeadLoss(qmp, longitudTotalM, t.material, diametroInteriorMm);
 
       const warnings: string[] = [];
-      if (velocidad > 2.0) {
-        warnings.push(`VEL_ELEVADA: Velocidad (${velocidad.toFixed(2)} m/s) excede el límite normativo interior de 2.0 m/s.`);
+      const maxVel = (t.material.startsWith("Cobre")) ? 3.0 : 2.5;
+      if (velocidad > maxVel) {
+        warnings.push(`VEL_ELEVADA: Velocidad (${velocidad.toFixed(2)} m/s) excede el límite normativo de ${maxVel} m/s.`);
       }
 
       tramosCalculados.push({
@@ -391,8 +392,11 @@ export class HydraulicEngine {
 
         presionesNodos.set(t.nodoDestino, pDestino);
 
-        if (pDestino < 4.0) {
-          calcData.warnings.push(`PRESION_INSUFICIENTE: Presión de llegada (${pDestino.toFixed(2)} mca) es menor al límite normativo de 4 mca.`);
+        if (pDestino < 7.0) {
+          calcData.warnings.push(`PRESION_INSUFICIENTE: Presión de llegada (${pDestino.toFixed(2)} mca) es menor al límite normativo de 7 mca (70 kPa).`);
+        }
+        if (pDestino > 50.0) {
+          calcData.warnings.push(`PRESION_EXCESIVA: Presión de llegada (${pDestino.toFixed(2)} mca) supera el límite máximo de 50 mca (500 kPa).`);
         }
 
         resultsMap.set(t.id, {

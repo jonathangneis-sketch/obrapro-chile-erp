@@ -108,8 +108,8 @@ export class ElectricalEngine {
 
   public static calculateDemandedPower(installedWatts: number): number {
     if (installedWatts <= 0) return 0;
-    if (installedWatts <= 3000) return installedWatts;
-    return 3000 + (installedWatts - 3000) * 0.35; // RIC N°03 simplificado para vivienda
+    if (installedWatts <= 1000) return installedWatts;
+    return 1000 + (installedWatts - 1000) * 0.50; // RIC N°4 Art. 4.4.1
   }
 
   private static calcularDucto(sectionMm2: number, numConductores: number): string {

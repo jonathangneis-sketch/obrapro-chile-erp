@@ -63,7 +63,7 @@ export default function NormativasPage() {
       {/* HUD Superior - Technical Regulatory Telemetry */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <TelemetryCard label="Base Regulatoria" value="5.2k Folios" icon={Library} color="navy" />
-        <TelemetryCard label="Sincronización" value="GovData RealTime" icon={History} color="navy" />
+        <TelemetryCard label="Sincronización" value="Local - Rev Q1 2025" icon={History} color="navy" />
         <TelemetryCard label="Latencia RAG" value="42.5 ms" icon={Zap} color="navy" />
         <TelemetryCard label="Integridad Legal" value="Verificada" icon={ShieldCheck} color="navy" />
       </div>
@@ -185,7 +185,7 @@ export default function NormativasPage() {
                          <motion.div initial={{ width: 0 }} animate={{ width: "88.4%" }} transition={{ duration: 3 }} className="h-full bg-engineering-red rounded-full" />
                       </div>
                       <p className="text-[9px] font-black text-slate-300 uppercase tracking-widest text-center">
-                         Sincronizando: Normativas Q4 2024
+                         Base normativa local — última revisión Q1 2025
                       </p>
                    </div>
                 </HUDFrame>
