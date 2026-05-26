@@ -67,8 +67,8 @@ export default function Home() {
       } else {
         await loginLocalUser(email, pass);
       }
-    } catch (err: any) {
-      setError(err.message || "Error de autenticación");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error de autenticación");
       setLoading(false);
     }
   };

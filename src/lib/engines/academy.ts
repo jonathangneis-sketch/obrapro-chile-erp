@@ -4,7 +4,7 @@
  * Standards: Higher Education Data Analytics V1.2
  */
 
-import { Asignatura, MALLA_INACAP } from "@/data/mallaInacap";
+import { MALLA_INACAP } from "@/data/mallaInacap";
 
 export interface AcademicStats {
   totalCourses: number;
@@ -51,7 +51,7 @@ export class AcademyEngine {
   /**
    * Validates if a course can be taken based on its prerequisites.
    */
-  public static canTakeCourse(courseCode: string, progress: Record<string, boolean>): boolean {
+  public static canTakeCourse(courseCode: string, _progress: Record<string, boolean>): boolean {
     const course = MALLA_INACAP.find(a => a.codigo === courseCode);
     if (!course) return false;
     

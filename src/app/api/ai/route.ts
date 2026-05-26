@@ -53,7 +53,7 @@ export async function POST(req: Request) {
     const text = response.text();
 
     return NextResponse.json({ text });
-  } catch (error: any) {
+  } catch (error) {
     console.error("🔥 Error en API AI Route:", error);
     return NextResponse.json(
       { error: "Error interno procesando la consulta técnica." },

@@ -56,7 +56,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ respuesta });
 
-  } catch (error: any) {
+  } catch (error) {
     console.error("[AI Chat Route Error]:", error);
     return NextResponse.json(
       { error: "Error interno al contactar con el motor de Inteligencia Artificial." },

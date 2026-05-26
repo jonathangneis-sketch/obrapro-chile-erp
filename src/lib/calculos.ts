@@ -1,11 +1,16 @@
+import { UEH } from "./engines/hydraulic";
+
 export interface CalculationResult {
   diametroSugerido: number;
-  uehTotal: number;
+  uehTotal: UEH; // unidad de equivalencia hidráulica (normativa chilena RIDDA)
   pendienteMinima: string;
   cumple: boolean;
 }
 
-export const calcularRIDDA = (ueh: number, tipoTramo: 'horizontal' | 'vertical'): CalculationResult => {
+/**
+ * Realiza cálculos basados en el reglamento RIDDA usando UEH (unidad de equivalencia hidráulica).
+ */
+export const calcularRIDDA = (ueh: UEH, tipoTramo: 'horizontal' | 'vertical'): CalculationResult => {
   // Lógica simplificada basada en tablas RIDDA
   let diametro = 40;
   let pendiente = "3%";

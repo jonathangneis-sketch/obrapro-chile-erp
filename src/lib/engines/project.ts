@@ -14,7 +14,7 @@ export interface ProjectAsset {
   name: string;
   type: string;
   createdAt: string;
-  metadata: Record<string, any>;
+  metadata: Record<string, unknown>;
 }
 
 export interface EngineeringProject {
@@ -62,7 +62,7 @@ export class ProjectEngine {
   /**
    * Adds a technical asset (e.g., a calculation memo) to a project.
    */
-  public static addAsset(project: EngineeringProject, assetName: string, type: string, metadata: Record<string, any>): EngineeringProject {
+  public static addAsset(project: EngineeringProject, assetName: string, type: string, metadata: Record<string, unknown>): EngineeringProject {
     const newAsset: ProjectAsset = {
       id: `AST-${uuidv4().substring(0, 4).toUpperCase()}`,
       name: assetName,

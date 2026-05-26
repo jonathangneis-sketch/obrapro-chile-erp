@@ -43,9 +43,9 @@ import { cn } from "@/lib/utils";
 import Link from "next/link";
 
 // Componentes de especialidad
-import CalculadoraSanitaria from "@/components/engineering/sanitario/CalculadoraSanitaria";
-import SimuladorTermico     from "@/components/engineering/habitabilidad/SimuladorTermico";
-import CalculadoraGas       from "@/components/engineering/gas/CalculadoraGas";
+import MemoriaSanitaria     from "@/components/engineering/sanitario/MemoriaSanitaria";
+import MemoriaTermica from "@/components/engineering/termico/MemoriaTermica";
+import MemoriaGas             from "@/components/engineering/gas/MemoriaGas";
 import CuadroCargasSEC      from "@/components/engineering/electrico/CuadroCargasSEC";
 
 /* ─────────────────────────── tipos ─────────────────────────────────── */
@@ -247,9 +247,9 @@ export default function HerramientasPage() {
           transition={{ duration: 0.25, ease: "easeOut" }}
         >
           {activeTool === "electrico"   && <CuadroCargasSEC />}
-          {activeTool === "sanitario"   && <CalculadoraSanitaria />}
-          {activeTool === "termico"     && <SimuladorTermico />}
-          {activeTool === "gas"         && <CalculadoraGas />}
+          {activeTool === "sanitario"   && <MemoriaSanitaria />}
+          {activeTool === "termico"     && <MemoriaTermica />}
+          {activeTool === "gas"         && <MemoriaGas />}
           {activeTool === "presupuesto" && <ModuloPresupuesto />}
         </motion.div>
       </AnimatePresence>

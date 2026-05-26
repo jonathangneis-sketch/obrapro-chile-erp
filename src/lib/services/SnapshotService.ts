@@ -13,7 +13,7 @@ export interface ProjectSnapshot {
   projectId: string;
   timestamp: string;
   versionLabel: string;
-  data: any;
+  data: unknown;
   createdBy: string;
   hash: string; // Integrity hash
 }
@@ -22,7 +22,7 @@ export class SnapshotService {
   /**
    * Creates a new snapshot of a project
    */
-  static async createSnapshot(projectId: string, data: any, label: string, userId: string): Promise<string> {
+  static async createSnapshot(projectId: string, data: unknown, label: string, userId: string): Promise<string> {
     const snapshotId = `snap_${Date.now()}`;
     const timestamp = new Date().toISOString();
     
@@ -67,7 +67,7 @@ export class SnapshotService {
       );
       const querySnapshot = await getDocs(q);
       return querySnapshot.docs.map(doc => doc.data() as ProjectSnapshot);
-    } catch (error) {
+    } catch {
       // Fallback
       const localKey = `snapshots_${projectId}`;
       return JSON.parse(localStorage.getItem(localKey) || "[]").reverse();

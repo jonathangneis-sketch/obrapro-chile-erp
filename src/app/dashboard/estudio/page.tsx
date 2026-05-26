@@ -26,10 +26,12 @@ import { motion, AnimatePresence } from "framer-motion";
 import { MALLA_INACAP, Asignatura, Unidad } from "@/data/mallaInacap";
 import { AcademyEngine, AcademicStats } from "@/lib/engines/academy";
 import { cn } from "@/lib/utils";
+import { useRouter } from "next/navigation";
 
 type ViewState = 'landing' | 'malla' | 'course-detail' | 'quiz' | 'tutor-full';
 
 export default function TerminalAcademica() {
+  const router = useRouter();
   const [view, setView] = useState<ViewState>('landing');
   const [selectedAsignatura, setSelectedAsignatura] = useState<Asignatura | null>(null);
   const [selectedUnidad, setSelectedUnidad] = useState<Unidad | null>(null);
@@ -50,8 +52,7 @@ export default function TerminalAcademica() {
   }, [progreso, notas]);
 
   const handleCourseClick = (asignatura: Asignatura) => {
-    setSelectedAsignatura(asignatura);
-    setView('course-detail');
+    router.push(`/dashboard/estudio/${asignatura.codigo}`);
   };
 
   return (
@@ -132,13 +133,17 @@ export default function TerminalAcademica() {
                      <ChevronRight className="absolute bottom-10 right-10 text-slate-200 group-hover:text-engineering-red transition-all" />
                    </button>
 
-                   <button className="bg-white p-10 rounded-[3rem] border border-slate-100 shadow-premium hover:shadow-2xl transition-all group text-left relative overflow-hidden opacity-80 cursor-not-allowed">
-                     <div className="w-16 h-16 rounded-2xl bg-slate-50 flex items-center justify-center mb-8 border border-slate-100">
-                       <BookOpen size={32} className="text-slate-300" />
-                     </div>
-                     <h3 className="text-xl font-black text-slate-300 uppercase tracking-tight mb-2">Biblioteca Digital</h3>
-                     <p className="text-xs font-bold text-slate-300 uppercase tracking-widest leading-relaxed">Acceso a manuales, normas y guías de estudio por asignatura.</p>
-                   </button>
+                   <button 
+                      onClick={() => router.push('/dashboard/normativas')}
+                      className="bg-white p-10 rounded-[3rem] border border-slate-100 shadow-premium hover:shadow-2xl transition-all group text-left relative overflow-hidden"
+                    >
+                      <div className="w-16 h-16 rounded-2xl bg-slate-50 flex items-center justify-center mb-8 border border-slate-100 shadow-sm group-hover:scale-110 transition-transform">
+                        <BookOpen size={32} className="text-engineering-navy" />
+                      </div>
+                      <h3 className="text-xl font-black text-engineering-navy uppercase tracking-tight mb-2">Biblioteca Digital</h3>
+                      <p className="text-xs font-bold text-slate-400 uppercase tracking-widest leading-relaxed">Acceso a manuales, normas y guías de estudio por asignatura.</p>
+                      <ChevronRight className="absolute bottom-10 right-10 text-slate-200 group-hover:text-engineering-red transition-all" />
+                    </button>
                 </div>
 
                 <div className="lg:col-span-4">
@@ -264,16 +269,21 @@ export default function TerminalAcademica() {
                            <h4 className="text-lg font-black text-engineering-navy uppercase tracking-tight">Unidad {unidad.id}: {unidad.nombre}</h4>
                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">Syllabus Institucional Oficial</p>
                         </div>
-                        {unidad.cuestionario && (
-                          <button className="flex items-center justify-center gap-3 px-8 py-4 bg-white border border-slate-100 text-engineering-navy rounded-[1.5rem] text-[10px] font-black uppercase tracking-widest hover:border-engineering-red hover:text-engineering-red transition-all shadow-sm">
-                            <PlayCircle size={18} /> Iniciar Validación
-                          </button>
-                        )}
+                        <button 
+                          onClick={() => router.push(`/dashboard/academia/${selectedAsignatura.codigo}/${unidad.id}`)}
+                          className="flex items-center justify-center gap-3 px-8 py-4 bg-white border border-slate-100 text-engineering-navy rounded-[1.5rem] text-[10px] font-black uppercase tracking-widest hover:border-engineering-red hover:text-engineering-red transition-all shadow-sm cursor-pointer"
+                        >
+                          <PlayCircle size={18} /> {unidad.cuestionario ? "Iniciar Validación" : "Entrar a Cabina"}
+                        </button>
                       </div>
                       
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         {unidad.documentos.map((doc, idx) => (
-                          <div key={idx} className="flex items-center justify-between p-6 bg-white rounded-2xl border border-slate-100 group cursor-pointer hover:shadow-lg transition-all">
+                          <div 
+                            key={idx} 
+                            onClick={() => router.push(`/dashboard/academia/${selectedAsignatura.codigo}/${unidad.id}`)}
+                            className="flex items-center justify-between p-6 bg-white rounded-2xl border border-slate-100 group cursor-pointer hover:shadow-lg transition-all"
+                          >
                             <div className="flex items-center gap-4">
                               <div className="p-3 bg-slate-50 text-slate-400 rounded-xl group-hover:bg-engineering-navy group-hover:text-white transition-all">
                                 <FileText size={20} />

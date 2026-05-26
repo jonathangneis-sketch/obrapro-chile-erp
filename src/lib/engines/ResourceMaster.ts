@@ -6,7 +6,7 @@
  * 2. El precio vigente es siempre el más reciente del historial. Nunca hardcodeado.
  */
 
-import { Resource, UnitCode, PriceRecord } from "@/types/presupuestos";
+import { Resource, UnitCode } from "@/types/presupuestos";
 
 export const ResourceMaster = {
   /**

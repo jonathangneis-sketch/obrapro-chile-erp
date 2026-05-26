@@ -14,14 +14,15 @@ import {
   Cpu, 
   ArrowUpRight, 
   Globe, 
-  FileDown 
+  FileDown,
+  Trash2
 } from "lucide-react";
 import { EngineeringCard, TechnicalGlass, StatusBadge, TelemetryCard, HUDFrame, DataMetric } from "@/components/kernel/BaseElements";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
-import { collection, query, where, getDocs } from "firebase/firestore";
+import { collection, query, where, getDocs, doc, deleteDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
 const BASE_PROJECTS = [
@@ -79,7 +80,9 @@ export default function ProyectosPage() {
   useEffect(() => {
     const fetchProjects = async () => {
       setLoading(true);
-      let allProjects = [...BASE_PROJECTS];
+      const deletedBase = JSON.parse(localStorage.getItem("deleted_base_projects") || "[]");
+      const activeBase = BASE_PROJECTS.filter(p => !deletedBase.includes(p.id));
+      let allProjects = [...activeBase];
 
       try {
         // 1. Fetch from LocalStorage (Mock/Fallback)
@@ -108,6 +111,47 @@ export default function ProyectosPage() {
 
     fetchProjects();
   }, [user]);
+
+  const handleDeleteProject = async (e: React.MouseEvent, projectId: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    if (!confirm("¿Está seguro de que desea eliminar este proyecto y todos sus datos asociados de forma permanente?")) {
+      return;
+    }
+
+    try {
+      // 1. Delete from Firebase if logged in
+      if (user && !user.uid.startsWith("local_") && user.uid !== "guest123") {
+        try {
+          await deleteDoc(doc(db, "proyectos", projectId));
+        } catch (fbErr) {
+          console.error("Error deleting project from Firebase:", fbErr);
+        }
+      }
+
+      // 2. Delete from LocalStorage (mock_projects)
+      const savedProjects = JSON.parse(localStorage.getItem("mock_projects") || "[]");
+      const updatedProjects = savedProjects.filter((p: any) => p.id !== projectId);
+      localStorage.setItem("mock_projects", JSON.stringify(updatedProjects));
+
+      // 3. Remove detailed project data
+      localStorage.removeItem(`project_data_${projectId}`);
+
+      // 4. Mark base project as deleted if it's one of the default ones
+      const deletedBase = JSON.parse(localStorage.getItem("deleted_base_projects") || "[]");
+      if (BASE_PROJECTS.some(p => p.id === projectId) && !deletedBase.includes(projectId)) {
+        deletedBase.push(projectId);
+        localStorage.setItem("deleted_base_projects", JSON.stringify(deletedBase));
+      }
+
+      // 5. Update state
+      setProjects(prev => prev.filter(p => p.id !== projectId));
+    } catch (err) {
+      console.error("Error deleting project:", err);
+      alert("Ocurrió un error al intentar eliminar el proyecto.");
+    }
+  };
 
   const filteredProjects = projects.filter(p => 
     p.nombre.toLowerCase().includes(search.toLowerCase()) ||
@@ -237,8 +281,17 @@ export default function ProyectosPage() {
                               <span className="text-[8px] font-black text-slate-300 uppercase tracking-[0.2em] mt-1">Protocolo V6.0</span>
                            </div>
                         </div>
-                        <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 group hover:border-engineering-red transition-all duration-500 shadow-sm">
-                           <ArrowUpRight size={20} className="text-slate-300 group-hover:text-engineering-red transition-all transform group-hover:translate-x-1 group-hover:-translate-y-1" />
+                        <div className="flex items-center gap-2.5">
+                           <button
+                             onClick={(e) => handleDeleteProject(e, project.id)}
+                             className="p-3 bg-slate-50 hover:bg-red-50 text-slate-400 hover:text-red-500 rounded-2xl border border-slate-100 hover:border-red-200 transition-all duration-300 shadow-sm cursor-pointer"
+                             title="Eliminar Activo"
+                           >
+                              <Trash2 size={16} />
+                           </button>
+                           <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 group hover:border-engineering-red transition-all duration-500 shadow-sm">
+                              <ArrowUpRight size={20} className="text-slate-300 group-hover:text-engineering-red transition-all transform group-hover:translate-x-1 group-hover:-translate-y-1" />
+                           </div>
                         </div>
                      </div>
                   </div>

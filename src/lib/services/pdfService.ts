@@ -13,7 +13,17 @@ export const PDFService = {
   /**
    * Generates a professional technical memory PDF with Institutional Light Standard
    */
-  async generateTechnicalMemoPDF(data: any, projectTitle: string) {
+  async generateTechnicalMemoPDF(
+    data: {
+      titulo?: string;
+      resumenEjecutivo?: string;
+      memo?: string;
+      datosTecnicos?: Record<string, string | number>;
+      parameters?: (string | number)[][];
+      integrityHash?: string;
+    },
+    projectTitle: string
+  ) {
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
     
@@ -42,7 +52,7 @@ export const PDFService = {
     doc.setTextColor(200, 200, 200);
     doc.setFontSize(60);
     doc.saveGraphicsState();
-    doc.setGState(new (doc as any).GState({ opacity: 0.05 }));
+    doc.setGState(new (doc as unknown as { GState: new (options: { opacity: number }) => unknown }).GState({ opacity: 0.05 }) as any);
     doc.text("DOCUMENTO OFICIAL", 40, 150, { angle: 45 });
     doc.restoreGraphicsState();
 
@@ -80,8 +90,7 @@ export const PDFService = {
       margin: { left: 20, right: 20 }
     });
 
-    // @ts-ignore
-    y = (doc as any).lastAutoTable.finalY + 15;
+    y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 15;
 
     // Hash de Integridad
     doc.setFillColor(245, 245, 245);
@@ -130,7 +139,7 @@ export const PDFService = {
     autoTable(doc, {
       startY: 55,
       head: [['Item', 'Descripción Técnica', 'Und', 'Cant', 'P. Unitario', 'Total']],
-      body: presupuesto.items.map((i: any) => [
+      body: presupuesto.items.map(i => [
         i.item || "-", 
         i.descripcion, 
         i.unidad, 
@@ -149,8 +158,7 @@ export const PDFService = {
       margin: { left: 20, right: 20 }
     });
 
-    // @ts-ignore
-    let y = (doc as any).lastAutoTable.finalY + 10;
+    const y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
 
     // Totals
     const t = presupuesto.totales;
@@ -175,7 +183,7 @@ export const PDFService = {
     doc.save(`MPV_PRESUPUESTO_${Date.now()}.pdf`);
   },
 
-  exportToExcel(data: any[], filename: string) {
+  exportToExcel(data: Record<string, unknown>[], filename: string) {
     const ws = XLSX.utils.json_to_sheet(data);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Datos_Ingenieria");

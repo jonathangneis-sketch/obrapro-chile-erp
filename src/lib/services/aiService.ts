@@ -29,7 +29,7 @@ export const AIService = {
 
       const data = await response.json();
       return data.text;
-    } catch (error: any) {
+    } catch (error) {
       console.error("🔥 Error en AIService Client:", error);
       return "Lo siento, hubo un error al conectar con la Biblioteca Técnica. Por favor, asegúrate de que el servidor esté configurado correctamente.";
     }

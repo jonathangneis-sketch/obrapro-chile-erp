@@ -29,6 +29,8 @@ import {
   HUDFrame,
 } from "@/components/kernel/BaseElements";
 import { cn } from "@/lib/utils";
+import { DataBridgeButton } from "@/components/ui/DataBridgeButton";
+import { KPIDashboardHeader } from "@/components/ui/KPIDashboardHeader";
 
 /* ─────────────────────────── tipos locales ─────────────────────────── */
 
@@ -179,7 +181,24 @@ export default function CalculadoraSanitaria() {
   /* ── vista ── */
   return (
     <div className="space-y-8">
-      {/* Encabezado Técnico */}
+      <div className="flex justify-end">
+        <DataBridgeButton 
+           projectId="default_project"
+           moduleType="sanitario"
+           currentData={result && result.isValid ? [
+             { material: `Tubería ${material} ${result.diametroSugeridoMm}mm`, cantidad: parseFloat(tramo) || 0, unidad: 'm' }
+           ] : []}
+        />
+      </div>
+      <KPIDashboardHeader
+        title="Auditoría Sanitaria RIDDA"
+        kpis={[
+          { title: "QMP (Gasto Máx)", value: result ? result.qmp.toFixed(1) : "0", unit: "L/min", status: "neutral" },
+          { title: "Diámetro Sugerido", value: result ? result.diametroSugeridoMm.toFixed(0) : "-", unit: "mm", status: "neutral" },
+          { title: "Pérdida Carga", value: result ? result.perdidaCargaEstimada.toFixed(2) : "-", unit: "mca", status: result?.isValid ? "success" : "warning" },
+          { title: "Estado RIDDA", value: result ? (result.isValid ? "CUMPLE" : "FALLO") : "EN ESPERA", status: result?.isValid ? "success" : result ? "error" : "neutral" }
+        ]}
+      >
       <EngineeringCard
         title="Calculadora Sanitaria RIDDA"
         subtitle="Arranque Domiciliario // RIDDA_HYDRAULIC_ENGINE V2.1"
@@ -343,7 +362,7 @@ export default function CalculadoraSanitaria() {
                     animate={{ opacity: 1, height: "auto" }}
                     className="space-y-3"
                   >
-                    {result.warnings.map((w, i) => (
+                    {result.warnings.map((w: string, i: number) => (
                       <div
                         key={i}
                         className="flex items-start gap-4 p-5 bg-red-50 border border-red-100 rounded-2xl"
@@ -392,6 +411,7 @@ export default function CalculadoraSanitaria() {
           </div>
         </div>
       </EngineeringCard>
+      </KPIDashboardHeader>
     </div>
   );
 }

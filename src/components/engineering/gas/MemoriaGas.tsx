@@ -1,0 +1,411 @@
+"use client";
+
+import React, { useState, useEffect, useMemo } from "react";
+import { useRouter } from "next/navigation";
+import {
+  Flame,
+  Plus,
+  Trash2,
+  CheckCircle2,
+  AlertTriangle,
+  ChevronLeft,
+  Activity,
+  FileDown,
+  Eye,
+  X,
+} from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  GasEngine,
+  GasSection,
+  GasType,
+  GasFittings,
+  GAS_PROPERTIES,
+} from "@/lib/engines/gas";
+import { StatusBadge } from "@/components/kernel/BaseElements";
+import EnterpriseDataGrid, { DataGridColumn } from "@/components/ui/EnterpriseDataGrid";
+import { DataBridgeButton } from "@/components/ui/DataBridgeButton";
+import { cn } from "@/lib/utils";
+
+export const GAS_ARTIFACTS = [
+  { id: "cocina_4", name: "Cocina 4 Platos", powerKw: 10, caudalM3h: 1.2 },
+  { id: "calefon_11", name: "Calefón 11L", powerKw: 20, caudalM3h: 2.4 },
+  { id: "caldera_mural", name: "Caldera Mural 24kW", powerKw: 24, caudalM3h: 2.8 }
+];
+
+function uid(): string {
+  return Math.random().toString(36).slice(2, 9);
+}
+
+function buildDefaultSegment(): GasSection & { artefacto: string } {
+  return {
+    id: uid(),
+    name: "T-01",
+    lengthPhysicalMeters: 5,
+    diameterMm: 15,
+    flowRateM3h: 1.2,
+    artefacto: "Cocina 4 Platos",
+    fittings: { codos90: 2, codos45: 0, teesFlujoDirecto: 0, teesFlujoDerivado: 1, llavesPaso: 1 }
+  };
+}
+
+export default function MemoriaGas({ projectId }: { projectId?: string }) {
+  const router = useRouter();
+  const effectiveProjectId = projectId || "tool_gas_v3";
+  const isToolMode = !projectId;
+
+  const [loading, setLoading] = useState(true);
+  const [projectName, setProjectName] = useState("PROYECTO DESCONOCIDO");
+  const [gasType, setGasType] = useState<GasType>("GLP");
+  const [segments, setSegments] = useState<(GasSection & { artefacto: string })[]>([]);
+  const [showPreview, setShowPreview] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(`project_data_${effectiveProjectId}`);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (!isToolMode) {
+          setProjectName(parsed.nombre || "PROYECTO DESCONOCIDO");
+          const currentSpecs = Array.isArray(parsed.especialidades) ? parsed.especialidades : [];
+          if (!currentSpecs.includes("Gas")) {
+            parsed.especialidades = [...currentSpecs, "Gas"];
+            localStorage.setItem(`project_data_${effectiveProjectId}`, JSON.stringify(parsed));
+          }
+        }
+        if (parsed.gas_v3 && Array.isArray(parsed.gas_v3.segments)) {
+          setSegments(parsed.gas_v3.segments);
+          setGasType(parsed.gas_v3.gasType || "GLP");
+        } else {
+          setSegments([buildDefaultSegment()]);
+        }
+      } else {
+        setSegments([buildDefaultSegment()]);
+      }
+    } catch (err) {
+      console.error("Error loading gas data:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, [effectiveProjectId, isToolMode]);
+
+  const saveState = (updatedSegments: (GasSection & { artefacto: string })[], type: GasType) => {
+    try {
+      const raw = localStorage.getItem(`project_data_${effectiveProjectId}`) || "{}";
+      const parsed = JSON.parse(raw);
+      parsed.gas_v3 = { segments: updatedSegments, gasType: type };
+      localStorage.setItem(`project_data_${effectiveProjectId}`, JSON.stringify(parsed));
+    } catch (err) {
+      console.error("Error saving gas data:", err);
+    }
+  };
+
+  const result = useMemo(() => {
+    if (segments.length === 0) return null;
+    return GasEngine.auditNetwork(segments, gasType);
+  }, [segments, gasType]);
+
+  const handleCircuitsChange = (newData: any[]) => {
+    const newSegs: (GasSection & { artefacto: string })[] = newData.map((row, i) => {
+      const art = GAS_ARTIFACTS.find(a => a.name === row.artefacto);
+      return {
+        id: segments[i]?.id || uid(),
+        name: row.tramo,
+        artefacto: row.artefacto,
+        lengthPhysicalMeters: Number(row.lengthPhysicalMeters) || 5,
+        diameterMm: Number(row.diameterMm) || 15,
+        flowRateM3h: art ? art.caudalM3h : 0,
+        fittings: {
+          codos90: Number(row.codos90) || 0,
+          codos45: Number(row.codos45) || 0,
+          teesFlujoDirecto: Number(row.teesDirecto) || 0,
+          teesFlujoDerivado: Number(row.teesDerivado) || 0,
+          llavesPaso: Number(row.llaves) || 0,
+        }
+      };
+    });
+    setSegments(newSegs);
+    saveState(newSegs, gasType);
+  };
+
+  const addSegment = () => {
+    const newSegs = [...segments, buildDefaultSegment()];
+    setSegments(newSegs);
+    saveState(newSegs, gasType);
+  };
+
+  const deleteSegment = (idx: number) => {
+    const newSegs = segments.filter((_, i) => i !== idx);
+    setSegments(newSegs);
+    saveState(newSegs, gasType);
+  };
+
+  const gridColumns: DataGridColumn[] = [
+    { key: "tramo", label: "Tramo", type: "text", width: "10%" },
+    { key: "artefacto", label: "Artefacto a Gas", type: "select", options: GAS_ARTIFACTS.map(a => a.name), width: "12%" },
+    { key: "lengthPhysicalMeters", label: "L. Real (m)", type: "number", width: "8%" },
+    { key: "diameterMm", label: "Diámetro (mm)", type: "number", width: "8%" },
+    { key: "codos90", label: "Codos 90°", type: "number", width: "8%" },
+    { key: "codos45", label: "Codos 45°", type: "number", width: "8%" },
+    { key: "teesDirecto", label: "Tee Dir.", type: "number", width: "8%" },
+    { key: "teesDerivado", label: "Tee Der.", type: "number", width: "8%" },
+    { key: "llaves", label: "Llaves Paso", type: "number", width: "8%" },
+    { key: "caudal", label: "Caudal (m³/h)", type: "number", readOnly: true, width: "8%" },
+    { key: "perdida", label: "dP (mbar)", type: "number", readOnly: true, width: "8%" },
+    { key: "status", label: "DS66", type: "text", readOnly: true, width: "6%", renderCell: (val) => (
+      <div className="flex justify-center items-center w-full h-full">
+        {val === "CUMPLE" ? (
+          <div className="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-500 flex items-center justify-center" title="CUMPLE DS 66">
+            <CheckCircle2 size={14} />
+          </div>
+        ) : (
+          <div className="w-6 h-6 rounded-full bg-red-500/20 text-red-500 flex items-center justify-center animate-pulse" title="NO CUMPLE">
+            <AlertTriangle size={14} />
+          </div>
+        )}
+      </div>
+    )}
+  ];
+
+  const gridData = useMemo(() => {
+    if (!result) return [];
+    return segments.map((s, i) => {
+      const aud = result.sections.find(audSec => audSec.id === s.id);
+      return {
+        tramo: s.name,
+        artefacto: s.artefacto,
+        lengthPhysicalMeters: s.lengthPhysicalMeters,
+        diameterMm: s.diameterMm,
+        codos90: s.fittings.codos90,
+        codos45: s.fittings.codos45,
+        teesDirecto: s.fittings.teesFlujoDirecto,
+        teesDerivado: s.fittings.teesFlujoDerivado,
+        llaves: s.fittings.llavesPaso,
+        caudal: s.flowRateM3h.toFixed(3),
+        perdida: aud?.pressureDropMbar.toFixed(3) || "0.000",
+        status: aud?.isValid ? "CUMPLE" : "FALLA"
+      };
+    });
+  }, [segments, result]);
+
+  const bomMaterials = useMemo(() => {
+    if (!result) return [];
+    return segments.map((s, i) => {
+      const aud = result.sections[i];
+      return { 
+        material: `Tubería Cobre/Acero Diám ${s.diameterMm} mm`, 
+        cantidad: s.lengthPhysicalMeters, 
+        unidad: 'm' 
+      };
+    });
+  }, [segments, result]);
+
+  const previewPDF = async () => {
+    if (!result) return;
+    if (segments.length === 0 || segments.some(s => s.diameterMm === 0)) {
+      alert("Faltan datos críticos en los tramos (diámetros). Complete la tabla antes de generar la Memoria V3.");
+      return;
+    }
+    try {
+      const { GasMemoGenerator } = await import("@/lib/services/pdf/generators/GasMemoGenerator");
+      const generator = new GasMemoGenerator();
+
+      const payload = {
+        projectId: isToolMode ? undefined : effectiveProjectId,
+        projectName: projectName,
+        clientName: "Cliente Proyecto (ObraPro)",
+        location: { lat: "-33.4569", lng: "-70.6483", address: "Av. Principal 1234, Santiago" },
+        auditResult: result,
+        bomData: bomMaterials.map((m: any, idx: number) => ({
+          code: `GAS-${String(idx + 1).padStart(3, '0')}`,
+          description: m.material,
+          category: "Materiales",
+          quantity: m.cantidad,
+          unit: m.unidad
+        })),
+        date: new Date().toLocaleDateString("es-CL")
+      };
+
+      const doc = generator.generate(payload);
+      const blob = doc.output("blob");
+      window.open(URL.createObjectURL(blob), "_blank");
+    } catch (err) {
+      console.error("Error previsualizando PDF de Gas:", err);
+    }
+  };
+
+  const generatePDF = async () => {
+    if (!result) return;
+    if (segments.length === 0 || segments.some(s => s.diameterMm === 0)) {
+      alert("STOP & PROMPT: Faltan datos críticos en los tramos (diámetros). Complete la tabla antes de generar la Memoria V3.");
+      return;
+    }
+    try {
+      const { GasMemoGenerator } = await import("@/lib/services/pdf/generators/GasMemoGenerator");
+      const generator = new GasMemoGenerator();
+
+      const payload = {
+        projectId: isToolMode ? undefined : effectiveProjectId,
+        projectName: projectName,
+        clientName: "Cliente Proyecto (ObraPro)",
+        location: { lat: "-33.4569", lng: "-70.6483", address: "Av. Principal 1234, Santiago" },
+        auditResult: result,
+        bomData: bomMaterials.map((m: any, idx: number) => ({
+          code: `GAS-${String(idx + 1).padStart(3, '0')}`,
+          description: m.material,
+          category: "Materiales",
+          quantity: m.cantidad,
+          unit: m.unidad
+        })),
+        date: new Date().toLocaleDateString("es-CL")
+      };
+
+      generator.generate(payload);
+      generator.save(`Memoria_GAS_DS66_V3_${isToolMode ? 'TOOL' : effectiveProjectId}.pdf`);
+    } catch (err) {
+      console.error("Error generando PDF de Gas:", err);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px] text-orange-400 font-mono text-xs uppercase tracking-widest">
+        <Activity className="animate-spin mb-4 text-orange-500" size={24} />
+        Inicializando Motor DS 66 (Protocolo V3)...
+      </div>
+    );
+  }
+
+  const isCompliant = result?.isValid ?? true;
+
+  return (
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 p-4 md:p-8 pb-24 text-slate-800 dark:text-slate-200">
+      
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
+        <div className="flex items-center gap-4">
+          {!isToolMode && (
+            <button
+              onClick={() => router.push(`/dashboard/proyectos/${projectId}`)}
+              className="flex items-center gap-2 px-4 py-2 bg-white/5 backdrop-blur-md border border-white/10 dark:border-slate-800 rounded-xl text-slate-500 hover:text-orange-500 transition-all font-black text-[10px] uppercase tracking-widest shadow-sm"
+            >
+              <ChevronLeft size={14} /> Volver
+            </button>
+          )}
+          <div>
+            <h1 className="text-xl md:text-2xl font-black text-slate-900 dark:text-slate-100 uppercase tracking-tighter flex items-center gap-2">
+              <Flame className="text-orange-500 fill-orange-500/20" size={24} />
+              Motor DS 66 Gas (Renouard)
+            </h1>
+            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">
+              {projectName} // Protocolo V3 
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          <select 
+            value={gasType} 
+            onChange={(e) => { setGasType(e.target.value as GasType); saveState(segments, e.target.value as GasType); }}
+            className="bg-slate-800 text-white rounded-xl px-4 py-2 text-xs font-bold"
+          >
+            <option value="GLP">Gas Licuado (GLP)</option>
+            <option value="GN">Gas Natural (GN)</option>
+            <option value="GC">Gas de Ciudad (GC)</option>
+          </select>
+          <DataBridgeButton projectId={effectiveProjectId} moduleType="gas" currentData={bomMaterials} />
+          <button
+            onClick={generatePDF}
+            className="flex items-center gap-2 px-6 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-xl active:scale-95"
+          >
+            <FileDown size={14} /> Exportar
+          </button>
+          <button
+            onClick={previewPDF}
+            className="flex items-center gap-2 px-6 py-2.5 border-2 border-orange-600 text-orange-600 hover:bg-orange-50 dark:hover:bg-orange-950 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95"
+          >
+            <Eye size={14} /> Previsualizar
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <div className="lg:col-span-9 space-y-6">
+          <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-xl p-2 md:p-3 shadow-sm overflow-x-auto">
+            <div className="flex items-center justify-between mb-5 pb-4 border-b border-white/10">
+              <h3 className="text-xs font-black text-slate-900 dark:text-slate-100 uppercase tracking-wide">
+                Tramos (Longitud Física y Equivalente)
+              </h3>
+              <button onClick={addSegment} className="flex items-center gap-2 px-4 py-2.5 bg-slate-800 text-white rounded-xl text-[9px] font-black uppercase hover:scale-105 active:scale-95 transition-all shadow-md">
+                <Plus size={12} /> Agregar Tramo
+              </button>
+            </div>
+            
+            <EnterpriseDataGrid
+              columns={gridColumns}
+              data={gridData}
+              onChange={handleCircuitsChange}
+              onDeleteRow={deleteSegment}
+              emptyMessage="No hay tramos registrados."
+              rowClassName={(row) => row.status === "FALLA" ? "bg-red-900/10 dark:bg-red-950/20" : ""}
+            />
+          </div>
+        </div>
+
+        <div className="lg:col-span-3 space-y-4">
+          <AnimatePresence mode="wait">
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-4">
+              <div className={cn(
+                "rounded-[2rem] border p-8 flex flex-col items-center text-center gap-4 relative overflow-hidden backdrop-blur-md",
+                isCompliant ? "bg-green-50/10 dark:bg-green-950/20 border-green-200/50 dark:border-green-900/40" : "bg-red-50/10 dark:bg-red-950/30 border-red-300/50 dark:border-red-900/60"
+              )}>
+                {!isCompliant && <div className="absolute inset-0 bg-red-500/5 animate-pulse" />}
+                <div className={cn("p-4 rounded-full", isCompliant ? "bg-green-100/50 dark:bg-green-900/40 text-green-600" : "bg-red-100/50 dark:bg-red-900/40 text-red-600")}>
+                  {isCompliant ? <CheckCircle2 size={36} /> : <AlertTriangle size={36} />}
+                </div>
+                <h3 className={cn("text-lg font-black uppercase tracking-wider", isCompliant ? "CUMPLE DS 66" : "INFRACCIÓN DS 66")}>
+                  {isCompliant ? "CUMPLE DS 66" : "INFRACCIÓN DS 66"}
+                </h3>
+                <StatusBadge status={isCompliant ? "APROBADO" : "RECHAZADO"} variant={isCompliant ? "green" : "red"} />
+              </div>
+
+              {result && !result.isValid && result.globalWarnings.map((w, i) => (
+                <div key={i} className="bg-red-50/20 dark:bg-red-950/20 border border-red-200/50 dark:border-red-900/40 rounded-[2rem] p-5 space-y-2 backdrop-blur-md">
+                  <p className="text-[10px] font-bold text-red-700 dark:text-red-300 leading-relaxed">{w}</p>
+                </div>
+              ))}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </div>
+      
+      <div className="mt-8 bg-slate-900 rounded-[2rem] p-8 relative overflow-hidden shadow-2xl">
+        <div className="relative z-10">
+          <h3 className="text-white text-sm font-black uppercase tracking-widest mb-6 flex items-center gap-2">
+            <Flame className="text-orange-500" size={16} /> Resumen de Presión - {GAS_PROPERTIES[gasType].name}
+          </h3>
+          
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div className="p-5 bg-white/5 rounded-2xl border border-white/10 backdrop-blur-md">
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Presión Nominal</p>
+              <p className="text-2xl font-black text-white">{result?.nominalPressureMbar.toFixed(1)} mbar</p>
+            </div>
+            <div className="p-5 bg-white/5 rounded-2xl border border-white/10 relative group backdrop-blur-md">
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Caída Calculada (dP)</p>
+              <p className="text-2xl font-black text-orange-500">{result?.totalPressureDropMbar.toFixed(2)} mbar</p>
+            </div>
+            <div className="p-5 bg-white/5 rounded-2xl border border-white/10 backdrop-blur-md">
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Caída Admisible (Máx)</p>
+              <p className="text-xl font-black text-white mt-1">{result?.maxAllowedDropMbar.toFixed(2)} mbar</p>
+            </div>
+            <div className="p-5 bg-white/5 rounded-2xl border border-white/10 flex items-center justify-between backdrop-blur-md">
+              <div>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Densidad Relativa</p>
+                <p className="text-xl font-black text-white mt-1">{GAS_PROPERTIES[gasType].d}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

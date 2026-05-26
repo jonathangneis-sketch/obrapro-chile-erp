@@ -39,8 +39,8 @@ export interface APUItem {
   resourceId: string;
   descripcion: string;
   unidad: UnitCode | string;
-  cantidad: number;
-  rendimiento: number;
+  cantidad: number; // Volumen físico o cantidad de unidades del recurso
+  rendimiento: number; // Reservado estrictamente para la productividad de mano de obra/equipos
   precioUnitario: number; // Precio unitario final calculado del recurso
   perdida: number; // Expresado como fracción (0.05 = 5%)
   precioComercial?: number; // Precio comercial base del recurso

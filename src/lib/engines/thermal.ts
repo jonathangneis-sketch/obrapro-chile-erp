@@ -1,80 +1,109 @@
 /**
- * DETERMINISTIC ENGINEERING ENGINE: THERMAL (OGUC Art. 4.1.10)
- * Architecture: Professional Systems Engineering
- * Standards: MINVU Chile Compliance V1.8
+ * PROFESSIONAL THERMAL ENGINEERING ENGINE: ESTUDIOS MVP
+ * Standard: OGUC Art. 4.1.10 / NCh 853 / Reglamentación Térmica 2025-2026
+ * Compliance: PROTOCOL V3 - Zonificación Climática e Infiltraciones (CEV)
  */
 
+export type ZonaClimatica = "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I";
+
+// Límites de Transmitancia Térmica U máximos (OGUC 4.1.10 Actualización 2025/2026)
+export const ZONAS_CLIMATICAS_OGUC: Record<ZonaClimatica, { techo: number; muro: number; pisoVentilado: number; puertasOpacas: number }> = {
+  A: { techo: 0.84, muro: 2.10, pisoVentilado: 3.60, puertasOpacas: 3.00 }, // Puertas no especificadas en A, asumiendo 3.00
+  B: { techo: 0.47, muro: 0.80, pisoVentilado: 0.70, puertasOpacas: 1.70 },
+  C: { techo: 0.47, muro: 0.80, pisoVentilado: 0.87, puertasOpacas: 1.70 },
+  D: { techo: 0.38, muro: 0.60, pisoVentilado: 0.60, puertasOpacas: 1.70 },
+  E: { techo: 0.33, muro: 0.60, pisoVentilado: 0.60, puertasOpacas: 1.70 },
+  F: { techo: 0.28, muro: 0.45, pisoVentilado: 0.50, puertasOpacas: 1.70 },
+  G: { techo: 0.28, muro: 0.40, pisoVentilado: 0.39, puertasOpacas: 1.70 },
+  H: { techo: 0.25, muro: 0.30, pisoVentilado: 0.32, puertasOpacas: 1.70 },
+  I: { techo: 0.25, muro: 0.35, pisoVentilado: 0.32, puertasOpacas: 1.70 },
+};
+
 export interface MaterialLayer {
+  id: string;
   name: string;
   thicknessMeters: number;
-  conductivityWmk: number; // Lambda (W/mK)
+  conductivityLambda: number; // W/mK
 }
 
-export interface ThermalAuditInput {
+export interface ThermalComplex {
+  id: string;
+  name: string;
+  type: "techo" | "muro" | "pisoVentilado" | "puertasOpacas";
   layers: MaterialLayer[];
-  thermalZone: number; // 1 to 7 (Chilean Zones)
-  orientation: 'N' | 'S' | 'E' | 'O';
+  rsi: number; // Resistencia superficial interior (m2K/W)
+  rse: number; // Resistencia superficial exterior (m2K/W)
 }
 
-export interface ThermalResult {
-  totalResistanceR: number; // m2K/W
-  transmitanciaU: number;  // W/m2K
-  uLimit: number;          // Limit for the zone
-  isCompliant: boolean;
-  warnings: string[];
-  normativeReference: string;
+export interface ThermalAuditResult {
+  isValid: boolean;
+  complexResults: Array<{
+    id: string;
+    rtTotal: number;
+    uValue: number;
+    uMaxAllowed: number;
+    isValid: boolean;
+    warnings: string[];
+  }>;
+  zonaClimatica: ZonaClimatica;
+  globalWarnings: string[];
 }
 
 export class ThermalEngine {
-  // Limites oficiales de Transmitancia Térmica (U) por Zona (OGUC Art. 4.1.10) - TECHUMBRES
-  private static readonly LIMITS_ROOF = {
-    1: 0.84, 2: 0.60, 3: 0.47, 4: 0.38, 5: 0.33, 6: 0.28, 7: 0.25
-  };
-
-  // Limites oficiales para MUROS
-  private static readonly LIMITS_WALL = {
-    1: 4.0, 2: 3.0, 3: 1.9, 4: 1.7, 5: 1.6, 6: 1.1, 7: 0.6
-  };
-
-  private static readonly RSI = 0.12; // Resistencia superficial interior
-  private static readonly RSE = 0.04; // Resistencia superficial exterior
-
   /**
-   * Performs a thermal audit of a constructive element
+   * Cálculo de Resistencia Térmica Total (Rt) y Transmitancia (U) - NCh 853
+   * Rt = Rsi + Sum(e / lambda) + Rse
+   * U = 1 / Rt
    */
-  public static audit(input: ThermalAuditInput): ThermalResult {
-    const { layers, thermalZone } = input;
-    const warnings: string[] = [];
-
-    // 1. Calculate Total Resistance (RT = Rsi + Σ(e/λ) + Rse)
-    let conductiveResistance = 0;
-    layers.forEach(layer => {
-      if (layer.conductivityWmk > 0) {
-        conductiveResistance += (layer.thicknessMeters / layer.conductivityWmk);
+  public static calculateTransmitance(complex: ThermalComplex): { rtTotal: number; uValue: number } {
+    let sumR = 0;
+    for (const layer of complex.layers) {
+      if (layer.conductivityLambda > 0) {
+        sumR += layer.thicknessMeters / layer.conductivityLambda;
       }
+    }
+    const rtTotal = complex.rsi + sumR + complex.rse;
+    const uValue = rtTotal > 0 ? 1 / rtTotal : 0;
+    
+    return { rtTotal, uValue };
+  }
+
+  public static auditProject(complexes: ThermalComplex[], zona: ZonaClimatica): ThermalAuditResult {
+    const limits = ZONAS_CLIMATICAS_OGUC[zona];
+    const globalWarnings: string[] = [];
+    let allValid = true;
+
+    const complexResults = complexes.map(comp => {
+      const { rtTotal, uValue } = this.calculateTransmitance(comp);
+      const uMaxAllowed = limits[comp.type];
+      
+      const warnings: string[] = [];
+      const isValid = uValue <= uMaxAllowed;
+      
+      if (!isValid) {
+        allValid = false;
+        warnings.push(`INFRACCIÓN OGUC 4.1.10: Transmitancia U (${uValue.toFixed(2)} W/m²K) supera límite de ${uMaxAllowed.toFixed(2)} W/m²K para Zona ${zona}.`);
+      }
+
+      return {
+        id: comp.id,
+        rtTotal,
+        uValue,
+        uMaxAllowed,
+        isValid,
+        warnings
+      };
     });
 
-    const totalResistanceR = this.RSI + conductiveResistance + this.RSE;
-
-    // 2. Transmitancia Térmica (U = 1/RT)
-    const transmitanciaU = 1 / totalResistanceR;
-
-    // 3. Compliance Check
-    // @ts-ignore
-    const uLimit = this.LIMITS_ROOF[thermalZone as keyof typeof this.LIMITS_ROOF] || 0.47;
-    const isCompliant = transmitanciaU <= uLimit;
-
-    if (!isCompliant) {
-      warnings.push(`EXCEDE_TRANSMITANCIA: El valor calculado (${transmitanciaU.toFixed(2)}) supera el límite de la Zona ${thermalZone} (${uLimit}).`);
+    if (!allValid) {
+      globalWarnings.push("Existen complejos estructurales que no cumplen con los estándares de Eficiencia Energética (OGUC 4.1.10).");
     }
 
     return {
-      totalResistanceR: Number(totalResistanceR.toFixed(3)),
-      transmitanciaU: Number(transmitanciaU.toFixed(3)),
-      uLimit,
-      isCompliant,
-      warnings,
-      normativeReference: 'OGUC Art. 4.1.10 (MINVU Chile)'
+      isValid: allValid,
+      complexResults,
+      zonaClimatica: zona,
+      globalWarnings
     };
   }
 }

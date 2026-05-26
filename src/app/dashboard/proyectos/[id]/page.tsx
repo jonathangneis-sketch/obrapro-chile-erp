@@ -57,27 +57,27 @@ interface FilaCargas {
   fdPercent: number;
   fasesCount: 1 | 3;
   tableroId: string;
-  /** Longitud del tramo de canalizaciÃ³n en metros (RIC 10) */
+  /** Longitud del tramo de canalización en metros (RIC 10) */
   longitudM: number;
-  /** SecciÃ³n del conductor de cobre en mmÂ² (RIC 04) */
+  /** Sección del conductor de cobre en mm² (RIC 04) */
   seccionMm2: number;
 }
 
-// â”€â”€â”€ RIC DOMAIN CONSTANTS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-const RHO_COBRE      = 0.0171 as const; // Î©Â·mmÂ²/m  (cobre a 20Â°C)
-const V_MONO         = 220   as const;  // V monofÃ¡sico
-const V_TRI          = 380   as const;  // V trifÃ¡sico (L-L)
-const MAX_DV_PCT     = 5     as const;  // % mÃ¡x caÃ­da interior (RIC 10)
-const MIN_FP_RIC07   = 0.93  as const;  // cos Ï† mÃ­nimo (RIC 07)
+// ─── RIC DOMAIN CONSTANTS ────────────────────────────────────────────────────────
+const RHO_COBRE      = 0.0171 as const; // Ω·mm²/m  (cobre a 20°C)
+const V_MONO         = 220   as const;  // V monofásico
+const V_TRI          = 380   as const;  // V trifásico (L-L)
+const MAX_DV_PCT     = 5     as const;  // % máx caída interior (RIC 10)
+const MIN_FP_RIC07   = 0.93  as const;  // cos φ mínimo (RIC 07)
 
 // â”€â”€â”€ RIC CALCULATION HELPERS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-/** TensiÃ³n de referencia segÃºn nÂ° de fases */
+/** Tensión de referencia según n° de fases */
 function voltageRef(fasesCount: 1 | 3): number {
   return fasesCount === 3 ? V_TRI * Math.sqrt(3) : V_MONO;
 }
 
-/** CaÃ­da de tensiÃ³n porcentual exacta (RIC 10) */
+/** Caída de tensión porcentual exacta (RIC 10) */
 function calcDVPct(
   corrienteA: number,
   longitudM: number,
@@ -89,16 +89,16 @@ function calcDVPct(
   return ((RHO_COBRE * longitudM * corrienteA * k) / (seccionMm2 * voltageRef(fasesCount))) * 100;
 }
 
-/** SecciÃ³n mÃ­nima comercial de cobre segÃºn corriente de diseÃ±o (RIC 04) */
+/** Sección mínima comercial de cobre según corriente de diseño (RIC 04) */
 function getCalibreSEC(corriente: number): { label: string; mm2: number } {
-  if (corriente <= 10)  return { label: "1.5 mmÂ²",  mm2: 1.5  };
-  if (corriente <= 16)  return { label: "2.5 mmÂ²",  mm2: 2.5  };
-  if (corriente <= 20)  return { label: "4.0 mmÂ²",  mm2: 4.0  };
-  if (corriente <= 25)  return { label: "6.0 mmÂ²",  mm2: 6.0  };
-  if (corriente <= 32)  return { label: "10.0 mmÂ²", mm2: 10.0 };
-  if (corriente <= 40)  return { label: "16.0 mmÂ²", mm2: 16.0 };
-  if (corriente <= 63)  return { label: "25.0 mmÂ²", mm2: 25.0 };
-  return { label: "SegÃºn Proyecto", mm2: 35.0 };
+  if (corriente <= 10)  return { label: "1.5 mm²",  mm2: 1.5  };
+  if (corriente <= 16)  return { label: "2.5 mm²",  mm2: 2.5  };
+  if (corriente <= 20)  return { label: "4.0 mm²",  mm2: 4.0  };
+  if (corriente <= 25)  return { label: "6.0 mm²",  mm2: 6.0  };
+  if (corriente <= 32)  return { label: "10.0 mm²", mm2: 10.0 };
+  if (corriente <= 40)  return { label: "16.0 mm²", mm2: 16.0 };
+  if (corriente <= 63)  return { label: "25.0 mm²", mm2: 25.0 };
+  return { label: "Según Proyecto", mm2: 35.0 };
 }
 
 interface Tablero {
@@ -139,13 +139,13 @@ interface DetailedProjectData {
 }
 
 const REGIONES_CHILE = [
-  "Arica y Parinacota", "TarapacÃ¡", "Antofagasta", "Atacama", "Coquimbo",
-  "ValparaÃ­so", "Metropolitana", "O'Higgins", "Maule", "Ã‘uble", "BiobÃ­o",
-  "AraucanÃ­a", "Los RÃ­os", "Los Lagos", "AysÃ©n", "Magallanes"
+  "Arica y Parinacota", "Tarapacá", "Antofagasta", "Atacama", "Coquimbo",
+  "Valparaíso", "Metropolitana", "O'Higgins", "Maule", "Ñuble", "Biobío",
+  "Araucanía", "Los Ríos", "Los Lagos", "Aysén", "Magallanes"
 ];
 
-const TIPOS_OBRA = ["Residencial", "Comercial", "Industrial", "Salud", "EducaciÃ³n", "Vial"] as const;
-const ESPECIALIDADES = ["ElÃ©ctrico", "Sanitario", "Gas", "Estructural", "TÃ©rmico"] as const;
+const TIPOS_OBRA = ["Residencial", "Comercial", "Industrial", "Salud", "Educación", "Vial"] as const;
+const ESPECIALIDADES = ["Eléctrico", "Sanitario", "Gas", "Estructural", "Mecánica de Suelo", "Térmico"] as const;
 
 
 
@@ -178,11 +178,11 @@ export default function ProyectoDetalle() {
           nombre: baseProject?.nombre || "Proyecto Horizonte",
           mandante: "Propietario General",
           region: baseProject?.region || "Metropolitana",
-          direccion: "DirecciÃ³n Referencial s/n",
+          direccion: "Dirección Referencial s/n",
           tipo: baseProject?.tipo || "Residencial",
           superficie: 180,
           presupuestoRaw: baseProject?.presupuesto || 24000000,
-          especialidades: baseProject?.especialidades || ["ElÃ©ctrico", "Sanitario"],
+          especialidades: baseProject?.especialidades || ["Eléctrico", "Sanitario"],
           fase: (baseProject?.fase as ProjectPhase) || "estudio",
           hitos: [
             { id: "h1", nombre: "Inicio de Obra", fecha: new Date().toISOString().split('T')[0], completado: true },
@@ -199,9 +199,9 @@ export default function ProyectoDetalle() {
             { id: "t2", nombre: "TDA-1", padreId: "t1", alimentadorMm2: 4.0, proteccionA: 16, fases: 1 }
           ],
           partidasAPU: [
-            { id: "p1", codigo: "1.1", descripcion: "InstalaciÃ³n de faenas", unidad: "Gl", cantidad: 1, precioUnitario: 800000 },
-            { id: "p2", codigo: "1.2", descripcion: "ExcavaciÃ³n y replanteo", unidad: "m3", cantidad: 15, precioUnitario: 12000 },
-            { id: "p3", codigo: "2.1", descripcion: "HormigÃ³n cimientos", unidad: "m3", cantidad: 10, precioUnitario: 98000 }
+            { id: "p1", codigo: "1.1", descripcion: "Instalación de faenas", unidad: "Gl", cantidad: 1, precioUnitario: 800000 },
+            { id: "p2", codigo: "1.2", descripcion: "Excavación y replanteo", unidad: "m3", cantidad: 15, precioUnitario: 12000 },
+            { id: "p3", codigo: "2.1", descripcion: "Hormigón cimientos", unidad: "m3", cantidad: 10, precioUnitario: 98000 }
           ],
           gastosGeneralesPct: 10,
           utilidadPct: 8
@@ -268,9 +268,8 @@ export default function ProyectoDetalle() {
 
   const tabs = [
     { id: "general", label: "Datos Generales", icon: LayoutGrid },
-    { id: "tableros", label: "Centros Eléctricos 🔌", icon: Settings },
     { id: "especialidades", label: "Especialidades", icon: Workflow },
-    { id: "presupuesto", label: "Presupuesto APU 💰", icon: DollarSign }
+    { id: "presupuesto", label: "Presupuesto Maestro NCh1156 💰", icon: DollarSign }
   ];
 
   return (
@@ -281,7 +280,7 @@ export default function ProyectoDetalle() {
         <TelemetryCard label="Integridad Proyecto" value="Nominal" icon={ShieldCheck} color="navy" />
         <TelemetryCard label="Nivel Cumplimiento" value="RIC V2021" icon={MonitorCheck} color="navy" />
         <TelemetryCard label="Fase Operativa" value={projectData.fase.toUpperCase()} icon={Workflow} color="red" />
-        <TelemetryCard label="SincronizaciÃ³n" value="Local Activa" icon={Database} color="navy" />
+        <TelemetryCard label="Sincronización" value="Local Activa" icon={Database} color="navy" />
       </div>
 
       {/* Header HUD */}
@@ -345,7 +344,7 @@ export default function ProyectoDetalle() {
               className="grid grid-cols-1 lg:grid-cols-12 gap-10"
             >
               <div className="lg:col-span-8 space-y-10">
-                <EngineeringCard title="Datos TÃ©cnicos del Activo" subtitle="ModificaciÃ³n de ParÃ¡metros Clave" variant="navy">
+                <EngineeringCard title="Datos Técnicos del Activo" subtitle="Modificación de Parámetros Clave" variant="navy">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-6">
                     <div className="space-y-2">
                       <label className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Nombre del Proyecto</label>
@@ -369,7 +368,7 @@ export default function ProyectoDetalle() {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-6">
                     <div className="space-y-2">
-                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">DirecciÃ³n / UbicaciÃ³n</label>
+                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Dirección / Ubicación</label>
                       <input 
                         type="text"
                         value={projectData.direccion}
@@ -378,7 +377,7 @@ export default function ProyectoDetalle() {
                       />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">RegiÃ³n</label>
+                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Región</label>
                       <select 
                         value={projectData.region}
                         onChange={e => saveProject({ ...projectData, region: e.target.value })}
@@ -455,7 +454,7 @@ export default function ProyectoDetalle() {
               <div className="lg:col-span-4 space-y-10">
                 <EngineeringCard title="Cronograma de Hitos" variant="red">
                   <p className="text-[10px] text-slate-400 font-bold uppercase tracking-tight mb-6">
-                    Seguimiento tÃ©cnico de hitos de obra.
+                    Seguimiento técnico de hitos de obra.
                   </p>
                   <div className="space-y-6">
                     {projectData.hitos.map((hito, idx) => (
@@ -495,58 +494,7 @@ export default function ProyectoDetalle() {
           )}
 
 
-          {/* Centros Eléctricos Tab */}
-          {activeTab === "tableros" && (
-            <motion.div
-              key="tableros"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="grid grid-cols-1 lg:grid-cols-12 gap-10"
-            >
-              {/* Tableros Tree Display */}
-              <div className="lg:col-span-8 space-y-10">
-                <EngineeringCard title="Ãrbol JerÃ¡rquico de Tableros ElÃ©ctricos" subtitle="Estructura e IndentaciÃ³n en Cascada" variant="navy">
-                  
-                  <div className="space-y-6 mt-6">
-                    {projectData.tableros.filter(t => t.padreId === null).map(rootTablero => (
-                      <div key={rootTablero.id} className="space-y-4">
-                        <TableroNode 
-                          tablero={rootTablero} 
-                          allTableros={projectData.tableros} 
-                          circuits={projectData.cuadroCargas} 
-                          depth={0}
-                          onDelete={(id) => {
-                            const filtered = projectData.tableros.filter(t => t.id !== id).map(t => {
-                              if (t.padreId === id) return { ...t, padreId: null };
-                              return t;
-                            });
-                            saveProject({ ...projectData, tableros: filtered });
-                          }}
-                        />
-                      </div>
-                    ))}
-                    {projectData.tableros.length === 0 && (
-                      <p className="text-[10px] text-slate-300 font-black uppercase text-center py-10">No hay tableros definidos en el activo.</p>
-                    )}
-                  </div>
 
-                </EngineeringCard>
-              </div>
-
-              {/* Add Tablero Form */}
-              <div className="lg:col-span-4 space-y-10">
-                <EngineeringCard title="Registrar Tablero" variant="red">
-                  <TableroForm 
-                    tableros={projectData.tableros} 
-                    onAdd={(newTablero) => {
-                      saveProject({ ...projectData, tableros: [...projectData.tableros, newTablero] });
-                    }}
-                  />
-                </EngineeringCard>
-              </div>
-            </motion.div>
-          )}
 
           {/* Especialidades Tab */}
           {activeTab === "especialidades" && (
@@ -558,13 +506,20 @@ export default function ProyectoDetalle() {
               className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
             >
               {[
-                { name: "Módulo Eléctrico", desc: "Cuadro de Cargas SEC Inteligente", icon: Zap, path: `/dashboard/proyectos/${id}/especialidades/electrico` },
-                { name: "Memoria Explicativa", desc: "Generador Documental Georreferenciado RIC 18", icon: FileText, path: `/dashboard/proyectos/${id}/especialidades/electrico/memoria` },
-                { name: "Módulo Sanitario", desc: "Calculadora y Memoria Hidráulica (RIDDA)", icon: Droplets, path: `/dashboard/proyectos/${id}/especialidades/sanitario` },
-                { name: "Módulo Gas", desc: "Pérdida de carga GLP/GN en cañerías (Decreto 66)", icon: Flame, path: "/dashboard/herramientas" },
-                { name: "Módulo Térmico", desc: "Simulador de transmitancia y transmitancia límite (U)", icon: HardHat, path: "/dashboard/herramientas" }
+                { name: "Módulo Eléctrico", desc: "Cuadro de Cargas SEC — RIC N°01 al N°19", icon: Zap, path: `/dashboard/proyectos/${id}/especialidades/electrico`, esp: "Eléctrico" },
+                { name: "Memoria Eléctrica", desc: "Especificaciones Técnicas SEC con vista previa PDF", icon: FileText, path: `/dashboard/proyectos/${id}/especialidades/electrico/memoria`, esp: "Eléctrico" },
+                { name: "Módulo Sanitario", desc: "Cálculo hidráulico QMP / UEH (RIDAA / NCh 1200)", icon: Droplets, path: `/dashboard/proyectos/${id}/especialidades/sanitario`, esp: "Sanitario" },
+                { name: "Memoria Sanitaria", desc: "Especificaciones Técnicas RIDAA con vista previa PDF", icon: FileText, path: `/dashboard/proyectos/${id}/especialidades/sanitario/memoria`, esp: "Sanitario" },
+                { name: "Módulo Gas", desc: "Pérdida de carga GLP/GN — Fórmula Renouard (DS 66)", icon: Flame, path: `/dashboard/proyectos/${id}/especialidades/gas`, esp: "Gas" },
+                { name: "Memoria de Gas", desc: "Especificaciones Técnicas DS 66 con vista previa PDF", icon: FileText, path: `/dashboard/proyectos/${id}/especialidades/gas/memoria`, esp: "Gas" },
+                { name: "Módulo Térmico", desc: "Transmitancia U / Envolvente (NCh 853 / OGUC 4.1.10)", icon: HardHat, path: `/dashboard/proyectos/${id}/especialidades/termico`, esp: "Térmico" },
+                { name: "Memoria Térmica", desc: "Especificaciones Térmicas NCh 853 / MINVU con vista previa", icon: FileText, path: `/dashboard/proyectos/${id}/especialidades/termico/memoria`, esp: "Térmico" },
+                { name: "Módulo Estructural", desc: "Análisis sísmico y dimensionamiento (NCh 433)", icon: Workflow, path: `/dashboard/proyectos/${id}/especialidades/estructural`, esp: "Estructural", isPlaceholder: true },
+                { name: "Mecánica de Suelos", desc: "Estudio geotécnico y estratigrafía (NCh 1508)", icon: Database, path: `/dashboard/proyectos/${id}/especialidades/mecanica-suelos`, esp: "Mecánica de Suelo", isPlaceholder: true }
               ].map((espMod, idx) => {
-                const isLinked = projectData.especialidades.some(e => espMod.name.toLowerCase().includes(e.toLowerCase()) || (e === "Sanitario" && espMod.name.includes("Sanitario")) || (e === "Gas" && espMod.name.includes("Gas")) || (e === "Térmico" && espMod.name.includes("Térmico")) || (e === "Eléctrico" && espMod.name.includes("Memoria")) || (e === "Eléctrico" && espMod.name.includes("Eléctrico")));
+                const isLinked = "esp" in espMod && espMod.esp
+                  ? projectData.especialidades.includes(espMod.esp)
+                  : false;
                 return (
                   <TechnicalGlass key={idx} className="p-8 bg-white border-slate-100 flex flex-col justify-between h-[220px]">
                     <div className="space-y-4">
@@ -580,10 +535,15 @@ export default function ProyectoDetalle() {
                       </div>
                     </div>
                     <button
-                      onClick={() => router.push(espMod.path)}
-                      className="w-full py-3 bg-slate-50 border border-slate-100 rounded-xl text-[9px] font-black text-slate-400 uppercase tracking-widest hover:bg-engineering-navy hover:text-white transition-all flex items-center justify-center gap-3"
+                      onClick={() => !espMod.isPlaceholder && router.push(espMod.path)}
+                      className={cn(
+                        "w-full py-3 border rounded-xl text-[9px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-3",
+                        espMod.isPlaceholder 
+                          ? "bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-50"
+                          : "bg-slate-50 border-slate-100 text-slate-400 hover:bg-engineering-navy hover:text-white"
+                      )}
                     >
-                      Ir a Herramienta <ChevronRight size={14} />
+                      {espMod.isPlaceholder ? "Próximamente" : "Ir a Herramienta"} <ChevronRight size={14} />
                     </button>
                   </TechnicalGlass>
                 );
@@ -605,14 +565,14 @@ export default function ProyectoDetalle() {
                   <DollarSign size={40} />
                 </div>
                 <div className="space-y-2">
-                  <h2 className="text-2xl font-black text-engineering-navy uppercase tracking-tighter">Motor de Costos APU</h2>
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">El mÃ³dulo financiero ha sido escalado a una aplicaciÃ³n nativa independiente.</p>
+                  <h2 className="text-2xl font-black text-engineering-navy uppercase tracking-tighter">Motor Financiero NCh 1156</h2>
+                  <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">El presupuesto se nutre automáticamente a partir de los datos consolidados (BOM) de las especialidades activas.</p>
                 </div>
                 <button
                   onClick={() => router.push(`/dashboard/proyectos/${id}/presupuesto`)}
                   className="px-10 py-5 bg-emerald-500 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-emerald-600 transition-all flex items-center gap-4 shadow-xl shadow-emerald-500/20"
                 >
-                  <DollarSign size={16} /> Abrir AplicaciÃ³n de Presupuestos APU
+                  <DollarSign size={16} /> Abrir Presupuesto Maestro
                 </button>
               </TechnicalGlass>
             </motion.div>
@@ -624,7 +584,7 @@ export default function ProyectoDetalle() {
   );
 }
 
-// Sub-component for individual board nodes in Tab 3 (Centros ElÃ©ctricos)
+// Sub-component for individual board nodes in Tab 3 (Centros Eléctricos)
 interface TableroNodeProps {
   tablero: Tablero;
   allTableros: Tablero[];
@@ -674,11 +634,11 @@ function TableroNode({ tablero, allTableros, circuits, depth, onDelete }: Tabler
             <h4 className="text-sm font-black text-engineering-navy uppercase tracking-tight flex items-center gap-3">
               {tablero.nombre} 
               <span className="text-[8px] font-black text-slate-300 px-2 py-0.5 border border-slate-100 rounded-full">
-                {tablero.fases === 1 ? "MONOFÃSICO 220V" : "TRIFÃSICO 380V"}
+                {tablero.fases === 1 ? "MONOFÁSICO 220V" : "TRIFÁSICO 380V"}
               </span>
             </h4>
             <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">
-              Alimentador: {tablero.alimentadorMm2} mmÂ² // ITM: {tablero.proteccionA} A
+              Alimentador: {tablero.alimentadorMm2} mm² // ITM: {tablero.proteccionA} A
             </p>
           </div>
         </div>
@@ -742,7 +702,7 @@ function TableroNode({ tablero, allTableros, circuits, depth, onDelete }: Tabler
   );
 }
 
-// Sub-component for creating new boards in Tab 3 (Centros ElÃ©ctricos)
+// Sub-component for creating new boards in Tab 3 (Centros Eléctricos)
 interface TableroFormProps {
   tableros: Tablero[];
   onAdd: (newTablero: Tablero) => void;
@@ -805,20 +765,20 @@ function TableroForm({ tableros, onAdd }: TableroFormProps) {
 
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
-          <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Alimentador (mmÂ²)</label>
+          <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Alimentador (mm²)</label>
           <select 
             value={alimentadorMm2}
             onChange={e => setAlimentadorMm2(Number(e.target.value))}
             className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-6 py-4 text-xs font-bold text-engineering-navy outline-none focus:border-engineering-red transition-all appearance-none"
           >
             {[1.5, 2.5, 4.0, 6.0, 10.0, 16.0, 25.0, 35.0, 50.0].map(s => (
-              <option key={s} value={s}>{s} mmÂ²</option>
+              <option key={s} value={s}>{s} mm²</option>
             ))}
           </select>
         </div>
 
         <div className="space-y-2">
-          <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">ProtecciÃ³n ITM (A)</label>
+          <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Protección ITM (A)</label>
           <select 
             value={proteccionA}
             onChange={e => setProteccionA(Number(e.target.value))}
@@ -832,7 +792,7 @@ function TableroForm({ tableros, onAdd }: TableroFormProps) {
       </div>
 
       <div className="space-y-2">
-        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Sistema ElÃ©ctrico</label>
+        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Sistema Eléctrico</label>
         <div className="flex gap-4">
           {[1, 3].map(f => (
             <button
@@ -846,7 +806,7 @@ function TableroForm({ tableros, onAdd }: TableroFormProps) {
                   : "bg-white border-slate-100 text-slate-300 hover:text-engineering-navy"
               )}
             >
-              {f === 1 ? "MonofÃ¡sico" : "TrifÃ¡sico"}
+              {f === 1 ? "Monofásico" : "Trifásico"}
             </button>
           ))}
         </div>

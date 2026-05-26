@@ -48,14 +48,14 @@ export default function Sidebar() {
       <div className="lg:hidden fixed top-6 left-6 z-[60]">
         <button 
           onClick={() => setIsOpen(!isOpen)}
-          className="p-4 bg-white border border-slate-100 rounded-2xl text-engineering-navy shadow-lg"
+          className="p-4 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl text-engineering-navy dark:text-slate-100 shadow-lg"
         >
           {isOpen ? <X size={24} /> : <Menu size={24} />}
         </button>
       </div>
 
       <aside className={cn(
-        "fixed inset-y-0 left-0 z-50 w-72 bg-white border-r border-slate-100 flex flex-col transition-transform duration-500 ease-in-out lg:relative lg:translate-x-0 overflow-hidden shadow-premium",
+        "fixed inset-y-0 left-0 z-50 w-72 bg-white/5 dark:bg-black/20 backdrop-blur-xl border-r border-white/10 dark:border-white/10 flex flex-col transition-transform duration-500 ease-in-out lg:relative lg:translate-x-0 overflow-hidden shadow-[0_0_40px_rgba(0,0,0,0.1)]",
         isOpen ? "translate-x-0" : "-translate-x-full"
       )}>
         
@@ -66,8 +66,8 @@ export default function Sidebar() {
               <ShieldCheck size={32} className="text-white" />
             </div>
             <div className="space-y-0.5">
-               <h1 className="text-xl font-black text-engineering-navy tracking-tight leading-none uppercase">ESTUDIOS MVP</h1>
-               <p className="text-[10px] font-bold text-slate-400 tracking-[0.1em] uppercase">Portal de Ingeniería</p>
+               <h1 className="text-xl font-black text-engineering-navy dark:text-slate-100 tracking-tight leading-none uppercase">ESTUDIOS MVP</h1>
+               <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 tracking-[0.1em] uppercase">Portal de Ingeniería</p>
             </div>
           </div>
         </div>
@@ -84,24 +84,24 @@ export default function Sidebar() {
                 className={cn(
                   "group flex items-center gap-4 px-5 py-4 rounded-2xl transition-all duration-300 relative",
                   isActive 
-                    ? "bg-blue-50 text-engineering-navy shadow-sm" 
-                    : "text-slate-500 hover:text-engineering-navy hover:bg-slate-50"
+                    ? "bg-blue-50 dark:bg-slate-800 text-engineering-navy dark:text-slate-100 shadow-sm" 
+                    : "text-slate-500 dark:text-slate-450 hover:text-engineering-navy dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/40"
                 )}
               >
                 <div className={cn(
                   "transition-colors duration-300",
-                  isActive ? "text-engineering-navy" : "text-slate-400 group-hover:text-engineering-navy"
+                  isActive ? "text-engineering-navy dark:text-slate-100" : "text-slate-400 group-hover:text-engineering-navy dark:group-hover:text-slate-150"
                 )}>
                   <item.icon size={20} strokeWidth={2.5} />
                 </div>
                 
                 <span className={cn(
                   "text-[11px] font-black uppercase tracking-wider flex-1",
-                  isActive ? "text-engineering-navy" : "text-slate-500 group-hover:text-engineering-navy"
+                  isActive ? "text-engineering-navy dark:text-slate-100" : "text-slate-550 dark:text-slate-450 group-hover:text-engineering-navy dark:group-hover:text-slate-150"
                 )}>{item.name}</span>
                 
                 {item.badge && (
-                  <span className="text-[8px] font-black px-2 py-0.5 rounded bg-green-50 text-green-600 border border-green-100 uppercase tracking-widest">
+                  <span className="text-[8px] font-black px-2 py-0.5 rounded bg-green-50 dark:bg-green-950/20 text-green-600 dark:text-green-400 border border-green-100 dark:border-green-900/30 uppercase tracking-widest">
                     {item.badge}
                   </span>
                 )}
@@ -119,9 +119,9 @@ export default function Sidebar() {
           {/* Theme Selector Toggle */}
           <button
             onClick={() => setIsThemeOpen(true)}
-            className="w-full group flex items-center gap-4 px-5 py-4 rounded-2xl transition-all duration-300 text-slate-500 hover:text-engineering-red hover:bg-red-50"
+            className="w-full group flex items-center gap-4 px-5 py-4 rounded-2xl transition-all duration-300 text-slate-500 dark:text-slate-450 hover:text-engineering-red dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20"
           >
-            <div className="text-slate-400 group-hover:text-engineering-red transition-colors">
+            <div className="text-slate-400 group-hover:text-engineering-red dark:group-hover:text-red-400 transition-colors">
               <Palette size={20} strokeWidth={2.5} />
             </div>
             <span className="text-[11px] font-black uppercase tracking-wider flex-1 text-left">Motor Estético</span>
@@ -130,20 +130,20 @@ export default function Sidebar() {
 
         {/* Bottom User Portal */}
         <div className="p-6 mt-auto">
-          <div className="bg-slate-50 rounded-3xl p-6 border border-slate-100">
+          <div className="bg-white/5 dark:bg-white/5 backdrop-blur-md rounded-3xl p-6 border border-white/10 dark:border-white/10">
             <div className="flex items-center gap-4 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-white border border-slate-100 flex items-center justify-center">
-                <User size={20} className="text-slate-400" />
+              <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 flex items-center justify-center">
+                <User size={20} className="text-slate-400 dark:text-slate-500" />
               </div>
               <div className="overflow-hidden">
-                <p className="text-[11px] font-black text-engineering-navy uppercase truncate">{user?.displayName || "Operador"}</p>
-                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter truncate">{user?.email}</p>
+                <p className="text-[11px] font-black text-engineering-navy dark:text-slate-200 uppercase truncate">{user?.displayName || "Operador"}</p>
+                <p className="text-[9px] font-bold text-slate-400 dark:text-slate-550 uppercase tracking-tighter truncate">{user?.email}</p>
               </div>
             </div>
 
             <button 
               onClick={() => signOut()}
-              className="w-full flex items-center justify-center gap-3 py-3.5 text-[10px] font-black text-slate-500 hover:text-white bg-white hover:bg-engineering-red border border-slate-100 hover:border-engineering-red rounded-2xl transition-all group"
+              className="w-full flex items-center justify-center gap-3 py-3.5 text-[10px] font-black text-slate-500 dark:text-slate-400 hover:text-white bg-white dark:bg-slate-900 hover:bg-engineering-red dark:hover:bg-engineering-red border border-slate-100 dark:border-slate-800 hover:border-engineering-red dark:hover:border-engineering-red rounded-2xl transition-all group"
             >
               <LogOut size={16} />
               <span className="tracking-widest">CERRAR SESIÓN</span>
@@ -151,7 +151,7 @@ export default function Sidebar() {
           </div>
 
           <div className="mt-8 flex flex-col items-center gap-2">
-             <p className="text-[9px] font-black text-slate-300 uppercase tracking-[0.4em]">Estudios MVP v6.0</p>
+             <p className="text-[9px] font-black text-slate-300 dark:text-slate-650 uppercase tracking-[0.4em]">Estudios MVP v6.0</p>
           </div>
         </div>
       </aside>

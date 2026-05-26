@@ -1,0 +1,164 @@
+export type SanitaryNetworkType = "AGUA_FRIA" | "AGUA_CALIENTE" | "ALCANTARILLADO";
+
+export interface SanitaryArtifact {
+  id: string;
+  name: string;
+  uehFria: number;
+  uehCaliente: number;
+  uehAlcantarillado: number;
+}
+
+export const SANITARY_ARTIFACTS: SanitaryArtifact[] = [
+  { id: "wc", name: "WC", uehFria: 3, uehCaliente: 0, uehAlcantarillado: 3 },
+  { id: "lavamanos", name: "Lavamanos", uehFria: 1, uehCaliente: 1, uehAlcantarillado: 1 },
+  { id: "ducha", name: "Ducha", uehFria: 2, uehCaliente: 2, uehAlcantarillado: 2 },
+  { id: "tina", name: "Tina", uehFria: 3, uehCaliente: 3, uehAlcantarillado: 3 },
+  { id: "lavaplatos", name: "Lavaplatos", uehFria: 3, uehCaliente: 3, uehAlcantarillado: 3 },
+  { id: "lavadero", name: "Lavadero", uehFria: 3, uehCaliente: 3, uehAlcantarillado: 3 },
+  { id: "lavadora", name: "Lavadora", uehFria: 3, uehCaliente: 3, uehAlcantarillado: 3 },
+];
+
+export interface SanitarySegment {
+  id: string;
+  tramo: string;
+  artefactoId: string;
+  cantidad: number;
+  longitudCm: number;
+  material: string; // "PPR", "Cobre", "PVC"
+  diametroIngresadoMm?: number;
+}
+
+export interface SegmentAuditResult {
+  segmentId: string;
+  ueh: number;
+  qmpLmin: number;
+  qmpLs: number;
+  velocidadMs: number;
+  diametroCalculadoMm: number;
+  diametroComercialMm: number;
+  isValid: boolean;
+  warnings: string[];
+}
+
+export interface NetworkAuditResult {
+  networkType: SanitaryNetworkType;
+  totalUeh: number;
+  maxQmpLmin: number;
+  medidorSugeridoMm: number;
+  segmentsAudit: SegmentAuditResult[];
+  isValid: boolean;
+}
+
+export class SanitaryEngine {
+  // RIDAA Formula for QMP in L/min based on UEH
+  public static calculateQMP(ueh: number): number {
+    if (ueh <= 0) return 0;
+    // Common RIDAA approximation: QMP = 1.7391 * UEH^0.6891
+    return 1.7391 * Math.pow(ueh, 0.6891);
+  }
+
+  // Medidor sugerido MAP
+  public static calculateMAP(qmpLmin: number): number {
+    const qm3d = (qmpLmin * 60 * 24) / 1000;
+    if (qm3d <= 3) return 13;
+    if (qm3d <= 5) return 19;
+    if (qm3d <= 7) return 25;
+    if (qm3d <= 20) return 38;
+    return 50;
+  }
+
+  public static getDiametroComercial(material: string, internalDiamMm: number): number {
+    // Basic mapping for internal to nominal commercial diameter
+    if (material === "PVC") {
+      const standards = [20, 25, 32, 40, 50, 63, 75, 90, 110];
+      return standards.find(s => s >= internalDiamMm) || 110;
+    }
+    if (material === "PPR") {
+      const standards = [20, 25, 32, 40, 50, 63, 75, 90, 110];
+      return standards.find(s => s >= internalDiamMm * 1.3) || 110; // PPR is thick
+    }
+    // Cobre
+    const standards = [13, 19, 25, 32, 38, 50];
+    return standards.find(s => s >= internalDiamMm) || 50;
+  }
+
+  public static auditNetwork(type: SanitaryNetworkType, segments: SanitarySegment[]): NetworkAuditResult {
+    let currentTotalUeh = 0;
+    const segmentsAudit: SegmentAuditResult[] = [];
+    let isValid = true;
+
+    // Process from furthest to origin to accumulate UEH, or assume they are given sequentially.
+    // For simplicity, we assume segments are listed such that they accumulate or are independent branches.
+    // Usually, you accumulate UEH. Here we just compute per segment.
+    let totalUehNetwork = 0;
+
+    for (const seg of segments) {
+      const art = SANITARY_ARTIFACTS.find(a => a.id === seg.artefactoId);
+      let uehBase = 0;
+      if (art) {
+        if (type === "AGUA_FRIA") uehBase = art.uehFria;
+        if (type === "AGUA_CALIENTE") uehBase = art.uehCaliente;
+        if (type === "ALCANTARILLADO") uehBase = art.uehAlcantarillado;
+      }
+      const segUeh = uehBase * seg.cantidad;
+      totalUehNetwork += segUeh;
+      
+      const qmpLmin = this.calculateQMP(segUeh);
+      const qmpLs = qmpLmin / 60;
+      
+      // Calculate Internal Diameter
+      // V = Q / A => A = Q / V => pi*r^2 = Q / V => d = sqrt(4*Q / (pi*V))
+      // Max Velocity RIDAA = 2.5 m/s. We design for 1.5 m/s for good measure.
+      const designVelocity = 1.5;
+      const qM3s = qmpLs / 1000;
+      let dMetros = Math.sqrt((4 * qM3s) / (Math.PI * designVelocity));
+      let dMmCalculated = dMetros * 1000;
+      
+      if (type === "ALCANTARILLADO") {
+        dMmCalculated = Math.max(dMmCalculated, 50); // Alcantarillado min 50mm typically
+      } else {
+        dMmCalculated = Math.max(dMmCalculated, 13); // Min 13mm
+      }
+
+      const dMmComercial = this.getDiametroComercial(seg.material, dMmCalculated);
+
+      // Recalculate actual velocity with commercial diameter
+      const rM = (dMmComercial / 1000) / 2;
+      const area = Math.PI * rM * rM;
+      const actualVelocity = qM3s / area;
+
+      const warnings: string[] = [];
+      let segmentValid = true;
+
+      if (actualVelocity > 2.5 && type !== "ALCANTARILLADO") {
+        warnings.push(`Velocidad excede 2.5m/s (V=${actualVelocity.toFixed(2)} m/s). Aumente el diámetro.`);
+        segmentValid = false;
+      }
+
+      segmentsAudit.push({
+        segmentId: seg.id,
+        ueh: segUeh,
+        qmpLmin,
+        qmpLs,
+        velocidadMs: actualVelocity,
+        diametroCalculadoMm: dMmCalculated,
+        diametroComercialMm: dMmComercial,
+        isValid: segmentValid,
+        warnings
+      });
+
+      if (!segmentValid) isValid = false;
+    }
+
+    const maxQmpLmin = this.calculateQMP(totalUehNetwork);
+
+    return {
+      networkType: type,
+      totalUeh: totalUehNetwork,
+      maxQmpLmin,
+      medidorSugeridoMm: this.calculateMAP(maxQmpLmin),
+      segmentsAudit,
+      isValid
+    };
+  }
+}

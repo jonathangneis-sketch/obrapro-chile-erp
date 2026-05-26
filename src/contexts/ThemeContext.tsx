@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
 type Typography = 'Inter' | 'Roboto' | 'Outfit' | 'Montserrat';
+type ThemeMode = 'light' | 'dark';
 
 interface Theme {
   id: string;
@@ -54,6 +55,8 @@ const THEMES: Theme[] = [
 ];
 
 interface ThemeContextType {
+  theme: ThemeMode;
+  toggleTheme: () => void;
   currentTheme: Theme;
   setThemeById: (id: string) => void;
   themes: Theme[];
@@ -75,21 +78,118 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     typography: THEMES[0].typography,
   });
 
+  const [themeMode, setThemeMode] = useState<ThemeMode>("light");
+
+  // Determine theme mode (light vs dark)
+  const getThemeMode = (themeId: string): ThemeMode => {
+    return themeId === 'industrial-dark' ? 'dark' : 'light';
+  };
+
+  const applyThemeClass = (mode: ThemeMode) => {
+    const root = window.document.documentElement;
+    if (mode === "dark") {
+      root.classList.add("dark");
+    } else {
+      root.classList.remove("dark");
+    }
+  };
+
   const setThemeById = (id: string) => {
-    const theme = THEMES.find(t => t.id === id);
-    if (theme) {
-      setCurrentTheme(theme);
+    const matchedTheme = THEMES.find(t => t.id === id);
+    if (matchedTheme) {
+      setCurrentTheme(matchedTheme);
       setCustomStylesState({
-        background: theme.background,
-        foreground: theme.foreground,
-        typography: theme.typography,
+        background: matchedTheme.background,
+        foreground: matchedTheme.foreground,
+        typography: matchedTheme.typography,
       });
+      const mode = getThemeMode(id);
+      setThemeMode(mode);
+      localStorage.setItem("theme", mode);
+      localStorage.setItem("theme-preset-id", id);
+      applyThemeClass(mode);
     }
   };
 
   const setCustomStyles = (styles: Partial<{ background: string; foreground: string; typography: Typography }>) => {
-    setCustomStylesState(prev => ({ ...prev, ...styles }));
+    setCustomStylesState(prev => {
+      const next = { ...prev, ...styles };
+      localStorage.setItem("theme-custom", JSON.stringify(next));
+      return next;
+    });
   };
+
+  const toggleTheme = () => {
+    const nextMode = themeMode === "dark" ? "light" : "dark";
+    setThemeMode(nextMode);
+    localStorage.setItem("theme", nextMode);
+    
+    // Auto-select matching preset
+    const nextPresetId = nextMode === "dark" ? "industrial-dark" : "inacap-light";
+    const matchedTheme = THEMES.find(t => t.id === nextPresetId);
+    if (matchedTheme) {
+      setCurrentTheme(matchedTheme);
+      setCustomStylesState({
+        background: matchedTheme.background,
+        foreground: matchedTheme.foreground,
+        typography: matchedTheme.typography,
+      });
+      localStorage.setItem("theme-preset-id", nextPresetId);
+    }
+    applyThemeClass(nextMode);
+  };
+
+  useEffect(() => {
+    // 1. Initial load from local storage
+    const savedMode = localStorage.getItem("theme") as ThemeMode | null;
+    const savedPresetId = localStorage.getItem("theme-preset-id");
+    const savedCustom = localStorage.getItem("theme-custom");
+
+    let initialMode: ThemeMode = "light";
+    let initialPresetId = "inacap-light";
+
+    if (savedMode === "light" || savedMode === "dark") {
+      initialMode = savedMode;
+      initialPresetId = savedMode === "dark" ? "industrial-dark" : "inacap-light";
+    } else {
+      const systemPrefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      initialMode = systemPrefersDark ? "dark" : "light";
+      initialPresetId = initialMode === "dark" ? "industrial-dark" : "inacap-light";
+    }
+
+    if (savedPresetId && THEMES.some(t => t.id === savedPresetId)) {
+      initialPresetId = savedPresetId;
+      initialMode = getThemeMode(initialPresetId);
+    }
+
+    const activeTheme = THEMES.find(t => t.id === initialPresetId) || THEMES[0];
+    setCurrentTheme(activeTheme);
+    setThemeMode(initialMode);
+    applyThemeClass(initialMode);
+
+    if (savedCustom) {
+      try {
+        const parsed = JSON.parse(savedCustom);
+        setCustomStylesState({
+          background: parsed.background || activeTheme.background,
+          foreground: parsed.foreground || activeTheme.foreground,
+          typography: parsed.typography || activeTheme.typography,
+        });
+      } catch (e) {
+        setCustomStylesState({
+          background: activeTheme.background,
+          foreground: activeTheme.foreground,
+          typography: activeTheme.typography,
+        });
+      }
+    } else {
+      setCustomStylesState({
+        background: activeTheme.background,
+        foreground: activeTheme.foreground,
+        typography: activeTheme.typography,
+      });
+    }
+  }, []);
 
   useEffect(() => {
     // Apply CSS variables to root
@@ -104,7 +204,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [customStyles, currentTheme]);
 
   return (
-    <ThemeContext.Provider value={{ currentTheme, setThemeById, themes: THEMES, customStyles, setCustomStyles }}>
+    <ThemeContext.Provider value={{
+      theme: themeMode,
+      toggleTheme,
+      currentTheme,
+      setThemeById,
+      themes: THEMES,
+      customStyles,
+      setCustomStyles
+    }}>
       <div style={{ fontFamily: customStyles.typography }} className="min-h-screen">
         {children}
       </div>

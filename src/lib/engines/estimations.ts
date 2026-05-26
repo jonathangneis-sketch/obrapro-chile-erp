@@ -39,15 +39,22 @@ export function calcularPrecioUnitarioFinal(apu: AnalisisPrecioUnitario): number
   return Number((subtotal + utilidad).toFixed(2));
 }
 
+export interface IFCGeometryParameters {
+  Length?: number;
+  Height?: number;
+  Width?: number;
+  [key: string]: number | string | boolean | undefined;
+}
+
 /**
  * Mapeo PlanBIM Chile - Extracción de cantidades.
  */
-export function estimarCubicacionDesdeIFC(entidad: string, parametros: any): number {
+export function estimarCubicacionDesdeIFC(entidad: string, parametros: IFCGeometryParameters): number {
   // Lógica para procesar TDI_B (Información Geométrica)
   // Simplificación: retornar cantidad base según tipo
   switch(entidad) {
     case 'IfcPipeSegment': return parametros.Length || 0;
-    case 'IfcWall': return (parametros.Height * parametros.Width) || 0;
+    case 'IfcWall': return ((parametros.Height || 0) * (parametros.Width || 0)) || 0;
     case 'IfcCableSegment': return parametros.Length || 0;
     default: return 0;
   }

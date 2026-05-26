@@ -11,19 +11,17 @@ import { db } from "@/lib/firebase";
 import { 
   collection, 
   addDoc, 
-  updateDoc, 
   doc, 
   getDocs, 
   query, 
   where, 
   serverTimestamp, 
-  getDoc, 
   orderBy, 
   limit, 
   writeBatch 
 } from "firebase/firestore";
-import { Presupuesto, AuditLogEntry, CalculationError, Resource } from "@/types/presupuestos";
-import { CalculationEngine, Validators } from "@/lib/engines/CalculationEngine";
+import { Presupuesto, AuditLogEntry, Resource } from "@/types/presupuestos";
+import { CalculationEngine } from "@/lib/engines/CalculationEngine";
 
 const COLLECTIONS = {
   PRESUPUESTOS: "presupuestos",
@@ -127,7 +125,7 @@ export const presupuestoService = {
         ...log,
         timestamp: serverTimestamp()
       });
-    } catch (error) {
+    } catch {
       throw new Error("No se pudo registrar la auditoría. Operación cancelada.");
     }
   },
@@ -217,7 +215,7 @@ export const presupuestoService = {
   /**
    * Obtiene todos los proyectos activos.
    */
-  async getProjects(): Promise<any[]> {
+  async getProjects(): Promise<Record<string, unknown>[]> {
     const q = query(collection(db, "proyectos"), orderBy("actualizadoEn", "desc"));
     const snap = await getDocs(q);
     return snap.docs.map(d => ({ id: d.id, ...d.data() }));

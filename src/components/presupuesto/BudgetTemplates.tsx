@@ -1,3 +1,6 @@
+/**
+ * @deprecated USE THE COUNTERPARTS IN src/components/engineering/* INSTEAD
+ */
 "use client";
 
 import React from "react";

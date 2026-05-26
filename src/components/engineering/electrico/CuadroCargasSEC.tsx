@@ -3,6 +3,8 @@
 import React, { useState, useMemo, useCallback, useEffect } from "react";
 import { 
   Zap, 
+  Lock, 
+  Eye, 
   AlertTriangle, 
   ShieldCheck, 
   Plus, 
@@ -15,6 +17,8 @@ import {
   Layers
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ElectricalEngine } from "@/lib/engines/electric";
+import { ElectricalMemoGenerator, ElectricalMemoPayload } from "@/lib/services/pdf/generators/ElectricalMemoGenerator";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // DOMAIN CONSTANTS — RIC normativa SEC Chile
@@ -730,7 +734,7 @@ function CircuitTableRow({ row, calculated, onUpdate, onRemove, index }: Circuit
       <td className="px-4 py-3 text-center">
         <Tooltip content={`RIC 04: Sección mínima de cobre para circuitos tipo [${row.type}].`}>
           <span className="text-amber-800 font-sec-mono text-xs bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-md cursor-help font-bold">
-            {spec.sectionMm2} mm²
+            <Lock size={10} className="inline mr-1 text-amber-600/50" /> {spec.sectionMm2} mm²
           </span>
         </Tooltip>
       </td>
@@ -739,7 +743,7 @@ function CircuitTableRow({ row, calculated, onUpdate, onRemove, index }: Circuit
       <td className="px-4 py-3 text-center">
         <Tooltip content={`RIC 04: Capacidad nominal de disyuntor recomendada para circuitos de [${row.type}].`}>
           <span className="text-slate-700 font-sec-mono text-xs bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-md cursor-help font-bold">
-            {spec.breakerLabel}
+            <Lock size={10} className="inline mr-1 text-slate-400" /> {spec.breakerLabel}
           </span>
         </Tooltip>
       </td>
@@ -940,15 +944,71 @@ export default function CuadroCargasSEC({ projectId }: { projectId?: string }) {
     localStorage.setItem("sec_cargas_project", JSON.stringify(newProj));
   };
 
-  const calculatedCircuits = useMemo<CircuitCalculated[]>(
-    () => rows.map(computeCircuitRow),
-    [rows]
-  );
+  const { calculatedCircuits, summary, rawAudit } = useMemo(() => {
+    // 1. Prepare engine input
+    const engineInput = {
+      id: "main-tablero",
+      type: "DISTRIBUCION" as const,
+      phases: 1 as const,
+      circuits: rows.map(r => ({
+        id: r.id,
+        type: r.type === "Iluminación" ? "ALUMBRADO" : "ENCHUFES",
+        powerWatts: parseInputSafe(r.powerW) * parseInputSafe(r.quantity),
+        lengthMeters: parseInputSafe(r.lengthCm) / 100,
+        location: "INTERIOR" as const,
+        phases: 1 as const
+      }))
+    };
 
-  const summary = useMemo<ProjectSummary>(
-    () => computeProjectSummary(calculatedCircuits),
-    [calculatedCircuits]
-  );
+    // 2. Run Autonomous Engine
+    const audit = ElectricalEngine.auditTablero(engineInput as any);
+
+    // 3. Map back to UI format
+    const calcCircs = rows.map(r => {
+      const q = parseInputSafe(r.quantity);
+      const p = parseInputSafe(r.powerW);
+      const l = parseInputSafe(r.lengthCm);
+      const invalid = q < 1 || p <= 0 || l < 0;
+
+      const comp = audit.computedTablero.circuits.find(c => c.id === r.id);
+      const res = audit.circuitResults.find(c => c.circuitId === r.id);
+
+      if (invalid || !comp || !res) {
+        return {
+          id: r.id, type: r.type, quantity: Math.max(0, q), powerW: Math.max(0, p), lengthCm: Math.max(0, l),
+          totalPowerW: 0, currentA: 0,
+          spec: CONDUCTOR_SPECS[r.type],
+          voltageDrop: null,
+          validation: { status: ComplianceStatus.INCOMPLETE, alerts: ["Datos incompletos"] }
+        };
+      }
+
+      return {
+        id: r.id, type: r.type, quantity: q, powerW: p, lengthCm: l,
+        totalPowerW: comp.powerWatts,
+        currentA: res.currentIn,
+        spec: { sectionMm2: comp.sectionMm2, breakerLabel: comp.disyuntorAmp + "A", breakerAmperes: comp.disyuntorAmp },
+        voltageDrop: {
+          deltaV: 0, dropPct: res.voltageDropPercent, maxAllowedPct: 3, exceeds: res.voltageDropPercent > 3
+        },
+        validation: {
+          status: res.voltageDropPercent > 3 ? ComplianceStatus.CRITICAL : ComplianceStatus.OK,
+          alerts: res.voltageDropPercent > 3 ? ["Caída de tensión > 3%"] : []
+        }
+      };
+    });
+
+    const summ = {
+      totalInstalledW: audit.potenciaTotalWatts,
+      maxDemandW: audit.potenciaDemandadaWatts,
+      totalCurrentA: audit.corrienteTotalAmp,
+      activeAlerts: audit.warnings.length,
+      criticalAlerts: audit.warnings.length,
+      overallStatus: audit.isValid ? ComplianceStatus.OK : ComplianceStatus.CRITICAL
+    };
+
+    return { calculatedCircuits: calcCircs, summary: summ, rawAudit: audit };
+  }, [rows]);
 
   const handleUpdateRow = useCallback(
     (id: string, field: keyof CircuitRow, value: string) => {
@@ -1054,100 +1114,35 @@ export default function CuadroCargasSEC({ projectId }: { projectId?: string }) {
     }
   };
 
+  
+  const getMemoPayload = (): ElectricalMemoPayload => ({
+    projectName: projectInfo.nombre,
+    clientName: projectInfo.propietario,
+    location: { lat: "-33.45", lng: "-70.66", address: projectInfo.ubicacion },
+    auditResult: rawAudit,
+    bomData: [],
+    date: new Date().toLocaleDateString()
+  });
+
+  const handlePreviewPDF = () => {
+    try {
+      const generator = new ElectricalMemoGenerator();
+      const doc = generator.generate(getMemoPayload());
+      const blob = doc.output("blob");
+      const url = URL.createObjectURL(blob);
+      window.open(url, "_blank");
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   const handleExportMemoriaPDF = async () => {
     try {
-      const { jsPDF } = await import("jspdf");
-      const doc = new jsPDF({ format: "letter" });
-
-      const addHeader = (pageNum: number) => {
-        doc.setFont("Helvetica", "bold");
-        doc.setFontSize(10);
-        doc.setTextColor(100, 116, 139);
-        doc.text("MEMORIA EXPLICATIVA ELÉCTRICA", 20, 20);
-        doc.text(`Página ${pageNum}`, 196, 20, { align: "right" });
-        doc.setDrawColor(220, 220, 220);
-        doc.line(20, 24, 196, 24);
-      };
-
-      let pageNum = 1;
-      addHeader(pageNum);
-
-      let yPos = 35;
-      const addLine = (text: string, isBold = false, size = 10, align: "left" | "center" = "left", mt = 6) => {
-        if (yPos > 250) {
-          doc.addPage();
-          pageNum++;
-          addHeader(pageNum);
-          yPos = 35;
-        }
-        yPos += mt;
-        doc.setFont("Helvetica", isBold ? "bold" : "normal");
-        doc.setFontSize(size);
-        doc.setTextColor(0, 0, 0);
-        const splitText = doc.splitTextToSize(text, 176);
-        doc.text(splitText, align === "center" ? 108 : 20, yPos, { align });
-        yPos += splitText.length * (size * 0.4) + 2;
-      };
-
-      addLine("MEMORIA EXPLICATIVA ELÉCTRICA", true, 16, "center", 10);
-      addLine(`PROYECTO: ${projectInfo.nombre.toUpperCase()}`, true, 12, "center", 5);
-      
-      addLine("1. ANTECEDENTES GENERALES", true, 12, "left", 15);
-      addLine(`La presente memoria explicativa establece los fundamentos técnicos, normativos y de cálculo que justifican el diseño de las instalaciones eléctricas interiores del proyecto denominado "${projectInfo.nombre.toUpperCase()}", ubicado en ${projectInfo.ubicacion.toUpperCase()}.`, false, 10, "left", 5);
-      addLine("El alcance de los trabajos contempla la ejecución de la instalación, abarcando desde el punto de conexión de la empresa distribuidora (Empalme) hasta la totalidad de los circuitos finales. Todo el diseño, especificaciones de materiales y procedimientos de montaje se rigen estrictamente por lo dispuesto en el Reglamento de Seguridad de las Instalaciones de Consumo de Energía Eléctrica (Decreto Supremo N°8) y sus respectivos Pliegos Técnicos Normativos (RIC).", false, 10, "left", 5);
-
-      addLine("2. CRITERIOS DE DISEÑO Y TECNOLOGÍA", true, 12, "left", 15);
-      addLine("El sistema eléctrico se ha concebido bajo la premisa de garantizar la seguridad de las personas, la continuidad del servicio y la integridad de los bienes, adoptando los siguientes criterios:", false, 10, "left", 5);
-      addLine("• Tipo de Suministro: Monofásico 220V, 50 Hz. Régimen de Neutro TN-S en empalme y TT en la instalación interior.", false, 10, "left", 5);
-      addLine(`• Empalme y Protección General: Disyuntor termomagnético omnipolar curva C, capacidad de ruptura mínima de 10 kA según normativa vigente.`, false, 10, "left", 3);
-      addLine("• Tablero de Distribución de Alumbrado (TDA): Resina termoplástica, grado de protección IP41 mínimo, con barras de distribución aisladas y barra de tierra de protección.", false, 10, "left", 3);
-      addLine("• Conductores: Para alimentador y circuitos interiores se prescriben conductores de cobre tipo EVA libres de halógenos, no propagadores de llama o NYA en canalizaciones que lo permitan según el Pliego RIC 04.", false, 10, "left", 3);
-
-      addLine("3. CÁLCULOS JUSTIFICATIVOS", true, 12, "left", 15);
-      addLine("3.1 Potencia Instalada y Demanda Máxima (RIC 03)", true, 10, "left", 8);
-      addLine(`• Potencia Instalada Total (PI): ${fmtKW(summary.totalInstalledW)}`, false, 10, "left", 3);
-      
-      let fdCalculo = "";
-      if (summary.totalInstalledW > 3000) {
-        fdCalculo = `Primeros 3.000W al 100% + excedente (${fmtKW(summary.totalInstalledW - 3000)}) al 35%.`;
-      } else {
-        fdCalculo = "Potencia inferior a 3.000W, demanda al 100%.";
-      }
-      addLine(`• Factor de Demanda Habitacional: ${fdCalculo}`, false, 10, "left", 3);
-      addLine(`• Potencia Máxima Demandada (PMD): ${fmtKW(summary.maxDemandW)}`, true, 10, "left", 3);
-      
-      addLine("3.2 Corriente de Diseño y Capacidad de Protecciones", true, 10, "left", 8);
-      addLine(`• Corriente de Diseño (Id): PMD / 220V = ${fmt(summary.totalCurrentA)} A.`, false, 10, "left", 3);
-      addLine(`Todos los circuitos finales cuentan obligatoriamente con protección diferencial de alta sensibilidad (30 mA) para la protección contra contactos indirectos y directos (RIC 05).`, false, 10, "left", 3);
-
-      addLine("4. CAÍDA DE TENSIÓN (RIC 10)", true, 12, "left", 15);
-      addLine("Fórmula: ΔV = ((0.0171 * L) / S) * I * 2", false, 10, "left", 5);
-      addLine("Considerando un tramo de alimentador estándar (10m) y 4mm² de sección con disyuntor de 25A:", false, 10, "left", 3);
-      addLine("ΔV = ((0.0171 * 10) / 4) * 25 * 2 = 2.13 V", false, 10, "left", 3);
-      addLine("Porcentaje ΔV: (2.13 V / 220 V) * 100 = 0.97% <= 3.0% (Cumple).", true, 10, "left", 3);
-
-      addLine("5. PLAN DE PRUEBAS Y ENSAYOS (RIC 19)", true, 12, "left", 15);
-      addLine("Previo a la energización, se ejecutarán los protocolos de ensayo estipulados:", false, 10, "left", 5);
-      addLine("1. Inspección visual y correspondencia de colores.", false, 10, "left", 3);
-      addLine("2. Continuidad de conductores de protección.", false, 10, "left", 3);
-      addLine("3. Resistencia de aislamiento (>= 1 MΩ a 500V).", false, 10, "left", 3);
-      addLine("4. Prueba de diferenciales y medición de puesta a tierra.", false, 10, "left", 3);
-
-      yPos += 30;
-      if (yPos > 240) {
-        doc.addPage();
-        pageNum++;
-        addHeader(pageNum);
-        yPos = 35;
-      }
-      doc.line(108 - 30, yPos, 108 + 30, yPos);
-      addLine(projectInfo.profesional.toUpperCase(), true, 10, "center", 5);
-      addLine("Profesional Instalador / Responsable", false, 10, "center", 2);
-
+      const generator = new ElectricalMemoGenerator();
+      const doc = generator.generate(getMemoPayload());
       doc.save(`Memoria_Explicativa_SEC_${projectInfo.nombre.replace(/\s+/g, "_") || "PROY"}.pdf`);
-    } catch (err) {
-      console.error("Error generating Memoria PDF:", err);
-    }
+      return;
+    } catch (err) { console.error(err); }
   };
 
   return (
@@ -1613,6 +1608,19 @@ export default function CuadroCargasSEC({ projectId }: { projectId?: string }) {
                     >
                       <FileDown size={14} />
                       Exportar Memoria
+                    </button>
+                    <button
+                      onClick={handlePreviewPDF}
+                      className="
+                        flex items-center gap-2.5 px-5 py-3.5 rounded-xl border
+                        border-engineering-navy bg-engineering-navy text-white
+                        hover:bg-engineering-navy/90
+                        text-[10px] font-sec-mono font-black tracking-widest uppercase transition-all duration-200
+                        focus:outline-none cursor-pointer hover:scale-105 active:scale-95
+                      "
+                    >
+                      <Eye size={14} />
+                      Previsualizar
                     </button>
                     <button
                       onClick={handleExportPDF}

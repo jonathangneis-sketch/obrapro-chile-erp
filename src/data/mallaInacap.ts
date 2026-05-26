@@ -114,7 +114,35 @@ export const MALLA_INACAP: Asignatura[] = [
   },
   { codigo: "CCCE05", nombre: "Estabilidad de Estructuras", semestre: 5, descripcion: "Análisis de cargas, estática y resistencia de materiales." },
   { codigo: "CCCL05", nombre: "Licitación de Proyectos", semestre: 5, descripcion: "Procesos de adjudicación, bases administrativas y técnicas." },
-  { codigo: "CCCM05", nombre: "Mecánica de Suelos", semestre: 5, descripcion: "Estudio del comportamiento mecánico del terreno y fundaciones." },
+  { 
+    codigo: "CCCM05", 
+    nombre: "Mecánica de Suelos", 
+    semestre: 5, 
+    descripcion: "Estudio del comportamiento mecánico del terreno y fundaciones.",
+    unidades: [
+      {
+        id: 1,
+        nombre: "Propiedades Físicas y Clasificación de Suelos",
+        documentos: [
+          { nombre: "Guía de Granulometría NCh1500.pdf", tipo: "pdf" },
+          { nombre: "Plantilla de Límites de Atterberg.xlsx", tipo: "excel" }
+        ],
+        cuestionario: [
+          { pregunta: "¿Qué ensayo determina el límite líquido de un suelo?", opciones: ["Ensayo Proctor", "Cuchara de Casagrande", "Ensayo Triaxial", "Corte Directo"], respuesta: 1 }
+        ]
+      },
+      {
+        id: 2,
+        nombre: "Compactación y Resistencia al Corte",
+        documentos: [
+          { nombre: "Método Proctor Modificado NCh1533.pdf", tipo: "pdf" }
+        ],
+        cuestionario: [
+          { pregunta: "¿Cuál es el objetivo principal del ensayo Proctor?", opciones: ["Medir la permeabilidad", "Determinar la densidad máxima seca y humedad óptima", "Calcular la cohesión del suelo", "Establecer la capacidad de soporte (CBR)"], respuesta: 1 }
+        ]
+      }
+    ]
+  },
   { codigo: "CCCO05", nombre: "Obras Civiles", semestre: 5, descripcion: "Construcción de infraestructura de mediana y gran envergadura." },
   { codigo: "FIPS01", nombre: "Innovación en productos y servicios", semestre: 5, descripcion: "Metodologías de diseño centrado en el usuario e innovación." },
 

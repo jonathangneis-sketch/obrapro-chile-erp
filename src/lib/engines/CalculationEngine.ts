@@ -4,20 +4,14 @@
 
 import {
   APUItem,
-  APU,
   Presupuesto,
-  PresupuestoTotalesCalculados,
   AuditLogEntry,
   CalculationError,
-  CubicacionItem,
-  CircuitoElectrico,
-  Resource,
   TechnicalMemo,
-  ElementoEnvolvente,
 } from "@/types/presupuestos";
 
 import { CALCULATION_LIMITS } from "@/lib/kernel/constants/limits";
-import { insumosDB, OndacItem } from "../data/ondacDB";
+import { insumosDB } from "../data/ondacDB";
 
 // Helper function for SHA-256 hash using Web Crypto API (supported on client & server)
 async function sha256(message: string): Promise<string> {
@@ -69,12 +63,20 @@ export class CalculationEngine {
     const item = insumosDB.find(x => x.id === itemId);
     if (!item) return null;
 
-    // Costo unitario puro
-    const precioUnitario = 
-      item.precioMaterial + 
-      item.precioManoObra + 
-      item.precioEquipos;
+    let precioMaterial = 0;
+    let precioManoObra = 0;
+    let precioEquipo = 0;
 
+    if (item.tipoInsumo === 1) {
+      precioManoObra = item.precioBase * (1 + (item.leyesSociales || 0));
+    } else if (item.tipoInsumo === 2) {
+      precioEquipo = item.precioBase * (1 + (item.desgasteHerramientas || 0));
+    } else if (item.tipoInsumo === 3) {
+      precioMaterial = item.precioBase * (1 + (item.porcentajeMerma || 0));
+    }
+
+    // Costo unitario
+    const precioUnitario = precioMaterial + precioManoObra + precioEquipo;
     const costoDirecto = precioUnitario * cantidad;
 
     return {
@@ -83,9 +85,9 @@ export class CalculationEngine {
       descripcion: item.descripcion,
       unidad: item.unidad,
       cantidad,
-      precioMaterial: item.precioMaterial,
-      precioManoObra: item.precioManoObra,
-      precioEquipo: item.precioEquipos,
+      precioMaterial,
+      precioManoObra,
+      precioEquipo,
       precioUnitario: Math.round(precioUnitario),
       costoDirecto: Math.round(costoDirecto)
     };
@@ -165,7 +167,7 @@ export class CalculationEngine {
   public static async generateTechnicalMemo(
     tipo: TechnicalMemo["tipo"],
     datos: Record<string, string | number>,
-    userId: string
+    _userId: string
   ): Promise<TechnicalMemo> {
     const timestamp = new Date().toISOString();
     const hash = await sha256(`${tipo}|${JSON.stringify(datos)}|${timestamp}`);
