@@ -8,6 +8,11 @@ import {
 // --- V3 ENTERPRISE TYPES ---
 export type RICType = 'ALUMBRADO' | 'ENCHUFES' | 'FUERZA' | 'IRVE' | 'INDUSTRIAL' | 'EMERGENCIA';
 
+export const LIMITES_RIC = {
+  caidaTensionTerminalMaxPct: 3.0,
+  caidaTensionTotalMaxPct: 5.0
+};
+
 export interface RICCircuitInput {
   id: string;
   name: string;
@@ -171,7 +176,7 @@ export class ElectricalEngine {
         const vDrop = (factor * input.lengthMeters * Id * this.RHO_COPPER) / section;
         const vDropPct = (vDrop / voltage) * 100;
         
-        if (vDropPct <= 3.0) { // Limit 3% for final circuits (RIC)
+        if (vDropPct <= LIMITES_RIC.caidaTensionTerminalMaxPct) {
           selectedBreaker = breaker;
           selectedSection = section;
           break;

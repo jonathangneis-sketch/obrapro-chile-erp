@@ -114,7 +114,7 @@ export class HydraulicEngine {
     const qmp = this.calculateQMP(unidadesConsumo);
     const qinst = qmp * 2.5;
 
-    const speedLimit = (material === 'Cobre' || material === 'Cobre Tipo L' || material === 'Cobre Tipo K') ? 3.0 : 2.5;
+    const speedLimit = 2.0; // Red interior
     const flowM3s = (qmp / 60) / 1000; // Convert L/min to m3/s
     const areaRequired = flowM3s / speedLimit;
     const internalDiameterM = Math.sqrt((4 * areaRequired) / Math.PI);
@@ -351,7 +351,7 @@ export class HydraulicEngine {
       const perdidaCarga = this.calculateHeadLoss(qmp, longitudTotalM, t.material, diametroInteriorMm);
 
       const warnings: string[] = [];
-      const maxVel = (t.material.startsWith("Cobre")) ? 3.0 : 2.5;
+      const maxVel = 2.0; // Límite interior
       if (velocidad > maxVel) {
         warnings.push(`VEL_ELEVADA: Velocidad (${velocidad.toFixed(2)} m/s) excede el límite normativo de ${maxVel} m/s.`);
       }
