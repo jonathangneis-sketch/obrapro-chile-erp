@@ -7,7 +7,7 @@ import { NextResponse } from "next/server";
  * Esta ruta protege la API Key de Gemini ejecutando las consultas en el servidor.
  */
 
-const GENAI_API_KEY = process.env.GEMINI_API_KEY || process.env.NEXT_PUBLIC_GEMINI_API_KEY;
+const GENAI_API_KEY = process.env.GEMINI_API_KEY;
 
 export async function POST(req: Request) {
   if (!GENAI_API_KEY) {

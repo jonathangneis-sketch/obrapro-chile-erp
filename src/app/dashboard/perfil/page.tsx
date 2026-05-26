@@ -37,10 +37,10 @@ export default function PerfilPage() {
       
       {/* Identity HUD Telemetry */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <TelemetryCard label="Seguridad" value="Nivel Institucional" icon={ShieldCheck} color="navy" />
-        <TelemetryCard label="Integridad Auth" value="Verificada" icon={Fingerprint} color="navy" />
+        <TelemetryCard label="Seguridad" value="Sesión Local" icon={ShieldCheck} color="navy" />
+        <TelemetryCard label="Integridad Auth" value="Sin verificar" icon={Fingerprint} color="navy" />
         <TelemetryCard label="Estado Sesión" value="Activa" icon={Activity} color="navy" />
-        <TelemetryCard label="Encriptación" value="AES-256" icon={Lock} color="navy" />
+        <TelemetryCard label="Encriptación" value="Sin encriptación" icon={Lock} color="navy" />
       </div>
 
       {/* Header / Profile Hero */}

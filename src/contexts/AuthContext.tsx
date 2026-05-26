@@ -54,29 +54,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const registerLocalUser = async (email: string, pass: string, name: string) => {
-    // Simulated Local Registration (Works without Firebase keys)
-    const users = JSON.parse(localStorage.getItem("local_registered_users") || "[]");
-    if (users.find((u: any) => u.email === email)) {
-      throw new Error("El correo ya está registrado");
-    }
-    const newUser = { uid: "local_" + Math.random().toString(36).substr(2, 9), email, displayName: name };
-    users.push({ ...newUser, pass }); // DB local con pass
-    localStorage.setItem("local_registered_users", JSON.stringify(users));
-    
-    // Auto login (Session without pass)
-    localStorage.setItem("local_user_session", JSON.stringify(newUser));
-    setUser(newUser as unknown as User);
+    throw new Error("Registro local deshabilitado. Use Google Sign-In.");
   };
 
   const loginLocalUser = async (email: string, pass: string) => {
-    const users = JSON.parse(localStorage.getItem("local_registered_users") || "[]");
-    const found = users.find((u: any) => u.email === email && u.pass === pass);
-    if (!found) {
-      throw new Error("Credenciales inválidas");
-    }
-    const sessionUser = { uid: found.uid, email: found.email, displayName: found.displayName };
-    localStorage.setItem("local_user_session", JSON.stringify(sessionUser));
-    setUser(sessionUser as unknown as User);
+    throw new Error("Registro local deshabilitado. Use Google Sign-In.");
   };
 
   const signOut = async () => {
