@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { Check, Database } from "lucide-react";
-import { BOMService, BOMMaterial } from "@/lib/services/bomService";
+import { BOMService } from "@/lib/services/bomService";
+import { BOMItemV1 } from "@/types/engineering";
 
 interface DataBridgeButtonProps {
   projectId: string;
   moduleType: string;
-  currentData: BOMMaterial[];
+  currentData: BOMItemV1[];
 }
 
 export function DataBridgeButton({ projectId, moduleType, currentData }: DataBridgeButtonProps) {
@@ -15,7 +16,7 @@ export function DataBridgeButton({ projectId, moduleType, currentData }: DataBri
 
   const handleSync = () => {
     // 1. Ejecutar el servicio BOM
-    BOMService.extractMaterials(projectId, moduleType, currentData);
+    BOMService.syncToBudget(projectId, currentData);
     
     // 2. Mostrar estado de éxito localmente (Toast effect)
     setSynced(true);

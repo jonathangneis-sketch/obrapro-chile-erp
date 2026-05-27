@@ -1,4 +1,5 @@
-import { ENGINEERING_PROMPTS } from './prompts';
+// ENGINEERING_PROMPTS imported only when needed
+// import { ENGINEERING_PROMPTS } from './prompts';
 
 /**
  * ESTUDIOS MPV — MOTOR RAG NORMATIVO
@@ -48,7 +49,7 @@ export class RAGEngine {
   /**
    * Auditoría automática de entidades BIM vs Normativa
    */
-  async auditBIMEntity(entity: any): Promise<any> {
+  async auditBIMEntity(entity: { ifcTag: string; tdi: Record<string, unknown> }): Promise<RAGResponse> {
     const prompt = `Analiza la entidad BIM ${entity.ifcTag} con propiedades ${JSON.stringify(entity.tdi)} bajo la normativa chilena.`;
     return this.queryNormativa(prompt, 'ALL');
   }

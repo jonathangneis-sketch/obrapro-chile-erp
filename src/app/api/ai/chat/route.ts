@@ -1,6 +1,23 @@
 import { NextResponse } from "next/server";
+import { checkRateLimit, getClientIp, RATE_LIMIT_CONFIGS } from "@/lib/infrastructure/rateLimiter";
 
 export async function POST(req: Request) {
+  // ── Rate Limiting ────────────────────────────────────────────────────────
+  const ip = getClientIp(req);
+  const rateLimit = checkRateLimit(`ai:${ip}`, RATE_LIMIT_CONFIGS.AI);
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { error: `Demasiadas solicitudes. Intenta de nuevo en ${Math.ceil(rateLimit.resetInMs / 1000)} segundos.` },
+      {
+        status: 429,
+        headers: {
+          "Retry-After": String(Math.ceil(rateLimit.resetInMs / 1000)),
+          "X-RateLimit-Remaining": "0",
+        },
+      }
+    );
+  }
+  // ─────────────────────────────────────────────────────────────────────────
   try {
     // 1. ValidaciÃ³n de API Key (Manejo de Errores)
     const groqApiKey = process.env.GROQ_API_KEY;

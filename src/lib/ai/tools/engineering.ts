@@ -31,10 +31,11 @@ async function executeVoltageDrop(params: VoltageDropParams) {
 }
 
 export const engineeringTools = {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   calculateVoltageDrop: tool({
     description: "Calcula la caída de tensión en un circuito eléctrico según RIC SEC.",
     parameters: voltageDropSchema,
     execute: executeVoltageDrop,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } as any),
 };

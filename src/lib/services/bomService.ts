@@ -1,3 +1,7 @@
+import { BOMItemV1 } from "@/types/engineering";
+import { TableroAuditResult } from "../engines/electric";
+import { TramoAPResult, ArranqueResult } from "../engines/hydraulic";
+
 export interface BOMMaterial {
   material: string;
   cantidad: number;
@@ -6,94 +10,203 @@ export interface BOMMaterial {
 
 export class BOMService {
   /**
-   * Extrae, agrupa y consolida los materiales hacia el capítulo 3 (Instalaciones) NCh 1156.
-   * Aplica factor de pérdida (5% extra para tubos/cañerías, 0% por defecto).
+   * Sincroniza un listado de materiales (BOM V1) con el presupuesto del proyecto (Capítulo 3).
+   * Persiste la integración en localStorage para interoperabilidad entre motores.
    */
-  public static extractMaterials(projectId: string, moduleType: string, data: BOMMaterial[]): BOMMaterial[] {
-    const consolidated = new Map<string, BOMMaterial>();
+  public static syncToBudget(projectId: string, bomItems: BOMItemV1[]): void {
+    if (typeof window === "undefined" || !projectId) return;
 
-    data.forEach(item => {
-      // Normalizar nombre
-      const key = item.material.trim().toUpperCase();
-      let cantidadToAdd = item.cantidad;
-
-      // Aplicar factor de merma (por ejemplo, 5% si es cable o tubería)
-      const materialLower = item.material.toLowerCase();
-      if (materialLower.includes("cable") || materialLower.includes("tubo") || materialLower.includes("cañería") || materialLower.includes("caneria")) {
-        cantidadToAdd *= 1.05; // 5% de pérdida
+    const projectKey = `project_data_${projectId}`;
+    const projectRaw = localStorage.getItem(projectKey);
+    
+    if (projectRaw) {
+      try {
+        const projectData = JSON.parse(projectRaw);
+        const presupuesto = projectData.presupuesto || [];
+        
+        bomItems.forEach(item => {
+          // Buscamos si el material ya existe en el capítulo 3
+          const existing = presupuesto.find((p: any) => p.descripcion === item.description && p.capituloId === "3");
+          
+          if (existing) {
+            // Actualizamos la cantidad reemplazando la anterior (idealmente) o sumando.
+            // Para ser seguros en iteraciones repetidas, si ya existe el mismo material exacto, asumimos que es el valor final.
+            // Para simplicidad, vamos a asginar la cantidad directamente ya que el motor calcula el total de la especialidad.
+            existing.cantidad = item.quantity;
+          } else {
+            const nextCode = `3.${Math.floor(Math.random() * 1000)}`;
+            presupuesto.push({
+              id: `bom_${Math.random().toString(36).substring(2, 9)}`,
+              itemOndacId: item.code || "bom_imported",
+              codigo: nextCode,
+              descripcion: item.description,
+              unidad: item.unit,
+              cantidad: item.quantity,
+              tipoInsumo: 3, // Material
+              precioBase: 0, 
+              capituloId: "3",
+              capituloNombre: "3. Instalaciones"
+            });
+          }
+        });
+        
+        projectData.presupuesto = presupuesto;
+        localStorage.setItem(projectKey, JSON.stringify(projectData));
+      } catch(e) {
+        console.error("[BOMService] Error syncing to APU budget:", e);
       }
+    }
+  }
 
-      if (consolidated.has(key)) {
-        const existing = consolidated.get(key)!;
-        existing.cantidad += cantidadToAdd;
-      } else {
-        consolidated.set(key, { ...item, cantidad: cantidadToAdd });
+  /**
+   * Genera un listado de materiales (BOM V1) a partir de los resultados de auditoría eléctrica.
+   */
+  public static extractFromElectrical(result: TableroAuditResult): BOMItemV1[] {
+    const bom: BOMItemV1[] = [];
+    const t = result.computedTablero;
+
+    if (!t) return bom;
+
+    // 1. Tablero
+    bom.push({
+      category: "Eléctrico",
+      code: "TAB-01",
+      unit: "UN",
+      quantity: 1,
+      description: `Tablero de Distribución ${t.tipoEmpalme} (In= ${t.disyuntorGeneralAmp}A)`
+    });
+
+    // 2. Disyuntor General
+    bom.push({
+      category: "Eléctrico",
+      code: "DIS-GEN",
+      unit: "UN",
+      quantity: 1,
+      description: `Disyuntor Termomagnético General Curva C ${t.phases}x${t.disyuntorGeneralAmp}A`
+    });
+
+    // 3. Diferenciales
+    t.diferenciales?.forEach((dif, i) => {
+      bom.push({
+        category: "Eléctrico",
+        code: `DIF-${String(i + 1).padStart(2, '0')}`,
+        unit: "UN",
+        quantity: 1,
+        description: `Interruptor Diferencial ${dif.capacidadAmp}A / ${dif.sensibilidadMa}mA`
+      });
+    });
+
+    // 4. Disyuntores de Circuitos
+    const breakerCounts: Record<string, number> = {};
+    t.circuits.forEach(c => {
+      const bKey = `${c.phases}x${c.disyuntorAmp}A`;
+      breakerCounts[bKey] = (breakerCounts[bKey] || 0) + 1;
+    });
+
+    Object.entries(breakerCounts).forEach(([bKey, qty]) => {
+      bom.push({
+        category: "Eléctrico",
+        code: "DIS-CIR",
+        unit: "UN",
+        quantity: qty,
+        description: `Disyuntor Termomagnético Curva C ${bKey}`
+      });
+    });
+
+    // 5. Conductores (agrupando por sección y tipo)
+    const wireLengths: Record<string, number> = {};
+    t.circuits.forEach(c => {
+      const wKey = `${c.sectionMm2}mm2 ${c.conductorTipo}`;
+      const multiplicadorCables = c.numConductores + 1; 
+      wireLengths[wKey] = (wireLengths[wKey] || 0) + (c.lengthMeters * multiplicadorCables);
+    });
+
+    Object.entries(wireLengths).forEach(([wKey, lengthM]) => {
+      bom.push({
+        category: "Eléctrico",
+        code: "CABLE",
+        unit: "M",
+        quantity: Math.ceil(lengthM * 1.1), // 10% pérdida
+        description: `Conductor Eléctrico ${wKey}`
+      });
+    });
+
+    // 6. Canalizaciones (Ductos)
+    const ductLengths: Record<string, number> = {};
+    t.circuits.forEach(c => {
+      const dKey = c.canalizacionId;
+      ductLengths[dKey] = (ductLengths[dKey] || 0) + c.lengthMeters;
+    });
+
+    Object.entries(ductLengths).forEach(([dKey, lengthM]) => {
+      bom.push({
+        category: "Eléctrico",
+        code: "DUCTO",
+        unit: "M",
+        quantity: Math.ceil(lengthM * 1.05), // 5% pérdida
+        description: `Canalización ${dKey.replace('_', ' ').toUpperCase()}`
+      });
+    });
+
+    return bom;
+  }
+
+  /**
+   * Genera un listado de materiales a partir de la red hidráulica interior.
+   */
+  public static extractFromHydraulic(tramos: TramoAPResult[], arranque?: ArranqueResult): BOMItemV1[] {
+    const bom: BOMItemV1[] = [];
+
+    if (arranque) {
+      bom.push({
+        category: "Sanitario",
+        code: "MED-01",
+        unit: "UN",
+        quantity: 1,
+        description: `Medidor de Agua Potable ${arranque.nombreMedidor} (D= ${arranque.diametroMedidorMm}mm)`
+      });
+    }
+
+    // Tuberías agrupadas por material y diámetro
+    const tubeLengths: Record<string, number> = {};
+    tramos.forEach(t => {
+      const key = `${t.tramo.material} - ${t.tramo.diametroNominal}`;
+      tubeLengths[key] = (tubeLengths[key] || 0) + t.tramo.longitudM;
+    });
+
+    Object.entries(tubeLengths).forEach(([key, lengthM]) => {
+      bom.push({
+        category: "Sanitario",
+        code: "TUB",
+        unit: "M",
+        quantity: Math.ceil(lengthM * 1.05), // 5% pérdida
+        description: `Tubería Agua Potable ${key}`
+      });
+    });
+
+    // Fittings
+    const fittingsCounts: Record<string, number> = {};
+    tramos.forEach(t => {
+      if (t.tramo.fittings) {
+        Object.entries(t.tramo.fittings).forEach(([fittingKey, count]) => {
+          if (typeof count === 'number' && count > 0) {
+             const key = `${fittingKey} - ${t.tramo.diametroNominal} (${t.tramo.material})`;
+             fittingsCounts[key] = (fittingsCounts[key] || 0) + count;
+          }
+        });
       }
     });
 
-    const result = Array.from(consolidated.values());
-    
-    // Simulate updating a local database or localStorage to sync with Presupuesto
-    if (typeof window !== "undefined") {
-      const dbKey = `bom_${projectId}`;
-      const existingDbStr = localStorage.getItem(dbKey);
-      let existingDb: BOMMaterial[] = [];
-      if (existingDbStr) {
-        try {
-          existingDb = JSON.parse(existingDbStr);
-        } catch(e) {}
-      }
-      
-      // Merge with existing BOM standalone store
-      result.forEach(r => {
-        const key = r.material.trim().toUpperCase();
-        const found = existingDb.find(e => e.material.trim().toUpperCase() === key);
-        if (found) {
-          found.cantidad += r.cantidad;
-        } else {
-          existingDb.push(r);
-        }
+    Object.entries(fittingsCounts).forEach(([key, count]) => {
+      bom.push({
+        category: "Sanitario",
+        code: "FIT",
+        unit: "UN",
+        quantity: count,
+        description: `Pieza Especial AP: ${key}`
       });
-      localStorage.setItem(dbKey, JSON.stringify(existingDb));
+    });
 
-      // Mapear automáticamente bajo el Capítulo 3: Instalaciones del presupuesto (PROTOCOL_02)
-      const projectKey = `project_data_${projectId}`;
-      const projectRaw = localStorage.getItem(projectKey);
-      if (projectRaw) {
-        try {
-          const projectData = JSON.parse(projectRaw);
-          const presupuesto = projectData.presupuesto || [];
-          
-          result.forEach(r => {
-            // Find existing matching description in chapter 3
-            const existing = presupuesto.find((p: any) => p.descripcion === r.material && p.capituloId === "3");
-            if (existing) {
-              existing.cantidad += r.cantidad;
-            } else {
-              const nextCode = `3.${Math.floor(Math.random() * 1000)}`;
-              presupuesto.push({
-                id: `bom_${Math.random().toString(36).substring(2, 9)}`,
-                itemOndacId: "bom_imported",
-                codigo: nextCode,
-                descripcion: r.material,
-                unidad: r.unidad,
-                cantidad: r.cantidad,
-                tipoInsumo: 3, // Material
-                precioBase: 0, // Pendiente actualizar precio
-                capituloId: "3",
-                capituloNombre: "3. Instalaciones"
-              });
-            }
-          });
-          
-          projectData.presupuesto = presupuesto;
-          localStorage.setItem(projectKey, JSON.stringify(projectData));
-        } catch(e) {
-          console.error("Error updating project APU from BOM:", e);
-        }
-      }
-    }
-
-    return result;
+    return bom;
   }
 }

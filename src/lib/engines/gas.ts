@@ -12,7 +12,7 @@ export const GAS_PROPERTIES: Record<GasType, { name: string; d: number; nominalP
     name: "Gas Natural", 
     d: 0.60, 
     nominalPressureMbar: 20.0, 
-    maxLossMbar: 0.25, // 25 Pa = 0.25 mbar
+    maxLossMbar: 1.5, // 150 Pa = 1.5 mbar (DS 66 Art. 72)
     pciMjM3: 34.4,
     description: "Gas menos denso que el aire. Permite instalación desde subterráneos." 
   },
@@ -20,7 +20,7 @@ export const GAS_PROPERTIES: Record<GasType, { name: string; d: number; nominalP
     name: "Gas Licuado de Petróleo", 
     d: 1.52, 
     nominalPressureMbar: 28.0, 
-    maxLossMbar: 0.50, // 50 Pa = 0.50 mbar
+    maxLossMbar: 1.5, // 150 Pa = 1.5 mbar (DS 66 Art. 72)
     pciMjM3: 93.1,
     description: "Gas más denso que el aire. Prohibido bajo nivel de terreno sin 2m de distancia a fosos." 
   },
@@ -28,7 +28,7 @@ export const GAS_PROPERTIES: Record<GasType, { name: string; d: number; nominalP
     name: "Gas de Ciudad", 
     d: 0.80, 
     nominalPressureMbar: 15.0, 
-    maxLossMbar: 1.5,
+    maxLossMbar: 1.5, // 150 Pa = 1.5 mbar (DS 66 Art. 72)
     pciMjM3: 17.5,
     description: "Gas manufacturado menos denso que el aire."
   }
@@ -130,8 +130,8 @@ export class GasEngine {
       
       const areaM2 = Math.PI * Math.pow(sec.diameterMm / 2000, 2);
       const velocityMs = areaM2 > 0 ? (sec.flowRateM3h / 3600) / areaM2 : 0;
-      if (velocityMs > 20) {
-        warnings.push(`Velocidad (${velocityMs.toFixed(2)} m/s) excede el límite de 20 m/s para cobre.`);
+      if (velocityMs > 10) {
+        warnings.push(`Velocidad (${velocityMs.toFixed(2)} m/s) excede el límite de 10 m/s (DS N°66 Instalación Interior BP).`);
       }
 
       return {

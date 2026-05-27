@@ -41,9 +41,10 @@ export abstract class BasePdfGenerator {
         this.doc.text(lines, 14, currentY);
         currentY += lines.length * 5 + 10;
       } else if (section.type === "table" && Array.isArray(section.content)) {
-        if (section.content.length > 0) {
-          const keys = Object.keys(section.content[0]);
-          const data = section.content.map((row: any) => keys.map(k => String(row[k])));
+        const firstItem = section.content[0];
+        if (section.content.length > 0 && typeof firstItem === "object" && firstItem !== null) {
+          const keys = Object.keys(firstItem as Record<string, unknown>);
+          const data = (section.content as Record<string, unknown>[]).map((row) => keys.map(k => String(row[k])));
           
           autoTable(this.doc, {
             startY: currentY,

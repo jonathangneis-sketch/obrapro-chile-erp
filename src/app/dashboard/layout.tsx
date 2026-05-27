@@ -1,16 +1,45 @@
+"use client";
+
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/contexts/AuthContext";
 import Sidebar from "@/components/kernel/Sidebar";
 import CommandCenter from "@/components/kernel/CommandCenter";
-
-export const metadata = {
-  title: "Estudios MVP | Terminal de Ingeniería",
-  description: "Plataforma de ingeniería de alto rendimiento para auditoría SEC y OGUC.",
-};
+import { ShieldCheck } from "lucide-react";
 
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const { user, loading } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!loading && !user) {
+      router.replace("/");
+    }
+  }, [user, loading, router]);
+
+  // Show loading screen while auth resolves
+  if (loading || !user) {
+    return (
+      <div className="fixed inset-0 bg-slate-950 flex items-center justify-center">
+        <div className="flex flex-col items-center gap-6">
+          <div className="w-16 h-16 bg-red-600 rounded-2xl flex items-center justify-center shadow-lg animate-pulse">
+            <ShieldCheck className="text-white" size={32} />
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="w-2 h-2 rounded-full bg-red-600 animate-bounce" style={{ animationDelay: "0ms" }} />
+            <div className="w-2 h-2 rounded-full bg-slate-500 animate-bounce" style={{ animationDelay: "150ms" }} />
+            <div className="w-2 h-2 rounded-full bg-slate-700 animate-bounce" style={{ animationDelay: "300ms" }} />
+          </div>
+          <p className="text-[10px] font-black text-slate-500 uppercase tracking-[0.5em]">Cargando Sistema...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-screen overflow-hidden">
       {/* Sidebar persistente con Glassmorphism */}

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Outfit, Roboto, Montserrat, Geist } from "next/font/google";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
+import { DebugErrorBoundary } from "@/components/DebugErrorBoundary";
 import "@/app/globals.css";
 import { cn } from "@/lib/utils";
 
@@ -47,7 +48,9 @@ export default function RootLayout({
         <div className="fixed top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 z-50"></div>
         <AuthProvider>
           <ThemeProvider>
-            {children}
+            <DebugErrorBoundary>
+              {children}
+            </DebugErrorBoundary>
           </ThemeProvider>
         </AuthProvider>
       </body>

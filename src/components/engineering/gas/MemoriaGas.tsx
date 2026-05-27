@@ -13,6 +13,7 @@ import {
   FileDown,
   Eye,
   X,
+  Database,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -31,6 +32,7 @@ import { TablaResultados } from "@/components/ui/TablaResultados";
 import { exportarMemoriaPDF } from "@/lib/export/exportPDF";
 import { exportarMemoriaDOCX } from "@/lib/export/exportDOCX";
 import { MemoriaExplicativa } from "@/lib/memoria-template";
+import { projectService } from "@/lib/services/projectService";
 
 export const GAS_ARTIFACTS = [
   { id: "cocina_4", name: "Cocina 4 Platos", powerKw: 10, caudalM3h: 1.2 },
@@ -64,6 +66,8 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
   const [gasType, setGasType] = useState<GasType>("GLP");
   const [segments, setSegments] = useState<(GasSection & { artefacto: string })[]>([]);
   const [showPreview, setShowPreview] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<"IDLE" | "SAVING" | "SUCCESS" | "ERROR">("IDLE");
 
   useEffect(() => {
     try {
@@ -100,8 +104,28 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
       const parsed = JSON.parse(raw);
       parsed.gas_v3 = { segments: updatedSegments, gasType: type };
       localStorage.setItem(`project_data_${effectiveProjectId}`, JSON.stringify(parsed));
+      setSyncStatus("IDLE"); // Reset sync status when local changes occur
     } catch (err) {
       console.error("Error saving gas data:", err);
+    }
+  };
+
+  const saveToCloud = async () => {
+    if (isToolMode) {
+      alert("En modo herramienta (standalone) no se guarda en Firestore. Los datos están localmente persistidos.");
+      return;
+    }
+    try {
+      setIsSaving(true);
+      setSyncStatus("SAVING");
+      await projectService.saveGasData(effectiveProjectId, { segments, gasType });
+      setSyncStatus("SUCCESS");
+      setTimeout(() => setSyncStatus("IDLE"), 3000);
+    } catch (error) {
+      console.error("Error saving to Firestore", error);
+      setSyncStatus("ERROR");
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -198,9 +222,11 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
     return segments.map((s, i) => {
       const aud = result.sections[i];
       return { 
-        material: `Tubería Cobre/Acero Diám ${s.diameterMm} mm`, 
-        cantidad: s.lengthPhysicalMeters, 
-        unidad: 'm' 
+        code: `tub_${s.id}`,
+        description: `Tubería Cobre/Acero Diám ${s.diameterMm} mm`, 
+        category: "Materiales",
+        quantity: s.lengthPhysicalMeters, 
+        unit: 'm' 
       };
     });
   }, [segments, result]);
@@ -221,13 +247,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
         clientName: "Cliente Proyecto (ObraPro)",
         location: { lat: "-33.4569", lng: "-70.6483", address: "Av. Principal 1234, Santiago" },
         auditResult: result,
-        bomData: bomMaterials.map((m: any, idx: number) => ({
-          code: `GAS-${String(idx + 1).padStart(3, '0')}`,
-          description: m.material,
-          category: "Materiales",
-          quantity: m.cantidad,
-          unit: m.unidad
-        })),
+        bomData: bomMaterials,
         date: new Date().toLocaleDateString("es-CL")
       };
 
@@ -255,13 +275,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
         clientName: "Cliente Proyecto (ObraPro)",
         location: { lat: "-33.4569", lng: "-70.6483", address: "Av. Principal 1234, Santiago" },
         auditResult: result,
-        bomData: bomMaterials.map((m: any, idx: number) => ({
-          code: `GAS-${String(idx + 1).padStart(3, '0')}`,
-          description: m.material,
-          category: "Materiales",
-          quantity: m.cantidad,
-          unit: m.unidad
-        })),
+        bomData: bomMaterials,
         date: new Date().toLocaleDateString("es-CL")
       };
 
@@ -317,6 +331,23 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
             <option value="GC">Gas de Ciudad (GC)</option>
           </select>
           <DataBridgeButton projectId={effectiveProjectId} moduleType="gas" currentData={bomMaterials} />
+          
+          <button
+            onClick={saveToCloud}
+            disabled={isSaving}
+            className={cn(
+              "flex items-center gap-2 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all",
+              syncStatus === "SUCCESS" ? "bg-green-500 text-white" : 
+              syncStatus === "ERROR" ? "bg-red-500 text-white" :
+              "bg-slate-800 text-white hover:bg-slate-700 active:scale-95"
+            )}
+          >
+            {syncStatus === "SAVING" ? <Activity size={14} className="animate-spin" /> : 
+             syncStatus === "SUCCESS" ? <CheckCircle2 size={14} /> : 
+             syncStatus === "ERROR" ? <AlertTriangle size={14} /> : 
+             <Database size={14} />}
+            {syncStatus === "SUCCESS" ? "Guardado" : "Guardar Nube"}
+          </button>
           <button
             onClick={generatePDF}
             className="flex items-center gap-2 px-6 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-xl active:scale-95"

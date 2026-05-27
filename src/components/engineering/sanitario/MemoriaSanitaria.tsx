@@ -304,7 +304,7 @@ export default function MemoriaSanitaria({ projectId }: { projectId?: string }) 
     
     sewerCamarasResult.forEach(cr => {
       const depthM = cr.alturaMm / 1000;
-      let depthClass = depthM <= 1.0 ? "hasta 1.0m" : (depthM <= 1.5 ? "hasta 1.5m" : "sobre 1.5m");
+      const depthClass = depthM <= 1.0 ? "hasta 1.0m" : (depthM <= 1.5 ? "hasta 1.5m" : "sobre 1.5m");
       bom.push({ code: `chamber_${cr.camara.id}`, description: `Cámara de Inspección (${depthClass})`, category: "Materiales Alcantarillado", quantity: 1, unit: "un" });
     });
 
@@ -377,7 +377,7 @@ export default function MemoriaSanitaria({ projectId }: { projectId?: string }) 
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <DataBridgeButton projectId={effectiveProjectId} moduleType="sanitario" currentData={bomMaterials.map(b => ({ material: b.description, cantidad: b.quantity, unidad: b.unit }))} />
+          <DataBridgeButton projectId={effectiveProjectId} moduleType="sanitario" currentData={bomMaterials} />
           <button onClick={() => setShowPreview(true)} className="flex items-center gap-2 px-5 py-2.5 bg-slate-800 text-white rounded-xl text-[10px] font-black uppercase"><Eye size={14} className="text-teal-400" /> Previsualizar</button>
           <button onClick={generatePDF} className="flex items-center gap-2 px-6 py-2.5 bg-white border rounded-xl text-[10px] font-black uppercase text-slate-800"><FileDown size={14} className="text-teal-500" /> Exportar</button>
           <button onClick={previewPDF} className="flex items-center gap-2 px-6 py-2.5 border-2 border-teal-500 text-teal-600 hover:bg-teal-50 rounded-xl text-[10px] font-black uppercase"><Eye size={14} /> Previsualizar</button>

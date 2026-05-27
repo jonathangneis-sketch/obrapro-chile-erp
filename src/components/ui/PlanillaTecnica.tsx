@@ -1,14 +1,43 @@
 import React from "react";
-import { DS } from "@/lib/design-system";
+import { DS, Especialidad } from "@/lib/design-system";
+import { ShieldCheck, Calendar, User, FileText, Zap, Droplets, Flame, Thermometer } from "lucide-react";
 
 interface PlanillaProps {
   titulo: string;
-  especialidad: "electrico" | "sanitario" | "gas" | "termico";
+  especialidad: Especialidad;
   normativa: string;
   proyectista?: string;
   fecha?: string;
+  proyecto?: string;
   children: React.ReactNode;
 }
+
+const SPECIALTY_META: Record<Especialidad, { label: string; Icon: React.ElementType; color: string; gradient: string }> = {
+  electrico: {
+    label: "Instalación Eléctrica",
+    Icon: Zap,
+    color: DS.specialty.electrico.header,
+    gradient: "linear-gradient(135deg, #1e3a8a 0%, #1e40af 60%, #2563eb 100%)",
+  },
+  sanitario: {
+    label: "Instalación Sanitaria",
+    Icon: Droplets,
+    color: DS.specialty.sanitario.header,
+    gradient: "linear-gradient(135deg, #064e3b 0%, #065f46 60%, #047857 100%)",
+  },
+  gas: {
+    label: "Instalación de Gas",
+    Icon: Flame,
+    color: DS.specialty.gas.header,
+    gradient: "linear-gradient(135deg, #7c2d12 0%, #9a3412 60%, #c2410c 100%)",
+  },
+  termico: {
+    label: "Cálculo Térmico",
+    Icon: Thermometer,
+    color: DS.specialty.termico.header,
+    gradient: "linear-gradient(135deg, #4a044e 0%, #6b21a8 60%, #7c3aed 100%)",
+  },
+};
 
 export const PlanillaTecnica: React.FC<PlanillaProps> = ({
   titulo,
@@ -16,51 +45,188 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
   normativa,
   proyectista = "Estudios MVP",
   fecha = new Date().toLocaleDateString("es-CL"),
+  proyecto,
   children,
 }) => {
+  const meta = SPECIALTY_META[especialidad];
+  const Icon = meta.Icon;
+  const spec = DS.specialty[especialidad];
+
   return (
-    <div className="planilla-container w-full max-w-6xl mx-auto bg-white border print:border-none border-slate-200 shadow-sm print:shadow-none" style={{ fontFamily: DS.fonts.heading, borderRadius: DS.radius }}>
-      
-      {/* Cabecera / Membrete Técnico */}
-      <div 
-        className="px-8 py-6 text-white print:break-after-avoid" 
-        style={{ backgroundColor: DS.colors.primary, borderTopLeftRadius: "8px", borderTopRightRadius: "8px" }}
-      >
-        <div className="flex justify-between items-start">
-          <div>
-            <h1 className="text-2xl font-bold uppercase tracking-wide">{titulo}</h1>
-            <p className="text-sm opacity-80 uppercase tracking-widest mt-1">Especialidad: {especialidad}</p>
+    <div
+      className="planilla-container w-full max-w-5xl mx-auto print:max-w-full"
+      style={{
+        fontFamily: DS.fonts.body,
+        borderRadius: DS.radius.lg,
+        boxShadow: DS.shadow.lg,
+        border: `1px solid ${DS.colors.border}`,
+        overflow: "hidden",
+        background: "#ffffff",
+      }}
+    >
+      {/* ── CABECERA PREMIUM ── */}
+      <div style={{ background: meta.gradient, padding: "28px 36px 24px" }}>
+        <div className="flex items-start justify-between gap-6">
+          {/* Logo / Ícono especialidad */}
+          <div className="flex items-center gap-4">
+            <div
+              style={{
+                width: 52,
+                height: 52,
+                borderRadius: 12,
+                background: "rgba(255,255,255,0.15)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                border: "1px solid rgba(255,255,255,0.25)",
+              }}
+            >
+              <Icon size={28} color="white" strokeWidth={1.5} />
+            </div>
+            <div>
+              <p style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.15em", color: "rgba(255,255,255,0.65)", textTransform: "uppercase", marginBottom: 4 }}>
+                {meta.label}
+              </p>
+              <h1 style={{ fontSize: 22, fontWeight: 800, color: "#ffffff", lineHeight: 1.2, letterSpacing: "-0.02em" }}>
+                {titulo}
+              </h1>
+            </div>
           </div>
-          <div className="text-right">
-            <p className="text-sm font-semibold">Normativa: {normativa}</p>
-            <p className="text-xs opacity-80 mt-1">Proyectista: {proyectista}</p>
-            <p className="text-xs opacity-80">Fecha: {fecha}</p>
+
+          {/* Metadata */}
+          <div style={{ textAlign: "right", flexShrink: 0 }}>
+            <div
+              style={{
+                background: "rgba(255,255,255,0.12)",
+                border: "1px solid rgba(255,255,255,0.2)",
+                borderRadius: 8,
+                padding: "10px 16px",
+                display: "inline-block",
+              }}
+            >
+              <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.15em", color: "rgba(255,255,255,0.6)", textTransform: "uppercase", marginBottom: 6 }}>
+                Referencia Normativa
+              </div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: "#ffffff" }}>{normativa}</div>
+            </div>
           </div>
+        </div>
+
+        {/* Franja inferior de metadatos */}
+        <div
+          style={{
+            marginTop: 20,
+            paddingTop: 16,
+            borderTop: "1px solid rgba(255,255,255,0.15)",
+            display: "flex",
+            gap: 24,
+            flexWrap: "wrap",
+          }}
+        >
+          {proyecto && (
+            <MetaItem icon={<FileText size={12} />} label="Proyecto" value={proyecto} />
+          )}
+          <MetaItem icon={<User size={12} />} label="Proyectista" value={proyectista} />
+          <MetaItem icon={<Calendar size={12} />} label="Fecha" value={fecha} />
+          <MetaItem icon={<ShieldCheck size={12} />} label="Versión" value="Rev A — Borrador" />
         </div>
       </div>
 
-      {/* Cuerpo */}
-      <div className="p-8 bg-white text-[#1A1A2E]">
+      {/* ── BARRA DIVISORIA SPECIALTY ── */}
+      <div style={{ height: 3, background: `linear-gradient(90deg, ${spec.icon} 0%, ${spec.text} 100%)` }} />
+
+      {/* ── CUERPO ── */}
+      <div
+        style={{
+          background: "#ffffff",
+          padding: "32px 36px",
+          color: DS.colors.text,
+        }}
+      >
         {children}
       </div>
 
-      {/* Pie / Footer de Impresión */}
-      <div className="px-8 py-4 bg-[#f8fafc] border-t border-slate-200 text-xs text-[#6B7280] flex justify-between print:break-before-avoid">
-        <span>Rev A - Documento generado por Estudios MVP</span>
-        <span>Sistema de Auditoría Normativa V6.0</span>
+      {/* ── PIE DE PÁGINA ── */}
+      <div
+        style={{
+          background: DS.colors.surfaceMuted,
+          borderTop: `1px solid ${DS.colors.border}`,
+          padding: "12px 36px",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+        }}
+      >
+        <span style={{ fontSize: 10, color: DS.colors.textFaint, fontWeight: 500 }}>
+          Rev A — Generado por Estudios MVP · Sistema de Auditoría Normativa V6.5
+        </span>
+        <span style={{ fontSize: 10, color: DS.colors.textFaint, fontWeight: 500 }}>
+          {fecha}
+        </span>
       </div>
 
-      {/* Media query de impresión inyectada */}
-      <style dangerouslySetInnerHTML={{__html: `
-        @media print {
-          .no-print { display: none !important; }
-          .planilla-container {
-            box-shadow: none !important;
-            border: none !important;
-            max-width: 100% !important;
+      {/* ── ESTILOS DE IMPRESIÓN ── */}
+      <style dangerouslySetInnerHTML={{
+        __html: `
+          @media print {
+            .no-print { display: none !important; }
+            .planilla-container {
+              box-shadow: none !important;
+              border: 1px solid #e5e9f0 !important;
+              max-width: 100% !important;
+              border-radius: 0 !important;
+            }
+            @page { margin: 15mm 20mm; }
           }
-        }
-      `}} />
+        `
+      }} />
     </div>
   );
 };
+
+// Helper component
+const MetaItem = ({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) => (
+  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+    <span style={{ color: "rgba(255,255,255,0.5)" }}>{icon}</span>
+    <span style={{ fontSize: 10, fontWeight: 500, color: "rgba(255,255,255,0.55)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+      {label}:
+    </span>
+    <span style={{ fontSize: 10, fontWeight: 700, color: "rgba(255,255,255,0.9)" }}>{value}</span>
+  </div>
+);
+
+// ── SECCIÓN DENTRO DE PLANILLA ──
+interface SeccionProps {
+  titulo: string;
+  descripcion?: string;
+  children: React.ReactNode;
+  variant?: "default" | "highlight";
+}
+
+export const SeccionPlanilla: React.FC<SeccionProps> = ({ titulo, descripcion, children, variant = "default" }) => (
+  <div style={{ marginBottom: 32 }}>
+    <div style={{ marginBottom: 16 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: description ? 6 : 0 }}>
+        <div style={{ width: 3, height: 18, borderRadius: 2, background: DS.colors.primary }} />
+        <h2 style={{
+          fontSize: 13,
+          fontWeight: 800,
+          color: DS.colors.primary,
+          textTransform: "uppercase",
+          letterSpacing: "0.08em",
+        }}>
+          {titulo}
+        </h2>
+      </div>
+      {descripcion && (
+        <p style={{ fontSize: 12, color: DS.colors.textMuted, marginLeft: 13, lineHeight: 1.6 }}>
+          {descripcion}
+        </p>
+      )}
+    </div>
+    {children}
+  </div>
+);
+
+// Helper to avoid TypeScript issue
+const description = true;

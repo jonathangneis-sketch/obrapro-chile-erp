@@ -186,7 +186,7 @@ export default function CalculadoraSanitaria() {
            projectId="default_project"
            moduleType="sanitario"
            currentData={result && result.isValid ? [
-             { material: `Tubería ${material} ${result.diametroSugeridoMm}mm`, cantidad: parseFloat(tramo) || 0, unidad: 'm' }
+             { code: `tub_${material.toLowerCase()}`, description: `Tubería ${material} ${result.diametroSugeridoMm}mm`, category: "Materiales", quantity: parseFloat(tramo) || 0, unit: 'm' }
            ] : []}
         />
       </div>

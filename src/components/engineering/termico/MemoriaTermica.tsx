@@ -29,6 +29,8 @@ import { TablaResultados } from "@/components/ui/TablaResultados";
 import { exportarMemoriaPDF } from "@/lib/export/exportPDF";
 import { exportarMemoriaDOCX } from "@/lib/export/exportDOCX";
 import { MemoriaExplicativa } from "@/lib/memoria-template";
+import { projectService } from "@/lib/services/projectService";
+import { Database } from "lucide-react";
 
 function uid(): string {
   return Math.random().toString(36).slice(2, 9);
@@ -59,6 +61,8 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
   const [projectName, setProjectName] = useState("PROYECTO DESCONOCIDO");
   const [zonaClimatica, setZonaClimatica] = useState<ZonaClimatica>("F");
   const [complexes, setComplexes] = useState<ThermalComplex[]>([]);
+  const [isSaving, setIsSaving] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<"IDLE" | "SAVING" | "SUCCESS" | "ERROR">("IDLE");
 
   useEffect(() => {
     try {
@@ -95,8 +99,28 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
       const parsed = JSON.parse(raw);
       parsed.termico_v3 = { complexes: updatedComplexes, zonaClimatica: zona };
       localStorage.setItem(`project_data_${effectiveProjectId}`, JSON.stringify(parsed));
+      setSyncStatus("IDLE"); // Reset sync status when local changes occur
     } catch (err) {
       console.error("Error saving thermal data:", err);
+    }
+  };
+
+  const saveToCloud = async () => {
+    if (isToolMode) {
+      alert("En modo herramienta (standalone) no se guarda en Firestore. Los datos están localmente persistidos.");
+      return;
+    }
+    try {
+      setIsSaving(true);
+      setSyncStatus("SAVING");
+      await projectService.saveThermalData(effectiveProjectId, { complexes, zonaClimatica });
+      setSyncStatus("SUCCESS");
+      setTimeout(() => setSyncStatus("IDLE"), 3000);
+    } catch (error) {
+      console.error("Error saving to Firestore", error);
+      setSyncStatus("ERROR");
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -238,6 +262,24 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
             ))}
           </select>
           <DataBridgeButton projectId={effectiveProjectId} moduleType="termico" currentData={bomMaterials} />
+          
+          <button
+            onClick={saveToCloud}
+            disabled={isSaving}
+            className={cn(
+              "flex items-center gap-2 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all",
+              syncStatus === "SUCCESS" ? "bg-green-500 text-white" : 
+              syncStatus === "ERROR" ? "bg-red-500 text-white" :
+              "bg-slate-800 text-white hover:bg-slate-700 active:scale-95"
+            )}
+          >
+            {syncStatus === "SAVING" ? <Activity size={14} className="animate-spin" /> : 
+             syncStatus === "SUCCESS" ? <CheckCircle2 size={14} /> : 
+             syncStatus === "ERROR" ? <AlertTriangle size={14} /> : 
+             <Database size={14} />}
+            {syncStatus === "SUCCESS" ? "Guardado" : "Guardar Nube"}
+          </button>
+
           <button
             onClick={generatePDF}
             className="flex items-center gap-2 px-6 py-2.5 bg-green-600 hover:bg-green-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-xl active:scale-95"

@@ -28,16 +28,9 @@ import { cn } from "@/lib/utils";
 import { TechnicalGlass, StatusBadge } from "@/components/kernel/BaseElements";
 
 export default function Home() {
-  const { user, signInWithGoogle, signInAsGuest, loginLocalUser, registerLocalUser } = useAuth();
+  const { user, loading, signInWithGoogle, signInAsGuest } = useAuth();
   const router = useRouter();
-  const [loading, setLoading] = useState(false);
-  const [isRegistering, setIsRegistering] = useState(false);
-
-  // Form State
-  const [email, setEmail] = useState("");
-  const [pass, setPass] = useState("");
-  const [name, setName] = useState("");
-  const [error, setError] = useState("");
+  const [formLoading, setFormLoading] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -45,33 +38,37 @@ export default function Home() {
     }
   }, [user, router]);
 
+  // Show loading splash while auth state resolves
+  if (loading) {
+    return (
+      <div className="fixed inset-0 z-[100] bg-slate-50 flex items-center justify-center">
+        <div className="flex flex-col items-center gap-6">
+          <div className="w-16 h-16 bg-red-600 rounded-2xl flex items-center justify-center shadow-lg animate-pulse">
+            <ShieldCheck className="text-white" size={32} />
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="w-2 h-2 rounded-full bg-red-600 animate-bounce" style={{ animationDelay: "0ms" }} />
+            <div className="w-2 h-2 rounded-full bg-slate-300 animate-bounce" style={{ animationDelay: "150ms" }} />
+            <div className="w-2 h-2 rounded-full bg-slate-200 animate-bounce" style={{ animationDelay: "300ms" }} />
+          </div>
+          <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.5em]">Verificando Sesión...</p>
+        </div>
+      </div>
+    );
+  }
+
   if (user) return null;
 
   const handleGuestLogin = () => {
-    setLoading(true);
+    setFormLoading(true);
     setTimeout(() => signInAsGuest(), 1000);
   };
 
   const handleGoogleLogin = () => {
-    setLoading(true);
-    signInWithGoogle().catch(() => setLoading(false));
+    setFormLoading(true);
+    signInWithGoogle().catch(() => setFormLoading(false));
   };
 
-  const handleLocalAuth = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
-    setLoading(true);
-    try {
-      if (isRegistering) {
-        await registerLocalUser(email, pass, name || "Usuario Invitado");
-      } else {
-        await loginLocalUser(email, pass);
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Error de autenticación");
-      setLoading(false);
-    }
-  };
 
   return (
     <div className="fixed inset-0 z-[100] bg-slate-50 flex items-center justify-center p-6 overflow-hidden selection:bg-engineering-red selection:text-white font-sans">
@@ -140,118 +137,46 @@ export default function Home() {
                <div className="w-2 h-2 rounded-full bg-engineering-red" />
                <p className="font-black text-[10px] text-slate-400 uppercase tracking-[0.6em]">Terminal de Acceso Institucional</p>
             </div>
+            <p className="mt-6 text-[10px] text-slate-300 font-semibold tracking-widest uppercase">
+              Accede con tu cuenta institucional o como invitado temporal
+            </p>
           </div>
 
-          <form onSubmit={handleLocalAuth} className="space-y-8">
-            <AnimatePresence mode="wait">
-              {error && (
-                <motion.div 
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className="bg-red-50 border border-red-100 text-red-500 p-5 rounded-2xl text-[10px] font-black uppercase tracking-widest text-center flex items-center justify-center gap-3 shadow-inner"
-                >
-                  <ShieldAlert size={14} />
-                  {error}
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            <div className="space-y-6">
-              {isRegistering && (
-                <div className="relative">
-                  <User className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-300" size={18} />
-                  <input 
-                    type="text" 
-                    required
-                    value={name}
-                    onChange={e => setName(e.target.value)}
-                    placeholder="NOMBRE COMPLETO"
-                    className="w-full bg-slate-50 border border-slate-100 rounded-2xl pl-16 py-6 text-[11px] font-black text-engineering-navy outline-none focus:border-engineering-red transition-all shadow-inner uppercase tracking-widest"
-                  />
-                </div>
-              )}
-              
-              <div className="relative">
-                <Mail className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-300" size={18} />
-                <input 
-                  type="email" 
-                  required
-                  value={email}
-                  onChange={e => setEmail(e.target.value)}
-                  placeholder="CORREO@INACAPMAIL.CL"
-                  className="w-full bg-slate-50 border border-slate-100 rounded-2xl pl-16 py-6 text-[11px] font-black text-engineering-navy outline-none focus:border-engineering-red transition-all shadow-inner uppercase tracking-widest"
-                />
-              </div>
-
-              <div className="relative">
-                <Lock className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-300" size={18} />
-                <input 
-                  type="password" 
-                  required
-                  value={pass}
-                  onChange={e => setPass(e.target.value)}
-                  placeholder="CLAVE DE ACCESO"
-                  className="w-full bg-slate-50 border border-slate-100 rounded-2xl pl-16 py-6 text-[11px] font-black text-engineering-navy outline-none focus:border-engineering-red transition-all shadow-inner uppercase tracking-widest"
-                />
-              </div>
-            </div>
-
-            <motion.button 
-              type="submit"
-              disabled={loading}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              className="w-full bg-engineering-navy text-white font-black py-6 rounded-[2rem] mt-4 flex items-center justify-center gap-4 shadow-lg hover:bg-engineering-red transition-all text-[11px] uppercase tracking-[0.4em] disabled:opacity-50"
-            >
-              {loading ? (
-                <Activity className="animate-spin" size={20} />
-              ) : (
-                <>
-                  {isRegistering ? <UserPlus size={20} /> : <LogIn size={20} />}
-                  {isRegistering ? "Registrar Cuenta" : "Inicializar Sesión"}
-                </>
-              )}
-            </motion.button>
-          </form>
-
-          <div className="mt-8 text-center">
-            <button 
-              type="button"
-              onClick={() => { setIsRegistering(!isRegistering); setError(""); }}
-              className="text-[9px] font-black text-slate-400 hover:text-engineering-navy transition-all uppercase tracking-[0.4em]"
-            >
-              {isRegistering ? "¿Ya tienes cuenta? Ingresa aquí" : "¿No tienes cuenta? Regístrate ahora"}
-            </button>
-          </div>
-
-          <div className="relative flex items-center py-10">
-            <div className="flex-grow border-t border-slate-50"></div>
-            <span className="flex-shrink-0 mx-6 text-slate-300 text-[9px] font-black uppercase tracking-[0.5em]">Otras opciones</span>
-            <div className="flex-grow border-t border-slate-50"></div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-6">
+          <div className="flex flex-col gap-6">
             <motion.button 
               type="button"
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               onClick={handleGoogleLogin}
-              className="w-full bg-white border border-slate-100 text-slate-400 font-black py-5 rounded-[1.8rem] flex items-center justify-center gap-4 hover:text-engineering-navy transition-all text-[9px] uppercase tracking-widest shadow-sm"
+              disabled={formLoading}
+              className="w-full bg-engineering-navy text-white font-black py-6 rounded-[2rem] flex items-center justify-center gap-4 shadow-lg hover:bg-engineering-red transition-all text-[11px] uppercase tracking-[0.4em] disabled:opacity-50"
             >
-              <img src="https://www.svgrepo.com/show/475656/google-color.svg" className="w-5 h-5 opacity-40 group-hover:opacity-100 transition-opacity" alt="Google" />
-              INACAP Mail
+              {formLoading ? (
+                <Activity className="animate-spin" size={20} />
+              ) : (
+                <>
+                  <img src="https://www.svgrepo.com/show/475656/google-color.svg" className="w-5 h-5 brightness-0 invert" alt="Google" />
+                  Ingresar con INACAP Mail
+                </>
+              )}
             </motion.button>
-            
+
+            <div className="relative flex items-center">
+              <div className="flex-grow border-t border-slate-100" />
+              <span className="flex-shrink-0 mx-6 text-slate-300 text-[9px] font-black uppercase tracking-[0.5em]">o</span>
+              <div className="flex-grow border-t border-slate-100" />
+            </div>
+
             <motion.button 
               type="button"
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               onClick={handleGuestLogin}
-              className="w-full bg-white border border-slate-100 text-slate-400 font-black py-5 rounded-[1.8rem] flex items-center justify-center gap-4 hover:text-engineering-navy transition-all text-[9px] uppercase tracking-widest shadow-sm"
+              disabled={formLoading}
+              className="w-full bg-white border border-slate-100 text-slate-400 font-black py-5 rounded-[1.8rem] flex items-center justify-center gap-4 hover:text-engineering-navy transition-all text-[9px] uppercase tracking-widest shadow-sm disabled:opacity-50"
             >
-              <Fingerprint size={20} className="text-slate-100 group-hover:text-engineering-red" />
-              Acceso Invitado
+              <Fingerprint size={20} className="text-slate-300" />
+              Acceso Invitado Temporal
             </motion.button>
           </div>
 

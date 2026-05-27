@@ -15,7 +15,7 @@ export interface PDFPayloadV1 {
 
 export interface PDFSection {
   heading: string;
-  content: string | any[];
+  content: string | unknown[];
   type: "text" | "table";
 }
 
@@ -31,5 +31,5 @@ export interface GridColumnDefinition {
   options?: string[];
   readOnly?: boolean;
   width?: number | string;
-  renderCell?: (val: any, row: any) => any;
+  renderCell?: (val: unknown, row: Record<string, unknown>) => unknown;
 }

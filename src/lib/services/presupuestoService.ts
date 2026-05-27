@@ -37,7 +37,8 @@ export const presupuestoService = {
   async savePresupuesto(
     presupuesto: Presupuesto, 
     userId: string, 
-    razon: string
+    razon: string,
+    specialtyData?: { electrico?: unknown, gas?: unknown, termico?: unknown, geometrico?: unknown }
   ): Promise<{ id: string, version: number, hash: string }> {
     try {
       // 1. Validación Técnica y Cálculo de Totales (Motor)
@@ -90,6 +91,19 @@ export const presupuestoService = {
         ...auditLog,
         timestamp: serverTimestamp()
       });
+
+      // 4. Snapshot Atómico de Especialidades
+      if (specialtyData && presupuesto.proyectoId) {
+        const projectRef = doc(db, "proyectos", presupuesto.proyectoId);
+        const payload: any = { actualizadoEn: serverTimestamp() };
+        
+        if (specialtyData.electrico) payload.electrico_v1 = specialtyData.electrico;
+        if (specialtyData.gas) payload.gas_v3 = specialtyData.gas;
+        if (specialtyData.termico) payload.termico_v1 = specialtyData.termico;
+        if (specialtyData.geometrico) payload.geometrico_v1 = specialtyData.geometrico;
+        
+        batch.set(projectRef, payload, { merge: true });
+      }
 
       await batch.commit();
       return { id: finalBudgetId, version: nextVersion, hash: auditLog.integrityHash };

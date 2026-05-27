@@ -93,7 +93,7 @@ export class SanitaryEngine {
   }
 
   public static auditNetwork(type: SanitaryNetworkType, segments: SanitarySegment[]): NetworkAuditResult {
-    let currentTotalUeh = 0;
+    const currentTotalUeh = 0;
     const segmentsAudit: SegmentAuditResult[] = [];
     let isValid = true;
 
@@ -121,7 +121,7 @@ export class SanitaryEngine {
       // Max Velocity RIDAA = 2.5 m/s. We design for 1.5 m/s for good measure.
       const designVelocity = 1.5;
       const qM3s = qmpLs / 1000;
-      let dMetros = Math.sqrt((4 * qM3s) / (Math.PI * designVelocity));
+      const dMetros = Math.sqrt((4 * qM3s) / (Math.PI * designVelocity));
       let dMmCalculated = dMetros * 1000;
       
       if (type === "ALCANTARILLADO") {
