@@ -20,12 +20,11 @@ export function proxy(request: NextRequest) {
   const guestSession = request.cookies.get('guest_session')?.value;
   const localSession = request.cookies.get('local_user_session')?.value;
 
-  const hasAccess = !!(firebaseSession || guestSession || localSession);
+  const isAuthenticated = !!(firebaseSession || guestSession || localSession);
+  const isProtected = pathname.startsWith('/dashboard');
 
-  if (!hasAccess) {
-    // Redirige a /login conservando el destino para volver tras autenticarse
-    const loginUrl = new URL('/login', request.url);
-    loginUrl.searchParams.set('callbackUrl', pathname);
+  if (isProtected && !isAuthenticated) {
+    const loginUrl = new URL('/', request.url);
     return NextResponse.redirect(loginUrl);
   }
 
@@ -33,8 +32,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    '/dashboard/:path*',
-    '/memoria/:path*',
-  ],
+  matcher: ['/dashboard/:path*'],
 };

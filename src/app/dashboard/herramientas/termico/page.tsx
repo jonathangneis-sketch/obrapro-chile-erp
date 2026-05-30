@@ -1,7 +1,9 @@
 "use client";
 import React, { useState, useMemo } from "react";
-import { Thermometer, Download, Eye, Info, CheckCircle2, AlertTriangle, ChevronDown } from "lucide-react";
+import { Thermometer, Download, Info, CheckCircle2, AlertTriangle, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 
 // OGUC Art. 4.1.10 / NCh 853 / Reglamentación Térmica 2024
 const ZONAS: Record<string, { techo: number; muro: number; piso: number; nombre: string; tempExt: number }> = {
@@ -33,6 +35,27 @@ const MATERIALES_REF = [
 
 const RSI = { techo: 0.10, muro: 0.13, piso: 0.17 };
 const RSE = 0.04;
+
+// HDD (Grados-Día calefacción base 18°C) por zona OGUC — NCh 1079
+const HDD_ZONA: Record<string, number> = {
+  A: 150, B: 700, C: 1050, D: 1450, E: 1900, F: 2400, G: 3000, H: 3500,
+};
+
+// Etiqueta energética MINVU — Res. Exenta 140/2021 (kWh/m²·año)
+const ETIQUETAS = [
+  { label: "A++", max: 30,    color: "text-emerald-400", bg: "bg-emerald-500/20", border: "border-emerald-500/30" },
+  { label: "A+",  max: 50,    color: "text-emerald-300", bg: "bg-emerald-500/15", border: "border-emerald-500/20" },
+  { label: "A",   max: 70,    color: "text-green-400",   bg: "bg-green-500/20",   border: "border-green-500/30"   },
+  { label: "B",   max: 100,   color: "text-lime-400",    bg: "bg-lime-500/20",    border: "border-lime-500/30"    },
+  { label: "C",   max: 140,   color: "text-yellow-400",  bg: "bg-yellow-500/20",  border: "border-yellow-500/30"  },
+  { label: "D",   max: 180,   color: "text-amber-400",   bg: "bg-amber-500/20",   border: "border-amber-500/30"   },
+  { label: "E",   max: 240,   color: "text-orange-400",  bg: "bg-orange-500/20",  border: "border-orange-500/30"  },
+  { label: "F",   max: 320,   color: "text-red-400",     bg: "bg-red-500/20",     border: "border-red-500/30"     },
+  { label: "G",   max: 99999, color: "text-red-600",     bg: "bg-red-700/20",     border: "border-red-700/30"     },
+];
+function getEtiqueta(kwhM2: number) {
+  return ETIQUETAS.find(e => kwhM2 <= e.max) ?? ETIQUETAS[ETIQUETAS.length - 1];
+}
 
 function calcU(tipo: string, capas: Capa[]): number {
   const rsi = RSI[tipo as keyof typeof RSI] ?? 0.13;
@@ -73,10 +96,12 @@ export default function TermicoPage() {
   const [zona, setZona] = useState("C");
   const [elementos, setElementos] = useState<ElementoTe[]>(DEFAULT_ELEMENTOS);
   const [expandedId, setExpandedId] = useState<string|null>(null);
+  const [superficieHabM2, setSuperficieHabM2] = useState(80);
   const [tempInt] = useState(20);
 
   const zonaInfo = ZONAS[zona];
   const limites = { techo: zonaInfo.techo, muro: zonaInfo.muro, piso: zonaInfo.piso };
+  const hdd = HDD_ZONA[zona] ?? 1050;
 
   const resultados = useMemo(() => {
     return elementos.map(el => {
@@ -85,13 +110,55 @@ export default function TermicoPage() {
       const cumple = U <= Ulim;
       const R = 1 / U;
       const deltaT = tempInt - zonaInfo.tempExt;
-      const qW = U * el.area * deltaT; // W de pérdida
-      return { ...el, U: U.toFixed(3), Ulim: Ulim.toFixed(3), R: R.toFixed(3), cumple, qW: qW.toFixed(0) };
+      const qW = U * el.area * deltaT;
+      // Demanda anual por elemento: U × A × HDD × 24h / 1000 [kWh/año]
+      const kwhAnio = (U * el.area * hdd * 24) / 1000;
+      return { ...el, U: U.toFixed(3), Ulim: Ulim.toFixed(3), R: R.toFixed(3), cumple, qW: qW.toFixed(0), kwhAnio };
     });
-  }, [elementos, zona, limites, zonaInfo.tempExt, tempInt]);
+  }, [elementos, zona, limites, zonaInfo.tempExt, tempInt, hdd]);
 
-  const totalQ = resultados.reduce((s, r) => s + parseFloat(r.qW), 0);
+  const totalQkW = resultados.reduce((s, r) => s + parseFloat(r.qW), 0) / 1000;
+  const totalKwhAnio = resultados.reduce((s, r) => s + r.kwhAnio, 0);
+  const demandaEspecifica = superficieHabM2 > 0 ? totalKwhAnio / superficieHabM2 : 0;
+  const etiqueta = getEtiqueta(demandaEspecifica);
   const todosCumplen = resultados.every(r => r.cumple);
+
+  // PDF Export
+  const exportarPDF = () => {
+    const doc = new jsPDF({ unit: "mm", format: "a4" });
+    doc.setFillColor(9, 9, 11); doc.rect(0, 0, 210, 297, "F");
+    doc.setTextColor(239, 68, 68); doc.setFontSize(16); doc.setFont("helvetica", "bold");
+    doc.text("MEMORIA NORMATIVA TÉRMICA", 105, 28, { align: "center" });
+    doc.setFontSize(8); doc.setTextColor(148, 163, 184);
+    doc.text(`OGUC Art. 4.1.10 · NCh 853 · Zona Climática ${zona} — ${zonaInfo.nombre}`, 105, 36, { align: "center" });
+    doc.text(`T ext. diseño: ${zonaInfo.tempExt}°C · HDD: ${hdd}°C·día · Sup. habitable: ${superficieHabM2} m²`, 105, 43, { align: "center" });
+    doc.setFontSize(10); doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "bold");
+    doc.text(`Etiqueta MINVU: ${etiqueta.label} — ${demandaEspecifica.toFixed(1)} kWh/m²·año`, 105, 52, { align: "center" });
+
+    let y = 62;
+    for (const el of resultados) {
+      doc.setFontSize(9); doc.setFont("helvetica", "bold"); doc.setTextColor(255, 255, 255);
+      doc.text(`${el.nombre.toUpperCase()} (${el.tipo}) — ${el.area} m²`, 14, y); y += 5;
+      autoTable(doc, {
+        startY: y,
+        head: [["Capa", "Esp. (mm)", "λ (W/mK)", "R (m²K/W)"]],
+        body: [
+          ...el.capas.map(c => [c.material, c.espesor, c.lambda.toFixed(3), c.lambda > 0 ? ((c.espesor/1000)/c.lambda).toFixed(4) : "—"]),
+          ["TOTAL Rt", "—", "—", el.R],
+        ],
+        styles: { fontSize: 7, textColor: [30, 30, 40] },
+        headStyles: { fillColor: [120, 20, 20], textColor: [255, 255, 255] },
+      });
+      y = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y) + 4;
+      doc.setFontSize(8); doc.setFont("helvetica", "bold");
+      doc.setTextColor(el.cumple ? 52 : 220, el.cumple ? 211 : 38, el.cumple ? 153 : 38);
+      doc.text(`U = ${el.U} W/m²K | Límite = ${el.Ulim} | ${el.cumple ? "✓ CUMPLE" : "✗ INCUMPLE"} | Q = ${el.qW} W | ${el.kwhAnio.toFixed(0)} kWh/año`, 14, y);
+      y += 10; if (y > 240) { doc.addPage(); y = 20; }
+    }
+    doc.setFontSize(9); doc.setFont("helvetica", "normal"); doc.setTextColor(200, 200, 200);
+    doc.text(`Carga total: ${totalQkW.toFixed(2)} kW | Demanda anual: ${totalKwhAnio.toFixed(0)} kWh/año | ${demandaEspecifica.toFixed(1)} kWh/m²·año | Etiqueta: ${etiqueta.label}`, 14, y);
+    doc.save(`MemTermica_Zona${zona}.pdf`);
+  };
 
   const addElemento = (tipo: ElementoTe["tipo"]) => {
     setElementos(prev => [...prev, {
@@ -126,14 +193,9 @@ export default function TermicoPage() {
           <h1 className="text-2xl font-black text-white tracking-tight">Análisis Térmico de Envolvente</h1>
           <p className="text-xs text-slate-400 mt-1">Transmitancia U · Verificación OGUC por zona climática · Pérdidas térmicas</p>
         </div>
-        <div className="flex gap-2">
-          <button className="flex items-center gap-2 px-4 py-2.5 bg-white/5 border border-white/10 text-slate-300 rounded-xl text-xs font-bold hover:bg-white/10 transition-colors">
-            <Eye size={14} /> Preview Memoria
-          </button>
-          <button className="flex items-center gap-2 px-4 py-2.5 bg-red-700 text-white rounded-xl text-xs font-black hover:bg-red-600 transition-colors">
-            <Download size={14} /> Exportar PDF
-          </button>
-        </div>
+        <button onClick={exportarPDF} className="flex items-center gap-2 px-4 py-2.5 bg-red-700 hover:bg-red-600 text-white rounded-xl text-xs font-black transition-colors">
+          <Download size={14} /> Exportar PDF
+        </button>
       </div>
 
       {/* Zona climática */}
@@ -157,19 +219,41 @@ export default function TermicoPage() {
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {[
-          { label: "Elementos", value: String(elementos.length), sub: `${resultados.filter(r=>r.cumple).length} cumplen OGUC` },
-          { label: "Pérd. Total", value: `${totalQ} W`, sub: "ΔT = " + (tempInt - zonaInfo.tempExt) + "°C" },
-          { label: "Cumplimiento", value: todosCumplen ? "✓ OK" : "✗ Error", sub: todosCumplen ? "Todos los elem. cumplen" : `${resultados.filter(r=>!r.cumple).length} elem. exceden límite`, ok: todosCumplen },
-          { label: "Zona", value: `Zona ${zona}`, sub: zonaInfo.nombre.split("—")[1]?.trim() ?? "" },
-        ].map(k => (
-          <div key={k.label} className={cn("rounded-2xl p-4 border", k.ok === false ? "bg-red-500/10 border-red-500/30" : "bg-white/5 border-white/10")}>
-            <p className="text-[9px] font-black uppercase tracking-widest text-slate-500">{k.label}</p>
-            <p className={cn("text-2xl font-black mt-1", k.ok === false ? "text-red-400" : "text-red-300")}>{k.value}</p>
-            <p className="text-[9px] text-slate-500 mt-0.5">{k.sub}</p>
-          </div>
-        ))}
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+          <p className="text-[9px] font-black uppercase tracking-widest text-slate-500">Carga Calef.</p>
+          <p className="text-2xl font-black text-red-300 mt-1">{totalQkW.toFixed(2)} kW</p>
+          <p className="text-[9px] text-slate-500 mt-0.5">ΔT = {tempInt - zonaInfo.tempExt}°C</p>
+        </div>
+        <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+          <p className="text-[9px] font-black uppercase tracking-widest text-slate-500">Demanda Anual</p>
+          <p className="text-xl font-black text-slate-100 mt-1">{totalKwhAnio.toFixed(0)} kWh</p>
+          <p className="text-[9px] text-slate-500 mt-0.5">HDD {hdd}°C·día — NCh 1079</p>
+        </div>
+        <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+          <p className="text-[9px] font-black uppercase tracking-widest text-slate-500">Demanda Espec.</p>
+          <p className="text-xl font-black text-amber-300 mt-1">{demandaEspecifica.toFixed(1)}</p>
+          <p className="text-[9px] text-slate-500 mt-0.5">kWh/m²·año · {superficieHabM2} m² hab.</p>
+        </div>
+        {/* Etiqueta MINVU */}
+        <div className={cn("rounded-2xl p-4 border", etiqueta.bg, etiqueta.border)}>
+          <p className="text-[9px] font-black uppercase tracking-widest text-slate-500">Etiqueta MINVU</p>
+          <p className={cn("text-3xl font-black mt-1", etiqueta.color)}>{etiqueta.label}</p>
+          <p className="text-[9px] text-slate-500 mt-0.5">Res. Exenta 140/2021</p>
+        </div>
+        <div className={cn("rounded-2xl p-4 border", todosCumplen ? "bg-white/5 border-white/10" : "bg-red-500/10 border-red-500/30")}>
+          <p className="text-[9px] font-black uppercase tracking-widest text-slate-500">Cumplimiento</p>
+          <p className={cn("text-xl font-black mt-1", todosCumplen ? "text-green-400" : "text-red-400")}>{todosCumplen ? "✓ OK" : "✗ Error"}</p>
+          <p className="text-[9px] text-slate-500 mt-0.5">{todosCumplen ? "Todos cumplen OGUC" : `${resultados.filter(r=>!r.cumple).length} exceden límite`}</p>
+        </div>
+      </div>
+
+      {/* Superficie habitable para etiqueta */}
+      <div className="flex items-center gap-4 px-4 py-3 bg-white/5 border border-white/10 rounded-xl">
+        <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest shrink-0">Superficie habitable (m²)</p>
+        <input type="number" min={10} value={superficieHabM2} onChange={e => setSuperficieHabM2(Number(e.target.value))}
+          className="bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white outline-none focus:border-red-500/50 w-24" />
+        <p className="text-[9px] text-slate-600">Para calcular kWh/m²·año y determinar etiqueta MINVU</p>
       </div>
 
       {/* Elementos */}
