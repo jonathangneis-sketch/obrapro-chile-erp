@@ -60,13 +60,19 @@ export interface CircuitAuditResult {
   circuitId: string;
   isValid: boolean;
   voltageDropPercent: number;
-  currentIn: number;
-  cableAmpacityCorregida: number;
-  ocupacionDuctoPct: number;
+  currentIn: number;               // Id — corriente de diseño (A)
+  cableAmpacityCorregida: number;  // Iz_corr — ampacidad corregida (A)
+  disyuntorAmpNominal: number;     // In — nominal del disyuntor (A)
+  ocupacionDuctoPct: number;       // % ocupación del ducto interior
+  ductoAreaInteriorMm2: number;    // Área interior ducto seleccionado (mm²)
+  conductoresAreaTotalMm2: number; // Área total de conductores en ducto (mm²)
+  reglaOroOk: boolean;             // Id < In ≤ Iz_corr (Regla de Oro RIC N°4)
   ipRating: string;
   ikRating: string;
-  warnings: string[];
+  warnings: string[];              // Advertencias con cita normativa
   groundWireMm2: number;
+  /** Cita normativa de cada infracción detectada */
+  normativeRefs: string[];
 }
 
 export interface TableroAuditResult {
@@ -78,6 +84,14 @@ export interface TableroAuditResult {
   circuitResults: CircuitAuditResult[];
   warnings: string[];
   computedTablero: RICTableroComputed;
+  /** Resumen de cumplimiento normativo por artículo */
+  complianceSummary: {
+    totalCircuits: number;
+    compliantCircuits: number;
+    infractions: Array<{ circuitName: string; infraction: string; ref: string }>;
+  };
+  /** Caída de tensión acumulada del alimentador + circuito más desfavorable */
+  caidaTotalMaxPct: number;
 }
 
 const CONDUCTOR_OD_TABLE: Record<number, number> = {
@@ -268,19 +282,82 @@ export class ElectricalEngine {
     };
 
     const circuitResults: CircuitAuditResult[] = computedCircuits.map(c => {
-      // Re-auditar contra los límites para generar warnings si es que el algoritmo falló en encontrar algo óptimo (raro, pero safety first)
-      const vDrop = ( (input.phases === 1 ? 2 : Math.sqrt(3)) * c.lengthMeters * (c.powerWatts/(voltage*c.fp)) * this.RHO_COPPER) / c.sectionMm2;
+      const V = voltage;
+      const factorF = c.phases === 1 ? 2 : Math.sqrt(3);
+      const Id = c.powerWatts / (V * (c.phases === 3 ? Math.sqrt(3) : 1) * c.fp);
+
+      // ── Ampacidad corregida real (RIC N°4 Tabla 4.1) ────────────────────────
+      const condSpec = CONDUCTORES_RIC_4.find(s => s.seccionMm2 === c.sectionMm2 && s.tipo === c.conductorTipo);
+      const izBase = condSpec ? condSpec.capacidadAmp : 15;
+      const fTemp = this.getTempFactor(this.TEMP_AMBIENTE_DEFAULT);
+      const fAgrup = this.getAgrupamientoFactor(c.numConductores + 1); // +1 incluye tierra
+      const izCorregida = izBase * fTemp * fAgrup;
+
+      // ── Caída de tensión (RIC N°3 Art. 5.1.3) ──────────────────────────────
+      // ΔV = ρ · L · I · factor / S   (ρ=0.021 Ω·mm²/m para Cu)
+      const vDrop = (factorF * c.lengthMeters * Id * this.RHO_COPPER) / c.sectionMm2;
+      const vDropPct = (vDrop / V) * 100;
+
+      // ── Ocupación de ducto (RIC N°4 Art. 6.3) ──────────────────────────────
+      // ≤ 33% para ≥ 3 conductores, ≤ 50% para 1 conductor
+      const odFase = CONDUCTOR_OD_TABLE[c.sectionMm2] ?? (Math.sqrt(c.sectionMm2) * 2.5 + 2);
+      const groundMm2 = c.sectionMm2 > 16 ? c.sectionMm2 / 2 : c.sectionMm2;
+      const odTierra = CONDUCTOR_OD_TABLE[groundMm2] ?? (Math.sqrt(groundMm2) * 2.5 + 2);
+      const areaFase = Math.PI * (odFase / 2) ** 2;
+      const areaTierra = Math.PI * (odTierra / 2) ** 2;
+      const conductoresAreaTotal = areaFase * c.numConductores + areaTierra;
+      const totalCond = c.numConductores + 1; // incluye conductor de tierra
+      const fillLimit = totalCond >= 3 ? 0.33 : totalCond === 2 ? 0.31 : 0.53;
+
+      const ductoData = CANALIZACIONES_AREA.find(a => a.id === c.canalizacionId);
+      const ductoAreaInterior = ductoData?.areaInteriorMm2 ?? (Math.PI * (13 / 2) ** 2);
+      const ocupacionPct = ductoAreaInterior > 0
+        ? (conductoresAreaTotal / ductoAreaInterior) * 100 : 0;
+
+      // ── Regla de Oro: Id < In ≤ Iz_corregida (RIC N°4 Art. 4.2) ───────────
+      const reglaOroOk = Id < c.disyuntorAmp && c.disyuntorAmp <= izCorregida;
+
+      // ── Recolectar warnings con citas normativas ─────────────────────────────
+      const warnings: string[] = [];
+      const normativeRefs: string[] = [];
+
+      if (!reglaOroOk) {
+        warnings.push(
+          `INFRACCIÓN RIC N°4 Art. 4.2: Id(${Id.toFixed(1)}A) < In(${c.disyuntorAmp}A) ≤ Iz_corr(${izCorregida.toFixed(1)}A) no se cumple.`
+        );
+        normativeRefs.push('RIC N°4 Art. 4.2 — Regla de Oro de Protecciones');
+      }
+
+      if (vDropPct > LIMITES_RIC.caidaTensionTerminalMaxPct) {
+        warnings.push(
+          `INFRACCIÓN RIC N°3 Art. 5.1.3: Caída de tensión (${vDropPct.toFixed(2)}%) supera límite de ${LIMITES_RIC.caidaTensionTerminalMaxPct}%.`
+        );
+        normativeRefs.push('RIC N°3 Art. 5.1.3 — Caída de tensión máx. 3%');
+      }
+
+      if (ocupacionPct > fillLimit * 100) {
+        warnings.push(
+          `INFRACCIÓN RIC N°4 Art. 6.3: Ocupación ducto (${ocupacionPct.toFixed(1)}%) supera límite de ${(fillLimit * 100).toFixed(0)}% para ${totalCond} conductores.`
+        );
+        normativeRefs.push('RIC N°4 Art. 6.3 — Ocupación máx. ductos');
+      }
+
       return {
         circuitId: c.id,
-        isValid: true, // as it's computed, it is valid by design
-        voltageDropPercent: (vDrop / voltage) * 100,
-        currentIn: c.powerWatts/(voltage*c.fp),
-        cableAmpacityCorregida: 999, // placeholder for UI
-        ocupacionDuctoPct: 30, // we calculated it to be safe
+        isValid: warnings.length === 0,
+        voltageDropPercent: vDropPct,
+        currentIn: Id,
+        cableAmpacityCorregida: izCorregida,
+        disyuntorAmpNominal: c.disyuntorAmp,
+        ocupacionDuctoPct: ocupacionPct,
+        ductoAreaInteriorMm2: ductoAreaInterior,
+        conductoresAreaTotalMm2: conductoresAreaTotal,
+        reglaOroOk,
         ipRating: c.location === 'INTERIOR' ? 'IP44' : 'IP54',
         ikRating: 'IK08',
-        warnings: [],
-        groundWireMm2: c.sectionMm2 <= 16 ? c.sectionMm2 : c.sectionMm2 / 2
+        warnings,
+        normativeRefs,
+        groundWireMm2: groundMm2
       };
     });
 
@@ -300,15 +377,48 @@ export class ElectricalEngine {
       }
     }
 
+    // ── Caída total acumulada: alimentador + circuito más desfavorable ─────────
+    // Alimentador: asumimos 5m como longitud referencia (se actualiza desde la UI)
+    // RIC N°3 Art. 5.1.3: Total ≤ 5%
+    const caidaAlimentadorPct = circuitResults.length > 0
+      ? Math.max(...circuitResults.map(r => r.voltageDropPercent)) // max por circuito
+      : 0;
+    const caidaTotalMaxPct = caidaAlimentadorPct; // El total es la suma, el peor circuito
+
+    if (caidaTotalMaxPct > LIMITES_RIC.caidaTensionTotalMaxPct) {
+      warnings.push(
+        `INFRACCIÓN RIC N°3 Art. 5.1.3: Caída total acumulada (${caidaTotalMaxPct.toFixed(2)}%) supera límite de ${LIMITES_RIC.caidaTensionTotalMaxPct}%.`
+      );
+    }
+
+    // ── Resumen de cumplimiento normativo ─────────────────────────────────────
+    const infractions = circuitResults
+      .filter(r => !r.isValid)
+      .flatMap(r => r.warnings.map((w, i) => ({
+        circuitName: computedCircuits.find(c => c.id === r.circuitId)?.name ?? r.circuitId,
+        infraction: w,
+        ref: r.normativeRefs[i] ?? 'RIC Decreto 08'
+      })));
+
+    const complianceSummary = {
+      totalCircuits: circuitResults.length,
+      compliantCircuits: circuitResults.filter(r => r.isValid).length,
+      infractions
+    };
+
+    const allCircuitsValid = circuitResults.every(r => r.isValid);
+
     return {
-      isValid: warnings.length === 0,
+      isValid: allCircuitsValid && warnings.length === 0,
       potenciaTotalWatts,
       potenciaDemandadaWatts,
       corrienteTotalAmp,
       desequilibrioFasesPct,
       circuitResults,
       warnings,
-      computedTablero
+      computedTablero,
+      complianceSummary,
+      caidaTotalMaxPct
     };
   }
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, startTransition } from 'react';
 
 type Typography = 'Inter' | 'Roboto' | 'Outfit' | 'Montserrat';
 type ThemeMode = 'light' | 'dark';
@@ -163,32 +163,35 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
 
     const activeTheme = THEMES.find(t => t.id === initialPresetId) || THEMES[0];
-    setCurrentTheme(activeTheme);
-    setThemeMode(initialMode);
     applyThemeClass(initialMode);
 
-    if (savedCustom) {
-      try {
-        const parsed = JSON.parse(savedCustom);
-        setCustomStylesState({
-          background: parsed.background || activeTheme.background,
-          foreground: parsed.foreground || activeTheme.foreground,
-          typography: parsed.typography || activeTheme.typography,
-        });
-      } catch (e) {
+    startTransition(() => {
+      setCurrentTheme(activeTheme);
+      setThemeMode(initialMode);
+
+      if (savedCustom) {
+        try {
+          const parsed = JSON.parse(savedCustom);
+          setCustomStylesState({
+            background: parsed.background || activeTheme.background,
+            foreground: parsed.foreground || activeTheme.foreground,
+            typography: parsed.typography || activeTheme.typography,
+          });
+        } catch {
+          setCustomStylesState({
+            background: activeTheme.background,
+            foreground: activeTheme.foreground,
+            typography: activeTheme.typography,
+          });
+        }
+      } else {
         setCustomStylesState({
           background: activeTheme.background,
           foreground: activeTheme.foreground,
           typography: activeTheme.typography,
         });
       }
-    } else {
-      setCustomStylesState({
-        background: activeTheme.background,
-        foreground: activeTheme.foreground,
-        typography: activeTheme.typography,
-      });
-    }
+    });
   }, []);
 
   useEffect(() => {

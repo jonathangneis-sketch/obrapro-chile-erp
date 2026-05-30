@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, startTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   Droplets, Plus, CheckCircle2, AlertTriangle, Info, ChevronLeft, Activity, FileDown, Layout, Eye, X
@@ -72,37 +72,7 @@ export default function MemoriaSanitaria({ projectId }: { projectId?: string }) 
   const [sewerTramos, setSewerTramos] = useState<SewerTramo[]>([]);
   const [sewerCotaInicial, setSewerCotaInicial] = useState<number>(98.50);
 
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(`project_data_${effectiveProjectId}`);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (!isToolMode) {
-          setProjectName(parsed.nombre || "PROYECTO DESCONOCIDO");
-        }
-
-        if (parsed.sanitario_v2) {
-          if (parsed.sanitario_v2.networks) setNetworks(parsed.sanitario_v2.networks);
-          if (parsed.sanitario_v2.fittingsMap) setFittingsMap(parsed.sanitario_v2.fittingsMap);
-          if (parsed.sanitario_v2.sewerCamaras) setSewerCamaras(parsed.sanitario_v2.sewerCamaras);
-          if (parsed.sanitario_v2.sewerTramos) setSewerTramos(parsed.sanitario_v2.sewerTramos);
-          if (parsed.sanitario_v2.designParams) setDesignParams(parsed.sanitario_v2.designParams);
-          if (parsed.sanitario_v2.sewerCotaInicial) setSewerCotaInicial(parsed.sanitario_v2.sewerCotaInicial);
-        } else {
-          initDefaults();
-        }
-      } else {
-        initDefaults();
-      }
-    } catch (err) {
-      console.error("Error loading sanitary data:", err);
-      initDefaults();
-    } finally {
-      setLoading(false);
-    }
-  }, [effectiveProjectId, isToolMode]);
-
-  const initDefaults = () => {
+  function initDefaults() {
     setNetworks({
       AGUA_FRIA: [buildDefaultSegment(), buildDefaultSegment()],
       AGUA_CALIENTE: [],
@@ -110,7 +80,38 @@ export default function MemoriaSanitaria({ projectId }: { projectId?: string }) 
     });
     setSewerCamaras([buildDefaultCamara()]);
     setSewerTramos([buildDefaultSewerTramo()]);
-  };
+  }
+
+  useEffect(() => {
+    startTransition(() => {
+      try {
+        const raw = localStorage.getItem(`project_data_${effectiveProjectId}`);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (!isToolMode) {
+            setProjectName(parsed.nombre || "PROYECTO DESCONOCIDO");
+          }
+          if (parsed.sanitario_v2) {
+            if (parsed.sanitario_v2.networks) setNetworks(parsed.sanitario_v2.networks);
+            if (parsed.sanitario_v2.fittingsMap) setFittingsMap(parsed.sanitario_v2.fittingsMap);
+            if (parsed.sanitario_v2.sewerCamaras) setSewerCamaras(parsed.sanitario_v2.sewerCamaras);
+            if (parsed.sanitario_v2.sewerTramos) setSewerTramos(parsed.sanitario_v2.sewerTramos);
+            if (parsed.sanitario_v2.designParams) setDesignParams(parsed.sanitario_v2.designParams);
+            if (parsed.sanitario_v2.sewerCotaInicial) setSewerCotaInicial(parsed.sanitario_v2.sewerCotaInicial);
+          } else {
+            initDefaults();
+          }
+        } else {
+          initDefaults();
+        }
+      } catch (err) {
+        console.error("Error loading sanitary data:", err);
+        initDefaults();
+      } finally {
+        setLoading(false);
+      }
+    });
+  }, [effectiveProjectId, isToolMode]);
 
   const saveState = () => {
     try {
@@ -151,16 +152,16 @@ export default function MemoriaSanitaria({ projectId }: { projectId?: string }) 
   
   const currentEngineResult = activeNetwork === "AGUA_FRIA" ? globalResultFria : globalResultCaliente;
 
-  const handleAPChange = (newData: any[]) => {
+  const handleAPChange = (newData: Record<string, unknown>[]) => {
     const newSegs: SanitarySegment[] = newData.map((row, i) => {
       const existing = networks[activeNetwork as 'AGUA_FRIA'|'AGUA_CALIENTE'][i];
       return {
         ...existing,
-        tramo: row.tramo,
+        tramo: String(row.tramo ?? ''),
         artefactoId: SANITARY_ARTIFACTS.find(a => a.name === row.artefacto)?.id || "wc",
         cantidad: Number(row.cantidad) || 1,
         longitudCm: Number(row.longitudCm) || 100,
-        material: row.material || "PVC",
+        material: (row.material as SanitarySegment['material']) || "PVC",
       };
     });
     
@@ -244,10 +245,10 @@ export default function MemoriaSanitaria({ projectId }: { projectId?: string }) 
     return SewerEngine.auditChamberChain(sewerCamaras, sewerCotaInicial, "downstream", globalResultFria.totalUeh, designParams.tipoEdificacion, []);
   }, [sewerCamaras, sewerCotaInicial, globalResultFria.totalUeh, designParams.tipoEdificacion]);
 
-  const handleSewerCamarasChange = (newData: any[]) => {
+  const handleSewerCamarasChange = (newData: Record<string, unknown>[]) => {
     const newCams: CamaraSewer[] = newData.map((row, i) => ({
       ...(sewerCamaras[i] || { id: uid() }),
-      nombre: row.nombre,
+      nombre: String(row.nombre ?? ''),
       longitudM: Number(row.longitudM) || 0,
       pendientePercent: Number(row.pendientePercent) || 1,
       cotaTerreno: Number(row.cotaTerreno) || 100,
@@ -373,7 +374,7 @@ export default function MemoriaSanitaria({ projectId }: { projectId?: string }) 
             <h1 className="text-xl md:text-2xl font-black uppercase flex items-center gap-2">
               <Droplets className="text-teal-500" size={24} /> Motor RIDAA Sanitario
             </h1>
-            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{projectName} // Módulo Enterprise</p>
+            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{projectName}{' // '}Módulo Enterprise</p>
           </div>
         </div>
         <div className="flex items-center gap-3">
@@ -422,143 +423,6 @@ export default function MemoriaSanitaria({ projectId }: { projectId?: string }) 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
         </div>
-
-      {/* SECCIÓN DE RESULTADOS NORMATIVOS */}
-      <div className="mt-8">
-        <PlanillaTecnica
-          titulo="Memoria de Cálculo Sanitario"
-          especialidad="sanitario"
-          normativa="DS N°50 — RIDAA"
-          proyectista={isToolMode ? "Usuario Local" : "Proyectista ObraPro"}
-        >
-          <TablaResultados
-            titulo="Resultados de Validación Normativa"
-            resultados={[
-              {
-                descripcion: "Consumo Diario Total",
-                valorCalculado: consumoDiarioTotal,
-                unidad: "L/día",
-                limiteNormativo: "N/A",
-                cumple: true,
-                normativa: "RIDAA"
-              },
-              {
-                descripcion: "Unidades de Equivalencia Hidráulica (UEH)",
-                valorCalculado: globalResultFria.totalUeh,
-                unidad: "UEH",
-                limiteNormativo: "N/A",
-                cumple: true,
-                normativa: "RIDAA Anexo N°3"
-              },
-              {
-                descripcion: "Gasto Máximo Probable (QMP)",
-                valorCalculado: globalResultFria.maxQmpLmin.toFixed(2),
-                unidad: "L/min",
-                limiteNormativo: "N/A",
-                cumple: true,
-                normativa: "RIDAA Anexo N°3"
-              },
-              {
-                descripcion: "Diámetro Medidor MAP Sugerido",
-                valorCalculado: globalResultFria.medidorSugeridoMm,
-                unidad: "mm",
-                limiteNormativo: "Según Consumo",
-                cumple: true,
-                normativa: "RIDAA"
-              },
-              {
-                descripcion: "Velocidad en Tuberías (Agua)",
-                valorCalculado: activeNetwork !== "ALCANTARILLADO" ? (currentEngineResult.isValid ? "Dentro de norma" : "Excedida") : "-",
-                unidad: "m/s",
-                limiteNormativo: "Int: 2.0 m/s | Ext: 2.5 m/s",
-                cumple: activeNetwork !== "ALCANTARILLADO" ? currentEngineResult.isValid : true,
-                normativa: "DS N°50 Art. 52"
-              },
-              {
-                descripcion: "Cotas y Pendientes de Alcantarillado",
-                valorCalculado: sewerCamaras.length > 0 ? (sewerCamarasResult.every(c => c.isValid) ? "Adecuadas" : "Infracción") : "-",
-                unidad: "% / m",
-                limiteNormativo: "Pend. min 3% / Altura admisible",
-                cumple: sewerCamarasResult.length === 0 || sewerCamarasResult.every(c => c.isValid),
-                normativa: "DS N°50 Art. 82"
-              }
-            ]}
-          />
-
-          {/* Errores detallados (solo si hay infracciones) */}
-          {activeNetwork !== "ALCANTARILLADO" && currentEngineResult?.segmentsAudit.filter(s => !s.isValid).length > 0 && (
-            <div className="mt-4 p-4 border border-red-200 bg-red-50 rounded-lg">
-              <h4 className="text-sm font-bold text-red-800 uppercase mb-2">Detalle Infracciones Agua Potable</h4>
-              {currentEngineResult?.segmentsAudit.filter(s => !s.isValid).map(sAud => (
-                <div key={sAud.segmentId} className="mb-2 text-sm text-red-700">
-                  <span className="font-semibold">Tramo {networks[activeNetwork as 'AGUA_FRIA'|'AGUA_CALIENTE'].find(s => s.id === sAud.segmentId)?.tramo}:</span> {sAud.warnings.join(" - ")}
-                </div>
-              ))}
-            </div>
-          )}
-
-          {activeNetwork === "ALCANTARILLADO" && sewerCamarasResult.filter(c => !c.isValid).length > 0 && (
-            <div className="mt-4 p-4 border border-red-200 bg-red-50 rounded-lg">
-              <h4 className="text-sm font-bold text-red-800 uppercase mb-2">Detalle Infracciones Alcantarillado</h4>
-              {sewerCamarasResult.filter(c => !c.isValid).map(cAud => (
-                <div key={cAud.camara.id} className="mb-2 text-sm text-red-700">
-                  <span className="font-semibold">Cámara {cAud.camara.nombre}:</span> {cAud.warnings.join(" - ")}
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Botones de Exportación */}
-          <div className="flex gap-3 mt-6 no-print">
-            <button
-              onClick={() => exportarMemoriaPDF("Memoria-Sanitario-EstudiosMVP")}
-              className="px-4 py-2 text-sm font-semibold text-white rounded"
-              style={{ backgroundColor: "#1B365D" }}
-            >
-              Exportar PDF
-            </button>
-            <button
-              onClick={() => {
-                const memoriaData: MemoriaExplicativa = {
-                  proyecto: {
-                    nombre: projectName,
-                    ubicacion: "Av. Principal 1234, Santiago",
-                    propietario: "Propietario del Proyecto",
-                    proyectista: isToolMode ? "Usuario Local" : "Proyectista ObraPro",
-                    fecha: new Date().toLocaleDateString("es-CL"),
-                    revision: "Rev. 1",
-                  },
-                  especialidad: "sanitario",
-                  normativaAplicable: ["DS N°50 — RIDAA", "NCh 2485"],
-                  descripcionProyecto: `Instalaciones sanitarias para ${designParams.tipoEdificacion}. ${designParams.personas} usuarios, dotación de ${designParams.dotacion} L/hab/día.`,
-                  parametrosDiseno: {
-                    "Tipo Edificación": designParams.tipoEdificacion,
-                    "Personas": designParams.personas,
-                    "Dotación": `${designParams.dotacion} L/hab/día`,
-                    "Consumo Diario Total": `${consumoDiarioTotal} L/día`,
-                  },
-                  resultadosCalculo: [
-                    { descripcion: "Consumo Diario Total", valor: consumoDiarioTotal, unidad: "L/día", limiteNormativo: "N/A", normativa: "RIDAA", cumple: true },
-                    { descripcion: "UEH Totales", valor: globalResultFria.totalUeh, unidad: "UEH", limiteNormativo: "N/A", normativa: "RIDAA Anexo N°3", cumple: true },
-                    { descripcion: "QMP Agua Fría", valor: Number(globalResultFria.maxQmpLmin.toFixed(2)), unidad: "L/min", limiteNormativo: "N/A", normativa: "RIDAA Anexo N°3", cumple: true },
-                    { descripcion: "Diámetro MAP Sugerido", valor: globalResultFria.medidorSugeridoMm, unidad: "mm", limiteNormativo: "Según Consumo", normativa: "RIDAA", cumple: true },
-                    { descripcion: "Velocidad en Tuberías (AF)", valor: currentEngineResult.isValid ? "Dentro de norma" : "Excedida", unidad: "m/s", limiteNormativo: "Int: 2.0 / Ext: 2.5 m/s", normativa: "DS N°50 Art. 52", cumple: currentEngineResult.isValid },
-                    { descripcion: "Cotas Alcantarillado", valor: sewerCamarasResult.every(c => c.isValid) ? "Adecuadas" : "Infracción", unidad: "% / m", limiteNormativo: "Pend. min 3%", normativa: "DS N°50 Art. 82", cumple: sewerCamarasResult.length === 0 || sewerCamarasResult.every(c => c.isValid) },
-                  ],
-                  conclusiones: globalResultFria.isValid
-                    ? `La instalación sanitaria cumple con los requisitos del DS N°50 (RIDAA). El consumo diario de ${consumoDiarioTotal} L/día y el caudal máximo probable de ${globalResultFria.maxQmpLmin.toFixed(2)} L/min están dentro de los parámetros normativos.`
-                    : `Se detectaron incumplimientos en la red de agua potable. Se requiere revisión de los tramos marcados con infracción antes de la presentación al SERVIU/DOM.`,
-                };
-                exportarMemoriaDOCX(memoriaData, "Memoria-Sanitario-EstudiosMVP");
-              }}
-              className="px-4 py-2 text-sm font-semibold text-white rounded"
-              style={{ backgroundColor: "#2E7D52" }}
-            >
-              Exportar Word
-            </button>
-          </div>
-        </PlanillaTecnica>
-      </div>
     </div>
   );
 }

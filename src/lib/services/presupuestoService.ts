@@ -95,7 +95,7 @@ export const presupuestoService = {
       // 4. Snapshot Atómico de Especialidades
       if (specialtyData && presupuesto.proyectoId) {
         const projectRef = doc(db, "proyectos", presupuesto.proyectoId);
-        const payload: any = { actualizadoEn: serverTimestamp() };
+        const payload: Record<string, unknown> = { actualizadoEn: serverTimestamp() };
         
         if (specialtyData.electrico) payload.electrico_v1 = specialtyData.electrico;
         if (specialtyData.gas) payload.gas_v3 = specialtyData.gas;

@@ -5,34 +5,61 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* INACAP-Grade Institutional Palette - Premium Engineering */
-  --color-engineering-red: #E20613;
-  --color-engineering-navy: #1B365D;
-  --color-engineering-cyan: #0ea5e9;
+  /* ── Branding fijo (no tocar) ─────────────────────────────── */
+  --color-engineering-red:   #E20613;
+  --color-engineering-navy:  #1B365D;
+  --color-engineering-cyan:  #0ea5e9;
   --color-engineering-orange: #f59e0b;
 
-  --color-zinc-950: #f8fafc; /* Light Gray Background */
-  --color-zinc-900: #f1f5f9;
-  --color-zinc-800: #e2e8f0;
+  /* ── Surface tokens ────────────────────────────────────────── */
+  --surface-0:  #f4f7fb;   /* fondo página          */
+  --surface-1:  #ffffff;   /* card base             */
+  --surface-2:  #eef2f9;   /* elevated / hover      */
+  --surface-3:  #e0e8f4;   /* pressed / selected    */
+
+  /* ── Navy-tinted shadows ───────────────────────────────────── */
+  --shadow-card:    0 1px 3px rgba(27,54,93,0.08), 0 4px 16px rgba(27,54,93,0.05);
+  --shadow-lifted:  0 4px 12px rgba(27,54,93,0.12), 0 12px 32px rgba(27,54,93,0.08);
+  --shadow-modal:   0 8px 32px rgba(27,54,93,0.16), 0 24px 56px rgba(27,54,93,0.10);
+  --shadow-premium: 0 10px 25px -5px rgba(27,54,93,0.10), 0 8px 10px -6px rgba(27,54,93,0.06);
+  --shadow-hud:     0 0 20px rgba(27,54,93,0.04);
+
+  /* ── Gradients ─────────────────────────────────────────────── */
+  --gradient-card: linear-gradient(135deg, #ffffff 0%, #f8fbff 100%);
+  --gradient-navy: linear-gradient(135deg, #1B365D 0%, #2a4f8a 100%);
+  --gradient-surface: linear-gradient(180deg, #f4f7fb 0%, #eef2f9 100%);
+
+  --color-zinc-950: #f4f7fb;
+  --color-zinc-900: #eef2f9;
+  --color-zinc-800: #e0e8f4;
 
   --font-sans: var(--app-font, "Outfit"), "Inter", ui-sans-serif, system-ui;
-  --font-mono: "Inter", monospace;
-
-  --shadow-premium: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
-  --shadow-hud: 0 0 20px rgba(0, 0, 0, 0.03);
+  --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
 }
 
 @layer base {
   body {
-    background-color: var(--app-bg, #f8fafc);
+    background-color: var(--app-bg, var(--surface-0));
     color: var(--app-fg, #1B365D);
     font-family: var(--app-font, "Outfit"), "Inter", sans-serif;
     @apply antialiased selection:bg-engineering-red selection:text-white overflow-x-hidden transition-colors duration-500 bg-background text-foreground;
     font-feature-settings: "ss01", "ss02", "cv01", "cv02", "tnum";
-    background-image: 
-      radial-gradient(circle at 50% -20%, rgba(226, 6, 19, 0.03) 0%, transparent 70%),
-      radial-gradient(circle at 0% 100%, rgba(27, 54, 93, 0.02) 0%, transparent 50%);
+    background-image:
+      radial-gradient(circle at 50% -20%, rgba(226,6,19,0.025) 0%, transparent 60%),
+      radial-gradient(circle at 0% 100%, rgba(27,54,93,0.04) 0%, transparent 50%),
+      radial-gradient(circle at 100% 50%, rgba(14,165,233,0.02) 0%, transparent 40%);
     background-attachment: fixed;
+  }
+
+  /* ── Dark mode surface tokens ─────────────────────────────── */
+  .dark {
+    --surface-0: #0d1117;
+    --surface-1: #161b22;
+    --surface-2: #21262d;
+    --surface-3: #30363d;
+    --shadow-card:   0 1px 3px rgba(0,0,0,0.4), 0 4px 16px rgba(0,0,0,0.3);
+    --shadow-lifted: 0 4px 12px rgba(0,0,0,0.5), 0 12px 32px rgba(0,0,0,0.4);
+    --gradient-card: linear-gradient(135deg, #161b22 0%, #1a2130 100%);
   }
 
   ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -56,13 +83,40 @@
   /* Dynamic Design Utilities */
 
   .glass-panel {
-    background: rgba(255, 255, 255, 0.8);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(0, 0, 0, 0.05);
-    box-shadow: var(--shadow-premium);
+    background: rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(16px) saturate(1.6);
+    border: 1px solid rgba(27, 54, 93, 0.08);
+    box-shadow: var(--shadow-card);
     position: relative;
     overflow: hidden;
-    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .glass-panel:hover {
+    box-shadow: var(--shadow-lifted);
+    border-color: rgba(27, 54, 93, 0.14);
+  }
+
+  /* ── Gradient card surfaces ───────────────────────────────── */
+  .card-gradient {
+    background: var(--gradient-card);
+    box-shadow: var(--shadow-card);
+    border: 1px solid rgba(27, 54, 93, 0.08);
+    border-radius: 1rem;
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+  .card-gradient:hover {
+    box-shadow: var(--shadow-lifted);
+    border-color: rgba(27, 54, 93, 0.15);
+  }
+
+  /* ── Navy accent stripe ───────────────────────────────────── */
+  .stripe-navy {
+    border-left: 3px solid #1B365D;
+    padding-left: 1rem;
+  }
+  .stripe-red {
+    border-left: 3px solid #E20613;
+    padding-left: 1rem;
   }
 
   .hud-scanlines::after {
@@ -163,8 +217,8 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --background: oklch(0.972 0.005 241);  /* surface-0 #f4f7fb */
+  --foreground: oklch(0.18 0.06 241);    /* engineering-navy */
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);

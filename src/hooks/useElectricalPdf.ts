@@ -78,6 +78,15 @@ export function useElectricalPdf({
       auditResult: rawAudit,
       bomData,
       date: new Date().toLocaleDateString("es-CL"),
+      dom: {
+        rolAvaluo: projectInfo.rolAvaluo,
+        arquitecto: projectInfo.arquitecto,
+        comuna: projectInfo.comuna,
+        destinoEdificacion: projectInfo.destinoEdificacion,
+        superficieM2: projectInfo.superficieM2,
+        permisoEdificacion: projectInfo.permisoEdificacion,
+        profesionalResponsable: projectInfo.profesionalResponsable,
+      }
     };
   }, [projectInfo, rawAudit]);
 

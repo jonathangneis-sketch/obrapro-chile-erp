@@ -137,10 +137,21 @@ export const TUBERIAS_SANITA: TuberiaNormativa[] = [
 
 export const diametrosTuberiasAP = TUBERIAS_SANITA;
 
-// 5. Capacidades de Conducción en Tuberías Horizontales de Alcantarillado (RIDDA Anexo N°5)
+// 5. Capacidades de Conducción en Tuberías Horizontales de Alcantarillado (RIDDA Anexo N°5 / NCh 2702)
+// Fuente confirmada: NotebookLM "estudios-mvp" — valores RIDDA Anexo 5 y 6
+// 110mm @3% → 780 UEH (colector principal) | 110mm @2% → 630 UEH
+// 160mm @3% → 2300 UEH (proyectos grandes, edificios/colegios)
 export const CAPACIDADES_ALCANTARILLADO: CapacidadSewerAnexo[] = [
-  { diametroMm: 50,  pendiente1: 0,   pendiente2: 0,   pendiente3: 3,   pendiente4: 4 },
-  { diametroMm: 75,  pendiente1: 0,   pendiente2: 15,  pendiente3: 21,  pendiente4: 28 },
-  { diametroMm: 110, pendiente1: 110, pendiente2: 130, pendiente3: 150, pendiente4: 180 },
-  { diametroMm: 160, pendiente1: 360, pendiente2: 440, pendiente3: 530, pendiente4: 620 },
+  // Ø50mm — descarga individual de artefactos (RIDDA Art. 5.2)
+  { diametroMm: 50,  pendiente1: 0,    pendiente2: 3,    pendiente3: 4,    pendiente4: 6 },
+  // Ø75mm — ramales secundarios
+  { diametroMm: 75,  pendiente1: 0,    pendiente2: 15,   pendiente3: 21,   pendiente4: 28 },
+  // Ø110mm — colector domiciliario (RIDDA Anexo 5)
+  // @2%: 630 UEH | @3%: 780 UEH (fuente: notebook estudios-mvp)
+  { diametroMm: 110, pendiente1: 480,  pendiente2: 630,  pendiente3: 780,  pendiente4: 900 },
+  // Ø160mm — colector edificios/colegios
+  // @3%: 2300 UEH (fuente: notebook estudios-mvp)
+  { diametroMm: 160, pendiente1: 1400, pendiente2: 1800, pendiente3: 2300, pendiente4: 2700 },
+  // Ø200mm — colector urbano (referencia NCh 2702)
+  { diametroMm: 200, pendiente1: 2500, pendiente2: 3200, pendiente3: 4000, pendiente4: 4800 },
 ];

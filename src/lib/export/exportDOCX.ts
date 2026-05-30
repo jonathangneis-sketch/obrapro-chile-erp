@@ -118,27 +118,33 @@ export async function exportarMemoriaDOCX(
 
           // ── Datos del proyecto
           new Paragraph({
-            children: [new TextRun({ text: "DATOS DEL PROYECTO", bold: true, size: 22, color: "1B365D" })],
+            children: [new TextRun({ text: "DATOS DEL PROYECTO Y EXPEDIENTE MUNICIPAL", bold: true, size: 22, color: "1B365D" })],
             heading: HeadingLevel.HEADING_2,
             spacing: { before: 200, after: 100 },
           }),
-          ...[
-            ["Proyectista", memoria.proyecto.proyectista],
-            ["Ubicación", memoria.proyecto.ubicacion],
-            ["Propietario / Mandante", memoria.proyecto.propietario],
-            ["Fecha", memoria.proyecto.fecha],
-            ["Revisión", memoria.proyecto.revision],
-            ["Normativa Aplicable", memoria.normativaAplicable.join(" / ")],
-          ].map(
-            ([label, value]) =>
-              new Paragraph({
-                children: [
-                  new TextRun({ text: `${label}: `, bold: true, size: 20 }),
-                  new TextRun({ text: value, size: 20 }),
-                ],
-                spacing: { after: 80 },
-              })
-          ),
+          new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            borders: {
+              top: { style: BorderStyle.SINGLE, size: 1, color: "CBD5E1" },
+              bottom: { style: BorderStyle.SINGLE, size: 1, color: "CBD5E1" },
+              left: { style: BorderStyle.SINGLE, size: 1, color: "CBD5E1" },
+              right: { style: BorderStyle.SINGLE, size: 1, color: "CBD5E1" },
+              insideHorizontal: { style: BorderStyle.SINGLE, size: 1, color: "CBD5E1" },
+              insideVertical: { style: BorderStyle.SINGLE, size: 1, color: "CBD5E1" },
+            },
+            rows: [
+              new TableRow({ children: [ boldCell("Proyecto"), dataCell(memoria.proyecto.nombre || "S/I") ] }),
+              new TableRow({ children: [ boldCell("Propietario / Mandante"), dataCell(memoria.proyecto.propietario || "S/I") ] }),
+              new TableRow({ children: [ boldCell("Arquitecto"), dataCell(memoria.proyecto.arquitecto || "S/I") ] }),
+              new TableRow({ children: [ boldCell("Profesional Responsable"), dataCell(memoria.proyecto.profesionalResponsable || memoria.proyecto.proyectista || "S/I") ] }),
+              new TableRow({ children: [ boldCell("Rol de Avalúo"), dataCell(memoria.proyecto.rolAvaluo || "S/I") ] }),
+              new TableRow({ children: [ boldCell("Permiso Edificación"), dataCell(memoria.proyecto.permisoEdificacion || "S/I") ] }),
+              new TableRow({ children: [ boldCell("Ubicación y Comuna"), dataCell(`${memoria.proyecto.ubicacion || "S/I"} - ${memoria.proyecto.comuna || "S/I"}`) ] }),
+              new TableRow({ children: [ boldCell("Destino / Superficie"), dataCell(`${memoria.proyecto.destinoEdificacion || "S/I"} / ${memoria.proyecto.superficieM2 || 0} m2`) ] }),
+              new TableRow({ children: [ boldCell("Fecha / Revisión"), dataCell(`${memoria.proyecto.fecha || "S/I"} - Rev. ${memoria.proyecto.revision || "S/I"}`) ] }),
+              new TableRow({ children: [ boldCell("Normativa Aplicable"), dataCell(memoria.normativaAplicable.join(" / ")) ] }),
+            ],
+          }),
 
           new Paragraph({ text: "", spacing: { after: 200 } }),
 

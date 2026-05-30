@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import { TechnicalGlass } from "@/components/kernel/BaseElements";
 
 interface BudgetTemplatesProps {
-  onSelect: (items: any[]) => void;
+  onSelect: (items: Record<string, unknown>[]) => void;
   onClose: () => void;
 }
 
@@ -108,7 +108,7 @@ export default function BudgetTemplates({ onSelect, onClose }: BudgetTemplatesPr
 
         <div className="p-8 bg-zinc-950/80 border-t border-white/5 text-center">
            <p className="text-[9px] text-zinc-600 font-bold uppercase tracking-widest italic">
-              "Las plantillas cargan configuraciones de ítems predefinidas para agilizar el presupuesto."
+              &ldquo;Las plantillas cargan configuraciones de ítems predefinidas para agilizar el presupuesto.&rdquo;
            </p>
         </div>
       </TechnicalGlass>

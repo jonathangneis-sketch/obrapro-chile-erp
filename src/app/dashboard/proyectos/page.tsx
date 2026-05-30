@@ -25,7 +25,23 @@ import { useAuth } from "@/contexts/AuthContext";
 import { collection, query, where, getDocs, doc, deleteDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
-const BASE_PROJECTS = [
+interface ProjectItem {
+  id: string;
+  nombre: string;
+  region?: string;
+  tipo?: string;
+  fase?: string;
+  status?: string;
+  presupuesto?: string;
+  progreso?: number;
+  bimLevel?: string;
+  audit?: string;
+  auditStatus?: string;
+  actualizacion?: string;
+  [key: string]: unknown;
+}
+
+const BASE_PROJECTS: ProjectItem[] = [
   { 
     id: "1", 
     nombre: "Edificio Horizonte", 
@@ -74,7 +90,7 @@ export default function ProyectosPage() {
   const { user } = useAuth();
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [search, setSearch] = useState("");
-  const [projects, setProjects] = useState<any[]>(BASE_PROJECTS);
+  const [projects, setProjects] = useState<ProjectItem[]>(BASE_PROJECTS);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -96,7 +112,7 @@ export default function ProyectosPage() {
           const fbProjects = querySnapshot.docs.map(doc => ({
             id: doc.id,
             ...doc.data()
-          })) as any[];
+          })) as ProjectItem[];
           allProjects = [...allProjects, ...fbProjects];
         }
       } catch (error) {
@@ -132,7 +148,7 @@ export default function ProyectosPage() {
 
       // 2. Delete from LocalStorage (mock_projects)
       const savedProjects = JSON.parse(localStorage.getItem("mock_projects") || "[]");
-      const updatedProjects = savedProjects.filter((p: any) => p.id !== projectId);
+      const updatedProjects = (savedProjects as ProjectItem[]).filter((p) => p.id !== projectId);
       localStorage.setItem("mock_projects", JSON.stringify(updatedProjects));
 
       // 3. Remove detailed project data
@@ -228,7 +244,7 @@ export default function ProyectosPage() {
                   title={project.nombre} 
                   subtitle={project.region || "Ubicación Pendiente"} 
                   variant={project.fase === 'ejecucion' ? 'red' : 'navy'}
-                  status={(project.status || project.fase).toUpperCase()}
+                  status={(project.status || project.fase || "").toUpperCase()}
                 >
                   <div className="space-y-8">
                      <div className="grid grid-cols-2 gap-6">

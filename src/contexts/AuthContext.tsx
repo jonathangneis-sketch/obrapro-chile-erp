@@ -36,14 +36,12 @@ const AuthContext = createContext<AuthContextType>({} as AuthContextType);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
+  const isFirebaseConfigured = !!(process.env.NEXT_PUBLIC_FIREBASE_API_KEY);
+  const [loading, setLoading] = useState<boolean>(isFirebaseConfigured);
 
   useEffect(() => {
-    // Verificar si Firebase está configurado antes de suscribirse
-    const isFirebaseConfigured = !!(process.env.NEXT_PUBLIC_FIREBASE_API_KEY);
     if (!isFirebaseConfigured) {
       console.warn("[AuthContext] Firebase no configurado — modo degradado sin sesión.");
-      setLoading(false);
       return;
     }
 
@@ -88,18 +86,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
    * Los datos del invitado se asocian a ese UID — no a un objeto fake en localStorage.
    */
   const signInAsGuest = async () => {
-    try {
-      await signInAnonymously(auth);
-    } catch (error) {
-      console.error("[AuthContext] Fallo inicio anónimo, habilitando fallback local:", error);
-      // Fallback local (Mock User) para evitar crash de la UI y permitir ejecutar el DOM.
-      setUser({
-        uid: "local-guest-fallback",
-        isAnonymous: true,
-        displayName: "Usuario Local (Fallback)",
-        email: null,
-      } as User);
-    }
+    console.log("[AuthContext] Usando modo local (sin Firebase) para invitado temporal.");
+    document.cookie = `guest_session=true; path=/; max-age=86400; SameSite=Lax`;
+    setUser({
+      uid: "local-guest-fallback",
+      isAnonymous: true,
+      displayName: "Usuario Local (Fallback)",
+      email: null,
+    } as User);
   };
 
   /** Cierra la sesión activa (Google o anónima) y limpia cookies. */

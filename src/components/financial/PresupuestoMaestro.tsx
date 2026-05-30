@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, startTransition } from "react";
 import { useRouter } from "next/navigation";
 import { 
   Calculator, 
@@ -38,29 +38,29 @@ export default function PresupuestoMaestro({ projectId }: { projectId?: string }
 
   // Load from unified local storage
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(`project_data_${effectiveProjectId}`);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (!isToolMode) {
-          setProjectName(parsed.nombre || "PROYECTO DESCONOCIDO");
+    startTransition(() => {
+      try {
+        const raw = localStorage.getItem(`project_data_${effectiveProjectId}`);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (!isToolMode) {
+            setProjectName(parsed.nombre || "PROYECTO DESCONOCIDO");
+          }
+          if (parsed.presupuesto_v2 && Array.isArray(parsed.presupuesto_v2.items)) {
+            setItems(parsed.presupuesto_v2.items);
+            setGgPercent(parsed.presupuesto_v2.ggPercent ?? 10);
+            setUtilPercent(parsed.presupuesto_v2.utilPercent ?? 10);
+          } else if (parsed.presupuesto && Array.isArray(parsed.presupuesto)) {
+            const mapped = BudgetEngine.mapBOMToBudget(parsed.presupuesto);
+            setItems(mapped);
+          }
         }
-
-        if (parsed.presupuesto_v2 && Array.isArray(parsed.presupuesto_v2.items)) {
-          setItems(parsed.presupuesto_v2.items);
-          setGgPercent(parsed.presupuesto_v2.ggPercent ?? 10);
-          setUtilPercent(parsed.presupuesto_v2.utilPercent ?? 10);
-        } else if (parsed.presupuesto && Array.isArray(parsed.presupuesto)) {
-          // Ingest old BOM structure
-          const mapped = BudgetEngine.mapBOMToBudget(parsed.presupuesto);
-          setItems(mapped);
-        }
+      } catch (err) {
+        console.error("Error loading budget data:", err);
+      } finally {
+        setLoading(false);
       }
-    } catch (err) {
-      console.error("Error loading budget data:", err);
-    } finally {
-      setLoading(false);
-    }
+    });
   }, [effectiveProjectId, isToolMode]);
 
   const saveState = (newItems: BudgetItem[], newGG: number, newUtil: number) => {
@@ -78,16 +78,16 @@ export default function PresupuestoMaestro({ projectId }: { projectId?: string }
     return BudgetEngine.calculateFooter(items, ggPercent, utilPercent);
   }, [items, ggPercent, utilPercent]);
 
-  const handleGridChange = (newData: any[]) => {
+  const handleGridChange = (newData: Record<string, unknown>[]) => {
     const updated: BudgetItem[] = newData.map((row, i) => {
       const qTotal = BudgetEngine.calculateTotalQuantity(Number(row.cantidadNeta) || 0, Number(row.mermaPercent) || 0);
       const sub = BudgetEngine.calculateSubtotal(qTotal, Number(row.precioUnitario) || 0);
       
       return {
         id: items[i]?.id || uid(),
-        itemizado: row.itemizado,
-        descripcion: row.descripcion,
-        unidad: row.unidad,
+        itemizado: String(row.itemizado ?? ''),
+        descripcion: String(row.descripcion ?? ''),
+        unidad: String(row.unidad ?? ''),
         cantidadNeta: Number(row.cantidadNeta) || 0,
         mermaPercent: Number(row.mermaPercent) || 0,
         precioUnitario: Number(row.precioUnitario) || 0,
@@ -220,7 +220,7 @@ export default function PresupuestoMaestro({ projectId }: { projectId?: string }
               Presupuesto Maestro
             </h1>
             <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">
-              {projectName} // NCh 1156
+              {projectName}{' // '}NCh 1156
             </p>
           </div>
         </div>

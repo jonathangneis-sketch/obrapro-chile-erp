@@ -18,7 +18,7 @@
 
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, startTransition } from "react";
 import { ElectricalEngine } from "@/lib/engines/electric";
 
 // ─── Domain constants ────────────────────────────────────────────────────────
@@ -104,6 +104,13 @@ export interface ProjectInfo {
   propietario: string;
   profesional: string;
   ubicacion: string;
+  rolAvaluo?: string;
+  arquitecto?: string;
+  comuna?: string;
+  destinoEdificacion?: string;
+  superficieM2?: number;
+  permisoEdificacion?: string;
+  profesionalResponsable?: string;
 }
 
 // Internal portfolio types
@@ -135,6 +142,13 @@ interface ProjectDetailRecord {
   region?: string;
   cuadroCargas: FilaCargas[];
   tableros?: { id: string; nombre: string }[];
+  rolAvaluo?: string;
+  arquitecto?: string;
+  comuna?: string;
+  destinoEdificacion?: string;
+  superficieM2?: number;
+  permisoEdificacion?: string;
+  profesionalResponsable?: string;
 }
 
 // ─── Conductor specs (RIC 04) ─────────────────────────────────────────────────
@@ -284,29 +298,28 @@ export function useElectricalState(externalProjectId?: string) {
     // Hydrate from localStorage
     const savedRows = localStorage.getItem("sec_cargas_rows");
     const savedProj = localStorage.getItem("sec_cargas_project");
+    const savedProjects = localStorage.getItem("mock_projects");
 
-    if (savedRows) {
-      try { setRows(JSON.parse(savedRows)); } catch { setRows(DEFAULT_ROWS); }
-    } else {
-      setRows(DEFAULT_ROWS);
-    }
-
-    if (savedProj) {
-      try { setProjectInfo(JSON.parse(savedProj)); } catch { /* keep defaults */ }
-    }
-
-    // Load portfolio list
-    try {
-      const raw = localStorage.getItem("mock_projects");
-      if (raw) {
-        const parsed = JSON.parse(raw) as PortfolioProject[];
-        setPortfolioProjects(Array.isArray(parsed) ? parsed : []);
+    startTransition(() => {
+      if (savedRows) {
+        try { setRows(JSON.parse(savedRows)); } catch { setRows(DEFAULT_ROWS); }
+      } else {
+        setRows(DEFAULT_ROWS);
       }
-    } catch { /* degrade gracefully */ }
-  }, [externalProjectId]); // eslint-disable-line react-hooks/exhaustive-deps
+      if (savedProj) {
+        try { setProjectInfo(JSON.parse(savedProj)); } catch { /* keep defaults */ }
+      }
+      if (savedProjects) {
+        try {
+          const parsed = JSON.parse(savedProjects) as PortfolioProject[];
+          setPortfolioProjects(Array.isArray(parsed) ? parsed : []);
+        } catch { /* degrade gracefully */ }
+      }
+    });
+  }, [externalProjectId]);
 
   // ── Link to a portfolio project ──────────────────────────────────────────
-  const handleLinkProject = (id: string) => {
+  function handleLinkProject(id: string) {
     setLinkedProjectId(id);
     setSyncStatus("idle");
     if (!id) return;
@@ -327,11 +340,18 @@ export function useElectricalState(externalProjectId?: string) {
         nombre:      detail.nombre    ?? prev.nombre,
         propietario: detail.mandante  ?? prev.propietario,
         ubicacion:   detail.region    ?? prev.ubicacion,
+        rolAvaluo:   detail.rolAvaluo,
+        arquitecto:  detail.arquitecto,
+        comuna:      detail.comuna,
+        destinoEdificacion: detail.destinoEdificacion,
+        superficieM2: detail.superficieM2,
+        permisoEdificacion: detail.permisoEdificacion,
+        profesionalResponsable: detail.profesionalResponsable,
       }));
     } catch (err) {
       console.error("[useElectricalState] Error loading project data:", err);
     }
-  };
+  }
 
   // ── Push edits back to the portfolio project record ──────────────────────
   const handleSyncToProject = () => {

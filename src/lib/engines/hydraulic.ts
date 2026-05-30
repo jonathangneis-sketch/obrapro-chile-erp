@@ -9,6 +9,21 @@ import { FittingCount, calculateTotalEquivalentLength, fittingsToBOMItems } from
 
 export type UEH = number; // unidad de equivalencia hidráulica
 
+// ── Límites Normativos NCh 2485 / RIDDA ──────────────────────────────────────
+// Fuente: NotebookLM "estudios-mvp" — confirmado por notebook
+export const LIMITES_HIDRAULICOS = {
+  /** V máxima en red interior (NCh 2485 Art. 5.1.1) */
+  velocidadMaxInteriorMs: 2.0,
+  /** V máxima en red exterior / arranque (NCh 2485 Art. 5.1.1) */
+  velocidadMaxExteriorMs: 2.5,
+  /** Presión residual mínima en artefacto (RIDDA Art. 3.3) */
+  presionResidualMinMca: 7.0,
+  /** Factor longitud equivalente para medidor ≤19mm (NCh 2485 / RIDDA) */
+  factorLongEquivalente_19mm: 1.5,
+  /** J-MAP máxima permitida (RIDDA Art. 3.2) */
+  jmapMaxMca: 5.0,
+} as const;
+
 export interface HydraulicInput {
   unidadesConsumo: number; // Corresponde a las unidades de equivalencia hidráulica (UEH) / U.C.F.
   longitudTramo: number;   // Metros
@@ -71,11 +86,30 @@ export interface ArranqueResult {
 export class HydraulicEngine {
   /**
    * Calculates Probable Maximum Flow (QMP) using the deterministic RIDDA formula:
-   * QMP = 1.7391 * (ΣUCF)^0.6891 (legacy compatibility)
+   * QMP = 1.73912 × (ΣQI)^0.68909
+   * Ref: NCh 2485 Art. 5.2.1 / RIDDA fórmula determinística
    */
   public static calculateQMP(unidadesConsumo: number): number {
     if (unidadesConsumo <= 0) return 0;
     return 1.7391 * Math.pow(unidadesConsumo, 0.6891);
+  }
+
+  /**
+   * Método de Longitud Equivalente SIMPLIFICADO para medidores ≤ 19mm.
+   * Factor = 1.5 × longitud física.
+   * Ref: NCh 2485 / RIDDA — Fuente: NotebookLM estudios-mvp confirmado
+   * Aplica SOLO si diámetro medidor ≤ 19mm (instalaciones pequeñas).
+   */
+  public static calcularLongitudEquivalenteSimplificada(
+    longitudFisicaM: number,
+    diametroMedidorMm: number
+  ): number {
+    if (diametroMedidorMm > 19) {
+      // Para proyectos grandes usar método por coeficientes K (piezas especiales)
+      return longitudFisicaM;
+    }
+    // Factor 1.5 confirmado por notebook: L_eq = L_real × 1.5
+    return longitudFisicaM * LIMITES_HIDRAULICOS.factorLongEquivalente_19mm;
   }
 
   /**
@@ -351,9 +385,17 @@ export class HydraulicEngine {
       const perdidaCarga = this.calculateHeadLoss(qmp, longitudTotalM, t.material, diametroInteriorMm);
 
       const warnings: string[] = [];
-      const maxVel = 2.0; // Límite interior
+      // Velocidad máxima según NCh 2485 Art. 5.1.1 / RIDDA (confirmado notebook estudios-mvp)
+      const maxVel = LIMITES_HIDRAULICOS.velocidadMaxInteriorMs; // 2.0 m/s interior
       if (velocidad > maxVel) {
-        warnings.push(`VEL_ELEVADA: Velocidad (${velocidad.toFixed(2)} m/s) excede el límite normativo de ${maxVel} m/s.`);
+        warnings.push(
+          `INFRACCIÓN NCh 2485 Art. 5.1.1: Velocidad (${velocidad.toFixed(2)} m/s) supera límite de ${maxVel} m/s en red interior. Aumentar diámetro.`
+        );
+      }
+      if (velocidad < 0.3 && qmp > 0) {
+        warnings.push(
+          `VEL_BAJA: Velocidad (${velocidad.toFixed(2)} m/s) puede causar sedimentación. Verificar diseño de la red.`
+        );
       }
 
       tramosCalculados.push({

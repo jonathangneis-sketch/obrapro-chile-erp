@@ -2,7 +2,7 @@ import { PDFPayloadV1 } from "@/types/engineering";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 
-export abstract class BasePdfGenerator {
+export abstract class BasePdfGenerator<TPayload = unknown> {
   protected doc: jsPDF;
 
   constructor() {
@@ -54,7 +54,7 @@ export abstract class BasePdfGenerator {
             styles: { fontSize: 8, cellPadding: 2 },
             headStyles: { fillColor: [41, 128, 185], textColor: 255 }
           });
-          currentY = (this.doc as any).lastAutoTable.finalY + 15;
+          currentY = (this.doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 15;
         } else {
           this.doc.setFont("helvetica", "italic");
           this.doc.setFontSize(10);
@@ -70,7 +70,7 @@ export abstract class BasePdfGenerator {
     });
   }
 
-  public abstract generate(data: any): jsPDF;
+  public abstract generate(data: TPayload): jsPDF;
 
   public save(filename: string): void {
     this.doc.save(filename);

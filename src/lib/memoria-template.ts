@@ -6,6 +6,13 @@ export interface MemoriaExplicativa {
     proyectista: string;
     fecha: string;
     revision: string;
+    rolAvaluo?: string;
+    arquitecto?: string;
+    comuna?: string;
+    destinoEdificacion?: string;
+    superficieM2?: number;
+    permisoEdificacion?: string;
+    profesionalResponsable?: string;
   };
   especialidad: "electrico" | "sanitario" | "gas" | "termico";
   normativaAplicable: string[];  // ej: ["RIC N°4", "DS N°50"]

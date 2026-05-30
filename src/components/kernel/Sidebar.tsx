@@ -3,12 +3,12 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { 
-  LayoutDashboard, 
-  BookOpen, 
-  User, 
-  LogOut, 
-  Menu, 
+import {
+  LayoutDashboard,
+  BookOpen,
+  User,
+  LogOut,
+  Menu,
   X,
   Activity,
   Cpu,
@@ -19,7 +19,12 @@ import {
   Briefcase,
   FileText,
   Settings,
-  Palette
+  Palette,
+  Zap,
+  Droplets,
+  Flame,
+  Thermometer,
+  ChevronDown,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { motion, AnimatePresence } from "framer-motion";
@@ -27,13 +32,21 @@ import { cn } from "@/lib/utils";
 import ThemeSelector from "./ThemeSelector";
 
 const navItems = [
-  { name: "Portal de Inicio", href: "/dashboard", icon: LayoutDashboard },
-  { name: "Gestión de Proyectos", href: "/dashboard/proyectos", icon: Briefcase, badge: "ACTIVO" },
-  { name: "Herramientas Técnicas", href: "/dashboard/herramientas", icon: Cpu },
-  { name: "Biblioteca Normativa", href: "/dashboard/normativas", icon: ShieldCheck },
-  { name: "Auditoría de Licitación", href: "/dashboard/licitacion", icon: Gavel },
-  { name: "Terminal Académica", href: "/dashboard/estudio", icon: GraduationCap },
-  { name: "Perfil de Operador", href: "/dashboard/perfil", icon: User },
+  { name: "Inicio", href: "/dashboard", icon: LayoutDashboard },
+  { name: "Proyectos", href: "/dashboard/proyectos", icon: Briefcase },
+  {
+    name: "Herramientas", href: "/dashboard/herramientas", icon: Cpu,
+    children: [
+      { name: "Eléctrico — RIC N°4",  href: "/dashboard/herramientas/electrico", icon: Zap,         color: "text-yellow-400" },
+      { name: "Sanitario — NCh 2485", href: "/dashboard/herramientas/sanitario", icon: Droplets,    color: "text-cyan-400" },
+      { name: "Gas — DS N°66",        href: "/dashboard/herramientas/gas",       icon: Flame,       color: "text-orange-400" },
+      { name: "Térmico — OGUC",       href: "/dashboard/herramientas/termico",   icon: Thermometer, color: "text-red-400" },
+    ]
+  },
+  { name: "Normativas", href: "/dashboard/normativas", icon: ShieldCheck },
+  { name: "Licitaciones", href: "/dashboard/licitacion", icon: Gavel },
+  { name: "Academia", href: "/dashboard/estudio", icon: GraduationCap },
+  { name: "Mi Perfil", href: "/dashboard/perfil", icon: User },
 ];
 
 export default function Sidebar() {
@@ -41,6 +54,13 @@ export default function Sidebar() {
   const { signOut, user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [isThemeOpen, setIsThemeOpen] = useState(false);
+  const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>({
+    "Herramientas Técnicas": pathname?.startsWith("/dashboard/herramientas") ?? false,
+  });
+
+  const toggleExpanded = (name: string) => {
+    setExpandedItems(prev => ({ ...prev, [name]: !prev[name] }));
+  };
 
   return (
     <>
@@ -66,53 +86,85 @@ export default function Sidebar() {
               <ShieldCheck size={32} className="text-white" />
             </div>
             <div className="space-y-0.5">
-               <h1 className="text-xl font-black text-engineering-navy dark:text-slate-100 tracking-tight leading-none uppercase">ESTUDIOS MVP</h1>
-               <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 tracking-[0.1em] uppercase">Portal de Ingeniería</p>
+               <h1 className="text-xl font-black text-engineering-navy dark:text-slate-100 tracking-tight leading-none uppercase">Estudios MVP</h1>
+               <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 tracking-[0.1em] uppercase">Portal de Ingeniería Civil</p>
             </div>
           </div>
         </div>
 
         {/* Navigation Portal */}
-        <nav className="flex-1 px-6 py-6 space-y-2 overflow-y-auto custom-scrollbar">
+        <nav className="flex-1 px-6 py-6 space-y-1 overflow-y-auto custom-scrollbar">
           {navItems.map((item) => {
             const isActive = pathname === item.href || (item.href !== "/dashboard" && pathname?.startsWith(item.href));
-            
+            const hasChildren = 'children' in item && item.children && item.children.length > 0;
+            const isExpanded = expandedItems[item.name] ?? false;
+
             return (
-              <Link
-                key={item.name}
-                href={item.href}
-                className={cn(
-                  "group flex items-center gap-4 px-5 py-4 rounded-2xl transition-all duration-300 relative",
-                  isActive 
-                    ? "bg-blue-50 dark:bg-slate-800 text-engineering-navy dark:text-slate-100 shadow-sm" 
-                    : "text-slate-500 dark:text-slate-450 hover:text-engineering-navy dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/40"
-                )}
-              >
-                <div className={cn(
-                  "transition-colors duration-300",
-                  isActive ? "text-engineering-navy dark:text-slate-100" : "text-slate-400 group-hover:text-engineering-navy dark:group-hover:text-slate-150"
-                )}>
-                  <item.icon size={20} strokeWidth={2.5} />
-                </div>
-                
-                <span className={cn(
-                  "text-[11px] font-black uppercase tracking-wider flex-1",
-                  isActive ? "text-engineering-navy dark:text-slate-100" : "text-slate-550 dark:text-slate-450 group-hover:text-engineering-navy dark:group-hover:text-slate-150"
-                )}>{item.name}</span>
-                
-                {item.badge && (
-                  <span className="text-[8px] font-black px-2 py-0.5 rounded bg-green-50 dark:bg-green-950/20 text-green-600 dark:text-green-400 border border-green-100 dark:border-green-900/30 uppercase tracking-widest">
-                    {item.badge}
-                  </span>
+              <div key={item.name}>
+                {hasChildren ? (
+                  <button
+                    onClick={() => toggleExpanded(item.name)}
+                    className={cn(
+                      "w-full group flex items-center gap-4 px-5 py-4 rounded-2xl transition-all duration-300 relative",
+                      isActive
+                        ? "bg-blue-50 dark:bg-slate-800 text-engineering-navy dark:text-slate-100 shadow-sm"
+                        : "text-slate-500 dark:text-slate-450 hover:text-engineering-navy dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                    )}
+                  >
+                    <item.icon size={20} strokeWidth={2.5} className={cn(isActive ? "text-engineering-navy dark:text-slate-100" : "text-slate-400")} />
+                    <span className={cn("text-[11px] font-black uppercase tracking-wider flex-1 text-left", isActive ? "text-engineering-navy dark:text-slate-100" : "text-slate-500 dark:text-slate-450")}>{item.name}</span>
+                    <ChevronDown size={13} className={cn("transition-transform duration-300 text-slate-400", isExpanded && "rotate-180")} />
+                    {isActive && <motion.div layoutId="sidebarActiveLine" className="absolute left-0 w-1 h-8 bg-engineering-red rounded-full" />}
+                  </button>
+                ) : (
+                  <Link
+                    href={item.href}
+                    className={cn(
+                      "group flex items-center gap-4 px-5 py-4 rounded-2xl transition-all duration-300 relative",
+                      isActive
+                        ? "bg-blue-50 dark:bg-slate-800 text-engineering-navy dark:text-slate-100 shadow-sm"
+                        : "text-slate-500 dark:text-slate-450 hover:text-engineering-navy dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                    )}
+                  >
+                    <item.icon size={20} strokeWidth={2.5} className={cn(isActive ? "text-engineering-navy dark:text-slate-100" : "text-slate-400")} />
+                    <span className={cn("text-[11px] font-black uppercase tracking-wider flex-1", isActive ? "text-engineering-navy dark:text-slate-100" : "text-slate-500 dark:text-slate-450")}>{item.name}</span>
+                    {isActive && <motion.div layoutId="sidebarActiveLine" className="absolute left-0 w-1 h-8 bg-engineering-red rounded-full" />}
+                  </Link>
                 )}
 
-                {isActive && (
-                  <motion.div 
-                    layoutId="sidebarActiveLine"
-                    className="absolute left-0 w-1 h-8 bg-engineering-red rounded-full"
-                  />
-                )}
-              </Link>
+                {/* Sub-menú de Herramientas */}
+                <AnimatePresence>
+                  {hasChildren && isExpanded && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      className="overflow-hidden"
+                    >
+                      <div className="ml-6 mt-1 space-y-1 border-l border-white/10 pl-3">
+                        {(item as { children: { name: string; href: string; icon: React.ElementType; color: string }[] }).children.map((child) => {
+                          const childActive = pathname === child.href;
+                          return (
+                            <Link
+                              key={child.href}
+                              href={child.href}
+                              className={cn(
+                                "flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 text-[10px] font-black uppercase tracking-wider",
+                                childActive
+                                  ? "bg-white/10 text-slate-100"
+                                  : "text-slate-500 hover:text-slate-200 hover:bg-white/5"
+                              )}
+                            >
+                              <child.icon size={13} className={child.color} />
+                              {child.name}
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
             );
           })}
 

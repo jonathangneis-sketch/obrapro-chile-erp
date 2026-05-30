@@ -11,20 +11,20 @@ export interface DataGridColumn {
   options?: string[];
   readOnly?: boolean;
   width?: string | number;
-  cellClassName?: (value: any, row: any) => string;
-  renderCell?: (value: any, row: any) => React.ReactNode;
+  cellClassName?: (value: unknown, row: Record<string, unknown>) => string;
+  renderCell?: (value: unknown, row: Record<string, unknown>) => React.ReactNode;
 }
 
 interface EnterpriseDataGridProps {
   columns: DataGridColumn[];
-  data: any[];
-  onChange: (newData: any[]) => void;
+  data: Record<string, unknown>[];
+  onChange: (newData: Record<string, unknown>[]) => void;
   onAddRow?: () => void;
   onDeleteRow?: (index: number) => void;
   className?: string;
   emptyMessage?: string;
   groupBy?: string;
-  rowClassName?: (row: any) => string;
+  rowClassName?: (row: Record<string, unknown>) => string;
 }
 
 export default function EnterpriseDataGrid({
@@ -75,7 +75,7 @@ export default function EnterpriseDataGrid({
 
   const commitEdit = (rowIndex: number, key: string, rawValue: string) => {
     const column = columns.find((c) => c.key === key);
-    let finalValue: any = rawValue;
+    let finalValue: string | number = rawValue;
     if (column?.type === "number") {
       finalValue = Number(rawValue);
       if (isNaN(finalValue)) finalValue = 0;
@@ -94,7 +94,7 @@ export default function EnterpriseDataGrid({
   // Row grouping
   const groupedData = useMemo(() => {
     if (!groupBy) return null;
-    const groups: Record<string, { rows: any[]; indices: number[] }> = {};
+    const groups: Record<string, { rows: Record<string, unknown>[]; indices: number[] }> = {};
     data.forEach((row, idx) => {
       const key = String(row[groupBy] || "Sin Grupo");
       if (!groups[key]) groups[key] = { rows: [], indices: [] };
@@ -106,7 +106,7 @@ export default function EnterpriseDataGrid({
 
   // ── Cell renderer ────────────────────────────────────────────────────────
   const renderCellContent = (
-    row: any,
+    row: Record<string, unknown>,
     originalIndex: number,
     col: DataGridColumn,
     cIdx: number
@@ -217,7 +217,7 @@ export default function EnterpriseDataGrid({
   };
 
   // ── Row renderer ─────────────────────────────────────────────────────────
-  const renderRow = (row: any, originalIndex: number) => (
+  const renderRow = (row: Record<string, unknown>, originalIndex: number) => (
     <tr
       key={originalIndex}
       className={cn(

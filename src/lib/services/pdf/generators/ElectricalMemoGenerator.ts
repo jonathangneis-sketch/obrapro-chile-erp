@@ -12,9 +12,18 @@ export interface ElectricalMemoPayload {
   auditResult: TableroAuditResult | null;
   bomData: BOMItemV1[];
   date: string;
+  dom?: {
+    rolAvaluo?: string;
+    arquitecto?: string;
+    comuna?: string;
+    destinoEdificacion?: string;
+    superficieM2?: number;
+    permisoEdificacion?: string;
+    profesionalResponsable?: string;
+  };
 }
 
-export class ElectricalMemoGenerator extends BasePdfGenerator {
+export class ElectricalMemoGenerator extends BasePdfGenerator<ElectricalMemoPayload> {
   public generate(data: ElectricalMemoPayload): jsPDF {
     this.renderPortada(data);
     this.renderIndice(data);
@@ -61,7 +70,7 @@ export class ElectricalMemoGenerator extends BasePdfGenerator {
     });
 
     autoTable(this.doc, {
-      startY: (this.doc as any).lastAutoTable.finalY + 10,
+      startY: (this.doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10,
       head: [["J. Proyecto", "Fecha", "Revisó", "Aprobó", "Fecha"]],
       body: [
         ["ING. PROY.", data.date, "REVISOR", "MANDANTE", data.date]

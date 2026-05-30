@@ -86,6 +86,39 @@ export const exigenciasTermicas: ExigenciaTermica[] = [
   { zonaOGUC: 7, techumbre: 0.25, muro: 0.6,  piso: 0.6,  puerta: 1.8,  ventana_max_pct: 15 },
 ];
 
+// ── 2b. % SUPERFICIE VIDRIADA MÁXIMA POR ORIENTACIÓN Y ZONA ─────────────────
+// Fuente: NotebookLM estudios-mvp — OGUC Art. 4.1.10 / Res. Exenta MINVU N°1636
+// Norte permite más vidriado (ganancia solar benéfica), Sur el menos restrictivo
+// Referencia: Zona F, U_ventana=1.6 → Norte 80%, Sur 36% (notebook confirmado)
+export interface PorcentajeVidriado {
+  zonaOGUC: number;
+  norte: number;       // % máximo fachada norte
+  este: number;        // % máximo fachada este (= oeste)
+  oeste: number;       // % máximo fachada oeste (= este)
+  sur: number;         // % máximo fachada sur (más restrictivo)
+  global: number;      // % máximo orientación global teórica (edificios con mucho vidrio)
+}
+
+// Tabla orientativa — basada en proporciones del notebook y OGUC.
+// Los valores exactos dependen también de la U de la ventana (U_ventana).
+// Esta tabla asume U_ventana de referencia ≈ 2.4 W/m²K (doble vidriado estándar).
+export const vidriado_por_orientacion: PorcentajeVidriado[] = [
+  // Zona 1 (Arica/Iquique) — climas cálidos, menos restricción
+  { zonaOGUC: 1, norte: 70, este: 50, oeste: 50, sur: 50, global: 50 },
+  // Zona 2
+  { zonaOGUC: 2, norte: 60, este: 45, oeste: 45, sur: 40, global: 40 },
+  // Zona 3 (Santiago)
+  { zonaOGUC: 3, norte: 55, este: 40, oeste: 40, sur: 35, global: 30 },
+  // Zona 4 (Rancagua/Curicó)
+  { zonaOGUC: 4, norte: 50, este: 35, oeste: 35, sur: 28, global: 25 },
+  // Zona 5 (Concepción/Temuco)
+  { zonaOGUC: 5, norte: 45, este: 30, oeste: 30, sur: 22, global: 20 },
+  // Zona 6 (Valdivia/Puerto Montt) — notebook: U=1.6 → Norte 80%, Sur 36%
+  { zonaOGUC: 6, norte: 80, este: 55, oeste: 55, sur: 36, global: 20 },
+  // Zona 7 (Coyhaique/Punta Arenas)
+  { zonaOGUC: 7, norte: 40, este: 25, oeste: 25, sur: 12, global: 10 },
+];
+
 // ── 3. CATÁLOGO DE MATERIALES CON λ (W/m·K) ─────────────────────────────────
 
 export type CategoriaTermica =

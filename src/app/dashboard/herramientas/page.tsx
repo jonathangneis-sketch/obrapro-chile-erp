@@ -188,6 +188,13 @@ function ModuloPresupuesto() {
 
 /* ─────────────────────────── página principal ───────────────────────── */
 
+const MODULOS_AVANZADOS = [
+  { label: "Cuadro de Cargas Eléctrico", sub: "RIC N°01–19 · DS N°8/2019", href: "/dashboard/herramientas/electrico", icon: Zap, color: "text-yellow-400", bg: "bg-yellow-500/10", border: "border-yellow-500/20" },
+  { label: "Agua Potable — Método Cinético", sub: "NCh 2485 · RIDDA DS MOP N°50", href: "/dashboard/herramientas/sanitario", icon: Droplets, color: "text-cyan-400", bg: "bg-cyan-500/10", border: "border-cyan-500/20" },
+  { label: "Gas Baja Presión (DS 66)", sub: "DS N°66/2007 · Renouard", href: "/dashboard/herramientas/gas", icon: Flame, color: "text-orange-400", bg: "bg-orange-500/10", border: "border-orange-500/20" },
+  { label: "Normativa Térmica + Condensación", sub: "NCh 853:2021 · OGUC 4.1.10 · NCh 1973", href: "/dashboard/herramientas/termico", icon: Thermometer, color: "text-yellow-300", bg: "bg-yellow-400/10", border: "border-yellow-400/20" },
+];
+
 export default function HerramientasPage() {
   const [activeTool, setActiveTool] = useState<ToolType>("electrico");
 
@@ -196,11 +203,33 @@ export default function HerramientasPage() {
   return (
     <div className="space-y-12 pb-20">
 
+      {/* ── Módulos Avanzados de Ingeniería ── */}
+      <div>
+        <h2 className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-4 flex items-center gap-2">
+          <ArrowUpRight size={12} className="text-blue-400" />
+          Calculadores Standalone — Memoria de Cálculo Completa + PDF
+        </h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+          {MODULOS_AVANZADOS.map(m => (
+            <Link key={m.href} href={m.href} className={`group flex items-center gap-4 px-5 py-4 rounded-2xl border ${m.bg} ${m.border} hover:scale-[1.02] transition-all duration-200`}>
+              <div className={`w-10 h-10 rounded-xl ${m.bg} border ${m.border} flex items-center justify-center`}>
+                <m.icon size={18} className={m.color} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-[10px] font-black uppercase tracking-wider text-slate-200 leading-tight">{m.label}</p>
+                <p className="text-[8px] text-slate-500 uppercase tracking-widest mt-0.5 truncate">{m.sub}</p>
+              </div>
+              <ArrowUpRight size={14} className="text-slate-600 group-hover:text-slate-300 transition-colors flex-shrink-0" />
+            </Link>
+          ))}
+        </div>
+      </div>
+
       {/* ── Encabezado ── */}
       <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-10">
         <div>
           <h1 className="text-3xl font-black text-engineering-navy uppercase tracking-tighter">
-            Terminal de Cálculo
+            Terminal de Cálculo Rápido
           </h1>
           <p className="text-[11px] font-black text-slate-400 uppercase tracking-[0.4em] mt-1">
             Motores de Ingeniería Determinística // {activeMeta.engine}
@@ -231,7 +260,7 @@ export default function HerramientasPage() {
         >
           <activeMeta.icon size={14} />
           <span>{activeMeta.label}</span>
-          <span className="text-[8px] opacity-60">// {activeMeta.engine}</span>
+          <span className="text-[8px] opacity-60">{'// '}{activeMeta.engine}</span>
         </div>
         <div className="flex-1 h-px bg-gradient-to-r from-slate-100 to-transparent" />
         <StatusBadge status={activeMeta.badge} variant="navy" />

@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 export default function ThemeSelector({ isOpen, onClose }: { isOpen: boolean, onClose: () => void }) {
   const { themes, currentTheme, setThemeById, customStyles, setCustomStyles } = useTheme();
 
-  const fontOptions = [
+  const fontOptions: { name: string; value: 'Outfit' | 'Inter' | 'Roboto' | 'Montserrat' }[] = [
     { name: 'Outfit', value: 'Outfit' },
     { name: 'Inter', value: 'Inter' },
     { name: 'Roboto', value: 'Roboto' },
@@ -108,7 +108,7 @@ export default function ThemeSelector({ isOpen, onClose }: { isOpen: boolean, on
               {fontOptions.map((f) => (
                 <button
                   key={f.value}
-                  onClick={() => setCustomStyles({ typography: f.value as any })}
+                  onClick={() => setCustomStyles({ typography: f.value })}
                   style={{ fontFamily: f.value }}
                   className={cn(
                     "px-8 py-4 rounded-2xl border text-sm font-black transition-all",

@@ -2,6 +2,7 @@ import { BasePdfGenerator } from "./BasePdfGenerator";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { BOMItemV1 } from "@/types/engineering";
+import { NetworkAuditResult, SegmentAuditResult } from "@/lib/engines/sanitary";
 
 export interface SanitarioMemoPayload {
   projectId?: string;
@@ -12,12 +13,12 @@ export interface SanitarioMemoPayload {
     lng: string;
     address: string;
   };
-  auditResult: any | null; // SanitarioAudit
+  auditResult: NetworkAuditResult | null;
   bomData: BOMItemV1[];
   date: string;
 }
 
-export class SanitarioMemoGenerator extends BasePdfGenerator {
+export class SanitarioMemoGenerator extends BasePdfGenerator<SanitarioMemoPayload> {
   public generate(data: SanitarioMemoPayload): jsPDF {
     const year = new Date().getFullYear();
     const docCode = data.projectId
@@ -108,25 +109,24 @@ export class SanitarioMemoGenerator extends BasePdfGenerator {
     this.doc.setLineDashPattern([], 0);
   }
 
-  private renderCalculationsSection(audit: any | null) {
+  private renderCalculationsSection(audit: NetworkAuditResult | null) {
     this.doc.addPage();
     this.applyStandardHeader("3. CÁLCULOS JUSTIFICATIVOS (RIDAA / NCh 1200)", [59, 130, 246]);
 
-    if (!audit || !audit.nodesAudit) {
+    if (!audit || !audit.segmentsAudit) {
       this.doc.text("No hay datos de ingeniería disponibles.", 20, 50);
       return;
     }
 
     this.doc.setFontSize(10);
-    this.doc.text(`Gasto Instalado Total: ${audit.totalGastoLpm.toFixed(2)} L/min`, 20, 50);
-    this.doc.text(`Gasto Máximo Probable (QMP): ${audit.qmpLpm.toFixed(2)} L/min`, 20, 60);
-    this.doc.text(`Medidor Sugerido (MAP): ${audit.suggestedMedidorMm} mm`, 20, 70);
+    this.doc.text(`Gasto Máximo Probable (QMP): ${audit.maxQmpLmin.toFixed(2)} L/min`, 20, 50);
+    this.doc.text(`Medidor Sugerido (MAP): ${audit.medidorSugeridoMm} mm`, 20, 60);
 
-    const tableData: string[][] = audit.nodesAudit.map((c: any) => [
-      String(c.nodeId || "N/A"),
+    const tableData: string[][] = audit.segmentsAudit.map((c: SegmentAuditResult) => [
+      String(c.segmentId || "N/A"),
       c.isValid ? "CUMPLE" : "NO CUMPLE",
       String(c.velocidadMs.toFixed(2) + " m/s"),
-      String(c.diametroAsignadoMm + " mm")
+      String(c.diametroComercialMm + " mm")
     ]);
 
     autoTable(this.doc, {

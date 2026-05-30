@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef, startTransition } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { 
@@ -323,7 +323,7 @@ export default function AsignaturaPage() {
   const { user } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
   
-  const [mounted, setMounted] = useState(false);
+  const [mounted] = useState(true);
   const [activeTab, setActiveTab] = useState<"resumen" | "documentos" | "test" | "ia">("resumen");
   
   // State Unidades
@@ -349,7 +349,6 @@ export default function AsignaturaPage() {
 
   // Load and seed state on mount
   useEffect(() => {
-    setMounted(true);
     if (!codigo) return;
 
     // Load units
@@ -375,7 +374,7 @@ export default function AsignaturaPage() {
       }
       localStorage.setItem(unitsKey, JSON.stringify(localUnits));
     }
-    setUnidades(localUnits);
+    startTransition(() => setUnidades(localUnits));
 
     // Load documents
     let localDocs: StudyDoc[] = [];
@@ -401,14 +400,14 @@ export default function AsignaturaPage() {
       }
       localStorage.setItem(docsKey, JSON.stringify(localDocs));
     }
-    setUploadedDocs(localDocs);
+    startTransition(() => setUploadedDocs(localDocs));
 
     // Initial greeting for chat
     const tutorMsg = {
       role: 'bot' as const,
       text: `¡Hola! Soy tu tutor especialista en **${asignatura?.nombre || "la asignatura"}**. Veo que tenemos esta asignatura activa en tu terminal técnica. ¿En qué temas normativos o prácticos te gustaría profundizar hoy?`
     };
-    setMessages([tutorMsg]);
+    startTransition(() => setMessages([tutorMsg]));
   }, [codigo, asignatura]);
 
   // Adjust units quantity
@@ -671,7 +670,7 @@ Dime en qué concepto técnico de esta asignatura deseas que profundicemos.`;
         ].map(tab => (
           <button
             key={tab.id}
-            onClick={() => setActiveTab(tab.id as any)}
+            onClick={() => setActiveTab(tab.id as "resumen" | "documentos" | "ia" | "test")}
             className={`flex-1 flex min-w-[150px] items-center justify-center gap-3 py-4 px-6 rounded-[1.5rem] text-[10px] font-black uppercase tracking-widest transition-all ${
               activeTab === tab.id 
                 ? "bg-white text-engineering-navy shadow-sm border border-slate-200/60" 

@@ -279,7 +279,7 @@ export default function NuevoProyecto() {
                 <HUDFrame title="Tipo de Obra">
                   <select 
                     value={formData.tipo}
-                    onChange={e => handleInputChange("tipo", e.target.value as any)}
+                    onChange={e => handleInputChange("tipo", e.target.value)}
                     className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-8 py-6 text-[11px] font-black text-engineering-navy outline-none focus:border-engineering-red transition-all shadow-inner uppercase tracking-widest appearance-none"
                   >
                     {TIPOS_OBRA.map(t => (

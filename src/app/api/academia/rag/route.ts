@@ -87,10 +87,10 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(payload, { status: 200 });
 
-  } catch (error: any) {
+  } catch (error) {
     console.error("RAG engine foundation error:", error);
     return NextResponse.json(
-      { error: "Error interno del servidor en RAG Core Foundation: " + error.message },
+      { error: "Error interno del servidor en RAG Core Foundation: " + (error instanceof Error ? error.message : String(error)) },
       { status: 500 }
     );
   }

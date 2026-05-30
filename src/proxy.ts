@@ -1,16 +1,32 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
+/**
+ * PROXY / MIDDLEWARE - ESTUDIOS MVP
+ * Protege rutas de /dashboard contra accesos sin sesión.
+ *
+ * Cookies reconocidas:
+ *   - session_active   → Google OAuth (AuthContext onAuthStateChanged)
+ *   - guest_session    → Modo invitado (AuthContext signInAsGuest)
+ *   - __session        → Firebase ID Token (convención oficial Firebase Hosting)
+ *   - local_user_session → Sesión local legacy (fallback)
+ */
 export function proxy(request: NextRequest) {
-  // Check for firebase session or guest session cookie as requested
-  const firebaseSession = request.cookies.get('__session')?.value || request.cookies.get('session_active')?.value;
+  const { pathname } = request.nextUrl;
+
+  const firebaseSession =
+    request.cookies.get('__session')?.value ||
+    request.cookies.get('session_active')?.value;
   const guestSession = request.cookies.get('guest_session')?.value;
   const localSession = request.cookies.get('local_user_session')?.value;
 
-  const hasAccess = firebaseSession || guestSession || localSession;
+  const hasAccess = !!(firebaseSession || guestSession || localSession);
 
   if (!hasAccess) {
-    return NextResponse.redirect(new URL('/login', request.url));
+    // Redirige a /login conservando el destino para volver tras autenticarse
+    const loginUrl = new URL('/login', request.url);
+    loginUrl.searchParams.set('callbackUrl', pathname);
+    return NextResponse.redirect(loginUrl);
   }
 
   return NextResponse.next();
@@ -18,9 +34,6 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    /*
-     * Match all request paths for dashboard and memoria
-     */
     '/dashboard/:path*',
     '/memoria/:path*',
   ],

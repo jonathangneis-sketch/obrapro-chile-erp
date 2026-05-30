@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, startTransition } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { jsPDF } from "jspdf";
-import "jspdf-autotable";
+import autoTable, { HookData } from "jspdf-autotable";
 import {
   FileDown,
   MapPin,
@@ -139,15 +139,14 @@ export default function MemoriaExplicativaEditorPage() {
   // Cargar desde localStorage
   useEffect(() => {
     if (!projectId) return;
+    startTransition(() => {
     try {
       const raw = localStorage.getItem(`project_data_${projectId}`);
       if (raw) {
         const parsed = JSON.parse(raw);
-        // Cargar memoria guardada si existe
         if (parsed.memoria_explicativa_electrico) {
           setDocState(parsed.memoria_explicativa_electrico);
         } else {
-          // Pre-cargar datos del proyecto
           setDocState((prev) => ({
             ...prev,
             proyecto: {
@@ -170,6 +169,7 @@ export default function MemoriaExplicativaEditorPage() {
     } finally {
       setLoading(false);
     }
+    });
   }, [projectId]);
 
   // Guardar automáticamente
@@ -390,7 +390,7 @@ export default function MemoriaExplicativaEditorPage() {
         (c.cantidad * c.precioUnitarioCLP).toLocaleString("es-CL"),
       ]);
 
-      (doc as any).autoTable({
+      autoTable(doc, {
         startY: yPos,
         head,
         body,
@@ -398,7 +398,7 @@ export default function MemoriaExplicativaEditorPage() {
         headStyles: { fillColor: [15, 23, 42], textColor: 255, fontStyle: "bold", fontSize: 8 },
         bodyStyles: { fontSize: 8, font: "courier" },
         margin: { left: 14, right: 14 },
-        didDrawPage: (data: any) => { yPos = data.cursor.y + 10; },
+        didDrawPage: (data: HookData) => { if (data.cursor) yPos = data.cursor.y + 10; },
       });
 
       // Totales

@@ -61,13 +61,13 @@ export class BudgetEngine {
   /**
    * Translates the BOM structure saved by BOMService into BudgetItem format
    */
-  public static mapBOMToBudget(bomArray: any[]): BudgetItem[] {
-    return bomArray.map((bom: any, index: number) => {
+  public static mapBOMToBudget(bomArray: Record<string, unknown>[]): BudgetItem[] {
+    return bomArray.map((bom: Record<string, unknown>, index: number) => {
       return {
-        id: bom.id || `bom_${index}`,
-        itemizado: bom.codigo || `3.1.${index + 1}`,
-        descripcion: bom.descripcion || bom.material || "Material Desconocido",
-        unidad: bom.unidad || "un",
+        id: String(bom.id || `bom_${index}`),
+        itemizado: String(bom.codigo || `3.1.${index + 1}`),
+        descripcion: String(bom.descripcion || bom.material || "Material Desconocido"),
+        unidad: String(bom.unidad || "un"),
         cantidadNeta: Number(bom.cantidad) || 0,
         mermaPercent: 0, // Default for manual adjustment
         precioUnitario: Number(bom.precioBase) || 0

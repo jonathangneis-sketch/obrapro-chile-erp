@@ -26,7 +26,7 @@ export class BOMService {
         
         bomItems.forEach(item => {
           // Buscamos si el material ya existe en el capítulo 3
-          const existing = presupuesto.find((p: any) => p.descripcion === item.description && p.capituloId === "3");
+          const existing = presupuesto.find((p: Record<string, unknown>) => p.descripcion === item.description && p.capituloId === "3");
           
           if (existing) {
             // Actualizamos la cantidad reemplazando la anterior (idealmente) o sumando.

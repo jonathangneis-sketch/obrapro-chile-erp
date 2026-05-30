@@ -55,6 +55,8 @@ export default function CuadroCargasSEC({ projectId }: { projectId?: string }) {
     projectInfo, calculatedCircuits, summary, rawAudit,
   });
 
+  const hasInfraccion = summary.overallStatus === ComplianceStatus.CRITICAL;
+
   return (
     <div className="relative bg-white text-slate-800 border border-slate-100 rounded-[2.5rem] shadow-premium overflow-hidden min-h-[600px] flex flex-col font-sans">
 
@@ -186,7 +188,7 @@ export default function CuadroCargasSEC({ projectId }: { projectId?: string }) {
               </div>
               <div className="flex items-center gap-3 text-[10px] font-sec-mono text-slate-400 uppercase tracking-wider font-bold">
                 <span>Comuna: <span className="text-slate-600 font-black">{projectInfo.ubicacion || "SANTIAGO"}</span></span>
-                <span>//</span>
+                <span>{'/'+'/'}</span>
                 <span>Responsable: <span className="text-slate-600 font-black">{projectInfo.profesional || "—"}</span></span>
               </div>
             </div>
@@ -292,10 +294,14 @@ export default function CuadroCargasSEC({ projectId }: { projectId?: string }) {
                     {linkedProjectId && (
                       <DataBridgeButton projectId={linkedProjectId} moduleType="ELECTRICO" currentData={BOMService.extractFromElectrical(rawAudit)} />
                     )}
-                    <button onClick={handleExportMemoria} className="flex items-center gap-2.5 px-5 py-3.5 rounded-xl border border-engineering-navy text-engineering-navy bg-white hover:bg-engineering-navy hover:text-white text-[10px] font-sec-mono font-black tracking-widest uppercase transition-all hover:scale-105 active:scale-95 cursor-pointer">
-                      <FileDown size={14} />Exportar PDF (RIC 18)
-                    </button>
-                    <button onClick={() => {
+                    <div className="relative group">
+                      <button onClick={handleExportMemoria} disabled={hasInfraccion} className={cn("flex items-center gap-2.5 px-5 py-3.5 rounded-xl border border-engineering-navy text-[10px] font-sec-mono font-black tracking-widest uppercase transition-all shadow-sm", hasInfraccion ? "bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed" : "text-engineering-navy bg-white hover:bg-engineering-navy hover:text-white hover:scale-105 active:scale-95 cursor-pointer")}>
+                        <FileDown size={14} />Exportar PDF (RIC 18)
+                      </button>
+                      {hasInfraccion && <div className="absolute top-full mt-2 right-0 w-64 bg-red-600 text-white text-[10px] font-sans p-2 rounded shadow-lg opacity-0 group-hover:opacity-100 transition-opacity z-50 pointer-events-none text-center">Corrija las infracciones normativas antes de generar el expediente legal.</div>}
+                    </div>
+                    <div className="relative group">
+                      <button disabled={hasInfraccion} onClick={() => {
                       const memoriaData: MemoriaExplicativa = {
                         proyecto: {
                           nombre: projectInfo.nombre || "Proyecto Eléctrico",
@@ -375,9 +381,11 @@ export default function CuadroCargasSEC({ projectId }: { projectId?: string }) {
                           : `Se detectaron infracciones a la normativa SEC. Se requiere revisión del Cuadro de Cargas y sus circuitos asociados antes de su ejecución.`,
                       };
                       exportarMemoriaDOCX(memoriaData, "Memoria-Electrica-EstudiosMVP");
-                    }} className="flex items-center gap-2.5 px-5 py-3.5 rounded-xl border border-blue-700 bg-blue-700 text-white hover:bg-blue-800 text-[10px] font-sec-mono font-black tracking-widest uppercase transition-all hover:scale-105 active:scale-95 cursor-pointer">
+                    }} className={cn("flex items-center gap-2.5 px-5 py-3.5 rounded-xl border text-[10px] font-sec-mono font-black tracking-widest uppercase transition-all shadow-sm", hasInfraccion ? "bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed" : "border-blue-700 bg-blue-700 text-white hover:bg-blue-800 hover:scale-105 active:scale-95 cursor-pointer")}>
                       <FileDown size={14} />Exportar a Word
                     </button>
+                    {hasInfraccion && <div className="absolute top-full mt-2 right-0 w-64 bg-red-600 text-white text-[10px] font-sans p-2 rounded shadow-lg opacity-0 group-hover:opacity-100 transition-opacity z-50 pointer-events-none text-center">Corrija las infracciones normativas antes de generar el expediente legal.</div>}
+                    </div>
                     <button onClick={handlePreviewMemoria} className="flex items-center gap-2.5 px-5 py-3.5 rounded-xl border border-engineering-navy bg-engineering-navy text-white hover:bg-engineering-navy/90 text-[10px] font-sec-mono font-black tracking-widest uppercase transition-all hover:scale-105 active:scale-95 cursor-pointer">
                       <Eye size={14} />Previsualizar
                     </button>
@@ -391,40 +399,7 @@ export default function CuadroCargasSEC({ projectId }: { projectId?: string }) {
           </>
         )}
 
-        {/* Memoria técnica (always visible below tabs) */}
-        <div className="mt-8">
-          <PlanillaTecnica titulo="Memoria de Cálculo Eléctrico" especialidad="electrico" normativa="RIC N°4 — SEC" proyectista={!projectId ? "Usuario Local" : "Proyectista ObraPro"}>
-            <TablaResultados titulo="Resultados de Validación Normativa" resultados={[
-              {
-                descripcion: "Caída de Tensión Circuito Terminal",
-                valorCalculado: calculatedCircuits.filter(c => c.type !== CircuitType.Empalme && c.voltageDrop).length > 0
-                  ? Math.max(...calculatedCircuits.filter(c => c.type !== CircuitType.Empalme && c.voltageDrop).map(c => c.voltageDrop!.dropPct)).toFixed(2)
-                  : "Pendiente",
-                unidad: "%", limiteNormativo: "≤ 3%",
-                cumple: calculatedCircuits.filter(c => c.type !== CircuitType.Empalme && c.voltageDrop).every(c => c.voltageDrop!.dropPct <= 3.0),
-                normativa: "RIC N°4",
-              },
-              {
-                descripcion: "Caída de Tensión Total (empalme)",
-                valorCalculado: calculatedCircuits.filter(c => c.type === CircuitType.Empalme && c.voltageDrop).length > 0
-                  ? Math.max(...calculatedCircuits.filter(c => c.type === CircuitType.Empalme && c.voltageDrop).map(c => c.voltageDrop!.dropPct)).toFixed(2)
-                  : "Pendiente",
-                unidad: "%", limiteNormativo: "≤ 5%",
-                cumple: calculatedCircuits.filter(c => c.type === CircuitType.Empalme && c.voltageDrop).length > 0
-                  ? calculatedCircuits.filter(c => c.type === CircuitType.Empalme && c.voltageDrop).every(c => c.voltageDrop!.dropPct <= 5.0)
-                  : false,
-                normativa: "RIC N°4",
-              },
-              {
-                descripcion: "Sección de Conductor",
-                valorCalculado: "Según circuito",
-                unidad: "mm²", limiteNormativo: "≥ Mínimo (Alumb:1.5 / Ench:2.5)",
-                cumple: calculatedCircuits.length > 0 && calculatedCircuits.every(c => c.validation.status !== ComplianceStatus.CRITICAL),
-                normativa: "RIC N°4",
-              },
-            ]} />
-          </PlanillaTecnica>
-        </div>
+
 
         {/* Footer */}
         <footer className="flex flex-col sm:flex-row items-center justify-between text-[8px] font-sec-mono font-black text-slate-400 border-t border-slate-100 pt-4 uppercase tracking-widest gap-2">

@@ -92,7 +92,7 @@ export const AuditLogViewer: React.FC<AuditLogViewerProps> = ({ projectId }) => 
                           {log.action}
                         </span>
                         <span className="text-slate-500 text-xs mt-1 italic">
-                          "{log.reason}"
+                          &ldquo;{log.reason}&rdquo;
                         </span>
                       </div>
                     </td>

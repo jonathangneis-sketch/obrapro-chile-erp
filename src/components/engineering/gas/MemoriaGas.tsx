@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, startTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   Flame,
@@ -70,32 +70,34 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
   const [syncStatus, setSyncStatus] = useState<"IDLE" | "SAVING" | "SUCCESS" | "ERROR">("IDLE");
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(`project_data_${effectiveProjectId}`);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (!isToolMode) {
-          setProjectName(parsed.nombre || "PROYECTO DESCONOCIDO");
-          const currentSpecs = Array.isArray(parsed.especialidades) ? parsed.especialidades : [];
-          if (!currentSpecs.includes("Gas")) {
-            parsed.especialidades = [...currentSpecs, "Gas"];
-            localStorage.setItem(`project_data_${effectiveProjectId}`, JSON.stringify(parsed));
+    startTransition(() => {
+      try {
+        const raw = localStorage.getItem(`project_data_${effectiveProjectId}`);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (!isToolMode) {
+            setProjectName(parsed.nombre || "PROYECTO DESCONOCIDO");
+            const currentSpecs = Array.isArray(parsed.especialidades) ? parsed.especialidades : [];
+            if (!currentSpecs.includes("Gas")) {
+              parsed.especialidades = [...currentSpecs, "Gas"];
+              localStorage.setItem(`project_data_${effectiveProjectId}`, JSON.stringify(parsed));
+            }
           }
-        }
-        if (parsed.gas_v3 && Array.isArray(parsed.gas_v3.segments)) {
-          setSegments(parsed.gas_v3.segments);
-          setGasType(parsed.gas_v3.gasType || "GLP");
+          if (parsed.gas_v3 && Array.isArray(parsed.gas_v3.segments)) {
+            setSegments(parsed.gas_v3.segments);
+            setGasType(parsed.gas_v3.gasType || "GLP");
+          } else {
+            setSegments([buildDefaultSegment()]);
+          }
         } else {
           setSegments([buildDefaultSegment()]);
         }
-      } else {
-        setSegments([buildDefaultSegment()]);
+      } catch (err) {
+        console.error("Error loading gas data:", err);
+      } finally {
+        setLoading(false);
       }
-    } catch (err) {
-      console.error("Error loading gas data:", err);
-    } finally {
-      setLoading(false);
-    }
+    });
   }, [effectiveProjectId, isToolMode]);
 
   const saveState = (updatedSegments: (GasSection & { artefacto: string })[], type: GasType) => {
@@ -134,13 +136,13 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
     return GasEngine.auditNetwork(segments, gasType);
   }, [segments, gasType]);
 
-  const handleCircuitsChange = (newData: any[]) => {
+  const handleCircuitsChange = (newData: Record<string, unknown>[]) => {
     const newSegs: (GasSection & { artefacto: string })[] = newData.map((row, i) => {
       const art = GAS_ARTIFACTS.find(a => a.name === row.artefacto);
       return {
         id: segments[i]?.id || uid(),
-        name: row.tramo,
-        artefacto: row.artefacto,
+        name: String(row.tramo ?? ''),
+        artefacto: String(row.artefacto ?? ''),
         lengthPhysicalMeters: Number(row.lengthPhysicalMeters) || 5,
         diameterMm: Number(row.diameterMm) || 15,
         flowRateM3h: art ? art.caudalM3h : 0,
@@ -316,7 +318,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
               Motor DS 66 Gas (Renouard)
             </h1>
             <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">
-              {projectName} // Protocolo V3 
+              {projectName}{' // '}Protocolo V3
             </p>
           </div>
         </div>
@@ -386,8 +388,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
             />
           </div>
         </div>
-
-        </div>
+      </div>
 
       <div className="mt-8">
         <PlanillaTecnica
@@ -419,24 +420,25 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
           />
           
           {result && !result.isValid && result.globalWarnings.length > 0 && (
-            <div className="mt-4 p-4 border border-red-200 bg-red-50 rounded-lg">
-              <h4 className="text-sm font-bold text-red-800 uppercase mb-2">Detalle Infracciones Gas</h4>
+            <div className="mt-4 p-4 border border-red-500/20 bg-red-500/10 rounded-xl backdrop-blur-md">
+              <h4 className="text-sm font-black text-red-500 uppercase tracking-widest mb-2 flex items-center gap-2">
+                <AlertTriangle size={16} /> Detalle Infracciones Gas
+              </h4>
               {result.globalWarnings.map((w, i) => (
-                <div key={i} className="mb-2 text-sm text-red-700">
-                  <span className="font-semibold">•</span> {w}
+                <div key={i} className="mb-2 text-xs font-medium text-red-400">
+                  <span className="font-bold mr-2">•</span> {w}
                 </div>
               ))}
             </div>
           )}
 
           {/* Botones de Exportación */}
-          <div className="flex gap-3 mt-6 no-print">
+          <div className="flex flex-wrap gap-3 mt-6 no-print">
             <button
               onClick={() => exportarMemoriaPDF("Memoria-Gas-EstudiosMVP")}
-              className="px-4 py-2 text-sm font-semibold text-white rounded"
-              style={{ backgroundColor: "#1B365D" }}
+              className="flex items-center gap-2 px-6 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-xl active:scale-95"
             >
-              Exportar PDF
+              <FileDown size={14} /> Exportar PDF
             </button>
             <button
               onClick={() => {
@@ -483,10 +485,9 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                 };
                 exportarMemoriaDOCX(memoriaData, "Memoria-Gas-EstudiosMVP");
               }}
-              className="px-4 py-2 text-sm font-semibold text-white rounded"
-              style={{ backgroundColor: "#2E7D52" }}
+              className="flex items-center gap-2 px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-xl active:scale-95"
             >
-              Exportar Word
+              <FileDown size={14} /> Exportar Word
             </button>
           </div>
         </PlanillaTecnica>

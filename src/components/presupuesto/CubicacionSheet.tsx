@@ -34,7 +34,7 @@ export default function CubicacionSheet({ cubicacion, onClose, onSave }: Cubicac
     }]);
   };
 
-  const updateItem = (idx: number, fields: any) => {
+  const updateItem = (idx: number, fields: Partial<CubicacionItem>) => {
     const newItems = [...items];
     const item = { ...newItems[idx], ...fields };
     // Cálculo automático simple: largo * ancho * alto

@@ -1,42 +1,32 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, startTransition } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { 
-  ShieldCheck, 
+import {
+  ShieldCheck,
   DollarSign,
-  Cpu,
   Activity,
   Zap,
   HardHat,
   MonitorCheck,
   Database,
-  Link as LinkIcon,
   ChevronLeft,
   LayoutGrid,
   ChevronRight,
   Workflow,
-  Plus,
   Trash2,
-  FileDown,
   Calendar,
   AlertTriangle,
   Flame,
   FileText,
   Droplets,
-  Settings,
-  Search,
-  X
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Project, ProjectPhase } from "@/types";
 import { motion, AnimatePresence } from "framer-motion";
-import { EngineeringCard, TechnicalGlass, StatusBadge, DataMetric, TelemetryCard, HUDFrame } from "@/components/kernel/BaseElements";
+import { EngineeringCard, TechnicalGlass, StatusBadge, TelemetryCard } from "@/components/kernel/BaseElements";
 import { cn } from "@/lib/utils";
-import { CalculationEngine } from "@/lib/engines/CalculationEngine";
-import { OndacItem } from "@/lib/data/ondacDB";
-import CuadroCargasSEC from "@/components/engineering/electrico/CuadroCargasSEC";
 
 // Strict Types
 interface Hito {
@@ -61,32 +51,6 @@ interface FilaCargas {
   longitudM: number;
   /** Sección del conductor de cobre en mm² (RIC 04) */
   seccionMm2: number;
-}
-
-// ─── RIC DOMAIN CONSTANTS ────────────────────────────────────────────────────────
-const RHO_COBRE      = 0.0171 as const; // Ω·mm²/m  (cobre a 20°C)
-const V_MONO         = 220   as const;  // V monofásico
-const V_TRI          = 380   as const;  // V trifásico (L-L)
-const MAX_DV_PCT     = 5     as const;  // % máx caída interior (RIC 10)
-const MIN_FP_RIC07   = 0.93  as const;  // cos φ mínimo (RIC 07)
-
-// â”€â”€â”€ RIC CALCULATION HELPERS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-
-/** Tensión de referencia según n° de fases */
-function voltageRef(fasesCount: 1 | 3): number {
-  return fasesCount === 3 ? V_TRI * Math.sqrt(3) : V_MONO;
-}
-
-/** Caída de tensión porcentual exacta (RIC 10) */
-function calcDVPct(
-  corrienteA: number,
-  longitudM: number,
-  seccionMm2: number,
-  fasesCount: 1 | 3
-): number {
-  if (seccionMm2 <= 0 || longitudM <= 0) return 0;
-  const k = fasesCount === 3 ? Math.sqrt(3) : 2;
-  return ((RHO_COBRE * longitudM * corrienteA * k) / (seccionMm2 * voltageRef(fasesCount))) * 100;
 }
 
 /** Sección mínima comercial de cobre según corriente de diseño (RIC 04) */
@@ -136,6 +100,14 @@ interface DetailedProjectData {
   partidasAPU: PartidaAPU[];
   gastosGeneralesPct?: number;
   utilidadPct?: number;
+  rolAvaluo?: string;
+  arquitecto?: string;
+  comuna?: string;
+  propietario?: string;
+  destinoEdificacion?: string;
+  superficieM2?: number;
+  permisoEdificacion?: string;
+  profesionalResponsable?: string;
 }
 
 const REGIONES_CHILE = [
@@ -152,7 +124,7 @@ const ESPECIALIDADES = ["Eléctrico", "Sanitario", "Gas", "Estructural", "Mecán
 export default function ProyectoDetalle() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { user } = useAuth();
+  useAuth(); // keep auth context active
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<string>("general");
   const [projectData, setProjectData] = useState<DetailedProjectData | null>(null);
@@ -160,11 +132,14 @@ export default function ProyectoDetalle() {
   // Load detailed project data on init
   useEffect(() => {
     if (!id) return;
-    setLoading(true);
+    startTransition(() => {
+      setLoading(true);
+    });
 
-    try {
-      const dataKey = `project_data_${id}`;
-      const savedDetail = localStorage.getItem(dataKey);
+    startTransition(() => {
+      try {
+        const dataKey = `project_data_${id}`;
+        const savedDetail = localStorage.getItem(dataKey);
 
       if (savedDetail) {
         setProjectData(JSON.parse(savedDetail) as DetailedProjectData);
@@ -204,17 +179,26 @@ export default function ProyectoDetalle() {
             { id: "p3", codigo: "2.1", descripcion: "Hormigón cimientos", unidad: "m3", cantidad: 10, precioUnitario: 98000 }
           ],
           gastosGeneralesPct: 10,
-          utilidadPct: 8
+          utilidadPct: 8,
+          rolAvaluo: "",
+          arquitecto: "",
+          comuna: "Santiago",
+          propietario: "Propietario General",
+          destinoEdificacion: baseProject?.tipo || "Residencial",
+          superficieM2: 180,
+          permisoEdificacion: "",
+          profesionalResponsable: ""
         };
 
         localStorage.setItem(dataKey, JSON.stringify(initialDetail));
         setProjectData(initialDetail);
       }
-    } catch (err) {
-      console.error("Error loading project details:", err);
-    } finally {
-      setLoading(false);
-    }
+      } catch (err) {
+        console.error("Error loading project details:", err);
+      } finally {
+        setLoading(false);
+      }
+    });
   }, [id]);
 
   // Save changes to localStorage and update base project state in mock_projects
@@ -295,7 +279,7 @@ export default function ProyectoDetalle() {
                <StatusBadge status={projectData.fase.toUpperCase()} variant="navy" />
                <div className="w-1.5 h-1.5 rounded-full bg-slate-200" />
                <span className="text-[11px] font-black text-slate-300 uppercase tracking-widest leading-none">
-                 {projectData.tipo} // {projectData.region} // {projectData.superficie} mÂ²
+                 {projectData.tipo}{' // '}{projectData.region}{' // '}{projectData.superficie} m²
                </span>
             </div>
           </div>
@@ -445,6 +429,95 @@ export default function ProyectoDetalle() {
                           </button>
                         );
                       })}
+                    </div>
+                  </div>
+                </EngineeringCard>
+
+                <EngineeringCard title="Información DOM / Legal" subtitle="Expediente Municipal y Firma" variant="navy">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-6">
+                    <div className="space-y-2">
+                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Rol de Avalúo</label>
+                      <input 
+                        type="text"
+                        value={projectData.rolAvaluo || ""}
+                        onChange={e => saveProject({ ...projectData, rolAvaluo: e.target.value })}
+                        placeholder="Ej: 1234-5"
+                        className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-6 py-4 text-sm font-bold text-engineering-navy outline-none focus:border-engineering-red transition-all"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Comuna</label>
+                      <input 
+                        type="text"
+                        value={projectData.comuna || ""}
+                        onChange={e => saveProject({ ...projectData, comuna: e.target.value })}
+                        className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-6 py-4 text-sm font-bold text-engineering-navy outline-none focus:border-engineering-red transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-6">
+                    <div className="space-y-2">
+                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Arquitecto</label>
+                      <input 
+                        type="text"
+                        value={projectData.arquitecto || ""}
+                        onChange={e => saveProject({ ...projectData, arquitecto: e.target.value })}
+                        className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-6 py-4 text-sm font-bold text-engineering-navy outline-none focus:border-engineering-red transition-all"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Propietario / Mandante</label>
+                      <input 
+                        type="text"
+                        value={projectData.propietario || projectData.mandante || ""}
+                        onChange={e => saveProject({ ...projectData, propietario: e.target.value, mandante: e.target.value })}
+                        className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-6 py-4 text-sm font-bold text-engineering-navy outline-none focus:border-engineering-red transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-6">
+                    <div className="space-y-2">
+                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Profesional Responsable (SEC/RIDAA)</label>
+                      <input 
+                        type="text"
+                        value={projectData.profesionalResponsable || ""}
+                        onChange={e => saveProject({ ...projectData, profesionalResponsable: e.target.value })}
+                        className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-6 py-4 text-sm font-bold text-engineering-navy outline-none focus:border-engineering-red transition-all"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Permiso Edificación</label>
+                      <input 
+                        type="text"
+                        value={projectData.permisoEdificacion || ""}
+                        onChange={e => saveProject({ ...projectData, permisoEdificacion: e.target.value })}
+                        placeholder="Ej: N° 123 / 2024"
+                        className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-6 py-4 text-sm font-bold text-engineering-navy outline-none focus:border-engineering-red transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-6">
+                    <div className="space-y-2">
+                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Destino Edificación</label>
+                      <input 
+                        type="text"
+                        value={projectData.destinoEdificacion || ""}
+                        onChange={e => saveProject({ ...projectData, destinoEdificacion: e.target.value })}
+                        placeholder="Destino"
+                        className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-6 py-4 text-sm font-bold text-engineering-navy outline-none focus:border-engineering-red transition-all"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Superficie (m²)</label>
+                      <input 
+                        type="number"
+                        value={projectData.superficieM2 || 0}
+                        onChange={e => saveProject({ ...projectData, superficieM2: Number(e.target.value) })}
+                        className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-6 py-4 text-sm font-bold text-engineering-navy outline-none focus:border-engineering-red transition-all"
+                      />
                     </div>
                   </div>
                 </EngineeringCard>
@@ -702,123 +775,3 @@ function TableroNode({ tablero, allTableros, circuits, depth, onDelete }: Tabler
   );
 }
 
-// Sub-component for creating new boards in Tab 3 (Centros Eléctricos)
-interface TableroFormProps {
-  tableros: Tablero[];
-  onAdd: (newTablero: Tablero) => void;
-}
-
-function TableroForm({ tableros, onAdd }: TableroFormProps) {
-  const [nombre, setNombre] = useState("");
-  const [padreId, setPadreId] = useState<string>("");
-  const [alimentadorMm2, setAlimentadorMm2] = useState<number>(4);
-  const [proteccionA, setProteccionA] = useState<number>(16);
-  const [fases, setFases] = useState<1 | 3>(1);
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!nombre.trim()) return;
-
-    const newTab: Tablero = {
-      id: "tab_" + Math.random().toString(36).substring(2, 9),
-      nombre: nombre.trim(),
-      padreId: padreId === "" ? null : padreId,
-      alimentadorMm2,
-      proteccionA,
-      fases
-    };
-
-    onAdd(newTab);
-    setNombre("");
-    setPadreId("");
-    setAlimentadorMm2(4);
-    setProteccionA(16);
-    setFases(1);
-  };
-
-  return (
-    <form onSubmit={handleSubmit} className="space-y-6 mt-4">
-      <div className="space-y-2">
-        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Nombre Tablero</label>
-        <input 
-          type="text"
-          value={nombre}
-          onChange={e => setNombre(e.target.value)}
-          placeholder="EJ: TDA-2"
-          className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-6 py-4 text-xs font-bold text-engineering-navy outline-none focus:border-engineering-red transition-all"
-        />
-      </div>
-
-      <div className="space-y-2">
-        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Tablero Padre (Alimentador)</label>
-        <select 
-          value={padreId}
-          onChange={e => setPadreId(e.target.value)}
-          className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-6 py-4 text-xs font-bold text-engineering-navy outline-none focus:border-engineering-red transition-all appearance-none"
-        >
-          <option value="">Ninguno (Tablero de Cabecera)</option>
-          {tableros.map(t => (
-            <option key={t.id} value={t.id}>{t.nombre}</option>
-          ))}
-        </select>
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Alimentador (mm²)</label>
-          <select 
-            value={alimentadorMm2}
-            onChange={e => setAlimentadorMm2(Number(e.target.value))}
-            className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-6 py-4 text-xs font-bold text-engineering-navy outline-none focus:border-engineering-red transition-all appearance-none"
-          >
-            {[1.5, 2.5, 4.0, 6.0, 10.0, 16.0, 25.0, 35.0, 50.0].map(s => (
-              <option key={s} value={s}>{s} mm²</option>
-            ))}
-          </select>
-        </div>
-
-        <div className="space-y-2">
-          <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Protección ITM (A)</label>
-          <select 
-            value={proteccionA}
-            onChange={e => setProteccionA(Number(e.target.value))}
-            className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-6 py-4 text-xs font-bold text-engineering-navy outline-none focus:border-engineering-red transition-all appearance-none"
-          >
-            {[6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100].map(a => (
-              <option key={a} value={a}>{a} A</option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      <div className="space-y-2">
-        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Sistema Eléctrico</label>
-        <div className="flex gap-4">
-          {[1, 3].map(f => (
-            <button
-              key={f}
-              type="button"
-              onClick={() => setFases(f as 1 | 3)}
-              className={cn(
-                "flex-1 py-3 rounded-xl border text-[9px] font-black uppercase tracking-wider transition-all",
-                fases === f 
-                  ? "bg-engineering-navy text-white border-engineering-navy"
-                  : "bg-white border-slate-100 text-slate-300 hover:text-engineering-navy"
-              )}
-            >
-              {f === 1 ? "Monofásico" : "Trifásico"}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <button
-        type="submit"
-        disabled={!nombre.trim()}
-        className="w-full py-4 bg-engineering-red text-white text-[10px] font-black uppercase tracking-[0.2em] rounded-2xl hover:scale-102 active:scale-98 transition-all shadow-md disabled:opacity-50"
-      >
-        Registrar Tablero
-      </button>
-    </form>
-  );
-}

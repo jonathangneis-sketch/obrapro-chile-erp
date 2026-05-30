@@ -52,7 +52,7 @@ export const PDFService = {
     doc.setTextColor(200, 200, 200);
     doc.setFontSize(60);
     doc.saveGraphicsState();
-    doc.setGState(new (doc as unknown as { GState: new (options: { opacity: number }) => unknown }).GState({ opacity: 0.05 }) as any);
+    doc.setGState(new (doc as unknown as { GState: new (options: { opacity: number }) => unknown }).GState({ opacity: 0.05 }));
     doc.text("DOCUMENTO OFICIAL", 40, 150, { angle: 45 });
     doc.restoreGraphicsState();
 

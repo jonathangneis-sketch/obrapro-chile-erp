@@ -35,16 +35,21 @@ export default function TerminalAcademica() {
   const [view, setView] = useState<ViewState>('landing');
   const [selectedAsignatura, setSelectedAsignatura] = useState<Asignatura | null>(null);
   const [selectedUnidad, setSelectedUnidad] = useState<Unidad | null>(null);
-  const [progreso, setProgreso] = useState<Record<string, boolean>>({});
-  const [notas, setNotas] = useState<Record<string, number>>({});
+  const [progreso, setProgreso] = useState<Record<string, boolean>>(() => {
+    if (typeof window === 'undefined') return {};
+    try {
+      const saved = localStorage.getItem("mpv_malla_progress");
+      return saved ? JSON.parse(saved) : {};
+    } catch { return {}; }
+  });
+  const [notas, setNotas] = useState<Record<string, number>>(() => {
+    if (typeof window === 'undefined') return {};
+    try {
+      const saved = localStorage.getItem("mpv_malla_grades");
+      return saved ? JSON.parse(saved) : {};
+    } catch { return {}; }
+  });
   const [expandedSemestre, setExpandedSemestre] = useState<number | null>(1);
-
-  useEffect(() => {
-    const savedProgress = localStorage.getItem("mpv_malla_progress");
-    const savedGrades = localStorage.getItem("mpv_malla_grades");
-    if (savedProgress) setProgreso(JSON.parse(savedProgress));
-    if (savedGrades) setNotas(JSON.parse(savedGrades));
-  }, []);
 
   // Professional Stats Audit via AcademyEngine
   const stats = useMemo(() => {

@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, startTransition } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { jsPDF } from "jspdf";
-import "jspdf-autotable";
+import autoTable, { HookData } from "jspdf-autotable";
 import {
   FileDown,
   MapPin,
@@ -136,6 +136,7 @@ export default function MemoriaExplicativaTermicaPage() {
 
   useEffect(() => {
     if (!projectId) return;
+    startTransition(() => {
     try {
       const raw = localStorage.getItem(`project_data_${projectId}`);
       if (raw) {
@@ -162,6 +163,7 @@ export default function MemoriaExplicativaTermicaPage() {
     } finally {
       setLoading(false);
     }
+    });
   }, [projectId]);
 
   const saveToStorage = (state: MemoriaTermicaState) => {
@@ -247,7 +249,7 @@ export default function MemoriaExplicativaTermicaPage() {
       checkPageBreak(40);
       doc.setFont("Helvetica", "bold"); doc.setFontSize(14);
       doc.text("D. CUADRO DE CÓMPUTOS MÉTRICOS", 14, yPos); yPos += 6;
-      (doc as any).autoTable({
+      autoTable(doc, {
         startY: yPos,
         head: [["Ítem", "Descripción", "Unidad", "Cant.", "P. Unitario ($)", "Total ($)"]],
         body: docState.computos.map((c) => [c.item, c.descripcion, c.unidad, c.cantidad.toString(), c.precioUnitarioCLP.toLocaleString("es-CL"), (c.cantidad * c.precioUnitarioCLP).toLocaleString("es-CL")]),
@@ -255,7 +257,7 @@ export default function MemoriaExplicativaTermicaPage() {
         headStyles: { fillColor: [220, 38, 38], textColor: 255, fontStyle: "bold", fontSize: 8 },
         bodyStyles: { fontSize: 8 },
         margin: { left: 14, right: 14 },
-        didDrawPage: (data: any) => { yPos = data.cursor.y + 10; },
+        didDrawPage: (data: HookData) => { if (data.cursor) yPos = data.cursor.y + 10; },
       });
 
       checkPageBreak(30);

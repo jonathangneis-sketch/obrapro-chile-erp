@@ -30,19 +30,13 @@ import { cn } from "@/lib/utils";
 export default function RiddaCalculatorPage() {
   const [ueh, setUeh] = useState<string>("");
   const [tipoTramo, setTipoTramo] = useState<'horizontal' | 'vertical'>('horizontal');
-  const [history, setHistory] = useState<(CalculationResult & { date: string })[]>([]);
-
-  // PERSISTENCIA NASA: Cargar historial al iniciar
-  useEffect(() => {
-    const saved = localStorage.getItem("ridda_calc_history");
-    if (saved) {
-      try {
-        setHistory(JSON.parse(saved));
-      } catch (e) {
-        console.error("Error loading RIDDA history", e);
-      }
-    }
-  }, []);
+  const [history, setHistory] = useState<(CalculationResult & { date: string })[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const saved = localStorage.getItem("ridda_calc_history");
+      return saved ? JSON.parse(saved) : [];
+    } catch { return []; }
+  });
 
   const result = useMemo(() => {
     const val = parseInt(ueh);

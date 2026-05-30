@@ -18,7 +18,7 @@ export interface ThermalMemoPayload {
   date: string;
 }
 
-export class TermicoMemoGenerator extends BasePdfGenerator {
+export class TermicoMemoGenerator extends BasePdfGenerator<ThermalMemoPayload> {
   public generate(data: ThermalMemoPayload): jsPDF {
     const year = new Date().getFullYear();
     const docCode = data.projectId

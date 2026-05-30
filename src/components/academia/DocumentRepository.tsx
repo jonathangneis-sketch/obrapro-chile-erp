@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, startTransition } from "react";
 import { 
   FileText, 
   FileSpreadsheet, 
@@ -39,13 +39,12 @@ export default function DocumentRepository({ asignaturaId, unidadId }: DocumentR
   useEffect(() => {
     try {
       const stored = localStorage.getItem(storageKey);
-      if (stored) {
-        setDocuments(JSON.parse(stored));
-      } else {
-        setDocuments([]);
-      }
+      startTransition(() => {
+        setDocuments(stored ? JSON.parse(stored) : []);
+      });
     } catch (err) {
       console.error("Error al cargar historial de documentos:", err);
+      startTransition(() => setDocuments([]));
     }
   }, [storageKey]);
 

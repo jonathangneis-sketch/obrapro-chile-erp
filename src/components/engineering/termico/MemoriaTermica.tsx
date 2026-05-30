@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, startTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   Thermometer,
@@ -29,6 +29,7 @@ import { TablaResultados } from "@/components/ui/TablaResultados";
 import { exportarMemoriaPDF } from "@/lib/export/exportPDF";
 import { exportarMemoriaDOCX } from "@/lib/export/exportDOCX";
 import { MemoriaExplicativa } from "@/lib/memoria-template";
+import { BOMItemV1 } from "@/types/engineering";
 import { projectService } from "@/lib/services/projectService";
 import { Database } from "lucide-react";
 
@@ -65,32 +66,34 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
   const [syncStatus, setSyncStatus] = useState<"IDLE" | "SAVING" | "SUCCESS" | "ERROR">("IDLE");
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(`project_data_${effectiveProjectId}`);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (!isToolMode) {
-          setProjectName(parsed.nombre || "PROYECTO DESCONOCIDO");
-          const currentSpecs = Array.isArray(parsed.especialidades) ? parsed.especialidades : [];
-          if (!currentSpecs.includes("Térmico")) {
-            parsed.especialidades = [...currentSpecs, "Térmico"];
-            localStorage.setItem(`project_data_${effectiveProjectId}`, JSON.stringify(parsed));
+    startTransition(() => {
+      try {
+        const raw = localStorage.getItem(`project_data_${effectiveProjectId}`);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (!isToolMode) {
+            setProjectName(parsed.nombre || "PROYECTO DESCONOCIDO");
+            const currentSpecs = Array.isArray(parsed.especialidades) ? parsed.especialidades : [];
+            if (!currentSpecs.includes("Térmico")) {
+              parsed.especialidades = [...currentSpecs, "Térmico"];
+              localStorage.setItem(`project_data_${effectiveProjectId}`, JSON.stringify(parsed));
+            }
           }
-        }
-        if (parsed.termico_v3 && Array.isArray(parsed.termico_v3.complexes)) {
-          setComplexes(parsed.termico_v3.complexes);
-          setZonaClimatica(parsed.termico_v3.zonaClimatica || "F");
+          if (parsed.termico_v3 && Array.isArray(parsed.termico_v3.complexes)) {
+            setComplexes(parsed.termico_v3.complexes);
+            setZonaClimatica(parsed.termico_v3.zonaClimatica || "F");
+          } else {
+            setComplexes([buildDefaultComplex()]);
+          }
         } else {
           setComplexes([buildDefaultComplex()]);
         }
-      } else {
-        setComplexes([buildDefaultComplex()]);
+      } catch (err) {
+        console.error("Error loading thermal data:", err);
+      } finally {
+        setLoading(false);
       }
-    } catch (err) {
-      console.error("Error loading thermal data:", err);
-    } finally {
-      setLoading(false);
-    }
+    });
   }, [effectiveProjectId, isToolMode]);
 
   const saveState = (updatedComplexes: ThermalComplex[], zona: ZonaClimatica) => {
@@ -153,7 +156,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
     saveState(newComplexes, zonaClimatica);
   };
 
-  const updateLayer = (complexIndex: number, layerIndex: number, field: keyof MaterialLayer, value: any) => {
+  const updateLayer = (complexIndex: number, layerIndex: number, field: keyof MaterialLayer, value: string | number) => {
     const newComplexes = [...complexes];
     newComplexes[complexIndex].layers[layerIndex] = {
       ...newComplexes[complexIndex].layers[layerIndex],
@@ -172,11 +175,17 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
 
   const bomMaterials = useMemo(() => {
     if (!result) return [];
-    const materials: any[] = [];
-    complexes.forEach(c => {
-      c.layers.forEach(l => {
+    const materials: BOMItemV1[] = [];
+    complexes.forEach((c, cIdx) => {
+      c.layers.forEach((l, lIdx) => {
         if (l.conductivityLambda < 0.1) {
-          materials.push({ material: `Aislante: ${l.name} (e=${l.thicknessMeters}m)`, cantidad: 1, unidad: 'm²' });
+          materials.push({
+            code: `TER-${String(cIdx + 1).padStart(2, '0')}${String(lIdx + 1).padStart(2, '0')}`,
+            description: `Aislante: ${l.name} (e=${l.thicknessMeters}m)`,
+            category: "Aislación Térmica",
+            quantity: 1,
+            unit: 'm²',
+          });
         }
       });
     });
@@ -199,13 +208,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
         clientName: "Cliente Proyecto (ObraPro)",
         location: { lat: "-33.4569", lng: "-70.6483", address: "Av. Principal 1234, Santiago" },
         auditResult: result,
-        bomData: bomMaterials.map((m: any, idx: number) => ({
-          code: `TER-${String(idx + 1).padStart(3, '0')}`,
-          description: m.material,
-          category: "Materiales",
-          quantity: m.cantidad,
-          unit: m.unidad
-        })),
+        bomData: bomMaterials,
         date: new Date().toLocaleDateString("es-CL")
       };
 
@@ -247,7 +250,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
               Motor Térmico / EE
             </h1>
             <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">
-              {projectName} // Protocolo V3 
+              {projectName}{' // '}Protocolo V3
             </p>
           </div>
         </div>
@@ -314,7 +317,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
                       value={complex.type}
                       onChange={e => {
                         const newC = [...complexes];
-                        newC[cIdx].type = e.target.value as any;
+                        newC[cIdx].type = e.target.value as ThermalComplex['type'];
                         setComplexes(newC);
                         saveState(newC, zonaClimatica);
                       }}
@@ -402,124 +405,6 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
             <Plus size={16} /> Añadir Complejo Estructural
           </button>
         </div>
-
-        </div>
-
-      <div className="mt-8">
-        <PlanillaTecnica
-          titulo="Memoria de Cálculo Térmico"
-          especialidad="termico"
-          normativa="Res. Exenta N°1802 — MINVU / NCh853"
-          proyectista={isToolMode ? "Usuario Local" : "Proyectista ObraPro"}
-        >
-          <TablaResultados
-            titulo="Resultados de Validación Normativa"
-            resultados={[
-              {
-                descripcion: "Transmitancia Muros (U)",
-                valorCalculado: result?.complexResults.filter(c => c.type === 'muro').length ? Math.max(...result.complexResults.filter(c => c.type === 'muro').map(c => c.uValue)).toFixed(2) : "Pendiente",
-                unidad: "W/m²K",
-                limiteNormativo: `≤ ${limites.muro.toFixed(2)}`,
-                cumple: result !== null && result.complexResults.filter(c => c.type === 'muro').every(c => c.isValid),
-                normativa: "Res. N°1802"
-              },
-              {
-                descripcion: "Transmitancia Techumbre (U)",
-                valorCalculado: result?.complexResults.filter(c => c.type === 'techo').length ? Math.max(...result.complexResults.filter(c => c.type === 'techo').map(c => c.uValue)).toFixed(2) : "Pendiente",
-                unidad: "W/m²K",
-                limiteNormativo: `≤ ${limites.techo.toFixed(2)}`,
-                cumple: result !== null && result.complexResults.filter(c => c.type === 'techo').every(c => c.isValid),
-                normativa: "Res. N°1802"
-              },
-              {
-                descripcion: "Zona Climática Declarada",
-                valorCalculado: zonaClimatica,
-                unidad: "-",
-                limiteNormativo: "Informativo",
-                cumple: true,
-                normativa: "OGUC 4.1.10"
-              }
-            ]}
-          />
-
-          {result && !result.isValid && result.globalWarnings.length > 0 && (
-            <div className="mt-4 p-4 border border-red-200 bg-red-50 rounded-lg">
-              <h4 className="text-sm font-bold text-red-800 uppercase mb-2">Detalle Infracciones Térmicas</h4>
-              {result.globalWarnings.map((w, i) => (
-                <div key={i} className="mb-2 text-sm text-red-700">
-                  <span className="font-semibold">•</span> {w}
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Botones de Exportación */}
-          <div className="flex gap-3 mt-6 no-print">
-            <button
-              onClick={() => exportarMemoriaPDF("Memoria-Termico-EstudiosMVP")}
-              className="px-4 py-2 text-sm font-semibold text-white rounded"
-              style={{ backgroundColor: "#1B365D" }}
-            >
-              Exportar PDF
-            </button>
-            <button
-              onClick={() => {
-                const memoriaData: MemoriaExplicativa = {
-                  proyecto: {
-                    nombre: projectName,
-                    ubicacion: "Av. Principal 1234, Santiago",
-                    propietario: "Propietario del Proyecto",
-                    proyectista: isToolMode ? "Usuario Local" : "Proyectista ObraPro",
-                    fecha: new Date().toLocaleDateString("es-CL"),
-                    revision: "Rev. 1",
-                  },
-                  especialidad: "termico",
-                  normativaAplicable: ["Res. Exenta N°1802 MINVU", "NCh853", "OGUC 4.1.10"],
-                  descripcionProyecto: `Cálculo térmico de complejos estructurales. Zona Climática ${zonaClimatica}. ${complexes.length} complejo(s) evaluado(s).`,
-                  parametrosDiseno: {
-                    "Zona Climática": zonaClimatica,
-                    "Número de Complejos": complexes.length,
-                    "Estado Global": result?.isValid ? "CUMPLE" : "NO CUMPLE",
-                  },
-                  resultadosCalculo: [
-                    {
-                      descripcion: "Transmitancia Muros (U máx)",
-                      valor: result?.complexResults.filter(c => c.type === 'muro').length ? Number(Math.max(...result.complexResults.filter(c => c.type === 'muro').map(c => c.uValue)).toFixed(2)) : 0,
-                      unidad: "W/m²K",
-                      limiteNormativo: `≤ ${limites.muro.toFixed(2)}`,
-                      normativa: "Res. N°1802",
-                      cumple: result !== null && result.complexResults.filter(c => c.type === 'muro').every(c => c.isValid)
-                    },
-                    {
-                      descripcion: "Transmitancia Techumbre (U máx)",
-                      valor: result?.complexResults.filter(c => c.type === 'techo').length ? Number(Math.max(...result.complexResults.filter(c => c.type === 'techo').map(c => c.uValue)).toFixed(2)) : 0,
-                      unidad: "W/m²K",
-                      limiteNormativo: `≤ ${limites.techo.toFixed(2)}`,
-                      normativa: "Res. N°1802",
-                      cumple: result !== null && result.complexResults.filter(c => c.type === 'techo').every(c => c.isValid)
-                    },
-                    {
-                      descripcion: "Zona Climática Declarada",
-                      valor: zonaClimatica,
-                      unidad: "-",
-                      limiteNormativo: "Informativo",
-                      normativa: "OGUC 4.1.10",
-                      cumple: true
-                    },
-                  ],
-                  conclusiones: result?.isValid
-                    ? `Los complejos estructurales del proyecto cumplen con los límites de transmitancia térmica exigidos por la Res. Exenta N°1802 del MINVU para la Zona Climática ${zonaClimatica}.`
-                    : `Se detectaron incumplimientos térmicos en uno o más complejos. Se requiere aumentar el aislamiento térmico antes de la presentación al SERVIU/DOM.`,
-                };
-                exportarMemoriaDOCX(memoriaData, "Memoria-Termico-EstudiosMVP");
-              }}
-              className="px-4 py-2 text-sm font-semibold text-white rounded"
-              style={{ backgroundColor: "#2E7D52" }}
-            >
-              Exportar Word
-            </button>
-          </div>
-        </PlanillaTecnica>
       </div>
     </div>
   );
