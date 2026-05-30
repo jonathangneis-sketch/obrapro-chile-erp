@@ -21,6 +21,11 @@ import {
   Flame,
   FileText,
   Droplets,
+  Thermometer,
+  Mountain,
+  BarChart3,
+  Waves,
+  Ruler,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Project, ProjectPhase } from "@/types";
@@ -579,8 +584,14 @@ export default function ProyectoDetalle() {
               className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
             >
               {[
-                { name: "Módulo Eléctrico", desc: "Cuadro de Cargas SEC — RIC N°01 al N°19", icon: Zap, path: `/dashboard/proyectos/${id}/especialidades/electrico`, esp: "Eléctrico" },
-                { name: "Memoria Eléctrica", desc: "Especificaciones Técnicas SEC con vista previa PDF", icon: FileText, path: `/dashboard/proyectos/${id}/especialidades/electrico/memoria`, esp: "Eléctrico" },
+                { name: "Eléctrico — RIC N°4", desc: "Cuadro de Cargas y verificación de conductores", icon: Zap, path: `/dashboard/proyectos/${id}/especialidades/electrico`, esp: "Eléctrico" },
+                { name: "Sanitario — NCh 2485", desc: "Agua potable interior, Hunter, diámetros", icon: Droplets, path: `/dashboard/proyectos/${id}/especialidades/sanitario`, esp: "Sanitario" },
+                { name: "Gas — DS N°66", desc: "Caudales, aparatos y dimensionamiento red", icon: Flame, path: `/dashboard/proyectos/${id}/especialidades/gas`, esp: "Gas" },
+                { name: "Térmico — OGUC", desc: "Transmitancia U, zonas climáticas, NCh 853", icon: Thermometer, path: `/dashboard/proyectos/${id}/especialidades/termico`, esp: "Térmico" },
+                { name: "Mecánica de Suelos", desc: "Capacidad de carga, Atterberg, Proctor", icon: Mountain, path: `/dashboard/proyectos/${id}/especialidades/mecanica-suelos`, esp: "Mecánica de Suelos" },
+                { name: "Estructural", desc: "Análisis sísmico NCh 433 · Diseño HA NCh 430", icon: BarChart3, path: `/dashboard/proyectos/${id}/especialidades/estructural`, esp: "Estructural" },
+                { name: "Agua y Alcantarillado", desc: "Colectores, Manning, caudal de diseño", icon: Waves, path: `/dashboard/proyectos/${id}/especialidades/agua-alcantarillado`, esp: "Agua/Alc." },
+                { name: "Cubicación y APU", desc: "Itemizado de obras y análisis de precios", icon: Ruler, path: `/dashboard/proyectos/${id}/especialidades/cubicacion`, esp: "Cubicación" },
                 { name: "Módulo Sanitario", desc: "Cálculo hidráulico QMP / UEH (RIDAA / NCh 1200)", icon: Droplets, path: `/dashboard/proyectos/${id}/especialidades/sanitario`, esp: "Sanitario" },
                 { name: "Memoria Sanitaria", desc: "Especificaciones Técnicas RIDAA con vista previa PDF", icon: FileText, path: `/dashboard/proyectos/${id}/especialidades/sanitario/memoria`, esp: "Sanitario" },
                 { name: "Módulo Gas", desc: "Pérdida de carga GLP/GN — Fórmula Renouard (DS 66)", icon: Flame, path: `/dashboard/proyectos/${id}/especialidades/gas`, esp: "Gas" },
@@ -774,4 +785,3 @@ function TableroNode({ tablero, allTableros, circuits, depth, onDelete }: Tabler
     </div>
   );
 }
-
