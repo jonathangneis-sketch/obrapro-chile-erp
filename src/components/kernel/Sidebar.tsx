@@ -25,28 +25,52 @@ import {
   Flame,
   Thermometer,
   ChevronDown,
+  Ruler,
+  Calculator,
+  BarChart3,
+  Mountain,
+  Building2,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import ThemeSelector from "./ThemeSelector";
 
+type ChildItem = {
+  name: string;
+  href: string;
+  icon: React.ElementType;
+  color: string;
+  group: string;
+};
+
+const HERRAMIENTAS_CHILDREN: ChildItem[] = [
+  // ── Instalaciones ──
+  { name: "Eléctrico — RIC N°4",  href: "/dashboard/herramientas/electrico",     icon: Zap,         color: "text-yellow-400",  group: "Instalaciones" },
+  { name: "Gas — DS N°66",        href: "/dashboard/herramientas/gas",            icon: Flame,       color: "text-orange-400",  group: "Instalaciones" },
+  { name: "Agua Potable",         href: "/dashboard/herramientas/sanitario",      icon: Droplets,    color: "text-cyan-400",    group: "Instalaciones" },
+  { name: "Alcantarillado",       href: "/dashboard/herramientas/alcantarillado", icon: Droplets,    color: "text-emerald-400", group: "Instalaciones" },
+  { name: "Térmico — OGUC",       href: "/dashboard/herramientas/termico",        icon: Thermometer, color: "text-red-400",     group: "Instalaciones" },
+  // ── Economía ──
+  { name: "Cubicaciones",         href: "/dashboard/herramientas/cubicaciones",   icon: Ruler,       color: "text-purple-400",  group: "Economía" },
+  { name: "APU Detallado",        href: "/dashboard/herramientas/apu",            icon: Calculator,  color: "text-emerald-400", group: "Economía" },
+  { name: "Presupuesto Maestro",  href: "/dashboard/herramientas/presupuesto",    icon: BarChart3,   color: "text-amber-400",   group: "Economía" },
+  // ── Análisis ──
+  { name: "Pre-dim. Estructural", href: "/dashboard/herramientas/estructural",    icon: Building2,   color: "text-orange-400",  group: "Análisis" },
+  { name: "Mecánica de Suelos",   href: "/dashboard/herramientas/mecanica-suelos",icon: Mountain,    color: "text-stone-400",   group: "Análisis" },
+];
+
 const navItems = [
-  { name: "Inicio", href: "/dashboard", icon: LayoutDashboard },
-  { name: "Proyectos", href: "/dashboard/proyectos", icon: Briefcase },
+  { name: "Inicio",        href: "/dashboard",           icon: LayoutDashboard },
+  { name: "Proyectos",     href: "/dashboard/proyectos", icon: Briefcase },
   {
-    name: "Herramientas", href: "/dashboard/herramientas", icon: Cpu,
-    children: [
-      { name: "Eléctrico — RIC N°4",  href: "/dashboard/herramientas/electrico", icon: Zap,         color: "text-yellow-400" },
-      { name: "Sanitario — NCh 2485", href: "/dashboard/herramientas/sanitario", icon: Droplets,    color: "text-cyan-400" },
-      { name: "Gas — DS N°66",        href: "/dashboard/herramientas/gas",       icon: Flame,       color: "text-orange-400" },
-      { name: "Térmico — OGUC",       href: "/dashboard/herramientas/termico",   icon: Thermometer, color: "text-red-400" },
-    ]
+    name: "Herramientas",  href: "/dashboard/herramientas", icon: Cpu,
+    children: HERRAMIENTAS_CHILDREN,
   },
-  { name: "Normativas", href: "/dashboard/normativas", icon: ShieldCheck },
+  { name: "Normativas",   href: "/dashboard/normativas", icon: ShieldCheck },
   { name: "Licitaciones", href: "/dashboard/licitacion", icon: Gavel },
-  { name: "Academia", href: "/dashboard/estudio", icon: GraduationCap },
-  { name: "Mi Perfil", href: "/dashboard/perfil", icon: User },
+  { name: "Academia",     href: "/dashboard/estudio",    icon: GraduationCap },
+  { name: "Mi Perfil",    href: "/dashboard/perfil",     icon: User },
 ];
 
 export default function Sidebar() {
@@ -141,25 +165,38 @@ export default function Sidebar() {
                       exit={{ height: 0, opacity: 0 }}
                       className="overflow-hidden"
                     >
-                      <div className="ml-6 mt-1 space-y-1 border-l border-white/10 pl-3">
-                        {(item as { children: { name: string; href: string; icon: React.ElementType; color: string }[] }).children.map((child) => {
-                          const childActive = pathname === child.href;
-                          return (
-                            <Link
-                              key={child.href}
-                              href={child.href}
-                              className={cn(
-                                "flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 text-[10px] font-black uppercase tracking-wider",
-                                childActive
-                                  ? "bg-white/10 text-slate-100"
-                                  : "text-slate-500 hover:text-slate-200 hover:bg-white/5"
-                              )}
-                            >
-                              <child.icon size={13} className={child.color} />
-                              {child.name}
-                            </Link>
-                          );
-                        })}
+                      <div className="ml-4 mt-1 border-l border-white/10 pl-3 space-y-0.5">
+                        {(() => {
+                          const children = (item as { children: ChildItem[] }).children;
+                          const groups = ["Instalaciones", "Economía", "Análisis"];
+                          return groups.map(group => {
+                            const groupItems = children.filter(c => c.group === group);
+                            if (groupItems.length === 0) return null;
+                            return (
+                              <div key={group}>
+                                <p className="text-[7px] font-black uppercase tracking-[0.25em] text-slate-600 px-3 pt-3 pb-1">{group}</p>
+                                {groupItems.map(child => {
+                                  const childActive = pathname === child.href || pathname?.startsWith(child.href);
+                                  return (
+                                    <Link
+                                      key={child.href}
+                                      href={child.href}
+                                      className={cn(
+                                        "flex items-center gap-2.5 px-3 py-2 rounded-xl transition-all duration-200 text-[9px] font-black uppercase tracking-wider",
+                                        childActive
+                                          ? "bg-white/10 text-slate-100"
+                                          : "text-slate-500 hover:text-slate-200 hover:bg-white/5"
+                                      )}
+                                    >
+                                      <child.icon size={11} className={child.color} />
+                                      {child.name}
+                                    </Link>
+                                  );
+                                })}
+                              </div>
+                            );
+                          });
+                        })()}
                       </div>
                     </motion.div>
                   )}
