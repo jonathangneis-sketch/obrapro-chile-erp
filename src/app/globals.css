@@ -1,5 +1,5 @@
-/* Google Fonts — debe ir ANTES de cualquier otra regla CSS (estándar CSS @import) */
-@import url("https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap");
+/* Nota: Google Fonts (Sora, Inter, JetBrains Mono) se cargan via next/font en layout.tsx
+   NO usar @import url() aquí — Tailwind lo procesa y rompe el orden de reglas CSS */
 
 @import "tailwindcss";
 @import "tw-animate-css";
@@ -21,9 +21,9 @@
   --color-engineering-orange: #f59e0b;
 
   /* ── Tipografia Enterprise ──────────────────────────────────── */
-  --font-display: "Sora", "Inter", ui-sans-serif, system-ui;
-  --font-sans:    var(--app-font, "Inter"), "Sora", ui-sans-serif, system-ui;
-  --font-mono:    "JetBrains Mono", "Fira Code", monospace;
+  --font-display: var(--font-sora, "Sora"), "Inter", ui-sans-serif, system-ui;
+  --font-sans:    var(--app-font, var(--font-sans, "Inter")), ui-sans-serif, system-ui;
+  --font-mono:    var(--font-jetbrains, "JetBrains Mono"), "Fira Code", monospace;
 
   /* ── Bordes ─────────────────────────────────────────────────── */
   --radius-sm:  6px;
