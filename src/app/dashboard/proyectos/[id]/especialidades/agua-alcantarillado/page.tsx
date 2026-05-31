@@ -2,6 +2,7 @@
 import React, { useState, useMemo } from "react";
 import { Waves, Download, Eye, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
+import MemoriaPreview from "@/components/ui/MemoriaPreview";
 
 // RIDDA / DS N°70 — Alcantarillado · NCh 1105 — Redes exteriores AP
 const PENDIENTES_MIN = { PVC: 0.5, HA: 0.3, PEAD: 0.5 };
@@ -21,6 +22,7 @@ interface ColectorTramo { id: string; nombre: string; longitud: number; pendient
 let nid = 1; const gid = () => `a${nid++}`;
 
 export default function AguaAlcantarilladoPage({ params }: { params: { id: string } }) {
+  const [previewOpen, setPreviewOpen] = React.useState(false);
   const [tramos, setTramos] = useState<ColectorTramo[]>([
     { id: gid(), nombre: "Colector principal A-B", longitud: 45, pendiente: 1.5, dn: 200, material: "PVC" },
     { id: gid(), nombre: "Ramal lateral C", longitud: 22, pendiente: 2.0, dn: 150, material: "PVC" },
@@ -59,7 +61,7 @@ export default function AguaAlcantarilladoPage({ params }: { params: { id: strin
           <p className="text-xs text-slate-400 mt-1">Dimensionamiento de colectores y redes exteriores · Método Manning</p>
         </div>
         <div className="flex gap-2">
-          <button className="flex items-center gap-2 px-4 py-2.5 bg-white/5 border border-white/10 text-slate-300 rounded-xl text-xs font-bold hover:bg-white/10 transition-colors">
+          <button className="flex items-center gap-2 px-4 py-2.5 bg-white/5 border border-white/10 text-slate-300 rounded-xl text-xs font-bold hover:bg-white/10 transition-colors" onClick={() => setPreviewOpen(true)}>
             <Eye size={14} /> Preview Memoria
           </button>
           <button className="flex items-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-black hover:bg-blue-500 transition-colors">
@@ -159,6 +161,28 @@ export default function AguaAlcantarilladoPage({ params }: { params: { id: strin
           </div>
         </div>
       </div>
+      {/* ── Memoria Preview Modal ──────────────────────────── */}
+      <MemoriaPreview
+        isOpen={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        especialidad="Agua y Alcantarillado"
+        normativa="RIDDA / DS N°70 / Manning"
+        proyecto={{
+          nombre: "Proyecto",
+          mandante: "Propietario",
+          direccion: "Sin especificar",
+          region: "Metropolitana",
+          tipo: "Edificacion",
+          superficie: 0,
+        }}
+        secciones={[
+        { titulo: "1. Descripcion del Proyecto", contenido: "Diseno de red de alcantarillado. Poblacion: " + habitantes + " hab. Dotacion: " + dotacion + " l/hab/dia. Coeficiente de punta: " + coefPunta + "." },
+        { titulo: "2. Caudales de Diseno", contenido: "Caudal medio: " + hidro.Q_med + " l/s | Caudal de punta: " + hidro.Q_punta + " l/s | Metodo: Manning flujo a superficie libre." },
+        { titulo: "3. Tramos de Colector", contenido: tramosCalc.map(t => t.nombre + " | DN" + t.dn + " " + t.material + " | S=" + t.pendiente + "% | V=" + t.vel + " m/s | Qcap=" + t.Qcap + " l/s | " + (t.cumple?"OK":"REVISAR")).join("\n") },
+        { titulo: "4. Verificacion Normativa", contenido: tramosCalc.filter(t=>!t.cumple).length === 0 ? "Todos los tramos cumplen velocidad minima 0.6 m/s y pendiente minima segun RIDDA." : tramosCalc.filter(t=>!t.cumple).length + " tramo(s) requieren revision de pendiente o diametro." },
+        { titulo: "5. Conclusion", contenido: "Red de alcantarillado disenada para " + habitantes + " habitantes. Caudal de punta: " + hidro.Q_punta + " l/s. Cumplimiento general: " + tramosCalc.filter(t=>t.cumple).length + "/" + tramosCalc.length + " tramos OK." },
+      ]}
+      />
     </div>
   );
 }

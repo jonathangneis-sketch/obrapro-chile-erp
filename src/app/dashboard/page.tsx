@@ -5,8 +5,7 @@ import {
   Briefcase, GraduationCap, Cpu, ShieldCheck,
   Zap, Droplets, Flame, Thermometer,
   ChevronRight, FolderOpen, Plus, ArrowUpRight,
-  Clock, Gavel, BookOpen, Calculator, BarChart3,
-  Ruler, Building2, Mountain, MessageSquare, Sparkles,
+  FileText, Clock, Gavel, BookOpen,
 } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -15,461 +14,289 @@ import { useToast } from "@/components/ui/Toast";
 import { collection, query, where, getDocs, orderBy, limit } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
-// ─── Tipos ───────────────────────────────────────────────────────────────────
-
 interface Project {
-  id: string;
-  nombre: string;
-  tipo?: string;
-  region?: string;
-  fase?: string;
-  especialidades?: string[];
+  id: string; nombre: string; tipo?: string; region?: string;
+  fase?: string; especialidades?: string[];
   actualizadoEn?: { seconds: number } | null;
 }
+interface DashStats { totalProyectos: number; especialidades: number; loading: boolean; }
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
-function timeAgo(seconds: number): string {
-  const diff = Math.floor(Date.now() / 1000) - seconds;
-  if (diff < 60) return "Ahora";
-  if (diff < 3600) return `${Math.floor(diff / 60)}m`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h`;
-  return `${Math.floor(diff / 86400)}d`;
+function timeAgo(s: number): string {
+  const d = Math.floor(Date.now() / 1000) - s;
+  if (d < 60) return "Ahora";
+  if (d < 3600) return `Hace ${Math.floor(d/60)} min`;
+  if (d < 86400) return `Hace ${Math.floor(d/3600)}h`;
+  return `Hace ${Math.floor(d/86400)}d`;
 }
 
-function getFaseColor(fase?: string) {
-  if (fase === "ejecucion")  return { cls: "bg-emerald-500/15 text-emerald-400 border-emerald-500/20", label: "Ejecución" };
-  if (fase === "licitacion") return { cls: "bg-amber-500/15 text-amber-400 border-amber-500/20",   label: "Licitación" };
-  return                            { cls: "bg-blue-500/15 text-blue-400 border-blue-500/20",        label: "Estudio" };
+function getFase(f?: string) {
+  if (f === "ejecucion")  return { badge: "bg-green-50  text-green-700  border-green-100  dark:bg-green-950/30  dark:text-green-400  dark:border-green-900/30",  label: "Ejecucion" };
+  if (f === "licitacion") return { badge: "bg-yellow-50 text-yellow-700 border-yellow-100 dark:bg-yellow-950/30 dark:text-yellow-400 dark:border-yellow-900/30", label: "Licitacion" };
+  return                        { badge: "bg-blue-50   text-blue-700   border-blue-100   dark:bg-blue-950/30   dark:text-blue-400   dark:border-blue-900/30",   label: "Estudio" };
 }
 
-// ─── Datos de herramientas ────────────────────────────────────────────────────
-
-const INSTALACIONES = [
-  { name: "Eléctrico",      href: "/dashboard/herramientas/electrico",      icon: Zap,         color: "text-yellow-400",  ring: "ring-yellow-500/20",  bg: "bg-yellow-500/10",   badge: "RIC N°4" },
-  { name: "Gas",            href: "/dashboard/herramientas/gas",            icon: Flame,       color: "text-orange-400",  ring: "ring-orange-500/20",  bg: "bg-orange-500/10",   badge: "DS N°66" },
-  { name: "Agua Potable",   href: "/dashboard/herramientas/sanitario",      icon: Droplets,    color: "text-cyan-400",    ring: "ring-cyan-500/20",    bg: "bg-cyan-500/10",     badge: "NCh 2485" },
-  { name: "Alcantarillado", href: "/dashboard/herramientas/alcantarillado", icon: Droplets,    color: "text-emerald-400", ring: "ring-emerald-500/20", bg: "bg-emerald-500/10",  badge: "RIDDA" },
-  { name: "Térmico",        href: "/dashboard/herramientas/termico",        icon: Thermometer, color: "text-red-400",     ring: "ring-red-500/20",     bg: "bg-red-500/10",      badge: "NCh 853" },
+const TOOLS = [
+  { name: "Cuadro de Cargas", href: "/dashboard/herramientas/electrico", icon: Zap,         color: "text-yellow-500 bg-yellow-50 border-yellow-100 dark:bg-yellow-950/30 dark:border-yellow-900/30",  desc: "RIC N4" },
+  { name: "Agua Potable AP",  href: "/dashboard/herramientas/sanitario", icon: Droplets,    color: "text-cyan-500   bg-cyan-50   border-cyan-100   dark:bg-cyan-950/30   dark:border-cyan-900/30",    desc: "NCh 2485" },
+  { name: "Gas DS 66",        href: "/dashboard/herramientas/gas",       icon: Flame,       color: "text-orange-500 bg-orange-50 border-orange-100 dark:bg-orange-950/30 dark:border-orange-900/30",  desc: "SEC Chile" },
+  { name: "Termico OGUC",     href: "/dashboard/herramientas/termico",   icon: Thermometer, color: "text-red-400    bg-red-50    border-red-100    dark:bg-red-950/30    dark:border-red-900/30",      desc: "NCh 853" },
+  { name: "Normativas",       href: "/dashboard/normativas",             icon: ShieldCheck, color: "text-indigo-500 bg-indigo-50 border-indigo-100 dark:bg-indigo-950/30 dark:border-indigo-900/30",  desc: "RIC/OGUC/RIDDA" },
+  { name: "Licitaciones",     href: "/dashboard/licitacion",            icon: Gavel,       color: "text-red-600    bg-red-50    border-red-100    dark:bg-red-950/30    dark:border-red-900/30",      desc: "Mercado Publico" },
 ];
 
-const ECONOMIA = [
-  { name: "Cubicaciones",   href: "/dashboard/herramientas/cubicaciones",   icon: Ruler,       color: "text-purple-400",  ring: "ring-purple-500/20",  bg: "bg-purple-500/10",   badge: "NCh 353" },
-  { name: "APU",            href: "/dashboard/herramientas/apu",            icon: Calculator,  color: "text-emerald-400", ring: "ring-emerald-500/20", bg: "bg-emerald-500/10",  badge: "NCh 1156" },
-  { name: "Presupuesto",    href: "/dashboard/herramientas/presupuesto",    icon: BarChart3,   color: "text-amber-400",   ring: "ring-amber-500/20",   bg: "bg-amber-500/10",    badge: "IVA 19%" },
+const NORMATIVAS = [
+  { name: "RIC N4 Conductores", pct: 100, color: "bg-green-500" },
+  { name: "RIDDA Anexo 3",      pct: 92,  color: "bg-blue-500" },
+  { name: "OGUC Cap. 4",        pct: 85,  color: "bg-red-500" },
+  { name: "DS N66 Gas",         pct: 78,  color: "bg-orange-400" },
 ];
 
-const ANALISIS = [
-  { name: "Estructural",       href: "/dashboard/herramientas/estructural",    icon: Building2, color: "text-orange-400", ring: "ring-orange-500/20", bg: "bg-orange-500/10",  badge: "NCh 430" },
-  { name: "Mec. de Suelos",   href: "/dashboard/herramientas/mecanica-suelos", icon: Mountain,  color: "text-stone-400",  ring: "ring-stone-500/20",  bg: "bg-stone-500/10",   badge: "NCh 1508" },
+const QUICK_LINKS = [
+  { name: "RIC N4 Instalaciones Electricas", href: "/dashboard/normativas" },
+  { name: "OGUC Ordenanza General",          href: "/dashboard/normativas" },
+  { name: "RIDDA Agua Potable",              href: "/dashboard/normativas" },
+  { name: "DS N66 Gas Domiciliario",         href: "/dashboard/normativas" },
 ];
-
-const NORMATIVAS_LINKS = [
-  { name: "RIC N°4 — Instalaciones Eléctricas", href: "/dashboard/normativas" },
-  { name: "OGUC — Ordenanza General",           href: "/dashboard/normativas" },
-  { name: "RIDDA — Agua Potable",               href: "/dashboard/normativas" },
-  { name: "DS N°66 — Gas Domiciliario",         href: "/dashboard/normativas" },
-  { name: "NCh 853 — Normativa Térmica",        href: "/dashboard/normativas" },
-  { name: "NCh 430 — Hormigón Armado",          href: "/dashboard/normativas" },
-];
-
-// ─── Componente tarjeta de herramienta ───────────────────────────────────────
-
-function ToolChip({ t }: { t: typeof INSTALACIONES[0] }) {
-  return (
-    <Link href={t.href}>
-      <div className={cn(
-        "group flex items-center gap-3 px-3 py-2.5 rounded-xl border border-white/10 bg-white/5",
-        "hover:bg-white/10 hover:border-white/20 transition-all duration-200 cursor-pointer"
-      )}>
-        <div className={cn("w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ring-1", t.bg, t.ring)}>
-          <t.icon size={14} className={t.color} />
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-[10px] font-black uppercase tracking-wider text-slate-200 truncate">{t.name}</p>
-          <p className="text-[8px] text-slate-600 uppercase tracking-widest">{t.badge}</p>
-        </div>
-        <ArrowUpRight size={11} className="text-slate-700 group-hover:text-slate-400 transition-colors shrink-0" />
-      </div>
-    </Link>
-  );
-}
-
-// ─── Página principal ─────────────────────────────────────────────────────────
 
 export default function DashboardPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [projects, setProjects] = useState<Project[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [stats, setStats] = useState({ totalProyectos: 0, especialidades: 0 });
+  const [stats, setStats] = useState<DashStats>({ totalProyectos: 0, especialidades: 0, loading: true });
 
   const firstName = user?.displayName?.split(" ")[0] || "Ingeniero";
   const hour = new Date().getHours();
-  const greeting = hour < 12 ? "Buenos días" : hour < 19 ? "Buenas tardes" : "Buenas noches";
+  const greeting = hour < 12 ? "Buenos dias" : hour < 19 ? "Buenas tardes" : "Buenas noches";
+  const currentDate = new Date().toLocaleDateString("es-CL", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
 
   useEffect(() => {
     if (!user) return;
     (async () => {
       try {
-        const q = query(
-          collection(db, "proyectos"),
-          where("userId", "==", user.uid),
-          orderBy("actualizadoEn", "desc"),
-          limit(4)
-        );
+        const q = query(collection(db, "proyectos"), where("userId","==",user.uid), orderBy("actualizadoEn","desc"), limit(5));
         const snap = await getDocs(q);
         const docs = snap.docs.map(d => ({ id: d.id, ...d.data() } as Project));
-        const totalEsp = docs.reduce((acc, p) => acc + (p.especialidades?.length ?? 0), 0);
+        const totalEsp = docs.reduce((a,p) => a+(p.especialidades?.length??0), 0);
         setProjects(docs);
-        setStats({ totalProyectos: snap.size, especialidades: totalEsp });
-      } catch {
-        toast("No se pudieron cargar los proyectos", "error");
-      } finally {
-        setLoading(false);
+        setStats({ totalProyectos: snap.size, especialidades: totalEsp, loading: false });
+      } catch (err) {
+        console.error(err);
+        setStats(s => ({ ...s, loading: false }));
+        toast("No se pudieron cargar los proyectos. Verifica tu conexion.", "error");
       }
     })();
   }, [user, toast]);
 
   return (
-    <div className="space-y-6 pb-16">
+    <div className="space-y-8 pb-16">
 
-      {/* ── HEADER ── */}
-      <div className="flex items-center justify-between">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <p className="text-[9px] font-black text-slate-600 uppercase tracking-[0.4em] mb-1">
-            {new Date().toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" })}
-          </p>
-          <h1 className="text-2xl font-black text-slate-100 tracking-tight">
-            {greeting},{" "}
-            <span className="text-engineering-red">{firstName}</span>
+          <p className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-[0.3em] mb-1 capitalize">{currentDate}</p>
+          <h1 className="text-2xl font-black text-engineering-navy dark:text-slate-100 tracking-tight">
+            {greeting},{" "}<span className="text-engineering-red">{firstName}</span>
           </h1>
         </div>
         <Link href="/dashboard/proyectos/nuevo">
-          <button className="flex items-center gap-2 px-5 py-3 bg-engineering-red hover:bg-red-600 text-white rounded-2xl font-black text-[11px] uppercase tracking-widest transition-all shadow-lg shadow-red-900/30 active:scale-95">
-            <Plus size={14} />
-            Nuevo Proyecto
+          <button className="flex items-center gap-2 px-5 py-3 bg-engineering-navy dark:bg-slate-700 text-white rounded-2xl font-black text-[11px] uppercase tracking-widest hover:bg-engineering-red transition-all shadow-md active:scale-95">
+            <Plus size={15} />Nuevo Proyecto
           </button>
         </Link>
       </div>
 
-      {/* ── KPIs ── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      {/* KPIs */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          {
-            label: "Proyectos",
-            value: loading ? "—" : String(stats.totalProyectos),
-            sub: "en tu cuenta",
-            icon: Briefcase,
-            color: "text-blue-400",
-            bg: "bg-blue-500/10",
-            href: "/dashboard/proyectos",
-          },
-          {
-            label: "Especialidades",
-            value: loading ? "—" : String(stats.especialidades),
-            sub: "calculadas",
-            icon: Cpu,
-            color: "text-engineering-red",
-            bg: "bg-red-500/10",
-            href: "/dashboard/proyectos",
-          },
-          {
-            label: "Planillas",
-            value: "10",
-            sub: "calculadores activos",
-            icon: ShieldCheck,
-            color: "text-emerald-400",
-            bg: "bg-emerald-500/10",
-            href: "/dashboard/herramientas",
-          },
-          {
-            label: "Academia",
-            value: "IA",
-            sub: "tutor disponible",
-            icon: GraduationCap,
-            color: "text-indigo-400",
-            bg: "bg-indigo-500/10",
-            href: "/dashboard/estudio",
-          },
-        ].map((kpi) => (
-          <Link key={kpi.label} href={kpi.href}>
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-5 flex items-center gap-4 hover:bg-white/8 hover:border-white/20 transition-all cursor-pointer group">
-              <div className={cn("p-3 rounded-xl shrink-0", kpi.bg)}>
-                <kpi.icon size={18} className={kpi.color} />
-              </div>
-              <div>
-                <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest">{kpi.label}</p>
-                <p className="text-2xl font-black text-slate-100 leading-none mt-0.5">{kpi.value}</p>
-                <p className="text-[9px] text-slate-600 uppercase tracking-widest mt-1">{kpi.sub}</p>
-              </div>
+          { label:"Proyectos",      value: stats.loading?"—":String(stats.totalProyectos), icon:Briefcase,     sub:"en tu cuenta",    accent:"text-engineering-navy dark:text-blue-400", bg:"bg-engineering-navy/5 dark:bg-blue-500/10" },
+          { label:"Especialidades", value: stats.loading?"—":String(stats.especialidades), icon:Cpu,           sub:"calculadas",      accent:"text-engineering-red",                    bg:"bg-red-50 dark:bg-red-950/20" },
+          { label:"Academia",       value:"8",                                             icon:GraduationCap, sub:"semestre activo", accent:"text-indigo-500",                         bg:"bg-indigo-50 dark:bg-indigo-950/20" },
+          { label:"Normativas",     value:"4",                                             icon:ShieldCheck,   sub:"motores activos", accent:"text-green-600",                          bg:"bg-green-50 dark:bg-green-950/20" },
+        ].map(k => (
+          <div key={k.label} className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl p-5 flex items-center gap-4 shadow-sm hover:shadow-md transition-shadow">
+            <div className={cn("p-3 rounded-xl flex-shrink-0", k.bg, k.accent)}><k.icon size={20} /></div>
+            <div>
+              <p className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{k.label}</p>
+              <p className="text-2xl font-black text-engineering-navy dark:text-slate-100 leading-none mt-0.5">{k.value}</p>
+              <p className="text-[9px] text-slate-300 dark:text-slate-600 uppercase tracking-widest mt-1">{k.sub}</p>
             </div>
-          </Link>
+          </div>
         ))}
       </div>
 
-      {/* ── CUERPO PRINCIPAL ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      {/* Herramientas */}
+      <div>
+        <h2 className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.4em] mb-3">Herramientas de Calculo</h2>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          {TOOLS.map(tool => (
+            <Link key={tool.name} href={tool.href}>
+              <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl p-4 flex flex-col gap-3 hover:shadow-md hover:border-slate-200 dark:hover:border-slate-700 transition-all group cursor-pointer h-full">
+                <div className={cn("w-10 h-10 rounded-xl border flex items-center justify-center transition-transform group-hover:scale-110", tool.color)}>
+                  <tool.icon size={18} />
+                </div>
+                <div>
+                  <p className="text-[11px] font-black text-engineering-navy dark:text-slate-200 leading-tight">{tool.name}</p>
+                  <p className="text-[9px] text-slate-400 dark:text-slate-600 uppercase tracking-widest mt-0.5">{tool.desc}</p>
+                </div>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </div>
 
-        {/* ── COLUMNA IZQUIERDA (8 cols) ── */}
+      {/* Main + Sidebar */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        {/* Left */}
         <div className="lg:col-span-8 space-y-5">
 
-          {/* Proyectos recientes */}
-          <div className="bg-white/5 border border-white/10 rounded-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
+          {/* Proyectos */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+            <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-slate-50 dark:border-slate-800">
               <div>
-                <h2 className="text-[11px] font-black text-slate-200 uppercase tracking-widest">Proyectos Recientes</h2>
-                <p className="text-[9px] text-slate-600 uppercase tracking-widest mt-0.5">Últimas actualizaciones</p>
+                <h2 className="text-sm font-black text-engineering-navy dark:text-slate-100 uppercase tracking-tight">Proyectos Recientes</h2>
+                <p className="text-[9px] text-slate-400 dark:text-slate-500 uppercase tracking-widest mt-0.5">Ultimas actualizaciones</p>
               </div>
               <Link href="/dashboard/proyectos">
-                <button className="flex items-center gap-1 text-[9px] font-black text-slate-500 hover:text-engineering-red uppercase tracking-widest transition-colors">
-                  Ver todos <ArrowUpRight size={11} />
+                <button className="flex items-center gap-1 text-[10px] font-black text-slate-400 uppercase tracking-widest hover:text-engineering-red transition-colors">
+                  Ver todos <ArrowUpRight size={12} />
                 </button>
               </Link>
             </div>
-
-            <div>
-              {loading ? (
-                Array.from({ length: 3 }).map((_, i) => (
-                  <div key={i} className="px-5 py-4 flex items-center gap-4 border-b border-white/5 animate-pulse">
-                    <div className="w-9 h-9 bg-white/10 rounded-xl shrink-0" />
+            <div className="divide-y divide-slate-50 dark:divide-slate-800/60">
+              {stats.loading ? (
+                Array.from({length:3}).map((_,i) => (
+                  <div key={i} className="px-6 py-4 flex items-center gap-4 animate-pulse">
+                    <div className="w-10 h-10 bg-slate-100 dark:bg-slate-800 rounded-xl flex-shrink-0" />
                     <div className="flex-1 space-y-2">
-                      <div className="h-2.5 bg-white/10 rounded w-2/5" />
-                      <div className="h-2 bg-white/5 rounded w-1/4" />
+                      <div className="h-3 bg-slate-100 dark:bg-slate-800 rounded w-1/2" />
+                      <div className="h-2 bg-slate-50 rounded w-1/3" />
                     </div>
                   </div>
                 ))
               ) : projects.length === 0 ? (
-                <div className="px-5 py-12 flex flex-col items-center gap-4 text-center">
-                  <div className="w-14 h-14 bg-white/5 rounded-2xl flex items-center justify-center">
-                    <FolderOpen size={22} className="text-slate-600" />
+                <div className="px-6 py-12 flex flex-col items-center gap-4 text-center">
+                  <div className="w-14 h-14 bg-slate-50 dark:bg-slate-800 rounded-2xl flex items-center justify-center">
+                    <FolderOpen size={24} className="text-slate-300 dark:text-slate-600" />
                   </div>
                   <div>
-                    <p className="text-[11px] font-black text-slate-500 uppercase tracking-widest">Sin proyectos aún</p>
-                    <p className="text-[9px] text-slate-700 uppercase tracking-widest mt-1">Crea tu primer proyecto para comenzar</p>
+                    <p className="text-sm font-black text-slate-400 uppercase">Sin proyectos aun</p>
+                    <p className="text-[10px] text-slate-300 uppercase tracking-widest mt-1">Crea tu primer proyecto para comenzar</p>
                   </div>
                   <Link href="/dashboard/proyectos/nuevo">
-                    <button className="px-5 py-2.5 bg-engineering-red hover:bg-red-600 text-white rounded-xl font-black text-[10px] uppercase tracking-widest transition-colors shadow-lg shadow-red-900/20">
+                    <button className="mt-1 px-5 py-2.5 bg-engineering-navy dark:bg-slate-700 text-white rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-engineering-red transition-colors">
                       Crear Proyecto
                     </button>
                   </Link>
                 </div>
-              ) : (
-                projects.map((p) => {
-                  const fase = getFaseColor(p.fase);
-                  const updatedAt = p.actualizadoEn?.seconds ? timeAgo(p.actualizadoEn.seconds) : "—";
-                  return (
-                    <Link key={p.id} href={`/dashboard/proyectos/${p.id}`}>
-                      <div className="px-5 py-4 flex items-center gap-4 border-b border-white/5 hover:bg-white/5 transition-colors group cursor-pointer">
-                        <div className="w-9 h-9 bg-blue-500/10 rounded-xl flex items-center justify-center shrink-0">
-                          <Briefcase size={15} className="text-blue-400" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-[11px] font-black text-slate-200 uppercase tracking-tight truncate">{p.nombre}</p>
-                          <p className="text-[9px] text-slate-600 uppercase tracking-widest mt-0.5 truncate">
-                            {p.tipo || "Sin tipo"}{p.region ? ` · ${p.region}` : ""}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-3 shrink-0">
-                          <span className={cn("text-[8px] font-black px-2 py-0.5 rounded-full border uppercase tracking-widest hidden sm:inline", fase.cls)}>
-                            {fase.label}
-                          </span>
-                          <div className="flex items-center gap-1 text-[9px] text-slate-700">
-                            <Clock size={9} />
-                            <span>{updatedAt}</span>
-                          </div>
-                          <ChevronRight size={13} className="text-slate-700 group-hover:text-engineering-red transition-colors" />
+              ) : projects.map(p => {
+                const fase = getFase(p.fase);
+                const upd = p.actualizadoEn?.seconds ? timeAgo(p.actualizadoEn.seconds) : "—";
+                return (
+                  <Link key={p.id} href={`/dashboard/proyectos/${p.id}`}>
+                    <div className="px-6 py-4 flex items-center gap-4 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors group cursor-pointer">
+                      <div className="w-10 h-10 bg-engineering-navy/5 dark:bg-blue-500/10 rounded-xl flex items-center justify-center flex-shrink-0">
+                        <Briefcase size={17} className="text-engineering-navy dark:text-blue-400" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-black text-engineering-navy dark:text-slate-200 uppercase tracking-tight truncate">{p.nombre}</p>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          <span className="text-[9px] text-slate-400 uppercase tracking-widest">{p.tipo||"Sin tipo"}</span>
+                          {p.region && <><span className="text-slate-200">·</span><span className="text-[9px] text-slate-400 uppercase tracking-widest">{p.region}</span></>}
                         </div>
                       </div>
-                    </Link>
-                  );
-                })
-              )}
+                      <div className="flex items-center gap-3 flex-shrink-0">
+                        <span className={cn("text-[9px] font-black px-2 py-0.5 rounded-full border uppercase tracking-widest hidden sm:inline", fase.badge)}>{fase.label}</span>
+                        <div className="flex items-center gap-1 text-[9px] text-slate-300 dark:text-slate-600">
+                          <Clock size={10} /><span>{upd}</span>
+                        </div>
+                        <ChevronRight size={14} className="text-slate-200 dark:text-slate-700 group-hover:text-engineering-red transition-colors" />
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           </div>
 
-          {/* Herramientas — 3 grupos */}
-          <div className="bg-white/5 border border-white/10 rounded-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
-              <div>
-                <h2 className="text-[11px] font-black text-slate-200 uppercase tracking-widest">Planillas de Cálculo</h2>
-                <p className="text-[9px] text-slate-600 uppercase tracking-widest mt-0.5">10 calculadores · Normativa chilena vigente</p>
+          {/* Academia */}
+          <Link href="/dashboard/estudio">
+            <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl p-5 flex items-center gap-5 hover:shadow-md hover:border-indigo-100 dark:hover:border-indigo-900/30 transition-all group cursor-pointer">
+              <div className="w-12 h-12 bg-indigo-50 dark:bg-indigo-950/30 rounded-2xl flex items-center justify-center flex-shrink-0">
+                <GraduationCap size={22} className="text-indigo-500" />
               </div>
-              <Link href="/dashboard/herramientas">
-                <button className="flex items-center gap-1 text-[9px] font-black text-slate-500 hover:text-engineering-red uppercase tracking-widest transition-colors">
-                  Ver todas <ArrowUpRight size={11} />
-                </button>
-              </Link>
+              <div className="flex-1">
+                <p className="text-sm font-black text-engineering-navy dark:text-slate-200 uppercase tracking-tight">Academia</p>
+                <p className="text-[10px] text-slate-400 uppercase tracking-widest mt-0.5">Malla curricular · Tutor IA · GPA</p>
+              </div>
+              <ChevronRight size={16} className="text-slate-200 dark:text-slate-700 group-hover:text-indigo-500 transition-colors" />
             </div>
-            <div className="p-4 space-y-4">
-
-              {/* Instalaciones */}
-              <div>
-                <p className="text-[8px] font-black uppercase tracking-[0.3em] text-slate-600 mb-2 px-1">Instalaciones</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
-                  {INSTALACIONES.map(t => <ToolChip key={t.href} t={t} />)}
-                </div>
-              </div>
-
-              {/* Economía */}
-              <div>
-                <p className="text-[8px] font-black uppercase tracking-[0.3em] text-slate-600 mb-2 px-1">Economía de Obra</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
-                  {ECONOMIA.map(t => <ToolChip key={t.href} t={t} />)}
-                </div>
-              </div>
-
-              {/* Análisis */}
-              <div>
-                <p className="text-[8px] font-black uppercase tracking-[0.3em] text-slate-600 mb-2 px-1">Análisis Técnico — Referencia</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
-                  {ANALISIS.map(t => <ToolChip key={t.href} t={t} />)}
-                </div>
-              </div>
-            </div>
-          </div>
+          </Link>
         </div>
 
-        {/* ── COLUMNA DERECHA (4 cols) ── */}
+        {/* Right */}
         <div className="lg:col-span-4 space-y-4">
 
-          {/* NotebookLM — Consultor IA */}
-          <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-indigo-950/60 via-slate-900/80 to-purple-950/40 p-5">
-            {/* Glow decorativo */}
-            <div className="absolute -top-8 -right-8 w-32 h-32 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none" />
-            <div className="absolute -bottom-6 -left-6 w-24 h-24 bg-purple-500/10 rounded-full blur-2xl pointer-events-none" />
-
-            <div className="relative z-10">
-              <div className="flex items-center gap-2 mb-3">
-                <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span className="text-[8px] font-black uppercase tracking-[0.3em] text-slate-500">NotebookLM · Gemini 2.5</span>
-              </div>
-              <div className="flex items-start gap-3 mb-4">
-                <div className="w-9 h-9 bg-indigo-500/20 rounded-xl flex items-center justify-center shrink-0 ring-1 ring-indigo-500/30">
-                  <Sparkles size={16} className="text-indigo-400" />
+          {/* Cobertura normativa */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+            <div className="flex items-center gap-2 mb-4">
+              <ShieldCheck size={14} className="text-engineering-navy dark:text-blue-400" />
+              <h3 className="text-[10px] font-black text-engineering-navy dark:text-slate-300 uppercase tracking-widest">Cobertura Normativa</h3>
+            </div>
+            <div className="space-y-3.5">
+              {NORMATIVAS.map(n => (
+                <div key={n.name} className="space-y-1">
+                  <div className="flex justify-between items-center">
+                    <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">{n.name}</span>
+                    <span className="text-[10px] font-black text-engineering-navy dark:text-slate-300">{n.pct}%</span>
+                  </div>
+                  <div className="w-full h-1 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                    <div className={cn("h-full rounded-full", n.color)} style={{ width:`${n.pct}%` }} />
+                  </div>
                 </div>
-                <div>
-                  <p className="text-sm font-black text-slate-100 leading-tight">Consultor IA</p>
-                  <p className="text-[9px] text-slate-500 mt-0.5 leading-relaxed">
-                    Pregunta sobre cálculos, normativas y dudas técnicas grounded en tus cuadernos de estudio.
-                  </p>
-                </div>
-              </div>
-
-              {/* Cuadernos disponibles */}
-              <div className="space-y-2 mb-4">
-                <p className="text-[8px] font-black uppercase tracking-[0.3em] text-slate-600">Cuadernos activos</p>
-                {[
-                  { name: "Excel para Constructores", desc: "Planillas · Cubicación · Enfierradura", color: "text-emerald-400", bg: "bg-emerald-500/10", ring: "ring-emerald-500/20", url: "https://notebooklm.google.com/notebook/0f591ead-7305-4644-9b7e-2cfdd2ecc55f" },
-                  { name: "Estudios MVP",              desc: "Normativa · Motores · Cálculo",        color: "text-indigo-400",  bg: "bg-indigo-500/10",  ring: "ring-indigo-500/20",  url: "https://notebooklm.google.com/notebook/78de744d-9484-4e35-a847-59e43d7678f9" },
-                ].map(nb => (
-                  <a key={nb.name} href={nb.url} target="_blank" rel="noopener noreferrer">
-                    <div className={cn("flex items-center gap-3 px-3 py-2.5 rounded-xl border border-white/10 hover:border-white/20 transition-all cursor-pointer", nb.bg, "ring-1", nb.ring)}>
-                      <BookOpen size={12} className={nb.color} />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-[9px] font-black text-slate-200 truncate">{nb.name}</p>
-                        <p className="text-[7px] text-slate-600 uppercase tracking-widest truncate">{nb.desc}</p>
-                      </div>
-                      <ArrowUpRight size={10} className="text-slate-700 shrink-0" />
-                    </div>
-                  </a>
-                ))}
-              </div>
-
-              {/* Preguntas sugeridas */}
-              <div className="space-y-1.5 mb-4">
-                <p className="text-[8px] font-black uppercase tracking-[0.3em] text-slate-600">Preguntas frecuentes</p>
-                {[
-                  { q: "¿Cómo calcular la sección de conductor para un circuito de 3500W?", nb: "excel-para-constructores" },
-                  { q: "¿Qué dice la RIDDA sobre el estanque de reserva?",                  nb: "estudios-mvp" },
-                  { q: "¿Cómo se aplica el factor de simultaneidad en gas DS66?",            nb: "estudios-mvp" },
-                ].map(({ q, nb }) => {
-                  const url = nb === "estudios-mvp"
-                    ? "https://notebooklm.google.com/notebook/78de744d-9484-4e35-a847-59e43d7678f9"
-                    : "https://notebooklm.google.com/notebook/0f591ead-7305-4644-9b7e-2cfdd2ecc55f";
-                  return (
-                    <a key={q} href={url} target="_blank" rel="noopener noreferrer">
-                      <div className="w-full text-left px-3 py-2 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 transition-all group cursor-pointer">
-                        <p className="text-[8px] text-slate-400 group-hover:text-slate-200 transition-colors leading-relaxed">{q}</p>
-                      </div>
-                    </a>
-                  );
-                })}
-              </div>
-
-              <a href="https://notebooklm.google.com/notebook/78de744d-9484-4e35-a847-59e43d7678f9" target="_blank" rel="noopener noreferrer">
-                <button className="w-full flex items-center justify-center gap-2 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-black text-[10px] uppercase tracking-widest transition-all shadow-lg shadow-indigo-900/30">
-                  <MessageSquare size={13} />
-                  Abrir NotebookLM
-                </button>
-              </a>
+              ))}
             </div>
           </div>
 
-          {/* Licitaciones CTA */}
+          {/* Licitacion */}
           <Link href="/dashboard/licitacion">
-            <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-engineering-navy/80 to-slate-900 p-5 group cursor-pointer hover:border-white/20 transition-all">
-              <div className="absolute -bottom-4 -right-4 opacity-5">
-                <Gavel size={80} />
-              </div>
+            <div className="bg-engineering-navy dark:bg-slate-800 rounded-2xl p-5 text-white relative overflow-hidden group cursor-pointer hover:shadow-xl transition-shadow border border-engineering-navy/10 dark:border-slate-700">
               <div className="relative z-10">
-                <div className="flex items-center gap-2 mb-3">
-                  <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                  <span className="text-[8px] font-black uppercase tracking-[0.3em] text-slate-500">Mercado Público</span>
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
+                  <span className="text-[9px] font-black uppercase tracking-[0.3em] text-white/50">Mercado Publico</span>
                 </div>
-                <p className="text-sm font-black text-slate-100 uppercase tracking-tight">Licitaciones</p>
-                <p className="text-[9px] text-slate-500 mt-1">Compatibles con tu perfil técnico</p>
-                <div className="flex items-center gap-1.5 mt-4 text-[9px] font-black uppercase tracking-widest text-slate-600 group-hover:text-slate-300 transition-colors">
+                <p className="text-sm font-black uppercase tracking-tight leading-tight">Licitaciones</p>
+                <p className="text-[10px] text-white/40 uppercase tracking-widest mt-1">Compatibles con tu perfil</p>
+                <div className="flex items-center gap-1.5 mt-4 text-[10px] font-black uppercase tracking-widest text-white/50 group-hover:text-white transition-colors">
                   <span>Ver Licitaciones</span>
-                  <ArrowUpRight size={11} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                  <ArrowUpRight size={12} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                 </div>
               </div>
+              <Gavel size={70} className="absolute -right-3 -bottom-3 text-white/5" />
             </div>
           </Link>
 
-          {/* Normativas quick links */}
-          <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+          {/* Quick links */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
             <div className="flex items-center gap-2 mb-3">
-              <ShieldCheck size={12} className="text-slate-600" />
-              <p className="text-[9px] font-black text-slate-600 uppercase tracking-[0.3em]">Normativas de Referencia</p>
+              <BookOpen size={13} className="text-slate-400" />
+              <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Normativas</h3>
             </div>
             <div className="space-y-0.5">
-              {NORMATIVAS_LINKS.map((link) => (
+              {QUICK_LINKS.map(link => (
                 <Link key={link.name} href={link.href}>
-                  <div className="flex items-center gap-2.5 px-2 py-2 rounded-lg hover:bg-white/5 transition-colors group cursor-pointer">
-                    <div className="w-1.5 h-1.5 rounded-full bg-engineering-red/50 shrink-0" />
-                    <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wide truncate group-hover:text-slate-200 transition-colors">{link.name}</span>
+                  <div className="flex items-center gap-2.5 px-2 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors group cursor-pointer">
+                    <FileText size={11} className="text-slate-300 dark:text-slate-600 flex-shrink-0" />
+                    <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide truncate group-hover:text-engineering-navy dark:group-hover:text-slate-200 transition-colors">{link.name}</span>
                   </div>
                 </Link>
               ))}
             </div>
           </div>
 
-          {/* Academia CTA */}
-          <Link href="/dashboard/estudio">
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-4 flex items-center gap-4 hover:bg-white/8 hover:border-white/20 transition-all group cursor-pointer">
-              <div className="w-10 h-10 bg-indigo-500/10 rounded-xl flex items-center justify-center shrink-0 ring-1 ring-indigo-500/20">
-                <GraduationCap size={18} className="text-indigo-400" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-[10px] font-black text-slate-200 uppercase tracking-tight">Academia</p>
-                <p className="text-[8px] text-slate-600 uppercase tracking-widest mt-0.5">Malla curricular · Tutor IA · GPA</p>
-              </div>
-              <ChevronRight size={14} className="text-slate-700 group-hover:text-indigo-400 transition-colors shrink-0" />
-            </div>
-          </Link>
-
         </div>
       </div>
-
-      {/* ── FOOTER NORMATIVO ── */}
-      <div className="flex items-start gap-4 px-5 py-4 bg-white/3 border border-white/8 rounded-2xl">
-        <ShieldCheck size={16} className="text-slate-600 shrink-0 mt-0.5" />
-        <p className="text-[8px] text-slate-700 font-bold uppercase tracking-widest leading-relaxed">
-          SEC RIC N°01–19 · RIDDA DS MOP N°50 · DS N°66/2007 · NCh 853:2021 · NCh 430 · NCh 1508 · NCh 1156 · OGUC Art. 4.1.10 · DS N°61
-        </p>
-      </div>
-
     </div>
   );
 }

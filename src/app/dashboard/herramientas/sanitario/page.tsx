@@ -2,6 +2,7 @@
 import React, { useState, useMemo } from "react";
 import { Droplets, Plus, Trash2, Download, Eye, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
+import MemoriaPreview from "@/components/ui/MemoriaPreview";
 
 // ── NCh 2485 — Agua Potable, RIDDA ──────────────────────────────────────────
 // Unidades de Equivalencia Hidráulica (UEH) por artefacto
@@ -53,6 +54,7 @@ let nextId = 1;
 const gid = () => `s${nextId++}`;
 
 export default function SanitarioPage() {
+  const [previewOpen, setPreviewOpen] = React.useState(false);
   const [artefactos, setArtefactos] = useState<Artefacto[]>([
     { id: gid(), tipo: "Lavamanos", ueh: 1.0, qiL: 0.10, cantidad: 3 },
     { id: gid(), tipo: "Ducha", ueh: 2.0, qiL: 0.15, cantidad: 2 },
@@ -93,7 +95,7 @@ export default function SanitarioPage() {
           <p className="text-xs text-slate-400 mt-1">Dimensionamiento por Método Hunter — Unidades de Equivalencia Hidráulica</p>
         </div>
         <div className="flex gap-2">
-          <button className="flex items-center gap-2 px-4 py-2.5 bg-white/5 border border-white/10 text-slate-300 rounded-xl text-xs font-bold hover:bg-white/10 transition-colors">
+          <button className="flex items-center gap-2 px-4 py-2.5 bg-white/5 border border-white/10 text-slate-300 rounded-xl text-xs font-bold hover:bg-white/10 transition-colors" onClick={() => setPreviewOpen(true)}>
             <Eye size={14} /> Preview Memoria
           </button>
           <button className="flex items-center gap-2 px-4 py-2.5 bg-cyan-500 text-black rounded-xl text-xs font-black hover:bg-cyan-400 transition-colors">
@@ -217,6 +219,28 @@ export default function SanitarioPage() {
           </div>
         </div>
       </div>
+      {/* ── Memoria Preview Modal ──────────────────────────── */}
+      <MemoriaPreview
+        isOpen={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        especialidad="Sanitaria"
+        normativa="NCh 2485 / RIDDA"
+        proyecto={{
+          nombre: "Proyecto",
+          mandante: "Propietario",
+          direccion: "Sin especificar",
+          region: "Metropolitana",
+          tipo: "Edificacion",
+          superficie: 0,
+        }}
+        secciones={[
+        { titulo: "1. Objetivo y Alcance", contenido: "Calculo hidraulico de instalacion de agua potable interior por metodo Hunter. Dimensionamiento segun NCh 2485:2006 y RIDDA." },
+        { titulo: "2. Normativa Aplicada", contenido: "NCh 2485:2006 — Instalaciones domiciliarias de agua potable. RIDDA — Art. 3.3 presion residual minima 7 mca. Velocidad maxima en red interior: 2.0 m/s (NCh 2485 Art. 5.1.1)." },
+        { titulo: "3. Artefactos Sanitarios", contenido: artefactos.map(a => a.tipo + " x" + a.cantidad + " = " + (a.ueh*a.cantidad).toFixed(1) + " UEH").join("\n") + "\nTOTAL: " + totales.totalUEH.toFixed(1) + " UEH" },
+        { titulo: "4. Caudal de Diseno (Hunter)", contenido: "UEH totales: " + totales.totalUEH.toFixed(1) + " | Q simultaneo (Hunter): " + totales.qmp.toFixed(3) + " l/s | Diametro arranque: DN " + dArranque + " mm | Velocidad: " + velArranque.toFixed(2) + " m/s" },
+        { titulo: "5. Verificacion de Presion", contenido: "Presion de entrada red publica: " + presionEntrada + " mca | Presion residual minima (RIDDA): 7.0 mca | Estado: " + (cumplePresion ? "CUMPLE" : "INSUFICIENTE - Requiere presion adicional") },
+      ]}
+      />
     </div>
   );
 }

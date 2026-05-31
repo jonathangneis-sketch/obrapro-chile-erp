@@ -2,6 +2,7 @@
 import React, { useState, useMemo } from "react";
 import { Ruler, Plus, Trash2, Download, Eye, Calculator } from "lucide-react";
 import { cn } from "@/lib/utils";
+import MemoriaPreview from "@/components/ui/MemoriaPreview";
 
 interface ItemCubicacion {
   id: string; partida: string; descripcion: string; unidad: string;
@@ -45,6 +46,7 @@ const TIPO_COLORS = {
 };
 
 export default function CubicacionPage({ params }: { params: { id: string } }) {
+  const [previewOpen, setPreviewOpen] = React.useState(false);
   const [items, setItems] = useState<ItemCubicacion[]>(ITEMS_DEFAULT);
   const [apuItems, setApuItems] = useState<ItemAPU[]>(APU_DEFAULT);
   const [categoriaFiltro, setCategoriaFiltro] = useState("Todos");
@@ -90,7 +92,7 @@ export default function CubicacionPage({ params }: { params: { id: string } }) {
           <p className="text-xs text-slate-400 mt-1">Itemizado de obras · Análisis de Precios Unitarios · Presupuesto total IVA incluido</p>
         </div>
         <div className="flex gap-2">
-          <button className="flex items-center gap-2 px-4 py-2.5 bg-white/5 border border-white/10 text-slate-300 rounded-xl text-xs font-bold hover:bg-white/10 transition-colors">
+          <button className="flex items-center gap-2 px-4 py-2.5 bg-white/5 border border-white/10 text-slate-300 rounded-xl text-xs font-bold hover:bg-white/10 transition-colors" onClick={() => setPreviewOpen(true)}>
             <Eye size={14} /> Preview Memoria
           </button>
           <button className="flex items-center gap-2 px-4 py-2.5 bg-emerald-600 text-white rounded-xl text-xs font-black hover:bg-emerald-500 transition-colors">
@@ -299,6 +301,28 @@ export default function CubicacionPage({ params }: { params: { id: string } }) {
           </div>
         </div>
       )}
+      {/* ── Memoria Preview Modal ──────────────────────────── */}
+      <MemoriaPreview
+        isOpen={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        especialidad="Cubicacion y Presupuesto"
+        normativa="MINVU / Mercado Local CL"
+        proyecto={{
+          nombre: "Proyecto",
+          mandante: "Propietario",
+          direccion: "Sin especificar",
+          region: "Metropolitana",
+          tipo: "Edificacion",
+          superficie: 0,
+        }}
+        secciones={[
+        { titulo: "1. Descripcion del Proyecto", contenido: "Cubicacion y presupuesto de obras. Total de partidas: " + items.length + " items. Categorias incluidas: " + [...new Set(items.map(i=>i.categoria))].join(", ") + "." },
+        { titulo: "2. Resumen por Categoria", contenido: resumen.porCategoria.map(c => c.cat + ": $" + c.subtotal.toLocaleString("es-CL")).join("\n") },
+        { titulo: "3. Analisis de Precios Unitarios", contenido: "APU analizada: " + apuNombre + " | Costo directo: $" + apuTotal.toLocaleString("es-CL") + " | Con GG+Util (25%): $" + (apuTotal*1.25).toLocaleString("es-CL") },
+        { titulo: "4. Presupuesto General", contenido: "Neto (sin IVA): $" + resumen.neto.toLocaleString("es-CL") + "\nIVA 19%: $" + resumen.iva.toLocaleString("es-CL") + "\nTOTAL con IVA: $" + resumen.total.toLocaleString("es-CL") },
+        { titulo: "5. Observaciones", contenido: "Precios referenciales al " + new Date().toLocaleDateString("es-CL") + ". Valores en CLP sin reajuste. Se recomienda actualizar precios unitarios con cotizaciones formales antes de la licitacion." },
+      ]}
+      />
     </div>
   );
 }

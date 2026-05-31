@@ -2,6 +2,7 @@
 import React, { useState, useMemo } from "react";
 import { Flame, Plus, Trash2, Download, Eye, Info, CheckCircle2, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import MemoriaPreview from "@/components/ui/MemoriaPreview";
 
 // ── DS N°66/2007 — Gas Domiciliario ─────────────────────────────────────────
 type GasType = "GN" | "GLP";
@@ -27,6 +28,7 @@ let nextId = 1;
 const gid = () => `g${nextId++}`;
 
 export default function GasPage() {
+  const [previewOpen, setPreviewOpen] = React.useState(false);
   const [gasType, setGasType] = useState<GasType>("GN");
   const [aparatos, setAparatos] = useState<Aparato[]>([
     { id: gid(), nombre: "Cocina 4 fuegos", potenciaKw: 9.6, cantidad: 1 },
@@ -69,7 +71,7 @@ export default function GasPage() {
           <p className="text-xs text-slate-400 mt-1">Dimensionamiento de tuberías y caudales según normativa SEC Chile</p>
         </div>
         <div className="flex gap-2">
-          <button className="flex items-center gap-2 px-4 py-2.5 bg-white/5 border border-white/10 text-slate-300 rounded-xl text-xs font-bold hover:bg-white/10 transition-colors">
+          <button className="flex items-center gap-2 px-4 py-2.5 bg-white/5 border border-white/10 text-slate-300 rounded-xl text-xs font-bold hover:bg-white/10 transition-colors" onClick={() => setPreviewOpen(true)}>
             <Eye size={14} /> Preview Memoria
           </button>
           <button className="flex items-center gap-2 px-4 py-2.5 bg-orange-500 text-black rounded-xl text-xs font-black hover:bg-orange-400 transition-colors">
@@ -204,6 +206,28 @@ export default function GasPage() {
           </div>
         </div>
       </div>
+      {/* ── Memoria Preview Modal ──────────────────────────── */}
+      <MemoriaPreview
+        isOpen={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        especialidad="Gas"
+        normativa="DS N°66/2007 SEC Chile"
+        proyecto={{
+          nombre: "Proyecto",
+          mandante: "Propietario",
+          direccion: "Sin especificar",
+          region: "Metropolitana",
+          tipo: "Edificacion",
+          superficie: 0,
+        }}
+        secciones={[
+        { titulo: "1. Objetivo y Alcance", contenido: "Calculo de instalacion de gas combustible en baja presion para " + GAS_PROPS[gasType].nombre + ". Dimensionamiento de caudales y tuberias segun DS N°66/2007." },
+        { titulo: "2. Normativa Aplicada", contenido: "DS N°66/2007 — Reglamento de Instalaciones Interiores de Gas. Perdida maxima de presion: " + GAS_PROPS[gasType].perdMaxPa + " Pa (" + GAS_PROPS[gasType].perdMaxMbar + " mbar). Densidad relativa d = " + GAS_PROPS[gasType].d + ". PCI = " + GAS_PROPS[gasType].pciMjM3 + " MJ/m3." },
+        { titulo: "3. Aparatos a Gas", contenido: resultados.map(r => r.nombre + " | " + r.potenciaTotal.toFixed(1) + " kW | " + r.caudalM3h.toFixed(4) + " m3/h").join("\n") },
+        { titulo: "4. Resumen Hidraulico", contenido: "Potencia total: " + potenciaTotalKw.toFixed(1) + " kW | Caudal total: " + caudalTotalM3h.toFixed(4) + " m3/h | Medidor seleccionado: " + medidorDN + " | Presion nominal: " + GAS_PROPS[gasType].presionNomMbar + " mbar" },
+        { titulo: "5. Conclusiones", contenido: "La instalacion cumple con los requisitos del DS N°66/2007 para instalaciones de gas en baja presion. El medidor " + medidorDN + " es apto para el caudal total calculado." },
+      ]}
+      />
     </div>
   );
 }

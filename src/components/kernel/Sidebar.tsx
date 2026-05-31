@@ -229,18 +229,16 @@ export default function Sidebar() {
                 <p className="text-[9px] font-bold text-slate-400 dark:text-slate-550 uppercase tracking-tighter truncate">{user?.email}</p>
               </div>
             </div>
-
-            <button 
+            <button
               onClick={() => signOut()}
               className="w-full flex items-center justify-center gap-3 py-3.5 text-[10px] font-black text-slate-500 dark:text-slate-400 hover:text-white bg-white dark:bg-slate-900 hover:bg-engineering-red dark:hover:bg-engineering-red border border-slate-100 dark:border-slate-800 hover:border-engineering-red dark:hover:border-engineering-red rounded-2xl transition-all group"
             >
               <LogOut size={16} />
-              <span className="tracking-widest">CERRAR SESIÓN</span>
+              <span className="tracking-widest">CERRAR SESION</span>
             </button>
           </div>
-
-          <div className="mt-8 flex flex-col items-center gap-2">
-             <p className="text-[9px] font-black text-slate-300 dark:text-slate-650 uppercase tracking-[0.4em]">Estudios MVP v6.0</p>
+          <div className="mt-6 flex flex-col items-center gap-2">
+            <p className="text-[9px] font-black text-slate-300 dark:text-slate-650 uppercase tracking-[0.4em]">Estudios MVP v6.0</p>
           </div>
         </div>
       </aside>
@@ -248,10 +246,10 @@ export default function Sidebar() {
       {/* Theme Selector Modal */}
       <ThemeSelector isOpen={isThemeOpen} onClose={() => setIsThemeOpen(false)} />
 
-      {/* Overlay */}
+      {/* Overlay mobile */}
       <AnimatePresence>
         {isOpen && (
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}

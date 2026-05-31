@@ -337,8 +337,12 @@ export class CubicacionEngine {
         return this.calcMoldaje(params);
       default:
         return {
-          tipo: params.tipo, descripcion: "Elemento", unidad: "un",
-          cantidadNeta: 0, factorMerma: 0, cantidadTotal: 0,
+          tipo: params.tipo,
+          descripcion: `Partida no reconocida: ${params.tipo}`,
+          unidad: "gl",
+          cantidadNeta: 0,
+          factorMerma: 0,
+          cantidadTotal: 0,
         };
     }
   }

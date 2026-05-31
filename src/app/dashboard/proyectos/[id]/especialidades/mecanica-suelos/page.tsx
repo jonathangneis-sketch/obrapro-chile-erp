@@ -2,6 +2,7 @@
 import React, { useState, useMemo } from "react";
 import { Mountain, Download, Eye, Info, CheckCircle2, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import MemoriaPreview from "@/components/ui/MemoriaPreview";
 
 // NCh 1508 / Manual de Carreteras Vol.5 / NCh 1534
 const CLASIFICACION_USCS = [
@@ -20,6 +21,7 @@ const CLASIFICACION_USCS = [
 ];
 
 export default function MecanicaSuelosPage({ params }: { params: { id: string } }) {
+  const [previewOpen, setPreviewOpen] = React.useState(false);
   const [ll, setLl] = useState("35");
   const [lp, setLp] = useState("18");
   const [suelo, setSuelo] = useState("CL");
@@ -82,7 +84,7 @@ export default function MecanicaSuelosPage({ params }: { params: { id: string } 
           <p className="text-xs text-slate-400 mt-1">Capacidad de carga admisible · Límites de Atterberg · Compactación</p>
         </div>
         <div className="flex gap-2">
-          <button className="flex items-center gap-2 px-4 py-2.5 bg-white/5 border border-white/10 text-slate-300 rounded-xl text-xs font-bold hover:bg-white/10 transition-colors">
+          <button className="flex items-center gap-2 px-4 py-2.5 bg-white/5 border border-white/10 text-slate-300 rounded-xl text-xs font-bold hover:bg-white/10 transition-colors" onClick={() => setPreviewOpen(true)}>
             <Eye size={14} /> Preview Memoria
           </button>
           <button className="flex items-center gap-2 px-4 py-2.5 bg-amber-600 text-black rounded-xl text-xs font-black hover:bg-amber-500 transition-colors">
@@ -206,6 +208,28 @@ export default function MecanicaSuelosPage({ params }: { params: { id: string } 
           </div>
         </div>
       </div>
+      {/* ── Memoria Preview Modal ──────────────────────────── */}
+      <MemoriaPreview
+        isOpen={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        especialidad="Mecanica de Suelos"
+        normativa="NCh 1508 / NCh 1534 / Terzaghi"
+        proyecto={{
+          nombre: "Proyecto",
+          mandante: "Propietario",
+          direccion: "Sin especificar",
+          region: "Metropolitana",
+          tipo: "Edificacion",
+          superficie: 0,
+        }}
+        secciones={[
+        { titulo: "1. Descripcion del Proyecto", contenido: "Planilla de mecanica de suelos. Clasificacion USCS: " + suelo + " — " + (CLASIFICACION_USCS.find(s=>s.simbolo===suelo)?.nombre??"") + ". Profundidad de cimentacion: " + profCimentacion + " m." },
+        { titulo: "2. Limites de Atterberg", contenido: "Limite Liquido (LL): " + ll + "% | Limite Plastico (LP): " + lp + "% | Indice de Plasticidad: " + resultados.ip.toFixed(0) + "% | Clasificacion plasticidad: " + resultados.clasificacion },
+        { titulo: "3. Capacidad de Carga (Terzaghi)", contenido: "Cohesion c: " + cohesion + " kPa | Friccion fi: " + friccion + "° | Nc=" + resultados.Nc + " Nq=" + resultados.Nq + " Ng=" + resultados.Ngamma + " | Capacidad ultima qu=" + resultados.qu + " kPa | Capacidad admisible qadm=" + resultados.qadm + " kPa (FS=3.0)" },
+        { titulo: "4. Control de Compactacion", contenido: "Densidad maxima Proctor: " + densidadMax + " kg/m3 | Densidad en campo: " + densidadCampo + " kg/m3 | Compactacion: " + resultados.compactacion + "% | " + (resultados.cumpleComp ? "CUMPLE NCh 1534 (>=95% PN)" : "INSUFICIENTE - Recompactar") },
+        { titulo: "5. Conclusion", contenido: "Capacidad admisible del suelo: " + resultados.qadm + " kPa. Clasificacion " + suelo + ". Compactacion " + resultados.compactacion + "%. " + (resultados.cumpleComp ? "Cumple todos los requisitos normativos." : "Se requiere recompactacion del terreno.") },
+      ]}
+      />
     </div>
   );
 }

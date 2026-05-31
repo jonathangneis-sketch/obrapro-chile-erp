@@ -2,6 +2,10 @@
 import React, { useState, useCallback } from "react";
 import { Zap, Plus, Trash2, Download, Eye, AlertTriangle, CheckCircle2, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { jsPDF } from "jspdf";
+import MemoriaPreview from "@/components/ui/MemoriaPreview";
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AutoTableDoc = jsPDF & { autoTable: (opts: any) => void };
 
 // ── Normativa RIC N°4 — Conductores y canalizaciones ──────────────────────────
 const CONDUCTORES = [
@@ -52,6 +56,7 @@ let nextId = 1;
 function genId() { return `c${nextId++}`; }
 
 export default function ElectricoPage() {
+  const [previewOpen, setPreviewOpen] = React.useState(false);
   const [nombre, setNombre] = useState("Tablero Principal");
   const [circuitos, setCircuitos] = useState<Circuito[]>([
     { id: genId(), nombre: "Alumbrado Estar-Comedor", tipo: "alumbrado", potencia: 60, cantidad: 8, longitud: 18, fp: 0.95 },
@@ -83,6 +88,53 @@ export default function ElectricoPage() {
     setCircuitos(prev => prev.filter(c => c.id !== id));
   }, []);
 
+  const exportarPDF = useCallback(() => {
+    const doc = new jsPDF({ orientation: "landscape", format: "letter" }) as AutoTableDoc;
+    const fecha = new Date().toLocaleDateString("es-CL");
+
+    // Título
+    doc.setFontSize(14);
+    doc.setFont("helvetica", "bold");
+    doc.text(`CUADRO DE CARGAS ELÉCTRICAS — ${nombre.toUpperCase()}`, 14, 18);
+    doc.setFontSize(9);
+    doc.setFont("helvetica", "normal");
+    doc.text(`Norma: RIC N°4 SEC Chile | Sistema: Monofásico 220V 50Hz | Fecha: ${fecha}`, 14, 25);
+
+    // Tabla de circuitos
+    doc.autoTable({
+      startY: 30,
+      head: [["#", "Circuito", "Tipo", "P. Unit (W)", "Cant.", "Long. (m)", "FP", "P. Total (W)", "I (A)", "Sección", "Disyuntor", "ΔV%", "✓"]],
+      body: calcs.map((c, i) => [
+        i + 1, c.nombre, c.tipo, c.potencia, c.cantidad, c.longitud, c.fp,
+        c.potencia * c.cantidad, c.corriente.toFixed(2), c.seccion,
+        `${c.disyuntor}A`, c.caida.toFixed(2) + "%", c.cumple ? "✓" : "✗",
+      ]),
+      foot: [["", "TOTALES", "", "", "", "", "", totalW, totalI.toFixed(2), alimentadorSection.cal, `${disyuntorGeneral}A`, "", ""]],
+      theme: "striped",
+      headStyles: { fillColor: [27, 54, 93], textColor: 255, fontStyle: "bold", fontSize: 8 },
+      footStyles: { fillColor: [226, 6, 19], textColor: 255, fontStyle: "bold", fontSize: 8 },
+      bodyStyles: { fontSize: 7 },
+      didDrawCell: (data: { section: string; column: { index: number }; row: { raw: (string|number)[] }; cell: { styles: { textColor: number[] } } }) => {
+        if (data.section === "body" && data.column.index === 12) {
+          const val = data.row.raw[12];
+          if (val === "✗") data.cell.styles.textColor = [220, 38, 38];
+          else data.cell.styles.textColor = [34, 197, 94];
+        }
+      },
+    });
+
+    // Resumen
+    const finalY = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 140) + 8;
+    doc.setFontSize(8);
+    doc.setFont("helvetica", "bold");
+    doc.text(`Potencia instalada: ${(totalW/1000).toFixed(2)} kW  |  Corriente total: ${totalI.toFixed(1)} A  |  Alimentador: ${alimentadorSection.cal}  |  Disyuntor general: ${disyuntorGeneral}A`, 14, finalY);
+    doc.setFont("helvetica", "italic");
+    doc.setTextColor(150);
+    doc.text("Caída de tensión máxima permitida: 3% en circuitos terminales (RIC N°4 Art. 4.2.1)", 14, finalY + 5);
+
+    doc.save(`CuadroCargas_${nombre.replace(/\s+/g,"_")}_${fecha.replace(/\//g,"-")}.pdf`);
+  }, [calcs, nombre, totalW, totalI, alimentadorSection, disyuntorGeneral]);
+
   return (
     <div className="space-y-6 pb-20">
       {/* Header */}
@@ -98,10 +150,10 @@ export default function ElectricoPage() {
           <p className="text-xs text-slate-400 mt-1">Verificación automática de secciones, disyuntores y caída de tensión según RIC SEC</p>
         </div>
         <div className="flex gap-2">
-          <button className="flex items-center gap-2 px-4 py-2.5 bg-white/5 border border-white/10 text-slate-300 rounded-xl text-xs font-bold hover:bg-white/10 transition-colors">
+          <button className="flex items-center gap-2 px-4 py-2.5 bg-white/5 border border-white/10 text-slate-300 rounded-xl text-xs font-bold hover:bg-white/10 transition-colors" onClick={() => setPreviewOpen(true)}>
             <Eye size={14} /> Preview Memoria
           </button>
-          <button className="flex items-center gap-2 px-4 py-2.5 bg-yellow-500 text-black rounded-xl text-xs font-black hover:bg-yellow-400 transition-colors">
+          <button onClick={exportarPDF} className="flex items-center gap-2 px-4 py-2.5 bg-yellow-500 text-black rounded-xl text-xs font-black hover:bg-yellow-400 transition-colors">
             <Download size={14} /> Exportar PDF
           </button>
         </div>
@@ -228,6 +280,28 @@ export default function ElectricoPage() {
           </div>
         </div>
       </div>
+      {/* ── Memoria Preview Modal ──────────────────────────── */}
+      <MemoriaPreview
+        isOpen={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        especialidad="Electrica"
+        normativa="RIC N°4 SEC Chile"
+        proyecto={{
+          nombre: "Proyecto",
+          mandante: "Propietario",
+          direccion: "Sin especificar",
+          region: "Metropolitana",
+          tipo: "Edificacion",
+          superficie: 0,
+        }}
+        secciones={[
+        { titulo: "1. Objetivo y Alcance", contenido: "Calculo del cuadro de cargas electricas para el tablero: " + nombre + ". Verificacion de secciones de conductores, disyuntores y caida de tension segun RIC N°4 SEC Chile." },
+        { titulo: "2. Normativa Aplicada", contenido: "RIC N°4 — Instalaciones de Consumo en BT. Sistema: Monofasico 220V 50Hz. Caida de tension maxima: 3% en circuitos terminales (Art. 4.2.1). Factor de seguridad conductor: 125% de la corriente de diseno (Art. 3.1)." },
+        { titulo: "3. Resumen de Cargas", contenido: "Potencia total instalada: " + (totalW/1000).toFixed(2) + " kW | Corriente total: " + totalI.toFixed(2) + " A | Alimentador seleccionado: " + alimentadorSection.cal + " | Disyuntor general: " + disyuntorGeneral + "A | Circuitos: " + calcs.length + " | Cumplimiento Delta V: " + (calcs.length - errores) + "/" + calcs.length },
+        { titulo: "4. Tabla de Circuitos", contenido: calcs.map(c => c.nombre + " | " + c.seccion + " | " + c.disyuntor + "A | DV=" + c.caida.toFixed(2) + "% | " + (c.cumple ? "OK" : "EXCEDE LIMITE")).join("\n") },
+        { titulo: "5. Observaciones", contenido: errores > 0 ? errores + " circuito(s) superan el 3% de caida de tension. Se recomienda aumentar la seccion del conductor o reducir la longitud del tramo." : "Todos los circuitos cumplen los limites normativos de caida de tension." },
+      ]}
+      />
     </div>
   );
 }

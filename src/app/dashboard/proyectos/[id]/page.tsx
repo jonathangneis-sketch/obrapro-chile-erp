@@ -767,21 +767,19 @@ function TableroNode({ tablero, allTableros, circuits, depth, onDelete }: Tabler
         </div>
       )}
 
-      {/* Render child boards recursively */}
-      {childTableros.length > 0 && (
-        <div className="space-y-4 border-l border-dashed border-slate-200 pt-2">
-          {childTableros.map(subTablero => (
-            <TableroNode 
-              key={subTablero.id}
-              tablero={subTablero} 
-              allTableros={allTableros} 
-              circuits={circuits} 
-              depth={depth + 1}
-              onDelete={onDelete}
-            />
-          ))}
-        </div>
-      )}
+      {/* Sub-tableros anidados */}
+      {allTableros
+        .filter(t => t.padreId === tablero.id)
+        .map(sub => (
+          <TableroNode
+            key={sub.id}
+            tablero={sub}
+            allTableros={allTableros}
+            circuits={circuits}
+            depth={depth + 1}
+            onDelete={onDelete}
+          />
+        ))}
     </div>
   );
 }

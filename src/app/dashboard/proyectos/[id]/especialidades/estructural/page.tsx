@@ -2,6 +2,7 @@
 import React, { useState, useMemo } from "react";
 import { BarChart3, Download, Eye, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
+import MemoriaPreview from "@/components/ui/MemoriaPreview";
 
 // NCh 433:1996 mod.2009 — Sismo · NCh 430:2008 — Hormigón Armado
 const ZONAS_SISMICAS = [
@@ -30,6 +31,7 @@ const R_SISTEMAS = [
 ];
 
 export default function EstructuralPage({ params }: { params: { id: string } }) {
+  const [previewOpen, setPreviewOpen] = React.useState(false);
   const [zona, setZona] = useState(3);
   const [tipoSuelo, setTipoSuelo] = useState("C");
   const [uso, setUso] = useState("II");
@@ -112,7 +114,7 @@ export default function EstructuralPage({ params }: { params: { id: string } }) 
           <p className="text-xs text-slate-400 mt-1">Análisis sísmico NCh 433 · Diseño en HA NCh 430 · ACI 318</p>
         </div>
         <div className="flex gap-2">
-          <button className="flex items-center gap-2 px-4 py-2.5 bg-white/5 border border-white/10 text-slate-300 rounded-xl text-xs font-bold hover:bg-white/10 transition-colors">
+          <button className="flex items-center gap-2 px-4 py-2.5 bg-white/5 border border-white/10 text-slate-300 rounded-xl text-xs font-bold hover:bg-white/10 transition-colors" onClick={() => setPreviewOpen(true)}>
             <Eye size={14} /> Preview Memoria
           </button>
           <button className="flex items-center gap-2 px-4 py-2.5 bg-slate-400 text-black rounded-xl text-xs font-black hover:bg-slate-300 transition-colors">
@@ -209,6 +211,28 @@ export default function EstructuralPage({ params }: { params: { id: string } }) 
           </div>
         </div>
       </div>
+      {/* ── Memoria Preview Modal ──────────────────────────── */}
+      <MemoriaPreview
+        isOpen={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        especialidad="Estructural"
+        normativa="NCh 433:2009 / NCh 430:2008 / ACI 318"
+        proyecto={{
+          nombre: "Proyecto",
+          mandante: "Propietario",
+          direccion: "Sin especificar",
+          region: "Metropolitana",
+          tipo: "Edificacion",
+          superficie: 0,
+        }}
+        secciones={[
+        { titulo: "1. Descripcion del Proyecto", contenido: "Analisis sismico y diseno estructural en hormigon armado. Zona sismica: " + zona + " (ao=" + ZONAS_SISMICAS.find(z=>z.zona===zona)?.ao + "g). Sistema resistente: " + sistema + ". Tipo de suelo: " + tipoSuelo + "." },
+        { titulo: "2. Parametros Sismicos (NCh 433)", contenido: "Zona: " + zona + " | Suelo tipo: " + tipoSuelo + " | Uso categoria: " + uso + " | R=" + R_SISTEMAS.find(s=>s.sistema===sistema)?.R + " | Sa(T)=" + sismo.Sa + "g | Cd=" + sismo.Cd + " | T=" + T + "s" },
+        { titulo: "3. Cortante Basal", contenido: "Peso W: " + peso + " kN | Cortante basal Q: " + sismo.Q + " kN | Cortante minimo Qmin: " + sismo.Qmin + " kN | Q diseño: " + sismo.Q + " kN" },
+        { titulo: "4. Diseno Viga HA (NCh 430)", contenido: "f\'c=" + fck + " MPa | fy=" + fy + " MPa | b=" + b + " cm | d=" + d + " cm | Mu=" + Mu + " kN·m | As requerido=" + viga.As + " cm² | Cuantia r=" + viga.rho + "% [" + viga.rhoMin + "%~" + viga.rhoMax + "%]" },
+        { titulo: "5. Conclusion", contenido: "Cortante basal de diseno: " + sismo.Q + " kN. Seccion de viga: As=" + viga.As + " cm². " + viga.msg + "." },
+      ]}
+      />
     </div>
   );
 }
