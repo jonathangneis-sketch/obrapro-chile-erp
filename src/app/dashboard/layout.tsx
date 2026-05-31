@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import Sidebar from "@/components/kernel/Sidebar";
 import CommandCenter from "@/components/kernel/CommandCenter";
 import { ToastProvider } from "@/components/ui/Toast";
+import { ThemeProvider } from "@/contexts/ThemeContext";
 import { ShieldCheck } from "lucide-react";
 
 export default function DashboardLayout({
@@ -42,18 +43,23 @@ export default function DashboardLayout({
   }
 
   return (
-    <ToastProvider>
+    <ThemeProvider>
+      <ToastProvider>
       <div className="flex h-screen overflow-hidden">
         <Sidebar />
-        <main className="flex-1 flex flex-col min-w-0 relative bg-[#0f172a] text-slate-100 transition-colors duration-350">
+        <main
+          className="flex-1 flex flex-col min-w-0 relative transition-colors duration-200"
+          style={{ background: "var(--bg-base)", color: "var(--text-primary)" }}
+        >
           <CommandCenter />
           <div className="flex-1 overflow-y-auto custom-scrollbar p-4 md:p-6 lg:p-8">
-            <div className="w-full max-w-[1920px] mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="w-full max-w-[1920px] mx-auto animate-in">
               {children}
             </div>
           </div>
         </main>
       </div>
     </ToastProvider>
+    </ThemeProvider>
   );
 }

@@ -1,263 +1,313 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  LayoutDashboard,
-  BookOpen,
-  User,
-  LogOut,
-  Menu,
-  X,
-  Activity,
-  Cpu,
-  ShieldCheck,
-  Gavel,
-  ChevronRight,
-  GraduationCap,
-  Briefcase,
-  FileText,
-  Settings,
-  Palette,
-  Zap,
-  Droplets,
-  Flame,
-  Thermometer,
-  ChevronDown,
-  Ruler,
-  Calculator,
-  BarChart3,
-  Mountain,
-  Building2,
+  LayoutDashboard, User, LogOut, Menu, X, Cpu, ShieldCheck, Gavel,
+  GraduationCap, Briefcase, Palette, Zap, Droplets, Flame, Thermometer,
+  ChevronDown, Ruler, Calculator, BarChart3, Mountain, Building2,
+  PanelLeftClose, PanelLeftOpen, Waves,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import ThemeSelector from "./ThemeSelector";
+import { useTheme } from "@/contexts/ThemeContext";
 
-type ChildItem = {
-  name: string;
-  href: string;
-  icon: React.ElementType;
-  color: string;
-  group: string;
-};
+type ChildItem = { name: string; href: string; icon: React.ElementType; color: string; group: string };
 
 const HERRAMIENTAS_CHILDREN: ChildItem[] = [
-  // ── Instalaciones ──
-  { name: "Eléctrico — RIC N°4",  href: "/dashboard/herramientas/electrico",     icon: Zap,         color: "text-yellow-400",  group: "Instalaciones" },
-  { name: "Gas — DS N°66",        href: "/dashboard/herramientas/gas",            icon: Flame,       color: "text-orange-400",  group: "Instalaciones" },
-  { name: "Agua Potable",         href: "/dashboard/herramientas/sanitario",      icon: Droplets,    color: "text-cyan-400",    group: "Instalaciones" },
-  { name: "Alcantarillado",       href: "/dashboard/herramientas/alcantarillado", icon: Droplets,    color: "text-emerald-400", group: "Instalaciones" },
-  { name: "Térmico — OGUC",       href: "/dashboard/herramientas/termico",        icon: Thermometer, color: "text-red-400",     group: "Instalaciones" },
-  // ── Economía ──
-  { name: "Cubicaciones",         href: "/dashboard/herramientas/cubicaciones",   icon: Ruler,       color: "text-purple-400",  group: "Economía" },
-  { name: "APU Detallado",        href: "/dashboard/herramientas/apu",            icon: Calculator,  color: "text-emerald-400", group: "Economía" },
-  { name: "Presupuesto Maestro",  href: "/dashboard/herramientas/presupuesto",    icon: BarChart3,   color: "text-amber-400",   group: "Economía" },
-  // ── Análisis ──
-  { name: "Pre-dim. Estructural", href: "/dashboard/herramientas/estructural",    icon: Building2,   color: "text-orange-400",  group: "Análisis" },
-  { name: "Mecánica de Suelos",   href: "/dashboard/herramientas/mecanica-suelos",icon: Mountain,    color: "text-stone-400",   group: "Análisis" },
+  { name: "Eléctrico — RIC N°4",    href: "/dashboard/herramientas/electrico",      icon: Zap,         color: "text-yellow-400",  group: "Instalaciones" },
+  { name: "Gas — DS N°66",          href: "/dashboard/herramientas/gas",             icon: Flame,       color: "text-orange-400",  group: "Instalaciones" },
+  { name: "Agua Potable",           href: "/dashboard/herramientas/sanitario",       icon: Droplets,    color: "text-cyan-400",    group: "Instalaciones" },
+  { name: "Alcantarillado",         href: "/dashboard/herramientas/alcantarillado",  icon: Waves,       color: "text-emerald-400", group: "Instalaciones" },
+  { name: "Térmico — OGUC",         href: "/dashboard/herramientas/termico",         icon: Thermometer, color: "text-red-400",     group: "Instalaciones" },
+  { name: "Cubicaciones",           href: "/dashboard/herramientas/cubicaciones",    icon: Ruler,       color: "text-purple-400",  group: "Economía" },
+  { name: "APU Detallado",          href: "/dashboard/herramientas/apu",             icon: Calculator,  color: "text-emerald-400", group: "Economía" },
+  { name: "Presupuesto Maestro",    href: "/dashboard/herramientas/presupuesto",     icon: BarChart3,   color: "text-amber-400",   group: "Economía" },
+  { name: "Pre-dim. Estructural",   href: "/dashboard/herramientas/estructural",     icon: Building2,   color: "text-orange-400",  group: "Análisis" },
+  { name: "Mecánica de Suelos",     href: "/dashboard/herramientas/mecanica-suelos", icon: Mountain,    color: "text-stone-400",   group: "Análisis" },
 ];
 
-const navItems = [
+const NAV_ITEMS = [
   { name: "Inicio",        href: "/dashboard",           icon: LayoutDashboard },
   { name: "Proyectos",     href: "/dashboard/proyectos", icon: Briefcase },
-  {
-    name: "Herramientas",  href: "/dashboard/herramientas", icon: Cpu,
-    children: HERRAMIENTAS_CHILDREN,
-  },
-  { name: "Normativas",   href: "/dashboard/normativas", icon: ShieldCheck },
-  { name: "Licitaciones", href: "/dashboard/licitacion", icon: Gavel },
-  { name: "Academia",     href: "/dashboard/estudio",    icon: GraduationCap },
-  { name: "Mi Perfil",    href: "/dashboard/perfil",     icon: User },
+  { name: "Herramientas",  href: "/dashboard/herramientas", icon: Cpu, children: HERRAMIENTAS_CHILDREN },
+  { name: "Normativas",    href: "/dashboard/normativas", icon: ShieldCheck },
+  { name: "Licitaciones",  href: "/dashboard/licitacion", icon: Gavel },
+  { name: "Academia",      href: "/dashboard/estudio",    icon: GraduationCap },
+  { name: "Mi Perfil",     href: "/dashboard/perfil",     icon: User },
 ];
 
 export default function Sidebar() {
   const pathname = usePathname();
   const { signOut, user } = useAuth();
-  const [isOpen, setIsOpen] = useState(false);
-  const [isThemeOpen, setIsThemeOpen] = useState(false);
+  const { themeDefinition } = useTheme();
+
+  const [mobileOpen, setMobileOpen]     = useState(false);
+  const [collapsed, setCollapsed]       = useState(() => {
+    if (typeof window === "undefined") return false;
+    return localStorage.getItem("sidebar-collapsed") === "true";
+  });
+  const [isThemeOpen, setIsThemeOpen]   = useState(false);
   const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>({
-    "Herramientas Técnicas": pathname?.startsWith("/dashboard/herramientas") ?? false,
+    "Herramientas": pathname?.startsWith("/dashboard/herramientas") ?? false,
   });
 
-  const toggleExpanded = (name: string) => {
-    setExpandedItems(prev => ({ ...prev, [name]: !prev[name] }));
-  };
+  // Cerrar mobile en cambio de ruta
+  useEffect(() => { setMobileOpen(false); }, [pathname]);
 
-  return (
-    <>
-      {/* Mobile Toggle */}
-      <div className="lg:hidden fixed top-6 left-6 z-[60]">
-        <button 
-          onClick={() => setIsOpen(!isOpen)}
-          className="p-4 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl text-engineering-navy dark:text-slate-100 shadow-lg"
+  const toggle = (name: string) =>
+    setExpandedItems(prev => ({ ...prev, [name]: !prev[name] }));
+
+  const isActive = (href: string) =>
+    href === "/dashboard" ? pathname === href : pathname?.startsWith(href);
+
+  const SidebarContent = () => (
+    <div className="flex flex-col h-full">
+
+      {/* Logo + collapse toggle */}
+      <div className="flex items-center justify-between px-4 py-5 border-b" style={{ borderColor: "var(--sidebar-border)" }}>
+        <AnimatePresence mode="wait">
+          {!collapsed && (
+            <motion.div
+              initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -10 }} transition={{ duration: 0.15 }}
+              className="flex items-center gap-3 min-w-0"
+            >
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
+                style={{ background: "var(--primary)", boxShadow: "0 0 12px var(--primary-glow)" }}>
+                <ShieldCheck size={16} className="text-white" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[13px] font-bold leading-none" style={{ color: "var(--text-primary)", fontFamily: "Sora, sans-serif" }}>
+                  Estudios MVP
+                </p>
+                <p className="text-[9px] uppercase tracking-widest mt-0.5 truncate" style={{ color: "var(--text-muted)" }}>
+                  {themeDefinition.name}
+                </p>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Toggle collapse — solo desktop */}
+        <button
+          onClick={() => setCollapsed(c => {
+            const next = !c;
+            localStorage.setItem("sidebar-collapsed", String(next));
+            return next;
+          })}
+          className="hidden lg:flex items-center justify-center w-7 h-7 rounded-md transition-all duration-150 hover:opacity-80"
+          style={{ color: "var(--text-muted)", background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)" }}
+          title={collapsed ? "Expandir sidebar" : "Colapsar sidebar"}
         >
-          {isOpen ? <X size={24} /> : <Menu size={24} />}
+          {collapsed ? <PanelLeftOpen size={13} /> : <PanelLeftClose size={13} />}
         </button>
       </div>
 
-      <aside className={cn(
-        "fixed inset-y-0 left-0 z-50 w-64 bg-[#0a1120] border-r border-slate-700/30 flex flex-col transition-transform duration-500 ease-in-out lg:relative lg:translate-x-0 overflow-hidden",
-        isOpen ? "translate-x-0" : "-translate-x-full"
-      )}>
-        
-        {/* Logo Section Institutional */}
-        <div className="px-5 pt-6 pb-5 border-b border-slate-700/30 group">
-          <div className="flex flex-col gap-4">
-            <div className="w-14 h-14 bg-engineering-red rounded-2xl flex items-center justify-center shadow-lg transition-transform duration-500 group-hover:scale-110">
-              <ShieldCheck size={32} className="text-white" />
-            </div>
-            <div className="space-y-0.5">
-               <h1 className="text-xl font-black text-engineering-navy dark:text-slate-100 tracking-tight leading-none uppercase">Estudios MVP</h1>
-               <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 tracking-[0.1em] uppercase">Portal de Ingeniería Civil</p>
-            </div>
-          </div>
-        </div>
+      {/* Nav */}
+      <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-0.5 custom-scrollbar">
+        {NAV_ITEMS.map(item => {
+          const active = isActive(item.href);
+          const hasChildren = "children" in item && Array.isArray(item.children);
+          const expanded = expandedItems[item.name] ?? false;
 
-        {/* Navigation Portal */}
-        <nav className="flex-1 px-6 py-6 space-y-1 overflow-y-auto custom-scrollbar">
-          {navItems.map((item) => {
-            const isActive = pathname === item.href || (item.href !== "/dashboard" && pathname?.startsWith(item.href));
-            const hasChildren = 'children' in item && item.children && item.children.length > 0;
-            const isExpanded = expandedItems[item.name] ?? false;
-
-            return (
-              <div key={item.name}>
-                {hasChildren ? (
+          return (
+            <div key={item.name}>
+              {hasChildren ? (
+                <>
                   <button
-                    onClick={() => toggleExpanded(item.name)}
+                    onClick={() => toggle(item.name)}
                     className={cn(
-                      "w-full group flex items-center gap-4 px-5 py-4 rounded-2xl transition-all duration-300 relative",
-                      isActive
-                        ? "bg-white/8 text-slate-100"
-                        : "text-slate-500 hover:text-slate-200 hover:bg-white/5"
+                      "sidebar-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all relative",
+                      active && "active"
                     )}
+                    title={collapsed ? item.name : undefined}
                   >
-                    <item.icon size={18} strokeWidth={2} className={cn(isActive ? "text-slate-200" : "text-slate-600")} />
-                    <span className={cn("text-sm font-medium flex-1 text-left", isActive ? "text-slate-100" : "text-slate-500")}>{item.name}</span>
-                    <ChevronDown size={13} className={cn("transition-transform duration-300 text-slate-600", isExpanded && "rotate-180")} />
-                    {isActive && <motion.div layoutId="sidebarActiveLine" className="absolute left-0 w-0.5 h-5 bg-engineering-red rounded-full" />}
+                    {active && <span className="glow-line" />}
+                    <item.icon size={17} className="flex-shrink-0" />
+                    <AnimatePresence>
+                      {!collapsed && (
+                        <motion.span
+                          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                          transition={{ duration: 0.1 }}
+                          className="flex-1 text-left text-[11px] font-semibold uppercase tracking-wider truncate"
+                          style={{ fontFamily: "Inter, sans-serif" }}
+                        >
+                          {item.name}
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
+                    {!collapsed && (
+                      <ChevronDown size={12} className={cn("flex-shrink-0 transition-transform duration-200", expanded && "rotate-180")}
+                        style={{ color: "var(--text-muted)" }} />
+                    )}
                   </button>
-                ) : (
-                  <Link
-                    href={item.href}
-                    className={cn(
-                      "group flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-200 relative",
-                      isActive
-                        ? "bg-white/8 text-slate-100"
-                        : "text-slate-500 hover:text-slate-200 hover:bg-white/5"
-                    )}
-                  >
-                    <item.icon size={18} strokeWidth={2} className={cn(isActive ? "text-slate-200" : "text-slate-600")} />
-                    <span className={cn("text-sm font-medium flex-1", isActive ? "text-slate-100" : "text-slate-500")}>{item.name}</span>
-                    {isActive && <motion.div layoutId="sidebarActiveLine" className="absolute left-0 w-0.5 h-5 bg-engineering-red rounded-full" />}
-                  </Link>
-                )}
 
-                {/* Sub-menú de Herramientas */}
-                <AnimatePresence>
-                  {hasChildren && isExpanded && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      className="overflow-hidden"
-                    >
-                      <div className="ml-4 mt-1 border-l border-white/10 pl-3 space-y-0.5">
-                        {(() => {
-                          const children = (item as { children: ChildItem[] }).children;
-                          const groups = ["Instalaciones", "Economía", "Análisis"];
-                          return groups.map(group => {
-                            const groupItems = children.filter(c => c.group === group);
-                            if (groupItems.length === 0) return null;
-                            return (
-                              <div key={group}>
-                                <p className="text-[7px] font-black uppercase tracking-[0.25em] text-slate-600 px-3 pt-3 pb-1">{group}</p>
-                                {groupItems.map(child => {
-                                  const childActive = pathname === child.href || pathname?.startsWith(child.href);
-                                  return (
-                                    <Link
-                                      key={child.href}
-                                      href={child.href}
-                                      className={cn(
-                                        "flex items-center gap-2.5 px-3 py-2 rounded-xl transition-all duration-200 text-[9px] font-black uppercase tracking-wider",
-                                        childActive
-                                          ? "bg-white/10 text-slate-100"
-                                          : "text-slate-500 hover:text-slate-200 hover:bg-white/5"
-                                      )}
-                                    >
-                                      <child.icon size={11} className={child.color} />
+                  <AnimatePresence>
+                    {expanded && !collapsed && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.18, ease: "easeInOut" }}
+                        className="overflow-hidden ml-3 mt-0.5"
+                      >
+                        {/* Agrupar por grupo */}
+                        {["Instalaciones", "Economía", "Análisis"].map(group => {
+                          const groupItems = (item.children as ChildItem[]).filter(c => c.group === group);
+                          if (!groupItems.length) return null;
+                          return (
+                            <div key={group} className="mb-1">
+                              <p className="text-[8px] font-black uppercase tracking-[0.2em] px-3 py-1.5"
+                                style={{ color: "var(--text-muted)" }}>
+                                {group}
+                              </p>
+                              {groupItems.map(child => (
+                                <Link key={child.href} href={child.href}>
+                                  <div className={cn(
+                                    "sidebar-item flex items-center gap-2.5 px-3 py-2 rounded-lg transition-all",
+                                    pathname === child.href && "active"
+                                  )}>
+                                    {pathname === child.href && <span className="glow-line" style={{ height: "14px" }} />}
+                                    <child.icon size={13} className={cn("flex-shrink-0", child.color)} />
+                                    <span className="text-[10px] font-medium truncate" style={{ fontFamily: "Inter, sans-serif" }}>
                                       {child.name}
-                                    </Link>
-                                  );
-                                })}
-                              </div>
-                            );
-                          });
-                        })()}
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            );
-          })}
-
-          {/* Theme Selector Toggle */}
-          <button
-            onClick={() => setIsThemeOpen(true)}
-            className="w-full group flex items-center gap-4 px-5 py-4 rounded-2xl transition-all duration-300 text-slate-500 dark:text-slate-450 hover:text-engineering-red dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20"
-          >
-            <div className="text-slate-400 group-hover:text-engineering-red dark:group-hover:text-red-400 transition-colors">
-              <Palette size={20} strokeWidth={2.5} />
+                                    </span>
+                                  </div>
+                                </Link>
+                              ))}
+                            </div>
+                          );
+                        })}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </>
+              ) : (
+                <Link href={item.href}>
+                  <div className={cn("sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all relative", active && "active")}
+                    title={collapsed ? item.name : undefined}>
+                    {active && <span className="glow-line" />}
+                    <item.icon size={17} className="flex-shrink-0" />
+                    <AnimatePresence>
+                      {!collapsed && (
+                        <motion.span
+                          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                          transition={{ duration: 0.1 }}
+                          className="flex-1 text-[11px] font-semibold uppercase tracking-wider truncate"
+                          style={{ fontFamily: "Inter, sans-serif" }}
+                        >
+                          {item.name}
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                </Link>
+              )}
             </div>
-            <span className="text-[11px] font-black uppercase tracking-wider flex-1 text-left">Motor Estético</span>
-          </button>
-        </nav>
+          );
+        })}
 
-        {/* Bottom User Portal */}
-        <div className="p-6 mt-auto">
-          <div className="bg-white/5 dark:bg-white/5 backdrop-blur-md rounded-3xl p-6 border border-white/10 dark:border-white/10">
-            <div className="flex items-center gap-4 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 flex items-center justify-center">
-                <User size={20} className="text-slate-400 dark:text-slate-500" />
-              </div>
-              <div className="overflow-hidden">
-                <p className="text-[11px] font-black text-engineering-navy dark:text-slate-200 uppercase truncate">{user?.displayName || "Operador"}</p>
-                <p className="text-[9px] font-bold text-slate-400 dark:text-slate-550 uppercase tracking-tighter truncate">{user?.email}</p>
-              </div>
-            </div>
-            <button
-              onClick={() => signOut()}
-              className="w-full flex items-center justify-center gap-3 py-3.5 text-[10px] font-black text-slate-500 dark:text-slate-400 hover:text-white bg-white dark:bg-slate-900 hover:bg-engineering-red dark:hover:bg-engineering-red border border-slate-100 dark:border-slate-800 hover:border-engineering-red dark:hover:border-engineering-red rounded-2xl transition-all group"
-            >
-              <LogOut size={16} />
-              <span className="tracking-widest">CERRAR SESION</span>
+        {/* Theme */}
+        <button
+          onClick={() => setIsThemeOpen(true)}
+          className="sidebar-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all mt-1"
+          title={collapsed ? "Temas" : undefined}
+        >
+          <Palette size={17} className="flex-shrink-0" style={{ color: "var(--primary)" }} />
+          {!collapsed && (
+            <span className="flex-1 text-left text-[11px] font-semibold uppercase tracking-wider"
+              style={{ fontFamily: "Inter, sans-serif" }}>
+              Temas
+            </span>
+          )}
+        </button>
+      </nav>
+
+      {/* User footer */}
+      <div className="p-3 border-t" style={{ borderColor: "var(--sidebar-border)" }}>
+        <div className={cn("flex items-center gap-3", collapsed && "justify-center")}>
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
+            style={{ background: "var(--bg-elevated)", border: "1px solid var(--border-subtle)" }}>
+            <User size={14} style={{ color: "var(--text-muted)" }} />
+          </div>
+          <AnimatePresence>
+            {!collapsed && (
+              <motion.div
+                initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                transition={{ duration: 0.1 }} className="flex-1 min-w-0"
+              >
+                <p className="text-[11px] font-bold truncate" style={{ color: "var(--text-primary)", fontFamily: "Sora, sans-serif" }}>
+                  {user?.displayName?.split(" ")[0] || "Operador"}
+                </p>
+                <p className="text-[9px] truncate" style={{ color: "var(--text-muted)" }}>
+                  {user?.email?.split("@")[0] ?? ""}
+                </p>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          {!collapsed && (
+            <button onClick={() => signOut()}
+              className="flex-shrink-0 p-1.5 rounded-lg transition-all hover:opacity-80"
+              style={{ color: "var(--text-muted)", background: "var(--bg-subtle)" }}
+              title="Cerrar sesión">
+              <LogOut size={13} />
             </button>
-          </div>
-          <div className="mt-6 flex flex-col items-center gap-2">
-            <p className="text-[9px] font-black text-slate-300 dark:text-slate-650 uppercase tracking-[0.4em]">Estudios MVP v6.0</p>
-          </div>
+          )}
         </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <>
+      {/* Mobile hamburger */}
+      <button
+        onClick={() => setMobileOpen(true)}
+        className="lg:hidden fixed top-5 left-4 z-[60] p-2.5 rounded-xl transition-all"
+        style={{ background: "var(--bg-surface)", border: "1px solid var(--border-default)", color: "var(--text-secondary)" }}
+      >
+        <Menu size={18} />
+      </button>
+
+      {/* Desktop sidebar */}
+      <aside
+        className={cn(
+          "hidden lg:flex flex-col h-screen sticky top-0 flex-shrink-0 transition-all duration-200 sidebar-enterprise",
+          collapsed ? "w-[60px]" : "w-[240px]"
+        )}
+      >
+        <SidebarContent />
       </aside>
 
-      {/* Theme Selector Modal */}
-      <ThemeSelector isOpen={isThemeOpen} onClose={() => setIsThemeOpen(false)} />
-
-      {/* Overlay mobile */}
+      {/* Mobile drawer */}
       <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setIsOpen(false)}
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-40 lg:hidden"
-          />
+        {mobileOpen && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
+              className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-sm lg:hidden"
+              onClick={() => setMobileOpen(false)}
+            />
+            <motion.aside
+              initial={{ x: -260 }} animate={{ x: 0 }} exit={{ x: -260 }}
+              transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
+              className="fixed left-0 top-0 bottom-0 z-[80] w-[260px] lg:hidden flex flex-col sidebar-enterprise"
+            >
+              <button onClick={() => setMobileOpen(false)}
+                className="absolute top-4 right-4 p-1.5 rounded-lg"
+                style={{ color: "var(--text-muted)", background: "var(--bg-elevated)" }}>
+                <X size={14} />
+              </button>
+              <SidebarContent />
+            </motion.aside>
+          </>
         )}
       </AnimatePresence>
+
+      <ThemeSelector isOpen={isThemeOpen} onClose={() => setIsThemeOpen(false)} />
     </>
   );
 }

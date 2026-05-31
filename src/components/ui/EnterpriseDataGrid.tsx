@@ -208,9 +208,13 @@ export default function EnterpriseDataGrid({
             {col.renderCell(rawVal, row)}
           </div>
         ) : (
-          <span className="block truncate font-bold leading-7">
-            {displayVal}
-          </span>
+          <span className="block truncate font-mono text-[11px]" style={{
+              fontVariantNumeric: col.type === "number" ? "tabular-nums" : "normal",
+              fontFamily: col.type === "number" ? "var(--font-mono)" : "Inter, sans-serif",
+              color: "var(--text-secondary)",
+            }}>
+              {displayVal}
+            </span>
         )}
       </td>
     );
@@ -220,8 +224,9 @@ export default function EnterpriseDataGrid({
   const renderRow = (row: Record<string, unknown>, originalIndex: number) => (
     <tr
       key={originalIndex}
+      style={{ height: "36px", borderColor: "var(--border-subtle)" }}
       className={cn(
-        "border-b border-slate-100 dark:border-white/5 group hover:bg-amber-50/20 dark:hover:bg-white/5 transition-colors",
+        "border-b group transition-colors",
         rowClassName ? rowClassName(row) : ""
       )}
     >
@@ -266,15 +271,15 @@ export default function EnterpriseDataGrid({
   // ── Header ───────────────────────────────────────────────────────────────
   const headerRow = (
     <thead>
-      <tr className="bg-slate-900 dark:bg-black/60">
-        <th className="px-1.5 py-2 text-center text-[8px] font-black text-slate-500 uppercase tracking-widest w-6">
+      <tr style={{ background: "var(--bg-elevated)" }}>
+        <th className="px-1.5 py-2 text-center text-[8px] font-black uppercase tracking-widest w-6 sticky top-0 z-10" style={{ color: "var(--text-muted)", background: "var(--bg-elevated)", borderBottom: "1px solid var(--border-subtle)" }}>
           #
         </th>
         {columns.map((col) => (
           <th
             key={col.key}
             style={{ width: col.width }}
-            className="px-1.5 py-2 text-left text-[8px] font-black text-slate-400 uppercase tracking-widest whitespace-nowrap"
+            className="px-1.5 py-2 text-left text-[8px] font-black uppercase tracking-widest whitespace-nowrap sticky top-0 z-10" style={{ color: "var(--text-muted)", background: "var(--bg-elevated)", borderBottom: "1px solid var(--border-subtle)" }}
           >
             {col.label}
             {col.readOnly && (
@@ -296,8 +301,11 @@ export default function EnterpriseDataGrid({
   // ── Grouped render ───────────────────────────────────────────────────────
   if (groupedData) {
     return (
-      <div className={cn("overflow-x-auto w-full", className)}>
-        <table className="w-full border-collapse text-left table-fixed">
+      <div className={cn("relative overflow-x-auto w-full custom-scrollbar", className)}
+        style={{ WebkitOverflowScrolling: "touch" }}>
+        {/* Scroll shadow indicator — mobile */}
+        <div className="absolute right-0 top-0 bottom-0 w-8 pointer-events-none bg-gradient-to-l from-[var(--bg-surface)] to-transparent z-20 lg:hidden" />
+        <table className="table-enterprise w-full border-collapse text-left table-fixed">
           {headerRow}
           <tbody>
             {Object.entries(groupedData).map(([groupKey, { rows, indices }]) => {
@@ -343,8 +351,11 @@ export default function EnterpriseDataGrid({
 
   // ── Flat render ──────────────────────────────────────────────────────────
   return (
-    <div className={cn("overflow-x-auto w-full", className)}>
-      <table className="w-full border-collapse text-left table-fixed">
+    <div className={cn("relative overflow-x-auto w-full custom-scrollbar", className)}
+      style={{ WebkitOverflowScrolling: "touch" }}>
+      {/* Scroll shadow indicator — mobile */}
+      <div className="absolute right-0 top-0 bottom-0 w-8 pointer-events-none bg-gradient-to-l from-[var(--bg-surface)] to-transparent z-20 lg:hidden" />
+      <table className="table-enterprise w-full border-collapse text-left table-fixed">
         {headerRow}
         <tbody>
           {data.map((row, idx) => renderRow(row, idx))}
