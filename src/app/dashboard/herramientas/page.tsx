@@ -56,13 +56,13 @@ export default function HerramientasPage() {
                 {grupo.badge}
               </span>
             )}
-            <div className="flex-1 h-px bg-white/8" />
+            <div className="flex-1 h-px bg-slate-700/50" />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {grupo.items.map(item => (
               <Link key={item.href} href={item.href}>
-                <div className="group flex items-center gap-4 p-4 rounded-xl bg-white/5 border border-white/8 hover:border-white/15 hover:bg-white/8 transition-all cursor-pointer">
-                  <div className="w-9 h-9 rounded-lg bg-white/5 flex items-center justify-center shrink-0 group-hover:bg-white/10 transition-colors">
+                <div className="group flex items-center gap-4 p-4 rounded-xl bg-slate-800/50 border border-slate-700/40 hover:border-slate-600/60 hover:bg-slate-700/50 transition-all cursor-pointer">
+                  <div className="w-9 h-9 rounded-lg bg-slate-800/50 flex items-center justify-center shrink-0 group-hover:bg-white/10 transition-colors">
                     <item.icon size={16} className="text-slate-400 group-hover:text-slate-200 transition-colors" />
                   </div>
                   <div className="flex-1 min-w-0">

@@ -99,12 +99,12 @@ export default function Sidebar() {
       </div>
 
       <aside className={cn(
-        "fixed inset-y-0 left-0 z-50 w-72 bg-white/5 dark:bg-black/20 backdrop-blur-xl border-r border-white/10 dark:border-white/10 flex flex-col transition-transform duration-500 ease-in-out lg:relative lg:translate-x-0 overflow-hidden shadow-[0_0_40px_rgba(0,0,0,0.1)]",
+        "fixed inset-y-0 left-0 z-50 w-64 bg-[#0a1120] border-r border-slate-700/30 flex flex-col transition-transform duration-500 ease-in-out lg:relative lg:translate-x-0 overflow-hidden",
         isOpen ? "translate-x-0" : "-translate-x-full"
       )}>
         
         {/* Logo Section Institutional */}
-        <div className="p-10 pb-8 group">
+        <div className="px-5 pt-6 pb-5 border-b border-slate-700/30 group">
           <div className="flex flex-col gap-4">
             <div className="w-14 h-14 bg-engineering-red rounded-2xl flex items-center justify-center shadow-lg transition-transform duration-500 group-hover:scale-110">
               <ShieldCheck size={32} className="text-white" />

@@ -45,14 +45,13 @@ export default function DashboardLayout({
     <ToastProvider>
       <div className="flex h-screen overflow-hidden">
         <Sidebar />
-        <main className="flex-1 flex flex-col min-w-0 relative bg-slate-950 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-slate-950 to-black text-slate-100 transition-colors duration-350">
+        <main className="flex-1 flex flex-col min-w-0 relative bg-[#0f172a] text-slate-100 transition-colors duration-350">
           <CommandCenter />
-          <div className="flex-1 overflow-y-auto custom-scrollbar p-2 md:p-4 lg:p-6">
-            <div className="w-full max-w-[1920px] mx-auto animate-in fade-in slide-in-from-bottom-4 duration-700">
+          <div className="flex-1 overflow-y-auto custom-scrollbar p-4 md:p-6 lg:p-8">
+            <div className="w-full max-w-[1920px] mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
               {children}
             </div>
           </div>
-          <div className="absolute inset-0 pointer-events-none carbon-overlay mix-blend-overlay" />
         </main>
       </div>
     </ToastProvider>

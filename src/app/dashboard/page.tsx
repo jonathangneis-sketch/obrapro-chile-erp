@@ -115,7 +115,7 @@ export default function DashboardPage() {
           { label: "Academia IA",  value: "↗",                                           sub: "tutor disponible", icon: GraduationCap, href: "/dashboard/estudio" },
         ].map(kpi => (
           <Link key={kpi.label} href={kpi.href}>
-            <div className="group p-5 rounded-2xl bg-white/5 border border-white/8 hover:border-white/15 hover:bg-white/8 transition-all cursor-pointer">
+            <div className="group p-5 rounded-2xl bg-slate-800/50 border border-slate-700/40 hover:border-slate-600/60 hover:bg-slate-700/50 transition-all cursor-pointer">
               <div className="flex items-start justify-between mb-3">
                 <kpi.icon size={18} className="text-slate-500 group-hover:text-slate-300 transition-colors" />
                 <ArrowUpRight size={13} className="text-slate-700 group-hover:text-slate-400 transition-colors" />
@@ -142,14 +142,14 @@ export default function DashboardPage() {
                 Ver todos <ArrowUpRight size={11} />
               </Link>
             </div>
-            <div className="rounded-2xl border border-white/8 overflow-hidden divide-y divide-white/5">
+            <div className="rounded-2xl border border-slate-700/40 overflow-hidden divide-y divide-white/5">
               {loading ? (
                 Array.from({ length: 3 }).map((_, i) => (
                   <div key={i} className="px-4 py-3.5 flex items-center gap-3 animate-pulse">
-                    <div className="w-8 h-8 bg-white/8 rounded-xl shrink-0" />
+                    <div className="w-8 h-8 bg-slate-700/50 rounded-xl shrink-0" />
                     <div className="flex-1 space-y-1.5">
-                      <div className="h-2.5 bg-white/8 rounded w-2/5" />
-                      <div className="h-2 bg-white/5 rounded w-1/4" />
+                      <div className="h-2.5 bg-slate-700/50 rounded w-2/5" />
+                      <div className="h-2 bg-slate-800/50 rounded w-1/4" />
                     </div>
                   </div>
                 ))
@@ -172,8 +172,8 @@ export default function DashboardPage() {
                   const ago = p.actualizadoEn?.seconds ? timeAgo(p.actualizadoEn.seconds) : "—";
                   return (
                     <Link key={p.id} href={`/dashboard/proyectos/${p.id}`}>
-                      <div className="px-4 py-3.5 flex items-center gap-3 hover:bg-white/5 transition-colors group cursor-pointer">
-                        <div className="w-8 h-8 rounded-xl bg-white/5 flex items-center justify-center shrink-0">
+                      <div className="px-4 py-3.5 flex items-center gap-3 hover:bg-slate-800/50 transition-colors group cursor-pointer">
+                        <div className="w-8 h-8 rounded-xl bg-slate-800/50 flex items-center justify-center shrink-0">
                           <Briefcase size={14} className="text-slate-500" />
                         </div>
                         <div className="flex-1 min-w-0">
@@ -209,7 +209,7 @@ export default function DashboardPage() {
             <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2">
               {HERRAMIENTAS.map(h => (
                 <Link key={h.href} href={h.href}>
-                  <div className="group p-3 rounded-xl bg-white/5 border border-white/8 hover:border-white/15 hover:bg-white/8 transition-all cursor-pointer">
+                  <div className="group p-3 rounded-xl bg-slate-800/50 border border-slate-700/40 hover:border-slate-600/60 hover:bg-slate-700/50 transition-all cursor-pointer">
                     <h.icon size={16} className="text-slate-500 group-hover:text-slate-300 mb-2 transition-colors" />
                     <p className="text-xs font-medium text-slate-300 leading-tight">{h.label}</p>
                     <p className="text-[10px] text-slate-600 mt-0.5">{h.norm}</p>
@@ -224,7 +224,7 @@ export default function DashboardPage() {
         <div className="lg:col-span-2 space-y-4">
 
           {/* NotebookLM */}
-          <div className="rounded-2xl border border-white/8 bg-white/3 p-5">
+          <div className="rounded-2xl border border-slate-700/40 bg-slate-800/30 p-5">
             <div className="flex items-center gap-2 mb-4">
               <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
               <p className="text-xs text-slate-500">Consultor IA · NotebookLM</p>
@@ -240,7 +240,7 @@ export default function DashboardPage() {
                 { q: "Factor simultaneidad Gas DS 66", url: "https://notebooklm.google.com/notebook/78de744d-9484-4e35-a847-59e43d7678f9" },
               ].map(({ q, url }) => (
                 <a key={q} href={url} target="_blank" rel="noopener noreferrer">
-                  <div className="px-3 py-2 rounded-lg bg-white/5 hover:bg-white/8 border border-white/8 hover:border-white/15 transition-all cursor-pointer">
+                  <div className="px-3 py-2 rounded-lg bg-slate-800/50 hover:bg-slate-700/50 border border-slate-700/40 hover:border-slate-600/60 transition-all cursor-pointer">
                     <p className="text-xs text-slate-400 hover:text-slate-200 transition-colors">{q}</p>
                   </div>
                 </a>
@@ -248,14 +248,14 @@ export default function DashboardPage() {
             </div>
 
             <a href="https://notebooklm.google.com/notebook/78de744d-9484-4e35-a847-59e43d7678f9" target="_blank" rel="noopener noreferrer">
-              <button className="w-full py-2.5 bg-white/8 hover:bg-white/12 border border-white/10 text-slate-300 rounded-lg text-xs font-medium transition-all">
+              <button className="w-full py-2.5 bg-slate-700/50 hover:bg-white/12 border border-slate-700/50 text-slate-300 rounded-lg text-xs font-medium transition-all">
                 Abrir NotebookLM →
               </button>
             </a>
           </div>
 
           {/* Accesos directos */}
-          <div className="rounded-2xl border border-white/8 bg-white/3 p-5">
+          <div className="rounded-2xl border border-slate-700/40 bg-slate-800/30 p-5">
             <p className="text-xs font-medium text-slate-400 mb-3">Accesos directos</p>
             <div className="space-y-1">
               {[
@@ -265,7 +265,7 @@ export default function DashboardPage() {
                 { label: "Mi Perfil",     href: "/dashboard/perfil",       icon: ShieldCheck },
               ].map(({ label, href, icon: Icon }) => (
                 <Link key={href} href={href}>
-                  <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-white/5 transition-colors group cursor-pointer">
+                  <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800/50 transition-colors group cursor-pointer">
                     <Icon size={14} className="text-slate-600 group-hover:text-slate-400 transition-colors shrink-0" />
                     <span className="text-sm text-slate-400 group-hover:text-slate-200 transition-colors">{label}</span>
                     <ChevronRight size={12} className="text-slate-700 group-hover:text-slate-500 ml-auto transition-colors" />
