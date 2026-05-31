@@ -345,5 +345,5 @@ export class CubicacionEngine {
           cantidadTotal: 0,
         };
     }
-  }
+}
 }
