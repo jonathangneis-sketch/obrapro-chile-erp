@@ -2,9 +2,10 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
 /**
- * MIDDLEWARE — ESTUDIOS MVP
+ * PROXY — ESTUDIOS MVP  (antes: middleware.ts)
  * ─────────────────────────────────────────────────────────────────────
  * Protege todas las rutas bajo /dashboard contra acceso sin sesión.
+ * Migrado a proxy.ts según convención Next.js 16+.
  *
  * Cookies reconocidas (en orden de prioridad):
  *   __session          → Firebase ID Token (Firebase Hosting convention)
@@ -16,8 +17,8 @@ import type { NextRequest } from 'next/server';
  *   - Ruta protegida + sesión válida → pasa
  *   - Ruta protegida + sin sesión    → redirect a / con callbackUrl
  *
- * Actualizaciones de middleware deben ejecutarse con:
- *   npm run dev (recarga automática en desarrollo)
+ * IMPORTANTE: Este archivo realiza verificaciones "optimistas" (cookie presente).
+ * La validación criptográfica del token ocurre en Firebase en el cliente.
  * ─────────────────────────────────────────────────────────────────────
  */
 
@@ -26,8 +27,7 @@ const SESSION_COOKIES = ['__session', 'session_active', 'guest_session'] as cons
 
 /**
  * Verifica si la request tiene al menos una cookie de sesión con valor.
- * No valida criptográficamente el token — eso lo hace Firebase en el cliente.
- * El middleware solo decide si mostrar la pantalla de login o no.
+ * Verificación optimista — no valida el token criptográficamente.
  */
 function hasActiveSession(request: NextRequest): boolean {
   return SESSION_COOKIES.some(name => {
@@ -36,18 +36,9 @@ function hasActiveSession(request: NextRequest): boolean {
   });
 }
 
-export function middleware(request: NextRequest) {
+/** Función principal del proxy — renombrada de `middleware` a `proxy` (Next.js 16+). */
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-
-  // Rutas estáticas y de sistema — siempre pasan sin verificación
-  if (
-    pathname.startsWith('/_next') ||
-    pathname.startsWith('/api/') ||
-    pathname === '/favicon.ico' ||
-    pathname === '/manifest.json'
-  ) {
-    return NextResponse.next();
-  }
 
   // Solo aplicar protección a rutas de /dashboard
   if (!pathname.startsWith('/dashboard')) {
@@ -67,11 +58,9 @@ export function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     /*
-     * Aplica este middleware a todas las rutas EXCEPTO:
-     * - Archivos estáticos de Next.js (_next/static, _next/image)
-     * - favicon.ico
+     * Aplica este proxy a todas las rutas EXCEPTO archivos estáticos de Next.js.
      * Ref: https://nextjs.org/docs/app/building-your-application/routing/middleware
      */
-    '/((?!_next/static|_next/image|favicon.ico).*)',
+    '/((?!_next/static|_next/image|favicon.ico|manifest.json).*)',
   ],
 };

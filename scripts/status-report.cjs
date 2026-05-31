@@ -196,8 +196,8 @@ const authContent = exists("src/contexts/AuthContext.tsx")
   ? fs.readFileSync(path.join(ROOT, "src/contexts/AuthContext.tsx"), "utf8") : "";
 const apiContent = exists("src/app/api/ai/route.ts")
   ? fs.readFileSync(path.join(ROOT, "src/app/api/ai/route.ts"), "utf8") : "";
-const middlewareContent = exists("src/middleware.ts")
-  ? fs.readFileSync(path.join(ROOT, "src/middleware.ts"), "utf8") : "";
+const middlewareContent = exists("src/proxy.ts")
+  ? fs.readFileSync(path.join(ROOT, "src/proxy.ts"), "utf8") : "";
 
 console.log(`   ${checkMark(!apiContent.includes("NEXT_PUBLIC_GEMINI_API_KEY"))} API Key sin fallback NEXT_PUBLIC_*`);
 // Verificar que signInAsGuest usa Firebase Anonymous Auth real
@@ -208,10 +208,12 @@ const clearsAllCookies = authContent.includes("clearAllSessionCookies") ||
   (authContent.includes("guest_session") && authContent.includes("session_active") && authContent.includes("signOut"));
 console.log(`   ${checkMark(clearsAllCookies)} signOut limpia todas las cookies de sesión`);
 console.log(`   ${checkMark(authContent.includes("document.cookie"))} Cookies de sesión compatibles con middleware`);
-console.log(`   ${checkMark(middlewareContent.includes("/dashboard"))} middleware.ts protege /dashboard`);
-// Verificar que el matcher del middleware es correcto
+console.log(`   ${checkMark(middlewareContent.includes("/dashboard"))} proxy.ts protege /dashboard`);
+// Verificar que el matcher del proxy es correcto
 const hasCorrectMatcher = middlewareContent.includes("_next/static") || middlewareContent.includes("_next/image");
-console.log(`   ${checkMark(hasCorrectMatcher)} middleware.ts con matcher explícito (excluye _next/static)`);
+console.log(`   ${checkMark(hasCorrectMatcher)} proxy.ts con matcher explícito (excluye _next/static)`);
+const isNewConvention = exists("src/proxy.ts") && !exists("src/middleware.ts");
+console.log(`   ${checkMark(isNewConvention)} Migración completa: proxy.ts (Next.js 16+), sin middleware.ts`);
 
 // ── 8. ENV VARS ───────────────────────────────────────────────────
 console.log("\n🌍 VARIABLES DE ENTORNO");

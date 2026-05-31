@@ -95,7 +95,7 @@ export default function PerfilPage() {
                 { label: "Nombre completo", value: nombre },
                 { label: "Correo electrónico", value: email },
                 { label: "Proveedor de auth", value: user?.providerData?.[0]?.providerId ?? "local" },
-                { label: "UID", value: user?.uid?.slice(0, 16) + "..." ?? "—" },
+                { label: "UID", value: (user?.uid?.slice(0, 16) ?? "—") + (user?.uid ? "..." : "") },
               ].map(({ label, value }) => (
                 <div key={label} className="flex items-center justify-between py-3 border-b border-slate-700/30 last:border-0">
                   <span className="text-xs text-slate-500">{label}</span>
