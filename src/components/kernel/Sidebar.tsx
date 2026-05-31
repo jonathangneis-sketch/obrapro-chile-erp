@@ -131,28 +131,28 @@ export default function Sidebar() {
                     className={cn(
                       "w-full group flex items-center gap-4 px-5 py-4 rounded-2xl transition-all duration-300 relative",
                       isActive
-                        ? "bg-blue-50 dark:bg-slate-800 text-engineering-navy dark:text-slate-100 shadow-sm"
-                        : "text-slate-500 dark:text-slate-450 hover:text-engineering-navy dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                        ? "bg-white/8 text-slate-100"
+                        : "text-slate-500 hover:text-slate-200 hover:bg-white/5"
                     )}
                   >
-                    <item.icon size={20} strokeWidth={2.5} className={cn(isActive ? "text-engineering-navy dark:text-slate-100" : "text-slate-400")} />
-                    <span className={cn("text-[11px] font-black uppercase tracking-wider flex-1 text-left", isActive ? "text-engineering-navy dark:text-slate-100" : "text-slate-500 dark:text-slate-450")}>{item.name}</span>
-                    <ChevronDown size={13} className={cn("transition-transform duration-300 text-slate-400", isExpanded && "rotate-180")} />
-                    {isActive && <motion.div layoutId="sidebarActiveLine" className="absolute left-0 w-1 h-8 bg-engineering-red rounded-full" />}
+                    <item.icon size={18} strokeWidth={2} className={cn(isActive ? "text-slate-200" : "text-slate-600")} />
+                    <span className={cn("text-sm font-medium flex-1 text-left", isActive ? "text-slate-100" : "text-slate-500")}>{item.name}</span>
+                    <ChevronDown size={13} className={cn("transition-transform duration-300 text-slate-600", isExpanded && "rotate-180")} />
+                    {isActive && <motion.div layoutId="sidebarActiveLine" className="absolute left-0 w-0.5 h-5 bg-engineering-red rounded-full" />}
                   </button>
                 ) : (
                   <Link
                     href={item.href}
                     className={cn(
-                      "group flex items-center gap-4 px-5 py-4 rounded-2xl transition-all duration-300 relative",
+                      "group flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-200 relative",
                       isActive
-                        ? "bg-blue-50 dark:bg-slate-800 text-engineering-navy dark:text-slate-100 shadow-sm"
-                        : "text-slate-500 dark:text-slate-450 hover:text-engineering-navy dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                        ? "bg-white/8 text-slate-100"
+                        : "text-slate-500 hover:text-slate-200 hover:bg-white/5"
                     )}
                   >
-                    <item.icon size={20} strokeWidth={2.5} className={cn(isActive ? "text-engineering-navy dark:text-slate-100" : "text-slate-400")} />
-                    <span className={cn("text-[11px] font-black uppercase tracking-wider flex-1", isActive ? "text-engineering-navy dark:text-slate-100" : "text-slate-500 dark:text-slate-450")}>{item.name}</span>
-                    {isActive && <motion.div layoutId="sidebarActiveLine" className="absolute left-0 w-1 h-8 bg-engineering-red rounded-full" />}
+                    <item.icon size={18} strokeWidth={2} className={cn(isActive ? "text-slate-200" : "text-slate-600")} />
+                    <span className={cn("text-sm font-medium flex-1", isActive ? "text-slate-100" : "text-slate-500")}>{item.name}</span>
+                    {isActive && <motion.div layoutId="sidebarActiveLine" className="absolute left-0 w-0.5 h-5 bg-engineering-red rounded-full" />}
                   </Link>
                 )}
 
