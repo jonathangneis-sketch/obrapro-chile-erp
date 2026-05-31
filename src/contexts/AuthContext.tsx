@@ -119,41 +119,61 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   /**
-   * Modo Invitado: crea una sesión anónima real en Firebase Auth.
-   * El usuario obtiene un UID único y verificable en las Firestore Security Rules.
-   * Los datos del invitado se asocian a ese UID — no a un objeto fake en localStorage.
+   * Modo Invitado — con degradación elegante.
    *
-   * Fallback: si Firebase Anonymous Auth falla (ej. no habilitado en consola),
-   * se crea una sesión local temporal con UID aleatorio para no bloquear la demo.
+   * Jerarquía de intento:
+   *   1. Firebase Anonymous Auth real (UID verificable en Firestore Rules)
+   *   2. Fallback demo local (UID único por sesión) si Firebase no está disponible
+   *
+   * Errores de configuración conocidos se tratan como "Firebase no disponible"
+   * y activan el fallback silenciosamente (console.warn, no console.error).
    */
   const signInAsGuest = async () => {
     setError(null);
-    try {
-      if (isFirebaseConfigured) {
-        await signInAnonymously(auth);
-        // onAuthStateChanged actualiza el estado y las cookies automáticamente
-      } else {
-        // Fallback offline: sesión simulada con UID único
-        const guestUid = `guest-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-        setCookie("guest_session", "true");
-        setUser({
-          uid: guestUid,
-          isAnonymous: true,
-          displayName: "Invitado",
-          email: null,
-        } as User);
-      }
-    } catch (err: unknown) {
-      console.error("[AuthContext] Error en modo invitado:", err);
-      // Fallback graceful: crear sesión local si Firebase falla
-      const guestUid = `guest-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+    /** Códigos de error de Firebase que indican problema de configuración,
+     *  no errores del usuario — deben activar fallback silencioso. */
+    const FIREBASE_CONFIG_ERRORS = new Set([
+      "auth/api-key-not-valid.-please-pass-a-valid-api-key.",
+      "auth/api-key-not-valid",
+      "auth/invalid-api-key",
+      "auth/app-not-authorized",
+      "auth/operation-not-allowed",   // Anonymous Auth no habilitado en consola
+      "auth/admin-restricted-operation",
+      "auth/quota-exceeded",
+      "auth/network-request-failed",
+    ]);
+
+    const activateDemoSession = (reason: string) => {
+      const guestUid = `demo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      console.warn(`[AuthContext] Modo demo activado (${reason}). Firebase no disponible.`);
       setCookie("guest_session", "true");
       setUser({
         uid: guestUid,
         isAnonymous: true,
-        displayName: "Invitado (offline)",
+        displayName: "Invitado",
         email: null,
       } as User);
+    };
+
+    try {
+      if (!isFirebaseConfigured) {
+        activateDemoSession("Firebase no configurado");
+        return;
+      }
+      await signInAnonymously(auth);
+      // onAuthStateChanged sincroniza estado y cookies automáticamente
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code ?? "";
+
+      if (FIREBASE_CONFIG_ERRORS.has(code)) {
+        // Error de configuración conocido → fallback silencioso sin alarmar al usuario
+        activateDemoSession(code);
+      } else {
+        // Error inesperado → loguear para debugging
+        console.error("[AuthContext] Error inesperado en modo invitado:", err);
+        activateDemoSession("error inesperado");
+      }
     }
   };
 
