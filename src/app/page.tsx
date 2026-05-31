@@ -28,9 +28,12 @@ import { cn } from "@/lib/utils";
 import { TechnicalGlass, StatusBadge } from "@/components/kernel/BaseElements";
 
 export default function Home() {
-  const { user, loading, signInWithGoogle, signInAsGuest } = useAuth();
+  const { user, loading, signInWithGoogle, signInAsGuest, error: authError, clearError } = useAuth();
   const router = useRouter();
   const [formLoading, setFormLoading] = useState(false);
+  const [localError, setLocalError] = useState<string | null>(null);
+
+  const displayError = localError ?? authError;
 
   useEffect(() => {
     if (user) {
@@ -59,14 +62,28 @@ export default function Home() {
 
   if (user) return null;
 
-  const handleGuestLogin = () => {
+  const handleGuestLogin = async () => {
+    setLocalError(null);
+    clearError();
     setFormLoading(true);
-    setTimeout(() => signInAsGuest(), 1000);
+    try {
+      await signInAsGuest();
+    } catch {
+      setLocalError("No se pudo iniciar sesión como invitado. Intenta nuevamente.");
+      setFormLoading(false);
+    }
   };
 
-  const handleGoogleLogin = () => {
+  const handleGoogleLogin = async () => {
+    setLocalError(null);
+    clearError();
     setFormLoading(true);
-    signInWithGoogle().catch(() => setFormLoading(false));
+    try {
+      await signInWithGoogle();
+    } catch {
+      setLocalError("No se pudo iniciar sesión con Google. Verifica tu conexión e intenta nuevamente.");
+      setFormLoading(false);
+    }
   };
 
 
@@ -143,13 +160,35 @@ export default function Home() {
           </div>
 
           <div className="flex flex-col gap-6">
+            {/* Mensaje de error visible al usuario */}
+            <AnimatePresence>
+              {displayError && (
+                <motion.div
+                  initial={{ opacity: 0, y: -8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  className="flex items-center gap-3 px-4 py-3 bg-red-50 border border-red-200 rounded-2xl"
+                >
+                  <ShieldAlert size={14} className="text-red-500 shrink-0" />
+                  <p className="text-[10px] font-semibold text-red-600 leading-snug flex-1">{displayError}</p>
+                  <button
+                    onClick={() => { setLocalError(null); clearError(); }}
+                    className="text-red-400 hover:text-red-600 transition-colors shrink-0"
+                    aria-label="Cerrar error"
+                  >
+                    ✕
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
             <motion.button 
               type="button"
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               onClick={handleGoogleLogin}
               disabled={formLoading}
-              className="w-full bg-engineering-navy text-white font-black py-6 rounded-[2rem] flex items-center justify-center gap-4 shadow-lg hover:bg-engineering-red transition-all text-[11px] uppercase tracking-[0.4em] disabled:opacity-50"
+              className="w-full bg-engineering-navy text-white font-black py-6 rounded-[2rem] flex items-center justify-center gap-4 shadow-lg hover:bg-engineering-red transition-all text-[11px] uppercase tracking-[0.4em] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {formLoading ? (
                 <Activity className="animate-spin" size={20} />
@@ -173,7 +212,7 @@ export default function Home() {
               whileTap={{ scale: 0.98 }}
               onClick={handleGuestLogin}
               disabled={formLoading}
-              className="w-full bg-white border border-slate-100 text-slate-400 font-black py-5 rounded-[1.8rem] flex items-center justify-center gap-4 hover:text-engineering-navy transition-all text-[9px] uppercase tracking-widest shadow-sm disabled:opacity-50"
+              className="w-full bg-white border border-slate-100 text-slate-400 font-black py-5 rounded-[1.8rem] flex items-center justify-center gap-4 hover:text-engineering-navy transition-all text-[9px] uppercase tracking-widest shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Fingerprint size={20} className="text-slate-300" />
               Acceso Invitado Temporal

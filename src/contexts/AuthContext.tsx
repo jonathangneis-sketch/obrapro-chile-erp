@@ -27,21 +27,42 @@ interface AuthContextType {
   user: User | null;
   loading: boolean;
   isAnonymous: boolean;
+  error: string | null;
   signInWithGoogle: () => Promise<void>;
   signInAsGuest: () => Promise<void>;
   signOut: () => Promise<void>;
+  clearError: () => void;
 }
 
 const AuthContext = createContext<AuthContextType>({} as AuthContextType);
 
+/** Escribe o borra una cookie de sesión de forma centralizada. */
+function setCookie(name: string, value: string | null, maxAge = 86400) {
+  if (value === null) {
+    document.cookie = `${name}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax`;
+  } else {
+    document.cookie = `${name}=${value}; path=/; max-age=${maxAge}; SameSite=Lax`;
+  }
+}
+
+/** Borra todas las cookies de sesión reconocidas por el middleware. */
+function clearAllSessionCookies() {
+  setCookie("session_active", null);
+  setCookie("guest_session", null);
+  setCookie("local_user_session", null);
+  setCookie("__session", null);
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const isFirebaseConfigured = !!(process.env.NEXT_PUBLIC_FIREBASE_API_KEY);
   const [loading, setLoading] = useState<boolean>(isFirebaseConfigured);
 
   useEffect(() => {
     if (!isFirebaseConfigured) {
       console.warn("[AuthContext] Firebase no configurado — modo degradado sin sesión.");
+      setLoading(false);
       return;
     }
 
@@ -58,9 +79,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       // Sincronizar cookie de sesión para middleware de Next.js
       if (currentUser) {
-        document.cookie = `session_active=true; path=/; max-age=86400; SameSite=Lax`;
+        if (currentUser.isAnonymous) {
+          setCookie("guest_session", "true");
+        } else {
+          setCookie("session_active", "true");
+        }
       } else {
-        document.cookie = `session_active=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+        clearAllSessionCookies();
       }
     });
 
@@ -68,15 +93,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       clearTimeout(timeout);
       unsubscribe();
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   /** Inicio de sesión con cuenta Google (OAuth 2.0 popup). */
   const signInWithGoogle = async () => {
+    setError(null);
     try {
       await signInWithPopup(auth, googleProvider);
-    } catch (error) {
-      console.error("[AuthContext] Error en Google Sign-In:", error);
-      throw error;
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Error al iniciar sesión con Google";
+      // Ignorar cancelaciones del popup (el usuario cerró la ventana)
+      if (
+        typeof err === "object" &&
+        err !== null &&
+        "code" in err &&
+        (err as { code: string }).code === "auth/popup-closed-by-user"
+      ) {
+        return;
+      }
+      console.error("[AuthContext] Error en Google Sign-In:", err);
+      setError("No se pudo iniciar sesión con Google. Intenta nuevamente.");
+      throw new Error(message);
     }
   };
 
@@ -84,40 +122,70 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
    * Modo Invitado: crea una sesión anónima real en Firebase Auth.
    * El usuario obtiene un UID único y verificable en las Firestore Security Rules.
    * Los datos del invitado se asocian a ese UID — no a un objeto fake en localStorage.
+   *
+   * Fallback: si Firebase Anonymous Auth falla (ej. no habilitado en consola),
+   * se crea una sesión local temporal con UID aleatorio para no bloquear la demo.
    */
   const signInAsGuest = async () => {
-    console.log("[AuthContext] Usando modo local (sin Firebase) para invitado temporal.");
-    document.cookie = `guest_session=true; path=/; max-age=86400; SameSite=Lax`;
-    setUser({
-      uid: "local-guest-fallback",
-      isAnonymous: true,
-      displayName: "Usuario Local (Fallback)",
-      email: null,
-    } as User);
+    setError(null);
+    try {
+      if (isFirebaseConfigured) {
+        await signInAnonymously(auth);
+        // onAuthStateChanged actualiza el estado y las cookies automáticamente
+      } else {
+        // Fallback offline: sesión simulada con UID único
+        const guestUid = `guest-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        setCookie("guest_session", "true");
+        setUser({
+          uid: guestUid,
+          isAnonymous: true,
+          displayName: "Invitado",
+          email: null,
+        } as User);
+      }
+    } catch (err: unknown) {
+      console.error("[AuthContext] Error en modo invitado:", err);
+      // Fallback graceful: crear sesión local si Firebase falla
+      const guestUid = `guest-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      setCookie("guest_session", "true");
+      setUser({
+        uid: guestUid,
+        isAnonymous: true,
+        displayName: "Invitado (offline)",
+        email: null,
+      } as User);
+    }
   };
 
-  /** Cierra la sesión activa (Google o anónima) y limpia cookies. */
+  /** Cierra la sesión activa (Google o anónima) y limpia TODAS las cookies. */
   const signOut = async () => {
     try {
       setUser(null);
-      document.cookie = `session_active=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
-      if (process.env.NEXT_PUBLIC_FIREBASE_API_KEY) {
+      clearAllSessionCookies();
+      if (isFirebaseConfigured) {
         await firebaseSignOut(auth);
       }
-    } catch (error) {
-      console.error("[AuthContext] Error al cerrar sesión:", error);
+    } catch (err) {
+      console.error("[AuthContext] Error al cerrar sesión:", err);
+      // Asegurar que la UI quede limpia aunque Firebase falle
+      setUser(null);
+      clearAllSessionCookies();
     }
   };
+
+  const clearError = () => setError(null);
 
   return (
     <AuthContext.Provider
       value={{
         user,
         loading,
+        error,
         isAnonymous: user?.isAnonymous ?? false,
         signInWithGoogle,
         signInAsGuest,
         signOut,
+        clearError,
       }}
     >
       {children}

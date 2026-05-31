@@ -1,213 +1,285 @@
 "use client";
 
-import { 
-  User, 
-  Award, 
-  Clock, 
-  History, 
-  Settings, 
-  ChevronRight, 
-  Zap, 
-  Droplets, 
-  FileCheck,
-  ShieldCheck,
-  LayoutDashboard,
-  LogOut,
-  Fingerprint,
-  Key,
-  ShieldAlert,
-  Activity,
-  Lock,
-  Cpu,
-  RefreshCw,
-  Mail,
-  Shield
+import React, { useState } from "react";
+import {
+  User, Settings, LogOut, Shield, Clock,
+  Key, Activity, Cpu, Mail, Palette, ChevronRight,
+  RefreshCw, Check,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { motion } from "framer-motion";
-import Link from "next/link";
-import { EngineeringCard, TechnicalGlass, StatusBadge, DataMetric, TelemetryCard } from "@/components/kernel/BaseElements";
+import { useTheme, type ThemeId } from "@/contexts/ThemeContext";
 import { cn } from "@/lib/utils";
+import Link from "next/link";
 
 export default function PerfilPage() {
   const { user, signOut } = useAuth();
+  const { themes, themeDefinition, setTheme, isDark } = useTheme();
+  const [activeSection, setActiveSection] = useState<"cuenta" | "apariencia" | "seguridad">("cuenta");
+
+  const nombre = user?.displayName || "Usuario";
+  const email = user?.email || "sin correo";
+  const inicial = nombre[0]?.toUpperCase() ?? "U";
 
   return (
-    <div className="space-y-10 pb-20">
-      
-      {/* Identity HUD Telemetry */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <TelemetryCard label="Seguridad" value="Sesión Local" icon={ShieldCheck} color="navy" />
-        <TelemetryCard label="Integridad Auth" value="Sin verificar" icon={Fingerprint} color="navy" />
-        <TelemetryCard label="Estado Sesión" value="Activa" icon={Activity} color="navy" />
-        <TelemetryCard label="Encriptación" value="Sin encriptación" icon={Lock} color="navy" />
-      </div>
+    <div className="max-w-4xl mx-auto space-y-6 pb-16 pt-2">
 
-      {/* Header / Profile Hero */}
-      <div className="relative overflow-hidden rounded-[3rem] border border-slate-100 bg-white p-10 md:p-16 shadow-premium">
-        <div className="absolute top-0 right-0 p-16 opacity-[0.03] pointer-events-none">
-          <User size={300} className="text-engineering-navy" />
+      {/* ── Header perfil ── */}
+      <div className="card-enterprise p-6 flex items-center gap-5">
+        {/* Avatar */}
+        <div className="relative shrink-0">
+          {user?.photoURL ? (
+            <img src={user.photoURL} alt="Avatar" className="w-16 h-16 rounded-2xl object-cover" />
+          ) : (
+            <div className="w-16 h-16 rounded-2xl bg-engineering-red flex items-center justify-center text-white text-2xl font-bold">
+              {inicial}
+            </div>
+          )}
+          <div className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-400 border-2 border-[#0f172a]" />
         </div>
-        
-        <div className="flex flex-col md:flex-row items-center gap-12 relative z-10">
-          <div className="relative group">
-            <div className="w-40 h-40 md:w-56 md:h-56 rounded-[3.5rem] bg-slate-50 border-[6px] border-slate-100 flex items-center justify-center overflow-hidden shadow-xl group-hover:border-engineering-red transition-all duration-700 p-2">
-              <div className="w-full h-full rounded-[2.8rem] overflow-hidden bg-white border border-slate-100 flex items-center justify-center">
-                {user?.photoURL ? (
-                  <img src={user.photoURL} alt="Avatar" className="w-full h-full object-cover" />
-                ) : (
-                  <User size={80} className="text-slate-100" />
-                )}
-              </div>
-            </div>
-            <div className="absolute -bottom-3 -right-3 p-4 bg-engineering-red text-white rounded-[1.8rem] shadow-lg border-[6px] border-white">
-              <ShieldCheck size={24} />
-            </div>
-          </div>
-          
-          <div className="text-center md:text-left space-y-4">
-            <div className="inline-flex items-center gap-3 px-6 py-2 bg-slate-50 text-engineering-navy rounded-full text-[11px] font-black uppercase tracking-[0.3em] border border-slate-100 shadow-inner">
-               <StatusBadge status="PERFIL_VERIFICADO" variant="navy" />
-               Acceso Institucional
-            </div>
-            <h1 className="text-4xl md:text-6xl font-black text-engineering-navy tracking-tighter uppercase">{user?.displayName || "Estudiante INACAP"}</h1>
-            <div className="flex items-center justify-center md:justify-start gap-3 text-slate-400 font-black text-sm uppercase tracking-widest">
-               <Mail size={16} />
-               {user?.email || "usuario@inacap.cl"}
-            </div>
-            
-            <div className="flex flex-wrap justify-center md:justify-start gap-5 pt-8">
-              <button className="px-10 py-4 bg-engineering-navy text-white rounded-[1.8rem] font-black text-[11px] uppercase tracking-widest shadow-lg hover:bg-engineering-red transition-all">
-                Configurar Cuenta
-              </button>
-              <button className="px-10 py-4 bg-white text-slate-400 rounded-[1.8rem] font-black text-[11px] uppercase tracking-widest border border-slate-100 hover:text-engineering-navy transition-all flex items-center gap-3 shadow-sm">
-                <Settings size={18} />
-                Preferencias
-              </button>
-            </div>
+
+        <div className="flex-1 min-w-0">
+          <h1 className="text-lg font-bold text-slate-100 truncate">{nombre}</h1>
+          <p className="text-sm text-slate-500 flex items-center gap-1.5 mt-0.5">
+            <Mail size={12} /> {email}
+          </p>
+          <div className="flex items-center gap-2 mt-2">
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/20 font-medium">
+              Sesión activa
+            </span>
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-700/50 text-slate-400 border border-slate-700/50 font-medium">
+              Estudios MVP
+            </span>
           </div>
         </div>
+
+        <button
+          onClick={signOut}
+          className="flex items-center gap-2 px-4 py-2 rounded-xl border border-red-500/20 bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors text-sm font-medium shrink-0"
+        >
+          <LogOut size={14} /> Salir
+        </button>
       </div>
 
-      {/* Main Grid HUD */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-        
-        {/* Security & Access Management */}
-        <div className="lg:col-span-8 space-y-10">
-           <EngineeringCard title="Protocolos de Seguridad" subtitle="Capas de Identidad Institucional" variant="navy">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                 {[
-                   { label: "Autenticación 2FA", value: "Habilitada", icon: Key, status: "secure" },
-                   { label: "Llave de Hardware", value: "Sincronizada", icon: Fingerprint, status: "secure" },
-                   { label: "Último Acceso", value: "hace 2m", icon: Clock, status: "neutral" },
-                   { label: "Fuente de Auth", value: "Microsoft 365", icon: Shield, status: "secure" }
-                 ].map((item, i) => (
-                   <div key={i} className="p-8 bg-slate-50/50 rounded-[2rem] border border-slate-100 flex items-center justify-between group hover:bg-white hover:border-engineering-red transition-all shadow-inner">
-                      <div className="flex items-center gap-5">
-                         <div className="w-12 h-12 rounded-2xl bg-white border border-slate-100 flex items-center justify-center text-slate-200 group-hover:text-engineering-red transition-colors shadow-sm">
-                            <item.icon size={22} />
-                         </div>
-                         <div>
-                            <p className="text-[10px] font-black text-slate-300 uppercase tracking-widest mb-1">{item.label}</p>
-                            <p className="text-[14px] font-black text-engineering-navy tracking-tighter uppercase">{item.value}</p>
-                         </div>
-                      </div>
-                      <ChevronRight size={18} className="text-slate-200" />
-                   </div>
-                 ))}
-              </div>
-           </EngineeringCard>
-
-           <TechnicalGlass className="p-10 bg-white border-slate-100 shadow-premium">
-              <div className="flex justify-between items-center mb-10">
-                 <div>
-                    <h3 className="text-[14px] font-black text-engineering-navy uppercase tracking-[0.3em]">Registro de Actividad</h3>
-                    <p className="text-[10px] font-black text-slate-300 uppercase tracking-widest mt-1">Rastro de Auditoría Interna // Protocolo V6.0</p>
-                 </div>
-                 <button className="p-3 bg-slate-50 border border-slate-100 rounded-2xl text-slate-300 hover:text-engineering-navy transition-all shadow-sm">
-                    <RefreshCw size={18} />
-                 </button>
-              </div>
-
-              <div className="space-y-4">
-                 {[
-                   { action: "Acceso Exitoso", system: "Terminal Web", time: "14:22:10", ip: "190.160.2.3" },
-                   { action: "Consulta Normativa", system: "Motor RIC/RIDDA", time: "12:05:42", ip: "190.160.2.3" },
-                   { action: "Evaluación Unidad", system: "Portal Estudio", time: "09:45:12", ip: "190.160.2.3" }
-                 ].map((log, i) => (
-                   <div key={i} className="flex items-center justify-between p-6 bg-slate-50/50 border border-slate-100 rounded-[2rem] group hover:bg-white hover:border-engineering-red transition-all shadow-sm">
-                      <div className="flex items-center gap-6">
-                         <div className="w-2.5 h-2.5 rounded-full bg-engineering-red shadow-sm" />
-                         <div>
-                            <h4 className="text-[12px] font-black text-slate-400 uppercase tracking-widest group-hover:text-engineering-navy transition-colors">{log.action}</h4>
-                            <p className="text-[10px] font-black text-slate-300 uppercase tracking-tighter mt-1">{log.system} • {log.ip}</p>
-                         </div>
-                      </div>
-                      <span className="text-[10px] font-black text-slate-300 uppercase">{log.time}</span>
-                   </div>
-                 ))}
-              </div>
-           </TechnicalGlass>
-        </div>
-
-        {/* Side Panel: System Status & Auth */}
-        <div className="lg:col-span-4 space-y-10">
-           <EngineeringCard title="Estado de Cuenta" subtitle="Monitor de Acceso Institucional" variant="navy">
-              <div className="space-y-8">
-                 <DataMetric label="Latencia de Auth" value="42" unit="ms" trend={-4} />
-                 <DataMetric label="Seguridad Datos" value="100" unit="%" trend={0} />
-                 
-                 <div className="pt-8 border-t border-slate-50 space-y-6">
-                    <button 
-                      onClick={signOut}
-                      className="w-full flex items-center justify-between p-8 bg-slate-50 rounded-[2.5rem] border border-slate-100 text-slate-300 hover:text-engineering-red hover:bg-white transition-all shadow-inner group"
-                    >
-                      <div className="flex items-center gap-4">
-                         <LogOut size={22} />
-                         <span className="text-[11px] font-black uppercase tracking-widest">Cerrar Sesión</span>
-                      </div>
-                      <ChevronRight size={18} className="group-hover:translate-x-1 transition-transform" />
-                    </button>
-                 </div>
-              </div>
-           </EngineeringCard>
-
-           <TechnicalGlass className="p-10 bg-white border-slate-100 shadow-premium">
-              <div className="flex items-center gap-5 mb-8">
-                 <div className="p-4 bg-slate-50 rounded-3xl border border-slate-100 shadow-sm">
-                    <Cpu className="text-engineering-navy" size={28} />
-                 </div>
-                 <div>
-                    <h4 className="text-[12px] font-black text-engineering-navy uppercase tracking-widest">Kernel V6.0</h4>
-                    <p className="text-[9px] font-black text-slate-300 uppercase tracking-[0.4em]">Industrial-Grade Auth</p>
-                 </div>
-              </div>
-              
-              <div className="p-8 bg-slate-50 rounded-[2rem] border border-slate-100 space-y-4 shadow-inner">
-                 <div className="flex justify-between items-center">
-                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Token Auth</span>
-                    <StatusBadge status="VALIDADO" variant="navy" />
-                 </div>
-                 <div className="flex justify-between items-center">
-                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Sesión Cloud</span>
-                    <StatusBadge status="ESTABLE" variant="navy" />
-                 </div>
-                 <div className="flex justify-between items-center">
-                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Sync Perfil</span>
-                    <StatusBadge status="SINC" variant="navy" />
-                 </div>
-              </div>
-           </TechnicalGlass>
-
-           <div className="text-center px-10">
-              <p className="text-[10px] text-slate-300 font-black uppercase tracking-[0.5em] mb-4">Terminal Académica Estudios MVP</p>
-              <div className="inline-flex items-center gap-4 px-6 py-3 bg-white border border-slate-100 rounded-full shadow-sm">
-                 <div className="w-2 h-2 rounded-full bg-engineering-red animate-pulse" />
-                 <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Producción Institucional</span>
-              </div>
-           </div>
-        </div>
+      {/* ── Tabs navegación ── */}
+      <div className="flex gap-1 p-1 bg-slate-800/50 rounded-xl border border-slate-700/40">
+        {([
+          { id: "cuenta",      label: "Cuenta",      icon: User    },
+          { id: "apariencia",  label: "Apariencia",   icon: Palette },
+          { id: "seguridad",   label: "Seguridad",    icon: Shield  },
+        ] as const).map(tab => (
+          <button
+            key={tab.id}
+            onClick={() => setActiveSection(tab.id)}
+            className={cn(
+              "flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition-all",
+              activeSection === tab.id
+                ? "bg-[#0f172a] text-slate-100 shadow-sm"
+                : "text-slate-500 hover:text-slate-300"
+            )}
+          >
+            <tab.icon size={14} /> {tab.label}
+          </button>
+        ))}
       </div>
+
+      {/* ── SECCIÓN: CUENTA ── */}
+      {activeSection === "cuenta" && (
+        <div className="space-y-4">
+          {/* Info personal */}
+          <div className="card-enterprise p-5">
+            <h2 className="text-sm font-semibold text-slate-300 mb-4 flex items-center gap-2">
+              <User size={14} className="text-slate-500" /> Información personal
+            </h2>
+            <div className="space-y-3">
+              {[
+                { label: "Nombre completo", value: nombre },
+                { label: "Correo electrónico", value: email },
+                { label: "Proveedor de auth", value: user?.providerData?.[0]?.providerId ?? "local" },
+                { label: "UID", value: user?.uid?.slice(0, 16) + "..." ?? "—" },
+              ].map(({ label, value }) => (
+                <div key={label} className="flex items-center justify-between py-3 border-b border-slate-700/30 last:border-0">
+                  <span className="text-xs text-slate-500">{label}</span>
+                  <span className="text-xs text-slate-300 font-medium font-mono">{value}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Actividad reciente */}
+          <div className="card-enterprise p-5">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-sm font-semibold text-slate-300 flex items-center gap-2">
+                <Activity size={14} className="text-slate-500" /> Actividad reciente
+              </h2>
+              <button className="p-1.5 rounded-lg hover:bg-white/5 transition-colors text-slate-600 hover:text-slate-400">
+                <RefreshCw size={13} />
+              </button>
+            </div>
+            <div className="space-y-2">
+              {[
+                { accion: "Acceso exitoso",       sistema: "Dashboard",       hora: "14:22" },
+                { accion: "Cálculo Eléctrico",    sistema: "Herramientas",    hora: "12:05" },
+                { accion: "Consulta Gas DS 66",   sistema: "Herramientas",    hora: "11:48" },
+                { accion: "Proyecto creado",      sistema: "Proyectos",       hora: "09:30" },
+              ].map((log, i) => (
+                <div key={i} className="flex items-center gap-3 py-2.5 border-b border-slate-700/20 last:border-0">
+                  <div className="w-1.5 h-1.5 rounded-full bg-engineering-red shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs text-slate-300 font-medium truncate">{log.accion}</p>
+                    <p className="text-[10px] text-slate-600">{log.sistema}</p>
+                  </div>
+                  <span className="text-[10px] text-slate-600 shrink-0">{log.hora}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Accesos rápidos */}
+          <div className="card-enterprise p-5">
+            <h2 className="text-sm font-semibold text-slate-300 mb-4 flex items-center gap-2">
+              <Settings size={14} className="text-slate-500" /> Configuración rápida
+            </h2>
+            <div className="space-y-1">
+              {[
+                { label: "Ir a Proyectos",    href: "/dashboard/proyectos",    icon: Cpu },
+                { label: "Herramientas",      href: "/dashboard/herramientas", icon: Settings },
+                { label: "Academia IA",       href: "/dashboard/estudio",      icon: Activity },
+              ].map(({ label, href, icon: Icon }) => (
+                <Link key={href} href={href}>
+                  <div className="flex items-center gap-3 px-3 py-3 rounded-xl hover:bg-white/5 transition-colors group cursor-pointer">
+                    <Icon size={14} className="text-slate-600 group-hover:text-slate-400 transition-colors" />
+                    <span className="text-sm text-slate-400 group-hover:text-slate-200 transition-colors flex-1">{label}</span>
+                    <ChevronRight size={13} className="text-slate-700 group-hover:text-slate-500 transition-colors" />
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── SECCIÓN: APARIENCIA ── */}
+      {activeSection === "apariencia" && (
+        <div className="space-y-4">
+          {/* Selector de temas */}
+          <div className="card-enterprise p-5">
+            <h2 className="text-sm font-semibold text-slate-300 mb-1 flex items-center gap-2">
+              <Palette size={14} className="text-slate-500" /> Tema visual
+            </h2>
+            <p className="text-xs text-slate-600 mb-5">Elige la apariencia de la plataforma. Se guarda automáticamente.</p>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {themes.map(t => {
+                const isActive = themeDefinition.id === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    onClick={() => setTheme(t.id as ThemeId)}
+                    className={cn(
+                      "flex flex-col gap-3 p-4 rounded-xl border text-left transition-all",
+                      isActive
+                        ? "border-engineering-red/60 bg-engineering-red/8"
+                        : "border-slate-700/40 bg-slate-800/40 hover:border-slate-600/60 hover:bg-slate-700/40"
+                    )}
+                  >
+                    {/* Preview */}
+                    <div className="w-full h-10 rounded-lg overflow-hidden border border-white/10 flex">
+                      <div className="w-1/3 h-full" style={{ background: t.preview.bg }} />
+                      <div className="flex-1 h-full" style={{ background: t.preview.primary }} />
+                      <div className="w-1/4 h-full" style={{ background: t.preview.accent }} />
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className={cn("text-xs font-medium leading-tight", isActive ? "text-slate-100" : "text-slate-300")}>
+                          {t.name}
+                        </p>
+                        <p className="text-[10px] text-slate-600 mt-0.5">
+                          {t.dark ? "Oscuro" : "Claro"}
+                        </p>
+                      </div>
+                      {isActive && (
+                        <div className="w-5 h-5 rounded-full bg-engineering-red flex items-center justify-center shrink-0">
+                          <Check size={11} className="text-white" />
+                        </div>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Tema activo */}
+          <div className="card-enterprise p-5 flex items-center gap-4">
+            <div
+              className="w-12 h-12 rounded-xl border border-white/10 shrink-0 overflow-hidden"
+              style={{ background: themeDefinition.preview.bg }}
+            >
+              <div className="w-full h-1/2" style={{ background: themeDefinition.preview.primary }} />
+            </div>
+            <div className="flex-1">
+              <p className="text-sm font-medium text-slate-200">Tema activo: <span className="text-engineering-red">{themeDefinition.name}</span></p>
+              <p className="text-xs text-slate-500 mt-0.5">{themeDefinition.description}</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── SECCIÓN: SEGURIDAD ── */}
+      {activeSection === "seguridad" && (
+        <div className="space-y-4">
+          <div className="card-enterprise p-5">
+            <h2 className="text-sm font-semibold text-slate-300 mb-4 flex items-center gap-2">
+              <Shield size={14} className="text-slate-500" /> Estado de seguridad
+            </h2>
+            <div className="space-y-3">
+              {[
+                { label: "Autenticación",      value: "Google / Firebase",    ok: true  },
+                { label: "2FA",                value: "No configurado",        ok: false },
+                { label: "Sesión",             value: "Activa",                ok: true  },
+                { label: "Último acceso",      value: "Hace unos momentos",    ok: true  },
+              ].map(({ label, value, ok }) => (
+                <div key={label} className="flex items-center justify-between py-3 border-b border-slate-700/30 last:border-0">
+                  <div className="flex items-center gap-2">
+                    <div className={cn("w-1.5 h-1.5 rounded-full", ok ? "bg-emerald-400" : "bg-amber-400")} />
+                    <span className="text-xs text-slate-400">{label}</span>
+                  </div>
+                  <span className={cn("text-xs font-medium", ok ? "text-slate-300" : "text-amber-400")}>{value}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Keys */}
+          <div className="card-enterprise p-5">
+            <h2 className="text-sm font-semibold text-slate-300 mb-4 flex items-center gap-2">
+              <Key size={14} className="text-slate-500" /> Acceso y sesión
+            </h2>
+            <div className="space-y-2">
+              <button className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-slate-700/40 bg-slate-800/40 hover:bg-slate-700/40 transition-colors group">
+                <span className="text-sm text-slate-400 group-hover:text-slate-200 transition-colors">Cambiar contraseña</span>
+                <ChevronRight size={14} className="text-slate-600" />
+              </button>
+              <button
+                onClick={signOut}
+                className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-red-500/20 bg-red-500/8 hover:bg-red-500/15 transition-colors"
+              >
+                <span className="text-sm text-red-400">Cerrar sesión</span>
+                <LogOut size={14} className="text-red-400" />
+              </button>
+            </div>
+          </div>
+
+          {/* Info técnica */}
+          <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-800/30 border border-slate-700/30">
+            <Cpu size={13} className="text-slate-600 shrink-0" />
+            <p className="text-[10px] text-slate-600 leading-relaxed">
+              Estudios MVP · Sesión via Firebase Auth · UID: {user?.uid?.slice(0, 20)}...
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

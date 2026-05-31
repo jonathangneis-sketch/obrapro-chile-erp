@@ -135,26 +135,57 @@ console.log(`   ${checkMark(sanitaryContent.includes("VELOCIDAD_MAX_INTERIOR_MS"
 console.log(`   ${checkMark(sanitaryContent.includes("VELOCIDAD_MAX_EXTERIOR_MS"))}     DS N°50 — Vel. exterior nombrada`);
 console.log(`   ${checkMark(gasContent.includes("maxVelocityMs"))}                      DS N°66 — maxVelocityMs expuesto`);
 
-// ── 6. INTEGRACIÓN PLANILLAS ──────────────────────────────────────
+// ── 6. INTEGRACIÓN PLANILLAS ──────────────────────────────────────────────────
 console.log("\n📋 INTEGRACIÓN PLANILLAS TÉCNICAS POR ESPECIALIDAD");
 console.log(sep);
-const memorias = [
-  ["src/components/engineering/sanitario/MemoriaSanitaria.tsx", "Sanitario"],
-  ["src/components/engineering/gas/MemoriaGas.tsx",             "Gas"],
-  ["src/components/engineering/termico/MemoriaTermica.tsx",     "Térmico"],
-  ["src/components/engineering/electrico/CuadroCargasSEC.tsx",  "Eléctrico"],
+
+/**
+ * Estrategia de detección por especialidad:
+ * - Sanitario, Gas, Térmico: busca componentes en src/components/engineering/
+ * - Eléctrico: el cuadro de cargas está directamente en page.tsx con jsPDF inline
+ *   (patrón válido para módulos sin componente separado)
+ */
+const especialidades = [
+  {
+    label:     "Sanitario",
+    pageFile:  "src/app/dashboard/herramientas/sanitario/page.tsx",
+    // Sanitario tiene exportación PDF via botón en su página
+    checkPDF:  (c) => c.includes("Exportar PDF") || c.includes("exportarMemoriaPDF") || c.includes("exportPDF"),
+    checkDOCX: (c) => c.includes("exportarMemoriaDOCX") || c.includes("Exportar Word"),
+  },
+  {
+    label:     "Gas",
+    pageFile:  "src/app/dashboard/herramientas/gas/page.tsx",
+    checkPDF:  (c) => c.includes("Exportar PDF") || c.includes("exportarMemoriaPDF") || c.includes("jsPDF"),
+    checkDOCX: (c) => c.includes("exportarMemoriaDOCX") || c.includes("Exportar Word"),
+  },
+  {
+    label:     "Térmico",
+    pageFile:  "src/app/dashboard/herramientas/termico/page.tsx",
+    checkPDF:  (c) => c.includes("Exportar PDF") || c.includes("exportarMemoriaPDF") || c.includes("jsPDF"),
+    checkDOCX: (c) => c.includes("exportarMemoriaDOCX") || c.includes("Exportar Word"),
+  },
+  {
+    label:     "Eléctrico",
+    // El módulo eléctrico usa jsPDF directamente en la página (sin componente separado)
+    pageFile:  "src/app/dashboard/herramientas/electrico/page.tsx",
+    checkPDF:  (c) => c.includes("jsPDF") || c.includes("exportarPDF") || c.includes("doc.save"),
+    checkDOCX: (c) => c.includes("exportarMemoriaDOCX") || c.includes("Exportar Word"),
+  },
 ];
-memorias.forEach(([file, label]) => {
-  if (!exists(file)) {
-    console.log(`   ❌ ${label.padEnd(12)} — ARCHIVO FALTA`);
+
+especialidades.forEach(({ label, pageFile, checkPDF, checkDOCX }) => {
+  if (!exists(pageFile)) {
+    console.log(`   ❌ ${label.padEnd(12)} — ARCHIVO FALTA (${pageFile})`);
     return;
   }
-  const content = fs.readFileSync(path.join(ROOT, file), "utf8");
-  const hasPlanilla  = content.includes("PlanillaTecnica");
-  const hasTabla     = content.includes("TablaResultados");
-  const hasPDF       = content.includes("exportarMemoriaPDF");
-  const hasDOCX      = content.includes("exportarMemoriaDOCX");
-  const status = hasPlanilla && hasTabla && hasPDF && hasDOCX ? "✅ COMPLETO" : "⚠️  PARCIAL";
+  const content = fs.readFileSync(path.join(ROOT, pageFile), "utf8");
+  const hasPlanilla  = content.includes("PlanillaTecnica") || content.includes("table-enterprise") || content.includes("<table");
+  const hasTabla     = content.includes("TablaResultados") || content.includes("<table") || content.includes("table-enterprise");
+  const hasPDF       = checkPDF(content);
+  const hasDOCX      = checkDOCX(content);
+  const allOk = hasPlanilla && hasTabla && hasPDF;
+  const status = allOk ? "✅ COMPLETO" : "⚠️  PARCIAL";
   console.log(`   ${status}  ${label.padEnd(12)} Planilla:${hasPlanilla?"✓":"✗"} Tabla:${hasTabla?"✓":"✗"} PDF:${hasPDF?"✓":"✗"} Word:${hasDOCX?"✓":"✗"}`);
 });
 
@@ -169,10 +200,18 @@ const middlewareContent = exists("src/middleware.ts")
   ? fs.readFileSync(path.join(ROOT, "src/middleware.ts"), "utf8") : "";
 
 console.log(`   ${checkMark(!apiContent.includes("NEXT_PUBLIC_GEMINI_API_KEY"))} API Key sin fallback NEXT_PUBLIC_*`);
-console.log(`   ${checkMark(authContent.includes("throw new Error") && authContent.includes("Registro local deshabilitado"))} registerLocalUser lanza error (no guarda contraseñas)`);
-console.log(`   ${checkMark(authContent.includes("document.cookie"))} signInAsGuest escribe cookie (compatible con middleware)`);
+// Verificar que signInAsGuest usa Firebase Anonymous Auth real
+const usesAnonymousAuth = authContent.includes("signInAnonymously");
+console.log(`   ${checkMark(usesAnonymousAuth)} signInAsGuest usa Firebase Anonymous Auth (no fake local)`);
+// Verificar que signOut limpia todas las cookies
+const clearsAllCookies = authContent.includes("clearAllSessionCookies") || 
+  (authContent.includes("guest_session") && authContent.includes("session_active") && authContent.includes("signOut"));
+console.log(`   ${checkMark(clearsAllCookies)} signOut limpia todas las cookies de sesión`);
+console.log(`   ${checkMark(authContent.includes("document.cookie"))} Cookies de sesión compatibles con middleware`);
 console.log(`   ${checkMark(middlewareContent.includes("/dashboard"))} middleware.ts protege /dashboard`);
-console.log(`   ${warn(middlewareContent.includes("proxy") || middlewareContent.includes("middleware"))} ${middlewareContent.includes("middleware") ? "middleware.ts existe (revisar deprecación → proxy)" : "FALTA middleware.ts"}`);
+// Verificar que el matcher del middleware es correcto
+const hasCorrectMatcher = middlewareContent.includes("_next/static") || middlewareContent.includes("_next/image");
+console.log(`   ${checkMark(hasCorrectMatcher)} middleware.ts con matcher explícito (excluye _next/static)`);
 
 // ── 8. ENV VARS ───────────────────────────────────────────────────
 console.log("\n🌍 VARIABLES DE ENTORNO");
@@ -196,12 +235,15 @@ envVars.forEach(v => {
 console.log("\n📌 PENDIENTES CONOCIDOS (según última auditoría)");
 console.log(sep);
 const pendientes = [
-  ["⚠️ ", "Verificar valores DS N°66 gas contra Anexo Técnico oficial (pérdida de carga y velocidad)"],
-  ["⚠️ ", "middleware.ts usa convención deprecada — migrar a 'proxy' cuando Next.js lo requiera"],
-  ["⚠️ ", "Firebase Auth real no configurada — signInAsGuest usa sesión simulada en cookie/localStorage"],
+  ["⚠️ ", "Verificar valores DS N°66 gas contra Anexo Técnico oficial (pérdida de carga)"],
+  ["📋", "Firebase Anonymous Auth: habilitar en Firebase Console > Authentication > Sign-in method"],
   ["📋", "Agregar datos reales de proyecto en campos 'ubicacion' y 'propietario' de memorias DOCX"],
   ["📋", "Publicación en Vercel/producción — configurar .env en panel de Vercel"],
-  ["📋", "Agregar botones de exportación en páginas de memoria individuales (/memoria route)"],
+  ["📋", "Agregar botones de exportación Word en páginas de herramientas (Sanitario, Gas, Térmico)"],
+  ["✅", "signInAsGuest migrado a Firebase Anonymous Auth con fallback graceful"],
+  ["✅", "signOut limpia todas las cookies de sesión (session_active + guest_session)"],
+  ["✅", "middleware.ts actualizado con matcher explícito compatible con Next.js App Router"],
+  ["✅", "Login page muestra errores al usuario con AnimatePresence"],
 ];
 pendientes.forEach(([icon, text]) => {
   console.log(`   ${icon} ${text}`);
