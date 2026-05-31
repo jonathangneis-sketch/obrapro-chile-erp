@@ -1,230 +1,160 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, startTransition } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 
-type Typography = 'Inter' | 'Roboto' | 'Outfit' | 'Montserrat';
-type ThemeMode = 'light' | 'dark';
+// ── Tipos ──────────────────────────────────────────────────────────────────
 
-interface Theme {
-  id: string;
+export type ThemeId =
+  | "ingenieria-clasica"
+  | "ocean"
+  | "emerald"
+  | "royal"
+  | "sunset"
+  | "light-enterprise";
+
+export interface ThemeDefinition {
+  id: ThemeId;
   name: string;
-  background: string;
-  foreground: string;
-  primary: string;
-  accent: string;
-  typography: Typography;
+  description: string;
+  preview: { bg: string; primary: string; accent: string };
+  dark: boolean;
+  tags: string[];
 }
 
-const THEMES: Theme[] = [
+// ── Definiciones de temas ──────────────────────────────────────────────────
+
+export const THEMES: ThemeDefinition[] = [
   {
-    id: 'inacap-light',
-    name: 'INACAP Oficial (Claro)',
-    background: '#f8fafc', // slate-50
-    foreground: '#001d3d', // navy
-    primary: '#001d3d',
-    accent: '#e63946', // red
-    typography: 'Outfit',
+    id: "ingenieria-clasica",
+    name: "Ingeniería Clásica",
+    description: "Oscuro técnico. Inspirado en Autodesk, ETAP y Bentley.",
+    preview: { bg: "#08090c", primary: "#00B4D8", accent: "#E20613" },
+    dark: true,
+    tags: ["Default", "Dark", "Técnico"],
   },
   {
-    id: 'engineering-navy',
-    name: 'Ingeniería Avanzada',
-    background: '#ffffff',
-    foreground: '#1e293b', // slate-800
-    primary: '#0f172a',
-    accent: '#0ea5e9', // sky-500
-    typography: 'Inter',
+    id: "ocean",
+    name: "Ocean",
+    description: "Tecnología y agua. Azul profundo con acentos cyan.",
+    preview: { bg: "#030d1a", primary: "#00B8D9", accent: "#3B82F6" },
+    dark: true,
+    tags: ["Dark", "Moderno"],
   },
   {
-    id: 'minimalist-pro',
-    name: 'Minimalista Profesional',
-    background: '#fafafa',
-    foreground: '#262626',
-    primary: '#000000',
-    accent: '#404040',
-    typography: 'Montserrat',
+    id: "emerald",
+    name: "Emerald",
+    description: "Sustentabilidad y BIM verde. Energía renovable.",
+    preview: { bg: "#020d09", primary: "#10B981", accent: "#34D399" },
+    dark: true,
+    tags: ["Dark", "BIM", "Verde"],
   },
   {
-    id: 'industrial-dark',
-    name: 'Industrial Dark (HUD)',
-    background: '#09090b', // zinc-950
-    foreground: '#fafafa',
-    primary: '#00fff2', // cyan
-    accent: '#ff4d00', // orange
-    typography: 'Roboto',
-  }
+    id: "royal",
+    name: "Royal",
+    description: "Premium y futurista. Inspirado en Linear y Arc Browser.",
+    preview: { bg: "#060311", primary: "#7C3AED", accent: "#A855F7" },
+    dark: true,
+    tags: ["Dark", "Premium", "Linear"],
+  },
+  {
+    id: "sunset",
+    name: "Sunset",
+    description: "Moderno y creativo. Más amigable y cálido.",
+    preview: { bg: "#0f0805", primary: "#F97316", accent: "#FB7185" },
+    dark: true,
+    tags: ["Dark", "Creativo"],
+  },
+  {
+    id: "light-enterprise",
+    name: "Light Enterprise",
+    description: "Sidebar oscura + contenido claro. Inspirado en Procore y ACC.",
+    preview: { bg: "#f8fafc", primary: "#1B365D", accent: "#E20613" },
+    dark: false,
+    tags: ["Light", "Enterprise", "Procore"],
+  },
 ];
 
-interface ThemeContextType {
-  theme: ThemeMode;
-  toggleTheme: () => void;
-  currentTheme: Theme;
-  setThemeById: (id: string) => void;
-  themes: Theme[];
-  customStyles: {
-    background: string;
-    foreground: string;
-    typography: Typography;
-  };
-  setCustomStyles: (styles: Partial<{ background: string; foreground: string; typography: Typography }>) => void;
+// ── Contexto ───────────────────────────────────────────────────────────────
+
+interface ThemeContextValue {
+  theme: ThemeId;
+  themeDefinition: ThemeDefinition;
+  setTheme: (id: ThemeId) => void;
+  themes: ThemeDefinition[];
+  isDark: boolean;
 }
 
-const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
+const ThemeContext = createContext<ThemeContextValue>({
+  theme: "ingenieria-clasica",
+  themeDefinition: THEMES[0],
+  setTheme: () => {},
+  themes: THEMES,
+  isDark: true,
+});
+
+export function useTheme() {
+  return useContext(ThemeContext);
+}
+
+// ── Provider ───────────────────────────────────────────────────────────────
+
+const STORAGE_KEY = "estudios-mvp-theme";
+const DEFAULT_THEME: ThemeId = "ingenieria-clasica";
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [currentTheme, setCurrentTheme] = useState<Theme>(THEMES[0]);
-  const [customStyles, setCustomStylesState] = useState({
-    background: THEMES[0].background,
-    foreground: THEMES[0].foreground,
-    typography: THEMES[0].typography,
-  });
+  const [theme, setThemeState] = useState<ThemeId>(DEFAULT_THEME);
 
-  const [themeMode, setThemeMode] = useState<ThemeMode>("light");
-
-  // Determine theme mode (light vs dark)
-  const getThemeMode = (themeId: string): ThemeMode => {
-    return themeId === 'industrial-dark' ? 'dark' : 'light';
-  };
-
-  const applyThemeClass = (mode: ThemeMode) => {
-    const root = window.document.documentElement;
-    if (mode === "dark") {
-      root.classList.add("dark");
-    } else {
-      root.classList.remove("dark");
-    }
-  };
-
-  const setThemeById = (id: string) => {
-    const matchedTheme = THEMES.find(t => t.id === id);
-    if (matchedTheme) {
-      setCurrentTheme(matchedTheme);
-      setCustomStylesState({
-        background: matchedTheme.background,
-        foreground: matchedTheme.foreground,
-        typography: matchedTheme.typography,
-      });
-      const mode = getThemeMode(id);
-      setThemeMode(mode);
-      localStorage.setItem("theme", mode);
-      localStorage.setItem("theme-preset-id", id);
-      applyThemeClass(mode);
-    }
-  };
-
-  const setCustomStyles = (styles: Partial<{ background: string; foreground: string; typography: Typography }>) => {
-    setCustomStylesState(prev => {
-      const next = { ...prev, ...styles };
-      localStorage.setItem("theme-custom", JSON.stringify(next));
-      return next;
-    });
-  };
-
-  const toggleTheme = () => {
-    const nextMode = themeMode === "dark" ? "light" : "dark";
-    setThemeMode(nextMode);
-    localStorage.setItem("theme", nextMode);
-    
-    // Auto-select matching preset
-    const nextPresetId = nextMode === "dark" ? "industrial-dark" : "inacap-light";
-    const matchedTheme = THEMES.find(t => t.id === nextPresetId);
-    if (matchedTheme) {
-      setCurrentTheme(matchedTheme);
-      setCustomStylesState({
-        background: matchedTheme.background,
-        foreground: matchedTheme.foreground,
-        typography: matchedTheme.typography,
-      });
-      localStorage.setItem("theme-preset-id", nextPresetId);
-    }
-    applyThemeClass(nextMode);
-  };
-
+  // Cargar preferencia guardada
   useEffect(() => {
-    // 1. Initial load from local storage
-    const savedMode = localStorage.getItem("theme") as ThemeMode | null;
-    const savedPresetId = localStorage.getItem("theme-preset-id");
-    const savedCustom = localStorage.getItem("theme-custom");
-
-    let initialMode: ThemeMode = "light";
-    let initialPresetId = "inacap-light";
-
-    if (savedMode === "light" || savedMode === "dark") {
-      initialMode = savedMode;
-      initialPresetId = savedMode === "dark" ? "industrial-dark" : "inacap-light";
-    } else {
-      const systemPrefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      initialMode = systemPrefersDark ? "dark" : "light";
-      initialPresetId = initialMode === "dark" ? "industrial-dark" : "inacap-light";
-    }
-
-    if (savedPresetId && THEMES.some(t => t.id === savedPresetId)) {
-      initialPresetId = savedPresetId;
-      initialMode = getThemeMode(initialPresetId);
-    }
-
-    const activeTheme = THEMES.find(t => t.id === initialPresetId) || THEMES[0];
-    applyThemeClass(initialMode);
-
-    startTransition(() => {
-      setCurrentTheme(activeTheme);
-      setThemeMode(initialMode);
-
-      if (savedCustom) {
-        try {
-          const parsed = JSON.parse(savedCustom);
-          setCustomStylesState({
-            background: parsed.background || activeTheme.background,
-            foreground: parsed.foreground || activeTheme.foreground,
-            typography: parsed.typography || activeTheme.typography,
-          });
-        } catch {
-          setCustomStylesState({
-            background: activeTheme.background,
-            foreground: activeTheme.foreground,
-            typography: activeTheme.typography,
-          });
-        }
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY) as ThemeId | null;
+      if (saved && THEMES.find((t) => t.id === saved)) {
+        applyTheme(saved);
+        setThemeState(saved);
       } else {
-        setCustomStylesState({
-          background: activeTheme.background,
-          foreground: activeTheme.foreground,
-          typography: activeTheme.typography,
-        });
+        applyTheme(DEFAULT_THEME);
       }
-    });
+    } catch {
+      applyTheme(DEFAULT_THEME);
+    }
   }, []);
 
-  useEffect(() => {
-    // Apply CSS variables to root
+  const applyTheme = (id: ThemeId) => {
+    const def = THEMES.find((t) => t.id === id) ?? THEMES[0];
     const root = document.documentElement;
-    root.style.setProperty('--app-bg', customStyles.background);
-    root.style.setProperty('--app-fg', customStyles.foreground);
-    root.style.setProperty('--app-font', customStyles.typography);
-    
-    // Additional theme variables
-    root.style.setProperty('--app-primary', currentTheme.primary);
-    root.style.setProperty('--app-accent', currentTheme.accent);
-  }, [customStyles, currentTheme]);
+    // Aplicar data-theme para CSS variables
+    root.setAttribute("data-theme", id);
+    // Light Enterprise usa body claro — resto oscuro
+    if (def.dark) {
+      root.classList.remove("light-theme");
+    } else {
+      root.classList.add("light-theme");
+    }
+  };
+
+  const setTheme = useCallback((id: ThemeId) => {
+    applyTheme(id);
+    setThemeState(id);
+    try {
+      localStorage.setItem(STORAGE_KEY, id);
+    } catch {
+      // SSR safety
+    }
+  }, []);
+
+  const themeDefinition = THEMES.find((t) => t.id === theme) ?? THEMES[0];
 
   return (
-    <ThemeContext.Provider value={{
-      theme: themeMode,
-      toggleTheme,
-      currentTheme,
-      setThemeById,
-      themes: THEMES,
-      customStyles,
-      setCustomStyles
-    }}>
-      <div style={{ fontFamily: customStyles.typography }} className="min-h-screen">
-        {children}
-      </div>
+    <ThemeContext.Provider
+      value={{
+        theme,
+        themeDefinition,
+        setTheme,
+        themes: THEMES,
+        isDark: themeDefinition.dark,
+      }}
+    >
+      {children}
     </ThemeContext.Provider>
   );
 }
-
-export const useTheme = () => {
-  const context = useContext(ThemeContext);
-  if (!context) throw new Error('useTheme must be used within a ThemeProvider');
-  return context;
-};
