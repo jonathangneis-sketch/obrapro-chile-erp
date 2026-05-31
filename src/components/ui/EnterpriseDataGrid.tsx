@@ -278,8 +278,8 @@ export default function EnterpriseDataGrid({
         {columns.map((col) => (
           <th
             key={col.key}
-            style={{ width: col.width }}
-            className="px-1.5 py-2 text-left text-[8px] font-black uppercase tracking-widest whitespace-nowrap sticky top-0 z-10" style={{ color: "var(--text-muted)", background: "var(--bg-elevated)", borderBottom: "1px solid var(--border-subtle)" }}
+            style={{ width: col.width, color: "var(--text-muted)", background: "var(--bg-elevated)", borderBottom: "1px solid var(--border-subtle)" }}
+            className="px-1.5 py-2 text-left text-[8px] font-black uppercase tracking-widest whitespace-nowrap sticky top-0 z-10"
           >
             {col.label}
             {col.readOnly && (

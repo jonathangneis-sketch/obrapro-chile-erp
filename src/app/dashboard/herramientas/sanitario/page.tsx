@@ -136,7 +136,7 @@ export default function SanitarioPage() {
             {ARTEFACTOS_DEF.map(a => <option key={a.tipo} value={a.tipo}>{a.tipo}</option>)}
           </select>
         </div>
-        <table className="w-full text-xs">
+        <table className="w-full table-enterprise">
           <thead>
             <tr className="border-b border-white/10 bg-black/20">
               {["Artefacto","UEH unit.","Qi (l/s)","Cantidad","UEH total","Qi total (l/s)",""].map(h => (
@@ -178,7 +178,7 @@ export default function SanitarioPage() {
       <div className="bg-white/3 border border-white/10 rounded-2xl p-5">
         <h2 className="text-sm font-black text-white uppercase tracking-tight mb-4">Selección de Diámetro — Q = {totales.qmp.toFixed(3)} l/s</h2>
         <div className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full table-enterprise">
             <thead>
               <tr className="border-b border-white/10">
                 {["DN (mm)","Área (cm²)","Velocidad (m/s)","¿Cumple ≤2m/s?"].map(h => (

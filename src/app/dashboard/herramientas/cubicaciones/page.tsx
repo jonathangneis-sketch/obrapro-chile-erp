@@ -144,14 +144,14 @@ export default function CubicacionesPage() {
             <p className="text-[10px] text-slate-500 uppercase tracking-widest mt-0.5">NCh 353 (Mermas) · NCh 1156 · Hormigón / Albañilería / Revestimientos / Techumbre</p>
           </div>
         </div>
-        <button onClick={exportarPDF} className="flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-500 rounded-xl text-[11px] font-black uppercase tracking-wider transition-colors">
+        <button onClick={exportarPDF} className="btn-primary">
           <FileDown size={14} /> Exportar PDF
         </button>
       </div>
 
       {/* KPIs */}
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-4">
-        <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+        <div className="kpi-card p-4">
           <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">Ítems</p>
           <p className="text-2xl font-black text-slate-100">{filas.length}</p>
         </div>
@@ -191,12 +191,12 @@ export default function CubicacionesPage() {
       <div className="bg-white/5 border border-white/10 rounded-2xl overflow-hidden mb-4">
         <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
           <h2 className="text-[11px] font-black uppercase tracking-widest text-slate-300">Ítems de Cubicación</h2>
-          <button onClick={addFila} className="flex items-center gap-2 px-3 py-2 bg-purple-600/20 border border-purple-500/20 rounded-xl text-[10px] font-black uppercase tracking-wider text-purple-300 hover:bg-purple-600/30 transition-colors">
+          <button onClick={addFila} className="btn-ghost">
             <Plus size={12} /> Agregar Ítem
           </button>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-[10px]">
+          <table className="w-full table-enterprise">
             <thead>
               <tr className="bg-black/20">
                 {["Capítulo", "Tipo Elemento", "Largo (m)", "Ancho (m)", "Alto (m)", "Vanos (m²)", "Pend. °/ Esp. cm", "Arm.", "Descripción", "Unid.", "Qty. Neta", "Merma", "Qty. Total", ""].map(h => (

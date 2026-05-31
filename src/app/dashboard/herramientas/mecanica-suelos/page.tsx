@@ -106,7 +106,7 @@ export default function MecanicaSuelosPage() {
             <p className="text-[10px] text-slate-500 uppercase tracking-widest mt-0.5">NCh 1508 · NCh 2369 · USCS · Terzaghi · SPT · Referencia</p>
           </div>
         </div>
-        <button onClick={exportarPDF} className="flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-500 rounded-xl text-[11px] font-black uppercase tracking-wider transition-colors">
+        <button onClick={exportarPDF} className="btn-primary">
           <FileDown size={14} /> Exportar PDF
         </button>
       </div>
@@ -123,7 +123,7 @@ export default function MecanicaSuelosPage() {
       {/* ── USCS ── */}
       {modulo === "uscs" && (
         <div className="space-y-4">
-          <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
+          <div className="card-enterprise p-5">
             <h2 className="text-[11px] font-black uppercase tracking-widest text-slate-300 mb-4">Clasificación USCS — NCh 1508</h2>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
               {[
@@ -136,7 +136,7 @@ export default function MecanicaSuelosPage() {
               ].map(({ label, val, key }) => (
                 <div key={key} className="flex flex-col gap-1">
                   <label className="text-[9px] font-bold text-slate-500 uppercase">{label}</label>
-                  <input type="number" step="0.1" value={val} onChange={e => setUscsInput(prev => ({ ...prev, [key]: Number(e.target.value) }))} className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none" />
+                  <input type="number" step="0.1" value={val} onChange={e => setUscsInput(prev => ({ ...prev, [key]: Number(e.target.value) }))} className="input-enterprise" />
                 </div>
               ))}
             </div>
@@ -147,12 +147,12 @@ export default function MecanicaSuelosPage() {
               <p className="text-3xl font-black text-purple-300">{resultUSCS.symbol}</p>
               <p className="text-sm text-slate-300 mt-1">{resultUSCS.description}</p>
             </div>
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+            <div className="kpi-card p-4">
               <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">Índice Plasticidad IP</p>
               <p className="text-2xl font-black text-slate-100">{resultUSCS.PI}</p>
               <p className="text-[9px] text-slate-600">IP = LL − LP</p>
             </div>
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+            <div className="kpi-card p-4">
               <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">Cu / Cc</p>
               <p className="text-base font-black text-slate-100">{resultUSCS.Cu?.toFixed(1) ?? "—"} / {resultUSCS.Cc?.toFixed(2) ?? "—"}</p>
               <p className="text-[9px] text-slate-600">Uniformidad / Curvatura</p>
@@ -165,28 +165,28 @@ export default function MecanicaSuelosPage() {
       {/* ── TERZAGHI ── */}
       {modulo === "terzaghi" && (
         <div className="space-y-4">
-          <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
+          <div className="card-enterprise p-5">
             <h2 className="text-[11px] font-black uppercase tracking-widest text-slate-300 mb-4">Capacidad Portante Terzaghi — NCh 2369</h2>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div className="flex flex-col gap-1">
                 <label className="text-[9px] font-bold text-slate-500 uppercase">c — Cohesión (kN/m²)</label>
-                <input type="number" value={terzInput.c} onChange={e => setTerzInput(p => ({ ...p, c: Number(e.target.value) }))} className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none" />
+                <input type="number" value={terzInput.c} onChange={e => setTerzInput(p => ({ ...p, c: Number(e.target.value) }))} className="input-enterprise" />
               </div>
               <div className="flex flex-col gap-1">
                 <label className="text-[9px] font-bold text-slate-500 uppercase">φ — Fricción (°)</label>
-                <input type="number" value={terzInput.phi} onChange={e => setTerzInput(p => ({ ...p, phi: Number(e.target.value) }))} className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none" />
+                <input type="number" value={terzInput.phi} onChange={e => setTerzInput(p => ({ ...p, phi: Number(e.target.value) }))} className="input-enterprise" />
               </div>
               <div className="flex flex-col gap-1">
                 <label className="text-[9px] font-bold text-slate-500 uppercase">γ — Peso vol. (kN/m³)</label>
-                <input type="number" value={terzInput.gamma} onChange={e => setTerzInput(p => ({ ...p, gamma: Number(e.target.value) }))} className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none" />
+                <input type="number" value={terzInput.gamma} onChange={e => setTerzInput(p => ({ ...p, gamma: Number(e.target.value) }))} className="input-enterprise" />
               </div>
               <div className="flex flex-col gap-1">
                 <label className="text-[9px] font-bold text-slate-500 uppercase">Df — Prof. fund. (m)</label>
-                <input type="number" step="0.1" value={terzInput.Df} onChange={e => setTerzInput(p => ({ ...p, Df: Number(e.target.value) }))} className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none" />
+                <input type="number" step="0.1" value={terzInput.Df} onChange={e => setTerzInput(p => ({ ...p, Df: Number(e.target.value) }))} className="input-enterprise" />
               </div>
               <div className="flex flex-col gap-1">
                 <label className="text-[9px] font-bold text-slate-500 uppercase">B — Ancho zapata (m)</label>
-                <input type="number" step="0.1" value={terzInput.B} onChange={e => setTerzInput(p => ({ ...p, B: Number(e.target.value) }))} className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none" />
+                <input type="number" step="0.1" value={terzInput.B} onChange={e => setTerzInput(p => ({ ...p, B: Number(e.target.value) }))} className="input-enterprise" />
               </div>
               <div className="flex flex-col gap-1">
                 <label className="text-[9px] font-bold text-slate-500 uppercase">Tipo de zapata</label>
@@ -232,7 +232,7 @@ export default function MecanicaSuelosPage() {
       {/* ── SPT ── */}
       {modulo === "spt" && (
         <div className="space-y-4">
-          <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
+          <div className="card-enterprise p-5">
             <h2 className="text-[11px] font-black uppercase tracking-widest text-slate-300 mb-4">Correlaciones SPT — NCh 1508</h2>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div className="flex flex-col gap-1">
@@ -248,11 +248,11 @@ export default function MecanicaSuelosPage() {
               </div>
               <div className="flex flex-col gap-1">
                 <label className="text-[9px] font-bold text-slate-500 uppercase">Profundidad (m)</label>
-                <input type="number" step="0.5" value={sptProfM} onChange={e => setSptProfM(Number(e.target.value))} className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none" />
+                <input type="number" step="0.5" value={sptProfM} onChange={e => setSptProfM(Number(e.target.value))} className="input-enterprise" />
               </div>
               <div className="flex flex-col gap-1">
                 <label className="text-[9px] font-bold text-slate-500 uppercase">γ suelo (kN/m³)</label>
-                <input type="number" value={sptGamma} onChange={e => setSptGamma(Number(e.target.value))} className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none" />
+                <input type="number" value={sptGamma} onChange={e => setSptGamma(Number(e.target.value))} className="input-enterprise" />
               </div>
             </div>
           </div>
@@ -262,17 +262,17 @@ export default function MecanicaSuelosPage() {
               <p className="text-2xl font-black text-purple-300">{resultSPT.N_corregido}</p>
               <p className="text-[9px] text-slate-600">Corrección por confinamiento y energía</p>
             </div>
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+            <div className="kpi-card p-4">
               <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">Clasificación</p>
               <p className="text-sm font-black text-slate-100">{resultSPT.clasificacion}</p>
             </div>
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+            <div className="kpi-card p-4">
               <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">{sptTipo === "arena" ? "φ estimado" : "qu estimado"}</p>
               <p className="text-xl font-black text-amber-300">
                 {sptTipo === "arena" ? `${resultSPT.phi_grados}°` : `${resultSPT.qu_kPa} kPa`}
               </p>
             </div>
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+            <div className="kpi-card p-4">
               <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">q_adm estimado</p>
               <p className="text-xl font-black text-emerald-300">{resultSPT.capacidadPortante_kNm2} kN/m²</p>
               <p className="text-[9px] text-slate-600">Correlación Peck / Terzaghi</p>
@@ -285,7 +285,7 @@ export default function MecanicaSuelosPage() {
       {/* ── ASENTAMIENTO ── */}
       {modulo === "asentamiento" && (
         <div className="space-y-4">
-          <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
+          <div className="card-enterprise p-5">
             <h2 className="text-[11px] font-black uppercase tracking-widest text-slate-300 mb-4">Asentamiento Elástico Simplificado</h2>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               {[
@@ -296,7 +296,7 @@ export default function MecanicaSuelosPage() {
               ].map(({ label, val, set, step }) => (
                 <div key={label} className="flex flex-col gap-1">
                   <label className="text-[9px] font-bold text-slate-500 uppercase">{label}</label>
-                  <input type="number" step={step ?? 1} value={val} onChange={e => set(Number(e.target.value))} className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none" />
+                  <input type="number" step={step ?? 1} value={val} onChange={e => set(Number(e.target.value))} className="input-enterprise" />
                 </div>
               ))}
             </div>
@@ -307,13 +307,13 @@ export default function MecanicaSuelosPage() {
               <p className={cn("text-2xl font-black", resultAsent.cumple ? "text-emerald-300" : "text-red-400")}>{resultAsent.deltasMm} mm</p>
               <p className="text-[9px] text-slate-600">Máx. permitido: {resultAsent.deltaMaxPermMm} mm</p>
             </div>
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+            <div className="kpi-card p-4">
               <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">Estado</p>
               <p className={cn("text-xl font-black", resultAsent.cumple ? "text-emerald-300" : "text-red-400")}>
                 {resultAsent.cumple ? "✓ CUMPLE" : "✗ EXCEDE"}
               </p>
             </div>
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+            <div className="kpi-card p-4">
               <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">Fórmula aplicada</p>
               <p className="text-[10px] text-slate-400 font-mono">δ = q·B·(1−ν²)/E·Iz</p>
               <p className="text-[8px] text-slate-600">Schmertmann simplif. Iz=0.5</p>
@@ -326,7 +326,7 @@ export default function MecanicaSuelosPage() {
       {/* ── PERCOLACIÓN ── */}
       {modulo === "percolacion" && (
         <div className="space-y-4">
-          <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
+          <div className="card-enterprise p-5">
             <h2 className="text-[11px] font-black uppercase tracking-widest text-slate-300 mb-4">Percolación — Ensayo in situ · DS MOP N°70</h2>
             <div className="flex flex-col gap-1 max-w-xs">
               <label className="text-[9px] font-bold text-slate-500 uppercase">Tiempo de descenso del agua (min)</label>
@@ -335,7 +335,7 @@ export default function MecanicaSuelosPage() {
             </div>
           </div>
           <div className="grid grid-cols-3 gap-3">
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+            <div className="kpi-card p-4">
               <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">Coef. Absorción</p>
               <p className="text-2xl font-black text-amber-300">{resultPerc.coefAbsorcion} L/m²/día</p>
               <p className="text-[9px] text-slate-600">Interpolado de tabla DS MOP N°70</p>
@@ -347,7 +347,7 @@ export default function MecanicaSuelosPage() {
               </p>
               <p className="text-[9px] text-slate-600">Para 600 L/día (ref. 4 personas)</p>
             </div>
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+            <div className="kpi-card p-4">
               <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">Aptitud del suelo</p>
               <p className={cn("text-lg font-black", percTiempo <= 60 ? "text-emerald-300" : "text-red-400")}>
                 {percTiempo <= 60 ? "✓ APTO" : "✗ NO APTO"}

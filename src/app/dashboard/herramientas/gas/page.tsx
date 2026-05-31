@@ -99,7 +99,7 @@ export default function GasPage() {
           { label: "Medidor", value: medidorDN, sub: "Capacidad nominal" },
           { label: "Presión Nominal", value: `${props.presionNomMbar} mbar`, sub: `Pérd. max: ${props.perdMaxMbar} mbar` },
         ].map(k => (
-          <div key={k.label} className="bg-white/5 border border-white/10 rounded-2xl p-4">
+          <div key={k.label} className="kpi-card p-4">
             <p className="text-[9px] font-black uppercase tracking-widest text-slate-500">{k.label}</p>
             <p className="text-2xl font-black text-orange-300 mt-1">{k.value}</p>
             <p className="text-[9px] text-slate-500 mt-0.5">{k.sub}</p>
@@ -117,7 +117,7 @@ export default function GasPage() {
           </button>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full table-enterprise">
             <thead>
               <tr className="border-b border-white/10 bg-black/20">
                 {["#","Aparato","Potencia (kW)","Cantidad","P. Total (kW)","Caudal (m³/h)",""].map(h => (
@@ -165,7 +165,7 @@ export default function GasPage() {
       <div className="bg-white/3 border border-white/10 rounded-2xl p-5">
         <h2 className="text-sm font-black text-white uppercase tracking-tight mb-4">Dimensionamiento de Tuberías — Método Weymouth</h2>
         <div className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full table-enterprise">
             <thead>
               <tr className="border-b border-white/10">
                 {["DN (mm)","Capacidad máx. (m³/h) a 20m","Capacidad máx. a 30m","Capacidad máx. a 50m","Material"].map(h => (

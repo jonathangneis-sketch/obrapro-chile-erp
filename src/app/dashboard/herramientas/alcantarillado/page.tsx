@@ -226,19 +226,19 @@ export default function AlcantarilladoPage() {
             <p className="text-[10px] text-slate-500 uppercase tracking-widest mt-0.5">RIDDA DS MOP N°50 / DS N°70 / NCh 2702 — Manning + Cotas Radier</p>
           </div>
         </div>
-        <button onClick={exportarPDF} className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-xl text-[11px] font-black uppercase tracking-wider transition-colors">
+        <button onClick={exportarPDF} className="btn-primary">
           <FileDown size={14} /> Exportar PDF
         </button>
       </div>
 
       {/* KPIs */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-        <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+        <div className="kpi-card p-4">
           <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">UEH Total</p>
           <p className="text-2xl font-black text-emerald-400">{resultados.uehTotal}</p>
           <p className="text-[9px] text-slate-600 mt-0.5">Unidades Equivalentes de Descarga</p>
         </div>
-        <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+        <div className="kpi-card p-4">
           <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">Cámaras CI</p>
           <p className="text-2xl font-black text-slate-100">{camaras.length}</p>
           <p className="text-[9px] text-slate-600 mt-0.5">Cámaras de inspección</p>
@@ -250,7 +250,7 @@ export default function AlcantarilladoPage() {
           </p>
           <p className="text-[9px] text-slate-600 mt-0.5">RIDDA Anexo N°5</p>
         </div>
-        <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+        <div className="kpi-card p-4">
           <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">Cota inicial radier</p>
           <p className="text-xl font-black text-slate-100">{cotaInicial.toFixed(2)} m</p>
           <p className="text-[9px] text-slate-600 mt-0.5">Descarga hacia red pública</p>
@@ -263,7 +263,7 @@ export default function AlcantarilladoPage() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div className="flex flex-col gap-1">
             <label className="text-[9px] font-bold text-slate-500 uppercase">Nombre</label>
-            <input value={nombre} onChange={e => setNombre(e.target.value)} className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500/50" />
+            <input value={nombre} onChange={e => setNombre(e.target.value)} className="input-enterprise" />
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-[9px] font-bold text-slate-500 uppercase">Clase Edificación</label>
@@ -273,11 +273,11 @@ export default function AlcantarilladoPage() {
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-[9px] font-bold text-slate-500 uppercase">Personas (para fosa)</label>
-            <input type="number" min={1} value={personas} onChange={e => setPersonas(Number(e.target.value))} className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500/50" />
+            <input type="number" min={1} value={personas} onChange={e => setPersonas(Number(e.target.value))} className="input-enterprise" />
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-[9px] font-bold text-slate-500 uppercase">Cota Radier Inicial (m)</label>
-            <input type="number" step="0.01" value={cotaInicial} onChange={e => setCotaInicial(Number(e.target.value))} className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500/50" />
+            <input type="number" step="0.01" value={cotaInicial} onChange={e => setCotaInicial(Number(e.target.value))} className="input-enterprise" />
           </div>
         </div>
         <div className="mt-3 flex items-center gap-3">
@@ -299,11 +299,11 @@ export default function AlcantarilladoPage() {
             <h2 className="text-[11px] font-black uppercase tracking-widest text-slate-300">Artefactos — Unidades Equivalentes de Descarga (UEH)</h2>
             <p className="text-[9px] text-slate-600">Ref: RIDDA Anexo N°5 / NCh 2702 — WC=6, Ducha=2, Lavatorio=1...</p>
           </div>
-          <button onClick={addArtefacto} className="flex items-center gap-2 px-3 py-2 bg-emerald-600/20 border border-emerald-500/20 rounded-xl text-[10px] font-black uppercase tracking-wider text-emerald-300 hover:bg-emerald-600/30 transition-colors">
+          <button onClick={addArtefacto} className="btn-ghost">
             <Plus size={12} /> Agregar Artefacto
           </button>
         </div>
-        <table className="w-full text-[10px]">
+        <table className="w-full table-enterprise">
           <thead>
             <tr className="bg-black/20">
               {["Artefacto", "Cantidad", "UEH Unit.", "UEH Total", ""].map(h => (
@@ -345,12 +345,12 @@ export default function AlcantarilladoPage() {
             <h2 className="text-[11px] font-black uppercase tracking-widest text-slate-300">Cámaras de Inspección y Cotas Radier</h2>
             <p className="text-[9px] text-slate-600">Algoritmo topográfico secuencial — CRE → Salto 2cm → CRS → Caída → siguiente</p>
           </div>
-          <button onClick={addCamara} className="flex items-center gap-2 px-3 py-2 bg-emerald-600/20 border border-emerald-500/20 rounded-xl text-[10px] font-black uppercase tracking-wider text-emerald-300 hover:bg-emerald-600/30 transition-colors">
+          <button onClick={addCamara} className="btn-ghost">
             <Plus size={12} /> Agregar CI
           </button>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-[10px]">
+          <table className="w-full table-enterprise">
             <thead>
               <tr className="bg-black/20">
                 {["CI", "L Tramo (m)", "Pend. (%)", "Diám. (mm)", "Cota Terreno (m)", "CRE (m)", "CRS (m)", "Altura CI (mm)", "V Manning (m/s)", "Estado", ""].map(h => (

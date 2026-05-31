@@ -117,7 +117,7 @@ export default function EstructuralPage() {
             <p className="text-[10px] text-slate-500 uppercase tracking-widest mt-0.5">NCh 430 · NCh 433 · DS N°61 — Referencia Orientativa</p>
           </div>
         </div>
-        <button onClick={exportarPDF} className="flex items-center gap-2 px-4 py-2 bg-orange-600 hover:bg-orange-500 rounded-xl text-[11px] font-black uppercase tracking-wider transition-colors">
+        <button onClick={exportarPDF} className="btn-primary">
           <FileDown size={14} /> Exportar PDF
         </button>
       </div>
@@ -134,7 +134,7 @@ export default function EstructuralPage() {
       {/* ── LOSA ── */}
       {modulo === "losa" && (
         <div className="space-y-4">
-          <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
+          <div className="card-enterprise p-5">
             <h2 className="text-[11px] font-black uppercase tracking-widest text-slate-300 mb-4">Losa Maciza — NCh 430 Art. 9.5</h2>
             <div className="grid grid-cols-2 gap-4">
               <div className="flex flex-col gap-1">
@@ -173,7 +173,7 @@ export default function EstructuralPage() {
       {/* ── VIGA ── */}
       {modulo === "viga" && (
         <div className="space-y-4">
-          <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
+          <div className="card-enterprise p-5">
             <h2 className="text-[11px] font-black uppercase tracking-widest text-slate-300 mb-4">Viga Rectangular — NCh 430</h2>
             <div className="grid grid-cols-2 gap-4">
               <div className="flex flex-col gap-1">
@@ -195,7 +195,7 @@ export default function EstructuralPage() {
               { label: "Armadura positiva As+", value: `${resultViga.armaduraPositiva_cm2} cm²`, sub: "M/(0.9·d·fy) ≥ ρ_mín" },
               { label: "Armadura negativa As-", value: `${resultViga.armaduraNeg_cm2} cm²`, sub: "≈50% As+ (apoyo simple)" },
             ].map(({ label, value, sub }) => (
-              <div key={label} className="bg-white/5 border border-white/10 rounded-2xl p-4">
+              <div key={label} className="kpi-card p-4">
                 <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">{label}</p>
                 <p className="text-xl font-black text-slate-100">{value}</p>
                 <p className="text-[9px] text-slate-600 mt-0.5">{sub}</p>
@@ -209,7 +209,7 @@ export default function EstructuralPage() {
       {/* ── PILAR ── */}
       {modulo === "pilar" && (
         <div className="space-y-4">
-          <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
+          <div className="card-enterprise p-5">
             <h2 className="text-[11px] font-black uppercase tracking-widest text-slate-300 mb-4">Pilar — NCh 430 Art. 21</h2>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div className="flex flex-col gap-1">
@@ -253,7 +253,7 @@ export default function EstructuralPage() {
       {/* ── ZAPATA ── */}
       {modulo === "zapata" && (
         <div className="space-y-4">
-          <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
+          <div className="card-enterprise p-5">
             <h2 className="text-[11px] font-black uppercase tracking-widest text-slate-300 mb-4">Zapata Aislada — NCh 2369</h2>
             <div className="grid grid-cols-2 gap-4">
               <div className="flex flex-col gap-1">
@@ -273,7 +273,7 @@ export default function EstructuralPage() {
               { label: "Lado zapata cuadrada", value: `${resultZapata.ladoMm} mm`, sub: `√(${resultZapata.areaMinM2.toFixed(2)}) m → ceil` },
               { label: "Altura mínima", value: `${resultZapata.alturaMinMm} mm`, sub: "h ≥ 40% lado · mín 300mm" },
             ].map(({ label, value, sub }) => (
-              <div key={label} className="bg-white/5 border border-white/10 rounded-2xl p-4">
+              <div key={label} className="kpi-card p-4">
                 <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">{label}</p>
                 <p className="text-2xl font-black text-amber-300">{value}</p>
                 <p className="text-[9px] text-slate-600 mt-0.5">{sub}</p>
@@ -289,7 +289,7 @@ export default function EstructuralPage() {
       {/* ── SISMO ── */}
       {modulo === "sismo" && (
         <div className="space-y-4">
-          <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
+          <div className="card-enterprise p-5">
             <h2 className="text-[11px] font-black uppercase tracking-widest text-slate-300 mb-4">Fuerza Sísmica Basal — NCh 433 / DS N°61</h2>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
               <div className="flex flex-col gap-1">
@@ -306,7 +306,7 @@ export default function EstructuralPage() {
               </div>
               <div className="flex flex-col gap-1">
                 <label className="text-[9px] font-bold text-slate-500 uppercase">Peso total edificio (kN)</label>
-                <input type="number" value={sismoPeso} onChange={e => setSismoPeso(Number(e.target.value))} className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none" />
+                <input type="number" value={sismoPeso} onChange={e => setSismoPeso(Number(e.target.value))} className="input-enterprise" />
               </div>
             </div>
           </div>

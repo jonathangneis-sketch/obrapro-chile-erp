@@ -180,7 +180,7 @@ function PartidaCard({
                     <Plus size={10} /> Material
                   </button>
                 </div>
-                <table className="w-full text-[10px]">
+                <table className="w-full table-enterprise">
                   <thead>
                     <tr className="bg-black/20">
                       {["Descripción", "Unidad", "Precio Comercial ($)", "Rendimiento", "Costo Unit. ($/UO)", ""].map(h => (
@@ -211,7 +211,7 @@ function PartidaCard({
                     <Plus size={10} /> MO
                   </button>
                 </div>
-                <table className="w-full text-[10px]">
+                <table className="w-full table-enterprise">
                   <thead>
                     <tr className="bg-black/20">
                       {["Cargo", "Sueldo Diario ($)", "Rendimiento (UO/día)", "Costo+LS ($/UO)", ""].map(h => (
@@ -241,7 +241,7 @@ function PartidaCard({
                     <Plus size={10} /> Herramienta
                   </button>
                 </div>
-                <table className="w-full text-[10px]">
+                <table className="w-full table-enterprise">
                   <thead>
                     <tr className="bg-black/20">
                       {["Descripción", "Precio Herramienta ($)", "Factor Desgaste", "Costo Unit. ($/UO)", ""].map(h => (
@@ -362,14 +362,14 @@ export default function APUPage() {
             <p className="text-[10px] text-slate-500 uppercase tracking-widest mt-0.5">NCh 1156 — Análisis de Precios Unitarios · Leyes Sociales 20% (NCh 353)</p>
           </div>
         </div>
-        <button onClick={exportarPDF} className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-xl text-[11px] font-black uppercase tracking-wider transition-colors">
+        <button onClick={exportarPDF} className="btn-primary">
           <FileDown size={14} /> Exportar PDF
         </button>
       </div>
 
       {/* KPIs globales */}
       <div className="grid grid-cols-3 gap-3 mb-4">
-        <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+        <div className="kpi-card p-4">
           <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">Partidas</p>
           <p className="text-2xl font-black text-slate-100">{totalesGlobal.n}</p>
         </div>
@@ -383,7 +383,7 @@ export default function APUPage() {
       </div>
 
       {/* Capítulos NCh 1156 */}
-      <div className="bg-white/5 border border-white/10 rounded-2xl p-4 mb-4">
+      <div className="card-enterprise p-4 mb-4">
         <p className="text-[9px] font-black uppercase tracking-widest text-slate-500 mb-2">Capítulos NCh 1156 — Clasificación de partidas</p>
         <div className="flex gap-2 flex-wrap">
           {CAPITULOS_NCH1156.map(c => (

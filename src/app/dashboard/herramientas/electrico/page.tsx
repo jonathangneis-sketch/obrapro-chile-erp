@@ -167,7 +167,7 @@ export default function ElectricoPage() {
           { label: "Alimentador", value: alimentadorSection.cal, sub: `Disyuntor ${disyuntorGeneral}A`, ok: true },
           { label: "Cumplimiento ΔV", value: `${calcs.length - errores}/${calcs.length}`, sub: errores > 0 ? `${errores} circuitos exceden 3%` : "Todos dentro de norma", ok: errores === 0 },
         ].map(k => (
-          <div key={k.label} className={cn("rounded-2xl p-4 border", k.ok ? "bg-white/5 border-white/10" : "bg-red-500/10 border-red-500/30")}>
+          <div key={k.label} className={cn("kpi-card p-4", !k.ok && "border-red-500/30")}>
             <p className="text-[9px] font-black uppercase tracking-widest text-slate-500">{k.label}</p>
             <p className={cn("text-2xl font-black mt-1", k.ok ? "text-white" : "text-red-400")}>{k.value}</p>
             <p className="text-[9px] text-slate-500 mt-0.5">{k.sub}</p>
@@ -196,7 +196,7 @@ export default function ElectricoPage() {
           </div>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full table-enterprise">
             <thead>
               <tr className="border-b border-white/10 bg-black/20">
                 {["#","Circuito","Tipo","P. Unit (W)","Cant.","Long. (m)","FP","P. Total (W)","I (A)","Sección","Disyuntor","ΔV%","Cumple",""].map(h => (

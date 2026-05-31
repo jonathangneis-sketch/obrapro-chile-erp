@@ -200,7 +200,7 @@ export default function PresupuestoPage() {
             <p className="text-[10px] text-slate-500 uppercase tracking-widest mt-0.5">NCh 1156 — CD + GG + Utilidad + Imprevistos + IVA 19%</p>
           </div>
         </div>
-        <button onClick={exportarPDF} className="flex items-center gap-2 px-4 py-2 bg-amber-600 hover:bg-amber-500 rounded-xl text-[11px] font-black uppercase tracking-wider transition-colors">
+        <button onClick={exportarPDF} className="btn-primary">
           <FileDown size={14} /> Exportar PDF
         </button>
       </div>
@@ -213,7 +213,7 @@ export default function PresupuestoPage() {
           { label: "Subtotal Neto", value: fmt(resumen.subtotalNeto), color: "text-slate-100" },
           { label: "TOTAL c/IVA", value: fmt(resumen.total), color: "text-emerald-300" },
         ].map(({ label, value, color }) => (
-          <div key={label} className="bg-white/5 border border-white/10 rounded-2xl p-4">
+          <div key={label} className="kpi-card p-4">
             <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">{label}</p>
             <p className={cn("text-lg font-black truncate", color)}>{value}</p>
           </div>
@@ -232,7 +232,7 @@ export default function PresupuestoPage() {
           ].map(({ label, val, set }) => (
             <div key={label} className="flex flex-col gap-1">
               <label className="text-[9px] font-bold text-slate-500 uppercase">{label}</label>
-              <input value={val} onChange={e => set(e.target.value)} className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-amber-500/50" />
+              <input value={val} onChange={e => set(e.target.value)} className="input-enterprise" />
             </div>
           ))}
         </div>
@@ -244,20 +244,20 @@ export default function PresupuestoPage() {
         <div className="grid grid-cols-3 gap-4">
           <div className="flex flex-col gap-1">
             <label className="text-[9px] font-bold text-slate-500 uppercase">Gastos Generales (%)</label>
-            <input type="number" step="0.5" value={cierre.gastosGeneralesPct} onChange={e => setCierre(c => ({ ...c, gastosGeneralesPct: Number(e.target.value) }))} className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none" />
+            <input type="number" step="0.5" value={cierre.gastosGeneralesPct} onChange={e => setCierre(c => ({ ...c, gastosGeneralesPct: Number(e.target.value) }))} className="input-enterprise" />
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-[9px] font-bold text-slate-500 uppercase">Utilidad (%)</label>
-            <input type="number" step="0.5" value={cierre.utilidadPct} onChange={e => setCierre(c => ({ ...c, utilidadPct: Number(e.target.value) }))} className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none" />
+            <input type="number" step="0.5" value={cierre.utilidadPct} onChange={e => setCierre(c => ({ ...c, utilidadPct: Number(e.target.value) }))} className="input-enterprise" />
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-[9px] font-bold text-slate-500 uppercase">Imprevistos (%)</label>
-            <input type="number" step="0.5" value={cierre.imprevistosPct} onChange={e => setCierre(c => ({ ...c, imprevistosPct: Number(e.target.value) }))} className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none" />
+            <input type="number" step="0.5" value={cierre.imprevistosPct} onChange={e => setCierre(c => ({ ...c, imprevistosPct: Number(e.target.value) }))} className="input-enterprise" />
           </div>
         </div>
         {/* Tabla cierre */}
         <div className="mt-4 bg-black/20 rounded-xl overflow-hidden">
-          <table className="w-full text-[10px]">
+          <table className="w-full table-enterprise">
             <tbody>
               {[
                 { label: "Costo Directo (CD)", val: resumen.costoDirecto, bold: false, color: "text-slate-200" },
@@ -304,7 +304,7 @@ export default function PresupuestoPage() {
                     {cap.partidas.length === 0 ? (
                       <p className="px-5 py-4 text-slate-600 text-xs text-center">Sin partidas. Agrega partidas a este capítulo.</p>
                     ) : (
-                      <table className="w-full text-[10px]">
+                      <table className="w-full table-enterprise">
                         <thead>
                           <tr className="bg-black/20">
                             {["Código", "Descripción", "Unidad", "Cantidad", "P. Unitario ($)", "Total Neto ($)", ""].map(h => (
