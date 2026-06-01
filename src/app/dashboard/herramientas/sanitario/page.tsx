@@ -1,8 +1,9 @@
 "use client";
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useCallback } from "react";
 import { motion } from "framer-motion";
-import { Droplets, Plus, Trash2, Download, Eye, Info, CheckCircle2, AlertTriangle } from "lucide-react";
+import { Droplets, Plus, Trash2, Download, Eye, Info, CheckCircle2, AlertTriangle, FileText } from "lucide-react";
 import MemoriaPreview from "@/components/ui/MemoriaPreview";
+import { exportarMemoriaDOCX } from "@/lib/export/exportDOCX";
 
 // ── NCh 2485 — Agua Potable, RIDDA ──────────────────────────────────────────
 // Unidades de Equivalencia Hidráulica (UEH) por artefacto
@@ -75,6 +76,81 @@ export default function SanitarioPage() {
   const dArranque = DIAMETROS.find(d => calcVelocidad(totales.qmp, d) <= VEL_MAX) ?? 25;
   const velArranque = calcVelocidad(totales.qmp, dArranque);
   const cumplePresion = presionEntrada >= PRES_MIN;
+
+  const exportarWord = useCallback(async () => {
+    const fecha = new Date().toLocaleDateString("es-CL");
+    await exportarMemoriaDOCX(
+      {
+        proyecto: {
+          nombre: "Proyecto",
+          ubicacion: "Sin especificar",
+          propietario: "Propietario",
+          proyectista: "Profesional Responsable",
+          fecha,
+          revision: "0",
+          destinoEdificacion: "Edificación",
+        },
+        especialidad: "sanitario",
+        normativaAplicable: ["NCh 2485:2006", "RIDDA — DS N°50"],
+        descripcionProyecto:
+          `Cálculo hidráulico de instalación de agua potable interior por Método Hunter (UEH). ` +
+          `Total artefactos: ${artefactos.length}. UEH totales: ${totales.totalUEH.toFixed(1)}. ` +
+          `Caudal simultáneo Hunter: ${totales.qmp.toFixed(3)} l/s. Diámetro arranque: DN ${dArranque} mm.`,
+        parametrosDiseno: {
+          "Método de cálculo": "Hunter (NCh 2485 Tabla 4)",
+          "Velocidad máxima": `${VEL_MAX} m/s`,
+          "Presión mínima (RIDDA)": `${PRES_MIN} mca`,
+          "Presión de entrada": `${presionEntrada} mca`,
+        },
+        resultadosCalculo: [
+          {
+            descripcion: "UEH Totales",
+            valor: totales.totalUEH.toFixed(1),
+            unidad: "UEH",
+            limiteNormativo: "—",
+            normativa: "NCh 2485 Tabla 4",
+            cumple: true,
+          },
+          {
+            descripcion: "Caudal Simultáneo Hunter (Qmp)",
+            valor: totales.qmp.toFixed(3),
+            unidad: "l/s",
+            limiteNormativo: "—",
+            normativa: "NCh 2485 Art. 4.2",
+            cumple: true,
+          },
+          {
+            descripcion: `Diámetro arranque mínimo — DN ${dArranque}`,
+            valor: `${velArranque.toFixed(3)} m/s`,
+            unidad: "m/s",
+            limiteNormativo: `≤ ${VEL_MAX} m/s`,
+            normativa: "NCh 2485 Art. 5.1.1",
+            cumple: velArranque <= VEL_MAX,
+          },
+          {
+            descripcion: "Presión residual en red",
+            valor: presionEntrada,
+            unidad: "mca",
+            limiteNormativo: `≥ ${PRES_MIN} mca`,
+            normativa: "RIDDA Art. 3.3",
+            cumple: cumplePresion,
+          },
+          ...artefactos.map(a => ({
+            descripcion: `${a.tipo} × ${a.cantidad}`,
+            valor: (a.ueh * a.cantidad).toFixed(1),
+            unidad: "UEH",
+            limiteNormativo: "—",
+            normativa: "NCh 2485 Tabla 4",
+            cumple: true,
+          })),
+        ],
+        conclusiones: cumplePresion
+          ? `La instalación cumple los requisitos normativos. Caudal de diseño: ${totales.qmp.toFixed(3)} l/s. Diámetro de arranque recomendado: DN ${dArranque} mm con velocidad de ${velArranque.toFixed(2)} m/s. Presión de entrada suficiente (${presionEntrada} mca ≥ ${PRES_MIN} mca RIDDA).`
+          : `OBSERVACIÓN: La presión de entrada (${presionEntrada} mca) es insuficiente según RIDDA (mín. ${PRES_MIN} mca). Se recomienda verificar la presión de la red pública o instalar grupo de presión.`,
+      },
+      `MemoriaCalculo_Sanitario_${fecha.replace(/\//g, "-")}`
+    );
+  }, [artefactos, totales, dArranque, velArranque, presionEntrada, cumplePresion]);
 
   const addArtefacto = (tipo: string) => {
     const def = ARTEFACTOS_DEF.find(a => a.tipo === tipo) ?? ARTEFACTOS_DEF[0];
@@ -186,6 +262,17 @@ export default function SanitarioPage() {
             >
               <Eye size={14} />
               Preview Memoria
+            </button>
+            <button
+              onClick={exportarWord}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black transition-all hover:opacity-90"
+              style={{
+                background: "linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%)",
+                color: "#fff",
+              }}
+            >
+              <FileText size={14} />
+              Exportar Word
             </button>
             <button
               className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black transition-all hover:opacity-90"
@@ -583,105 +670,4 @@ export default function SanitarioPage() {
         </div>
       </div>
 
-      {/* ── Panel normativa ─────────────────────────────────────────────────── */}
-      <div
-        className="rounded-2xl border p-5"
-        style={{
-          background: "rgba(6,182,212,0.04)",
-          borderColor: "rgba(6,182,212,0.20)",
-        }}
-      >
-        <div className="flex items-start gap-3">
-          <div
-            className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5"
-            style={{ background: "rgba(6,182,212,0.12)", border: "1px solid rgba(6,182,212,0.25)" }}
-          >
-            <Info size={15} className="text-cyan-400" />
-          </div>
-          <div className="space-y-1.5">
-            <p className="text-xs font-black text-cyan-400 uppercase tracking-wide">
-              NCh 2485:2006 + RIDDA — Criterios aplicados
-            </p>
-            {[
-              "Método Hunter: Q simultáneo según UEH (NCh 2485 Tabla 4)",
-              "Velocidad máxima en red interior: 2.0 m/s (NCh 2485 Art. 5.1.1)",
-              "Presión residual mínima en artefacto: 7 mca (RIDDA Art. 3.3)",
-              "Tubería de cobre tipo L (recomendada para agua potable interior)",
-            ].map(item => (
-              <p
-                key={item}
-                className="text-xs flex items-start gap-2"
-                style={{ color: "var(--text-secondary)" }}
-              >
-                <span className="text-cyan-500 mt-0.5 shrink-0">•</span>
-                {item}
-              </p>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* ── Memoria Preview Modal ────────────────────────────────────────────── */}
-      <MemoriaPreview
-        isOpen={previewOpen}
-        onClose={() => setPreviewOpen(false)}
-        especialidad="Sanitaria"
-        normativa="NCh 2485 / RIDDA"
-        proyecto={{
-          nombre: "Proyecto",
-          mandante: "Propietario",
-          direccion: "Sin especificar",
-          region: "Metropolitana",
-          tipo: "Edificacion",
-          superficie: 0,
-        }}
-        secciones={[
-          {
-            titulo: "1. Objetivo y Alcance",
-            contenido:
-              "Calculo hidraulico de instalacion de agua potable interior por metodo Hunter. Dimensionamiento segun NCh 2485:2006 y RIDDA.",
-          },
-          {
-            titulo: "2. Normativa Aplicada",
-            contenido:
-              "NCh 2485:2006 — Instalaciones domiciliarias de agua potable. RIDDA — Art. 3.3 presion residual minima 7 mca. Velocidad maxima en red interior: 2.0 m/s (NCh 2485 Art. 5.1.1).",
-          },
-          {
-            titulo: "3. Artefactos Sanitarios",
-            contenido:
-              artefactos
-                .map(
-                  a =>
-                    a.tipo + " x" + a.cantidad + " = " + (a.ueh * a.cantidad).toFixed(1) + " UEH"
-                )
-                .join("\n") +
-              "\nTOTAL: " +
-              totales.totalUEH.toFixed(1) +
-              " UEH",
-          },
-          {
-            titulo: "4. Caudal de Diseno (Hunter)",
-            contenido:
-              "UEH totales: " +
-              totales.totalUEH.toFixed(1) +
-              " | Q simultaneo (Hunter): " +
-              totales.qmp.toFixed(3) +
-              " l/s | Diametro arranque: DN " +
-              dArranque +
-              " mm | Velocidad: " +
-              velArranque.toFixed(2) +
-              " m/s",
-          },
-          {
-            titulo: "5. Verificacion de Presion",
-            contenido:
-              "Presion de entrada red publica: " +
-              presionEntrada +
-              " mca | Presion residual minima (RIDDA): 7.0 mca | Estado: " +
-              (cumplePresion ? "CUMPLE" : "INSUFICIENTE - Requiere presion adicional"),
-          },
-        ]}
-      />
-    </div>
-  );
-}
+      {/* ── Panel normativa ─────────────────────────────────────────────────── */

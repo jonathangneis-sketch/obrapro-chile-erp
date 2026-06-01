@@ -1,8 +1,9 @@
 "use client";
-import React, { useState, useMemo } from "react";
-import { Thermometer, Download, Eye, Info, ChevronDown, CheckCircle2, AlertTriangle, Plus, Layers } from "lucide-react";
+import React, { useState, useMemo, useCallback } from "react";
+import { Thermometer, Download, Eye, Info, ChevronDown, CheckCircle2, AlertTriangle, Plus, Layers, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import MemoriaPreview from "@/components/ui/MemoriaPreview";
+import { exportarMemoriaDOCX } from "@/lib/export/exportDOCX";
 import { motion, AnimatePresence } from "framer-motion";
 
 // ── OGUC Art.4.1.10 / NCh 853 / RT 2024 ────────────────────────────────────
@@ -85,6 +86,60 @@ export default function TermicoHerramientaPage() {
   const updCapa  = (elId: string, ci: number, f: keyof Capa, v: string | number) => setElems(p => p.map(e => e.id !== elId ? e : { ...e, capas: e.capas.map((c, i) => i !== ci ? c : { ...c, [f]: f === "mat" ? v : +v }) }));
   const delCapa  = (elId: string, ci: number) => setElems(p => p.map(e => e.id !== elId ? e : { ...e, capas: e.capas.filter((_, i) => i !== ci) }));
 
+  const exportarWord = useCallback(async () => {
+    const fecha = new Date().toLocaleDateString("es-CL");
+    await exportarMemoriaDOCX(
+      {
+        proyecto: {
+          nombre: "Proyecto",
+          ubicacion: "Sin especificar",
+          propietario: "Propietario",
+          proyectista: "Profesional Responsable",
+          fecha,
+          revision: "0",
+          destinoEdificacion: "Edificación",
+        },
+        especialidad: "termico",
+        normativaAplicable: ["OGUC Art. 4.1.10", "NCh 853", "RT 2024"],
+        descripcionProyecto:
+          `Análisis térmico de envolvente — ${zi.nombre}. ` +
+          `Temperatura exterior diseño: ${zi.tempExt}°C, interior: ${tempInt}°C. ` +
+          `Elementos analizados: ${elems.length}. Pérdida total: ${totalQ.toFixed(0)} W.`,
+        parametrosDiseno: {
+          "Zona climática": zona,
+          "Descripción zona": zi.nombre,
+          "Temperatura exterior diseño": `${zi.tempExt}°C`,
+          "Temperatura interior diseño": `${tempInt}°C`,
+          "U_lim techo": `${zi.techo} W/(m²K)`,
+          "U_lim muro": `${zi.muro} W/(m²K)`,
+          "U_lim piso": `${zi.piso} W/(m²K)`,
+        },
+        resultadosCalculo: [
+          {
+            descripcion: "Pérdida térmica total",
+            valor: totalQ.toFixed(0),
+            unidad: "W",
+            limiteNormativo: "—",
+            normativa: "NCh 853",
+            cumple: allOk,
+          },
+          ...calcs.map(c => ({
+            descripcion: `${c.nombre} (${c.tipo}) — ${c.area} m²`,
+            valor: `U=${c.U}`,
+            unidad: "W/(m²K)",
+            limiteNormativo: `≤ ${c.Ulim}`,
+            normativa: "OGUC Art. 4.1.10",
+            cumple: c.cumple,
+          })),
+        ],
+        conclusiones: allOk
+          ? `Todos los elementos de la envolvente cumplen los requisitos de transmitancia U máxima para la ${zi.nombre}. Pérdida térmica total estimada: ${totalQ.toFixed(0)} W.`
+          : `OBSERVACIÓN: ${errores} elemento(s) no cumplen la transmitancia límite para la ${zi.nombre}. Se requiere mejorar el aislamiento térmico antes de la presentación a la DOM.`,
+      },
+      `MemoriaCalculo_Termico_${fecha.replace(/\//g, "-")}`
+    );
+  }, [zi, zona, elems, calcs, totalQ, allOk, errores, tempInt]);
+
   const inputStyle = { background: "var(--bg-elevated)", border: "1px solid var(--border-default)", color: "var(--text-primary)" };
 
   return (
@@ -119,6 +174,11 @@ export default function TermicoHerramientaPage() {
               className="flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all hover:scale-[1.02]"
               style={{ background: "var(--bg-elevated)", borderColor: "var(--border-default)", color: "var(--text-secondary)" }}>
               <Eye size={14} /> Preview
+            </button>
+            <button
+              onClick={exportarWord}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-black transition-all hover:scale-[1.02] shadow-lg shadow-blue-500/20 bg-gradient-to-r from-blue-700 to-blue-600 text-white">
+              <FileText size={14} /> Exportar Word
             </button>
             <button className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-black transition-all hover:scale-[1.02] shadow-lg shadow-red-500/20 bg-gradient-to-r from-red-500 to-red-400 text-white">
               <Download size={14} /> Exportar PDF
@@ -365,43 +425,4 @@ export default function TermicoHerramientaPage() {
       </div>
 
       {/* ── PANEL NORMATIVA ────────────────────────────────────── */}
-      <div className="rounded-2xl border border-red-500/20 bg-red-500/5 p-5">
-        <div className="flex items-start gap-3">
-          <div className="w-8 h-8 rounded-lg bg-red-500/15 border border-red-500/20 flex items-center justify-center shrink-0 mt-0.5">
-            <Info size={14} className="text-red-400" />
-          </div>
-          <div>
-            <p className="text-xs font-black text-red-300 mb-2 uppercase tracking-wider">Normativa Aplicada</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-1">
-              {[
-                "OGUC Art. 4.1.10 — Aislación térmica obligatoria (DS N°47 actualizado)",
-                "NCh 853:2007 — Acondicionamiento térmico de la envolvente",
-                `RT 2024 — Zona ${zona}: Techo U≤${zi.techo}, Muro U≤${zi.muro}, Piso U≤${zi.piso} W/m²K`,
-                "Resistencias superficiales según ISO 6946",
-              ].map(txt => (
-                <p key={txt} className="text-[11px] text-red-200/70 flex items-start gap-1.5">
-                  <span className="text-red-400 mt-0.5 shrink-0">•</span>{txt}
-                </p>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <MemoriaPreview
-        isOpen={previewOpen}
-        onClose={() => setPreviewOpen(false)}
-        especialidad="Termica"
-        normativa="OGUC Art. 4.1.10 / NCh 853 / RT 2024"
-        proyecto={{ nombre: "Proyecto", mandante: "Propietario", direccion: "Sin especificar", region: "Metropolitana", tipo: "Edificacion", superficie: 0 }}
-        secciones={[
-          { titulo: "1. Objetivo y Alcance", contenido: `Análisis térmico de envolvente edilicia. Verificación de transmitancias U según OGUC y RT 2024 para ${ZONAS[zona].nombre}.` },
-          { titulo: "2. Normativa Aplicada", contenido: `OGUC Art. 4.1.10. NCh 853:2007. RT 2024 Zona ${zona}: Techo U≤${ZONAS[zona].techo}, Muro U≤${ZONAS[zona].muro}, Piso U≤${ZONAS[zona].piso} W/m²K.` },
-          { titulo: "3. Análisis por Elemento", contenido: calcs.map(el => `${el.nombre} (${el.tipo}) | U=${el.U} W/m²K | Lím=${el.Ulim} | ${el.cumple ? "CUMPLE" : "NO CUMPLE"} | Pérdida=${el.q} W`).join("\n") },
-          { titulo: "4. Pérdida Térmica Total", contenido: `Pérdida total: ${totalQ.toFixed(0)} W | ΔT diseño: ${tempInt - zi.tempExt}°C | Cumplimiento: ${allOk ? "TODOS OK" : `${errores} elementos no cumplen`}` },
-          { titulo: "5. Conclusiones", contenido: allOk ? `La envolvente cumple con los requisitos de aislación térmica para Zona ${zona} según OGUC y RT 2024.` : "Se detectan elementos que no cumplen los límites de transmitancia. Se recomienda aumentar el espesor de aislación." },
-        ]}
-      />
-    </div>
-  );
-}
+      <div className="rou

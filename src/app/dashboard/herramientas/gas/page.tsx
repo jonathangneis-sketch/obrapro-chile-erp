@@ -1,8 +1,9 @@
 "use client";
-import React, { useState, useMemo } from "react";
-import { Flame, Plus, Trash2, Download, Eye, Info, CheckCircle2, AlertTriangle } from "lucide-react";
+import React, { useState, useMemo, useCallback } from "react";
+import { Flame, Plus, Trash2, Download, Eye, Info, CheckCircle2, AlertTriangle, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import MemoriaPreview from "@/components/ui/MemoriaPreview";
+import { exportarMemoriaDOCX } from "@/lib/export/exportDOCX";
 import { motion } from "framer-motion";
 
 // ── DS N°66/2007 — Gas Domiciliario ─────────────────────────────────────────
@@ -52,6 +53,83 @@ export default function GasPage() {
   const updateAparato = (id: string, field: keyof Aparato, v: string | number) =>
     setAparatos(prev => prev.map(a => a.id === id ? { ...a, [field]: v } : a));
   const removeAparato = (id: string) => setAparatos(prev => prev.filter(a => a.id !== id));
+
+  const exportarWord = useCallback(async () => {
+    const fecha = new Date().toLocaleDateString("es-CL");
+    await exportarMemoriaDOCX(
+      {
+        proyecto: {
+          nombre: "Proyecto",
+          ubicacion: "Sin especificar",
+          propietario: "Propietario",
+          proyectista: "Profesional Responsable",
+          fecha,
+          revision: "0",
+          destinoEdificacion: "Edificación",
+        },
+        especialidad: "gas",
+        normativaAplicable: ["DS N°66/2007 SEC", "NCh 3-2008"],
+        descripcionProyecto:
+          `Cálculo de instalación de gas domiciliario en baja presión. ` +
+          `Tipo de gas: ${props.nombre}. Aparatos: ${aparatos.length}. ` +
+          `Potencia total: ${potenciaTotalKw.toFixed(1)} kW. Caudal total: ${caudalTotalM3h.toFixed(3)} m³/h.`,
+        parametrosDiseno: {
+          "Tipo de gas": props.nombre,
+          "Densidad relativa": props.d,
+          "PCI": `${props.pciMjM3} MJ/m³`,
+          "Presión nominal": `${props.presionNomMbar} mbar`,
+          "Pérdida máxima admisible": `${props.perdMaxMbar} mbar`,
+        },
+        resultadosCalculo: [
+          {
+            descripcion: "Potencia instalada total",
+            valor: potenciaTotalKw.toFixed(1),
+            unidad: "kW",
+            limiteNormativo: "—",
+            normativa: "DS N°66 Art. 5",
+            cumple: true,
+          },
+          {
+            descripcion: "Caudal de diseño total",
+            valor: caudalTotalM3h.toFixed(3),
+            unidad: "m³/h",
+            limiteNormativo: "—",
+            normativa: "DS N°66 Art. 5",
+            cumple: true,
+          },
+          {
+            descripcion: `Medidor seleccionado — ${medidorDN}`,
+            valor: caudalTotalM3h.toFixed(3),
+            unidad: "m³/h",
+            limiteNormativo: "Capacidad nominal",
+            normativa: "DS N°66 Art. 8",
+            cumple: true,
+          },
+          {
+            descripcion: `Diámetro mínimo tramo principal — DN ${dnMinimo}`,
+            valor: `DN ${dnMinimo} mm`,
+            unidad: "mm",
+            limiteNormativo: `Q ≥ ${caudalTotalM3h.toFixed(3)} m³/h`,
+            normativa: "DS N°66 / Weymouth",
+            cumple: true,
+          },
+          ...resultados.map(r => ({
+            descripcion: `${r.nombre} × ${r.cantidad}`,
+            valor: r.caudalM3h.toFixed(3),
+            unidad: "m³/h",
+            limiteNormativo: "—",
+            normativa: "DS N°66",
+            cumple: true,
+          })),
+        ],
+        conclusiones:
+          `La instalación de gas cumple los requisitos del DS N°66. ` +
+          `Potencia total: ${potenciaTotalKw.toFixed(1)} kW. Caudal de diseño: ${caudalTotalM3h.toFixed(3)} m³/h. ` +
+          `Medidor recomendado: ${medidorDN}. Diámetro mínimo tubería principal: DN ${dnMinimo} mm (Weymouth).`,
+      },
+      `MemoriaCalculo_Gas_${fecha.replace(/\//g, "-")}`
+    );
+  }, [aparatos, props, potenciaTotalKw, caudalTotalM3h, medidorDN, dnMinimo, resultados]);
 
   const kpis = [
     {
@@ -124,6 +202,12 @@ export default function GasPage() {
               style={{ background: "var(--bg-elevated)", borderColor: "var(--border-default)", color: "var(--text-secondary)" }}
             >
               <Eye size={14} /> Preview
+            </button>
+            <button
+              onClick={exportarWord}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-black transition-all hover:scale-[1.02] shadow-lg shadow-blue-500/20 bg-gradient-to-r from-blue-700 to-blue-600 text-white"
+            >
+              <FileText size={14} /> Exportar Word
             </button>
             <button
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-black transition-all hover:scale-[1.02] shadow-lg shadow-orange-500/20 bg-gradient-to-r from-orange-500 to-orange-400 text-white"
@@ -313,56 +397,4 @@ export default function GasPage() {
                     <td className="px-4 py-3 text-xs" style={{ color: "var(--text-muted)" }}>Cu / Acero</td>
                     <td className="px-4 py-3">
                       {apta
-                        ? <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">APTO</span>
-                        : <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-red-500/10 text-red-400 border border-red-500/20">INSUF.</span>
-                      }
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* ── PANEL NORMATIVA ────────────────────────────────────── */}
-      <div className="rounded-2xl border border-orange-500/20 bg-orange-500/5 p-5">
-        <div className="flex items-start gap-3">
-          <div className="w-8 h-8 rounded-lg bg-orange-500/15 border border-orange-500/20 flex items-center justify-center shrink-0 mt-0.5">
-            <Info size={14} className="text-orange-400" />
-          </div>
-          <div>
-            <p className="text-xs font-black text-orange-300 mb-2 uppercase tracking-wider">DS N°66/2007 — Criterios Normativos</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-1">
-              {[
-                `Pérdida máxima de presión: ${props.perdMaxPa} Pa (${props.perdMaxMbar} mbar) para ${props.nombre}`,
-                `Densidad relativa del gas: d = ${props.d}`,
-                "Método de cálculo: Weymouth simplificado para redes de baja presión",
-                `PCI utilizado: ${props.pciMjM3} MJ/m³ (DS N°66 Tabla 1)`,
-              ].map(txt => (
-                <p key={txt} className="text-[11px] text-orange-200/70 flex items-start gap-1.5">
-                  <span className="text-orange-400 mt-0.5 shrink-0">•</span>{txt}
-                </p>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <MemoriaPreview
-        isOpen={previewOpen}
-        onClose={() => setPreviewOpen(false)}
-        especialidad="Gas"
-        normativa="DS N°66/2007 SEC Chile"
-        proyecto={{ nombre: "Proyecto", mandante: "Propietario", direccion: "Sin especificar", region: "Metropolitana", tipo: "Edificacion", superficie: 0 }}
-        secciones={[
-          { titulo: "1. Objetivo y Alcance", contenido: `Cálculo de instalación de gas combustible en baja presión para ${GAS_PROPS[gasType].nombre}. Dimensionamiento de caudales y tuberías según DS N°66/2007.` },
-          { titulo: "2. Normativa Aplicada", contenido: `DS N°66/2007 — Reglamento de Instalaciones Interiores de Gas. Pérdida máxima de presión: ${props.perdMaxPa} Pa (${props.perdMaxMbar} mbar). Densidad relativa d = ${props.d}. PCI = ${props.pciMjM3} MJ/m³.` },
-          { titulo: "3. Aparatos a Gas", contenido: resultados.map(r => `${r.nombre} | ${r.potenciaTotal.toFixed(1)} kW | ${r.caudalM3h.toFixed(4)} m³/h`).join("\n") },
-          { titulo: "4. Resumen Hidráulico", contenido: `Potencia total: ${potenciaTotalKw.toFixed(1)} kW | Caudal total: ${caudalTotalM3h.toFixed(4)} m³/h | Medidor: ${medidorDN} | DN mínimo: ${dnMinimo} mm | Presión nominal: ${props.presionNomMbar} mbar` },
-          { titulo: "5. Conclusiones", contenido: `La instalación cumple con los requisitos del DS N°66/2007 para instalaciones de gas en baja presión. El medidor ${medidorDN} es apto para el caudal total calculado de ${caudalTotalM3h.toFixed(4)} m³/h.` },
-        ]}
-      />
-    </div>
-  );
-}
+                  
