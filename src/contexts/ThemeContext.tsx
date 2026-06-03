@@ -146,4 +146,33 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (def.dark) {
       root.classList.remove("light-theme");
     } else {
-      root.classList.add("
+      root.classList.add("light-theme");
+    }
+  };
+
+  const setTheme = useCallback((id: ThemeId) => {
+    applyTheme(id);
+    setThemeState(id);
+    try {
+      localStorage.setItem(STORAGE_KEY, id);
+    } catch {
+      // SSR safety
+    }
+  }, []);
+
+  const themeDefinition = THEMES.find((t) => t.id === theme) ?? THEMES[0];
+
+  return (
+    <ThemeContext.Provider
+      value={{
+        theme,
+        themeDefinition,
+        setTheme,
+        themes: THEMES,
+        isDark: themeDefinition.dark,
+      }}
+    >
+      {children}
+    </ThemeContext.Provider>
+  );
+}

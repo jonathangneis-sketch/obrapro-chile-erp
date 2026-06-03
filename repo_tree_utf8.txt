@@ -1,0 +1,274 @@
+﻿Listado de rutas de carpetas para el volumen Acer
+El n·mero de serie del volumen es FA82-5B42
+C:\USERS\JONAT\ONEDRIVE\DESKTOP\ESTUDIOS MVP\SRC
++---app
+|   |   favicon.ico
+|   |   globals.css
+|   |   layout.tsx
+|   |   page.tsx
+|   |   
+|   +---(dashboard)
+|   +---api
+|   |   +---academia
+|   |   |   +---rag
+|   |   |   |       route.ts
+|   |   |   |       
+|   |   |   \---upload
+|   |   |           route.ts
+|   |   |           
+|   |   +---ai
+|   |   |   |   route.ts
+|   |   |   |   
+|   |   |   +---audit
+|   |   |   |       route.ts
+|   |   |   |       
+|   |   |   \---chat
+|   |   |           route.ts
+|   |   |           
+|   |   \---gemini
+|   |       \---chat
+|   |               route.ts
+|   |               
+|   \---dashboard
+|       |   layout.tsx
+|       |   page.tsx
+|       |   
+|       +---academia
+|       |   \---[asignaturaId]
+|       |       \---[unidadId]
+|       |               page.tsx
+|       |               
+|       +---estudio
+|       |   |   page.tsx
+|       |   |   
+|       |   \---[asignatura]
+|       |           page.tsx
+|       |           
+|       +---herramientas
+|       |   |   page.tsx
+|       |   |   
+|       |   \---ridda
+|       |           page.tsx
+|       |           
+|       +---licitacion
+|       |       page.tsx
+|       |       
+|       +---normativas
+|       |       page.tsx
+|       |       
+|       +---perfil
+|       |       page.tsx
+|       |       
+|       \---proyectos
+|           |   page.tsx
+|           |   
+|           +---nuevo
+|           |       page.tsx
+|           |       
+|           \---[id]
+|               |   page.tsx
+|               |   
+|               +---especialidades
+|               |   +---electrico
+|               |   |   |   page.tsx
+|               |   |   |   
+|               |   |   \---memoria
+|               |   |           page.tsx
+|               |   |           
+|               |   +---gas
+|               |   |   |   page.tsx
+|               |   |   |   
+|               |   |   \---memoria
+|               |   |           page.tsx
+|               |   |           
+|               |   +---sanitario
+|               |   |   |   page.tsx
+|               |   |   |   
+|               |   |   \---memoria
+|               |   |           page.tsx
+|               |   |           
+|               |   \---termico
+|               |       |   page.tsx
+|               |       |   
+|               |       \---memoria
+|               |               page.tsx
+|               |               
+|               \---presupuesto
+|                       page.tsx
+|                       
++---components
+|   |   Sidebar.tsx
+|   |   
+|   +---academia
+|   |       DocumentRepository.tsx
+|   |       
+|   +---dashboard
+|   |       AuditLogViewer.tsx
+|   |       BIMViewer.tsx
+|   |       
+|   +---electricidad
+|   +---engineering
+|   |   |   AuditLogViewer.tsx
+|   |   |   BIMViewer.tsx
+|   |   |   
+|   |   +---electrico
+|   |   |       CuadroCargasSEC.tsx
+|   |   |       
+|   |   +---gas
+|   |   |       MemoriaGas.tsx
+|   |   |       
+|   |   +---habitabilidad
+|   |   +---presupuesto
+|   |   |       APUEditor.tsx
+|   |   |       BudgetTemplates.tsx
+|   |   |       CubicacionSheet.tsx
+|   |   |       
+|   |   +---sanitario
+|   |   |       CalculadoraSanitaria.tsx
+|   |   |       MemoriaSanitaria.tsx
+|   |   |       
+|   |   \---termico
+|   |           MemoriaTermica.tsx
+|   |           
+|   +---financial
+|   |       PresupuestoMaestro.tsx
+|   |       
+|   +---kernel
+|   |       BaseElements.tsx
+|   |       CommandCenter.tsx
+|   |       CourseTutor.tsx
+|   |       Sidebar.tsx
+|   |       ThemeSelector.tsx
+|   |       
+|   +---presupuesto
+|   |       AgenteAPUEditor.tsx
+|   |       BudgetTemplates.tsx
+|   |       CubicacionSheet.tsx
+|   |       
+|   +---sanitario
+|   \---ui
+|           button.tsx
+|           command.tsx
+|           DataBridgeButton.tsx
+|           dialog.tsx
+|           EngineeringErrorBoundary.tsx
+|           EnterpriseDataGrid.tsx
+|           InfoTooltip.tsx
+|           input-group.tsx
+|           input.tsx
+|           KPIDashboardHeader.tsx
+|           popover.tsx
+|           select.tsx
+|           Skeleton.tsx
+|           textarea.tsx
+|           ThemeToggle.tsx
+|           
++---contexts
+|       AuthContext.tsx
+|       ThemeContext.tsx
+|       
++---data
+|       mallaInacap.ts
+|       
++---lib
+|   |   calculos.ts
+|   |   calculos_ingenieria.ts
+|   |   calculos_pro.ts
+|   |   firebase.ts
+|   |   utils.ts
+|   |   
+|   +---adapters
+|   |       electricalAdapter.ts
+|   |       gasAdapter.ts
+|   |       sanitaryAdapter.ts
+|   |       thermalAdapter.ts
+|   |       
+|   +---ai
+|   |   |   prompts.ts
+|   |   |   rag-engine.ts
+|   |   |   
+|   |   +---agents
+|   |   \---tools
+|   |           engineering.ts
+|   |           
+|   +---data
+|   |       apuData.ts
+|   |       electricData.ts
+|   |       equivalentLengthData.ts
+|   |       gasData.ts
+|   |       ondacDB.ts
+|   |       sanitaryData.ts
+|   |       thermalData.ts
+|   |       
+|   +---db
+|   +---engines
+|   |       academy.ts
+|   |       apuEngine.ts
+|   |       base.engine.ts
+|   |       CalculationEngine.ts
+|   |       electric.ts
+|   |       estimations.ts
+|   |       gas.ts
+|   |       hydraulic.ts
+|   |       project.ts
+|   |       ResourceMaster.ts
+|   |       sanitary.ts
+|   |       sewer.ts
+|   |       thermal.ts
+|   |       
+|   +---infrastructure
+|   |       sync-engine.ts
+|   |       
+|   +---kernel
+|   |   +---constants
+|   |   |       limits.ts
+|   |   |       
+|   |   +---normativa
+|   |   |       oguc.ts
+|   |   |       ric.ts
+|   |   |       ridda.ts
+|   |   |       
+|   |   \---units
+|   |           index.ts
+|   |           
+|   +---services
+|   |   |   aiService.ts
+|   |   |   bomService.ts
+|   |   |   pdfService.ts
+|   |   |   presupuestoService.ts
+|   |   |   SnapshotService.ts
+|   |   |   
+|   |   +---bom
+|   |   |       serializers.ts
+|   |   |       validators.ts
+|   |   |       
+|   |   \---pdf
+|   |       \---generators
+|   |               BasePdfGenerator.ts
+|   |               ElectricalMemoGenerator.ts
+|   |               GasMemoGenerator.ts
+|   |               SanitarioMemoGenerator.ts
+|   |               TermicoMemoGenerator.ts
+|   |               
+|   +---shared
+|   |       schemas.ts
+|   |       
+|   \---store
+|           budgetStore.ts
+|           
++---styles
+|   \---tokens
+|           colors.ts
+|           shadows.ts
+|           spacing.ts
+|           typography.ts
+|           
+\---types
+    |   bim.ts
+    |   index.ts
+    |   presupuestos.ts
+    |   
+    +---bim
+    \---engineering
+            index.ts
+            

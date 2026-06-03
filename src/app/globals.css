@@ -426,6 +426,8 @@
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     scroll-behavior: smooth;
+    height: 100%;
+    margin: 0;
   }
 
   body {
@@ -433,8 +435,9 @@
     color: var(--text-primary);
     font-family: var(--font-sans);
     transition: background-color 250ms ease, color 200ms ease;
-    @apply overflow-x-hidden;
     font-feature-settings: "cv01","cv02","ss01","tnum";
+    height: 100%;
+    margin: 0;
   }
 
   /* Titulos — Sora */
@@ -573,4 +576,152 @@
   }
   .input-enterprise::placeholder { color: var(--text-muted); }
 
-  /* ── Badge status ──────────────────────────�
+  /* ── Badge status ─────────────────────────────────────────── */
+  .badge-success {
+    background: rgba(34,197,94,0.12);
+    color: #22c55e;
+    border: 1px solid rgba(34,197,94,0.20);
+    border-radius: 99px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+  }
+  .badge-warning {
+    background: rgba(245,158,11,0.12);
+    color: #f59e0b;
+    border: 1px solid rgba(245,158,11,0.20);
+    border-radius: 99px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+  }
+  .badge-error {
+    background: rgba(239,68,68,0.12);
+    color: #ef4444;
+    border: 1px solid rgba(239,68,68,0.20);
+    border-radius: 99px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+  }
+
+  /* ── Sidebar enterprise ───────────────────────────────────── */
+  .sidebar-enterprise {
+    background: var(--sidebar-bg);
+    border-right: 1px solid var(--sidebar-border);
+  }
+  .sidebar-item {
+    color: var(--sidebar-text);
+    border-radius: var(--radius-lg);
+    transition: all 150ms ease;
+  }
+  .sidebar-item:hover {
+    color: var(--text-primary);
+    background: var(--bg-subtle);
+  }
+  .sidebar-item.active {
+    color: var(--sidebar-active-text);
+    background: var(--sidebar-active);
+  }
+
+  /* ── Data table enterprise ────────────────────────────────── */
+  .table-enterprise th {
+    background: var(--bg-elevated);
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border-subtle);
+    white-space: nowrap;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .table-enterprise td {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+    height: 36px;
+    white-space: nowrap;
+  }
+  .table-enterprise tr:hover td {
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+  }
+
+  /* ── Glow accent line ─────────────────────────────────────── */
+  .glow-line {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 20px;
+    background: var(--primary);
+    border-radius: 0 2px 2px 0;
+    box-shadow: 0 0 8px var(--primary-glow);
+  }
+
+  /* ── Progress bar enterprise ──────────────────────────────── */
+  .progress-enterprise {
+    height: 4px;
+    background: var(--bg-elevated);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-enterprise-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary), var(--accent));
+    border-radius: 99px;
+    transition: width 500ms var(--ease-spring);
+    box-shadow: 0 0 6px var(--primary-glow);
+  }
+
+  /* ── Separador visual ─────────────────────────────────────── */
+  .divider-enterprise {
+    border: none;
+    height: 1px;
+    background: var(--border-subtle);
+    margin: 0;
+  }
+
+  /* ── Custom scrollbar para tablas ─────────────────────────── */
+  .custom-scrollbar::-webkit-scrollbar        { width: 4px; height: 4px; }
+  .custom-scrollbar::-webkit-scrollbar-track  { background: var(--bg-elevated); }
+  .custom-scrollbar::-webkit-scrollbar-thumb  { background: var(--border-default); border-radius: 4px; }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   ANIMACIONES GLOBALES
+   ══════════════════════════════════════════════════════════════════ */
+@layer utilities {
+  .animate-in {
+    animation: fadeSlideIn 175ms var(--ease-smooth) both;
+  }
+  .animate-glow-pulse {
+    animation: glowPulse 2s ease-in-out infinite;
+  }
+}
+
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes glowPulse {
+  0%, 100% { box-shadow: 0 0 6px var(--primary-muted); }
+  50%       { box-shadow: 0 0 16px var(--primary-glow), 0 0 30px var(--primary-muted); }
+}
+
+/* Compatibilidad con sistema anterior (no borrar) */
+.carbon-overlay { display: none; }
