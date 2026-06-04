@@ -44,14 +44,14 @@ const MODULES: NavModule[] = [
   },
   {
     id: "engineering", name: "Diseño e Ingeniería", icon: Cpu, enabled: true,
-    children: [
-      { name: "Eléctrico RIC",       icon: Zap,         requiresProject: true, projectHref: (id) => `/dashboard/proyectos/${id}/especialidades/electrico`           },
-      { name: "Gas DS66",            icon: Flame,       requiresProject: true, projectHref: (id) => `/dashboard/proyectos/${id}/especialidades/gas`                   },
-      { name: "Agua Potable",        icon: Droplets,    requiresProject: true, projectHref: (id) => `/dashboard/proyectos/${id}/especialidades/sanitario`             },
-      { name: "Térmico OGUC",        icon: Thermometer, requiresProject: true, projectHref: (id) => `/dashboard/proyectos/${id}/especialidades/termico`               },
-      { name: "Alcantarillado",      icon: Waves,       requiresProject: true, projectHref: (id) => `/dashboard/proyectos/${id}/especialidades/agua-alcantarillado`   },
-      { name: "Mecánica de Suelos",  icon: Mountain,    requiresProject: true, projectHref: (id) => `/dashboard/proyectos/${id}/especialidades/mecanica-suelos`       },
-      { name: "Predimensionamiento", icon: Building2,   requiresProject: true, projectHref: (id) => `/dashboard/proyectos/${id}/especialidades/estructural`           },
+    subItems: [
+      { name: "Eléctrico RIC",        href: "/dashboard/herramientas/electrico",       icon: Zap         },
+      { name: "Gas DS66",             href: "/dashboard/herramientas/gas",             icon: Flame       },
+      { name: "Agua Potable",         href: "/dashboard/herramientas/sanitario",       icon: Droplets    },
+      { name: "Térmico OGUC",         href: "/dashboard/herramientas/termico",         icon: Thermometer },
+      { name: "Alcantarillado RIDDA", href: "/dashboard/herramientas/alcantarillado",  icon: Waves       },
+      { name: "Mecánica de Suelos",   href: "/dashboard/herramientas/mecanica-suelos", icon: Mountain    },
+      { name: "Estructural",          href: "/dashboard/herramientas/estructural",     icon: Building2   },
     ],
   },
   {

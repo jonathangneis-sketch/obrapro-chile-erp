@@ -100,7 +100,7 @@ export default function Home() {
         
         {/* Perimeter Telemetry */}
         <div className="absolute top-12 left-12 space-y-1">
-           <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.5em]">Protocolo Auth: V6.0_INSTITUCIONAL</p>
+           <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.5em]">Protocolo Auth: ACTIVO</p>
            <div className="flex items-center gap-3">
               <div className="w-2 h-2 rounded-full bg-engineering-red/20 animate-pulse" />
               <div className="w-32 h-[1px] bg-slate-200" />
@@ -108,7 +108,7 @@ export default function Home() {
         </div>
 
         <div className="absolute bottom-12 right-12 text-right space-y-1">
-           <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.5em]">Ecosistema Académico INACAP</p>
+           <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.5em]">Ecosistema ObraPro</p>
            <div className="flex items-center justify-end gap-3">
               <div className="w-32 h-[1px] bg-slate-200" />
               <div className="w-2 h-2 rounded-full bg-engineering-navy/20 animate-pulse" />
@@ -149,13 +149,16 @@ export default function Home() {
                <div className="absolute -inset-2 border border-slate-100 rounded-[3rem] animate-pulse opacity-50" />
             </div>
 
-            <h1 className="font-black text-4xl tracking-tighter text-engineering-navy uppercase italic leading-none">ESTUDIOS MVP</h1>
-            <div className="mt-4 flex items-center gap-3">
+            <h1 className="font-black text-4xl tracking-tighter uppercase italic leading-none flex items-center justify-center gap-2">
+              <span className="text-engineering-navy">OBRA</span>
+              <span className="text-orange-500">PRO</span>
+            </h1>
+            <div className="mt-4 flex items-center justify-center gap-3">
                <div className="w-2 h-2 rounded-full bg-engineering-red" />
-               <p className="font-black text-[10px] text-slate-400 uppercase tracking-[0.6em]">Terminal de Acceso Institucional</p>
+               <p className="font-black text-[10px] text-slate-400 uppercase tracking-[0.6em]">ObraPro Chile</p>
             </div>
             <p className="mt-6 text-[10px] text-slate-300 font-semibold tracking-widest uppercase">
-              Accede con tu cuenta institucional o como invitado temporal
+              Plataforma de Gestión de Proyectos de Construcción
             </p>
           </div>
 
@@ -195,7 +198,7 @@ export default function Home() {
               ) : (
                 <>
                   <img src="https://www.svgrepo.com/show/475656/google-color.svg" className="w-5 h-5 brightness-0 invert" alt="Google" />
-                  Ingresar con INACAP Mail
+                  Ingresar con Google
                 </>
               )}
             </motion.button>
@@ -215,7 +218,7 @@ export default function Home() {
               className="w-full bg-white border border-slate-100 text-slate-400 font-black py-5 rounded-[1.8rem] flex items-center justify-center gap-4 hover:text-engineering-navy transition-all text-[9px] uppercase tracking-widest shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Fingerprint size={20} className="text-slate-300" />
-              Acceso Invitado Temporal
+              Acceso como Invitado
             </motion.button>
           </div>
 
@@ -226,15 +229,15 @@ export default function Home() {
            <div className="flex items-center gap-8 text-slate-300">
               <div className="flex items-center gap-2">
                  <ShieldCheck size={12} />
-                 <span className="text-[8px] font-black uppercase tracking-[0.3em]">CUMPLIMIENTO INSTITUCIONAL</span>
+                 <span className="text-[8px] font-black uppercase tracking-[0.3em]">PLATAFORMA SEGURA</span>
               </div>
               <div className="w-1 h-1 rounded-full bg-slate-200" />
               <div className="flex items-center gap-2">
                  <Building2 size={12} />
-                 <span className="text-[8px] font-black uppercase tracking-[0.3em]">ESTÁNDAR INACAP V6.0</span>
+                 <span className="text-[8px] font-black uppercase tracking-[0.3em]">OBRAPRO CHILE</span>
               </div>
            </div>
-           <p className="text-[9px] font-black text-slate-300 uppercase tracking-[1em]">PLATAFORMA ESTUDIOS MVP</p>
+           <p className="text-[9px] font-black text-slate-300 uppercase tracking-[1em]">© 2025 ObraPro SpA</p>
         </div>
       </motion.div>
     </div>

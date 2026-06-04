@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Estudios MVP",
+    title: "ObraPro Chile",
   },
   formatDetection: {
     telephone: false,
