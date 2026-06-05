@@ -12,7 +12,9 @@ import {
   Percent,
   RefreshCcw,
   Plus,
-  Trash2
+  Trash2,
+  FileDown,
+  X
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -193,7 +195,7 @@ export default function PresupuestoMaestro({ projectId }: { projectId?: string }
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] text-emerald-400 font-mono text-xs uppercase tracking-widest">
+      <div className="flex flex-col items-center justify-center min-h-[400px] text-emerald-500 font-mono text-xs uppercase tracking-widest">
         <Activity className="animate-spin mb-4 text-emerald-500" size={24} />
         Inicializando Motor Financiero NCh 1156...
       </div>
@@ -201,36 +203,63 @@ export default function PresupuestoMaestro({ projectId }: { projectId?: string }
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 p-4 md:p-8 pb-24 text-slate-800 dark:text-slate-200">
+    <div className="min-h-screen bg-slate-50 p-4 md:p-8 pb-24 text-slate-800">
       
-      {/* HEADER */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
-        <div className="flex items-center gap-4">
-          {!isToolMode && (
-            <button
-              onClick={() => router.push(`/dashboard/proyectos/${projectId}`)}
-              className="flex items-center gap-2 px-4 py-2 bg-white/5 backdrop-blur-md border border-white/10 dark:border-slate-800 rounded-xl text-slate-500 hover:text-emerald-500 transition-all font-black text-[10px] uppercase tracking-widest shadow-sm"
-            >
-              <ChevronLeft size={14} /> Volver
-            </button>
-          )}
-          <div>
-            <h1 className="text-xl md:text-2xl font-black text-slate-900 dark:text-slate-100 uppercase tracking-tighter flex items-center gap-2">
-              <Calculator className="text-emerald-500 fill-emerald-500/20" size={24} />
-              Presupuesto Maestro
-            </h1>
-            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">
-              {projectName}{' // '}NCh 1156
-            </p>
+      {/* ── HEADER ─────────────────────────────────────────────── */}
+      <div className="relative overflow-hidden rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-500/10 via-transparent to-teal-500/5 p-6 mb-8">
+        <div className="absolute -right-10 -top-10 w-48 h-48 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
+        <div className="relative flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4">
+          <div className="flex items-start gap-4">
+            {!isToolMode && (
+              <button
+                onClick={() => router.push(`/dashboard/proyectos/${projectId}`)}
+                className="flex items-center gap-2 px-4 py-2.5 mt-2 bg-white0 hover:bg-white border border-emerald-200/50 hover:border-emerald-500/50 rounded-xl text-slate-500 hover:text-emerald-600 transition-all font-black text-[10px] uppercase tracking-widest shadow-sm"
+              >
+                <ChevronLeft size={14} /> Volver
+              </button>
+            )}
+            <div>
+              <div className="flex items-center gap-3 mb-2">
+                <div className="w-10 h-10 rounded-xl bg-emerald-100 border border-emerald-300 flex items-center justify-center shadow-lg shadow-emerald-500/10">
+                  <Calculator size={18} className="text-emerald-600" />
+                </div>
+                <div>
+                  <span className="text-[9px] font-black text-emerald-600/70 uppercase tracking-[0.3em]">NCh 1156 — Presupuestos</span>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className="text-[9px] text-emerald-600/70 font-semibold">{projectName}</span>
+                  </div>
+                </div>
+              </div>
+              <h1 className="text-3xl font-black tracking-tight" style={{ color: "var(--text-primary)" }}>
+                Presupuesto Maestro
+              </h1>
+              <p className="text-sm mt-0.5" style={{ color: "var(--text-secondary)" }}>
+                Integración de Gastos Generales, Utilidad e IVA
+              </p>
+            </div>
           </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={handleManualSyncFromBOM}
-            className="flex items-center gap-2 px-5 py-2.5 bg-white/5 backdrop-blur-md border border-white/20 hover:bg-white/10 text-slate-800 dark:text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-xl active:scale-95 bg-emerald-500/10 dark:bg-emerald-500/20"
-          >
-            <RefreshCcw size={14} className="text-emerald-500" /> Sincronizar BOM
-          </button>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <button
+              onClick={handleManualSyncFromBOM}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:scale-[1.02]"
+              style={{ background: "var(--bg-elevated)", borderColor: "var(--border-default)", color: "var(--text-secondary)" }}
+            >
+              <RefreshCcw size={14} className="text-emerald-500" /> Sincronizar BOM
+            </button>
+            <button
+              onClick={() => { document.title = 'Presupuesto-ObraPro'; window.print(); document.title = 'ObraPro Chile'; }}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-black transition-all hover:scale-[1.02] shadow-lg shadow-emerald-500/20 bg-gradient-to-r from-emerald-600 to-emerald-500 text-white"
+            >
+              <FileDown size={14} /> Exportar PDF
+            </button>
+            <button
+              onClick={() => { if (confirm('¿Limpiar todos los ítems del presupuesto?')) { setItems([]); saveState([], ggPercent, utilPercent); } }}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-red-200 text-red-500 bg-white hover:bg-red-50 text-xs font-bold transition-all hover:scale-[1.02]"
+            >
+              <X size={14} /> Limpiar
+            </button>
+          </div>
         </div>
       </div>
 
@@ -238,16 +267,16 @@ export default function PresupuestoMaestro({ projectId }: { projectId?: string }
         
         {/* GRID PRINCIPAL */}
         <div className="space-y-6">
-          <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-[2rem] p-6 shadow-sm">
-            <div className="flex items-center justify-between mb-5 pb-4 border-b border-white/10">
+          <div className="bg-white border border-slate-200 rounded-[2rem] p-6 shadow-sm">
+            <div className="flex items-center justify-between mb-5 pb-4 border-b border-slate-100">
               <div>
-                <h3 className="text-xs font-black text-slate-900 dark:text-slate-100 uppercase tracking-wide">
+                <h3 className="text-xs font-black text-slate-900 uppercase tracking-wide">
                   Itemizado y Costos Directos
                 </h3>
               </div>
               <button
                 onClick={addItem}
-                className="flex items-center gap-2 px-4 py-2.5 bg-slate-800 text-white rounded-xl text-[9px] font-black uppercase hover:scale-105 active:scale-95 transition-all shadow-md"
+                className="flex items-center gap-2 px-4 py-2.5 bg-[#2D6BE4] text-white rounded-xl text-[9px] font-black uppercase hover:scale-105 active:scale-95 transition-all shadow-md"
               >
                 <Plus size={12} /> Agregar Ítem
               </button>
@@ -264,8 +293,8 @@ export default function PresupuestoMaestro({ projectId }: { projectId?: string }
         </div>
 
         {/* HUD DE CIERRE FINANCIERO */}
-        <div className="mt-4 bg-slate-900 rounded-[2rem] p-8 relative overflow-hidden shadow-2xl">
-          <div className="absolute inset-0 bg-white/5 backdrop-blur-md border border-white/10 z-0" />
+        <div className="mt-4 bg-slate-100 rounded-[2rem] p-8 relative overflow-hidden shadow-2xl">
+          <div className="absolute inset-0 bg-white border border-slate-700 z-0" />
           
           <div className="relative z-10">
             <h3 className="text-white text-sm font-black uppercase tracking-widest mb-6 flex items-center gap-2">
@@ -275,11 +304,11 @@ export default function PresupuestoMaestro({ projectId }: { projectId?: string }
             <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
               
               {/* Controles de Porcentajes */}
-              <div className="md:col-span-4 space-y-4 bg-white/5 p-5 rounded-2xl border border-white/10 backdrop-blur-md">
+              <div className="md:col-span-4 space-y-4 bg-white p-5 rounded-2xl border border-slate-600">
                 <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center justify-between">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest flex items-center justify-between">
                     Gastos Generales (%)
-                    <span className="text-emerald-400 font-black">{ggPercent}%</span>
+                    <span className="text-emerald-500 font-black">{ggPercent}%</span>
                   </label>
                   <input 
                     type="range" 
@@ -291,9 +320,9 @@ export default function PresupuestoMaestro({ projectId }: { projectId?: string }
                 </div>
                 
                 <div className="space-y-2 pt-2">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center justify-between">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest flex items-center justify-between">
                     Utilidad (%)
-                    <span className="text-emerald-400 font-black">{utilPercent}%</span>
+                    <span className="text-emerald-500 font-black">{utilPercent}%</span>
                   </label>
                   <input 
                     type="range" 
@@ -307,33 +336,33 @@ export default function PresupuestoMaestro({ projectId }: { projectId?: string }
 
               {/* Cascada de Costos */}
               <div className="md:col-span-8 grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="p-4 bg-white/5 rounded-xl border border-white/5 flex flex-col justify-center">
+                <div className="p-4 bg-white rounded-xl border border-slate-100 flex flex-col justify-center">
                   <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">Costo Directo</p>
-                  <p className="text-sm font-black text-slate-200">{formatCLP(footer.costoDirecto)}</p>
+                  <p className="text-sm font-black text-slate-800">{formatCLP(footer.costoDirecto)}</p>
                 </div>
 
-                <div className="p-4 bg-white/5 rounded-xl border border-white/5 flex flex-col justify-center">
+                <div className="p-4 bg-white rounded-xl border border-slate-100 flex flex-col justify-center">
                   <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">G. Generales</p>
-                  <p className="text-sm font-black text-slate-200">{formatCLP(footer.gastosGeneralesValue)}</p>
+                  <p className="text-sm font-black text-slate-800">{formatCLP(footer.gastosGeneralesValue)}</p>
                 </div>
 
-                <div className="p-4 bg-white/5 rounded-xl border border-white/5 flex flex-col justify-center">
+                <div className="p-4 bg-white rounded-xl border border-slate-100 flex flex-col justify-center">
                   <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">Utilidad</p>
-                  <p className="text-sm font-black text-slate-200">{formatCLP(footer.utilidadValue)}</p>
+                  <p className="text-sm font-black text-slate-800">{formatCLP(footer.utilidadValue)}</p>
                 </div>
 
-                <div className="p-4 bg-white/5 rounded-xl border border-white/5 flex flex-col justify-center">
+                <div className="p-4 bg-white rounded-xl border border-slate-100 flex flex-col justify-center">
                   <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">IVA (19%)</p>
-                  <p className="text-sm font-black text-slate-200">{formatCLP(footer.ivaValue)}</p>
+                  <p className="text-sm font-black text-slate-800">{formatCLP(footer.ivaValue)}</p>
                 </div>
 
-                <div className="p-4 bg-white/5 rounded-xl border border-white/5 flex flex-col justify-center col-span-2 md:col-span-2 bg-emerald-500/10 border-emerald-500/20">
+                <div className="p-4 bg-white rounded-xl border border-slate-100 flex flex-col justify-center col-span-2 md:col-span-2 bg-emerald-50 border-emerald-200">
                   <p className="text-[10px] font-bold text-emerald-500 uppercase tracking-widest mb-1">Subtotal Neto</p>
                   <p className="text-xl font-black text-white">{formatCLP(footer.subtotalNeto)}</p>
                 </div>
 
-                <div className="p-4 bg-white/5 rounded-xl border border-white/5 flex flex-col justify-center col-span-2 md:col-span-2 bg-emerald-500/20 border-emerald-500/40">
-                  <p className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest mb-1 flex items-center gap-1"><TrendingUp size={12}/> Total Proyecto</p>
+                <div className="p-4 bg-white rounded-xl border border-slate-100 flex flex-col justify-center col-span-2 md:col-span-2 bg-emerald-100 border-emerald-500/40">
+                  <p className="text-[10px] font-bold text-emerald-500 uppercase tracking-widest mb-1 flex items-center gap-1"><TrendingUp size={12}/> Total Proyecto</p>
                   <p className="text-2xl font-black text-white">{formatCLP(footer.totalProyecto)}</p>
                 </div>
 

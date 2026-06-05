@@ -166,6 +166,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
   };
 
   const deleteSegment = (idx: number) => {
+    if (segments.length <= 1) return;
     const newSegs = segments.filter((_, i) => i !== idx);
     setSegments(newSegs);
     saveState(newSegs, gasType);
@@ -300,80 +301,102 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
   const isCompliant = result?.isValid ?? true;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 p-4 md:p-8 pb-24 text-slate-800 dark:text-slate-200">
+    <div className="min-h-screen bg-slate-50 p-4 md:p-8 pb-24 text-slate-800">
       
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
-        <div className="flex items-center gap-4">
-          {!isToolMode && (
-            <button
-              onClick={() => router.push(`/dashboard/proyectos/${projectId}`)}
-              className="flex items-center gap-2 px-4 py-2 bg-white/5 backdrop-blur-md border border-white/10 dark:border-slate-800 rounded-xl text-slate-500 hover:text-orange-500 transition-all font-black text-[10px] uppercase tracking-widest shadow-sm"
-            >
-              <ChevronLeft size={14} /> Volver
-            </button>
-          )}
-          <div>
-            <h1 className="text-xl md:text-2xl font-black text-slate-900 dark:text-slate-100 uppercase tracking-tighter flex items-center gap-2">
-              <Flame className="text-orange-500 fill-orange-500/20" size={24} />
-              Motor DS 66 Gas (Renouard)
-            </h1>
-            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">
-              {projectName}{' // '}Protocolo V3
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <select 
-            value={gasType} 
-            onChange={(e) => { setGasType(e.target.value as GasType); saveState(segments, e.target.value as GasType); }}
-            className="bg-slate-800 text-white rounded-xl px-4 py-2 text-xs font-bold"
-          >
-            <option value="GLP">Gas Licuado (GLP)</option>
-            <option value="GN">Gas Natural (GN)</option>
-            <option value="GC">Gas de Ciudad (GC)</option>
-          </select>
-          <DataBridgeButton projectId={effectiveProjectId} moduleType="gas" currentData={bomMaterials} />
-          
-          <button
-            onClick={saveToCloud}
-            disabled={isSaving}
-            className={cn(
-              "flex items-center gap-2 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all",
-              syncStatus === "SUCCESS" ? "bg-green-500 text-white" : 
-              syncStatus === "ERROR" ? "bg-red-500 text-white" :
-              "bg-slate-800 text-white hover:bg-slate-700 active:scale-95"
+      {/* ── HEADER ─────────────────────────────────────────────── */}
+      <div className="relative overflow-hidden rounded-2xl border border-orange-500/20 bg-gradient-to-br from-orange-500/10 via-transparent to-red-500/5 p-6 mb-8">
+        <div className="absolute -right-10 -top-10 w-48 h-48 bg-orange-500/5 rounded-full blur-3xl pointer-events-none" />
+        <div className="relative flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4">
+          <div className="flex items-start gap-4">
+            {!isToolMode && (
+              <button
+                onClick={() => router.push(`/dashboard/proyectos/${projectId}`)}
+                className="flex items-center gap-2 px-4 py-2.5 mt-2 bg-white/50 hover:bg-white border border-orange-200/50 hover:border-orange-500/50 rounded-xl text-slate-500 hover:text-orange-600 transition-all font-black text-[10px] uppercase tracking-widest shadow-sm"
+              >
+                <ChevronLeft size={14} /> Volver
+              </button>
             )}
-          >
-            {syncStatus === "SAVING" ? <Activity size={14} className="animate-spin" /> : 
-             syncStatus === "SUCCESS" ? <CheckCircle2 size={14} /> : 
-             syncStatus === "ERROR" ? <AlertTriangle size={14} /> : 
-             <Database size={14} />}
-            {syncStatus === "SUCCESS" ? "Guardado" : "Guardar Nube"}
-          </button>
-          <button
-            onClick={generatePDF}
-            className="flex items-center gap-2 px-6 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-xl active:scale-95"
-          >
-            <FileDown size={14} /> Exportar
-          </button>
-          <button
-            onClick={previewPDF}
-            className="flex items-center gap-2 px-6 py-2.5 border-2 border-orange-600 text-orange-600 hover:bg-orange-50 dark:hover:bg-orange-950 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95"
-          >
-            <Eye size={14} /> Previsualizar
-          </button>
+            <div>
+              <div className="flex items-center gap-3 mb-2">
+                <div className="w-10 h-10 rounded-xl bg-orange-500/20 border border-orange-500/30 flex items-center justify-center shadow-lg shadow-orange-500/10">
+                  <Flame size={18} className="text-orange-500" />
+                </div>
+                <div>
+                  <span className="text-[9px] font-black text-orange-600/70 uppercase tracking-[0.3em]">DS N°66/2007 — Instalaciones de Gas</span>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <div className="w-1.5 h-1.5 rounded-full bg-orange-500 animate-pulse" />
+                    <span className="text-[9px] text-orange-600/70 font-semibold">{projectName}</span>
+                  </div>
+                </div>
+              </div>
+              <h1 className="text-3xl font-black tracking-tight" style={{ color: "var(--text-primary)" }}>
+                Memoria de Cálculo Gas
+              </h1>
+              <p className="text-sm mt-0.5" style={{ color: "var(--text-secondary)" }}>
+                Dimensionamiento de Tuberías — Método Renouard
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <select 
+              value={gasType} 
+              onChange={(e) => { setGasType(e.target.value as GasType); saveState(segments, e.target.value as GasType); }}
+              className="bg-white border border-slate-200 text-slate-800 rounded-xl px-4 py-2 text-xs font-bold mr-2"
+            >
+              <option value="GLP">Gas Licuado (GLP)</option>
+              <option value="GN">Gas Natural (GN)</option>
+              <option value="GC">Gas de Ciudad (GC)</option>
+            </select>
+            <DataBridgeButton projectId={effectiveProjectId} moduleType="gas" currentData={bomMaterials} />
+            
+            <button
+              onClick={saveToCloud}
+              disabled={isSaving}
+              className={cn(
+                "flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:scale-[1.02]",
+                syncStatus === "SUCCESS" ? "bg-green-50 border-green-200 text-green-700" : 
+                syncStatus === "ERROR" ? "bg-red-50 border-red-200 text-red-700" :
+                "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+              )}
+            >
+              {syncStatus === "SAVING" ? <Activity size={14} className="animate-spin text-orange-500" /> : 
+               syncStatus === "SUCCESS" ? <CheckCircle2 size={14} className="text-green-500" /> : 
+               syncStatus === "ERROR" ? <AlertTriangle size={14} className="text-red-500" /> : 
+               <Database size={14} className="text-orange-500" />}
+              {syncStatus === "SUCCESS" ? "Guardado" : "Guardar Nube"}
+            </button>
+            <button
+              onClick={generatePDF}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-black transition-all hover:scale-[1.02] shadow-lg shadow-orange-500/20 bg-gradient-to-r from-orange-600 to-orange-500 text-white"
+            >
+              <FileDown size={14} /> Exportar PDF
+            </button>
+            <button
+              onClick={previewPDF}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:scale-[1.02]"
+              style={{ background: "var(--bg-elevated)", borderColor: "var(--border-default)", color: "var(--text-secondary)" }}
+            >
+              <Eye size={14} /> Preview
+            </button>
+            <button
+              onClick={() => { if (confirm('¿Limpiar todos los tramos?')) { setSegments([buildDefaultSegment()]); saveState([buildDefaultSegment()], gasType); } }}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-red-200 text-red-500 bg-white hover:bg-red-50 text-xs font-bold transition-all hover:scale-[1.02]"
+            >
+              <Trash2 size={14} /> Limpiar
+            </button>
+          </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
         <div className="lg:col-span-9 space-y-6">
-          <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-xl p-2 md:p-3 shadow-sm overflow-x-auto">
-            <div className="flex items-center justify-between mb-5 pb-4 border-b border-white/10">
-              <h3 className="text-xs font-black text-slate-900 dark:text-slate-100 uppercase tracking-wide">
+          <div className="bg-white border border-slate-200 rounded-xl p-2 md:p-3 shadow-sm overflow-x-auto">
+            <div className="flex items-center justify-between mb-5 pb-4 border-b border-slate-100">
+              <h3 className="text-xs font-black text-slate-900 uppercase tracking-wide">
                 Tramos (Longitud Física y Equivalente)
               </h3>
-              <button onClick={addSegment} className="flex items-center gap-2 px-4 py-2.5 bg-slate-800 text-white rounded-xl text-[9px] font-black uppercase hover:scale-105 active:scale-95 transition-all shadow-md">
+              <button onClick={addSegment} className="flex items-center gap-2 px-4 py-2.5 bg-[#2D6BE4] text-white rounded-xl text-[9px] font-black uppercase hover:scale-105 active:scale-95 transition-all shadow-md">
                 <Plus size={12} /> Agregar Tramo
               </button>
             </div>
@@ -384,7 +407,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
               onChange={handleCircuitsChange}
               onDeleteRow={deleteSegment}
               emptyMessage="No hay tramos registrados."
-              rowClassName={(row) => row.status === "FALLA" ? "bg-red-900/10 dark:bg-red-950/20" : ""}
+              rowClassName={(row) => row.status === "FALLA" ? "bg-red-50" : ""}
             />
           </div>
         </div>
@@ -420,7 +443,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
           />
           
           {result && !result.isValid && result.globalWarnings.length > 0 && (
-            <div className="mt-4 p-4 border border-red-500/20 bg-red-500/10 rounded-xl backdrop-blur-md">
+            <div className="mt-4 p-4 border border-red-200 bg-red-50 rounded-xl">
               <h4 className="text-sm font-black text-red-500 uppercase tracking-widest mb-2 flex items-center gap-2">
                 <AlertTriangle size={16} /> Detalle Infracciones Gas
               </h4>
@@ -435,8 +458,8 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
           {/* Botones de Exportación */}
           <div className="flex flex-wrap gap-3 mt-6 no-print">
             <button
-              onClick={() => exportarMemoriaPDF("Memoria-Gas-EstudiosMVP")}
-              className="flex items-center gap-2 px-6 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-xl active:scale-95"
+              onClick={() => exportarMemoriaPDF("Memoria-Gas-ObraPro")}
+              className="flex items-center gap-2 px-6 py-2.5 bg-[#FF6B2B] hover:bg-orange-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-xl active:scale-95"
             >
               <FileDown size={14} /> Exportar PDF
             </button>
@@ -483,7 +506,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                     ? `La instalación de gas cumple con los requisitos del DS N°66 (SEC Chile). La pérdida de carga total de ${result?.totalPressureDropMbar.toFixed(3)} mbar se encuentra dentro del límite de ${props.maxLossMbar} mbar.`
                     : `Se detectaron incumplimientos en la instalación de gas. La pérdida de carga supera el límite permitido. Se requiere rediseño de tramos antes de la presentación a SEC.`,
                 };
-                exportarMemoriaDOCX(memoriaData, "Memoria-Gas-EstudiosMVP");
+                exportarMemoriaDOCX(memoriaData, "Memoria-Gas-ObraPro");
               }}
               className="flex items-center gap-2 px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-xl active:scale-95"
             >

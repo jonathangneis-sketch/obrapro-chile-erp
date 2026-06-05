@@ -211,79 +211,97 @@ export default function AlcantarilladoPage() {
   // ─── Render ──────────────────────────────────────────────────────────────
 
   return (
-    <div className="min-h-screen text-slate-100 pb-16">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-4">
-          <Link href="/dashboard/herramientas" className="p-2 rounded-xl bg-white/5 hover:bg-white/10 transition-colors"><ChevronLeft size={18} /></Link>
-          <div>
-            <h1 className="text-2xl font-black uppercase tracking-tighter text-slate-100 flex items-center gap-3">
-              <span className="w-8 h-8 bg-emerald-500/20 rounded-lg flex items-center justify-center">
-                <span className="text-emerald-400 font-black text-sm">🚽</span>
-              </span>
-              Alcantarillado Domiciliario
-            </h1>
-            <p className="text-[10px] text-slate-500 uppercase tracking-widest mt-0.5">RIDDA DS MOP N°50 / DS N°70 / NCh 2702 — Manning + Cotas Radier</p>
+    <div className="min-h-screen bg-slate-50 p-4 md:p-8 pb-24 text-slate-800">
+      {/* HEADER GLASS UI */}
+      <div className="relative overflow-hidden rounded-2xl border border-blue-500/20 bg-gradient-to-br from-blue-500/10 via-transparent to-indigo-500/5 p-6 mb-8">
+        <div className="absolute -right-10 -top-10 w-48 h-48 bg-blue-500/5 rounded-full blur-3xl pointer-events-none" />
+        <div className="relative flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4">
+          <div className="flex items-start gap-4">
+            <Link href="/dashboard/herramientas" className="flex items-center gap-2 px-4 py-2.5 mt-2 bg-white/50 hover:bg-white border border-blue-200/50 hover:border-blue-500/50 rounded-xl text-slate-500 hover:text-blue-600 transition-all font-black text-[10px] uppercase tracking-widest shadow-sm">
+              <ChevronLeft size={14} /> Volver
+            </Link>
+            <div>
+              <div className="flex items-center gap-3 mb-2">
+                <div className="w-10 h-10 rounded-xl bg-blue-500/20 border border-blue-500/30 flex items-center justify-center shadow-lg shadow-blue-500/10">
+                  <Activity size={18} className="text-blue-500" />
+                </div>
+                <div>
+                  <span className="text-[9px] font-black text-blue-600/70 uppercase tracking-[0.3em]">Cálculo Aislado</span>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <div className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
+                    <span className="text-[9px] text-blue-600/70 font-semibold">Herramienta Activa</span>
+                  </div>
+                </div>
+              </div>
+              <h1 className="text-3xl font-black tracking-tight" style={{ color: "var(--text-primary)" }}>
+                Alcantarillado Domiciliario
+              </h1>
+              <p className="text-sm mt-0.5" style={{ color: "var(--text-secondary)" }}>
+                RIDDA DS MOP N°50 / DS N°70 / NCh 2702 — Manning + Cotas Radier
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <button onClick={exportarPDF} className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-black transition-all hover:scale-[1.02] shadow-lg shadow-blue-500/20 bg-gradient-to-r from-blue-600 to-blue-500 text-white">
+              <FileDown size={14} /> Exportar PDF
+            </button>
           </div>
         </div>
-        <button onClick={exportarPDF} className="btn-primary">
-          <FileDown size={14} /> Exportar PDF
-        </button>
       </div>
 
       {/* KPIs */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-        <div className="kpi-card p-4">
+        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-4">
           <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">UEH Total</p>
-          <p className="text-2xl font-black text-emerald-400">{resultados.uehTotal}</p>
+          <p className="text-2xl font-black text-emerald-500">{resultados.uehTotal}</p>
           <p className="text-[9px] text-slate-600 mt-0.5">Unidades Equivalentes de Descarga</p>
         </div>
-        <div className="kpi-card p-4">
+        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-4">
           <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">Cámaras CI</p>
-          <p className="text-2xl font-black text-slate-100">{camaras.length}</p>
+          <p className="text-2xl font-black text-slate-900">{camaras.length}</p>
           <p className="text-[9px] text-slate-600 mt-0.5">Cámaras de inspección</p>
         </div>
-        <div className={cn("border rounded-2xl p-4", resultados.totalWarnings === 0 ? "bg-emerald-500/10 border-emerald-500/20" : "bg-red-500/10 border-red-500/30")}>
+        <div className={cn("border rounded-2xl p-4", resultados.totalWarnings === 0 ? "bg-emerald-50 border-emerald-200" : "bg-red-50 border-red-200")}>
           <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">Estado</p>
-          <p className={cn("text-lg font-black", resultados.totalWarnings === 0 ? "text-emerald-400" : "text-red-400")}>
+          <p className={cn("text-lg font-black", resultados.totalWarnings === 0 ? "text-emerald-500" : "text-red-500")}>
             {resultados.totalWarnings === 0 ? "✓ CUMPLE" : `✗ ${resultados.totalWarnings} advertencias`}
           </p>
           <p className="text-[9px] text-slate-600 mt-0.5">RIDDA Anexo N°5</p>
         </div>
-        <div className="kpi-card p-4">
+        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-4">
           <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">Cota inicial radier</p>
-          <p className="text-xl font-black text-slate-100">{cotaInicial.toFixed(2)} m</p>
+          <p className="text-xl font-black text-slate-900">{cotaInicial.toFixed(2)} m</p>
           <p className="text-[9px] text-slate-600 mt-0.5">Descarga hacia red pública</p>
         </div>
       </div>
 
       {/* Parámetros del proyecto */}
-      <div className="bg-white/5 border border-white/10 rounded-2xl p-5 mb-4">
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 mb-4">
         <h2 className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-4 flex items-center gap-2"><Settings size={12} /> Parámetros del Proyecto</h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div className="flex flex-col gap-1">
             <label className="text-[9px] font-bold text-slate-500 uppercase">Nombre</label>
-            <input value={nombre} onChange={e => setNombre(e.target.value)} className="input-enterprise" />
+            <input value={nombre} onChange={e => setNombre(e.target.value)} className="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl text-sm font-bold text-slate-800" />
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-[9px] font-bold text-slate-500 uppercase">Clase Edificación</label>
-            <select value={claseEdif} onChange={e => setClaseEdif(e.target.value)} className="bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none">
+            <select value={claseEdif} onChange={e => setClaseEdif(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 focus:outline-none">
               {CLASES_SEWER.map(c => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-[9px] font-bold text-slate-500 uppercase">Personas (para fosa)</label>
-            <input type="number" min={1} value={personas} onChange={e => setPersonas(Number(e.target.value))} className="input-enterprise" />
+            <input type="number" min={1} value={personas} onChange={e => setPersonas(Number(e.target.value))} className="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl text-sm font-bold text-slate-800" />
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-[9px] font-bold text-slate-500 uppercase">Cota Radier Inicial (m)</label>
-            <input type="number" step="0.01" value={cotaInicial} onChange={e => setCotaInicial(Number(e.target.value))} className="input-enterprise" />
+            <input type="number" step="0.01" value={cotaInicial} onChange={e => setCotaInicial(Number(e.target.value))} className="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl text-sm font-bold text-slate-800" />
           </div>
         </div>
         <div className="mt-3 flex items-center gap-3">
           <button
             onClick={() => setConFosaSeptica(v => !v)}
-            className={cn("flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider border transition-colors", conFosaSeptica ? "bg-emerald-600/20 border-emerald-500/30 text-emerald-300" : "bg-white/5 border-white/10 text-slate-400")}
+            className={cn("flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider border transition-colors", conFosaSeptica ? "bg-emerald-100 border-emerald-300 text-emerald-600" : "bg-white border-slate-200 text-slate-500")}
           >
             {conFosaSeptica ? <CheckCircle2 size={12} /> : <Plus size={12} />}
             {conFosaSeptica ? "Con Fosa Séptica" : "Sin Red Pública (Fosa)"}
@@ -293,19 +311,19 @@ export default function AlcantarilladoPage() {
       </div>
 
       {/* Artefactos UEH */}
-      <div className="bg-white/5 border border-white/10 rounded-2xl overflow-hidden mb-4">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
+      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden mb-4">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200">
           <div>
-            <h2 className="text-[11px] font-black uppercase tracking-widest text-slate-300">Artefactos — Unidades Equivalentes de Descarga (UEH)</h2>
+            <h2 className="text-[11px] font-black uppercase tracking-widest text-slate-700">Artefactos — Unidades Equivalentes de Descarga (UEH)</h2>
             <p className="text-[9px] text-slate-600">Ref: RIDDA Anexo N°5 / NCh 2702 — WC=6, Ducha=2, Lavatorio=1...</p>
           </div>
-          <button onClick={addArtefacto} className="btn-ghost">
+          <button onClick={addArtefacto} className="flex items-center gap-2 px-4 py-2.5 bg-[#2D6BE4] text-white rounded-xl text-[9px] font-black uppercase hover:scale-105 active:scale-95 transition-all shadow-md">
             <Plus size={12} /> Agregar Artefacto
           </button>
         </div>
         <table className="w-full table-enterprise">
           <thead>
-            <tr className="bg-black/20">
+            <tr className="bg-slate-100">
               {["Artefacto", "Cantidad", "UEH Unit.", "UEH Total", ""].map(h => (
                 <th key={h} className="px-4 py-3 text-left font-black text-[9px] text-slate-500 uppercase tracking-wider">{h}</th>
               ))}
@@ -313,25 +331,25 @@ export default function AlcantarilladoPage() {
           </thead>
           <tbody>
             {artefactos.map(a => (
-              <tr key={a.id} className="border-b border-white/5 hover:bg-white/5">
+              <tr key={a.id} className="border-b border-slate-100 hover:bg-white">
                 <td className="px-4 py-3">
-                  <select value={a.tipo} onChange={e => updateArtefacto(a.id, { tipo: e.target.value as keyof typeof UEH_TABLE })} className="bg-slate-900 border border-white/10 rounded-lg px-2 py-1 text-[10px] text-slate-200 focus:outline-none">
+                  <select value={a.tipo} onChange={e => updateArtefacto(a.id, { tipo: e.target.value as keyof typeof UEH_TABLE })} className="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-[10px] text-slate-800 focus:outline-none">
                     {Object.keys(UEH_TABLE).map(k => <option key={k} value={k}>{k}</option>)}
                   </select>
                 </td>
                 <td className="px-4 py-3">
-                  <input type="number" min={1} value={a.cantidad} onChange={e => updateArtefacto(a.id, { cantidad: Number(e.target.value) })} className="bg-white/5 border border-white/10 rounded-lg px-2 py-1 w-16 text-[10px] text-slate-200 focus:outline-none text-center" />
+                  <input type="number" min={1} value={a.cantidad} onChange={e => updateArtefacto(a.id, { cantidad: Number(e.target.value) })} className="bg-white border border-slate-200 rounded-lg px-2 py-1 w-16 text-[10px] text-slate-800 focus:outline-none text-center" />
                 </td>
-                <td className="px-4 py-3 text-emerald-300 font-mono font-black">{a.uehUnit}</td>
-                <td className="px-4 py-3 text-emerald-200 font-mono font-black">{a.uehTotal}</td>
-                <td className="px-4 py-3"><button onClick={() => removeArtefacto(a.id)} className="text-slate-600 hover:text-red-400 transition-colors"><Trash2 size={12} /></button></td>
+                <td className="px-4 py-3 text-emerald-600 font-mono font-black">{a.uehUnit}</td>
+                <td className="px-4 py-3 text-emerald-700 font-mono font-black">{a.uehTotal}</td>
+                <td className="px-4 py-3"><button onClick={() => removeArtefacto(a.id)} className="text-slate-600 hover:text-red-500 transition-colors"><Trash2 size={12} /></button></td>
               </tr>
             ))}
-            <tr className="bg-black/20 font-black">
-              <td className="px-4 py-3 text-slate-400 text-[9px] uppercase">TOTALES</td>
-              <td className="px-4 py-3 text-slate-300">{artefactos.reduce((s, a) => s + a.cantidad, 0)}</td>
-              <td className="px-4 py-3 text-emerald-300">—</td>
-              <td className="px-4 py-3 text-emerald-200 text-sm">{resultados.uehTotal}</td>
+            <tr className="bg-slate-100 font-black">
+              <td className="px-4 py-3 text-slate-500 text-[9px] uppercase">TOTALES</td>
+              <td className="px-4 py-3 text-slate-700">{artefactos.reduce((s, a) => s + a.cantidad, 0)}</td>
+              <td className="px-4 py-3 text-emerald-600">—</td>
+              <td className="px-4 py-3 text-emerald-700 text-sm">{resultados.uehTotal}</td>
               <td />
             </tr>
           </tbody>
@@ -339,20 +357,20 @@ export default function AlcantarilladoPage() {
       </div>
 
       {/* Cámaras de Inspección + Cotas */}
-      <div className="bg-white/5 border border-white/10 rounded-2xl overflow-hidden mb-4">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
+      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden mb-4">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200">
           <div>
-            <h2 className="text-[11px] font-black uppercase tracking-widest text-slate-300">Cámaras de Inspección y Cotas Radier</h2>
+            <h2 className="text-[11px] font-black uppercase tracking-widest text-slate-700">Cámaras de Inspección y Cotas Radier</h2>
             <p className="text-[9px] text-slate-600">Algoritmo topográfico secuencial — CRE → Salto 2cm → CRS → Caída → siguiente</p>
           </div>
-          <button onClick={addCamara} className="btn-ghost">
+          <button onClick={addCamara} className="flex items-center gap-2 px-4 py-2.5 bg-[#2D6BE4] text-white rounded-xl text-[9px] font-black uppercase hover:scale-105 active:scale-95 transition-all shadow-md">
             <Plus size={12} /> Agregar CI
           </button>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full table-enterprise">
             <thead>
-              <tr className="bg-black/20">
+              <tr className="bg-slate-100">
                 {["CI", "L Tramo (m)", "Pend. (%)", "Diám. (mm)", "Cota Terreno (m)", "CRE (m)", "CRS (m)", "Altura CI (mm)", "V Manning (m/s)", "Estado", ""].map(h => (
                   <th key={h} className="px-3 py-3 text-left font-black text-[9px] text-slate-500 uppercase tracking-wider whitespace-nowrap">{h}</th>
                 ))}
@@ -362,33 +380,33 @@ export default function AlcantarilladoPage() {
               {resultados.camarasResult.map((r, i) => {
                 const tramoR = resultados.tramosResult[i];
                 return (
-                  <tr key={r.camara.id} className={cn("border-b border-white/5", !r.isValid && "bg-red-500/5")}>
-                    <td className="px-3 py-3 text-slate-200 font-black">{r.camara.nombre}</td>
+                  <tr key={r.camara.id} className={cn("border-b border-slate-100", !r.isValid && "bg-red-500/5")}>
+                    <td className="px-3 py-3 text-slate-800 font-black">{r.camara.nombre}</td>
                     <td className="px-3 py-3">
-                      <input type="number" min={1} step={0.5} value={r.camara.longitudM} onChange={e => updateCamara(r.camara.id, { longitudM: Number(e.target.value) })} className="bg-white/5 border border-white/10 rounded px-2 py-0.5 text-[9px] w-16 focus:outline-none text-center" />
+                      <input type="number" min={1} step={0.5} value={r.camara.longitudM} onChange={e => updateCamara(r.camara.id, { longitudM: Number(e.target.value) })} className="bg-white border border-slate-200 rounded px-2 py-0.5 text-[9px] w-16 focus:outline-none text-center" />
                     </td>
                     <td className="px-3 py-3">
-                      <input type="number" min={1} max={15} step={0.5} value={r.camara.pendientePercent} onChange={e => updateCamara(r.camara.id, { pendientePercent: Number(e.target.value) })} className="bg-white/5 border border-white/10 rounded px-2 py-0.5 text-[9px] w-14 focus:outline-none text-center" />
+                      <input type="number" min={1} max={15} step={0.5} value={r.camara.pendientePercent} onChange={e => updateCamara(r.camara.id, { pendientePercent: Number(e.target.value) })} className="bg-white border border-slate-200 rounded px-2 py-0.5 text-[9px] w-14 focus:outline-none text-center" />
                     </td>
                     <td className="px-3 py-3">
-                      <select value={r.camara.diametroMm ?? 110} onChange={e => updateCamara(r.camara.id, { diametroMm: Number(e.target.value) })} className="bg-slate-900 border border-white/10 rounded px-1 py-0.5 text-[9px] focus:outline-none">
+                      <select value={r.camara.diametroMm ?? 110} onChange={e => updateCamara(r.camara.id, { diametroMm: Number(e.target.value) })} className="bg-slate-50 border border-slate-200 rounded px-1 py-0.5 text-[9px] focus:outline-none">
                         {DIAMS_COLECTOR.map(d => <option key={d} value={d}>{d}mm</option>)}
                       </select>
                     </td>
                     <td className="px-3 py-3">
-                      <input type="number" step={0.01} value={r.camara.cotaTerreno} onChange={e => updateCamara(r.camara.id, { cotaTerreno: Number(e.target.value) })} className="bg-white/5 border border-white/10 rounded px-2 py-0.5 text-[9px] w-20 focus:outline-none text-center" />
+                      <input type="number" step={0.01} value={r.camara.cotaTerreno} onChange={e => updateCamara(r.camara.id, { cotaTerreno: Number(e.target.value) })} className="bg-white border border-slate-200 rounded px-2 py-0.5 text-[9px] w-20 focus:outline-none text-center" />
                     </td>
-                    <td className="px-3 py-3 text-cyan-300 font-mono font-black">{r.cotaRadierEntrada.toFixed(3)}</td>
-                    <td className="px-3 py-3 text-blue-300 font-mono font-black">{r.cotaRadierSalida.toFixed(3)}</td>
-                    <td className={cn("px-3 py-3 font-mono font-black", r.alturaMm < 600 ? "text-red-400" : "text-slate-300")}>{r.alturaMm}</td>
-                    <td className={cn("px-3 py-3 font-mono font-black", tramoR && !tramoR.isValid ? "text-orange-400" : "text-emerald-400")}>{tramoR?.velocidadEstimada.toFixed(2) ?? "—"}</td>
+                    <td className="px-3 py-3 text-cyan-600 font-mono font-black">{r.cotaRadierEntrada.toFixed(3)}</td>
+                    <td className="px-3 py-3 text-blue-600 font-mono font-black">{r.cotaRadierSalida.toFixed(3)}</td>
+                    <td className={cn("px-3 py-3 font-mono font-black", r.alturaMm < 600 ? "text-red-500" : "text-slate-700")}>{r.alturaMm}</td>
+                    <td className={cn("px-3 py-3 font-mono font-black", tramoR && !tramoR.isValid ? "text-orange-500" : "text-emerald-500")}>{tramoR?.velocidadEstimada.toFixed(2) ?? "—"}</td>
                     <td className="px-3 py-3">
                       {r.isValid && (!tramoR || tramoR.isValid)
-                        ? <span className="bg-emerald-500/20 text-emerald-300 text-[8px] font-black px-2 py-0.5 rounded-full">✓ OK</span>
-                        : <span className="bg-red-500/20 text-red-300 text-[8px] font-black px-2 py-0.5 rounded-full">✗ VER</span>
+                        ? <span className="bg-emerald-100 text-emerald-600 text-[8px] font-black px-2 py-0.5 rounded-full">✓ OK</span>
+                        : <span className="bg-red-500/20 text-red-600 text-[8px] font-black px-2 py-0.5 rounded-full">✗ VER</span>
                       }
                     </td>
-                    <td className="px-3 py-3"><button onClick={() => removeCamara(r.camara.id)} className="text-slate-600 hover:text-red-400 transition-colors"><Trash2 size={11} /></button></td>
+                    <td className="px-3 py-3"><button onClick={() => removeCamara(r.camara.id)} className="text-slate-600 hover:text-red-500 transition-colors"><Trash2 size={11} /></button></td>
                   </tr>
                 );
               })}
@@ -398,18 +416,18 @@ export default function AlcantarilladoPage() {
 
         {/* Advertencias */}
         {resultados.totalWarnings > 0 && (
-          <div className="px-5 py-4 border-t border-red-500/20 bg-red-950/10 space-y-1">
-            <p className="text-[9px] font-black uppercase text-red-400 mb-2">Advertencias Normativas</p>
+          <div className="px-5 py-4 border-t border-red-200 bg-red-950/10 space-y-1">
+            <p className="text-[9px] font-black uppercase text-red-500 mb-2">Advertencias Normativas</p>
             {resultados.camarasResult.flatMap((r) =>
               r.warnings.map((w, wi) => (
-                <p key={`${r.camara.id}-${wi}`} className="text-[9px] text-red-300 flex items-center gap-2">
+                <p key={`${r.camara.id}-${wi}`} className="text-[9px] text-red-600 flex items-center gap-2">
                   <AlertTriangle size={9} className="shrink-0" /> {r.camara.nombre}: {w}
                 </p>
               ))
             )}
             {resultados.tramosResult.flatMap((r) =>
               r.warnings.map((w, wi) => (
-                <p key={`${r.tramo.id}-${wi}`} className="text-[9px] text-orange-300 flex items-center gap-2">
+                <p key={`${r.tramo.id}-${wi}`} className="text-[9px] text-orange-600 flex items-center gap-2">
                   <AlertTriangle size={9} className="shrink-0" /> Tramo {r.tramo.nudoOrigen}→{r.tramo.nudoDestino}: {w}
                 </p>
               ))
@@ -420,65 +438,65 @@ export default function AlcantarilladoPage() {
 
       {/* Fosa Séptica */}
       {resultados.fosaSeptica && (
-        <div className="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-5 mb-4">
-          <p className="text-[10px] font-black uppercase tracking-widest text-amber-400 mb-3">FOSA SÉPTICA — Sin Red Pública</p>
+        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 mb-4">
+          <p className="text-[10px] font-black uppercase tracking-widest text-amber-500 mb-3">FOSA SÉPTICA — Sin Red Pública</p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div>
               <p className="text-[9px] text-slate-500 uppercase font-bold mb-1">Volumen Total</p>
-              <p className="text-xl font-black text-amber-200">{resultados.fosaSeptica.volumenLiters} L</p>
+              <p className="text-xl font-black text-amber-700">{resultados.fosaSeptica.volumenLiters} L</p>
               <p className="text-[9px] text-slate-600">{personas} pers × 150 L/día × 1.5</p>
             </div>
             <div>
               <p className="text-[9px] text-slate-500 uppercase font-bold mb-1">Largo</p>
-              <p className="text-xl font-black text-amber-200">{resultados.fosaSeptica.largoM} m</p>
+              <p className="text-xl font-black text-amber-700">{resultados.fosaSeptica.largoM} m</p>
             </div>
             <div>
               <p className="text-[9px] text-slate-500 uppercase font-bold mb-1">Ancho</p>
-              <p className="text-xl font-black text-amber-200">{resultados.fosaSeptica.anchoM} m</p>
+              <p className="text-xl font-black text-amber-700">{resultados.fosaSeptica.anchoM} m</p>
             </div>
             <div>
               <p className="text-[9px] text-slate-500 uppercase font-bold mb-1">Prof. Útil</p>
-              <p className="text-xl font-black text-amber-200">{resultados.fosaSeptica.profundidadUtilM} m</p>
+              <p className="text-xl font-black text-amber-700">{resultados.fosaSeptica.profundidadUtilM} m</p>
             </div>
           </div>
-          <p className="text-[9px] text-amber-400/60 mt-2">Ref: RIDDA DS MOP N°70 — Volumen mínimo 2.000 L. Largo = 2× Ancho. Prof. útil = 1.50 m.</p>
+          <p className="text-[9px] text-amber-500/60 mt-2">Ref: RIDDA DS MOP N°70 — Volumen mínimo 2.000 L. Largo = 2× Ancho. Prof. útil = 1.50 m.</p>
         </div>
       )}
 
       {/* Memoria */}
-      <button onClick={() => setMemoriaVisible(v => !v)} className="w-full flex items-center justify-between px-5 py-4 bg-white/5 border border-white/10 rounded-2xl hover:bg-white/8 transition-colors mb-4">
-        <span className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-slate-400"><Activity size={14} className="text-emerald-400" /> Memoria de Cálculo — Paso a Paso</span>
+      <button onClick={() => setMemoriaVisible(v => !v)} className="w-full flex items-center justify-between px-5 py-4 bg-white border border-slate-200 rounded-2xl hover:bg-slate-50 transition-colors mb-4">
+        <span className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-slate-500"><Activity size={14} className="text-emerald-500" /> Memoria de Cálculo — Paso a Paso</span>
         {memoriaVisible ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
       </button>
       <AnimatePresence>
         {memoriaVisible && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-            <div className="bg-black/30 border border-white/10 rounded-2xl p-6 space-y-5 font-mono text-[11px]">
+            <div className="bg-white shadow-sm border border-slate-200 rounded-2xl p-6 space-y-5 font-mono text-[11px]">
               <div>
-                <h3 className="text-emerald-400 font-black uppercase mb-2 text-xs">══ PASO 1 — Unidades Equivalentes de Descarga (UEH) ══</h3>
-                <p className="text-slate-400">Ref: RIDDA Anexo N°5 / NCh 2702 Art. 5 — UEH por artefacto</p>
-                <p className="text-slate-300">UEH total = {resultados.uehTotal} | Factor clase = ×{SewerEngine.getSewerClassFactor(claseEdif).toFixed(2)}</p>
-                <p className="text-emerald-300 font-black">UEH mayorado = {resultados.uehTotal} × {SewerEngine.getSewerClassFactor(claseEdif).toFixed(2)} = {(resultados.uehTotal * SewerEngine.getSewerClassFactor(claseEdif)).toFixed(1)}</p>
+                <h3 className="text-emerald-500 font-black uppercase mb-2 text-xs">══ PASO 1 — Unidades Equivalentes de Descarga (UEH) ══</h3>
+                <p className="text-slate-500">Ref: RIDDA Anexo N°5 / NCh 2702 Art. 5 — UEH por artefacto</p>
+                <p className="text-slate-700">UEH total = {resultados.uehTotal} | Factor clase = ×{SewerEngine.getSewerClassFactor(claseEdif).toFixed(2)}</p>
+                <p className="text-emerald-600 font-black">UEH mayorado = {resultados.uehTotal} × {SewerEngine.getSewerClassFactor(claseEdif).toFixed(2)} = {(resultados.uehTotal * SewerEngine.getSewerClassFactor(claseEdif)).toFixed(1)}</p>
               </div>
               <div>
-                <h3 className="text-cyan-400 font-black uppercase mb-2 text-xs">══ PASO 2 — Cálculo Topográfico de Cotas ══</h3>
-                <p className="text-slate-400">Algoritmo secuencial downstream: CRE → Salto 2cm → CRS → Caída = L × (pend/100) → CRE siguiente</p>
+                <h3 className="text-cyan-500 font-black uppercase mb-2 text-xs">══ PASO 2 — Cálculo Topográfico de Cotas ══</h3>
+                <p className="text-slate-500">Algoritmo secuencial downstream: CRE → Salto 2cm → CRS → Caída = L × (pend/100) → CRE siguiente</p>
                 {resultados.camarasResult.map(r => (
-                  <p key={r.camara.id} className="text-slate-300 text-[10px]">
+                  <p key={r.camara.id} className="text-slate-700 text-[10px]">
                     {r.camara.nombre}: CRE={r.cotaRadierEntrada.toFixed(3)} | CRS={r.cotaRadierSalida.toFixed(3)} | H={r.alturaMm}mm
                   </p>
                 ))}
               </div>
               <div>
-                <h3 className="text-amber-400 font-black uppercase mb-2 text-xs">══ PASO 3 — Velocidad Manning (colector PVC) ══</h3>
-                <p className="text-slate-300">V = (1/n) × R^(2/3) × S^(1/2) | n=0.009 (PVC) | R = D/4 (tubería llena)</p>
+                <h3 className="text-amber-500 font-black uppercase mb-2 text-xs">══ PASO 3 — Velocidad Manning (colector PVC) ══</h3>
+                <p className="text-slate-700">V = (1/n) × R^(2/3) × S^(1/2) | n=0.009 (PVC) | R = D/4 (tubería llena)</p>
                 {resultados.tramosResult.map(r => (
-                  <p key={r.tramo.id} className={cn("text-[10px]", r.isValid ? "text-slate-400" : "text-orange-400")}>
+                  <p key={r.tramo.id} className={cn("text-[10px]", r.isValid ? "text-slate-500" : "text-orange-500")}>
                     Tramo {r.tramo.nudoOrigen}→{r.tramo.nudoDestino}: Ø{r.tramo.diametroMm}mm S={r.tramo.pendientePercent}% → V={r.velocidadEstimada.toFixed(2)} m/s {r.isValid ? "✓" : "⚠"}
                   </p>
                 ))}
               </div>
-              <div className="border-t border-white/10 pt-4">
+              <div className="border-t border-slate-200 pt-4">
                 <p className="text-[9px] text-slate-600 uppercase tracking-widest">Normativa: RIDDA DS MOP N°50 / DS N°70 / NCh 2702 / NCh 2485 Anexo N°5 — Velocidades 0.6–3.0 m/s · Pendiente mín. 1% · Altura CI mín. 600mm</p>
               </div>
             </div>

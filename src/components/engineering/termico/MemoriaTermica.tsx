@@ -11,6 +11,9 @@ import {
   ChevronLeft,
   Activity,
   FileDown,
+  Eye,
+  X,
+  Database
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -31,7 +34,7 @@ import { exportarMemoriaDOCX } from "@/lib/export/exportDOCX";
 import { MemoriaExplicativa } from "@/lib/memoria-template";
 import { BOMItemV1 } from "@/types/engineering";
 import { projectService } from "@/lib/services/projectService";
-import { Database } from "lucide-react";
+
 
 function uid(): string {
   return Math.random().toString(36).slice(2, 9);
@@ -139,6 +142,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
   };
 
   const deleteComplex = (idx: number) => {
+    if (complexes.length <= 1) return;
     const newComplexes = complexes.filter((_, i) => i !== idx);
     setComplexes(newComplexes);
     saveState(newComplexes, zonaClimatica);
@@ -192,6 +196,33 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
     return materials;
   }, [complexes, result]);
 
+  const previewPDF = async () => {
+    if (!result || complexes.length === 0) {
+      alert("Faltan complejos estructurales a evaluar.");
+      return;
+    }
+    try {
+      const { TermicoMemoGenerator } = await import("@/lib/services/pdf/generators/TermicoMemoGenerator");
+      const generator = new TermicoMemoGenerator();
+      const payload = {
+        projectId: isToolMode ? undefined : effectiveProjectId,
+        projectName: projectName,
+        clientName: "Cliente Proyecto (ObraPro)",
+        location: { lat: "-33.4569", lng: "-70.6483", address: "Av. Principal 1234, Santiago" },
+        auditResult: result,
+        bomData: bomMaterials,
+        date: new Date().toLocaleDateString("es-CL")
+      };
+      const doc = generator.generate(payload);
+      if (doc && doc.output) {
+        const blob = doc.output("blob");
+        window.open(URL.createObjectURL(blob), "_blank");
+      }
+    } catch (err) {
+      console.error("Error previsualizando PDF Térmico:", err);
+    }
+  };
+
   const generatePDF = async () => {
     if (!result) return;
     if (complexes.length === 0) {
@@ -221,8 +252,8 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] text-green-400 font-mono text-xs uppercase tracking-widest">
-        <Activity className="animate-spin mb-4 text-green-500" size={24} />
+      <div className="flex flex-col items-center justify-center min-h-[400px] text-red-400 font-mono text-xs uppercase tracking-widest">
+        <Activity className="animate-spin mb-4 text-red-500" size={24} />
         Inicializando Motor Térmico (Protocolo V3)...
       </div>
     );
@@ -232,63 +263,127 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
   const limites = ZONAS_CLIMATICAS_OGUC[zonaClimatica];
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 p-4 md:p-8 pb-24 text-slate-800 dark:text-slate-200">
+    <div className="min-h-screen bg-slate-50 p-4 md:p-8 pb-24 text-slate-800">
       
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
-        <div className="flex items-center gap-4">
-          {!isToolMode && (
-            <button
-              onClick={() => router.push(`/dashboard/proyectos/${projectId}`)}
-              className="flex items-center gap-2 px-4 py-2 bg-white/5 backdrop-blur-md border border-white/10 dark:border-slate-800 rounded-xl text-slate-500 hover:text-green-500 transition-all font-black text-[10px] uppercase tracking-widest shadow-sm"
-            >
-              <ChevronLeft size={14} /> Volver
-            </button>
-          )}
-          <div>
-            <h1 className="text-xl md:text-2xl font-black text-slate-900 dark:text-slate-100 uppercase tracking-tighter flex items-center gap-2">
-              <Thermometer className="text-green-500 fill-green-500/20" size={24} />
-              Motor Térmico / EE
-            </h1>
-            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">
-              {projectName}{' // '}Protocolo V3
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <select 
-            value={zonaClimatica} 
-            onChange={(e) => { setZonaClimatica(e.target.value as ZonaClimatica); saveState(complexes, e.target.value as ZonaClimatica); }}
-            className="bg-slate-800 text-white rounded-xl px-4 py-2 text-xs font-bold"
-          >
-            {Object.keys(ZONAS_CLIMATICAS_OGUC).map(z => (
-              <option key={z} value={z}>Zona Climática {z}</option>
-            ))}
-          </select>
-          <DataBridgeButton projectId={effectiveProjectId} moduleType="termico" currentData={bomMaterials} />
-          
-          <button
-            onClick={saveToCloud}
-            disabled={isSaving}
-            className={cn(
-              "flex items-center gap-2 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all",
-              syncStatus === "SUCCESS" ? "bg-green-500 text-white" : 
-              syncStatus === "ERROR" ? "bg-red-500 text-white" :
-              "bg-slate-800 text-white hover:bg-slate-700 active:scale-95"
+      {/* ── HEADER ─────────────────────────────────────────────── */}
+      <div className="relative overflow-hidden rounded-2xl border border-red-500/20 bg-gradient-to-br from-red-500/10 via-transparent to-orange-500/5 p-6 mb-8">
+        <div className="absolute -right-10 -top-10 w-48 h-48 bg-red-500/5 rounded-full blur-3xl pointer-events-none" />
+        <div className="relative flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4">
+          <div className="flex items-start gap-4">
+            {!isToolMode && (
+              <button
+                onClick={() => router.push(`/dashboard/proyectos/${projectId}`)}
+                className="flex items-center gap-2 px-4 py-2.5 mt-2 bg-white/50 hover:bg-white border border-red-200/50 hover:border-red-500/50 rounded-xl text-slate-500 hover:text-red-600 transition-all font-black text-[10px] uppercase tracking-widest shadow-sm"
+              >
+                <ChevronLeft size={14} /> Volver
+              </button>
             )}
-          >
-            {syncStatus === "SAVING" ? <Activity size={14} className="animate-spin" /> : 
-             syncStatus === "SUCCESS" ? <CheckCircle2 size={14} /> : 
-             syncStatus === "ERROR" ? <AlertTriangle size={14} /> : 
-             <Database size={14} />}
-            {syncStatus === "SUCCESS" ? "Guardado" : "Guardar Nube"}
-          </button>
-
-          <button
-            onClick={generatePDF}
-            className="flex items-center gap-2 px-6 py-2.5 bg-green-600 hover:bg-green-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-xl active:scale-95"
-          >
-            <FileDown size={14} /> Exportar Memoria V3 (PDF)
-          </button>
+            <div>
+              <div className="flex items-center gap-3 mb-2">
+                <div className="w-10 h-10 rounded-xl bg-red-500/20 border border-red-500/30 flex items-center justify-center shadow-lg shadow-red-500/10">
+                  <Thermometer size={18} className="text-red-500" />
+                </div>
+                <div>
+                  <span className="text-[9px] font-black text-red-600/70 uppercase tracking-[0.3em]">Protocolo V3 — Motor Térmico OGUC</span>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <div className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+                    <span className="text-[9px] text-red-600/70 font-semibold">{projectName}</span>
+                  </div>
+                </div>
+              </div>
+              <h1 className="text-3xl font-black tracking-tight" style={{ color: "var(--text-primary)" }}>
+                Memoria de Cálculo Térmica
+              </h1>
+              <p className="text-sm mt-0.5" style={{ color: "var(--text-secondary)" }}>
+                Evaluación de Transmitancia y Condensación
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <select 
+              value={zonaClimatica} 
+              onChange={(e) => { setZonaClimatica(e.target.value as ZonaClimatica); saveState(complexes, e.target.value as ZonaClimatica); }}
+              className="bg-white border border-slate-200 text-slate-800 rounded-xl px-4 py-2 text-xs font-bold mr-2"
+            >
+              {Object.keys(ZONAS_CLIMATICAS_OGUC).map(z => (
+                <option key={z} value={z}>Zona Climática {z}</option>
+              ))}
+            </select>
+            <DataBridgeButton projectId={effectiveProjectId} moduleType="termico" currentData={bomMaterials} />
+            
+            <button
+              onClick={saveToCloud}
+              disabled={isSaving}
+              className={cn(
+                "flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:scale-[1.02]",
+                syncStatus === "SUCCESS" ? "bg-green-50 border-green-200 text-green-700" : 
+                syncStatus === "ERROR" ? "bg-red-50 border-red-200 text-red-700" :
+                "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+              )}
+            >
+              {syncStatus === "SAVING" ? <Activity size={14} className="animate-spin text-red-500" /> : 
+               syncStatus === "SUCCESS" ? <CheckCircle2 size={14} className="text-green-500" /> : 
+               syncStatus === "ERROR" ? <AlertTriangle size={14} className="text-red-500" /> : 
+               <Database size={14} className="text-red-500" />}
+              {syncStatus === "SUCCESS" ? "Guardado" : "Guardar Nube"}
+            </button>
+            <button
+              onClick={generatePDF}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-black transition-all hover:scale-[1.02] shadow-lg shadow-red-500/20 bg-gradient-to-r from-red-600 to-red-500 text-white"
+            >
+              <FileDown size={14} /> Exportar PDF
+            </button>
+            <button
+              onClick={() => {
+                if (!result) return;
+                const memoriaData: MemoriaExplicativa = {
+                  proyecto: {
+                    nombre: projectName,
+                    ubicacion: "Ubicación del Proyecto",
+                    propietario: "Propietario del Proyecto",
+                    proyectista: isToolMode ? "Usuario Local" : "Proyectista ObraPro",
+                    fecha: new Date().toLocaleDateString("es-CL"),
+                    revision: "Rev. 1",
+                  },
+                  especialidad: "termico",
+                  normativaAplicable: ["Art. 4.1.10 OGUC", "NCh 853"],
+                  descripcionProyecto: `Cálculo térmico con ${complexes.length} complejo(s) estructural(es) en Zona Climática ${zonaClimatica}.`,
+                  parametrosDiseno: {
+                    "Zona Climática": zonaClimatica,
+                    "Complejos Evaluados": complexes.length.toString(),
+                  },
+                  resultadosCalculo: result.complexResults.map(cr => ({
+                    descripcion: `Transmitancia ${complexes.find(c => c.id === cr.id)?.name || 'Complejo'} (${cr.type})`,
+                    valor: Number(cr.uValue.toFixed(3)),
+                    unidad: "W/m²K",
+                    limiteNormativo: `≤ ${limites[cr.type].toFixed(2)} W/m²K`,
+                    normativa: "Art. 4.1.10 OGUC",
+                    cumple: cr.isValid,
+                  })),
+                  conclusiones: result.isValid
+                    ? `Todos los complejos estructurales cumplen con los límites de transmitancia térmica de la zona climática ${zonaClimatica} según OGUC.`
+                    : `Se detectaron incumplimientos térmicos. Se requiere reforzamiento de la aislación.`,
+                };
+                exportarMemoriaDOCX(memoriaData, "Memoria-Termica-ObraPro");
+              }}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:scale-[1.02] bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+            >
+              <FileDown size={14} /> Exportar Word
+            </button>
+            <button
+              onClick={previewPDF}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:scale-[1.02]"
+              style={{ background: "var(--bg-elevated)", borderColor: "var(--border-default)", color: "var(--text-secondary)" }}
+            >
+              <Eye size={14} /> Preview
+            </button>
+            <button
+              onClick={() => { if (confirm('¿Limpiar todos los complejos?')) { const def = [buildDefaultComplex()]; setComplexes(def); saveState(def, zonaClimatica); } }}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-red-200 text-red-500 bg-white hover:bg-red-50 text-xs font-bold transition-all hover:scale-[1.02]"
+            >
+              <Trash2 size={14} /> Limpiar
+            </button>
+          </div>
         </div>
       </div>
 
@@ -299,8 +394,8 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
             const compResult = result?.complexResults.find(r => r.id === complex.id);
             const limit = limites[complex.type];
             return (
-              <div key={complex.id} className="bg-white/5 backdrop-blur-md border border-white/10 rounded-xl p-4 shadow-sm overflow-x-auto">
-                <div className="flex items-center justify-between mb-4 border-b border-white/10 pb-4">
+              <div key={complex.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm overflow-x-auto">
+                <div className="flex items-center justify-between mb-4 border-b border-slate-100 pb-4">
                   <div className="flex items-center gap-4">
                     <input 
                       type="text" 
@@ -311,7 +406,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
                         setComplexes(newC);
                         saveState(newC, zonaClimatica);
                       }}
-                      className="bg-transparent text-sm font-black uppercase tracking-wide focus:outline-none border-b border-transparent focus:border-green-500"
+                      className="bg-transparent text-sm font-black uppercase tracking-wide focus:outline-none border-b border-transparent focus:border-green-500 text-slate-800"
                     />
                     <select
                       value={complex.type}
@@ -321,7 +416,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
                         setComplexes(newC);
                         saveState(newC, zonaClimatica);
                       }}
-                      className="bg-slate-800 text-white text-xs px-2 py-1 rounded"
+                      className="bg-white border border-slate-200 text-slate-800 text-xs px-2 py-1 rounded"
                     >
                       <option value="muro">Muro</option>
                       <option value="techo">Techumbre</option>
@@ -349,13 +444,13 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
                 {complex.layers.map((layer, lIdx) => (
                   <div key={layer.id} className="grid grid-cols-12 gap-2 mb-2 px-2 items-center">
                     <div className="col-span-5">
-                      <input type="text" value={layer.name} onChange={e => updateLayer(cIdx, lIdx, "name", e.target.value)} className="w-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded px-2 py-1 text-xs" />
+                      <input type="text" value={layer.name} onChange={e => updateLayer(cIdx, lIdx, "name", e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-xs" />
                     </div>
                     <div className="col-span-3">
-                      <input type="number" step="0.001" value={layer.thicknessMeters} onChange={e => updateLayer(cIdx, lIdx, "thicknessMeters", Number(e.target.value))} className="w-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded px-2 py-1 text-xs" />
+                      <input type="number" step="0.001" value={layer.thicknessMeters} onChange={e => updateLayer(cIdx, lIdx, "thicknessMeters", Number(e.target.value))} className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-xs" />
                     </div>
                     <div className="col-span-3">
-                      <input type="number" step="0.001" value={layer.conductivityLambda} onChange={e => updateLayer(cIdx, lIdx, "conductivityLambda", Number(e.target.value))} className="w-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded px-2 py-1 text-xs" />
+                      <input type="number" step="0.001" value={layer.conductivityLambda} onChange={e => updateLayer(cIdx, lIdx, "conductivityLambda", Number(e.target.value))} className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-xs" />
                     </div>
                     <div className="col-span-1 text-right">
                       <button onClick={() => deleteLayer(cIdx, lIdx)} className="text-red-400 hover:text-red-600"><Trash2 size={14}/></button>
@@ -363,26 +458,26 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
                   </div>
                 ))}
 
-                <div className="mt-4 pt-4 border-t border-white/10 flex items-center justify-between px-2">
+                <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between px-2">
                   <div className="flex gap-4">
                     <div>
                       <span className="text-[10px] text-slate-400">Rsi:</span>
                       <input type="number" step="0.01" value={complex.rsi} onChange={e => {
                         const newC = [...complexes]; newC[cIdx].rsi = Number(e.target.value); setComplexes(newC); saveState(newC, zonaClimatica);
-                      }} className="w-16 ml-1 bg-transparent border-b border-slate-600 text-xs text-white text-center" />
+                      }} className="w-16 ml-1 bg-transparent border-b border-slate-300 text-xs text-slate-800 text-center" />
                     </div>
                     <div>
                       <span className="text-[10px] text-slate-400">Rse:</span>
                       <input type="number" step="0.01" value={complex.rse} onChange={e => {
                         const newC = [...complexes]; newC[cIdx].rse = Number(e.target.value); setComplexes(newC); saveState(newC, zonaClimatica);
-                      }} className="w-16 ml-1 bg-transparent border-b border-slate-600 text-xs text-white text-center" />
+                      }} className="w-16 ml-1 bg-transparent border-b border-slate-300 text-xs text-slate-800 text-center" />
                     </div>
                   </div>
 
                   <div className="flex items-center gap-6">
                     <div className="text-right">
                       <p className="text-[9px] text-slate-400 uppercase tracking-widest">Transmitancia U (Calc)</p>
-                      <p className="text-sm font-black text-white">{compResult?.uValue.toFixed(2)} W/m²K</p>
+                      <p className="text-sm font-black text-slate-800">{compResult?.uValue.toFixed(2)} W/m²K</p>
                     </div>
                     <div className="text-right">
                       <p className="text-[9px] text-slate-400 uppercase tracking-widest">Límite Zona {zonaClimatica}</p>
@@ -401,11 +496,35 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
             );
           })}
 
-          <button onClick={addComplex} className="w-full py-4 border-2 border-dashed border-white/20 rounded-xl text-slate-400 hover:text-white hover:border-white/40 transition-colors font-bold text-xs uppercase flex items-center justify-center gap-2">
+          <button onClick={addComplex} className="w-full py-4 border-2 border-dashed border-slate-200 rounded-xl text-slate-400 hover:text-green-600 hover:border-green-300 transition-colors font-bold text-xs uppercase flex items-center justify-center gap-2">
             <Plus size={16} /> Añadir Complejo Estructural
           </button>
         </div>
       </div>
+
+      {/* PLANILLA TÉCNICA NORMATIVA */}
+      {result && (
+        <div className="mt-8">
+          <PlanillaTecnica
+            titulo="Memoria de Cálculo Térmico"
+            especialidad="termico"
+            normativa="Art. 4.1.10 OGUC"
+            proyectista={isToolMode ? "Usuario Local" : "Proyectista ObraPro"}
+          >
+            <TablaResultados
+              titulo="Resultados de Validación Normativa"
+              resultados={result.complexResults.map(cr => ({
+                descripcion: `Transmitancia U — ${complexes.find(c => c.id === cr.id)?.name || 'Complejo'}`,
+                valorCalculado: cr.uValue.toFixed(3),
+                unidad: "W/m²K",
+                limiteNormativo: `≤ ${limites[cr.type].toFixed(2)}`,
+                cumple: cr.isValid,
+                normativa: "OGUC"
+              }))}
+            />
+          </PlanillaTecnica>
+        </div>
+      )}
     </div>
   );
 }

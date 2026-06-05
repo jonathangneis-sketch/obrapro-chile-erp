@@ -43,7 +43,7 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
   titulo,
   especialidad,
   normativa,
-  proyectista = "Estudios MVP",
+  proyectista = "ObraPro Chile",
   fecha = new Date().toLocaleDateString("es-CL"),
   proyecto,
   children,
@@ -158,7 +158,7 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
         }}
       >
         <span style={{ fontSize: 10, color: DS.colors.textFaint, fontWeight: 500 }}>
-          Rev A — Generado por Estudios MVP · Sistema de Auditoría Normativa V6.5
+          Rev A — Generado por ObraPro Chile · Sistema de Auditoría Normativa
         </span>
         <span style={{ fontSize: 10, color: DS.colors.textFaint, fontWeight: 500 }}>
           {fecha}

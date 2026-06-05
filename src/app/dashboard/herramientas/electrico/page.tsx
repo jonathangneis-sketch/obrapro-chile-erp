@@ -414,16 +414,16 @@ export default function ElectricoPage() {
 
       {/* ── TABLERO COMPONENTES WARNING ─────────────────────────────── */}
       <div className="rounded-2xl border border-indigo-500/20 bg-indigo-500/5 p-4 flex items-start gap-3">
-        <Shield size={14} className="text-indigo-400 mt-0.5 shrink-0" />
+        <Shield size={14} className="text-indigo-600 mt-0.5 shrink-0" />
         <div>
-          <p className="text-[9px] font-black text-indigo-400 uppercase tracking-wider mb-0.5">
+          <p className="text-[9px] font-black text-indigo-700 uppercase tracking-wider mb-0.5">
             Componentes Obligatorios de Tablero (RIC N°2)
           </p>
           <div className="text-xs" style={{ color: "var(--text-secondary)" }}>
-            <ul className="list-disc list-inside space-y-0.5">
-              <li><span className="font-bold text-white">Disyuntor General:</span> {tablero.disyuntorGeneralIn}A Omnipolar ({tablero.polos})</li>
-              <li><span className="font-bold text-white">Señalización (Luces Piloto):</span> {tablero.lucesPiloto} unidad(es) de presencia de tensión.</li>
-              <li><span className="font-bold text-white">Protección Pilotos:</span> {tablero.proteccionPiloto}</li>
+            <ul className="list-disc list-inside space-y-0.5 text-slate-700">
+              <li><span className="font-bold text-indigo-900">Disyuntor General:</span> {tablero.disyuntorGeneralIn}A Omnipolar ({tablero.polos})</li>
+              <li><span className="font-bold text-indigo-900">Señalización (Luces Piloto):</span> {tablero.lucesPiloto} unidad(es) de presencia de tensión.</li>
+              <li><span className="font-bold text-indigo-900">Protección Pilotos:</span> {tablero.proteccionPiloto}</li>
             </ul>
           </div>
         </div>
@@ -652,7 +652,7 @@ export default function ElectricoPage() {
                           {/* FP */}
                           <td className="px-2 py-2">
                             <input type="number" value={c.fp} step={0.01} min={0.5} max={1} onChange={e => upd(c.id,"fp",+e.target.value)}
-                              className="w-12 rounded-lg px-2 py-1 text-xs font-bold text-right outline-none"
+                              className="w-16 rounded-lg px-2 py-1 text-xs font-bold text-right outline-none"
                               style={{ background: "var(--bg-elevated)", border: "1px solid var(--border-subtle)", color: "var(--text-primary)" }}
                               onFocus={e => e.target.style.borderColor="#eab308"} onBlur={e => e.target.style.borderColor="var(--border-subtle)"} />
                           </td>
@@ -1108,7 +1108,7 @@ export default function ElectricoPage() {
 
             {/* Normativa aplicada */}
             <div className="mt-4 rounded-xl border border-indigo-500/15 bg-indigo-500/5 p-3.5">
-              <p className="text-[9px] font-black text-indigo-400/80 uppercase tracking-wider mb-1.5">Criterios normativos aplicados</p>
+              <p className="text-[9px] font-black text-indigo-700 uppercase tracking-wider mb-1.5">Criterios normativos aplicados</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-0.5">
                 {[
                   "Máx. 3 circuitos por diferencial — RIC N°4 Art. 4.5",
@@ -1118,8 +1118,8 @@ export default function ElectricoPage() {
                   "Regla de Oro: Ib ≤ In_disyuntor ≤ Iz_corr — RIC N°4 Art. 4.2",
                   "PE automático: S_fase ≤ 16mm² → PE=fase; >35mm² → PE=fase/2",
                 ].map(txt => (
-                  <p key={txt} className="text-[9px] text-indigo-200/60 flex items-start gap-1.5">
-                    <span className="text-indigo-400 shrink-0 mt-0.5">•</span>{txt}
+                  <p key={txt} className="text-[9px] text-slate-600 flex items-start gap-1.5 font-medium">
+                    <span className="text-indigo-600 shrink-0 mt-0.5">•</span>{txt}
                   </p>
                 ))}
               </div>
@@ -1130,13 +1130,13 @@ export default function ElectricoPage() {
       </AnimatePresence>
 
       {/* ── INFO NORMATIVA ─────────────────────────────────────────── */}
-      <div className="rounded-2xl border border-blue-500/20 bg-blue-500/5 p-5">
+      <div className="rounded-2xl border border-blue-500/20 bg-blue-50 p-5">
         <div className="flex items-start gap-3">
-          <div className="w-8 h-8 rounded-lg bg-blue-500/15 border border-blue-500/20 flex items-center justify-center shrink-0 mt-0.5">
-            <Info size={14} className="text-blue-400" />
+          <div className="w-8 h-8 rounded-lg bg-blue-100 border border-blue-200 flex items-center justify-center shrink-0 mt-0.5">
+            <Info size={14} className="text-blue-600" />
           </div>
           <div>
-            <p className="text-[10px] font-black text-blue-300 mb-2 uppercase tracking-wider">RIC N°4 — Criterios normativos aplicados</p>
+            <p className="text-[10px] font-black text-blue-800 mb-2 uppercase tracking-wider">RIC N°4 — Criterios normativos aplicados</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-1">
               {[
                 "ΔV máx. terminal: 3% (Art. 4.2.1) · ΔV máx. total: 5% (Art. 4.2.2)",
@@ -1148,8 +1148,8 @@ export default function ElectricoPage() {
                 "Monofásico: 220V 50Hz · Trifásico: 380V 50Hz · ΔV=√3×L×I×R",
                 "Desbalance de fases: ≤10% recomendado — distribuir cargas equilibradamente",
               ].map(txt => (
-                <p key={txt} className="text-[10px] text-blue-200/70 flex items-start gap-1.5">
-                  <span className="text-blue-400 mt-0.5 shrink-0">•</span>{txt}
+                <p key={txt} className="text-[10px] text-slate-600 flex items-start gap-1.5 font-medium">
+                  <span className="text-blue-600 mt-0.5 shrink-0">•</span>{txt}
                 </p>
               ))}
             </div>

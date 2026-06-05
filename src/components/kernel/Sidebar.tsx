@@ -10,7 +10,7 @@ import {
   FileText, GraduationCap, Bot, Settings, ChevronDown,
   Zap, Flame, Droplets, Waves, Thermometer, Mountain, Building2,
   Ruler, Calculator, BarChart3, TrendingUp, Menu, X, LogOut, ChevronRight,
-  Plus, MapPin,
+  Plus, MapPin, ShieldCheck, BookOpen, Scale,
 } from "lucide-react";
 
 type SubItem = {
@@ -34,7 +34,10 @@ interface ActiveProject { id: string; nombre: string; direccion?: string; }
 const LS_KEY = "obraproActiveProject";
 
 const MODULES: NavModule[] = [
+  // 1 — Centro de Operaciones
   { id: "operations", name: "Centro de Operaciones", icon: Home, href: "/dashboard", enabled: true },
+
+  // 2 — Proyectos
   {
     id: "projects", name: "Proyectos", icon: FolderOpen, href: "/dashboard/proyectos", enabled: true,
     subItems: [
@@ -42,33 +45,80 @@ const MODULES: NavModule[] = [
       { name: "Mis Proyectos",  href: "/dashboard/proyectos",       icon: FolderOpen },
     ],
   },
+
+  // 3 — Diseño e Ingeniería (requiere proyecto activo)
   {
     id: "engineering", name: "Diseño e Ingeniería", icon: Cpu, enabled: true,
-    subItems: [
-      { name: "Eléctrico RIC",        href: "/dashboard/herramientas/electrico",       icon: Zap         },
-      { name: "Gas DS66",             href: "/dashboard/herramientas/gas",             icon: Flame       },
-      { name: "Agua Potable",         href: "/dashboard/herramientas/sanitario",       icon: Droplets    },
-      { name: "Térmico OGUC",         href: "/dashboard/herramientas/termico",         icon: Thermometer },
-      { name: "Alcantarillado RIDDA", href: "/dashboard/herramientas/alcantarillado",  icon: Waves       },
-      { name: "Mecánica de Suelos",   href: "/dashboard/herramientas/mecanica-suelos", icon: Mountain    },
-      { name: "Estructural",          href: "/dashboard/herramientas/estructural",     icon: Building2   },
+    children: [
+      { name: "Eléctrico RIC",       icon: Zap,         requiresProject: true, projectHref: (id) => `/dashboard/proyectos/${id}/especialidades/electrico`          },
+      { name: "Gas DS66",            icon: Flame,       requiresProject: true, projectHref: (id) => `/dashboard/proyectos/${id}/especialidades/gas`                },
+      { name: "Agua NCh2485",        icon: Droplets,    requiresProject: true, projectHref: (id) => `/dashboard/proyectos/${id}/especialidades/sanitario`           },
+      { name: "Térmico OGUC",        icon: Thermometer, requiresProject: true, projectHref: (id) => `/dashboard/proyectos/${id}/especialidades/termico`             },
+      { name: "Alcantarillado",      icon: Waves,       requiresProject: true, projectHref: (id) => `/dashboard/proyectos/${id}/especialidades/agua-alcantarillado` },
+      { name: "Mecánica Suelos",     icon: Mountain,    requiresProject: true, projectHref: (id) => `/dashboard/proyectos/${id}/especialidades/mecanica-suelos`     },
+      { name: "Predimensionamiento", icon: Building2,   requiresProject: true, projectHref: (id) => `/dashboard/proyectos/${id}/especialidades/estructural`         },
     ],
   },
+
+  // 4 — Economía
   {
     id: "economy", name: "Economía", icon: DollarSign, enabled: true,
     children: [
       { name: "Cubicaciones",        icon: Ruler,      requiresProject: true, projectHref: (id) => `/dashboard/proyectos/${id}/especialidades/cubicacion` },
-      { name: "APU",                 icon: Calculator, href: "/dashboard/herramientas/apu" },
-      { name: "Presupuesto Maestro", icon: BarChart3,  requiresProject: true, projectHref: (id) => `/dashboard/proyectos/${id}/presupuesto`              },
-      { name: "Flujo de Caja",       icon: TrendingUp, enabled: false },
+      { name: "APU",                 icon: Calculator, href: "/dashboard/herramientas/apu"                                                                },
+      { name: "Presupuesto Maestro", icon: BarChart3,  requiresProject: true, projectHref: (id) => `/dashboard/proyectos/${id}/presupuesto`               },
+      { name: "Licitación",          icon: Scale,      href: "/dashboard/licitacion"                                                                      },
+      { name: "Flujo de Caja",       icon: TrendingUp, enabled: false                                                                                    },
     ],
   },
-  { id: "scheduling",   name: "Programación", icon: Calendar, enabled: false },
-  { id: "construction", name: "Construcción", icon: HardHat,  enabled: false },
-  { id: "documentation", name: "Documentación",    icon: FileText,    href: "/dashboard/normativas", enabled: true },
-  { id: "academia",      name: "Academia Técnica", icon: GraduationCap, href: "/dashboard/estudio",  enabled: true },
-  { id: "academia-ia",   name: "Academia IA",      icon: Bot,          href: "/dashboard/academia",  enabled: true  },
-  { id: "settings",      name: "Configuración",    icon: Settings,     href: "/dashboard/perfil",    enabled: true },
+
+  // 5 — Permisos y Normativa
+  {
+    id: "normativa", name: "Permisos y Normativa", icon: ShieldCheck, enabled: true, href: "/dashboard/permisos",
+    children: [
+      { name: "Permisos DOM",    icon: FileText, enabled: false                          },
+      { name: "OGUC 2026",       icon: FileText, href: "/dashboard/normativas"            },
+      { name: "Normas Chilenas", icon: FileText, href: "/dashboard/normativas"            },
+      { name: "Actualizaciones", icon: FileText, enabled: false                          },
+    ],
+  },
+
+  // 6 — Programación
+  { id: "scheduling", name: "Programación", icon: Calendar, href: "/dashboard/programacion", enabled: true },
+
+  // 7 — Construcción (expandible, todo en desarrollo)
+  {
+    id: "construction", name: "Construcción", icon: HardHat, enabled: true, href: "/dashboard/construccion",
+    children: [
+      { name: "Inicio de Obra",    icon: HardHat,       enabled: false },
+      { name: "Libro de Obra",     icon: BookOpen,      enabled: false },
+      { name: "Control de Avance", icon: BarChart3,     enabled: false },
+      { name: "Mejores Prácticas", icon: GraduationCap, enabled: false },
+      { name: "Innovación",        icon: Zap,           enabled: false },
+    ],
+  },
+
+  // 8 — Documentación
+  { id: "documentation", name: "Documentación", icon: FileText, href: "/dashboard/normativas", enabled: true },
+
+  // 9 — Biblioteca Técnica (expandible, todo en desarrollo)
+  {
+    id: "biblioteca", name: "Biblioteca Técnica", icon: BookOpen, enabled: true, href: "/dashboard/biblioteca",
+    children: [
+      { name: "Manuales MINVU",  icon: FileText,      enabled: false },
+      { name: "Manuales MOP",    icon: FileText,      enabled: false },
+      { name: "Guías Prácticas", icon: GraduationCap, enabled: false },
+    ],
+  },
+
+  // 10 — Academia Técnica
+  { id: "academia",    name: "Academia Técnica", icon: GraduationCap, href: "/dashboard/estudio",  enabled: true },
+
+  // 11 — Academia IA
+  { id: "academia-ia", name: "Academia IA",      icon: Bot,           href: "/dashboard/academia", enabled: true },
+
+  // 12 — Configuración
+  { id: "settings",    name: "Configuración",    icon: Settings,      href: "/dashboard/perfil",   enabled: true },
 ];
 
 function ProntoBadge() {
@@ -162,19 +212,39 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
           if (hasChildren) {
             const kids = mod.children ?? [];
             const subs = mod.subItems ?? [];
+            // Split header: name navigates to href (if present), chevron only toggles
+            const modHasLink = !!(mod.href && mod.enabled);
             return (
               <div key={mod.id}>
-                <button onClick={() => mod.enabled ? toggle(mod.id) : undefined}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left transition-colors duration-150 hover:bg-[#EEF4FF] hover:text-[#2D6BE4]"
-                  style={{ color: mod.enabled ? "#374151" : "#9CA3AF" }}>
-                  <mod.icon size={15} className="flex-shrink-0" />
-                  <span className="flex-1 text-[12px] font-semibold truncate">{mod.name}</span>
-                  {!mod.enabled && <ProntoBadge />}
-                  {mod.enabled && (
-                    <ChevronDown size={11} className="flex-shrink-0 transition-transform duration-200"
-                      style={{ transform: isExp ? "rotate(180deg)" : "rotate(0deg)" }} />
-                  )}
-                </button>
+                {modHasLink ? (
+                  <div className="flex items-center rounded-lg overflow-hidden transition-colors duration-150 hover:bg-[#EEF4FF]">
+                    <Link href={mod.href!} onClick={onClose}
+                      className="flex items-center gap-2 flex-1 px-3 py-2 text-left"
+                      style={{ color: "#374151" }}>
+                      <mod.icon size={15} className="flex-shrink-0" />
+                      <span className="flex-1 text-[12px] font-semibold truncate">{mod.name}</span>
+                    </Link>
+                    <button onClick={() => toggle(mod.id)}
+                      className="px-2.5 py-2 hover:text-[#2D6BE4] transition-colors duration-150"
+                      style={{ color: "#9CA3AF", borderLeft: "1px solid #E2E8F0" }}
+                      title="Expandir">
+                      <ChevronDown size={11} className="flex-shrink-0 transition-transform duration-200"
+                        style={{ transform: isExp ? "rotate(180deg)" : "rotate(0deg)" }} />
+                    </button>
+                  </div>
+                ) : (
+                  <button onClick={() => mod.enabled ? toggle(mod.id) : undefined}
+                    className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left transition-colors duration-150 hover:bg-[#EEF4FF] hover:text-[#2D6BE4]"
+                    style={{ color: mod.enabled ? "#374151" : "#9CA3AF" }}>
+                    <mod.icon size={15} className="flex-shrink-0" />
+                    <span className="flex-1 text-[12px] font-semibold truncate">{mod.name}</span>
+                    {!mod.enabled && <ProntoBadge />}
+                    {mod.enabled && (
+                      <ChevronDown size={11} className="flex-shrink-0 transition-transform duration-200"
+                        style={{ transform: isExp ? "rotate(180deg)" : "rotate(0deg)" }} />
+                    )}
+                  </button>
+                )}
                 <div className="overflow-hidden transition-all duration-200 ease-in-out"
                   style={{ maxHeight: isExp ? "600px" : "0px", opacity: isExp ? 1 : 0 }}>
                   <div className="ml-4 mt-1 mb-1.5 space-y-0.5 pl-3" style={{ borderLeft: "1.5px solid #E2E8F0" }}>

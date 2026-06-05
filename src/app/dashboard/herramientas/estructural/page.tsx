@@ -86,21 +86,21 @@ export default function EstructuralPage() {
   };
 
   const MODULOS: { id: ModuloActivo; label: string; color: string }[] = [
-    { id: "losa",   label: "Losa Maciza",     color: "text-blue-300" },
-    { id: "viga",   label: "Viga Rectangular", color: "text-cyan-300" },
-    { id: "pilar",  label: "Pilar",            color: "text-orange-300" },
-    { id: "zapata", label: "Zapata Aislada",   color: "text-amber-300" },
-    { id: "sismo",  label: "Fuerza Sísmica",   color: "text-red-300" },
+    { id: "losa",   label: "Losa Maciza",     color: "text-blue-600" },
+    { id: "viga",   label: "Viga Rectangular", color: "text-cyan-600" },
+    { id: "pilar",  label: "Pilar",            color: "text-orange-600" },
+    { id: "zapata", label: "Zapata Aislada",   color: "text-amber-600" },
+    { id: "sismo",  label: "Fuerza Sísmica",   color: "text-red-600" },
   ];
 
   return (
-    <div className="min-h-screen text-slate-100 pb-16">
+    <div className="min-h-screen bg-slate-50 p-4 md:p-8 pb-24 text-slate-800">
       {/* Disclaimer legal */}
-      <div className="bg-red-950/40 border border-red-500/30 rounded-2xl p-4 mb-6 flex items-start gap-3">
-        <AlertTriangle size={18} className="text-red-400 shrink-0 mt-0.5" />
+      <div className="bg-red-50 border border-red-200 rounded-2xl p-4 mb-6 flex items-start gap-3">
+        <AlertTriangle size={18} className="text-red-500 shrink-0 mt-0.5" />
         <div>
-          <p className="text-[10px] font-black text-red-300 uppercase tracking-wider">Aviso Legal — Uso Limitado a Referencia Técnica</p>
-          <p className="text-[9px] text-red-400/80 mt-1 leading-relaxed">
+          <p className="text-[10px] font-black text-red-600 uppercase tracking-wider">Aviso Legal — Uso Limitado a Referencia Técnica</p>
+          <p className="text-[9px] text-red-600 mt-1 leading-relaxed">
             Este módulo entrega pre-dimensionamiento de referencia (NCh 430/NCh 433). En Chile, el proyecto ejecutivo estructural
             requiere la firma de un Ingeniero Civil Estructural habilitado ante el MOP (DS N°10/2018 + LGUC Art. 17).
             Los resultados no reemplazan el cálculo estructural certificado ni el software ETABS/SAP2000.
@@ -108,24 +108,47 @@ export default function EstructuralPage() {
         </div>
       </div>
 
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-4">
-          <Link href="/dashboard/herramientas" className="p-2 rounded-xl bg-white/5 hover:bg-white/10 transition-colors"><ChevronLeft size={18} /></Link>
-          <div>
-            <h1 className="text-2xl font-black uppercase tracking-tighter text-slate-100">Pre-dim. Estructural</h1>
-            <p className="text-[10px] text-slate-500 uppercase tracking-widest mt-0.5">NCh 430 · NCh 433 · DS N°61 — Referencia Orientativa</p>
+      {/* HEADER GLASS UI */}
+      <div className="relative overflow-hidden rounded-2xl border border-blue-500/20 bg-gradient-to-br from-blue-500/10 via-transparent to-indigo-500/5 p-6 mb-8">
+        <div className="absolute -right-10 -top-10 w-48 h-48 bg-blue-500/5 rounded-full blur-3xl pointer-events-none" />
+        <div className="relative flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4">
+          <div className="flex items-start gap-4">
+            <Link href="/dashboard/herramientas" className="flex items-center gap-2 px-4 py-2.5 mt-2 bg-white/50 hover:bg-white border border-blue-200/50 hover:border-blue-500/50 rounded-xl text-slate-500 hover:text-blue-600 transition-all font-black text-[10px] uppercase tracking-widest shadow-sm">
+              <ChevronLeft size={14} /> Volver
+            </Link>
+            <div>
+              <div className="flex items-center gap-3 mb-2">
+                <div className="w-10 h-10 rounded-xl bg-blue-500/20 border border-blue-500/30 flex items-center justify-center shadow-lg shadow-blue-500/10">
+                  <Activity size={18} className="text-blue-500" />
+                </div>
+                <div>
+                  <span className="text-[9px] font-black text-blue-600/70 uppercase tracking-[0.3em]">Cálculo Aislado</span>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <div className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
+                    <span className="text-[9px] text-blue-600/70 font-semibold">Herramienta Activa</span>
+                  </div>
+                </div>
+              </div>
+              <h1 className="text-3xl font-black tracking-tight" style={{ color: "var(--text-primary)" }}>
+                Pre-dim. Estructural
+              </h1>
+              <p className="text-sm mt-0.5" style={{ color: "var(--text-secondary)" }}>
+                NCh 430 · NCh 433 · DS N°61 — Referencia Orientativa
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <button onClick={exportarPDF} className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-black transition-all hover:scale-[1.02] shadow-lg shadow-blue-500/20 bg-gradient-to-r from-blue-600 to-blue-500 text-white">
+              <FileDown size={14} /> Exportar PDF
+            </button>
           </div>
         </div>
-        <button onClick={exportarPDF} className="btn-primary">
-          <FileDown size={14} /> Exportar PDF
-        </button>
       </div>
 
       {/* Tabs módulos */}
       <div className="flex flex-wrap gap-2 mb-6">
         {MODULOS.map(m => (
-          <button key={m.id} onClick={() => setModulo(m.id)} className={cn("px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider border transition-all", modulo === m.id ? "bg-orange-600/30 border-orange-500/40 text-orange-300" : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200")}>
+          <button key={m.id} onClick={() => setModulo(m.id)} className={cn("px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider border transition-all", modulo === m.id ? "bg-orange-50 border-orange-200 text-orange-600" : "bg-white border-slate-200 text-slate-500 hover:text-slate-800")}>
             {m.label}
           </button>
         ))}
@@ -134,16 +157,16 @@ export default function EstructuralPage() {
       {/* ── LOSA ── */}
       {modulo === "losa" && (
         <div className="space-y-4">
-          <div className="card-enterprise p-5">
-            <h2 className="text-[11px] font-black uppercase tracking-widest text-slate-300 mb-4">Losa Maciza — NCh 430 Art. 9.5</h2>
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-5">
+            <h2 className="text-[11px] font-black uppercase tracking-widest text-slate-700 mb-4">Losa Maciza — NCh 430 Art. 9.5</h2>
             <div className="grid grid-cols-2 gap-4">
               <div className="flex flex-col gap-1">
                 <label className="text-[9px] font-bold text-slate-500 uppercase">Luz libre (m)</label>
-                <input type="number" step="0.5" value={losaLuceM} onChange={e => setLosaLuceM(Number(e.target.value))} className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-orange-500/50" />
+                <input type="number" step="0.5" value={losaLuceM} onChange={e => setLosaLuceM(Number(e.target.value))} className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-orange-500/50" />
               </div>
               <div className="flex flex-col gap-1">
                 <label className="text-[9px] font-bold text-slate-500 uppercase">Carga total w (kN/m²)</label>
-                <input type="number" step="0.5" value={losaW} onChange={e => setLosaW(Number(e.target.value))} className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-orange-500/50" />
+                <input type="number" step="0.5" value={losaW} onChange={e => setLosaW(Number(e.target.value))} className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-orange-500/50" />
                 <p className="text-[8px] text-slate-600">PP + CM + CV (ej: 2.5+2+2.5 = 7 kN/m²)</p>
               </div>
             </div>
@@ -155,16 +178,16 @@ export default function EstructuralPage() {
               { label: "Momento M_max", value: `${resultLosa.momentoKNm} kN·m`, sub: "M = w·L²/8 (losa simple)", ok: true },
               { label: "Cortante V_max", value: `${resultLosa.cortanteKN} kN`, sub: "V = w·L/2", ok: true },
             ].map(({ label, value, sub, ok }) => (
-              <div key={label} className={cn("border rounded-2xl p-4", ok ? "bg-white/5 border-white/10" : "bg-red-500/10 border-red-500/30")}>
+              <div key={label} className={cn("border rounded-2xl p-4", ok ? "bg-white border-slate-200" : "bg-red-50 border-red-200")}>
                 <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">{label}</p>
-                <p className={cn("text-xl font-black", ok ? "text-slate-100" : "text-red-400")}>{value}</p>
+                <p className={cn("text-xl font-black", ok ? "text-slate-900" : "text-red-500")}>{value}</p>
                 <p className="text-[9px] text-slate-600 mt-0.5">{sub}</p>
               </div>
             ))}
           </div>
           {resultLosa.observaciones.length > 0 && (
-            <div className="bg-orange-500/10 border border-orange-500/20 rounded-xl p-4 space-y-1">
-              {resultLosa.observaciones.map((o, i) => <p key={i} className="text-[9px] text-orange-300 flex items-center gap-2"><AlertTriangle size={10} />{o}</p>)}
+            <div className="bg-orange-50 border border-orange-200 rounded-xl p-4 space-y-1">
+              {resultLosa.observaciones.map((o, i) => <p key={i} className="text-[9px] text-orange-600 flex items-center gap-2"><AlertTriangle size={10} />{o}</p>)}
             </div>
           )}
         </div>
@@ -173,16 +196,16 @@ export default function EstructuralPage() {
       {/* ── VIGA ── */}
       {modulo === "viga" && (
         <div className="space-y-4">
-          <div className="card-enterprise p-5">
-            <h2 className="text-[11px] font-black uppercase tracking-widest text-slate-300 mb-4">Viga Rectangular — NCh 430</h2>
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-5">
+            <h2 className="text-[11px] font-black uppercase tracking-widest text-slate-700 mb-4">Viga Rectangular — NCh 430</h2>
             <div className="grid grid-cols-2 gap-4">
               <div className="flex flex-col gap-1">
                 <label className="text-[9px] font-bold text-slate-500 uppercase">Luz libre (m)</label>
-                <input type="number" step="0.5" value={vigaLuceM} onChange={e => setVigaLuceM(Number(e.target.value))} className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none" />
+                <input type="number" step="0.5" value={vigaLuceM} onChange={e => setVigaLuceM(Number(e.target.value))} className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none" />
               </div>
               <div className="flex flex-col gap-1">
                 <label className="text-[9px] font-bold text-slate-500 uppercase">Carga lineal w (kN/m)</label>
-                <input type="number" step="1" value={vigaW} onChange={e => setVigaW(Number(e.target.value))} className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none" />
+                <input type="number" step="1" value={vigaW} onChange={e => setVigaW(Number(e.target.value))} className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none" />
               </div>
             </div>
           </div>
@@ -195,38 +218,38 @@ export default function EstructuralPage() {
               { label: "Armadura positiva As+", value: `${resultViga.armaduraPositiva_cm2} cm²`, sub: "M/(0.9·d·fy) ≥ ρ_mín" },
               { label: "Armadura negativa As-", value: `${resultViga.armaduraNeg_cm2} cm²`, sub: "≈50% As+ (apoyo simple)" },
             ].map(({ label, value, sub }) => (
-              <div key={label} className="kpi-card p-4">
+              <div key={label} className="bg-white border border-slate-200 rounded-2xl shadow-sm p-4">
                 <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">{label}</p>
-                <p className="text-xl font-black text-slate-100">{value}</p>
+                <p className="text-xl font-black text-slate-900">{value}</p>
                 <p className="text-[9px] text-slate-600 mt-0.5">{sub}</p>
               </div>
             ))}
           </div>
-          {resultViga.observaciones.map((o, i) => <p key={i} className="text-[9px] text-orange-300 flex items-center gap-2"><AlertTriangle size={10} />{o}</p>)}
+          {resultViga.observaciones.map((o, i) => <p key={i} className="text-[9px] text-orange-600 flex items-center gap-2"><AlertTriangle size={10} />{o}</p>)}
         </div>
       )}
 
       {/* ── PILAR ── */}
       {modulo === "pilar" && (
         <div className="space-y-4">
-          <div className="card-enterprise p-5">
-            <h2 className="text-[11px] font-black uppercase tracking-widest text-slate-300 mb-4">Pilar — NCh 430 Art. 21</h2>
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-5">
+            <h2 className="text-[11px] font-black uppercase tracking-widest text-slate-700 mb-4">Pilar — NCh 430 Art. 21</h2>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div className="flex flex-col gap-1">
                 <label className="text-[9px] font-bold text-slate-500 uppercase">Largo b (cm)</label>
-                <input type="number" value={pilarLargoCm} onChange={e => setPilarLargoCm(Number(e.target.value))} className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none" />
+                <input type="number" value={pilarLargoCm} onChange={e => setPilarLargoCm(Number(e.target.value))} className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none" />
               </div>
               <div className="flex flex-col gap-1">
                 <label className="text-[9px] font-bold text-slate-500 uppercase">Ancho h (cm)</label>
-                <input type="number" value={pilarAnchoCm} onChange={e => setPilarAnchoCm(Number(e.target.value))} className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none" />
+                <input type="number" value={pilarAnchoCm} onChange={e => setPilarAnchoCm(Number(e.target.value))} className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none" />
               </div>
               <div className="flex flex-col gap-1">
                 <label className="text-[9px] font-bold text-slate-500 uppercase">Altura libre (m)</label>
-                <input type="number" step="0.1" value={pilarAltoM} onChange={e => setPilarAltoM(Number(e.target.value))} className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none" />
+                <input type="number" step="0.1" value={pilarAltoM} onChange={e => setPilarAltoM(Number(e.target.value))} className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none" />
               </div>
               <div className="flex flex-col gap-1">
                 <label className="text-[9px] font-bold text-slate-500 uppercase">Carga axial P (kN)</label>
-                <input type="number" value={pilarP} onChange={e => setPilarP(Number(e.target.value))} className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none" />
+                <input type="number" value={pilarP} onChange={e => setPilarP(Number(e.target.value))} className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none" />
               </div>
             </div>
           </div>
@@ -237,15 +260,15 @@ export default function EstructuralPage() {
               { label: "Armadura mín.", value: `${resultPilar.pAreaMinCm2} cm²`, sub: "ρ_mín = 1% Ag · NCh 430", ok: true },
               { label: "Cumple esbeltez", value: resultPilar.cumpleEsbeltez ? "✓ SÍ" : "✗ NO", sub: resultPilar.cumpleEsbeltez ? "λ ≤ 22" : "Aumentar sección", ok: resultPilar.cumpleEsbeltez },
             ].map(({ label, value, sub, ok }) => (
-              <div key={label} className={cn("border rounded-2xl p-4", ok ? "bg-white/5 border-white/10" : "bg-red-500/10 border-red-500/30")}>
+              <div key={label} className={cn("border rounded-2xl p-4", ok ? "bg-white border-slate-200" : "bg-red-50 border-red-200")}>
                 <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">{label}</p>
-                <p className={cn("text-xl font-black", ok ? "text-slate-100" : "text-red-400")}>{value}</p>
+                <p className={cn("text-xl font-black", ok ? "text-slate-900" : "text-red-500")}>{value}</p>
                 <p className="text-[9px] text-slate-600 mt-0.5">{sub}</p>
               </div>
             ))}
           </div>
           <div className="space-y-1">
-            {resultPilar.observaciones.map((o, i) => <p key={i} className="text-[9px] text-orange-300 flex items-center gap-2"><AlertTriangle size={10} />{o}</p>)}
+            {resultPilar.observaciones.map((o, i) => <p key={i} className="text-[9px] text-orange-600 flex items-center gap-2"><AlertTriangle size={10} />{o}</p>)}
           </div>
         </div>
       )}
@@ -253,16 +276,16 @@ export default function EstructuralPage() {
       {/* ── ZAPATA ── */}
       {modulo === "zapata" && (
         <div className="space-y-4">
-          <div className="card-enterprise p-5">
-            <h2 className="text-[11px] font-black uppercase tracking-widest text-slate-300 mb-4">Zapata Aislada — NCh 2369</h2>
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-5">
+            <h2 className="text-[11px] font-black uppercase tracking-widest text-slate-700 mb-4">Zapata Aislada — NCh 2369</h2>
             <div className="grid grid-cols-2 gap-4">
               <div className="flex flex-col gap-1">
                 <label className="text-[9px] font-bold text-slate-500 uppercase">Carga de servicio P (kN)</label>
-                <input type="number" value={zapataP} onChange={e => setZapataP(Number(e.target.value))} className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none" />
+                <input type="number" value={zapataP} onChange={e => setZapataP(Number(e.target.value))} className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none" />
               </div>
               <div className="flex flex-col gap-1">
                 <label className="text-[9px] font-bold text-slate-500 uppercase">σ_adm suelo (kN/m²)</label>
-                <input type="number" value={zapataQadm} onChange={e => setZapataQadm(Number(e.target.value))} className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none" />
+                <input type="number" value={zapataQadm} onChange={e => setZapataQadm(Number(e.target.value))} className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none" />
                 <p className="text-[8px] text-slate-600">Del informe de mecánica de suelos (EMS)</p>
               </div>
             </div>
@@ -273,15 +296,15 @@ export default function EstructuralPage() {
               { label: "Lado zapata cuadrada", value: `${resultZapata.ladoMm} mm`, sub: `√(${resultZapata.areaMinM2.toFixed(2)}) m → ceil` },
               { label: "Altura mínima", value: `${resultZapata.alturaMinMm} mm`, sub: "h ≥ 40% lado · mín 300mm" },
             ].map(({ label, value, sub }) => (
-              <div key={label} className="kpi-card p-4">
+              <div key={label} className="bg-white border border-slate-200 rounded-2xl shadow-sm p-4">
                 <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">{label}</p>
-                <p className="text-2xl font-black text-amber-300">{value}</p>
+                <p className="text-2xl font-black text-amber-600">{value}</p>
                 <p className="text-[9px] text-slate-600 mt-0.5">{sub}</p>
               </div>
             ))}
           </div>
           <div className="space-y-1">
-            {resultZapata.observaciones.map((o, i) => <p key={i} className="text-[9px] text-orange-300 flex items-center gap-2"><AlertTriangle size={10} />{o}</p>)}
+            {resultZapata.observaciones.map((o, i) => <p key={i} className="text-[9px] text-orange-600 flex items-center gap-2"><AlertTriangle size={10} />{o}</p>)}
           </div>
         </div>
       )}
@@ -289,24 +312,24 @@ export default function EstructuralPage() {
       {/* ── SISMO ── */}
       {modulo === "sismo" && (
         <div className="space-y-4">
-          <div className="card-enterprise p-5">
-            <h2 className="text-[11px] font-black uppercase tracking-widest text-slate-300 mb-4">Fuerza Sísmica Basal — NCh 433 / DS N°61</h2>
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-5">
+            <h2 className="text-[11px] font-black uppercase tracking-widest text-slate-700 mb-4">Fuerza Sísmica Basal — NCh 433 / DS N°61</h2>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
               <div className="flex flex-col gap-1">
                 <label className="text-[9px] font-bold text-slate-500 uppercase">Región</label>
-                <select value={sismoRegion} onChange={e => setSismoRegion(e.target.value)} className="bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none">
+                <select value={sismoRegion} onChange={e => setSismoRegion(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 focus:outline-none">
                   {StructuralEngine.getZonasSismicas().map(r => <option key={r} value={r}>{r}</option>)}
                 </select>
               </div>
               <div className="flex flex-col gap-1">
                 <label className="text-[9px] font-bold text-slate-500 uppercase">Uso / Categoría</label>
-                <select value={sismoUso} onChange={e => setSismoUso(e.target.value)} className="bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none">
+                <select value={sismoUso} onChange={e => setSismoUso(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 focus:outline-none">
                   {StructuralEngine.getUsoEdificios().map(u => <option key={u} value={u}>{u}</option>)}
                 </select>
               </div>
               <div className="flex flex-col gap-1">
                 <label className="text-[9px] font-bold text-slate-500 uppercase">Peso total edificio (kN)</label>
-                <input type="number" value={sismoPeso} onChange={e => setSismoPeso(Number(e.target.value))} className="input-enterprise" />
+                <input type="number" value={sismoPeso} onChange={e => setSismoPeso(Number(e.target.value))} className="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl text-sm font-bold text-slate-800" />
               </div>
             </div>
           </div>
@@ -317,33 +340,33 @@ export default function EstructuralPage() {
               { label: "Factor I", value: String(resultSismo.I), sub: "Importancia" },
               { label: "F. Basal (simplificada)", value: `${resultSismo.fuerzaBasalKN} kN`, sub: "F = Z·I·C·P (C=0.25)" },
             ].map(({ label, value, sub }) => (
-              <div key={label} className="bg-red-500/10 border border-red-500/20 rounded-2xl p-4">
+              <div key={label} className="bg-red-50 border border-red-200 rounded-2xl p-4">
                 <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">{label}</p>
-                <p className="text-xl font-black text-red-300">{value}</p>
+                <p className="text-xl font-black text-red-600">{value}</p>
                 <p className="text-[9px] text-slate-600 mt-0.5">{sub}</p>
               </div>
             ))}
           </div>
           <div className="space-y-1">
-            {resultSismo.observaciones.map((o, i) => <p key={i} className="text-[9px] text-orange-300 flex items-center gap-2"><AlertTriangle size={10} />{o}</p>)}
+            {resultSismo.observaciones.map((o, i) => <p key={i} className="text-[9px] text-orange-600 flex items-center gap-2"><AlertTriangle size={10} />{o}</p>)}
           </div>
         </div>
       )}
 
       {/* Memoria */}
-      <button onClick={() => setMemoriaVisible(v => !v)} className="w-full flex items-center justify-between px-5 py-4 bg-white/5 border border-white/10 rounded-2xl hover:bg-white/8 transition-colors mt-6 mb-4">
-        <span className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-slate-400"><Activity size={14} className="text-orange-400" /> Fórmulas y Referencias Normativas</span>
+      <button onClick={() => setMemoriaVisible(v => !v)} className="w-full flex items-center justify-between px-5 py-4 bg-white border border-slate-200 rounded-2xl hover:bg-slate-50 transition-colors mt-6 mb-4">
+        <span className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-slate-500"><Activity size={14} className="text-orange-500" /> Fórmulas y Referencias Normativas</span>
         {memoriaVisible ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
       </button>
       <AnimatePresence>
         {memoriaVisible && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-            <div className="bg-black/30 border border-white/10 rounded-2xl p-5 space-y-3 font-mono text-[10px]">
-              <p className="text-orange-400 font-black uppercase">Losa: e_mín = L/30 · M = w·L²/8 · V = w·L/2 · Flecha L/250 [NCh 430 Art. 9.5]</p>
-              <p className="text-cyan-400 font-black uppercase">Viga: h_mín = L/12 · As = M/(0.9·d·fy) · ρ_mín = 0.18% · ρ_máx = 2.0% [NCh 430]</p>
-              <p className="text-amber-400 font-black uppercase">Pilar: λ = L_ef/r ≤ 22 · P_cr = π²EI/L_ef² · ρ_long 1-2% [NCh 430 Art. 21]</p>
-              <p className="text-emerald-400 font-black uppercase">Zapata: A = P/σ_adm · h_mín = 300mm [NCh 2369]</p>
-              <p className="text-red-400 font-black uppercase">Sismo: F = Z·I·C·P (simplif.) · distribuir por altura [NCh 433 / DS N°61]</p>
+            <div className="bg-white shadow-sm border border-slate-200 rounded-2xl p-5 space-y-3 font-mono text-[10px]">
+              <p className="text-orange-500 font-black uppercase">Losa: e_mín = L/30 · M = w·L²/8 · V = w·L/2 · Flecha L/250 [NCh 430 Art. 9.5]</p>
+              <p className="text-cyan-500 font-black uppercase">Viga: h_mín = L/12 · As = M/(0.9·d·fy) · ρ_mín = 0.18% · ρ_máx = 2.0% [NCh 430]</p>
+              <p className="text-amber-500 font-black uppercase">Pilar: λ = L_ef/r ≤ 22 · P_cr = π²EI/L_ef² · ρ_long 1-2% [NCh 430 Art. 21]</p>
+              <p className="text-emerald-500 font-black uppercase">Zapata: A = P/σ_adm · h_mín = 300mm [NCh 2369]</p>
+              <p className="text-red-500 font-black uppercase">Sismo: F = Z·I·C·P (simplif.) · distribuir por altura [NCh 433 / DS N°61]</p>
               <p className="text-[8px] text-slate-600 mt-2 leading-relaxed">Materiales: fc' = 25 MPa (G25 NCh 170) | fy = 420 MPa (A630-420H) | E_H = 23500 MPa | E_A = 200000 MPa</p>
             </div>
           </motion.div>

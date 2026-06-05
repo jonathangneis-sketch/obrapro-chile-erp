@@ -1101,7 +1101,7 @@ Dime en qué concepto técnico de esta asignatura deseas que profundicemos.`;
                   <Target size={36} />
                 </div>
                 <div className="space-y-4">
-                  <h3 className="text-2xl md:text-3xl font-black text-engineering-navy leading-none">Cuestionario de Toma de Decisiones (TDA)</h3>
+                  <h3 className="text-2xl md:text-3xl font-black text-engineering-navy leading-none">Cuestionario de Toma de Decisiones</h3>
                   <p className="text-xs text-slate-400 uppercase tracking-widest font-data">Exigencia Académica: Nivel Profesional 60%</p>
                   <p className="text-slate-600 text-sm leading-relaxed max-w-lg mx-auto">
                     Este simulador académico evalúa tu capacidad para resolver casos reales en terreno aplicando normativas técnicas de construcción chilenas. Cada respuesta incorrecta restará efectividad técnica, y tu promedio curricular global se actualizará en base a la calificación final obtenida.

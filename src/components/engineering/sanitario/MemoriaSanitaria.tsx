@@ -3,13 +3,14 @@
 import React, { useState, useEffect, useMemo, startTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Droplets, Plus, CheckCircle2, AlertTriangle, Info, ChevronLeft, Activity, FileDown, Layout, Eye, X
+  Droplets, Plus, CheckCircle2, AlertTriangle, Info, ChevronLeft, Activity, FileDown, Layout, Eye, X, Database
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 // Engines
 import { SanitaryEngine, SanitarySegment, SanitaryNetworkType, NetworkAuditResult, SANITARY_ARTIFACTS } from "@/lib/engines/sanitary";
 import { SewerEngine, CamaraSewer, CamaraSewerResult, SewerTramo, SewerTramoResult } from "@/lib/engines/sewer";
+import { LogicQMPExcepciones } from "@/lib/engines/logic-qmp-excepciones";
 
 // Data
 import { dotacionesDiarias } from "@/lib/data/sanitaryData";
@@ -149,8 +150,18 @@ export default function MemoriaSanitaria({ projectId }: { projectId?: string }) 
   // ── AP/AC DATA LOGIC ──
   const globalResultFria = useMemo(() => SanitaryEngine.auditNetwork("AGUA_FRIA", networks.AGUA_FRIA), [networks.AGUA_FRIA]);
   const globalResultCaliente = useMemo(() => SanitaryEngine.auditNetwork("AGUA_CALIENTE", networks.AGUA_CALIENTE), [networks.AGUA_CALIENTE]);
-  
+
   const currentEngineResult = activeNetwork === "AGUA_FRIA" ? globalResultFria : globalResultCaliente;
+
+  // NCh2485 Art.5.2.1 — Excepciones QMP (1, 2, o ≥3 artefactos)
+  const qmpExcepcionFria = useMemo(() => {
+    const artefactos = networks.AGUA_FRIA.map(seg => ({
+      id: seg.artefactoId,
+      cantidad: seg.cantidad,
+    }));
+    if (artefactos.length === 0) return null;
+    return LogicQMPExcepciones.calcularQMP(artefactos);
+  }, [networks.AGUA_FRIA]);
 
   const handleAPChange = (newData: Record<string, unknown>[]) => {
     const newSegs: SanitarySegment[] = newData.map((row, i) => {
@@ -361,51 +372,98 @@ export default function MemoriaSanitaria({ projectId }: { projectId?: string }) 
   if (loading) return <div className="flex justify-center p-20"><Activity className="animate-spin text-teal-500" /></div>;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 p-4 md:p-8 pb-24 text-slate-800 dark:text-slate-200">
-      {/* HEADER */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-6">
-        <div className="flex items-center gap-4">
-          {!isToolMode && (
-            <button onClick={() => router.push(`/dashboard/proyectos/${projectId}`)} className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-900 border rounded-xl text-slate-500 hover:text-teal-500 text-[10px] uppercase font-black">
-              <ChevronLeft size={14} /> Volver
-            </button>
-          )}
-          <div>
-            <h1 className="text-xl md:text-2xl font-black uppercase flex items-center gap-2">
-              <Droplets className="text-teal-500" size={24} /> Motor RIDAA Sanitario
-            </h1>
-            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{projectName}{' // '}Módulo Enterprise</p>
+    <div className="min-h-screen bg-slate-50 p-4 md:p-8 pb-24 text-slate-800">
+      {/* ── HEADER ─────────────────────────────────────────────── */}
+      <div className="relative overflow-hidden rounded-2xl border border-cyan-500/20 bg-gradient-to-br from-cyan-500/10 via-transparent to-teal-500/5 p-6 mb-8">
+        <div className="absolute -right-10 -top-10 w-48 h-48 bg-cyan-500/5 rounded-full blur-3xl pointer-events-none" />
+        <div className="relative flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4">
+          <div className="flex items-start gap-4">
+            {!isToolMode && (
+              <button
+                onClick={() => router.push(`/dashboard/proyectos/${projectId}`)}
+                className="flex items-center gap-2 px-4 py-2.5 mt-2 bg-white/50 hover:bg-white border border-cyan-200/50 hover:border-cyan-500/50 rounded-xl text-slate-500 hover:text-cyan-600 transition-all font-black text-[10px] uppercase tracking-widest shadow-sm"
+              >
+                <ChevronLeft size={14} /> Volver
+              </button>
+            )}
+            <div>
+              <div className="flex items-center gap-3 mb-2">
+                <div className="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-500/30 flex items-center justify-center shadow-lg shadow-cyan-500/10">
+                  <Droplets size={18} className="text-cyan-500" />
+                </div>
+                <div>
+                  <span className="text-[9px] font-black text-cyan-600/70 uppercase tracking-[0.3em]">RIDAA — Instalaciones Sanitarias</span>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <div className="w-1.5 h-1.5 rounded-full bg-cyan-500 animate-pulse" />
+                    <span className="text-[9px] text-cyan-600/70 font-semibold">{projectName}</span>
+                  </div>
+                </div>
+              </div>
+              <h1 className="text-3xl font-black tracking-tight" style={{ color: "var(--text-primary)" }}>
+                Memoria de Cálculo Sanitaria
+              </h1>
+              <p className="text-sm mt-0.5" style={{ color: "var(--text-secondary)" }}>
+                Agua Potable y Alcantarillado
+              </p>
+            </div>
           </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <DataBridgeButton projectId={effectiveProjectId} moduleType="sanitario" currentData={bomMaterials} />
-          <button onClick={() => setShowPreview(true)} className="flex items-center gap-2 px-5 py-2.5 bg-slate-800 text-white rounded-xl text-[10px] font-black uppercase"><Eye size={14} className="text-teal-400" /> Previsualizar</button>
-          <button onClick={generatePDF} className="flex items-center gap-2 px-6 py-2.5 bg-white border rounded-xl text-[10px] font-black uppercase text-slate-800"><FileDown size={14} className="text-teal-500" /> Exportar</button>
-          <button onClick={previewPDF} className="flex items-center gap-2 px-6 py-2.5 border-2 border-teal-500 text-teal-600 hover:bg-teal-50 rounded-xl text-[10px] font-black uppercase"><Eye size={14} /> Previsualizar</button>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <DataBridgeButton projectId={effectiveProjectId} moduleType="sanitario" currentData={bomMaterials} />
+            
+            <button
+              onClick={() => saveState()}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:scale-[1.02] bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+            >
+              <Database size={14} className="text-cyan-500" />
+              Guardar Nube
+            </button>
+            <button
+              onClick={generatePDF}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-black transition-all hover:scale-[1.02] shadow-lg shadow-cyan-500/20 bg-gradient-to-r from-cyan-600 to-cyan-500 text-white"
+            >
+              <FileDown size={14} /> Exportar PDF
+            </button>
+            <button disabled className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-400 text-xs font-semibold cursor-not-allowed">
+              <FileDown size={14} /> Exportar Word
+            </button>
+            <button
+              onClick={previewPDF}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:scale-[1.02]"
+              style={{ background: "var(--bg-elevated)", borderColor: "var(--border-default)", color: "var(--text-secondary)" }}
+            >
+              <Eye size={14} /> Preview
+            </button>
+            <button
+              onClick={() => { if (confirm('¿Limpiar todos los tramos?')) { initDefaults(); } }}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-red-200 text-red-500 bg-white hover:bg-red-50 text-xs font-bold transition-all hover:scale-[1.02]"
+            >
+              <X size={14} /> Limpiar
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* DESIGN PARAMS PANEL (TARGET 01) */}
-      <div className="bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl border border-white/20 dark:border-white/10 rounded-2xl p-6 mb-8 shadow-sm">
+      {/* DESIGN PARAMS PANEL */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 mb-8 shadow-sm">
         <h3 className="text-xs font-black uppercase text-slate-500 mb-4 flex items-center gap-2"><Layout size={14} /> Parámetros de Diseño RIDAA</h3>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
           <div className="space-y-2">
             <label className="text-[10px] font-bold uppercase text-slate-400">Tipo de Edificación</label>
-            <select className="w-full bg-slate-50 dark:bg-slate-800 border p-3 rounded-xl text-sm font-bold" value={designParams.tipoEdificacion} onChange={e => handleEdificacionChange(e.target.value)}>
+            <select className="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl text-sm font-bold" value={designParams.tipoEdificacion} onChange={e => handleEdificacionChange(e.target.value)}>
               {dotacionesDiarias.map(d => <option key={d.recinto} value={d.recinto}>{d.recinto}</option>)}
             </select>
           </div>
           <div className="space-y-2">
             <label className="text-[10px] font-bold uppercase text-slate-400">Personas/Usuarios</label>
-            <input type="number" className="w-full bg-slate-50 dark:bg-slate-800 border p-3 rounded-xl text-sm font-bold" value={designParams.personas} onChange={e => setDesignParams(prev => ({ ...prev, personas: Number(e.target.value) }))} />
+            <input type="number" className="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl text-sm font-bold" value={designParams.personas} onChange={e => setDesignParams(prev => ({ ...prev, personas: Number(e.target.value) }))} />
           </div>
           <div className="space-y-2">
             <label className="text-[10px] font-bold uppercase text-slate-400">Dotación (L/hab/día)</label>
-            <input type="number" className="w-full bg-slate-50 dark:bg-slate-800 border p-3 rounded-xl text-sm font-bold" value={designParams.dotacion} onChange={e => setDesignParams(prev => ({ ...prev, dotacion: Number(e.target.value) }))} />
+            <input type="number" className="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl text-sm font-bold" value={designParams.dotacion} onChange={e => setDesignParams(prev => ({ ...prev, dotacion: Number(e.target.value) }))} />
           </div>
-          <div className="p-4 bg-teal-50 dark:bg-teal-900/20 rounded-xl border border-teal-100 dark:border-teal-900/50 flex flex-col justify-center">
-            <p className="text-[10px] font-bold uppercase text-teal-600 dark:text-teal-400">Consumo Diario Total</p>
-            <p className="text-2xl font-black text-teal-700 dark:text-teal-300">{consumoDiarioTotal} <span className="text-sm">L/día</span></p>
+          <div className="p-4 bg-teal-50 rounded-xl border border-teal-100 flex flex-col justify-center">
+            <p className="text-[10px] font-bold uppercase text-teal-600">Consumo Diario Total</p>
+            <p className="text-2xl font-black text-teal-700">{consumoDiarioTotal} <span className="text-sm">L/día</span></p>
           </div>
         </div>
       </div>
@@ -421,8 +479,176 @@ export default function MemoriaSanitaria({ projectId }: { projectId?: string }) 
 
       {/* MAIN CONTENT */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        
-        </div>
+        {activeNetwork !== "ALCANTARILLADO" ? (
+          <div className="lg:col-span-12 space-y-6">
+            <div className="bg-white border border-slate-200 rounded-xl p-2 md:p-3 shadow-sm overflow-x-auto">
+              <div className="flex items-center justify-between mb-5 pb-4 border-b border-slate-100">
+                <h3 className="text-xs font-black text-slate-900 uppercase tracking-wide">
+                  Tramos — {activeNetwork.replace("_", " ")}
+                </h3>
+                <button
+                  onClick={addAPSegment}
+                  className="flex items-center gap-2 px-4 py-2.5 bg-teal-600 text-white rounded-xl text-[9px] font-black uppercase hover:scale-105 active:scale-95 transition-all shadow-md"
+                >
+                  <Plus size={12} /> Agregar Tramo
+                </button>
+              </div>
+              <EnterpriseDataGrid
+                columns={apColumns}
+                data={apData}
+                onChange={handleAPChange}
+                onDeleteRow={(idx) => {
+                  const list = networks[activeNetwork as 'AGUA_FRIA' | 'AGUA_CALIENTE'];
+                  if (list.length > 1) deleteAPSegment(idx);
+                }}
+                emptyMessage="No hay tramos registrados."
+                rowClassName={(row) => row.status === "FALLA" ? "bg-red-50" : ""}
+              />
+            </div>
+          </div>
+        ) : (
+          <div className="lg:col-span-12 space-y-6">
+            <div className="bg-white border border-slate-200 rounded-xl p-2 md:p-3 shadow-sm overflow-x-auto">
+              <div className="flex items-center justify-between mb-5 pb-4 border-b border-slate-100">
+                <h3 className="text-xs font-black text-slate-900 uppercase tracking-wide">
+                  Cámaras de Inspección — Alcantarillado
+                </h3>
+                <button
+                  onClick={() => setSewerCamaras(prev => [...prev, buildDefaultCamara()])}
+                  className="flex items-center gap-2 px-4 py-2.5 bg-teal-600 text-white rounded-xl text-[9px] font-black uppercase hover:scale-105 active:scale-95 transition-all shadow-md"
+                >
+                  <Plus size={12} /> Agregar Cámara
+                </button>
+              </div>
+              <EnterpriseDataGrid
+                columns={sewerCamarasColumns}
+                data={sewerCamarasData}
+                onChange={handleSewerCamarasChange}
+                onDeleteRow={(idx) => {
+                  if (sewerCamaras.length > 1) setSewerCamaras(prev => prev.filter((_, i) => i !== idx));
+                }}
+                emptyMessage="No hay cámaras registradas."
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* PLANILLA TÉCNICA NORMATIVA */}
+      <div className="mt-8">
+        <PlanillaTecnica
+          titulo="Memoria de Cálculo Sanitaria"
+          especialidad="sanitario"
+          normativa="DS N°50 RIDAA"
+          proyectista={isToolMode ? "Usuario Local" : "Proyectista ObraPro"}
+        >
+          <TablaResultados
+            titulo="Resultados de Validación Normativa"
+            resultados={(() => {
+              const maxVel = globalResultFria.segmentsAudit.length > 0
+                ? Math.max(...globalResultFria.segmentsAudit.map(s => s.velocidadMs))
+                : 0;
+              return [
+                {
+                  descripcion: "Velocidad Máxima Interior",
+                  valorCalculado: maxVel > 0 ? maxVel.toFixed(2) : "Pendiente",
+                  unidad: "m/s",
+                  limiteNormativo: "≤ 2.5 m/s",
+                  cumple: maxVel <= 2.5,
+                  normativa: "DS N°50"
+                },
+                {
+                  descripcion: "Total UEH (Agua Fría)",
+                  valorCalculado: String(globalResultFria.totalUeh),
+                  unidad: "UEH",
+                  limiteNormativo: "N/A",
+                  cumple: true,
+                  normativa: "DS N°50"
+                },
+                {
+                  descripcion: "Caudal Máximo Probable (QMP) — Fórmula cinética",
+                  valorCalculado: globalResultFria.maxQmpLmin?.toFixed(2) ?? "Pendiente",
+                  unidad: "L/min",
+                  limiteNormativo: "N/A",
+                  cumple: true,
+                  normativa: "DS N°50"
+                },
+                ...(qmpExcepcionFria ? [{
+                  descripcion: qmpExcepcionFria.descripcionRegla,
+                  valorCalculado: qmpExcepcionFria.qmpLmin.toFixed(2),
+                  unidad: "L/min",
+                  limiteNormativo: "NCh2485 Art.5.2.1",
+                  cumple: true,
+                  normativa: "NCh2485"
+                }] : []),
+              ];
+            })()}
+          />
+
+          {/* Botones de Exportación */}
+          <div className="flex flex-wrap gap-3 mt-6 no-print">
+            <button
+              onClick={() => exportarMemoriaPDF("Memoria-Sanitaria-ObraPro")}
+              className="flex items-center gap-2 px-6 py-2.5 bg-teal-600 hover:bg-teal-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-xl active:scale-95"
+            >
+              <FileDown size={14} /> Exportar PDF
+            </button>
+            <button
+              onClick={() => {
+                const memoriaData: MemoriaExplicativa = {
+                  proyecto: {
+                    nombre: projectName,
+                    ubicacion: "Ubicación del Proyecto",
+                    propietario: "Propietario del Proyecto",
+                    proyectista: isToolMode ? "Usuario Local" : "Proyectista ObraPro",
+                    fecha: new Date().toLocaleDateString("es-CL"),
+                    revision: "Rev. 1",
+                  },
+                  especialidad: "sanitario",
+                  normativaAplicable: ["DS N°50 RIDAA", "NCh 2485"],
+                  descripcionProyecto: `Instalación sanitaria. Total UEH: ${globalResultFria.totalUeh}. QMP: ${globalResultFria.maxQmpLmin?.toFixed(2)} L/min.`,
+                  parametrosDiseno: {
+                    "Tipo Edificación": designParams.tipoEdificacion,
+                    "Personas": designParams.personas,
+                    "Dotación": `${designParams.dotacion} L/hab/día`,
+                    "Consumo Diario": `${consumoDiarioTotal} L/día`,
+                  },
+                  resultadosCalculo: (() => {
+                    const maxVel = globalResultFria.segmentsAudit.length > 0
+                      ? Math.max(...globalResultFria.segmentsAudit.map(s => s.velocidadMs))
+                      : 0;
+                    return [
+                      {
+                        descripcion: "Velocidad Máxima Interior",
+                        valor: maxVel,
+                        unidad: "m/s",
+                        limiteNormativo: "≤ 2.5 m/s",
+                        normativa: "DS N°50",
+                        cumple: maxVel <= 2.5,
+                      },
+                      {
+                        descripcion: "Total UEH",
+                        valor: globalResultFria.totalUeh,
+                        unidad: "UEH",
+                        limiteNormativo: "N/A",
+                        normativa: "DS N°50",
+                        cumple: true,
+                      },
+                    ];
+                  })(),
+                  conclusiones: globalResultFria.isValid
+                    ? `La instalación sanitaria cumple con los requisitos del DS N°50 (RIDAA). Se han validado los diámetros, velocidades y caudales.`
+                    : `Se detectaron incumplimientos en la instalación sanitaria. Se requiere revisión antes de la presentación.`,
+                };
+                exportarMemoriaDOCX(memoriaData, "Memoria-Sanitaria-ObraPro");
+              }}
+              className="flex items-center gap-2 px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-xl active:scale-95"
+            >
+              <FileDown size={14} /> Exportar Word
+            </button>
+          </div>
+        </PlanillaTecnica>
+      </div>
     </div>
   );
 }
