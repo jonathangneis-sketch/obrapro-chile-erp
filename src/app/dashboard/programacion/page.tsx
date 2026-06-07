@@ -209,7 +209,8 @@ function CurvaS({ puntos, avanceReal }: { puntos: PuntoCurvaS[]; avanceReal: num
 type Tab = "gantt" | "ruta" | "curva";
 
 export default function ProgramacionPage() {
-  const [tareas, setTareas] = useState<Tarea[]>(TAREAS_DEMO);
+  const [tareas, setTareas] = useState<Tarea[]>([]);
+  const [cargando, setCargando] = useState(true);
   const [tab, setTab] = useState<Tab>("gantt");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -218,26 +219,24 @@ export default function ProgramacionPage() {
 
   // Cargar tareas cuando el proyecto es identificado
   useEffect(() => {
+    setCargando(true);
     if (!proyectoId) {
-      // Sin proyecto → modo demo con datos de ejemplo
-      setTareas(TAREAS_DEMO);
+      setTareas([]);
+      setCargando(false);
       return;
     }
     try {
       const raw = localStorage.getItem(`proyecto_${proyectoId}_gantt`);
       if (!raw) {
-        // Proyecto nuevo sin programación → pizarra en blanco
         setTareas([]);
-        return;
-      }
-      const { tareas: saved } = JSON.parse(raw) as { tareas?: unknown[] };
-      if (Array.isArray(saved) && saved.length > 0) {
-        setTareas(deserializarTareas(saved));
       } else {
-        setTareas([]);
+        const { tareas: saved } = JSON.parse(raw) as { tareas?: unknown[] };
+        setTareas(Array.isArray(saved) && saved.length > 0 ? deserializarTareas(saved) : []);
       }
     } catch {
       setTareas([]);
+    } finally {
+      setCargando(false);
     }
   }, [proyectoId]);
 
@@ -368,7 +367,7 @@ export default function ProgramacionPage() {
                 className="px-2 py-0.5 rounded text-[9px] font-black uppercase"
                 style={{ background: "rgba(217,119,6,0.15)", color: "#D97706" }}
               >
-                Modo Demo
+                Sin proyecto activo
               </span>
             )}
           </div>
@@ -555,12 +554,42 @@ export default function ProgramacionPage() {
                   </motion.div>
                 ))}
 
-                {tareas.length === 0 && (
-                  <div className="py-12 text-center">
-                    <Activity size={32} className="mx-auto mb-3 opacity-30" style={{ color: "var(--text-muted)" }} />
-                    <p className="text-xs font-bold uppercase" style={{ color: "var(--text-muted)" }}>
-                      Sin tareas — haz clic en "Agregar Tarea"
-                    </p>
+                {!cargando && tareas.length === 0 && (
+                  <div className="py-16 text-center space-y-3">
+                    <Activity size={36} className="mx-auto opacity-20" style={{ color: "var(--text-muted)" }} />
+                    {!proyectoId ? (
+                      <>
+                        <p className="text-xs font-black uppercase tracking-widest" style={{ color: "#D97706" }}>
+                          Selecciona un proyecto activo
+                        </p>
+                        <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+                          Ve a Proyectos y activa uno para comenzar la programación
+                        </p>
+                        <Link
+                          href="/dashboard/proyectos"
+                          className="inline-block mt-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest"
+                          style={{ background: "var(--primary)", color: "#fff" }}
+                        >
+                          Ir a Proyectos →
+                        </Link>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-xs font-black uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>
+                          Programación en blanco
+                        </p>
+                        <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+                          Agrega la primera actividad para que el motor CPM calcule la ruta crítica
+                        </p>
+                        <button
+                          onClick={agregarTarea}
+                          className="inline-flex items-center gap-2 mt-2 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest"
+                          style={{ background: "var(--primary)", color: "#fff" }}
+                        >
+                          <Plus size={12} /> Agregar Primera Tarea
+                        </button>
+                      </>
+                    )}
                   </div>
                 )}
               </div>
