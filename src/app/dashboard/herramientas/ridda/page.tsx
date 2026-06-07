@@ -95,7 +95,7 @@ export default function RiddaCalculatorPage() {
                   <Droplets size={18} className="text-blue-500" />
                 </div>
                 <div>
-                  <span className="text-[9px] font-black text-blue-600/70 uppercase tracking-[0.3em]">Norma Vigente RIDAA 2024</span>
+                  <span className="text-[9px] font-black text-blue-600/70 uppercase tracking-[0.3em]">DS N°50 RIDAA — Reglamento Instalaciones Domiciliarias Agua Potable y Alcantarillado</span>
                   <div className="flex items-center gap-2 mt-0.5">
                     <div className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
                     <span className="text-[9px] text-blue-600/70 font-semibold">Cálculo Aislado</span>

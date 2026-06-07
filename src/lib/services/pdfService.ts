@@ -106,7 +106,7 @@ export const PDFService = {
     const footerY = 275;
     doc.setFontSize(7);
     doc.setTextColor(150, 150, 150);
-    doc.text("Documento generado por Estudios MVP v6.5 - Terminal de Ingeniería Institucional.", 20, footerY);
+    doc.text("Documento generado por ObraPro Chile v1.0 — Plataforma de Ingeniería.", 20, footerY);
     doc.text(`Página 1 de 1`, pageWidth - 40, footerY);
 
     doc.save(`MPV_MEMORIA_${Date.now()}.pdf`);

@@ -12,6 +12,8 @@ interface APUEditorProps {
   onSave: (apu: APU) => void;
 }
 
+let _apuUidCtr = 0;
+
 export default function APUEditor({ apu, onClose, onSave }: APUEditorProps) {
   const [items, setItems] = useState<APUItemUI[]>(apu.items || []);
 
@@ -19,7 +21,7 @@ export default function APUEditor({ apu, onClose, onSave }: APUEditorProps) {
 
   const addItem = () => {
     setItems([...items, { 
-      id: Math.random().toString(36).substring(7),
+      id: `apu_${++_apuUidCtr}`,
       tipo: 'material',
       descripcion: "Nuevo Recurso",
       unidad: "un",

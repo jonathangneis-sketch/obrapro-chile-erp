@@ -51,7 +51,8 @@ const CLASES_SEWER = [
   "Clase 3: Hospital / Industria",
 ];
 
-function uid() { return Math.random().toString(36).slice(2, 9); }
+let _sewUidCtr = 0;
+function uid(): string { return `sew_${++_sewUidCtr}`; }
 
 // ─── Página ──────────────────────────────────────────────────────────────────
 

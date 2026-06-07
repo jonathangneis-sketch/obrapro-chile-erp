@@ -65,9 +65,8 @@ interface MemoriaGasState {
   computos: ComputoMetrico[];
 }
 
-function uid(): string {
-  return Math.random().toString(36).slice(2, 9);
-}
+let _gasMemUidCtr = 0;
+function uid(): string { return `gasmem_${++_gasMemUidCtr}`; }
 
 const defaultMemoria: MemoriaGasState = {
   metadatos: {

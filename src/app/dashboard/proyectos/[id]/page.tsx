@@ -57,7 +57,7 @@ export default function ProyectoDetalle() {
   const router = useRouter();
   useAuth();
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<string>("general");
+  const [activeTab, setActiveTab] = useState<string>("dashboard");
   const [projectData, setProjectData] = useState<DetailedProjectData | null>(null);
 
   useEffect(() => {
@@ -144,10 +144,29 @@ export default function ProyectoDetalle() {
   }
 
   const tabs = [
+    { id: "dashboard", label: "Dashboard", icon: Activity },
     { id: "general", label: "Datos Generales", icon: LayoutGrid },
     { id: "especialidades", label: "Especialidades", icon: Workflow },
-    { id: "presupuesto", label: "Presupuesto Maestro 💰", icon: DollarSign }
+    { id: "presupuesto", label: "Presupuesto 💰", icon: DollarSign }
   ];
+
+  // ── Cálculo avance por especialidad ────────────────────────────────────────
+  const ESPECIALIDADES_CONFIG = [
+    { name: "Eléctrico",       icon: Zap,       color: "#2D6BE4", path: "/dashboard/herramientas/electrico" },
+    { name: "Sanitario",       icon: Droplets,  color: "#0EA5E9", path: "/dashboard/herramientas/sanitario" },
+    { name: "Gas",             icon: Flame,     color: "#D97706", path: "/dashboard/herramientas/gas" },
+    { name: "Térmico",         icon: Thermometer, color: "#16A34A", path: "/dashboard/herramientas/termico" },
+    { name: "Mecánica de Suelo", icon: Mountain, color: "#8B5CF6", path: "#" },
+    { name: "Estructural",     icon: BarChart3, color: "#EC4899", path: "#" },
+  ] as const;
+
+  // Timeline ficticio de actividades recientes basado en hitos del proyecto
+  const timeline = [
+    ...projectData.hitos
+      .filter(h => h.completado && h.fecha)
+      .map(h => ({ tipo: "hito" as const, texto: h.nombre, fecha: h.fecha, color: "#16A34A" })),
+    { tipo: "sistema" as const, texto: "Proyecto creado en ObraPro Chile", fecha: projectData.hitos[0]?.fecha || new Date().toISOString().split("T")[0], color: "var(--primary)" },
+  ].sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 6);
 
   return (
     <div className="space-y-12 pb-20">
@@ -206,6 +225,207 @@ export default function ProyectoDetalle() {
 
       <div className="min-h-[500px]">
         <AnimatePresence mode="wait">
+
+          {/* ── TAB DASHBOARD ─────────────────────────────────────────────────── */}
+          {activeTab === "dashboard" && (
+            <motion.div key="dashboard" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} className="space-y-8">
+
+              {/* Hero Card */}
+              <div
+                className="relative overflow-hidden rounded-[2rem] p-8"
+                style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-card)" }}
+              >
+                <div className="absolute inset-0 opacity-5 pointer-events-none"
+                  style={{ background: "linear-gradient(135deg, var(--primary) 0%, transparent 60%)" }} />
+                <div className="relative flex flex-col md:flex-row md:items-center gap-6">
+                  {/* Avatar / Ícono proyecto */}
+                  <div
+                    className="w-20 h-20 rounded-2xl flex items-center justify-center flex-shrink-0 text-3xl font-black"
+                    style={{ background: "var(--primary-muted)", color: "var(--primary)", border: "1px solid var(--border-default)" }}
+                  >
+                    {projectData.nombre.slice(0, 2).toUpperCase()}
+                  </div>
+                  <div className="flex-1">
+                    <h2 className="text-2xl font-black uppercase tracking-tight" style={{ color: "var(--text-primary)" }}>
+                      {projectData.nombre}
+                    </h2>
+                    <div className="flex flex-wrap gap-3 mt-2">
+                      <span className="text-xs font-bold px-3 py-1 rounded-full" style={{ background: "var(--bg-elevated)", color: "var(--text-secondary)" }}>
+                        {projectData.tipo}
+                      </span>
+                      <span className="text-xs font-bold px-3 py-1 rounded-full" style={{ background: "var(--bg-elevated)", color: "var(--text-secondary)" }}>
+                        {projectData.region}
+                      </span>
+                      <span className="text-xs font-bold px-3 py-1 rounded-full" style={{ background: "var(--bg-elevated)", color: "var(--text-secondary)" }}>
+                        {projectData.superficie} m²
+                      </span>
+                      <span className="text-xs font-bold px-3 py-1 rounded-full" style={{ background: "rgba(45,107,228,0.15)", color: "var(--primary)" }}>
+                        {projectData.fase.toUpperCase()}
+                      </span>
+                    </div>
+                    <p className="text-sm mt-2" style={{ color: "var(--text-muted)" }}>
+                      {projectData.mandante} — {projectData.direccion}
+                    </p>
+                  </div>
+                  {/* Presupuesto destacado */}
+                  <div className="text-right flex-shrink-0">
+                    <p className="text-[9px] font-black uppercase tracking-widest mb-1" style={{ color: "var(--text-muted)" }}>Presupuesto</p>
+                    <p className="text-2xl font-black" style={{ color: "var(--primary)", fontFamily: "JetBrains Mono, monospace" }}>
+                      {new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(projectData.presupuestoRaw)}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+                {/* Progreso por especialidad */}
+                <div
+                  className="lg:col-span-2 rounded-[2rem] p-6"
+                  style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}
+                >
+                  <h3 className="text-xs font-black uppercase tracking-widest mb-5" style={{ color: "var(--text-muted)" }}>
+                    Progreso por Especialidad
+                  </h3>
+                  <div className="space-y-4">
+                    {ESPECIALIDADES_CONFIG.map((esp) => {
+                      const activa = projectData.especialidades.includes(esp.name);
+                      // Progreso simulado basado en estado del proyecto
+                      const fases = ["estudio", "diseño", "tramitacion", "construccion", "recepcion"];
+                      const faseIdx = fases.indexOf(projectData.fase);
+                      const progreso = activa ? Math.min(100, Math.round((faseIdx + 1) * 20 + (esp.name === "Eléctrico" ? 10 : 0))) : 0;
+                      return (
+                        <div key={esp.name}>
+                          <div className="flex items-center justify-between mb-1.5">
+                            <div className="flex items-center gap-2">
+                              <esp.icon size={13} style={{ color: activa ? esp.color : "var(--text-muted)" }} />
+                              <span className="text-xs font-bold" style={{ color: activa ? "var(--text-primary)" : "var(--text-muted)" }}>
+                                {esp.name}
+                              </span>
+                              {!activa && (
+                                <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded" style={{ background: "var(--bg-elevated)", color: "var(--text-muted)" }}>
+                                  Inactivo
+                                </span>
+                              )}
+                            </div>
+                            <span className="text-[10px] font-black" style={{ color: esp.color, fontFamily: "JetBrains Mono" }}>
+                              {progreso}%
+                            </span>
+                          </div>
+                          <div className="h-2 rounded-full overflow-hidden" style={{ background: "var(--bg-elevated)" }}>
+                            <motion.div
+                              initial={{ width: 0 }}
+                              animate={{ width: `${progreso}%` }}
+                              transition={{ duration: 0.7, ease: "easeOut" }}
+                              className="h-full rounded-full"
+                              style={{ background: activa ? esp.color : "transparent" }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Semáforo normativo + timeline */}
+                <div className="space-y-4">
+                  {/* Semáforo */}
+                  <div
+                    className="rounded-[2rem] p-5"
+                    style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}
+                  >
+                    <h3 className="text-[10px] font-black uppercase tracking-widest mb-4" style={{ color: "var(--text-muted)" }}>
+                      Semáforo Normativo
+                    </h3>
+                    {[
+                      { label: "Diseño Eléctrico", estado: "verde", norma: "RIC N°4" },
+                      { label: "Instalación Gas",  estado: "amarillo", norma: "DS N°66" },
+                      { label: "Agua Potable",     estado: "verde",   norma: "NCh 2485" },
+                      { label: "Térmica",          estado: "gris",    norma: "OGUC 4.1.10" },
+                    ].map((item) => {
+                      const color = item.estado === "verde" ? "#16A34A" : item.estado === "amarillo" ? "#D97706" : item.estado === "rojo" ? "#DC2626" : "var(--text-muted)";
+                      const bg = item.estado === "verde" ? "rgba(22,163,74,0.1)" : item.estado === "amarillo" ? "rgba(217,119,6,0.1)" : item.estado === "rojo" ? "rgba(220,38,38,0.1)" : "var(--bg-elevated)";
+                      return (
+                        <div key={item.label} className="flex items-center gap-3 py-2 border-b last:border-0" style={{ borderColor: "var(--border-subtle)" }}>
+                          <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: color }} />
+                          <div className="flex-1">
+                            <p className="text-[10px] font-bold" style={{ color: "var(--text-primary)" }}>{item.label}</p>
+                            <p className="text-[9px]" style={{ color: "var(--text-muted)" }}>{item.norma}</p>
+                          </div>
+                          <span className="text-[8px] font-black px-1.5 py-0.5 rounded" style={{ background: bg, color }}>
+                            {item.estado.toUpperCase()}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Timeline actividades */}
+                  <div
+                    className="rounded-[2rem] p-5"
+                    style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}
+                  >
+                    <h3 className="text-[10px] font-black uppercase tracking-widest mb-4" style={{ color: "var(--text-muted)" }}>
+                      Actividades Recientes
+                    </h3>
+                    {timeline.length === 0 ? (
+                      <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>Sin actividades registradas.</p>
+                    ) : (
+                      <div className="space-y-3">
+                        {timeline.map((ev, i) => (
+                          <div key={i} className="flex items-start gap-3">
+                            <div
+                              className="w-2 h-2 rounded-full mt-1.5 flex-shrink-0"
+                              style={{ background: ev.color }}
+                            />
+                            <div>
+                              <p className="text-[10px] font-bold" style={{ color: "var(--text-primary)" }}>{ev.texto}</p>
+                              <p className="text-[9px]" style={{ color: "var(--text-muted)" }}>{ev.fecha}</p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Cards acceso rápido especialidades */}
+              <div>
+                <h3 className="text-[10px] font-black uppercase tracking-widest mb-4" style={{ color: "var(--text-muted)" }}>
+                  Acceso Rápido
+                </h3>
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                  {ESPECIALIDADES_CONFIG.map((esp) => {
+                    const activa = projectData.especialidades.includes(esp.name);
+                    const isPlaceholder = esp.path === "#";
+                    return (
+                      <button
+                        key={esp.name}
+                        onClick={() => { if (activa && !isPlaceholder) router.push(esp.path); }}
+                        className="p-4 rounded-xl border text-left transition-all hover:scale-[1.02] active:scale-[0.98]"
+                        style={{
+                          background: activa ? "var(--bg-surface)" : "var(--bg-elevated)",
+                          borderColor: activa ? esp.color + "44" : "var(--border-subtle)",
+                          opacity: activa ? 1 : 0.5,
+                          cursor: activa && !isPlaceholder ? "pointer" : "default",
+                        }}
+                      >
+                        <esp.icon size={18} className="mb-2" style={{ color: activa ? esp.color : "var(--text-muted)" }} />
+                        <p className="text-[10px] font-black uppercase leading-tight" style={{ color: activa ? "var(--text-primary)" : "var(--text-muted)" }}>
+                          {esp.name}
+                        </p>
+                        {isPlaceholder && (
+                          <p className="text-[8px] mt-1" style={{ color: "var(--text-muted)" }}>Próximamente</p>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </motion.div>
+          )}
+
           {activeTab === "general" && (
             <motion.div key="general" initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -15 }} className="grid grid-cols-1 lg:grid-cols-12 gap-10">
               <div className="lg:col-span-8 space-y-10">

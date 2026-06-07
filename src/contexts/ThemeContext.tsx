@@ -116,7 +116,7 @@ export function useTheme() {
 
 // ── Provider ───────────────────────────────────────────────────────────────
 
-const STORAGE_KEY = "estudios-mvp-theme";
+const STORAGE_KEY = "obrapro-theme";
 const DEFAULT_THEME: ThemeId = "ingenieria-clasica";
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {

@@ -87,7 +87,7 @@ export const exigenciasTermicas: ExigenciaTermica[] = [
 ];
 
 // ── 2b. % SUPERFICIE VIDRIADA MÁXIMA POR ORIENTACIÓN Y ZONA ─────────────────
-// Fuente: NotebookLM estudios-mvp — OGUC Art. 4.1.10 / Res. Exenta MINVU N°1636
+// Fuente: cálculos normativos ObraPro — OGUC Art. 4.1.10 / Res. Exenta MINVU N°1636
 // Norte permite más vidriado (ganancia solar benéfica), Sur el menos restrictivo
 // Referencia: Zona F, U_ventana=1.6 → Norte 80%, Sur 36% (notebook confirmado)
 export interface PorcentajeVidriado {

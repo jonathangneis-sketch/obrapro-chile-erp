@@ -22,9 +22,8 @@ import { cn } from "@/lib/utils";
 import EnterpriseDataGrid, { DataGridColumn } from "@/components/ui/EnterpriseDataGrid";
 import { BudgetEngine, BudgetItem, BudgetFooter } from "@/lib/store/budgetStore";
 
-function uid(): string {
-  return Math.random().toString(36).slice(2, 9);
-}
+let _budUidCtr = 0;
+function uid(): string { return `bud_${++_budUidCtr}`; }
 
 export default function PresupuestoMaestro({ projectId }: { projectId?: string }) {
   const router = useRouter();

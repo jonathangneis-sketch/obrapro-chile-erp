@@ -1,6 +1,7 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { NextResponse } from "next/server";
-import { checkRateLimit, getClientIp, RATE_LIMIT_CONFIGS } from "@/lib/infrastructure/rateLimiter";
+import { rateLimiter, getClientIp, RATE_LIMIT_CONFIGS } from "@/lib/infrastructure/rateLimiter";
+import { jwtVerify, createRemoteJWKSet } from "jose";
 
 /**
  * ESTUDIOS MVP — AI PROXY ROUTE
@@ -9,11 +10,34 @@ import { checkRateLimit, getClientIp, RATE_LIMIT_CONFIGS } from "@/lib/infrastru
  */
 
 const GENAI_API_KEY = process.env.GEMINI_API_KEY;
+const FIREBASE_PROJECT_ID = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+
+// Cache the JWKS
+const JWKS = createRemoteJWKSet(
+  new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com")
+);
 
 export async function POST(req: Request) {
+  // ── Auth Validation ───────────────────────────────────────────────────────
+  const authHeader = req.headers.get("Authorization");
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return NextResponse.json({ error: "No autorizado. Token faltante." }, { status: 401 });
+  }
+
+  const token = authHeader.split("Bearer ")[1];
+  try {
+    await jwtVerify(token, JWKS, {
+      issuer: `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`,
+      audience: FIREBASE_PROJECT_ID,
+    });
+  } catch (error) {
+    return NextResponse.json({ error: "Token inválido o expirado." }, { status: 401 });
+  }
+  // ─────────────────────────────────────────────────────────────────────────
+
   // ── Rate Limiting ────────────────────────────────────────────────────────
   const ip = getClientIp(req);
-  const rateLimit = checkRateLimit(`ai:${ip}`, RATE_LIMIT_CONFIGS.AI);
+  const rateLimit = await rateLimiter.checkLimit(`ai:${ip}`, RATE_LIMIT_CONFIGS.AI);
   if (!rateLimit.allowed) {
     return NextResponse.json(
       { error: `Demasiadas solicitudes. Intenta de nuevo en ${Math.ceil(rateLimit.resetInMs / 1000)} segundos.` },
@@ -44,6 +68,17 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
+
+    // ── Prompt Flooding Protection ───────────────────────────────────────────
+    const payloadSize = query.length + (context?.length || 0);
+    const MAX_PAYLOAD_SIZE = 4000;
+    if (payloadSize > MAX_PAYLOAD_SIZE) {
+      return NextResponse.json(
+        { error: `El tamaño de la consulta supera el límite de seguridad (${MAX_PAYLOAD_SIZE} caracteres).` },
+        { status: 400 }
+      );
+    }
+    // ─────────────────────────────────────────────────────────────────────────
 
     const genAI = new GoogleGenerativeAI(GENAI_API_KEY);
     const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });

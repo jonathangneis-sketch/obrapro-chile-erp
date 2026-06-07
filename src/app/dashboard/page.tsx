@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { Bell, Search, ChevronDown, Building2, MapPin, User, Calendar, HardHat } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -26,28 +26,21 @@ const glassCard: React.CSSProperties = {
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Project data (hardcoded — no Math.random)
+// Tipo del proyecto activo
 // ─────────────────────────────────────────────────────────────────────────────
 
-const PROJECT = {
-  nombre:    "Casa Social 56.97 m²",
-  cliente:   "SERVIU Metropolitano",
-  direccion: "San Bernardo, Santiago",
-  tipo:      "Vivienda Social",
-  inicio:    "02 May 2025",
-  termino:   "15 Oct 2025",
-  jefe:      "Jonathan R.",
-  estado:    "En Ejecución",
-};
-
-const INFO_ITEMS = [
-  { icon: User,      label: "Cliente",          value: PROJECT.cliente   },
-  { icon: MapPin,    label: "Dirección",         value: PROJECT.direccion },
-  { icon: Building2, label: "Tipo",              value: PROJECT.tipo      },
-  { icon: Calendar,  label: "Inicio",            value: PROJECT.inicio    },
-  { icon: Calendar,  label: "Término",           value: PROJECT.termino   },
-  { icon: HardHat,   label: "Jefe de Proyecto",  value: PROJECT.jefe      },
-];
+interface ProyectoActivo {
+  id: string;
+  nombre: string;
+  cliente?: string;
+  direccion?: string;
+  tipo?: string;
+  inicio?: string;
+  termino?: string;
+  jefe?: string;
+  estado?: string;
+  region?: string;
+}
 
 const SEMAFORO = [
   { name: "Permiso de Edificación",    status: "Aprobado",    color: "#16A34A" },
@@ -106,6 +99,27 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const firstName = user?.displayName?.split(" ")[0] ?? "Jonathan";
   const initials  = firstName.charAt(0).toUpperCase();
+
+  // ── Proyecto activo ────────────────────────────────────────────────────────
+  const [project, setProject] = useState<ProyectoActivo | null>(null);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("obraproActiveProject");
+      if (raw) setProject(JSON.parse(raw) as ProyectoActivo);
+    } catch { /* ignore */ }
+  }, []);
+
+  const nombreProyecto = project?.nombre ?? "Sin proyecto activo";
+  const estadoProyecto = project?.estado ?? "—";
+  const infoItems = [
+    { icon: User,      label: "Cliente",          value: project?.cliente   ?? "—" },
+    { icon: MapPin,    label: "Dirección",         value: project?.direccion ?? "—" },
+    { icon: Building2, label: "Tipo",              value: project?.tipo      ?? "—" },
+    { icon: Calendar,  label: "Inicio",            value: project?.inicio    ?? "—" },
+    { icon: Calendar,  label: "Término",           value: project?.termino   ?? "—" },
+    { icon: HardHat,   label: "Jefe de Proyecto",  value: project?.jefe      ?? "—" },
+  ];
 
   return (
     <div className="flex flex-col min-h-full">
@@ -205,7 +219,7 @@ export default function DashboardPage() {
                 />
                 <span className="text-4xl relative">🏠</span>
                 <p className="text-[11px] font-bold text-center relative px-4" style={{ color: "#475569" }}>
-                  {PROJECT.nombre}
+                  {nombreProyecto}
                 </p>
               </div>
 
@@ -213,18 +227,29 @@ export default function DashboardPage() {
               <div>
                 <div className="flex items-center gap-3 mb-4">
                   <h2 className="text-[18px] font-bold" style={{ color: "#1E3A5F" }}>
-                    {PROJECT.nombre}
+                    {nombreProyecto}
                   </h2>
-                  <span
-                    className="px-2.5 py-1 rounded-full text-[11px] font-semibold flex-shrink-0"
-                    style={{ background: "#DBEAFE", color: "#1D4ED8" }}
-                  >
-                    {PROJECT.estado}
-                  </span>
+                  {!project && (
+                    <Link
+                      href="/dashboard/proyectos"
+                      className="px-2.5 py-1 rounded-full text-[11px] font-semibold flex-shrink-0 hover:opacity-80 transition-opacity"
+                      style={{ background: "#FEF3C7", color: "#D97706" }}
+                    >
+                      Seleccionar proyecto →
+                    </Link>
+                  )}
+                  {project && (
+                    <span
+                      className="px-2.5 py-1 rounded-full text-[11px] font-semibold flex-shrink-0"
+                      style={{ background: "#DBEAFE", color: "#1D4ED8" }}
+                    >
+                      {estadoProyecto}
+                    </span>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-x-6 gap-y-3">
-                  {INFO_ITEMS.map(({ icon: Icon, label, value }) => (
+                  {infoItems.map(({ icon: Icon, label, value }) => (
                     <div key={label} className="flex items-start gap-2">
                       <div
                         className="w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0 mt-0.5"

@@ -65,7 +65,8 @@ interface MemoriaSanitariaState {
   computos: ComputoMetrico[];
 }
 
-function uid(): string { return Math.random().toString(36).slice(2, 9); }
+let _sanMemUidCtr = 0;
+function uid(): string { return `sanmem_${++_sanMemUidCtr}`; }
 
 const defaultMemoria: MemoriaSanitariaState = {
   metadatos: {

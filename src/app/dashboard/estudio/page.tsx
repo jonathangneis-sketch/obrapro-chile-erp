@@ -134,7 +134,7 @@ export default function TerminalAcademica() {
                        <GraduationCap size={32} className="text-engineering-navy" />
                      </div>
                      <h3 className="text-xl font-black text-engineering-navy uppercase tracking-tight mb-2">Malla Curricular</h3>
-                     <p className="text-xs font-bold text-slate-400 uppercase tracking-widest leading-relaxed">Explora el itinerario técnico de Construcción Civil e INACAP.</p>
+                     <p className="text-xs font-bold text-slate-400 uppercase tracking-widest leading-relaxed">Explora el itinerario técnico de Construcción Civil en Chile.</p>
                      <ChevronRight className="absolute bottom-10 right-10 text-slate-200 group-hover:text-engineering-red transition-all" />
                    </button>
 

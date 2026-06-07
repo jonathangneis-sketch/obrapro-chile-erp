@@ -104,7 +104,7 @@ export default function ThemeSelector({ isOpen, onClose }: { isOpen: boolean; on
 
         <div className="px-6 pb-5">
           <p className="text-[10px] text-center" style={{ color: "var(--text-muted)" }}>
-            Preferencia guardada automáticamente · Estudios MVP
+            Preferencia guardada automáticamente · ObraPro Chile
           </p>
         </div>
       </motion.div>

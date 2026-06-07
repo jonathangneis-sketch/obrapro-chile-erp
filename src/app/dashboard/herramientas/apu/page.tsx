@@ -6,12 +6,12 @@
  * UI completa: materiales + mano de obra + herramientas → precio unitario
  */
 
-import React, { useState, useMemo, startTransition } from "react";
+import React, { useState, useMemo, startTransition, useEffect } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Plus, Trash2, ChevronLeft, FileDown, Activity,
-  ChevronDown, ChevronUp, Settings, Calculator,
+  ChevronDown, ChevronUp, Settings, Calculator, BookOpen,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import jsPDF from "jspdf";
@@ -21,10 +21,13 @@ import {
   type APUDetallado, type MaterialAPU, type ManoObraAPU, type HerramientaAPU,
 } from "@/lib/engines/apuEngine";
 import { CAPITULOS_NCH1156, UNIDADES_MEDIDA } from "@/lib/data/apuData";
+import CatalogoPicker from "@/components/engineering/presupuesto/CatalogoPicker";
+import { useProyectoActivo } from "@/lib/hooks/useProyectoActivo";
 
 // ─── Utilidades ──────────────────────────────────────────────────────────────
 
-function uid() { return Math.random().toString(36).slice(2, 9); }
+let _uidCtr = 0;
+function uid() { return `item_${++_uidCtr}`; }
 
 function newMaterial(): MaterialAPU {
   return { id: uid(), descripcion: "Material", unidad: "m2", precioComercial: 5000, rendimiento: 1 };
@@ -301,6 +304,33 @@ export default function APUPage() {
     partidaVacia(1),
   ]);
   const [capituloFiltro, setCapituloFiltro] = useState("1");
+  const [pickerOpen, setPickerOpen] = useState(false);
+
+  // ── Persistencia por proyecto activo ────────────────────────────────────────
+  const { proyectoId } = useProyectoActivo();
+
+  // Cargar APUs guardadas cuando se identifica el proyecto
+  useEffect(() => {
+    if (!proyectoId) return;
+    try {
+      const raw = localStorage.getItem(`proyecto_${proyectoId}_apu`);
+      if (!raw) return;
+      const { partidas: saved } = JSON.parse(raw) as { partidas?: APUDetallado[] };
+      if (Array.isArray(saved) && saved.length > 0)
+        startTransition(() => setPartidas(saved));
+    } catch { /* ignore */ }
+  }, [proyectoId]);
+
+  // Guardar en cada cambio
+  useEffect(() => {
+    if (!proyectoId) return;
+    try {
+      localStorage.setItem(
+        `proyecto_${proyectoId}_apu`,
+        JSON.stringify({ partidas, savedAt: Date.now() })
+      );
+    } catch { /* quota exceeded */ }
+  }, [partidas, proyectoId]);
 
   const totalesGlobal = useMemo(() => {
     const calcds = partidas.map(p => APUEngine.calcularAPUDetallado(p));
@@ -404,9 +434,33 @@ export default function APUPage() {
         <PartidaCard key={p.id} partida={p} onUpdate={updatePartida} onRemove={() => removePartida(p.id)} />
       ))}
 
-      <button onClick={addPartida} className="w-full flex items-center justify-center gap-2 px-5 py-4 bg-emerald-600/10 border border-emerald-500/20 border-dashed rounded-2xl hover:bg-emerald-600/20 transition-colors text-emerald-400 text-[11px] font-black uppercase tracking-wider">
-        <Plus size={14} /> Agregar Partida APU
-      </button>
+      {/* Botones de acción */}
+      <div className="flex gap-3">
+        <button
+          onClick={addPartida}
+          className="flex-1 flex items-center justify-center gap-2 px-5 py-4 bg-emerald-600/10 border border-emerald-500/20 border-dashed rounded-2xl hover:bg-emerald-600/20 transition-colors text-emerald-400 text-[11px] font-black uppercase tracking-wider"
+        >
+          <Plus size={14} /> Agregar Partida APU
+        </button>
+        <button
+          onClick={() => setPickerOpen(true)}
+          className="flex items-center justify-center gap-2 px-5 py-4 bg-blue-600/10 border border-blue-500/20 border-dashed rounded-2xl hover:bg-blue-600/20 transition-colors text-blue-400 text-[11px] font-black uppercase tracking-wider"
+          title="Importar APU pre-calculado del Catálogo Maestro (Edificio Ñuñoa 2024)"
+        >
+          <BookOpen size={14} /> Desde Catálogo
+        </button>
+      </div>
+
+      {/* Picker del catálogo maestro */}
+      {pickerOpen && (
+        <CatalogoPicker
+          mode="apu"
+          onSelectAPU={(apu) => {
+            startTransition(() => setPartidas((prev) => [...prev, apu]));
+          }}
+          onClose={() => setPickerOpen(false)}
+        />
+      )}
     </div>
   );
 }

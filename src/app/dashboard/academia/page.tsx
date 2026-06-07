@@ -26,7 +26,7 @@ const glass: React.CSSProperties = {
 
 const CONTEXTS = {
   tutor:
-    "Eres un Tutor Académico INACAP especializado en Ingeniería Civil en Construcción. " +
+    "Eres un Asistente Técnico de ObraPro Chile especializado en Ingeniería Civil en Construcción. " +
     "Tu rol es explicar conceptos de manera didáctica, responder dudas de asignaturas como " +
     "Instalaciones Sanitarias, Instalaciones Eléctricas, Presupuesto y Programación de Obras. " +
     "Usa lenguaje claro, ejemplos prácticos y cita normativas chilenas cuando corresponda.",
@@ -574,7 +574,7 @@ export default function AcademiaIAPage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             <ChatCard
               title="Tutor IA"
-              subtitle="Asistente académico INACAP"
+              subtitle="Asistente Técnico ObraPro"
               icon={GraduationCap}
               color="#4F46E5"
               contextKey="tutor"

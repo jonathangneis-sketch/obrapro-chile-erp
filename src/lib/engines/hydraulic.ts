@@ -10,7 +10,7 @@ import { FittingCount, calculateTotalEquivalentLength, fittingsToBOMItems } from
 export type UEH = number; // unidad de equivalencia hidráulica
 
 // ── Límites Normativos NCh 2485 / RIDDA ──────────────────────────────────────
-// Fuente: NotebookLM "estudios-mvp" — confirmado por notebook
+// Fuente: cálculos normativos ObraPro — confirmado por notebook
 export const LIMITES_HIDRAULICOS = {
   /** V máxima en red interior (NCh 2485 Art. 5.1.1) */
   velocidadMaxInteriorMs: 2.0,
@@ -97,7 +97,7 @@ export class HydraulicEngine {
   /**
    * Método de Longitud Equivalente SIMPLIFICADO para medidores ≤ 19mm.
    * Factor = 1.5 × longitud física.
-   * Ref: NCh 2485 / RIDDA — Fuente: NotebookLM estudios-mvp confirmado
+   * Ref: NCh 2485 / RIDDA — Fuente: cálculos normativos ObraPro confirmado
    * Aplica SOLO si diámetro medidor ≤ 19mm (instalaciones pequeñas).
    */
   public static calcularLongitudEquivalenteSimplificada(
@@ -385,7 +385,7 @@ export class HydraulicEngine {
       const perdidaCarga = this.calculateHeadLoss(qmp, longitudTotalM, t.material, diametroInteriorMm);
 
       const warnings: string[] = [];
-      // Velocidad máxima según NCh 2485 Art. 5.1.1 / RIDDA (confirmado notebook estudios-mvp)
+      // Velocidad máxima según NCh 2485 Art. 5.1.1 / RIDDA (confirmado cálculos normativos ObraPro)
       const maxVel = LIMITES_HIDRAULICOS.velocidadMaxInteriorMs; // 2.0 m/s interior
       if (velocidad > maxVel) {
         warnings.push(

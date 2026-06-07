@@ -12,6 +12,9 @@ export interface BudgetFooter {
   costoDirecto: number;
   gastosGeneralesPercent: number;
   gastosGeneralesValue: number;
+  /** Imprevistos (%) — default 5% — NCh 1156 */
+  imprevistoPercent: number;
+  imprevistoValue: number;
   utilidadPercent: number;
   utilidadValue: number;
   subtotalNeto: number;
@@ -29,26 +32,39 @@ export class BudgetEngine {
     return cantidadTotal * precioUnitario;
   }
 
-  public static calculateFooter(items: BudgetItem[], ggPercent: number, utilPercent: number): BudgetFooter {
+  /**
+   * Calcula el cierre financiero del presupuesto.
+   * Orden cascada (NCh 1156):
+   *   CD → + GG → + Imprevistos → + Utilidad → Subtotal Neto → + IVA 19% → Total
+   */
+  public static calculateFooter(
+    items: BudgetItem[],
+    ggPercent: number,
+    utilPercent: number,
+    imprevistoPercent = 5
+  ): BudgetFooter {
     let costoDirecto = 0;
-    
+
     for (const item of items) {
       const qTotal = this.calculateTotalQuantity(item.cantidadNeta, item.mermaPercent);
       const sub = this.calculateSubtotal(qTotal, item.precioUnitario);
       costoDirecto += sub;
     }
 
-    const ggValue = costoDirecto * (ggPercent / 100);
-    const utilValue = costoDirecto * (utilPercent / 100);
-    const subtotalNeto = costoDirecto + ggValue + utilValue;
-    const ivaPercent = 19;
-    const ivaValue = subtotalNeto * (ivaPercent / 100);
-    const totalProyecto = subtotalNeto + ivaValue;
+    const ggValue          = costoDirecto * (ggPercent / 100);
+    const imprevistoValue  = costoDirecto * (imprevistoPercent / 100);
+    const utilValue        = costoDirecto * (utilPercent / 100);
+    const subtotalNeto     = costoDirecto + ggValue + imprevistoValue + utilValue;
+    const ivaPercent       = 19;
+    const ivaValue         = subtotalNeto * (ivaPercent / 100);
+    const totalProyecto    = subtotalNeto + ivaValue;
 
     return {
       costoDirecto,
       gastosGeneralesPercent: ggPercent,
       gastosGeneralesValue: ggValue,
+      imprevistoPercent,
+      imprevistoValue,
       utilidadPercent: utilPercent,
       utilidadValue: utilValue,
       subtotalNeto,

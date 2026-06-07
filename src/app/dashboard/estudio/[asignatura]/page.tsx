@@ -316,6 +316,7 @@ function getQuestionsForSubject(codigo: string, nombre: string): TDAQuestion[] {
   ];
 }
 
+let _estudUidCtr = 0;
 export default function AsignaturaPage() {
   const params = useParams();
   const codigo = params.asignatura as string;
@@ -461,7 +462,7 @@ export default function AsignaturaPage() {
           clearInterval(interval);
           const fileURL = URL.createObjectURL(file);
           const newDoc: StudyDoc = {
-            id: `doc_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+            id: `doc_${Date.now()}_${++_estudUidCtr}`,
             name: file.name,
             url: fileURL,
             size: `${(file.size / (1024 * 1024)).toFixed(2)} MB`,
@@ -654,7 +655,7 @@ Dime en qué concepto técnico de esta asignatura deseas que profundicemos.`;
                   TDA Ready
                 </span>
               </div>
-              <p className="text-slate-400 font-data text-sm mt-2">{asignatura.codigo} • Semestre {asignatura.semestre} • Malla Oficial INACAP</p>
+              <p className="text-slate-400 font-data text-sm mt-2">{asignatura.codigo} • Semestre {asignatura.semestre} • Malla Técnica ObraPro Chile</p>
             </div>
           </motion.div>
         </div>
@@ -1293,7 +1294,7 @@ Dime en qué concepto técnico de esta asignatura deseas que profundicemos.`;
               <div className="bg-white p-10 rounded-[3.5rem] border border-slate-100 shadow-md text-center max-w-md mx-auto space-y-8 py-16">
                 <div className="space-y-2">
                   <h3 className="text-2xl font-black text-engineering-navy tracking-tighter uppercase">Resultados Consolidados</h3>
-                  <p className="text-[10px] text-slate-400 uppercase tracking-widest font-data">Academia Estudios MVP v6.0</p>
+                  <p className="text-[10px] text-slate-400 uppercase tracking-widest font-data">Academia Técnica ObraPro v1.0</p>
                 </div>
 
                 {/* Score Circular gauge */}

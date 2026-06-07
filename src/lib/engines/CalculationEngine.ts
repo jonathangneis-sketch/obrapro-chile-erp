@@ -183,7 +183,7 @@ export class CalculationEngine {
       id: Math.random().toString(36).substring(2),
       tipo,
       titulo: titles[tipo] || "Memoria Técnica",
-      resumenEjecutivo: "Validación normativa realizada por motor Estudios MVP Engine.",
+      resumenEjecutivo: "Validación normativa realizada por Motor de Cálculo ObraPro.",
       datosTecnicos: datos,
       conclusiones: ["Diseño cumple con normativa vigente.", "Integridad validada por hash SHA-256."],
       generadoEn: timestamp,

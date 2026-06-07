@@ -24,16 +24,16 @@ export const CONDUCTIVIDAD_TERRENO = {
 };
 
 // Límites de Transmitancia Térmica U máximos (Referencia OGUC)
-export const ZONAS_CLIMATICAS_OGUC: Record<ZonaClimatica, { techo: number; muro: number; pisoVentilado: number; puertasOpacas: number }> = {
-  A: { techo: 0.84, muro: 2.10, pisoVentilado: 3.60, puertasOpacas: 3.00 },
-  B: { techo: 0.47, muro: 0.80, pisoVentilado: 0.70, puertasOpacas: 1.70 },
-  C: { techo: 0.47, muro: 0.80, pisoVentilado: 0.87, puertasOpacas: 1.70 },
-  D: { techo: 0.38, muro: 0.60, pisoVentilado: 0.60, puertasOpacas: 1.70 },
-  E: { techo: 0.33, muro: 0.60, pisoVentilado: 0.60, puertasOpacas: 1.70 },
-  F: { techo: 0.28, muro: 0.45, pisoVentilado: 0.50, puertasOpacas: 1.70 },
-  G: { techo: 0.28, muro: 0.40, pisoVentilado: 0.39, puertasOpacas: 1.70 },
-  H: { techo: 0.25, muro: 0.30, pisoVentilado: 0.32, puertasOpacas: 1.70 },
-  I: { techo: 0.25, muro: 0.35, pisoVentilado: 0.32, puertasOpacas: 1.70 },
+export const ZONAS_CLIMATICAS_OGUC: Record<ZonaClimatica, { techo: number; muro: number; pisoVentilado: number; puertasOpacas: number; ventanas: number }> = {
+  A: { techo: 0.84, muro: 2.10, pisoVentilado: 3.60, puertasOpacas: 3.00, ventanas: 5.80 },
+  B: { techo: 0.47, muro: 0.80, pisoVentilado: 0.70, puertasOpacas: 1.70, ventanas: 3.60 },
+  C: { techo: 0.47, muro: 0.80, pisoVentilado: 0.87, puertasOpacas: 1.70, ventanas: 3.60 },
+  D: { techo: 0.38, muro: 0.60, pisoVentilado: 0.60, puertasOpacas: 1.70, ventanas: 3.00 },
+  E: { techo: 0.33, muro: 0.60, pisoVentilado: 0.60, puertasOpacas: 1.70, ventanas: 2.40 },
+  F: { techo: 0.28, muro: 0.45, pisoVentilado: 0.50, puertasOpacas: 1.70, ventanas: 2.40 },
+  G: { techo: 0.28, muro: 0.40, pisoVentilado: 0.39, puertasOpacas: 1.70, ventanas: 2.40 },
+  H: { techo: 0.25, muro: 0.30, pisoVentilado: 0.32, puertasOpacas: 1.70, ventanas: 2.40 },
+  I: { techo: 0.25, muro: 0.35, pisoVentilado: 0.32, puertasOpacas: 1.70, ventanas: 2.40 },
 };
 
 export interface MaterialLayer {
@@ -46,7 +46,7 @@ export interface MaterialLayer {
 export interface ThermalComplex {
   id: string;
   name: string;
-  type: "techo" | "muro" | "pisoVentilado" | "puertasOpacas";
+  type: "techo" | "muro" | "pisoVentilado" | "puertasOpacas" | "ventanas";
   layers: MaterialLayer[];
   rsi: number; // Resistencia superficial interior (m2K/W)
   rse: number; // Resistencia superficial exterior (m2K/W)

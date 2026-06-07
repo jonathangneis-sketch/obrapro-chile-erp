@@ -5,6 +5,8 @@
  * NO contiene lógica de cálculo ni accede a secretos de infraestructura.
  */
 
+import { auth } from "@/lib/firebase";
+
 export const AIService = {
   /**
    * Consulta al asistente técnico mediante el proxy de servidor.
@@ -14,10 +16,12 @@ export const AIService = {
    */
   async askTechnicalAssistant(query: string, context?: string): Promise<string> {
     try {
+      const token = await auth.currentUser?.getIdToken();
       const response = await fetch("/api/ai", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
         },
         body: JSON.stringify({ query, context }),
       });

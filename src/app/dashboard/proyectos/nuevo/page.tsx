@@ -8,7 +8,9 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
-import { ProjectPhase, Project } from "@/types";
+import { ProjectPhase } from "@/types";
+import { db } from "@/lib/firebase";
+import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { motion, AnimatePresence } from "framer-motion";
 import { EngineeringCard, HUDFrame, TechnicalGlass, StatusBadge, TelemetryCard } from "@/components/kernel/BaseElements";
 import { cn } from "@/lib/utils";
@@ -92,7 +94,7 @@ export default function NuevoProyecto() {
     });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setErrors({});
@@ -118,54 +120,47 @@ export default function NuevoProyecto() {
 
     try {
       const validatedData = validation.data;
-      const mockId = "proj_" + Math.random().toString(36).substring(2, 11);
-      
-      const savedProjects = JSON.parse(localStorage.getItem("mock_projects") || "[]") as Project[];
-      const newProject: Project = {
-        id: mockId,
-        nombre: validatedData.nombre,
-        tipo: validatedData.tipo,
-        region: validatedData.region,
-        fase: "estudio" as ProjectPhase,
-        especialidades: validatedData.especialidades,
-        creadoEn: new Date().toISOString(),
-        userId: user?.uid || "local_operator",
-        presupuesto: validatedData.presupuesto
-      };
-      
-      savedProjects.push(newProject);
-      localStorage.setItem("mock_projects", JSON.stringify(savedProjects));
 
-      const initialDetailedData = {
-        id: mockId,
+      // ── Crear proyecto en Firestore ──────────────────────────────────────
+      const docRef = await addDoc(collection(db, "proyectos"), {
         nombre: validatedData.nombre,
         mandante: validatedData.mandante,
+        tipo: validatedData.tipo,
         region: validatedData.region,
         direccion: validatedData.direccion,
-        tipo: validatedData.tipo,
         superficie: validatedData.superficie,
-        presupuestoRaw: validatedData.presupuesto,
+        presupuesto: validatedData.presupuesto,
+        fase: "estudio" as ProjectPhase,
         especialidades: validatedData.especialidades,
-        fase: "estudio" as const,
+        tenantId: "personal", // Preparación para el modelo SaaS B2B
+        userId: user?.uid || "anonymous",
+        creadoEn: serverTimestamp(),
+        actualizadoEn: serverTimestamp(),
         hitos: [
-          { id: "h1", nombre: "Inicio de Obra", fecha: new Date().toISOString().split('T')[0], completado: false },
+          { id: "h1", nombre: "Inicio de Obra", fecha: new Date().toISOString().split("T")[0], completado: false },
           { id: "h2", nombre: "Hormigones", fecha: "", completado: false },
           { id: "h3", nombre: "Cubierta", fecha: "", completado: false },
-          { id: "h4", nombre: "Entrega", fecha: "", completado: false }
+          { id: "h4", nombre: "Entrega", fecha: "", completado: false },
         ],
         cuadroCargas: [],
         tableros: [],
-        partidasAPU: []
-      };
+        partidasAPU: [],
+      });
 
-      localStorage.setItem(`project_data_${mockId}`, JSON.stringify(initialDetailedData));
+      // Cache mínimo en localStorage para componentes que lo lean síncronamente
+      localStorage.setItem("obraproActiveProject", JSON.stringify({
+        id: docRef.id,
+        nombre: validatedData.nombre,
+        tipo: validatedData.tipo,
+        region: validatedData.region,
+        direccion: validatedData.direccion,
+      }));
 
-      setTimeout(() => {
-        router.push(`/dashboard/proyectos/${mockId}`);
-      }, 500);
+      router.push(`/dashboard/proyectos/${docRef.id}`);
 
     } catch (err: unknown) {
-      setGlobalError("Error de inicialización de activo. Intente de nuevo.");
+      console.error("[NuevoProyecto]", err);
+      setGlobalError("Error al guardar el proyecto. Verifique su conexión e intente de nuevo.");
       setLoading(false);
     }
   };

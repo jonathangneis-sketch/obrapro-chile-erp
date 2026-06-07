@@ -40,11 +40,18 @@ export default function CuadroCargasSEC({ projectId }: { projectId?: string }) {
 
   const hasInfraccion = summary.overallStatus === ComplianceStatus.CRITICAL;
 
+  const proyectoActivo = typeof window !== 'undefined'
+    ? JSON.parse(localStorage.getItem('obraproActiveProject') || '{}')
+    : {};
+  const nombreProyecto = proyectoActivo.nombre || projectInfo.nombre || "Proyecto ObraPro Chile";
+  const direccion = proyectoActivo.direccion || projectInfo.ubicacion || "Santiago, Chile";
+  const cliente = proyectoActivo.cliente || projectInfo.propietario || "Cliente";
+
   const memoriaData: MemoriaExplicativa = {
     proyecto: {
-      nombre: projectInfo.nombre || "Proyecto Eléctrico",
-      ubicacion: projectInfo.ubicacion || "Ubicación del Proyecto",
-      propietario: projectInfo.propietario || "Propietario del Proyecto",
+      nombre: nombreProyecto,
+      ubicacion: direccion,
+      propietario: cliente,
       proyectista: projectInfo.profesional || (isToolMode ? "Usuario Local" : "Proyectista ObraPro"),
       fecha: new Date().toLocaleDateString("es-CL"),
       revision: "Rev. 1",
@@ -205,10 +212,11 @@ export default function CuadroCargasSEC({ projectId }: { projectId?: string }) {
         <div className="lg:col-span-12 space-y-6">
 
           {/* KPI Metrics grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+            <MetricCard label="Sistema"             value={`${summary.systemVoltage}V`}         sub={summary.systemType}                                                                icon={<Zap size={14} />}          status={ComplianceStatus.OK} />
             <MetricCard label="Potencia Instalada"   value={fmtKW(summary.totalInstalledW)}     sub={`${rows.length} circuito${rows.length !== 1 ? "s" : ""}`}   icon={<Layers size={14} />}       status={ComplianceStatus.OK} />
             <MetricCard label="Demanda Máx (RIC 03)" value={fmtKW(summary.maxDemandW)}          sub={summary.totalInstalledW > 3000 ? "FD: 3kW×100% + exc×35%" : "FD: 100%"} icon={<Gauge size={14} />} status={ComplianceStatus.OK} />
-            <MetricCard label="Corriente Total"       value={`${fmt(summary.totalCurrentA)} A`} sub="I = P_demanda / 220V"                                         icon={<Activity size={14} />}     status={ComplianceStatus.OK} />
+            <MetricCard label="Corriente Total"       value={`${fmt(summary.totalCurrentA)} A`} sub={summary.systemType === "Trifásico" ? "I = P/(√3×V×FP)" : `I = P_demanda / ${summary.systemVoltage}V`} icon={<Activity size={14} />}     status={ComplianceStatus.OK} />
             <MetricCard label="Alertas Activas"       value={`${summary.activeAlerts}`}         sub={`${summary.criticalAlerts} crítica${summary.criticalAlerts !== 1 ? "s" : ""}`} icon={<AlertTriangle size={14} />} status={summary.criticalAlerts > 0 ? ComplianceStatus.CRITICAL : summary.activeAlerts > 0 ? ComplianceStatus.WARNING : ComplianceStatus.OK} />
             <MetricCard label="Cumplimiento SEC"      value={summary.activeAlerts === 0 ? "100%" : `${Math.round(((rows.length - summary.activeAlerts) / Math.max(rows.length, 1)) * 100)}%`} sub="Circuitos aprobados" icon={<ShieldCheck size={14} />} status={summary.overallStatus} />
           </div>
@@ -253,7 +261,7 @@ export default function CuadroCargasSEC({ projectId }: { projectId?: string }) {
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/40">
                     {["#", "Uso / Destino Circuito", "Cantidad centros", "Pot. Centro", "Long. Tramo",
-                      "P. Instalada", "Corriente", "Sección Conductor", "Disyuntor Recom.", "Caída ΔV%", "Auditoría", ""].map((h, i) => (
+                      "P. Instalada", "Corriente", "Sección Conductor", "Disyuntor Recom.", "Caída ΔV%", "Fases", "Ducto RIC04", "Cond.Agrup", "Auditoría", ""].map((h, i) => (
                       <th key={i} className="px-4 py-3 text-left text-[9px] font-sec-mono font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">{h}</th>
                     ))}
                   </tr>
@@ -264,7 +272,7 @@ export default function CuadroCargasSEC({ projectId }: { projectId?: string }) {
                     return <CircuitTableRow key={calc.id} row={row} calculated={calc} onUpdate={handleUpdateRow} onRemove={(id) => { if (rows.length > 1) handleRemoveRow(id); }} index={index} />;
                   })}
                   {rows.length === 0 && (
-                    <tr><td colSpan={12} className="px-6 py-16 text-center text-slate-400 font-sec-mono text-xs uppercase tracking-widest font-black animate-pulse">
+                    <tr><td colSpan={15} className="px-6 py-16 text-center text-slate-400 font-sec-mono text-xs uppercase tracking-widest font-black animate-pulse">
                       Sin circuitos registrados. Presiona &quot;Agregar Circuito&quot; para iniciar el diseño.
                     </td></tr>
                   )}
@@ -275,8 +283,7 @@ export default function CuadroCargasSEC({ projectId }: { projectId?: string }) {
                       <td colSpan={5} className="px-4 py-3"><span className="text-yellow-700 text-[10px] font-sec-mono font-black uppercase tracking-widest">Totales Consolidados</span></td>
                       <td className="px-4 py-3 text-right"><span className="text-yellow-700 font-sec-mono text-xs font-black tabular-nums">{fmtKW(summary.totalInstalledW)}</span></td>
                       <td className="px-4 py-3 text-right"><span className="text-yellow-700 font-sec-mono text-xs font-black tabular-nums">{fmt(summary.totalCurrentA)} A</span></td>
-                      <td colSpan={5} className="px-4 py-3">
-                        <span className="text-slate-400 text-[10px] font-sec-mono uppercase tracking-wider font-bold">Demanda máx. (RIC 03): </span>
+                      <td colSpan={8} className="px-4 py-3"><span className="text-slate-400 text-[10px] font-sec-mono uppercase tracking-wider font-bold">Demanda máx. (RIC 03): </span>
                         <span className="text-yellow-700 font-sec-mono text-xs font-black">{fmtKW(summary.maxDemandW)}</span>
                       </td>
                     </tr>

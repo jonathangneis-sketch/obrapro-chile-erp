@@ -47,7 +47,8 @@ const TIPOS_OPTIONS: { value: TipoElement; label: string; unidad: string }[] = [
 
 const CAPITULOS = ["0. Obras Previas", "1. Obra Gruesa", "2. Terminaciones", "3. Instalaciones", "4. Complementarias"];
 
-function uid() { return Math.random().toString(36).slice(2, 9); }
+let _uidCtr = 0;
+function uid() { return `item_${++_uidCtr}`; }
 
 function filaVacia(): FilaCubicacion {
   return {

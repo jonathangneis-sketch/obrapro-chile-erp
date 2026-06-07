@@ -23,13 +23,24 @@ import { ElectricalEngine } from "@/lib/engines/electric";
 
 // ─── Domain constants ────────────────────────────────────────────────────────
 
-const SYSTEM_VOLTAGE_V = 220 as const;
+const SYSTEM_VOLTAGE_MONO = 220 as const;
+const SYSTEM_VOLTAGE_TRI = 380 as const;
 const COPPER_RESISTIVITY = 0.0171 as const; // Ω·mm²/m — cobre a 20°C (estándar RIC)
 const DEMAND_THRESHOLD_W = 3000 as const;
 const DEMAND_FACTOR_BASE = 1.0 as const;
 const DEMAND_FACTOR_EXCESS = 0.35 as const;
 const MAX_VOLTAGE_DROP_SUPPLY_PCT = 3 as const;
 const MAX_VOLTAGE_DROP_CIRCUIT_PCT = 5 as const;
+
+/** Ductos disponibles para selección — RIC N°04 Art. 8 */
+export const DUCTO_OPTIONS = [
+  { id: "pvc_20", label: "PVC 20mm" },
+  { id: "pvc_25", label: "PVC 25mm" },
+  { id: "pvc_32", label: "PVC 32mm" },
+  { id: "emt_12", label: "EMT 1/2\"" },
+  { id: "emt_34", label: "EMT 3/4\"" },
+  { id: "emt_1",  label: "EMT 1\"" },
+] as const;
 
 // ─── Enums ───────────────────────────────────────────────────────────────────
 
@@ -75,6 +86,12 @@ export interface CircuitRow {
   quantity: string;
   powerW: string;
   lengthCm: string;
+  /** Fases del circuito: 1 = monofásico 220V, 3 = trifásico 380V */
+  phases: 1 | 3;
+  /** ID del ducto seleccionado — RIC N°04 Art. 8 */
+  ductoId: string;
+  /** Cantidad de conductores agrupados en el ducto — factor corrección agrupamiento */
+  numConductoresAgrupados: number;
 }
 
 export interface CircuitCalculated {
@@ -97,6 +114,10 @@ export interface ProjectSummary {
   activeAlerts: number;
   criticalAlerts: number;
   overallStatus: ComplianceStatus;
+  /** Tensión de sistema: 220V monofásico o 380V trifásico */
+  systemVoltage: 220 | 380;
+  /** Tipo de sistema: Monofásico o Trifásico */
+  systemType: "Monofásico" | "Trifásico";
 }
 
 export interface ProjectInfo {
@@ -178,19 +199,20 @@ function calcMaxDemand(totalW: number): number {
   );
 }
 
-function calcCurrent(powerW: number): number {
-  return powerW / SYSTEM_VOLTAGE_V;
+function calcCurrent(powerW: number, voltage: number = SYSTEM_VOLTAGE_MONO): number {
+  return powerW / voltage;
 }
 
 function calcVoltageDrop(
   lengthCm: number,
   sectionMm2: number,
   currentA: number,
-  circuitType: CircuitType
+  circuitType: CircuitType,
+  systemVoltage: number = SYSTEM_VOLTAGE_MONO
 ): VoltageDropResult {
   const lengthM = lengthCm / 100;
   const deltaV = ((COPPER_RESISTIVITY * lengthM) / sectionMm2) * currentA * 2;
-  const dropPct = (deltaV / SYSTEM_VOLTAGE_V) * 100;
+  const dropPct = (deltaV / systemVoltage) * 100;
   const maxAllowedPct =
     circuitType === CircuitType.Empalme
       ? MAX_VOLTAGE_DROP_SUPPLY_PCT
@@ -232,6 +254,9 @@ function filaToCircuitRow(fila: FilaCargas): CircuitRow {
     quantity: String(fila.cantidad),
     powerW:   String(fila.potenciaW),
     lengthCm: "1500",
+    phases:   (fila.fasesCount === 3 ? 3 : 1) as 1 | 3,
+    ductoId:  "pvc_20",
+    numConductoresAgrupados: 3,
   };
 }
 
@@ -262,7 +287,7 @@ function generateRowId(): string {
 }
 
 export function createEmptyRow(type: CircuitType = CircuitType.Iluminacion): CircuitRow {
-  return { id: generateRowId(), type, quantity: "", powerW: "", lengthCm: "" };
+  return { id: generateRowId(), type, quantity: "", powerW: "", lengthCm: "", phases: 1, ductoId: "pvc_20", numConductoresAgrupados: 3 };
 }
 
 const DEFAULT_ROWS: CircuitRow[] = [
@@ -415,18 +440,24 @@ export function useElectricalState(externalProjectId?: string) {
   // ── Deterministic computation (memoized) ──────────────────────────────────
 
   const { calculatedCircuits, summary, rawAudit } = useMemo(() => {
+    // Determinar si hay algún circuito trifásico → sistema 380V
+    const hasTrifasico = rows.some(r => r.phases === 3);
+    const systemVoltage = hasTrifasico ? SYSTEM_VOLTAGE_TRI : SYSTEM_VOLTAGE_MONO;
+    const systemType = hasTrifasico ? "Trifásico" as const : "Monofásico" as const;
+
     // Build engine input
     const engineInput = {
       id: "main-tablero",
       type: "DISTRIBUCION" as const,
-      phases: 1 as const,
+      phases: (hasTrifasico ? 3 : 1) as 1 | 3,
       circuits: rows.map(r => ({
         id: r.id,
         type: r.type === "Iluminación" ? "ALUMBRADO" : "ENCHUFES",
         powerWatts: parseInputSafe(r.powerW) * parseInputSafe(r.quantity),
         lengthMeters: parseInputSafe(r.lengthCm) / 100,
         location: "INTERIOR" as const,
-        phases: 1 as const,
+        phases: (r.phases || 1) as 1 | 3,
+        cantidadCentros: parseInputSafe(r.quantity) || 1,
       })),
     };
 
@@ -482,7 +513,10 @@ export function useElectricalState(externalProjectId?: string) {
 
     const totalInstalledW = audit.potenciaTotalWatts;
     const maxDemandW      = calcMaxDemand(totalInstalledW);
-    const totalCurrentA   = calcCurrent(maxDemandW);
+    const circuitVoltage  = systemVoltage;
+    const totalCurrentA   = hasTrifasico
+      ? maxDemandW / (Math.sqrt(3) * circuitVoltage * 0.93)
+      : calcCurrent(maxDemandW, circuitVoltage);
     const criticalAlerts  = calcCircs.filter(c => c.validation.status === ComplianceStatus.CRITICAL).length;
     const activeAlerts    = calcCircs.filter(c => c.validation.status !== ComplianceStatus.OK).length;
 
@@ -497,6 +531,8 @@ export function useElectricalState(externalProjectId?: string) {
         : activeAlerts > 0
         ? ComplianceStatus.WARNING
         : ComplianceStatus.OK,
+      systemVoltage: circuitVoltage as 220 | 380,
+      systemType,
     };
 
     return { calculatedCircuits: calcCircs, summary, rawAudit: audit };

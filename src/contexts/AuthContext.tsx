@@ -36,12 +36,17 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType>({} as AuthContextType);
 
-/** Escribe o borra una cookie de sesión de forma centralizada. */
+/** Escribe o borra una cookie de sesión de forma centralizada.
+ *  En HTTPS agrega el flag Secure para prevenir transmisión por HTTP. */
 function setCookie(name: string, value: string | null, maxAge = 86400) {
+  const secure =
+    typeof window !== "undefined" && location.protocol === "https:"
+      ? "; Secure"
+      : "";
   if (value === null) {
-    document.cookie = `${name}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax`;
+    document.cookie = `${name}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict${secure}`;
   } else {
-    document.cookie = `${name}=${value}; path=/; max-age=${maxAge}; SameSite=Lax`;
+    document.cookie = `${name}=${value}; path=/; max-age=${maxAge}; SameSite=Strict${secure}`;
   }
 }
 
@@ -145,7 +150,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     ]);
 
     const activateDemoSession = (reason: string) => {
-      const guestUid = `demo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const guestUid = `demo-${Date.now()}`;
       console.warn(`[AuthContext] Modo demo activado (${reason}). Firebase no disponible.`);
       setCookie("guest_session", "true");
       setUser({
@@ -213,4 +218,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-export const useAuth = () => useContext(AuthContext);
+export function useAuth(): AuthContextType {
+  return useContext(AuthContext);
+}

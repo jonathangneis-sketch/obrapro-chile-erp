@@ -65,7 +65,8 @@ interface MemoriaTermicaState {
   computos: ComputoMetrico[];
 }
 
-function uid(): string { return Math.random().toString(36).slice(2, 9); }
+let _termMemUidCtr = 0;
+function uid(): string { return `termmem_${++_termMemUidCtr}`; }
 
 const defaultMemoria: MemoriaTermicaState = {
   metadatos: {

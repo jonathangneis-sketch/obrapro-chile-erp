@@ -9,58 +9,51 @@
  *    Upstash Redis con @upstash/ratelimit para persistencia cross-instance.
  */
 
+import { IRateLimiter, RateLimitConfig, RateLimitResult } from "./IRateLimiter";
+
 interface WindowEntry {
   timestamps: number[];
 }
 
-const store = new Map<string, WindowEntry>();
+export class InMemoryRateLimiter implements IRateLimiter {
+  private store = new Map<string, WindowEntry>();
 
-export interface RateLimitConfig {
-  /** Número máximo de solicitudes permitidas en la ventana. */
-  maxRequests: number;
-  /** Duración de la ventana en milisegundos. */
-  windowMs: number;
+  checkLimit(key: string, config: RateLimitConfig): RateLimitResult {
+    const now = Date.now();
+    const windowStart = now - config.windowMs;
+
+    let entry = this.store.get(key);
+    if (!entry) {
+      entry = { timestamps: [] };
+      this.store.set(key, entry);
+    }
+
+    // Limpiar timestamps fuera de la ventana actual
+    entry.timestamps = entry.timestamps.filter((ts) => ts > windowStart);
+
+    if (entry.timestamps.length >= config.maxRequests) {
+      const oldestTimestamp = entry.timestamps[0];
+      const resetInMs = config.windowMs - (now - oldestTimestamp);
+      return { allowed: false, remaining: 0, resetInMs };
+    }
+
+    // Registrar la solicitud actual
+    entry.timestamps.push(now);
+    const remaining = config.maxRequests - entry.timestamps.length;
+
+    return { allowed: true, remaining, resetInMs: 0 };
+  }
 }
 
-export interface RateLimitResult {
-  allowed: boolean;
-  remaining: number;
-  resetInMs: number;
-}
+// Instancia global para inyección de dependencias
+export const rateLimiter = new InMemoryRateLimiter();
 
 /**
- * Evalúa si una clave (IP o UID) tiene solicitudes disponibles en la ventana actual.
- *
- * @param key       - Identificador único del cliente (IP o UID de Firebase).
- * @param config    - Configuración de límites (maxRequests, windowMs).
- * @returns         - { allowed, remaining, resetInMs }
+ * Compatibilidad funcional para rutas existentes.
+ * Mantiene una sola implementación real en la instancia `rateLimiter`.
  */
 export function checkRateLimit(key: string, config: RateLimitConfig): RateLimitResult {
-  const now = Date.now();
-  const windowStart = now - config.windowMs;
-
-  // Obtener o inicializar la entrada para esta clave
-  let entry = store.get(key);
-  if (!entry) {
-    entry = { timestamps: [] };
-    store.set(key, entry);
-  }
-
-  // Limpiar timestamps fuera de la ventana actual (sliding window)
-  entry.timestamps = entry.timestamps.filter((ts) => ts > windowStart);
-
-  if (entry.timestamps.length >= config.maxRequests) {
-    // Calcular cuánto tiempo falta para que expire la solicitud más antigua
-    const oldestTimestamp = entry.timestamps[0];
-    const resetInMs = config.windowMs - (now - oldestTimestamp);
-    return { allowed: false, remaining: 0, resetInMs };
-  }
-
-  // Registrar la solicitud actual
-  entry.timestamps.push(now);
-  const remaining = config.maxRequests - entry.timestamps.length;
-
-  return { allowed: true, remaining, resetInMs: 0 };
+  return rateLimiter.checkLimit(key, config);
 }
 
 /**

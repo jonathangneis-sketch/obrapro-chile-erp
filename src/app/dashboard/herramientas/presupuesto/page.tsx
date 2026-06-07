@@ -5,18 +5,20 @@
  * Capítulos + partidas + CD + GG + Utilidad + Imprevistos + IVA 19%
  */
 
-import React, { useState, useMemo, startTransition } from "react";
+import React, { useState, useMemo, startTransition, useEffect } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Plus, Trash2, ChevronLeft, FileDown, Activity,
-  ChevronDown, ChevronUp, BarChart3,
+  ChevronDown, ChevronUp, BarChart3, BookOpen,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { type PartidaAPU, type ConfiguracionCierre } from "@/lib/engines/apuEngine";
 import { CAPITULOS_NCH1156, UNIDADES_MEDIDA } from "@/lib/data/apuData";
+import CatalogoPicker from "@/components/engineering/presupuesto/CatalogoPicker";
+import { useProyectoActivo } from "@/lib/hooks/useProyectoActivo";
 
 // ─── Tipos ──────────────────────────────────────────────────────────────────
 
@@ -26,7 +28,8 @@ interface Capitulo {
   partidas: PartidaAPU[];
 }
 
-function uid() { return Math.random().toString(36).slice(2, 9); }
+let _uidCtr = 0;
+function uid() { return `item_${++_uidCtr}`; }
 function fmt(n: number) { return "$ " + n.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
 
 function nuevaPartida(capitulo: string): PartidaAPU {
@@ -65,6 +68,44 @@ export default function PresupuestoPage() {
 
   const [openCapitulos, setOpenCapitulos] = useState<Set<string>>(new Set(["1"]));
   const [memoriaVisible, setMemoriaVisible] = useState(false);
+  // null = cerrado; string = capituloId que abrió el picker
+  const [pickerCapitulo, setPickerCapitulo] = useState<string | null>(null);
+
+  // ── Persistencia por proyecto activo ────────────────────────────────────────
+  const { meta, proyectoId } = useProyectoActivo();
+
+  // Cargar estado guardado cuando se identifica el proyecto activo
+  useEffect(() => {
+    if (!proyectoId) return;
+    if (meta?.nombre) setNombreProyecto(meta.nombre);
+    try {
+      const raw = localStorage.getItem(`proyecto_${proyectoId}_presupuesto`);
+      if (!raw) return;
+      const payload = JSON.parse(raw) as {
+        capitulos?: Capitulo[];
+        cierre?: ConfiguracionCierre;
+        mandante?: string;
+        contratista?: string;
+      };
+      if (Array.isArray(payload.capitulos) && payload.capitulos.length > 0)
+        setCapitulos(payload.capitulos);
+      if (payload.cierre) setCierre(payload.cierre);
+      if (payload.mandante) setMandante(payload.mandante);
+      if (payload.contratista) setContratista(payload.contratista);
+    } catch { /* ignore — datos corruptos */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [proyectoId]);
+
+  // Guardar en cada cambio
+  useEffect(() => {
+    if (!proyectoId) return;
+    try {
+      localStorage.setItem(
+        `proyecto_${proyectoId}_presupuesto`,
+        JSON.stringify({ capitulos, cierre, nombreProyecto, mandante, contratista, savedAt: Date.now() })
+      );
+    } catch { /* quota exceeded */ }
+  }, [capitulos, cierre, nombreProyecto, mandante, contratista, proyectoId]);
 
   // ─── Cálculos ──────────────────────────────────────────────────────────────
   const resumen = useMemo(() => {
@@ -369,9 +410,16 @@ export default function PresupuestoPage() {
                         </tfoot>
                       </table>
                     )}
-                    <div className="px-5 py-3 border-t border-slate-100">
+                    <div className="px-5 py-3 border-t border-slate-100 flex items-center gap-4">
                       <button onClick={() => addPartida(cap.id)} className="flex items-center gap-1 text-[9px] font-black uppercase tracking-wider text-amber-500 hover:text-amber-600 transition-colors">
                         <Plus size={10} /> Agregar partida en Cap. {cap.id}
+                      </button>
+                      <button
+                        onClick={() => { setPickerCapitulo(cap.id); setOpenCapitulos(prev => { const n = new Set(prev); n.add(cap.id); return n; }); }}
+                        className="flex items-center gap-1 text-[9px] font-black uppercase tracking-wider text-blue-500 hover:text-blue-600 transition-colors"
+                        title="Importar precio unitario calculado desde el Catálogo Maestro (Edificio Ñuñoa 2024)"
+                      >
+                        <BookOpen size={10} /> Desde Catálogo
                       </button>
                     </div>
                   </div>
@@ -385,9 +433,29 @@ export default function PresupuestoPage() {
       {/* Nota normativa */}
       <div className="bg-white border border-slate-200 rounded-2xl p-4 mt-2">
         <p className="text-[9px] text-slate-600 uppercase tracking-widest leading-relaxed">
-          Normativa: NCh 1156 (Estructuración y presentación de presupuestos) · NCh 353 (Leyes Sociales) · IVA 19% (D.L. 825). Para importar partidas desde módulo APU, usa los precios unitarios calculados en la planilla APU Detallado.
+          Normativa: NCh 1156 · NCh 353 · IVA 19% (D.L. 825). Botón &ldquo;Desde Catálogo&rdquo;: importa precios referenciales del Edificio Ñuñoa 2024. Actualizar semestralmente. Para APU detallado, usar planilla APU Detallado.
         </p>
       </div>
+
+      {/* Picker del catálogo maestro */}
+      {pickerCapitulo !== null && (
+        <CatalogoPicker
+          mode="partida"
+          capituloActivo={pickerCapitulo}
+          onSelectPartida={(partida) => {
+            startTransition(() =>
+              setCapitulos((prev) =>
+                prev.map((c) =>
+                  c.id === pickerCapitulo
+                    ? { ...c, partidas: [...c.partidas, partida] }
+                    : c
+                )
+              )
+            );
+          }}
+          onClose={() => setPickerCapitulo(null)}
+        />
+      )}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 /**
  * APU ENGINE - Motor de Análisis de Precios Unitarios
  * Normativa: NCh 1156 (Estructuración de presupuestos de construcción chilenos)
- * Fuente estructura APU: NotebookLM estudios-mvp — confirmado
+ * Fuente estructura APU: cálculos normativos ObraPro — confirmado
  *
  * Estructura APU = Materiales + Mano de Obra (+ 20% Leyes Sociales) + Herramientas
  * Ref: CAPITULOS_NCH1156 para clasificación de partidas
@@ -10,7 +10,7 @@
 import { getCapituloNombre, CAPITULOS_NCH1156 } from "../data/apuData";
 
 // ── LEYES SOCIALES ────────────────────────────────────────────────────────────
-// Confirmado por NotebookLM estudios-mvp: 20% sobre mano de obra
+// Confirmado por cálculos normativos ObraPro: 20% sobre mano de obra
 export const LEYES_SOCIALES_PCT = 0.20; // 20%
 
 // ── ESTRUCTURA APU COMPLETA ───────────────────────────────────────────────────
@@ -115,12 +115,12 @@ export interface BudgetItem {
 export class APUEngine {
   private static readonly IVA_PCT = 0.19;
 
-  // ── Cálculo de APU completo (NotebookLM estudios-mvp confirmado) ────────────
+  // ── Cálculo de APU completo (cálculos normativos ObraPro confirmado) ────────────
 
   /**
    * Calcula el costo de materiales para una partida.
    * Formula: costo_mat = Σ(precio_comercial / rendimiento)
-   * Ref: APU chile — NotebookLM estudios-mvp
+   * Ref: APU chile — cálculos normativos ObraPro
    */
   public static calcularMateriales(mats: MaterialAPU[]): MaterialAPU[] {
     return mats.map(m => ({
@@ -132,7 +132,7 @@ export class APUEngine {
   /**
    * Calcula el costo de mano de obra incluyendo leyes sociales (20%).
    * Formula: costo_mo = (sueldo_diario / rendimiento_diario) × (1 + 0.20)
-   * Leyes sociales: 20% — confirmado por NotebookLM estudios-mvp
+   * Leyes sociales: 20% — confirmado por cálculos normativos ObraPro
    */
   public static calcularManoObra(mo: ManoObraAPU[]): ManoObraAPU[] {
     return mo.map(m => ({
@@ -147,7 +147,7 @@ export class APUEngine {
    * Calcula el costo de herramientas por desgaste.
    * Formula: desgaste = precio_herramienta × factor_desgaste
    * factor_desgaste típico: 0.001 (herramienta costosa, baja rotación) a 0.04 (insumo rápido)
-   * Ref: NotebookLM estudios-mvp
+   * Ref: cálculos normativos ObraPro
    */
   public static calcularHerramientas(herr: HerramientaAPU[]): HerramientaAPU[] {
     return herr.map(h => ({

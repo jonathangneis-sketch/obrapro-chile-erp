@@ -28,9 +28,8 @@ import { exportarMemoriaPDF } from "@/lib/export/exportPDF";
 import { exportarMemoriaDOCX } from "@/lib/export/exportDOCX";
 import { MemoriaExplicativa } from "@/lib/memoria-template";
 
-function uid(): string {
-  return Math.random().toString(36).slice(2, 9);
-}
+let _sanUidCtr = 0;
+function uid(): string { return `san_${++_sanUidCtr}`; }
 
 function buildDefaultSegment(): SanitarySegment {
   return { id: uid(), tramo: "T-01", artefactoId: "wc", cantidad: 1, longitudCm: 200, material: "PVC" };

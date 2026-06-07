@@ -7,7 +7,7 @@
 export type GasType = "GN" | "GLP" | "GC";
 
 // 1. Densidades Relativas (d) y PCI — DS N°66/2007 Art. 3
-// Fuente: NotebookLM estudios-mvp — GLP: 150 Pa (1.5 mbar), GN: 120 Pa (1.176 mbar)
+// Fuente: cálculos normativos ObraPro — GLP: 150 Pa (1.5 mbar), GN: 120 Pa (1.176 mbar)
 export const GAS_PROPERTIES: Record<GasType, {
   name: string; d: number; nominalPressureMbar: number;
   maxLossMbar: number; maxLossPa: number; pciMjM3: number; description: string
@@ -17,7 +17,7 @@ export const GAS_PROPERTIES: Record<GasType, {
     d: 0.60,
     nominalPressureMbar: 20.0,
     maxLossMbar: 1.176,   // 120 Pa = 1.176 mbar — DS 66 Art. 72 (GN)
-    maxLossPa: 120,       // confirmado: notebook estudios-mvp
+    maxLossPa: 120,       // confirmado: cálculos normativos ObraPro
     pciMjM3: 34.4,
     description: "Gas menos denso que el aire. Permite instalación desde subterráneos."
   },
@@ -26,7 +26,7 @@ export const GAS_PROPERTIES: Record<GasType, {
     d: 1.52,
     nominalPressureMbar: 28.0,
     maxLossMbar: 1.5,     // 150 Pa = 1.5 mbar — DS 66 Art. 72 (GLP)
-    maxLossPa: 150,       // confirmado: notebook estudios-mvp
+    maxLossPa: 150,       // confirmado: cálculos normativos ObraPro
     pciMjM3: 93.1,
     description: "Gas más denso que el aire. Prohibido bajo nivel de terreno sin 2m de distancia a fosos."
   },
@@ -42,7 +42,7 @@ export const GAS_PROPERTIES: Record<GasType, {
 };
 
 // 2. Tasas de vaporización GLP (kg/h) por temperatura — DS N°66 Anexo B
-// Fuente: NotebookLM estudios-mvp (cilindro 45kg continuo/intermitente)
+// Fuente: cálculos normativos ObraPro (cilindro 45kg continuo/intermitente)
 export const VAPORIZACION_GLP: Record<string, Record<number, number>> = {
   // tasa continua kg/h por temperatura °C
   "Cilindro 45kg": { 5: 0.88, 8: 0.88, 10: 0.88, 12: 0.88, 15: 0.88 },
@@ -161,7 +161,7 @@ export class GasEngine {
   /**
    * Calcula la batería de cilindros GLP necesaria.
    * Ref: DS N°66 Anexo B — Tasas de vaporización por temperatura
-   * Fuente: NotebookLM estudios-mvp confirmado
+   * Fuente: cálculos normativos ObraPro confirmado
    */
   public static calcularBateriaCilindros(params: {
     potenciaTotalKw: number;

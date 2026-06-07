@@ -1,7 +1,7 @@
 export const DS = {
   colors: {
     // Institutional
-    primary: "#1B365D",       // Navy institucional INACAP
+    primary: "#1B365D",       // Navy institucional ObraPro
     primaryLight: "#2a4f8a",  // Navy suave para hover
     accent: "#E20613",        // Rojo institucional
     accentLight: "#fef2f2",   // Rojo muy suave para fondos

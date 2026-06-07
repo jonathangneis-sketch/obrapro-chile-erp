@@ -77,7 +77,7 @@ export async function exportarMemoriaDOCX(
   };
 
   const doc = new Document({
-    creator: "EstudiosMVP",
+    creator: "ObraPro Chile",
     title: `Memoria de Cálculo ${especialidadLabel[memoria.especialidad] ?? memoria.especialidad}`,
     description: memoria.descripcionProyecto,
     sections: [
@@ -228,7 +228,7 @@ export async function exportarMemoriaDOCX(
             children: [new TextRun({ text: memoria.proyecto.proyectista.toUpperCase(), bold: true, size: 20 })],
           }),
           new Paragraph({
-            children: [new TextRun({ text: `Especialidad ${especialidadLabel[memoria.especialidad] ?? memoria.especialidad} — EstudiosMVP`, size: 18, color: "6B7280" })],
+            children: [new TextRun({ text: `Especialidad ${especialidadLabel[memoria.especialidad] ?? memoria.especialidad} — ObraPro Chile`, size: 18, color: "6B7280" })],
           }),
           new Paragraph({
             children: [new TextRun({ text: `Fecha: ${memoria.proyecto.fecha}`, size: 18, color: "6B7280" })],

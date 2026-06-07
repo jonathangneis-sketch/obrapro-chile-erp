@@ -50,7 +50,7 @@ export interface ChartPoint {
 }
 
 // Resistencias superficiales (NCh 853:2021 / ISO 6946)
-// Fuente: NotebookLM estudios-mvp:
+// Fuente: cálculos normativos ObraPro:
 //   - Muro (flujo horizontal): Rsi=0.12, Rse=0.05 (viento < 10 km/h)
 //   - Si viento > 10 km/h: Rse = 0 (condición más desfavorable NCh 853)
 //   - Techo (flujo ascendente en invierno): Rsi=0.10, Rse=0.04

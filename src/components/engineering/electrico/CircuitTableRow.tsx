@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { Lock, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { CircuitType, ComplianceStatus, CircuitRow, CircuitCalculated } from "@/hooks/useElectricalState";
+import { CircuitType, ComplianceStatus, CircuitRow, CircuitCalculated, DUCTO_OPTIONS } from "@/hooks/useElectricalState";
 
 // ─── Constants and Styles ────────────────────────────────────────────────────
 
@@ -244,6 +244,47 @@ export function CircuitTableRow({ row, calculated, onUpdate, onRemove, index }: 
         ) : (
           <span className="text-slate-400 font-sec-mono text-xs">—</span>
         )}
+      </td>
+
+      {/* ── Fases (Corrección 4: Soporte trifásico 380V) ────────────────────── */}
+      <td className="px-2 py-3 w-20">
+        <select
+          value={row.phases || 1}
+          onChange={(e) => onUpdate(row.id, "phases" as keyof CircuitRow, e.target.value)}
+          className="bg-white border border-slate-200 text-slate-800 text-[10px] font-sec-mono rounded-lg px-2 py-1.5 w-full outline-none uppercase"
+        >
+          <option value="1">1F 220V</option>
+          <option value="3">3F 380V</option>
+        </select>
+      </td>
+
+      {/* ── Ducto (Corrección 1: RIC N°04 Art. 8 — Canalización real) ──── */}
+      <td className="px-2 py-3 w-24">
+        <Tooltip content="RIC N°04 Art. 8 — Seleccione la canalización real del circuito para validar ocupación de ductos.">
+          <select
+            value={row.ductoId || "pvc_20"}
+            onChange={(e) => onUpdate(row.id, "ductoId" as keyof CircuitRow, e.target.value)}
+            className="bg-white border border-slate-200 text-slate-800 text-[10px] font-sec-mono rounded-lg px-2 py-1.5 w-full outline-none cursor-help"
+          >
+            {DUCTO_OPTIONS.map(d => (
+              <option key={d.id} value={d.id}>{d.label}</option>
+            ))}
+          </select>
+        </Tooltip>
+      </td>
+
+      {/* ── Conductores Agrupados (RIC N°04 Art. 8 — Factor agrupamiento) ── */}
+      <td className="px-2 py-3 w-16">
+        <Tooltip content="RIC N°04 Art. 8 — Factor corrección agrupamiento. Número de conductores activos en el ducto.">
+          <input
+            type="number"
+            min="2"
+            max="20"
+            value={row.numConductoresAgrupados || 3}
+            onChange={(e) => onUpdate(row.id, "numConductoresAgrupados" as keyof CircuitRow, e.target.value)}
+            className="w-full bg-slate-50 text-center font-sec-mono text-xs py-1.5 px-1 rounded-lg border border-slate-200 text-slate-800 outline-none focus:border-slate-900 cursor-help"
+          />
+        </Tooltip>
       </td>
 
       <td className="px-4 py-3">

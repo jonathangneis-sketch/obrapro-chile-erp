@@ -148,6 +148,25 @@ export class BOMService {
       });
     });
 
+    // 7. Conductor de Protección (Tierra PE) — RIC N°18
+    //    Se calcula la longitud total de conductor PE (verde/amarillo)
+    //    siguiendo la misma ruta que los conductores activos.
+    //    Sección mínima según RIC N°18: 4 mm² para circuitos ≤16A.
+    const totalPELengthM = t.circuits.reduce((acc, c) => acc + c.lengthMeters, 0);
+    if (totalPELengthM > 0) {
+      // Determinar sección PE según la mayor sección de fase
+      const maxPhaseSectionMm2 = Math.max(...t.circuits.map(c => c.sectionMm2));
+      const peSectionMm2 = maxPhaseSectionMm2 <= 4 ? 4 : maxPhaseSectionMm2;
+
+      bom.push({
+        category: "Eléctrico",
+        code: "CABLE-PE",
+        unit: "M",
+        quantity: Math.ceil(totalPELengthM * 1.1), // 10% pérdida
+        description: `Cable Tierra TW ${peSectionMm2}mm² verde/amarillo (PE — RIC N°18)`
+      });
+    }
+
     return bom;
   }
 

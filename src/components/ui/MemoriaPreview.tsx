@@ -276,7 +276,7 @@ export default function MemoriaPreview({
             {/* ── Footer ──────────────────────────────────────────────── */}
             <div className="flex items-center justify-between px-8 py-4 border-t border-slate-100 bg-slate-50 flex-shrink-0">
               <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">
-                Estudios MVP — Generado {fechaActual}
+                ObraPro Chile — Generado {fechaActual}
               </p>
               <div className="flex gap-3">
                 <button

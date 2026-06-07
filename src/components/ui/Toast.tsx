@@ -28,11 +28,13 @@ export function useToast() {
 
 // ── Provider ──────────────────────────────────────────────────────────────────
 
+let _toastUidCtr = 0;
+
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   const toast = useCallback((message: string, variant: ToastVariant = "info") => {
-    const id = Math.random().toString(36).slice(2);
+    const id = `toast_${++_toastUidCtr}`;
     setToasts((prev) => [...prev, { id, message, variant }]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));

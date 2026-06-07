@@ -12,6 +12,8 @@ interface CubicacionSheetProps {
   onSave: (cub: Cubicacion) => void;
 }
 
+let _cubUidCtr = 0;
+
 export default function CubicacionSheet({ cubicacion, onClose, onSave }: CubicacionSheetProps) {
   const [items, setItems] = useState<CubicacionItem[]>(cubicacion.items || []);
 
@@ -19,7 +21,7 @@ export default function CubicacionSheet({ cubicacion, onClose, onSave }: Cubicac
 
   const addItem = () => {
     setItems([...items, { 
-      id: Math.random().toString(36).substring(7),
+      id: `cub_${++_cubUidCtr}`,
       eje: "1",
       tramo: "A-B",
       largo: 1,

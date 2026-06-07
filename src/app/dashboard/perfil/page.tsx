@@ -51,7 +51,7 @@ export default function PerfilPage() {
             </span>
             <span className="text-[10px] px-2 py-0.5 rounded-full font-medium"
               style={{ background: "var(--bg-elevated)", color: "var(--text-muted)", border: "1px solid var(--border-subtle)" }}>
-              Estudios MVP
+              ObraPro Chile
             </span>
           </div>
         </div>
@@ -306,7 +306,7 @@ export default function PerfilPage() {
             style={{ background: "var(--bg-elevated)", borderColor: "var(--border-subtle)" }}>
             <Cpu size={13} className="shrink-0" style={{ color: "var(--text-muted)" }} />
             <p className="text-[10px] leading-relaxed" style={{ color: "var(--text-muted)" }}>
-              Estudios MVP · Sesión via Firebase Auth · UID: {user?.uid?.slice(0, 20)}...
+              ObraPro Chile · Sesión via Firebase Auth · UID: {user?.uid?.slice(0, 20)}...
             </p>
           </div>
         </div>

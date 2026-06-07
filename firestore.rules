@@ -4,14 +4,8 @@ rules_version = '2';
 // ESTUDIOS MVP — Firestore Security Rules
 // ============================================================
 // Política general:
-//   - Solo usuarios autenticados (incluyendo anónimos) pueden leer.
-//   - Solo el propietario del recurso puede escribir, actualizar y eliminar.
-//   - Los usuarios anónimos pueden crear sus propios proyectos, pero no acceder
-//     a los de otros.
-//
-// Para aplicar estas reglas en producción:
-//   1. Instalar Firebase CLI: npm i -g firebase-tools
-//   2. Ejecutar: firebase deploy --only firestore:rules
+//   - Zero Trust: Lectura y escritura estricta al userId del creador.
+//   - Bloqueo de escalación (Mass Assignment) en userId.
 // ============================================================
 
 service cloud.firestore {
@@ -19,65 +13,65 @@ service cloud.firestore {
 
     // ── Funciones auxiliares ──────────────────────────────────────────────────
 
-    /** Comprueba que el usuario está autenticado (Google o anónimo). */
     function isAuthenticated() {
       return request.auth != null;
     }
 
-    /** Comprueba que el usuario autenticado es el propietario del documento. */
-    function isOwner(resource) {
-      return isAuthenticated() && request.auth.uid == resource.data.ownerId;
+    function isProjectOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
     }
 
-    /** Comprueba que el campo ownerId del nuevo documento coincide con el UID del usuario. */
-    function isCreatingOwn() {
-      return isAuthenticated() && request.auth.uid == request.resource.data.ownerId;
+    function isNotUpdating(field) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny([field]);
+    }
+
+    function isSanePayload() {
+      // Bloqueo básico contra payloads masivos (billing attacks)
+      return request.resource.data.keys().size() < 50; 
     }
 
     // ── Proyectos ─────────────────────────────────────────────────────────────
     match /proyectos/{projectId} {
-      allow read:   if isAuthenticated();
-      allow create: if isCreatingOwn();
-      allow update: if isOwner(resource);
-      allow delete: if isOwner(resource);
+      allow read:   if isProjectOwner(resource.data.userId);
+      allow create: if isProjectOwner(request.resource.data.userId) && isSanePayload();
+      // Prevenir transferencia de propiedad
+      allow update: if isProjectOwner(resource.data.userId) && isNotUpdating('userId');
+      allow delete: if isProjectOwner(resource.data.userId);
+
+      // ── Sub-colecciones de Proyectos ──────────────────────────────────────────
+      match /especialidades/{specialtyId} {
+        allow read, write: if isProjectOwner(get(/databases/$(database)/documents/proyectos/$(projectId)).data.userId);
+      }
+      
+      match /audit_logs/{logId} {
+        allow read:   if isProjectOwner(get(/databases/$(database)/documents/proyectos/$(projectId)).data.userId);
+        allow create: if isProjectOwner(get(/databases/$(database)/documents/proyectos/$(projectId)).data.userId) && isSanePayload();
+        allow update, delete: if false; // Inmutables
+      }
+
+      match /snapshots/{snapId} {
+        allow read, write: if isProjectOwner(get(/databases/$(database)/documents/proyectos/$(projectId)).data.userId);
+      }
     }
 
     // ── Presupuestos ──────────────────────────────────────────────────────────
     match /presupuestos/{docId} {
-      allow read:   if isAuthenticated();
-      allow create: if isCreatingOwn();
-      allow update: if isOwner(resource);
-      allow delete: if isOwner(resource);
+      // Presupuestos no tienen userId en la raíz, dependen del proyecto
+      allow read, update, delete: if isProjectOwner(get(/databases/$(database)/documents/proyectos/$(resource.data.proyectoId)).data.userId);
+      allow create: if isProjectOwner(get(/databases/$(database)/documents/proyectos/$(request.resource.data.proyectoId)).data.userId) && isSanePayload();
     }
 
-    // ── Historial de Presupuestos (inmutable — solo crear, nunca borrar) ──────
+    // ── Historial de Presupuestos (inmutable) ─────────────────────────────────
     match /presupuestos_historial/{docId} {
-      allow read:   if isAuthenticated();
-      allow create: if isCreatingOwn();
-      allow update: if false; // Los snapshots históricos son inmutables
-      allow delete: if false; // Los snapshots históricos son inmutables
-    }
-
-    // ── Logs de Auditoría (solo inserción — no modificar ni borrar) ───────────
-    match /audit_logs/{logId} {
-      allow read:   if isAuthenticated();
-      allow create: if isCreatingOwn();
-      allow update: if false; // Los logs de auditoría son inmutables
-      allow delete: if false; // Los logs de auditoría son inmutables
-    }
-
-    // ── Colecciones de Proyectos (sub-colecciones) ────────────────────────────
-    match /proyectos/{projectId}/especialidades/{specialtyId} {
-      allow read:   if isAuthenticated();
-      allow write:  if isAuthenticated() &&
-                       exists(/databases/$(database)/documents/proyectos/$(projectId)) &&
-                       get(/databases/$(database)/documents/proyectos/$(projectId)).data.ownerId == request.auth.uid;
+      allow read:   if isProjectOwner(resource.data.userId);
+      allow create: if isProjectOwner(request.resource.data.userId) && isSanePayload();
+      allow update, delete: if false; // Inmutables
     }
 
     // ── Bloqueo global por defecto ────────────────────────────────────────────
-    // Cualquier colección no declarada explícitamente queda bloqueada.
     match /{document=**} {
       allow read, write: if false;
     }
   }
 }
+

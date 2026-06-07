@@ -69,9 +69,8 @@ interface MemoriaExplicativaState {
 
 // ── ESTADO INICIAL ───────────────────────────────────────────────────────────
 
-function uid(): string {
-  return Math.random().toString(36).slice(2, 9);
-}
+let _elecUidCtr = 0;
+function uid(): string { return `elec_${++_elecUidCtr}`; }
 
 const defaultMemoria: MemoriaExplicativaState = {
   metadatos: {

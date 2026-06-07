@@ -70,7 +70,11 @@ export class SnapshotService {
     } catch {
       // Fallback
       const localKey = `snapshots_${projectId}`;
-      return JSON.parse(localStorage.getItem(localKey) || "[]").reverse();
+      try {
+        return JSON.parse(localStorage.getItem(localKey) || "[]").reverse();
+      } catch {
+        return [];
+      }
     }
   }
 }

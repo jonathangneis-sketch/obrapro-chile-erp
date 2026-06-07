@@ -40,9 +40,8 @@ export const GAS_ARTIFACTS = [
   { id: "caldera_mural", name: "Caldera Mural 24kW", powerKw: 24, caudalM3h: 2.8 }
 ];
 
-function uid(): string {
-  return Math.random().toString(36).slice(2, 9);
-}
+let _gasUidCtr = 0;
+function uid(): string { return `gas_${++_gasUidCtr}`; }
 
 function buildDefaultSegment(): GasSection & { artefacto: string } {
   return {

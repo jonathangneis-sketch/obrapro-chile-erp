@@ -36,9 +36,8 @@ import { BOMItemV1 } from "@/types/engineering";
 import { projectService } from "@/lib/services/projectService";
 
 
-function uid(): string {
-  return Math.random().toString(36).slice(2, 9);
-}
+let _termUidCtr = 0;
+function uid(): string { return `term_${++_termUidCtr}`; }
 
 function buildDefaultComplex(): ThermalComplex {
   return {

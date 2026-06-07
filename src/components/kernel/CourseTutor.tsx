@@ -132,7 +132,7 @@ export default function CourseTutor({ courseName, onClose, className }: CourseTu
           </button>
         </div>
         <p className="text-[9px] font-bold text-slate-300 uppercase tracking-widest text-center mt-4">
-          Potenciado por Gemini 1.5 Pro • Nodo Académico Estudios MVP
+          Potenciado por Gemini 1.5 Pro • Motor IA ObraPro Chile
         </p>
       </div>
     </div>
