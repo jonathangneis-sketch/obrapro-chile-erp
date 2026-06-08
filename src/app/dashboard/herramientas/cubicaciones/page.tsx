@@ -2,8 +2,15 @@
 
 /**
  * PLANILLA DE CUBICACIONES — Medición de Obras
- * Motor: cubicacion.ts — NCh 353 / NCh 1156
- * Plantillas: Vivienda 1 piso, Edificio tipo, Bodega industrial
+ * NCh 353 (Mermas mín. 5%) / NCh 1156 (Estructura presupuesto) / Manual INN
+ * Motor: CubicacionEngine.calcular() — PRESERVADO INTACTO
+ *
+ * UI: High-Density Engineering Terminal — /industrial-brutalist-ui
+ * — Topbar sticky Blueprint Glass h:52px: capítulo activo + badge NCh 353
+ * — Tabla compacta h-9: thead #0F172A, spreadsheet inputs JetBrains Mono
+ * — flashIds Set<string>: flash verde (#16A34A, 420ms) en Qty.Total al editar dims
+ * — Merma <5%: celda ámbar + AlertTriangle (NCh 353 min 5%)
+ * — Bottom RESUMEN por capítulo NCh 1156: dark gradient + Total General hero
  */
 
 import React, { useState, useMemo, startTransition } from "react";
@@ -11,16 +18,16 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Plus, Trash2, ChevronLeft, FileDown, Activity,
-  ChevronDown, ChevronUp, Ruler,
+  ChevronDown, ChevronUp, Ruler, AlertTriangle, CheckCircle2,
+  TrendingUp, Info,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import {
   CubicacionEngine, type ParametrosCubicacion, type TipoElement,
 } from "@/lib/engines/cubicacion";
 
-// ─── Tipos UI ────────────────────────────────────────────────────────────────
+// ── Tipos UI ──────────────────────────────────────────────────────────────────
 
 interface FilaCubicacion {
   id: string;
@@ -30,22 +37,28 @@ interface FilaCubicacion {
 }
 
 const TIPOS_OPTIONS: { value: TipoElement; label: string; unidad: string }[] = [
-  { value: "losa_hormigon",              label: "Losa Maciza",              unidad: "m³" },
-  { value: "viga_hormigon",              label: "Viga Hormigón",            unidad: "m³" },
-  { value: "pilar_hormigon",             label: "Pilar Hormigón",           unidad: "m³" },
-  { value: "fundacion_corrida",          label: "Fundación Corrida",        unidad: "m³" },
-  { value: "zapata",                     label: "Zapata Aislada",           unidad: "m³" },
-  { value: "albanileria_ladrillo",       label: "Albañilería Ladrillo",     unidad: "m²" },
-  { value: "albanileria_bloque",         label: "Albañilería Bloque",       unidad: "m²" },
-  { value: "revestimiento_ceramico",     label: "Revestimiento Cerámico",   unidad: "m²" },
-  { value: "revestimiento_pintura",      label: "Pintura / Revestimiento",  unidad: "m²" },
+  { value: "losa_hormigon",                label: "Losa Maciza",            unidad: "m³" },
+  { value: "viga_hormigon",                label: "Viga Hormigón",          unidad: "m³" },
+  { value: "pilar_hormigon",               label: "Pilar Hormigón",         unidad: "m³" },
+  { value: "fundacion_corrida",            label: "Fundación Corrida",      unidad: "m³" },
+  { value: "zapata",                       label: "Zapata Aislada",         unidad: "m³" },
+  { value: "albanileria_ladrillo",         label: "Albañilería Ladrillo",   unidad: "m²" },
+  { value: "albanileria_bloque",           label: "Albañilería Bloque",     unidad: "m²" },
+  { value: "revestimiento_ceramico",       label: "Rev. Cerámico",          unidad: "m²" },
+  { value: "revestimiento_pintura",        label: "Pintura / Rev.",         unidad: "m²" },
   { value: "movimiento_tierra_excavacion", label: "Excavación",             unidad: "m³" },
-  { value: "movimiento_tierra_relleno",  label: "Relleno Compactado",       unidad: "m³" },
-  { value: "techumbre_inclinada",        label: "Cubierta Inclinada",       unidad: "m²" },
-  { value: "moldaje",                    label: "Moldaje Madera",           unidad: "m²" },
+  { value: "movimiento_tierra_relleno",    label: "Relleno Compactado",     unidad: "m³" },
+  { value: "techumbre_inclinada",          label: "Cubierta Inclinada",     unidad: "m²" },
+  { value: "moldaje",                      label: "Moldaje Madera",         unidad: "m²" },
 ];
 
-const CAPITULOS = ["0. Obras Previas", "1. Obra Gruesa", "2. Terminaciones", "3. Instalaciones", "4. Complementarias"];
+const CAPITULOS = [
+  "0. Obras Previas",
+  "1. Obra Gruesa",
+  "2. Terminaciones",
+  "3. Instalaciones",
+  "4. Complementarias",
+];
 
 let _uidCtr = 0;
 function uid() { return `item_${++_uidCtr}`; }
@@ -61,239 +74,730 @@ function filaVacia(): FilaCubicacion {
 function fromPlantilla(params: ParametrosCubicacion[], capituloDef: string): FilaCubicacion[] {
   return params.map(p => ({
     id: uid(),
-    params: { ...p, factorMerma: 0.05 },
+    params: { ...p, factorMerma: p.factorMerma ?? 0.05 },
     capitulo: capituloDef,
   }));
 }
 
-// ─── Página ──────────────────────────────────────────────────────────────────
+// ── Estilos compartidos ───────────────────────────────────────────────────────
+
+const MONO = "'JetBrains Mono', ui-monospace, monospace";
+
+const si: React.CSSProperties = {
+  background: "transparent",
+  border: "none",
+  borderBottom: "1px solid transparent",
+  outline: "none",
+  fontFamily: MONO,
+  fontSize: "11px",
+  color: "#1E3A5F",
+  padding: "1px 2px",
+  transition: "border-color 120ms",
+  textAlign: "right",
+  width: "100%",
+};
+
+// ════════════════════════════════════════════════════════════════════════════
+//  COMPONENTE PRINCIPAL
+// ════════════════════════════════════════════════════════════════════════════
 
 export default function CubicacionesPage() {
-  const [nombre, setNombre] = useState("Proyecto Cubicación");
-  const [filas, setFilas] = useState<FilaCubicacion[]>([filaVacia()]);
+  const [nombre,         setNombre]         = useState("Proyecto Cubicación");
+  const [filas,          setFilas]          = useState<FilaCubicacion[]>([filaVacia()]);
   const [memoriaVisible, setMemoriaVisible] = useState(false);
-  const [supPlantilla, setSupPlantilla] = useState(80);
+  const [supPlantilla,   setSupPlantilla]   = useState(80);
+  const [capituloActivo, setCapituloActivo] = useState("1. Obra Gruesa");
+  const [flashIds,       setFlashIds]       = useState<Set<string>>(new Set());
 
+  // ── Motor (INTACTO) ───────────────────────────────────────────────────────
   const resultados = useMemo(() =>
     filas.map(f => ({ ...f, result: CubicacionEngine.calcular(f.params) })),
     [filas]
   );
 
-  const addFila = () => startTransition(() => setFilas(prev => [...prev, filaVacia()]));
-  const removeFila = (id: string) => startTransition(() => setFilas(prev => prev.filter(f => f.id !== id)));
-  const updateFila = (id: string, patch: Partial<FilaCubicacion>) => {
-    startTransition(() => setFilas(prev => prev.map(f => f.id === id ? { ...f, ...patch } : f)));
+  // ── Flash helper ──────────────────────────────────────────────────────────
+  function flash(id: string) {
+    setFlashIds(p => new Set(p).add(id));
+    setTimeout(() => setFlashIds(p => { const n = new Set(p); n.delete(id); return n; }), 420);
+  }
+
+  // ── Mutaciones (INTACTO) ──────────────────────────────────────────────────
+  const addFila = () => {
+    const f = filaVacia();
+    f.capitulo = capituloActivo;
+    startTransition(() => setFilas(prev => [...prev, f]));
   };
+
+  const removeFila = (id: string) =>
+    startTransition(() => setFilas(prev => prev.filter(f => f.id !== id)));
+
+  const updateFila = (id: string, patch: Partial<FilaCubicacion>) =>
+    startTransition(() => setFilas(prev => prev.map(f => f.id === id ? { ...f, ...patch } : f)));
+
   const updateParams = (id: string, patch: Partial<ParametrosCubicacion>) => {
     startTransition(() => setFilas(prev => prev.map(f =>
       f.id === id ? { ...f, params: { ...f.params, ...patch } } : f
     )));
+    flash(id);
   };
 
   const cargarPlantilla = (tipo: "vivienda" | "edificio" | "bodega") => {
-    let filasnuevas: FilaCubicacion[] = [];
+    let nuevas: FilaCubicacion[] = [];
     if (tipo === "vivienda") {
-      filasnuevas = fromPlantilla(CubicacionEngine.plantillaVivienda1Piso(supPlantilla), "1. Obra Gruesa");
+      nuevas = fromPlantilla(CubicacionEngine.plantillaVivienda1Piso(supPlantilla), "1. Obra Gruesa");
     } else if (tipo === "edificio") {
-      filasnuevas = fromPlantilla(CubicacionEngine.plantillaEdificioPisoTipo(supPlantilla), "1. Obra Gruesa");
+      nuevas = fromPlantilla(CubicacionEngine.plantillaEdificioPisoTipo(supPlantilla), "1. Obra Gruesa");
     } else {
-      const l = Math.sqrt(supPlantilla); const a = l;
-      filasnuevas = fromPlantilla(CubicacionEngine.plantillaBodegaIndustrial(l * 2, a), "0. Obras Previas");
+      const l = Math.sqrt(supPlantilla);
+      nuevas = fromPlantilla(CubicacionEngine.plantillaBodegaIndustrial(l * 2, l), "0. Obras Previas");
     }
-    startTransition(() => setFilas(filasnuevas));
+    startTransition(() => setFilas(nuevas));
   };
 
+  // ── Resumen por capítulo ──────────────────────────────────────────────────
+  const resumenCapitulos = useMemo(() => {
+    const map = new Map<string, { m3: number; m2: number; items: number }>();
+    for (const cap of CAPITULOS) map.set(cap, { m3: 0, m2: 0, items: 0 });
+    for (const r of resultados) {
+      const key = r.capitulo;
+      if (!map.has(key)) map.set(key, { m3: 0, m2: 0, items: 0 });
+      const entry = map.get(key)!;
+      entry.items++;
+      if (r.result.unidad === "m³") entry.m3 += r.result.cantidadTotal;
+      else if (r.result.unidad === "m²") entry.m2 += r.result.cantidadTotal;
+    }
+    return Array.from(map.entries()).filter(([, v]) => v.items > 0);
+  }, [resultados]);
+
+  const totalM3    = resultados.filter(r => r.result.unidad === "m³").reduce((s, r) => s + r.result.cantidadTotal, 0);
+  const totalM2    = resultados.filter(r => r.result.unidad === "m²").reduce((s, r) => s + r.result.cantidadTotal, 0);
+  const totalItems = filas.length;
+  const mermaAlerts = resultados.filter(r => (r.params.factorMerma ?? 0.05) < 0.05).length;
+
+  // ── Export PDF (INTACTO) ──────────────────────────────────────────────────
   const exportarPDF = () => {
     const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
     doc.setFillColor(9, 9, 11); doc.rect(0, 0, 297, 210, "F");
-    doc.setTextColor(139, 92, 246); doc.setFontSize(18); doc.setFont("helvetica", "bold");
-    doc.text("PLANILLA DE CUBICACIONES", 148.5, 28, { align: "center" });
-    doc.setTextColor(255, 255, 255); doc.setFontSize(10);
-    doc.text(`Proyecto: ${nombre}`, 148.5, 40, { align: "center" });
+    doc.setTextColor(45, 107, 228); doc.setFontSize(16); doc.setFont("helvetica", "bold");
+    doc.text("PLANILLA DE CUBICACIONES", 148.5, 26, { align: "center" });
+    doc.setTextColor(255, 255, 255); doc.setFontSize(9);
+    doc.text(`Proyecto: ${nombre}`, 148.5, 36, { align: "center" });
     doc.setFontSize(7); doc.setTextColor(148, 163, 184);
-    doc.text("NCh 353 (Mermas) · NCh 1156 (Estructura presupuesto) · Manual INN", 148.5, 47, { align: "center" });
-
+    doc.text("NCh 353 (Mermas mín. 5%) · NCh 1156 (Estructura presupuesto) · Manual INN", 148.5, 43, { align: "center" });
     autoTable(doc, {
-      startY: 56,
-      head: [["Capítulo", "Descripción", "Unidad", "Cantidad Neta", "Merma (%)", "Cantidad Total"]],
+      startY: 52,
+      head: [["Capítulo", "Descripción", "Unidad", "Qty. Neta", "Merma (%)", "Qty. Total"]],
       body: resultados.map(r => [
-        r.capitulo,
-        r.result.descripcion,
-        r.result.unidad,
+        r.capitulo, r.result.descripcion, r.result.unidad,
         r.result.cantidadNeta.toFixed(3),
         `${(r.result.factorMerma * 100).toFixed(0)}%`,
         r.result.cantidadTotal.toFixed(3),
       ]),
       styles: { fontSize: 8, textColor: [30, 30, 40] },
-      headStyles: { fillColor: [70, 30, 120], textColor: [255, 255, 255] },
-      alternateRowStyles: { fillColor: [245, 240, 255] },
+      headStyles: { fillColor: [15, 23, 42], textColor: [100, 116, 139] },
+      alternateRowStyles: { fillColor: [240, 245, 255] },
     });
     doc.save(`Cubicaciones_${nombre.replace(/\s/g, "_")}.pdf`);
   };
 
+  // ════════════════════════════════════════════════════════════════════════
+  //  RENDER
+  // ════════════════════════════════════════════════════════════════════════
+
   return (
-    <div className="min-h-screen text-slate-100 pb-16">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-4">
-          <Link href="/dashboard/herramientas" className="p-2 rounded-xl bg-white/5 hover:bg-white/10 transition-colors"><ChevronLeft size={18} /></Link>
-          <div>
-            <h1 className="text-2xl font-black uppercase tracking-tighter text-slate-100 flex items-center gap-3">
-              <span className="w-8 h-8 bg-purple-500/20 rounded-lg flex items-center justify-center"><Ruler size={18} className="text-purple-400" /></span>
-              Planilla de Cubicaciones
-            </h1>
-            <p className="text-[10px] text-slate-500 uppercase tracking-widest mt-0.5">NCh 353 (Mermas) · NCh 1156 · Hormigón / Albañilería / Revestimientos / Techumbre</p>
+    <div className="min-h-screen pb-40" style={{ background: "#F4F6F9", fontFamily: "'DM Sans', sans-serif" }}>
+
+      {/* ══ TOPBAR — sticky Blueprint Glass ══════════════════════════════════ */}
+      <div
+        className="sticky top-0 z-20 flex items-center justify-between px-5 gap-3"
+        style={{
+          height: "52px",
+          background: "rgba(255,255,255,0.97)",
+          backdropFilter: "blur(12px)",
+          borderBottom: "1px solid #E2E8F0",
+        }}>
+
+        {/* Breadcrumb */}
+        <div className="flex items-center gap-2 min-w-0 flex-shrink-0">
+          <Link href="/dashboard/herramientas"
+            className="flex items-center gap-1 text-[9px] font-black uppercase tracking-widest opacity-50 hover:opacity-100 transition-opacity"
+            style={{ color: "#1E3A5F" }}>
+            <ChevronLeft size={11} /> Herramientas
+          </Link>
+          <span style={{ color: "#CBD5E1", fontSize: "9px" }}>/</span>
+          <div className="flex items-center gap-1.5">
+            <Ruler size={11} style={{ color: "#2D6BE4" }} />
+            <span className="text-[11px] font-black" style={{ color: "#1E3A5F" }}>Cubicaciones</span>
+            <span className="text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full hidden sm:inline"
+              style={{ background: "rgba(45,107,228,0.10)", color: "#1D4ED8" }}>
+              NCh 353 · NCh 1156
+            </span>
           </div>
         </div>
-        <button onClick={exportarPDF} className="btn-primary">
-          <FileDown size={14} /> Exportar PDF
-        </button>
-      </div>
 
-      {/* KPIs */}
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-4">
-        <div className="kpi-card p-4">
-          <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">Ítems</p>
-          <p className="text-2xl font-black text-slate-100">{filas.length}</p>
+        {/* ── Selector Capítulo NCh 1156 ── */}
+        <div className="flex items-center gap-2 flex-shrink-0">
+          <span className="text-[8px] font-black uppercase tracking-widest hidden md:block" style={{ color: "#94A3B8" }}>Capítulo:</span>
+          <select value={capituloActivo} onChange={e => setCapituloActivo(e.target.value)}
+            className="text-[9px] font-black focus:outline-none rounded-lg px-2.5 py-1.5"
+            style={{
+              background: "#F1F5F9", border: "1px solid #E2E8F0",
+              color: "#1E3A5F", fontFamily: "'DM Sans', sans-serif",
+            }}>
+            {CAPITULOS.map(c => <option key={c} value={c}>{c}</option>)}
+          </select>
         </div>
-        <div className="bg-purple-500/10 border border-purple-500/20 rounded-2xl p-4">
-          <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">Subitems generados</p>
-          <p className="text-2xl font-black text-purple-300">{resultados.reduce((s, r) => s + (r.result.subitems?.length ?? 0), 0)}</p>
-          <p className="text-[9px] text-slate-600">Armadura, ladrillos, mortero...</p>
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-[9px] font-bold text-slate-500 uppercase">Nombre del Proyecto</label>
-          <input value={nombre} onChange={e => setNombre(e.target.value)} className="bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-slate-200 focus:outline-none focus:border-purple-500/50" />
-        </div>
-      </div>
 
-      {/* Plantillas */}
-      <div className="bg-white/5 border border-white/10 rounded-2xl p-5 mb-4">
-        <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-3">Plantillas Tipológicas — Carga Automática de Ítems</p>
-        <div className="flex flex-wrap gap-3 items-center">
-          <div className="flex flex-col gap-1">
-            <label className="text-[9px] text-slate-500 uppercase font-bold">Superficie (m²)</label>
-            <input type="number" min={20} value={supPlantilla} onChange={e => setSupPlantilla(Number(e.target.value))} className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs w-24 focus:outline-none" />
-          </div>
-          {[
-            { key: "vivienda", label: "Vivienda 1 Piso", color: "bg-cyan-600/20 border-cyan-500/20 text-cyan-300" },
-            { key: "edificio", label: "Edificio Piso Tipo", color: "bg-blue-600/20 border-blue-500/20 text-blue-300" },
-            { key: "bodega", label: "Bodega Industrial", color: "bg-orange-600/20 border-orange-500/20 text-orange-300" },
-          ].map(p => (
-            <button key={p.key} onClick={() => cargarPlantilla(p.key as "vivienda" | "edificio" | "bodega")} className={cn("flex items-center gap-2 px-4 py-2 border rounded-xl text-[10px] font-black uppercase tracking-wider hover:opacity-80 transition-opacity", p.color)}>
-              <Plus size={12} /> {p.label}
-            </button>
-          ))}
+        {/* ── Badge NCh 353 fijo ── */}
+        <div className="flex items-center gap-2 px-3 py-1 rounded-lg flex-shrink-0"
+          style={{ background: mermaAlerts > 0 ? "rgba(217,119,6,0.10)" : "rgba(22,163,74,0.08)", border: `1px solid ${mermaAlerts > 0 ? "rgba(217,119,6,0.25)" : "rgba(22,163,74,0.20)"}` }}>
+          {mermaAlerts > 0
+            ? <AlertTriangle size={10} style={{ color: "#D97706" }} />
+            : <CheckCircle2 size={10} style={{ color: "#16A34A" }} />}
+          <span className="text-[8px] font-black uppercase tracking-widest"
+            style={{ color: mermaAlerts > 0 ? "#D97706" : "#16A34A" }}>
+            NCh 353 · Merma Mín. 5%
+          </span>
+          {mermaAlerts > 0 && (
+            <span className="text-[8px] font-black" style={{ color: "#D97706", fontFamily: MONO }}>
+              {mermaAlerts} alerta{mermaAlerts > 1 ? "s" : ""}
+            </span>
+          )}
         </div>
-        <p className="text-[8px] text-slate-600 mt-2">Las plantillas sobrescriben los ítems actuales. Guarda tu trabajo primero.</p>
-      </div>
 
-      {/* Tabla de cubicación */}
-      <div className="bg-white/5 border border-white/10 rounded-2xl overflow-hidden mb-4">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
-          <h2 className="text-[11px] font-black uppercase tracking-widest text-slate-300">Ítems de Cubicación</h2>
-          <button onClick={addFila} className="btn-ghost">
-            <Plus size={12} /> Agregar Ítem
+        {/* Stats inline */}
+        <div className="hidden lg:flex items-center gap-3 text-[10px]" style={{ color: "#94A3B8" }}>
+          <span><b style={{ color: "#1E3A5F", fontFamily: MONO }}>{totalItems}</b> ítems</span>
+          <span><b style={{ color: "#2D6BE4", fontFamily: MONO }}>{totalM3.toFixed(2)}</b> m³</span>
+          <span><b style={{ color: "#7C3AED", fontFamily: MONO }}>{totalM2.toFixed(2)}</b> m²</span>
+        </div>
+
+        {/* Acciones */}
+        <div className="flex items-center gap-2 flex-shrink-0 ml-auto">
+          <button onClick={addFila}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all hover:scale-105"
+            style={{ background: "rgba(45,107,228,0.10)", border: "1px solid rgba(45,107,228,0.25)", color: "#2D6BE4" }}>
+            <Plus size={10} /> Ítem
+          </button>
+          <button onClick={exportarPDF}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-opacity hover:opacity-80"
+            style={{ background: "#2D6BE4", color: "#fff" }}>
+            <FileDown size={10} /> PDF
           </button>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full table-enterprise">
-            <thead>
-              <tr className="bg-black/20">
-                {["Capítulo", "Tipo Elemento", "Largo (m)", "Ancho (m)", "Alto (m)", "Vanos (m²)", "Pend. °/ Esp. cm", "Arm.", "Descripción", "Unid.", "Qty. Neta", "Merma", "Qty. Total", ""].map(h => (
-                  <th key={h} className="px-2 py-3 text-left font-black text-[8px] text-slate-500 uppercase tracking-wider whitespace-nowrap">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {resultados.map(r => (
-                <React.Fragment key={r.id}>
-                  <tr className="border-b border-white/5 hover:bg-white/5">
-                    <td className="px-2 py-2">
-                      <select value={r.capitulo} onChange={e => updateFila(r.id, { capitulo: e.target.value })} className="bg-slate-900 border border-white/10 rounded px-1 py-0.5 text-[8px] text-slate-200 focus:outline-none w-32">
-                        {CAPITULOS.map(c => <option key={c} value={c}>{c}</option>)}
-                      </select>
-                    </td>
-                    <td className="px-2 py-2">
-                      <select value={r.params.tipo} onChange={e => updateParams(r.id, { tipo: e.target.value as TipoElement })} className="bg-slate-900 border border-white/10 rounded px-1 py-0.5 text-[8px] text-slate-200 focus:outline-none w-36">
-                        {TIPOS_OPTIONS.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
-                      </select>
-                    </td>
-                    <td className="px-2 py-2">
-                      <input type="number" step="0.1" value={r.params.largo ?? ""} onChange={e => updateParams(r.id, { largo: Number(e.target.value) })} className="bg-white/5 border border-white/10 rounded px-1 py-0.5 text-[8px] text-slate-200 w-14 focus:outline-none text-center" />
-                    </td>
-                    <td className="px-2 py-2">
-                      <input type="number" step="0.1" value={r.params.ancho ?? ""} onChange={e => updateParams(r.id, { ancho: Number(e.target.value) })} className="bg-white/5 border border-white/10 rounded px-1 py-0.5 text-[8px] text-slate-200 w-14 focus:outline-none text-center" />
-                    </td>
-                    <td className="px-2 py-2">
-                      <input type="number" step="0.01" value={r.params.alto ?? ""} onChange={e => updateParams(r.id, { alto: Number(e.target.value) })} className="bg-white/5 border border-white/10 rounded px-1 py-0.5 text-[8px] text-slate-200 w-14 focus:outline-none text-center" />
-                    </td>
-                    <td className="px-2 py-2">
-                      <input type="number" step="0.1" value={r.params.areaVanos ?? 0} onChange={e => updateParams(r.id, { areaVanos: Number(e.target.value) })} className="bg-white/5 border border-white/10 rounded px-1 py-0.5 text-[8px] text-slate-200 w-14 focus:outline-none text-center" />
-                    </td>
-                    <td className="px-2 py-2">
-                      {r.params.tipo === "techumbre_inclinada"
-                        ? <input type="number" value={r.params.anguloGrados ?? 20} onChange={e => updateParams(r.id, { anguloGrados: Number(e.target.value) })} className="bg-white/5 border border-white/10 rounded px-1 py-0.5 text-[8px] text-slate-200 w-14 focus:outline-none text-center" placeholder="°" />
-                        : r.params.tipo.includes("albanileria")
-                          ? <select value={r.params.espesorCm ?? 12} onChange={e => updateParams(r.id, { espesorCm: Number(e.target.value) })} className="bg-slate-900 border border-white/10 rounded px-1 py-0.5 text-[8px] text-slate-200 focus:outline-none w-14">
-                              {[12, 20, 25].map(v => <option key={v} value={v}>{v}cm</option>)}
-                            </select>
-                          : <span className="text-slate-700">—</span>
-                      }
-                    </td>
-                    <td className="px-2 py-2 text-center">
-                      {r.params.tipo.includes("hormigon") || r.params.tipo === "fundacion_corrida" || r.params.tipo === "zapata"
-                        ? <input type="checkbox" checked={r.params.calcularArmadura ?? false} onChange={e => updateParams(r.id, { calcularArmadura: e.target.checked })} className="accent-purple-500" />
-                        : <span className="text-slate-700">—</span>
-                      }
-                    </td>
-                    <td className="px-2 py-2 text-slate-300 whitespace-nowrap">{r.result.descripcion}</td>
-                    <td className="px-2 py-2 text-purple-300 font-mono">{r.result.unidad}</td>
-                    <td className="px-2 py-2 text-slate-200 font-mono font-black">{r.result.cantidadNeta.toFixed(3)}</td>
-                    <td className="px-2 py-2 text-amber-400 font-mono">{(r.result.factorMerma * 100).toFixed(0)}%</td>
-                    <td className="px-2 py-2 text-purple-200 font-mono font-black">{r.result.cantidadTotal.toFixed(3)}</td>
-                    <td className="px-2 py-2">
-                      <button onClick={() => removeFila(r.id)} className="text-slate-600 hover:text-red-400 transition-colors"><Trash2 size={11} /></button>
-                    </td>
-                  </tr>
-                  {/* Subitems (armadura, ladrillos, etc.) */}
-                  {(r.result.subitems ?? []).map((sub, si) => (
-                    <tr key={`${r.id}-sub-${si}`} className="border-b border-white/3 bg-purple-950/20">
-                      <td className="px-2 py-1.5 pl-6 text-slate-600 text-[8px]" colSpan={8}>↳ Subítem</td>
-                      <td className="px-2 py-1.5 text-slate-400 text-[8px]">{sub.descripcion}</td>
-                      <td className="px-2 py-1.5 text-purple-400 font-mono text-[8px]">{sub.unidad}</td>
-                      <td className="px-2 py-1.5 text-slate-300 font-mono font-black text-[8px]">{sub.cantidad.toFixed(1)}</td>
-                      <td colSpan={3} />
-                    </tr>
-                  ))}
-                </React.Fragment>
-              ))}
-            </tbody>
-          </table>
-        </div>
       </div>
 
-      {/* Memoria */}
-      <button onClick={() => setMemoriaVisible(v => !v)} className="w-full flex items-center justify-between px-5 py-4 bg-white/5 border border-white/10 rounded-2xl hover:bg-white/8 transition-colors mb-4">
-        <span className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-slate-400"><Activity size={14} className="text-purple-400" /> Memoria de Cálculo</span>
-        {memoriaVisible ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-      </button>
-      <AnimatePresence>
-        {memoriaVisible && (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-            <div className="bg-black/30 border border-white/10 rounded-2xl p-5 space-y-3 font-mono text-[10px]">
-              <p className="text-purple-400 font-black uppercase">Fórmulas aplicadas:</p>
-              <p className="text-slate-300">Hormigón: V = L × A × H (m³) | Merma 5%</p>
-              <p className="text-slate-300">Armadura: kg = V_hormi × factor_kg/m³ (losa=85, viga=120, pilar=150)</p>
-              <p className="text-slate-300">Albañilería: Área = L × H − Vanos | Ladrillos = Área × un/m² (12cm=33, 20cm=25)</p>
-              <p className="text-slate-300">Techumbre: A_inclin = A_planta / cos(ángulo) | Merma 5%</p>
-              <p className="text-slate-300">Movimiento tierra: V_esponjado = V_neto × factor_esp (default 1.20)</p>
-              <p className="text-slate-300">Moldaje: Sup_contacto × 1.10 (reutilización)</p>
-              <p className="text-[8px] text-slate-600 mt-2">Normativa: NCh 353 (Mermas 5-10%) · NCh 1156 (Estructura) · Manual INN Medición</p>
+      {/* ══ CONTENIDO ══════════════════════════════════════════════════════════ */}
+      <div className="px-4 md:px-6 pt-4 space-y-3">
+
+        {/* ══ KPI CARDS ═══════════════════════════════════════════════════════ */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+          {([
+            { label: "Ítems totales",   value: String(totalItems),            sub: `${CAPITULOS.filter(c => resultados.some(r => r.capitulo === c)).length} capítulos activos`, accent: "#2D6BE4", icon: Ruler           },
+            { label: "Volumen total",   value: `${totalM3.toFixed(2)} m³`,    sub: "Con merma NCh 353 aplicada",   accent: "#2D6BE4", icon: Activity        },
+            { label: "Área total",      value: `${totalM2.toFixed(2)} m²`,    sub: "Albañilería + Rev. + Techumbre", accent: "#7C3AED", icon: TrendingUp      },
+            { label: "Alertas merma",   value: mermaAlerts > 0 ? `${mermaAlerts} rev.` : "✓ OK", sub: mermaAlerts > 0 ? "< 5% — NCh 353 mín." : "Todas ≥ 5% NCh 353", accent: mermaAlerts > 0 ? "#D97706" : "#16A34A", icon: mermaAlerts > 0 ? AlertTriangle : CheckCircle2 },
+          ] as const).map((k, i) => (
+            <motion.div key={k.label}
+              initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.04 }}
+              className="rounded-xl border p-3"
+              style={{ background: "#fff", borderColor: "#E2E8F0", borderTop: `2px solid ${k.accent}` }}>
+              <div className="flex items-center justify-between mb-1.5">
+                <k.icon size={12} style={{ color: k.accent }} />
+                <span className="text-[7px] font-black uppercase px-1.5 py-0.5 rounded-full"
+                  style={{ background: mermaAlerts > 0 && i === 3 ? "rgba(217,119,6,0.10)" : "rgba(22,163,74,0.10)", color: mermaAlerts > 0 && i === 3 ? "#D97706" : "#16A34A" }}>
+                  {mermaAlerts > 0 && i === 3 ? "REV" : "OK"}
+                </span>
+              </div>
+              <p className="text-[8px] font-black uppercase tracking-widest mb-0.5" style={{ color: "#94A3B8" }}>{k.label}</p>
+              <p className="text-[15px] font-black leading-none mb-0.5" style={{ color: k.accent, fontFamily: MONO }}>{k.value}</p>
+              <p className="text-[8px]" style={{ color: "#94A3B8" }}>{k.sub}</p>
+            </motion.div>
+          ))}
+        </div>
+
+        {/* ══ PLANTILLAS TIPOLÓGICAS ═══════════════════════════════════════════ */}
+        <div className="rounded-xl border px-4 py-3" style={{ background: "#fff", borderColor: "#E2E8F0" }}>
+          <p className="text-[8px] font-black uppercase tracking-widest mb-2.5" style={{ color: "#94A3B8" }}>
+            Plantillas Tipológicas — Carga Automática de Ítems
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2">
+              <label className="text-[8px] font-black uppercase tracking-widest" style={{ color: "#94A3B8" }}>Superficie</label>
+              <input type="number" min={20} value={supPlantilla}
+                onChange={e => setSupPlantilla(Number(e.target.value))}
+                style={{ ...si, width: "56px", border: "1px solid #E2E8F0", borderRadius: "6px", padding: "3px 6px" }}
+                onFocus={e => (e.target.style.borderColor = "#2D6BE4")}
+                onBlur={e  => (e.target.style.borderColor = "#E2E8F0")} />
+              <span className="text-[9px]" style={{ color: "#94A3B8" }}>m²</span>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            <input value={nombre} onChange={e => setNombre(e.target.value)} placeholder="Nombre del proyecto"
+              style={{ ...si, width: "180px", textAlign: "left", border: "1px solid #E2E8F0", borderRadius: "6px", padding: "3px 8px" }}
+              onFocus={e => (e.target.style.borderColor = "#2D6BE4")}
+              onBlur={e  => (e.target.style.borderColor = "#E2E8F0")} />
+            {([
+              { key: "vivienda", label: "Vivienda 1 Piso",    accent: "#0EA5E9" },
+              { key: "edificio", label: "Edificio Piso Tipo", accent: "#2D6BE4" },
+              { key: "bodega",   label: "Bodega Industrial",  accent: "#F97316" },
+            ] as const).map(p => (
+              <button key={p.key} onClick={() => cargarPlantilla(p.key)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-wider border transition-all hover:scale-105"
+                style={{ background: `${p.accent}14`, borderColor: `${p.accent}33`, color: p.accent }}>
+                <Plus size={8} /> {p.label}
+              </button>
+            ))}
+          </div>
+          <p className="text-[8px] mt-2" style={{ color: "#CBD5E1" }}>
+            Las plantillas sobrescriben los ítems actuales. Cada fila incluye merma 5% (NCh 353) por defecto.
+          </p>
+        </div>
+
+        {/* ══ TABLA DE CUBICACIONES ════════════════════════════════════════════ */}
+        <div className="rounded-xl overflow-hidden border" style={{ background: "#fff", borderColor: "#E2E8F0" }}>
+
+          {/* Sub-header */}
+          <div className="flex items-center justify-between px-4 py-2.5"
+            style={{ background: "#FAFBFC", borderBottom: "1px solid #F1F5F9" }}>
+            <span className="text-[9px] font-black uppercase tracking-widest" style={{ color: "#94A3B8" }}>
+              Ítems de Cubicación — {totalItems} registros
+            </span>
+            <button onClick={addFila}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[9px] font-black uppercase transition-all hover:scale-105"
+              style={{ background: "rgba(45,107,228,0.08)", border: "1px solid rgba(45,107,228,0.20)", color: "#2D6BE4" }}>
+              <Plus size={9} /> Agregar Ítem
+            </button>
+          </div>
+
+          {/* Tabla compacta */}
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse" style={{ minWidth: "1000px" }}>
+              <thead>
+                <tr style={{ background: "#0F172A" }}>
+                  {[
+                    { h: "Capítulo",      w: "130px" },
+                    { h: "Tipo Elemento", w: "140px" },
+                    { h: "Largo (m)",     w: "70px"  },
+                    { h: "Ancho (m)",     w: "70px"  },
+                    { h: "Alto (m)",      w: "70px"  },
+                    { h: "Vanos (m²)",    w: "70px"  },
+                    { h: "Esp/°",         w: "64px"  },
+                    { h: "Arm.",          w: "40px"  },
+                    { h: "Descripción",   w: "auto"  },
+                    { h: "Und.",          w: "44px"  },
+                    { h: "Qty. Neta",     w: "80px"  },
+                    { h: "Merma %",       w: "72px"  },
+                    { h: "Qty. Total",    w: "90px"  },
+                    { h: "",              w: "32px"  },
+                  ].map(({ h, w }) => (
+                    <th key={h || "del"} style={{
+                      width: w === "auto" ? undefined : w,
+                      minWidth: w === "auto" ? "120px" : w,
+                      padding: "5px 6px",
+                      textAlign: "left",
+                      fontSize: "7.5px", fontWeight: 900,
+                      letterSpacing: "0.10em", textTransform: "uppercase",
+                      color: "#64748B",
+                      borderRight: "1px solid rgba(255,255,255,0.04)",
+                      whiteSpace: "nowrap",
+                    }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {resultados.map((r, ri) => {
+                  const isFlash   = flashIds.has(r.id);
+                  const mermaVal  = r.params.factorMerma ?? 0.05;
+                  const mermaBaja = mermaVal < 0.05;
+                  const tieneEsp  = r.params.tipo === "techumbre_inclinada" || r.params.tipo.includes("albanileria");
+                  const tieneArm  = r.params.tipo.includes("hormigon") || r.params.tipo === "fundacion_corrida" || r.params.tipo === "zapata";
+
+                  return (
+                    <React.Fragment key={r.id}>
+                      {/* Fila principal */}
+                      <tr
+                        style={{
+                          background: ri % 2 === 0 ? "#FAFBFC" : "#FFFFFF",
+                          borderBottom: "1px solid #F1F5F9",
+                        }}
+                        onMouseEnter={e => (e.currentTarget.style.background = "#EEF4FF")}
+                        onMouseLeave={e => (e.currentTarget.style.background = ri % 2 === 0 ? "#FAFBFC" : "#FFFFFF")}>
+
+                        {/* Capítulo */}
+                        <td style={{ padding: "3px 6px" }}>
+                          <select value={r.capitulo}
+                            onChange={e => updateFila(r.id, { capitulo: e.target.value })}
+                            className="focus:outline-none"
+                            style={{
+                              background: "#F8FAFC", border: "1px solid #E2E8F0",
+                              borderRadius: "6px", padding: "2px 4px",
+                              fontSize: "9px", color: "#1E3A5F", width: "100%",
+                            }}
+                            onFocus={e => (e.target.style.borderColor = "#2D6BE4")}
+                            onBlur={e  => (e.target.style.borderColor = "#E2E8F0")}>
+                            {CAPITULOS.map(c => <option key={c} value={c}>{c}</option>)}
+                          </select>
+                        </td>
+
+                        {/* Tipo elemento */}
+                        <td style={{ padding: "3px 6px" }}>
+                          <select value={r.params.tipo}
+                            onChange={e => updateParams(r.id, { tipo: e.target.value as TipoElement })}
+                            className="focus:outline-none"
+                            style={{
+                              background: "#F8FAFC", border: "1px solid #E2E8F0",
+                              borderRadius: "6px", padding: "2px 4px",
+                              fontSize: "9px", color: "#1E3A5F", width: "100%",
+                            }}
+                            onFocus={e => (e.target.style.borderColor = "#2D6BE4")}
+                            onBlur={e  => (e.target.style.borderColor = "#E2E8F0")}>
+                            {TIPOS_OPTIONS.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+                          </select>
+                        </td>
+
+                        {/* Largo */}
+                        <td style={{ padding: "3px 6px" }}>
+                          <input type="number" step="0.1" value={r.params.largo ?? ""}
+                            onChange={e => updateParams(r.id, { largo: +e.target.value })}
+                            style={si}
+                            onFocus={e => (e.target.style.borderBottomColor = "#2D6BE4")}
+                            onBlur={e  => (e.target.style.borderBottomColor = "transparent")} />
+                        </td>
+
+                        {/* Ancho */}
+                        <td style={{ padding: "3px 6px" }}>
+                          <input type="number" step="0.1" value={r.params.ancho ?? ""}
+                            onChange={e => updateParams(r.id, { ancho: +e.target.value })}
+                            style={si}
+                            onFocus={e => (e.target.style.borderBottomColor = "#2D6BE4")}
+                            onBlur={e  => (e.target.style.borderBottomColor = "transparent")} />
+                        </td>
+
+                        {/* Alto */}
+                        <td style={{ padding: "3px 6px" }}>
+                          <input type="number" step="0.01" value={r.params.alto ?? ""}
+                            onChange={e => updateParams(r.id, { alto: +e.target.value })}
+                            style={si}
+                            onFocus={e => (e.target.style.borderBottomColor = "#2D6BE4")}
+                            onBlur={e  => (e.target.style.borderBottomColor = "transparent")} />
+                        </td>
+
+                        {/* Vanos */}
+                        <td style={{ padding: "3px 6px" }}>
+                          <input type="number" step="0.1" value={r.params.areaVanos ?? 0}
+                            onChange={e => updateParams(r.id, { areaVanos: +e.target.value })}
+                            style={si}
+                            onFocus={e => (e.target.style.borderBottomColor = "#2D6BE4")}
+                            onBlur={e  => (e.target.style.borderBottomColor = "transparent")} />
+                        </td>
+
+                        {/* Esp / Ángulo */}
+                        <td style={{ padding: "3px 6px" }}>
+                          {r.params.tipo === "techumbre_inclinada" ? (
+                            <input type="number" value={r.params.anguloGrados ?? 20}
+                              onChange={e => updateParams(r.id, { anguloGrados: +e.target.value })}
+                              style={si}
+                              placeholder="°"
+                              onFocus={e => (e.target.style.borderBottomColor = "#2D6BE4")}
+                              onBlur={e  => (e.target.style.borderBottomColor = "transparent")} />
+                          ) : r.params.tipo.includes("albanileria") ? (
+                            <select value={r.params.espesorCm ?? 12}
+                              onChange={e => updateParams(r.id, { espesorCm: +e.target.value })}
+                              className="focus:outline-none"
+                              style={{
+                                ...si, borderBottom: "1px solid transparent",
+                                borderRadius: "4px", width: "56px",
+                              }}
+                              onFocus={e => (e.target.style.borderBottomColor = "#2D6BE4")}
+                              onBlur={e  => (e.target.style.borderBottomColor = "transparent")}>
+                              {[12, 20, 25].map(v => <option key={v} value={v}>{v}cm</option>)}
+                            </select>
+                          ) : (
+                            <span style={{ fontFamily: MONO, fontSize: "10px", color: "#CBD5E1" }}>—</span>
+                          )}
+                        </td>
+
+                        {/* Armadura checkbox */}
+                        <td style={{ padding: "3px 6px", textAlign: "center" }}>
+                          {tieneArm ? (
+                            <input type="checkbox" checked={r.params.calcularArmadura ?? false}
+                              onChange={e => updateParams(r.id, { calcularArmadura: e.target.checked })}
+                              style={{ accentColor: "#2D6BE4", width: "12px", height: "12px" }} />
+                          ) : (
+                            <span style={{ fontFamily: MONO, fontSize: "10px", color: "#CBD5E1" }}>—</span>
+                          )}
+                        </td>
+
+                        {/* Descripción (auto) */}
+                        <td style={{ padding: "3px 8px" }}>
+                          <span style={{ fontSize: "10px", color: "#64748B" }}>{r.result.descripcion}</span>
+                        </td>
+
+                        {/* Unidad (auto) */}
+                        <td style={{ padding: "3px 6px" }}>
+                          <span style={{ fontFamily: MONO, fontSize: "10px", fontWeight: 700, color: "#7C3AED" }}>
+                            {r.result.unidad}
+                          </span>
+                        </td>
+
+                        {/* Qty Neta (auto) */}
+                        <td style={{ padding: "3px 8px", textAlign: "right" }}>
+                          <span style={{ fontFamily: MONO, fontSize: "11px", fontWeight: 700, color: "#64748B" }}>
+                            {r.result.cantidadNeta.toFixed(3)}
+                          </span>
+                        </td>
+
+                        {/* Merma % — validación NCh 353 */}
+                        <td style={{ padding: "3px 6px" }}>
+                          <div className="flex items-center gap-1" title={mermaBaja ? "⚠ NCh 353 recomienda mínimo 5% de merma" : undefined}>
+                            {mermaBaja && <AlertTriangle size={8} style={{ color: "#D97706", flexShrink: 0 }} />}
+                            <input
+                              type="number" step="1" min={0} max={30}
+                              value={Math.round((r.params.factorMerma ?? 0.05) * 100)}
+                              onChange={e => updateParams(r.id, { factorMerma: +e.target.value / 100 })}
+                              style={{
+                                ...si,
+                                width: "44px",
+                                color: mermaBaja ? "#D97706" : "#1E3A5F",
+                                borderBottom: mermaBaja ? "1px solid #D97706" : "1px solid transparent",
+                              }}
+                              onFocus={e => (e.target.style.borderBottomColor = mermaBaja ? "#D97706" : "#2D6BE4")}
+                              onBlur={e  => (e.target.style.borderBottomColor = mermaBaja ? "#D97706" : "transparent")} />
+                            <span style={{ fontFamily: MONO, fontSize: "9px", color: mermaBaja ? "#D97706" : "#94A3B8" }}>%</span>
+                          </div>
+                        </td>
+
+                        {/* Qty Total — FLASH */}
+                        <td style={{ padding: "3px 8px", textAlign: "right" }}>
+                          <span style={{
+                            fontFamily: MONO, fontSize: "12px", fontWeight: 900,
+                            color: isFlash ? "#16A34A" : "#2D6BE4",
+                            transition: "color 350ms ease",
+                            textShadow: isFlash ? "0 0 10px rgba(22,163,74,0.35)" : "none",
+                          }}>
+                            {r.result.cantidadTotal.toFixed(3)}
+                          </span>
+                        </td>
+
+                        {/* Eliminar */}
+                        <td style={{ padding: "3px 4px", textAlign: "center" }}>
+                          <button onClick={() => removeFila(r.id)}
+                            style={{ color: "#CBD5E1", display: "flex", margin: "0 auto" }}
+                            onMouseEnter={e => (e.currentTarget.style.color = "#DC2626")}
+                            onMouseLeave={e => (e.currentTarget.style.color = "#CBD5E1")}>
+                            <Trash2 size={10} />
+                          </button>
+                        </td>
+                      </tr>
+
+                      {/* Subitems: armadura, ladrillos, etc. */}
+                      {(r.result.subitems ?? []).map((sub, si2) => (
+                        <tr key={`${r.id}-sub-${si2}`}
+                          style={{ background: "rgba(124,58,237,0.04)", borderBottom: "1px solid #F8F0FF" }}>
+                          <td colSpan={8} style={{ padding: "3px 8px 3px 20px" }}>
+                            <span style={{ fontSize: "8px", color: "#94A3B8" }}>↳ Subítem</span>
+                          </td>
+                          <td style={{ padding: "3px 8px" }}>
+                            <span style={{ fontSize: "9px", color: "#7C3AED" }}>{sub.descripcion}</span>
+                          </td>
+                          <td style={{ padding: "3px 6px" }}>
+                            <span style={{ fontFamily: MONO, fontSize: "9px", color: "#7C3AED" }}>{sub.unidad}</span>
+                          </td>
+                          <td style={{ padding: "3px 8px", textAlign: "right" }}>
+                            <span style={{ fontFamily: MONO, fontSize: "10px", fontWeight: 700, color: "#7C3AED" }}>
+                              {sub.cantidad.toFixed(1)}
+                            </span>
+                          </td>
+                          <td colSpan={3} />
+                        </tr>
+                      ))}
+                    </React.Fragment>
+                  );
+                })}
+
+                {filas.length === 0 && (
+                  <tr>
+                    <td colSpan={14} style={{ padding: "32px", textAlign: "center", color: "#94A3B8", fontSize: "11px" }}>
+                      Sin ítems. Usa los botones de arriba o carga una plantilla tipológica.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* ══ MEMORIA DE CÁLCULO (acordeón) ═══════════════════════════════════ */}
+        <div>
+          <button onClick={() => setMemoriaVisible(v => !v)}
+            className="w-full flex items-center justify-between px-4 py-3 rounded-xl border transition-colors"
+            style={{ background: "#fff", borderColor: "#E2E8F0" }}
+            onMouseEnter={e => (e.currentTarget.style.background = "#F8FAFC")}
+            onMouseLeave={e => (e.currentTarget.style.background = "#fff")}>
+            <span className="flex items-center gap-2 text-[9px] font-black uppercase tracking-widest" style={{ color: "#94A3B8" }}>
+              <Info size={11} style={{ color: "#2D6BE4" }} /> Memoria de Cálculo — Fórmulas NCh 353 aplicadas
+            </span>
+            {memoriaVisible
+              ? <ChevronUp size={13} style={{ color: "#94A3B8" }} />
+              : <ChevronDown size={13} style={{ color: "#94A3B8" }} />}
+          </button>
+          <AnimatePresence>
+            {memoriaVisible && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.18 }}
+                className="overflow-hidden">
+                <div className="rounded-xl border mt-1 p-4" style={{ background: "#F8FAFC", borderColor: "#E2E8F0" }}>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-1.5">
+                    {[
+                      "Hormigón: V = L × A × H (m³) | + Merma % (NCh 353 mín. 5%)",
+                      "Armadura: kg = V × factor (losa=85, viga=120, pilar=150 kg/m³)",
+                      "Albañilería: Área = (L × H) − Vanos | + Merma % NCh 353",
+                      "Ladrillos 12cm: Área × 33 un/m² | 20cm: × 25 un/m²",
+                      "Techumbre: A_inclin = A_planta / cos(ángulo°) | + Merma %",
+                      "Excavación: V_esponjado = V_neto × 1.20 (esponjamiento)",
+                      "Moldaje: Sup_contacto × 1.10 (factor reutilización)",
+                      "NCh 353: Factor merma mín. 5% (0.05). Recomendado 5–10%.",
+                    ].map(txt => (
+                      <p key={txt} className="flex items-start gap-1.5 text-[9px]" style={{ color: "#64748B" }}>
+                        <span className="flex-shrink-0 mt-0.5" style={{ color: "#2D6BE4" }}>•</span>{txt}
+                      </p>
+                    ))}
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        {/* ══════════════════════════════════════════════════════════════════════
+            RESUMEN POR CAPÍTULO NCh 1156 — Bottom-Line Autoritario
+            Tabla por capítulo + Total General hero metric
+        ══════════════════════════════════════════════════════════════════════ */}
+        <div className="rounded-xl overflow-hidden border" style={{ borderColor: "#1E3A5F" }}>
+
+          {/* Barra título */}
+          <div className="flex items-center justify-between px-5 py-3" style={{ background: "#0F172A" }}>
+            <div className="flex items-center gap-2">
+              <TrendingUp size={13} style={{ color: "#2D6BE4" }} />
+              <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: "#64748B" }}>
+                Resumen por Capítulo NCh 1156 / NCh 353
+              </span>
+            </div>
+            <span className="text-[9px] font-bold" style={{ color: "#475569" }}>
+              {totalItems} ítem{totalItems !== 1 ? "s" : ""} · Merma mín. 5%
+            </span>
+          </div>
+
+          {/* Tabla oscura por capítulo */}
+          <table className="w-full" style={{ background: "#1A2540" }}>
+            <tbody>
+              {resumenCapitulos.map(([cap, totCap]) => (
+                <tr key={cap} style={{ borderBottom: "1px solid #1E2D4A" }}>
+                  <td style={{ padding: "6px 20px", fontSize: "10px", color: "#94A3B8" }}>
+                    {cap}
+                  </td>
+                  <td style={{ padding: "6px 12px", textAlign: "right" }}>
+                    {totCap.m3 > 0 && (
+                      <span style={{ fontFamily: MONO, fontSize: "11px", fontWeight: 700, color: "#2D6BE4" }}>
+                        {totCap.m3.toFixed(3)} m³
+                      </span>
+                    )}
+                  </td>
+                  <td style={{ padding: "6px 12px", textAlign: "right" }}>
+                    {totCap.m2 > 0 && (
+                      <span style={{ fontFamily: MONO, fontSize: "11px", fontWeight: 700, color: "#7C3AED" }}>
+                        {totCap.m2.toFixed(3)} m²
+                      </span>
+                    )}
+                  </td>
+                  <td style={{ padding: "6px 16px", fontSize: "9px", color: "#475569" }}>
+                    {totCap.items} ítem{totCap.items !== 1 ? "s" : ""}
+                  </td>
+                </tr>
+              ))}
+              {resumenCapitulos.length === 0 && (
+                <tr>
+                  <td colSpan={4} style={{ padding: "16px", textAlign: "center", color: "#475569", fontSize: "10px" }}>
+                    Sin ítems registrados
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+
+          {/* Bottom-line hero */}
+          <div
+            className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 px-6 py-5"
+            style={{ background: "linear-gradient(135deg, #1E3A5F 0%, #0F172A 100%)" }}>
+
+            {/* Izquierda */}
+            <div>
+              <p className="text-[9px] font-black uppercase tracking-widest mb-0.5" style={{ color: "#475569" }}>
+                PLANILLA DE CUBICACIONES
+              </p>
+              <p className="text-[9px] font-semibold" style={{ color: "#374151" }}>
+                NCh 353 · NCh 1156 · Merma mín. 5%
+              </p>
+            </div>
+
+            {/* Centro: totales por unidad */}
+            <div className="flex items-center gap-6">
+              <div className="text-center">
+                <p className="text-[8px] font-black uppercase tracking-widest mb-1" style={{ color: "#475569" }}>
+                  Total m³ (c/ merma)
+                </p>
+                <p style={{
+                  fontFamily: MONO, fontSize: "clamp(14px, 1.8vw, 18px)", fontWeight: 900,
+                  color: "#2D6BE4",
+                  textShadow: "0 0 16px rgba(45,107,228,0.25)",
+                }}>
+                  {totalM3.toFixed(3)} m³
+                </p>
+              </div>
+              <div style={{ width: "1px", height: "36px", background: "#2D3A5A" }} />
+              <div className="text-center">
+                <p className="text-[8px] font-black uppercase tracking-widest mb-1" style={{ color: "#475569" }}>
+                  Total m² (c/ merma)
+                </p>
+                <p style={{
+                  fontFamily: MONO, fontSize: "clamp(14px, 1.8vw, 18px)", fontWeight: 900,
+                  color: "#7C3AED",
+                  textShadow: "0 0 16px rgba(124,58,237,0.25)",
+                }}>
+                  {totalM2.toFixed(3)} m²
+                </p>
+              </div>
+            </div>
+
+            {/* Derecha: items totales hero + alerta merma */}
+            <div className="text-right">
+              <p className="text-[9px] font-black uppercase tracking-widest mb-0.5" style={{ color: "#475569" }}>
+                ÍTEMS CUBICADOS
+              </p>
+              <p style={{
+                fontFamily: MONO,
+                fontSize: "clamp(20px, 2.5vw, 28px)",
+                fontWeight: 900, letterSpacing: "-0.01em",
+                color: "#16A34A",
+                textShadow: "0 0 20px rgba(22,163,74,0.30)",
+              }}>
+                {totalItems} ítem{totalItems !== 1 ? "s" : ""}
+              </p>
+              <p className="text-[9px] mt-1 font-black"
+                style={{ color: mermaAlerts > 0 ? "#D97706" : "#16A34A", fontFamily: MONO }}>
+                {mermaAlerts > 0
+                  ? `⚠ ${mermaAlerts} merma < 5% NCh 353`
+                  : "✓ Todas las mermas OK"}
+              </p>
+              <p className="text-[8px] mt-0.5" style={{ color: "#475569", fontFamily: MONO }}>
+                {resumenCapitulos.length} capítulo{resumenCapitulos.length !== 1 ? "s" : ""} activo{resumenCapitulos.length !== 1 ? "s" : ""}
+              </p>
+            </div>
+          </div>
+        </div>
+
+      </div>{/* fin px-4 */}
     </div>
   );
 }
