@@ -11,8 +11,10 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   HardHat, ChevronLeft, Plus, Trash2, ChevronDown, ChevronUp,
   CloudSun, CloudRain, Cloud, Sun, AlertTriangle, CheckCircle2,
-  FileText, Users, Package,
+  FileText, Users, Package, FileDown,
 } from "lucide-react";
+import { jsPDF } from "jspdf";
+import autoTable from "jspdf-autotable";
 import { useProyectoActivo } from "@/lib/hooks/useProyectoActivo";
 
 // ── Tipos ────────────────────────────────────────────────────────────────────
@@ -130,6 +132,114 @@ export default function ConstruccionPage() {
     { label: "Incidentes",      valor: String(incidentes),      color: incidentes > 0 ? "#DC2626" : "#16A34A" },
   ];
 
+  // ── Exportar Parte Diario PDF ─────────────────────────────────────────────
+  const exportarPDF = useCallback(() => {
+    const doc = new jsPDF({ unit: "mm", format: "a4" });
+    const W = doc.internal.pageSize.getWidth();
+    const proyecto = meta?.nombre ?? proyectoId ?? "Proyecto";
+
+    // ── Encabezado institucional ──────────────────────────────────────────
+    doc.setFillColor(30, 58, 95);           // azul blueprint #1E3A5F
+    doc.rect(0, 0, W, 38, "F");
+    doc.setFillColor(45, 107, 228);         // acento #2D6BE4
+    doc.rect(0, 36, W, 2, "F");
+
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(15); doc.setFont("helvetica", "bold");
+    doc.text("LIBRO DE OBRA DIGITAL", 14, 16);
+    doc.setFontSize(9); doc.setFont("helvetica", "normal");
+    doc.setTextColor(180, 200, 230);
+    doc.text(`Proyecto: ${proyecto.toUpperCase()}`, 14, 24);
+    doc.text("Normativa: DS N°594 MINSAL · NCh ISO 9001 · OGUC Art. 1.4.1", 14, 30);
+    doc.text(`Emisión: ${new Date().toLocaleDateString("es-CL")}`, W - 50, 30);
+
+    // ── KPIs resumen ──────────────────────────────────────────────────────
+    let y = 46;
+    doc.setFontSize(8); doc.setTextColor(80, 80, 80); doc.setFont("helvetica", "bold");
+    const kpiData = [
+      ["Días registrados", String(diasRegistrados)],
+      ["Total registros", String(registros.length)],
+      ["Personal acumulado", String(totalPersonal)],
+      ["Incidentes", String(incidentes)],
+    ];
+    autoTable(doc, {
+      startY: y,
+      body: kpiData,
+      theme: "plain",
+      styles: { fontSize: 8, cellPadding: 1.5 },
+      columnStyles: { 0: { fontStyle: "bold", textColor: [30, 58, 95], cellWidth: 60 }, 1: { textColor: [45, 107, 228], fontStyle: "bold" } },
+      margin: { left: 14, right: 14 },
+      tableWidth: 80,
+    });
+
+    // ── Registros agrupados por fecha ─────────────────────────────────────
+    y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 8;
+
+    // Agrupar por fecha (desc)
+    const porFecha = new Map<string, RegistroObra[]>();
+    [...registros].sort((a, b) => b.fecha.localeCompare(a.fecha)).forEach(r => {
+      if (!porFecha.has(r.fecha)) porFecha.set(r.fecha, []);
+      porFecha.get(r.fecha)!.push(r);
+    });
+
+    for (const [fecha, regs] of porFecha) {
+      // Título de fecha
+      doc.setFontSize(9); doc.setFont("helvetica", "bold"); doc.setTextColor(30, 58, 95);
+      doc.text(`JORNADA: ${fecha}`, 14, y); y += 5;
+
+      autoTable(doc, {
+        startY: y,
+        head: [["Hora", "Tipo", "Responsable", "Clima / °C", "Personal", "Actividades / Observaciones"]],
+        body: regs.map(r => [
+          r.hora,
+          TIPOS[r.tipo].label,
+          r.responsable || "—",
+          `${CLIMAS[r.clima].label} / ${r.temperatura}°C`,
+          String(r.personalEnObra),
+          [r.actividades, r.materialesRecibidos, r.observaciones].filter(Boolean).join(" | ") || "—",
+        ]),
+        theme: "grid",
+        headStyles: { fillColor: [30, 58, 95], textColor: [255, 255, 255], fontSize: 7, fontStyle: "bold" },
+        styles: { fontSize: 7, cellPadding: 2, valign: "middle" },
+        columnStyles: {
+          0: { cellWidth: 12 },
+          1: { cellWidth: 22 },
+          2: { cellWidth: 24 },
+          3: { cellWidth: 20 },
+          4: { cellWidth: 14, halign: "center" },
+          5: { cellWidth: "auto" },
+        },
+        margin: { left: 14, right: 14 },
+      });
+
+      y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
+      if (y > 240) { doc.addPage(); y = 20; }
+    }
+
+    // ── Zona de firmas ────────────────────────────────────────────────────
+    if (y > 220) { doc.addPage(); y = 20; }
+    y += 10;
+    doc.setDrawColor(180, 180, 180);
+    doc.setFontSize(8); doc.setFont("helvetica", "normal"); doc.setTextColor(80, 80, 80);
+
+    const firmas = [
+      { label: "Residente de Obra", x: 14 },
+      { label: "I.T.O. / Dirección de Obras", x: W / 2 + 4 },
+    ];
+    firmas.forEach(({ label, x }) => {
+      doc.line(x, y, x + 70, y);
+      doc.text(label, x, y + 5);
+      doc.text("Nombre y Firma", x, y + 9);
+      doc.text(`Fecha: ___/___/______`, x, y + 13);
+    });
+
+    // ── Pie de página ─────────────────────────────────────────────────────
+    doc.setFontSize(6); doc.setTextColor(160, 160, 160);
+    doc.text("ObraPro Chile v1.0 · Documento generado automáticamente · DS594 MINSAL", 14, 287);
+
+    doc.save(`LibroObra_${proyecto.replace(/\s+/g, "_")}_${new Date().toISOString().split("T")[0]}.pdf`);
+  }, [registros, meta, proyectoId, diasRegistrados, totalPersonal, incidentes]);
+
   const card = { background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" } as React.CSSProperties;
   const inputSt = { background: "var(--bg-elevated)", border: "1px solid var(--border-default)", color: "var(--text-primary)" } as React.CSSProperties;
 
@@ -165,14 +275,25 @@ export default function ConstruccionPage() {
             Registro diario DS594 · Instrucciones ITO · Control avance NCh ISO 9001
           </p>
         </div>
-        <button
-          onClick={agregar}
-          disabled={!proyectoId}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all hover:scale-105 disabled:opacity-40 disabled:cursor-not-allowed"
-          style={{ background: "var(--primary)", color: "#fff" }}
-        >
-          <Plus size={13} /> Nuevo Registro
-        </button>
+        <div className="flex items-center gap-2">
+          {registros.length > 0 && (
+            <button
+              onClick={exportarPDF}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all hover:scale-105"
+              style={{ background: "var(--bg-elevated)", border: "1px solid var(--border-default)", color: "var(--text-secondary)" }}
+            >
+              <FileDown size={13} /> Parte Diario PDF
+            </button>
+          )}
+          <button
+            onClick={agregar}
+            disabled={!proyectoId}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all hover:scale-105 disabled:opacity-40 disabled:cursor-not-allowed"
+            style={{ background: "var(--primary)", color: "#fff" }}
+          >
+            <Plus size={13} /> Nuevo Registro
+          </button>
+        </div>
       </div>
 
       {/* KPIs */}
