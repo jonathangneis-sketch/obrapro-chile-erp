@@ -3,16 +3,21 @@
 /**
  * PRESUPUESTO MAESTRO — Cierre Financiero NCh 1156
  * Capítulos + partidas + CD + GG + Utilidad + Imprevistos + IVA 19%
+ *
+ * UI: High-Density Engineering Spreadsheet
+ * — JetBrains Mono para todos los valores numéricos
+ * — Flash-on-change en celdas de total (150ms → verde → naranja)
+ * — Bottom-line financiero con fondo oscuro autoritario
+ * — Inputs tipo hoja de cálculo: underline-only, focus ring azul
  */
 
-import React, { useState, useMemo, startTransition, useEffect } from "react";
+import React, { useState, useMemo, startTransition, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Plus, Trash2, ChevronLeft, FileDown, Activity,
-  ChevronDown, ChevronUp, BarChart3, BookOpen,
+  Plus, Trash2, ChevronLeft, FileDown,
+  ChevronDown, ChevronUp, BookOpen, TrendingUp, Hash,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { type PartidaAPU, type ConfiguracionCierre } from "@/lib/engines/apuEngine";
@@ -20,7 +25,7 @@ import { CAPITULOS_NCH1156, UNIDADES_MEDIDA } from "@/lib/data/apuData";
 import CatalogoPicker from "@/components/engineering/presupuesto/CatalogoPicker";
 import { useProyectoActivo } from "@/lib/hooks/useProyectoActivo";
 
-// ─── Tipos ──────────────────────────────────────────────────────────────────
+// ─── Tipos ───────────────────────────────────────────────────────────────────
 
 interface Capitulo {
   id: string;
@@ -28,36 +33,83 @@ interface Capitulo {
   partidas: PartidaAPU[];
 }
 
+// ─── Utilidades ──────────────────────────────────────────────────────────────
+
 let _uidCtr = 0;
 function uid() { return `item_${++_uidCtr}`; }
-function fmt(n: number) { return "$ " + n.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
+
+/** Formato CLP sin decimales: $ 1.234.567 */
+function fmt(n: number): string {
+  return "$ " + Math.round(n).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+/** Formato numérico compacto para inputs */
+function fmtNum(n: number): string {
+  return n === 0 ? "" : String(n);
+}
 
 function nuevaPartida(capitulo: string): PartidaAPU {
   return {
     id: uid(),
-    codigo: `${capitulo}.1`,
-    descripcion: "Nueva partida",
+    codigo: `${capitulo}.${Math.floor(Math.random() * 90 + 10)}`,
+    descripcion: "",
     unidad: "m2",
-    cantidad: 1,
+    cantidad: 0,
     precioUnitario: 0,
     totalNeto: 0,
   };
 }
 
+// ─── Estilos compartidos ──────────────────────────────────────────────────────
+
+const MONO = "'JetBrains Mono', ui-monospace, monospace";
+
+// Input tipo celda-hoja-de-cálculo: sin borde propio, solo underline al focus
+const cellInput: React.CSSProperties = {
+  background: "transparent",
+  border: "none",
+  borderBottom: "1px solid transparent",
+  outline: "none",
+  fontFamily: MONO,
+  fontSize: "11px",
+  color: "var(--text-primary)",
+  width: "100%",
+  padding: "1px 2px",
+  transition: "border-color 120ms",
+};
+
+// ─── Sub-componente: celda de total con flash ─────────────────────────────────
+
+function TotalCell({ value, flash }: { value: number; flash: boolean }) {
+  return (
+    <span
+      style={{
+        fontFamily: MONO,
+        fontSize: "11px",
+        fontWeight: 700,
+        color: flash ? "#16A34A" : "#D97706",
+        transition: "color 300ms ease",
+        display: "block",
+        textAlign: "right",
+        letterSpacing: "0.01em",
+      }}
+    >
+      {fmt(value)}
+    </span>
+  );
+}
+
 // ─── Página ──────────────────────────────────────────────────────────────────
 
 export default function PresupuestoPage() {
+  // ── Estado ──────────────────────────────────────────────────────────────────
   const [nombreProyecto, setNombreProyecto] = useState("Proyecto sin nombre");
-  const [mandante, setMandante] = useState("Mandante");
-  const [contratista, setContratista] = useState("Contratista");
-  const [fecha, setFecha] = useState(new Date().toLocaleDateString("es-CL"));
+  const [mandante,       setMandante]       = useState("Mandante");
+  const [contratista,    setContratista]    = useState("Contratista");
+  const [fecha,          setFecha]          = useState(new Date().toLocaleDateString("es-CL"));
 
   const [capitulos, setCapitulos] = useState<Capitulo[]>(() =>
-    CAPITULOS_NCH1156.map(c => ({
-      id: c.id,
-      nombre: c.nombre,
-      partidas: [],
-    }))
+    CAPITULOS_NCH1156.map(c => ({ id: c.id, nombre: c.nombre, partidas: [] }))
   );
 
   const [cierre, setCierre] = useState<ConfiguracionCierre>({
@@ -66,15 +118,15 @@ export default function PresupuestoPage() {
     imprevistosPct: 3,
   });
 
-  const [openCapitulos, setOpenCapitulos] = useState<Set<string>>(new Set(["1"]));
-  const [memoriaVisible, setMemoriaVisible] = useState(false);
-  // null = cerrado; string = capituloId que abrió el picker
+  const [openCapitulos,  setOpenCapitulos]  = useState<Set<string>>(new Set(["1"]));
   const [pickerCapitulo, setPickerCapitulo] = useState<string | null>(null);
 
-  // ── Persistencia por proyecto activo ────────────────────────────────────────
+  // Flash: set de ids de partida que acaban de recalcular
+  const [flashSet, setFlashSet] = useState<Set<string>>(new Set());
+
+  // ── Persistencia ────────────────────────────────────────────────────────────
   const { meta, proyectoId } = useProyectoActivo();
 
-  // Cargar estado guardado cuando se identifica el proyecto activo
   useEffect(() => {
     if (!proyectoId) return;
     if (meta?.nombre) setNombreProyecto(meta.nombre);
@@ -89,14 +141,13 @@ export default function PresupuestoPage() {
       };
       if (Array.isArray(payload.capitulos) && payload.capitulos.length > 0)
         setCapitulos(payload.capitulos);
-      if (payload.cierre) setCierre(payload.cierre);
-      if (payload.mandante) setMandante(payload.mandante);
+      if (payload.cierre)     setCierre(payload.cierre);
+      if (payload.mandante)   setMandante(payload.mandante);
       if (payload.contratista) setContratista(payload.contratista);
-    } catch { /* ignore — datos corruptos */ }
+    } catch { /* datos corruptos */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [proyectoId]);
 
-  // Guardar en cada cambio
   useEffect(() => {
     if (!proyectoId) return;
     try {
@@ -104,10 +155,10 @@ export default function PresupuestoPage() {
         `proyecto_${proyectoId}_presupuesto`,
         JSON.stringify({ capitulos, cierre, nombreProyecto, mandante, contratista, savedAt: Date.now() })
       );
-    } catch { /* quota exceeded */ }
+    } catch { /* quota */ }
   }, [capitulos, cierre, nombreProyecto, mandante, contratista, proyectoId]);
 
-  // ─── Cálculos ──────────────────────────────────────────────────────────────
+  // ── Cálculos (INTACTOS) ──────────────────────────────────────────────────────
   const resumen = useMemo(() => {
     const calcCapitulos = capitulos.map(cap => {
       const partidas = cap.partidas.map(p => ({
@@ -118,38 +169,38 @@ export default function PresupuestoPage() {
       return { ...cap, partidas, subtotal };
     });
 
-    const costoDirecto = calcCapitulos.reduce((s, c) => s + c.subtotal, 0);
-    const gg = costoDirecto * cierre.gastosGeneralesPct / 100;
-    const util = costoDirecto * cierre.utilidadPct / 100;
-    const impr = costoDirecto * cierre.imprevistosPct / 100;
-    const subtotalNeto = costoDirecto + gg + util + impr;
-    const iva = subtotalNeto * 0.19;
-    const total = subtotalNeto + iva;
+    const costoDirecto  = calcCapitulos.reduce((s, c) => s + c.subtotal, 0);
+    const gg            = costoDirecto * cierre.gastosGeneralesPct / 100;
+    const util          = costoDirecto * cierre.utilidadPct / 100;
+    const impr          = costoDirecto * cierre.imprevistosPct / 100;
+    const subtotalNeto  = costoDirecto + gg + util + impr;
+    const iva           = subtotalNeto * 0.19;
+    const total         = subtotalNeto + iva;
     return { calcCapitulos, costoDirecto, gg, util, impr, subtotalNeto, iva, total };
   }, [capitulos, cierre]);
 
-  // ─── Handlers ──────────────────────────────────────────────────────────────
-  const toggleCapitulo = (id: string) => {
+  // ── Handlers (lógica INTACTA + flash visual) ─────────────────────────────────
+  const toggleCapitulo = useCallback((id: string) => {
     setOpenCapitulos(prev => {
       const next = new Set(prev);
       next.has(id) ? next.delete(id) : next.add(id);
       return next;
     });
-  };
+  }, []);
 
-  const addPartida = (capId: string) => {
+  const addPartida = useCallback((capId: string) => {
     startTransition(() => setCapitulos(prev => prev.map(c =>
       c.id === capId ? { ...c, partidas: [...c.partidas, nuevaPartida(capId)] } : c
     )));
-  };
+  }, []);
 
-  const removePartida = (capId: string, pid: string) => {
+  const removePartida = useCallback((capId: string, pid: string) => {
     startTransition(() => setCapitulos(prev => prev.map(c =>
       c.id === capId ? { ...c, partidas: c.partidas.filter(p => p.id !== pid) } : c
     )));
-  };
+  }, []);
 
-  const updatePartida = (capId: string, pid: string, patch: Partial<PartidaAPU>) => {
+  const updatePartida = useCallback((capId: string, pid: string, patch: Partial<PartidaAPU>) => {
     startTransition(() => setCapitulos(prev => prev.map(c =>
       c.id === capId ? {
         ...c,
@@ -160,13 +211,14 @@ export default function PresupuestoPage() {
         }),
       } : c
     )));
-  };
+    // Flash 400ms en la celda del total de esta partida
+    setFlashSet(prev => new Set(prev).add(pid));
+    setTimeout(() => setFlashSet(prev => { const n = new Set(prev); n.delete(pid); return n; }), 400);
+  }, []);
 
-  // ─── PDF Export ───────────────────────────────────────────────────────────
-  const exportarPDF = () => {
+  // ── PDF Export (INTACTO) ─────────────────────────────────────────────────────
+  const exportarPDF = useCallback(() => {
     const doc = new jsPDF({ unit: "mm", format: "a4" });
-
-    // Portada
     doc.setFillColor(9, 9, 11); doc.rect(0, 0, 210, 297, "F");
     doc.setTextColor(245, 158, 11); doc.setFontSize(20); doc.setFont("helvetica", "bold");
     doc.text("PRESUPUESTO OFICIAL DE OBRA", 105, 50, { align: "center" });
@@ -178,7 +230,6 @@ export default function PresupuestoPage() {
     doc.setFontSize(12); doc.setTextColor(245, 158, 11);
     doc.text(`TOTAL PRESUPUESTO: ${fmt(resumen.total)}`, 105, 102, { align: "center" });
 
-    // Tablas por capítulo
     doc.addPage();
     let y = 20;
     for (const cap of resumen.calcCapitulos) {
@@ -202,8 +253,6 @@ export default function PresupuestoPage() {
       y = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y) + 10;
       if (y > 240) { doc.addPage(); y = 20; }
     }
-
-    // Cierre financiero
     doc.setFontSize(11); doc.setFont("helvetica", "bold"); doc.setTextColor(255, 255, 255);
     doc.text("CIERRE FINANCIERO", 14, y);
     autoTable(doc, {
@@ -221,242 +270,556 @@ export default function PresupuestoPage() {
       columnStyles: { 0: { fontStyle: "bold" }, 1: { halign: "right" } },
       alternateRowStyles: { fillColor: [245, 248, 230] },
     });
-
     doc.save(`Presupuesto_${nombreProyecto.replace(/\s/g, "_")}.pdf`);
-  };
+  }, [resumen, cierre, nombreProyecto, mandante, contratista, fecha]);
 
-  // ─── Render ──────────────────────────────────────────────────────────────
+  // ── Variables calculadas para UI ─────────────────────────────────────────────
+  const totalPartidas = capitulos.reduce((s, c) => s + c.partidas.length, 0);
+  const capitulosActivos = resumen.calcCapitulos.filter(c => c.subtotal > 0).length;
 
-  // Estilos reutilizables Blueprint Glass UI
-  const card = { background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" } as React.CSSProperties;
-  const inputSt = { background: "var(--bg-elevated)", border: "1px solid var(--border-default)", color: "var(--text-primary)" } as React.CSSProperties;
-  const labelSt = { color: "var(--text-muted)" } as React.CSSProperties;
-
+  // ─────────────────────────────────────────────────────────────────────────────
+  // RENDER
+  // ─────────────────────────────────────────────────────────────────────────────
   return (
-    <div className="min-h-screen p-4 md:p-8 pb-24" style={{ background: "var(--bg-base)", color: "var(--text-primary)" }}>
+    <div
+      className="min-h-screen pb-32"
+      style={{ background: "#F4F6F9", color: "var(--text-primary)", fontFamily: "'DM Sans', sans-serif" }}
+    >
 
-      {/* HEADER */}
-      <div className="relative overflow-hidden rounded-2xl p-6 mb-6 border" style={card}>
-        <div className="relative flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4">
-          <div className="flex items-start gap-4">
-            <Link
-              href="/dashboard/herramientas"
-              className="flex items-center gap-2 px-4 py-2.5 mt-1 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all hover:scale-105"
-              style={{ background: "var(--bg-elevated)", border: "1px solid var(--border-default)", color: "var(--text-secondary)" }}
-            >
-              <ChevronLeft size={14} /> Volver
-            </Link>
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <div className="w-2 h-2 rounded-full animate-pulse" style={{ background: "var(--primary)" }} />
-                <span className="text-[9px] font-black uppercase tracking-[0.3em]" style={{ color: "var(--text-muted)" }}>Herramienta Activa</span>
-              </div>
-              <h1 className="text-3xl font-black tracking-tight" style={{ color: "var(--text-primary)" }}>
-                Presupuesto Maestro
-              </h1>
-              <p className="text-sm mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                NCh 1156 — CD + GG + Utilidad + Imprevistos + IVA 19%
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={exportarPDF}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all hover:scale-105"
-            style={{ background: "var(--primary)", color: "#fff" }}
+      {/* ══════════════════════════════════════════════════════════════════════
+          TOPBAR — sticky, alta densidad
+      ══════════════════════════════════════════════════════════════════════ */}
+      <div
+        className="sticky top-0 z-20 flex items-center justify-between px-5 gap-4"
+        style={{
+          height: "52px",
+          background: "rgba(255,255,255,0.97)",
+          backdropFilter: "blur(12px)",
+          borderBottom: "1px solid #E2E8F0",
+        }}
+      >
+        {/* Breadcrumb */}
+        <div className="flex items-center gap-3 min-w-0">
+          <Link
+            href="/dashboard/herramientas"
+            className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest transition-opacity hover:opacity-60"
+            style={{ color: "#94A3B8", flexShrink: 0 }}
           >
-            <FileDown size={14} /> Exportar PDF
-          </button>
+            <ChevronLeft size={12} /> Herramientas
+          </Link>
+          <span style={{ color: "#CBD5E1" }}>/</span>
+          <span className="text-[11px] font-black truncate" style={{ color: "#1E3A5F" }}>
+            Presupuesto Maestro
+          </span>
+          <span
+            className="hidden sm:inline text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full"
+            style={{ background: "rgba(45,107,228,0.1)", color: "#2D6BE4" }}
+          >
+            NCh 1156
+          </span>
         </div>
+
+        {/* Stats inline */}
+        <div className="hidden md:flex items-center gap-4 text-[10px]" style={{ color: "#94A3B8" }}>
+          <span><b style={{ color: "#1E3A5F", fontFamily: MONO }}>{capitulosActivos}</b> capítulos</span>
+          <span><b style={{ color: "#1E3A5F", fontFamily: MONO }}>{totalPartidas}</b> partidas</span>
+          <span style={{ color: "#E2E8F0" }}>|</span>
+          <span className="font-black" style={{ color: "#16A34A", fontFamily: MONO }}>{fmt(resumen.total)}</span>
+        </div>
+
+        {/* Acción */}
+        <button
+          onClick={exportarPDF}
+          className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all hover:opacity-80 flex-shrink-0"
+          style={{ background: "#1E3A5F", color: "#fff" }}
+        >
+          <FileDown size={12} /> PDF
+        </button>
       </div>
 
-      {/* KPIs cierre */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-        {[
-          { label: "Costo Directo",        value: fmt(resumen.costoDirecto),                           color: "var(--text-primary)" },
-          { label: "GG + Utilidad + Impr.", value: fmt(resumen.gg + resumen.util + resumen.impr),       color: "#D97706"             },
-          { label: "Subtotal Neto",         value: fmt(resumen.subtotalNeto),                           color: "var(--text-primary)" },
-          { label: "TOTAL c/IVA",           value: fmt(resumen.total),                                  color: "#16A34A"             },
-        ].map(({ label, value, color }) => (
-          <div key={label} className="rounded-2xl p-4 border" style={card}>
-            <p className="text-[9px] font-black uppercase tracking-widest mb-1" style={labelSt}>{label}</p>
-            <p className="text-lg font-black truncate" style={{ color, fontFamily: "JetBrains Mono, monospace" }}>{value}</p>
+      <div className="px-4 md:px-6 pt-4 space-y-3">
+
+        {/* ════════════════════════════════════════════════════════════════════
+            BLOQUE 1 — Datos del proyecto (compacto, inline)
+        ════════════════════════════════════════════════════════════════════ */}
+        <div
+          className="rounded-xl border px-5 py-3"
+          style={{ background: "#fff", borderColor: "#E2E8F0" }}
+        >
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-2">
+            {[
+              { label: "Proyecto",    val: nombreProyecto, set: setNombreProyecto },
+              { label: "Mandante",    val: mandante,       set: setMandante },
+              { label: "Contratista", val: contratista,    set: setContratista },
+              { label: "Fecha",       val: fecha,          set: setFecha },
+            ].map(({ label, val, set }) => (
+              <div key={label}>
+                <p className="text-[8px] font-black uppercase tracking-widest mb-0.5" style={{ color: "#94A3B8" }}>
+                  {label}
+                </p>
+                <input
+                  value={val}
+                  onChange={e => set(e.target.value)}
+                  className="w-full text-[12px] font-semibold focus:outline-none"
+                  style={{
+                    background: "transparent",
+                    border: "none",
+                    borderBottom: "1px solid #E2E8F0",
+                    color: "#1E3A5F",
+                    padding: "1px 0",
+                    transition: "border-color 150ms",
+                  }}
+                  onFocus={e => (e.target.style.borderBottomColor = "#2D6BE4")}
+                  onBlur={e  => (e.target.style.borderBottomColor = "#E2E8F0")}
+                />
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
-
-      {/* Datos del proyecto */}
-      <div className="rounded-2xl p-5 mb-4 border" style={card}>
-        <h2 className="text-[10px] font-black uppercase tracking-widest mb-4" style={labelSt}>Datos del Proyecto</h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[
-            { label: "Nombre del Proyecto",  val: nombreProyecto, set: setNombreProyecto },
-            { label: "Mandante / Propietario", val: mandante,     set: setMandante },
-            { label: "Contratista / Empresa",  val: contratista,  set: setContratista },
-            { label: "Fecha",                  val: fecha,        set: setFecha },
-          ].map(({ label, val, set }) => (
-            <div key={label} className="flex flex-col gap-1">
-              <label className="text-[9px] font-bold uppercase" style={labelSt}>{label}</label>
-              <input
-                value={val}
-                onChange={e => set(e.target.value)}
-                className="w-full p-3 rounded-xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-                style={inputSt}
-              />
-            </div>
-          ))}
         </div>
-      </div>
 
-      {/* Cierre financiero */}
-      <div className="rounded-2xl p-5 mb-4 border" style={card}>
-        <h2 className="text-[10px] font-black uppercase tracking-widest mb-4" style={labelSt}>Parámetros Cierre Financiero</h2>
-        <div className="grid grid-cols-3 gap-4 mb-4">
-          {[
-            { label: "Gastos Generales (%)", val: cierre.gastosGeneralesPct, key: "gastosGeneralesPct" as const },
-            { label: "Utilidad (%)",          val: cierre.utilidadPct,       key: "utilidadPct" as const },
-            { label: "Imprevistos (%)",        val: cierre.imprevistosPct,    key: "imprevistosPct" as const },
-          ].map(({ label, val, key }) => (
-            <div key={key} className="flex flex-col gap-1">
-              <label className="text-[9px] font-bold uppercase" style={labelSt}>{label}</label>
-              <input
-                type="number" step="0.5" value={val}
-                onChange={e => setCierre(c => ({ ...c, [key]: Number(e.target.value) }))}
-                className="w-full p-3 rounded-xl text-sm font-bold focus:outline-none text-right"
-                style={{ ...inputSt, fontFamily: "JetBrains Mono, monospace" }}
-              />
+        {/* ════════════════════════════════════════════════════════════════════
+            BLOQUE 2 — Parámetros de cierre (inline, compacto)
+        ════════════════════════════════════════════════════════════════════ */}
+        <div
+          className="rounded-xl border px-5 py-3"
+          style={{ background: "#fff", borderColor: "#E2E8F0" }}
+        >
+          <div className="flex items-center gap-6 flex-wrap">
+            <p className="text-[8px] font-black uppercase tracking-widest flex-shrink-0" style={{ color: "#94A3B8" }}>
+              Cierre NCh 1156
+            </p>
+            {[
+              { label: "GG %",    key: "gastosGeneralesPct" as const, val: cierre.gastosGeneralesPct },
+              { label: "Util %",  key: "utilidadPct"        as const, val: cierre.utilidadPct        },
+              { label: "Impr %",  key: "imprevistosPct"     as const, val: cierre.imprevistosPct     },
+            ].map(({ label, key, val }) => (
+              <div key={key} className="flex items-center gap-2">
+                <label className="text-[9px] font-bold uppercase tracking-wide" style={{ color: "#64748B" }}>
+                  {label}
+                </label>
+                <input
+                  type="number" step="0.5" value={val}
+                  onChange={e => setCierre(c => ({ ...c, [key]: Number(e.target.value) }))}
+                  className="text-right focus:outline-none focus:ring-1"
+                  style={{
+                    width: "56px",
+                    background: "#F8FAFC",
+                    border: "1px solid #E2E8F0",
+                    borderRadius: "6px",
+                    padding: "3px 6px",
+                    fontFamily: MONO,
+                    fontSize: "11px",
+                    color: "#D97706",
+                    fontWeight: 700,
+                  }}
+                  onFocus={e => (e.target.style.borderColor = "#2D6BE4")}
+                  onBlur={e  => (e.target.style.borderColor = "#E2E8F0")}
+                />
+              </div>
+            ))}
+            {/* KPIs de cierre inline */}
+            <div className="flex-1 flex items-center justify-end gap-5 flex-wrap">
+              {[
+                { label: "CD",      val: resumen.costoDirecto, color: "#1E3A5F" },
+                { label: "GG+U+I",  val: resumen.gg + resumen.util + resumen.impr, color: "#D97706" },
+                { label: "Neto",    val: resumen.subtotalNeto, color: "#1E3A5F" },
+                { label: "IVA 19%", val: resumen.iva,          color: "#DC2626" },
+              ].map(({ label, val, color }) => (
+                <div key={label} className="text-right">
+                  <p className="text-[8px] font-black uppercase tracking-widest" style={{ color: "#94A3B8" }}>{label}</p>
+                  <p className="text-[11px] font-black" style={{ color, fontFamily: MONO }}>{fmt(val)}</p>
+                </div>
+              ))}
             </div>
-          ))}
+          </div>
         </div>
-        {/* Tabla cierre */}
-        <div className="rounded-xl overflow-hidden border" style={{ borderColor: "var(--border-subtle)" }}>
-          <table className="w-full">
+
+        {/* ════════════════════════════════════════════════════════════════════
+            BLOQUE 3 — Capítulos de partidas (tabla ultra-densa)
+        ════════════════════════════════════════════════════════════════════ */}
+        {capitulos.map(cap => {
+          const capCalc = resumen.calcCapitulos.find(c => c.id === cap.id)!;
+          const isOpen  = openCapitulos.has(cap.id);
+          const hasRows = cap.partidas.length > 0;
+
+          return (
+            <div
+              key={cap.id}
+              className="rounded-xl overflow-hidden border"
+              style={{ background: "#fff", borderColor: "#E2E8F0" }}
+            >
+              {/* ── Encabezado del capítulo ────────────────────────────── */}
+              <button
+                onClick={() => toggleCapitulo(cap.id)}
+                className="w-full flex items-center justify-between px-4 py-2.5 transition-colors hover:bg-[#F8FAFC]"
+              >
+                <div className="flex items-center gap-3">
+                  {/* Número de capítulo */}
+                  <span
+                    className="w-6 h-6 rounded flex items-center justify-center text-[10px] font-black flex-shrink-0"
+                    style={{ background: "rgba(217,119,6,0.10)", color: "#D97706" }}
+                  >
+                    {cap.id}
+                  </span>
+                  <span className="text-[11px] font-black text-left" style={{ color: "#1E3A5F" }}>
+                    {cap.nombre}
+                  </span>
+                  {hasRows && (
+                    <span
+                      className="text-[8px] font-black px-1.5 py-0.5 rounded-full"
+                      style={{ background: "#EEF4FF", color: "#2D6BE4" }}
+                    >
+                      {cap.partidas.length}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-3">
+                  {capCalc.subtotal > 0 && (
+                    <span className="text-[12px] font-black" style={{ color: "#D97706", fontFamily: MONO }}>
+                      {fmt(capCalc.subtotal)}
+                    </span>
+                  )}
+                  {isOpen
+                    ? <ChevronUp  size={13} style={{ color: "#94A3B8" }} />
+                    : <ChevronDown size={13} style={{ color: "#94A3B8" }} />
+                  }
+                </div>
+              </button>
+
+              {/* ── Tabla de partidas ─────────────────────────────────── */}
+              <AnimatePresence>
+                {isOpen && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.18, ease: "easeInOut" }}
+                    style={{ overflow: "hidden" }}
+                  >
+                    <div className="border-t" style={{ borderColor: "#E2E8F0" }}>
+                      {/* Tabla */}
+                      <div style={{ overflowX: "auto" }}>
+                        <table className="w-full border-collapse" style={{ minWidth: "640px" }}>
+
+                          {/* Thead oscuro */}
+                          <thead>
+                            <tr style={{ background: "#0F172A" }}>
+                              {[
+                                { label: "#",             w: "36px",  align: "center" },
+                                { label: "Código",        w: "72px",  align: "left"   },
+                                { label: "Descripción",   w: "auto",  align: "left"   },
+                                { label: "Unid.",         w: "64px",  align: "center" },
+                                { label: "Cantidad",      w: "88px",  align: "right"  },
+                                { label: "P. Unit. ($)",  w: "112px", align: "right"  },
+                                { label: "Total Neto ($)", w: "112px", align: "right" },
+                                { label: "",              w: "28px",  align: "center" },
+                              ].map(({ label, w, align }) => (
+                                <th
+                                  key={label}
+                                  style={{
+                                    width: w,
+                                    minWidth: w === "auto" ? undefined : w,
+                                    padding: "6px 8px",
+                                    textAlign: align as React.CSSProperties["textAlign"],
+                                    fontSize: "8px",
+                                    fontWeight: 900,
+                                    letterSpacing: "0.12em",
+                                    textTransform: "uppercase",
+                                    color: "#94A3B8",
+                                    fontFamily: "'DM Sans', sans-serif",
+                                    whiteSpace: "nowrap",
+                                    borderRight: "1px solid rgba(255,255,255,0.05)",
+                                  }}
+                                >
+                                  {label}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+
+                          {/* Tbody */}
+                          <tbody>
+                            {cap.partidas.length === 0 ? (
+                              <tr>
+                                <td
+                                  colSpan={8}
+                                  className="text-center py-4"
+                                  style={{ color: "#94A3B8", fontSize: "10px", background: "#FAFAFA" }}
+                                >
+                                  Sin partidas — agrega una o importa desde el Catálogo.
+                                </td>
+                              </tr>
+                            ) : (
+                              cap.partidas.map((p, idx) => {
+                                const pCalc = capCalc.partidas.find(x => x.id === p.id);
+                                const isFlash = flashSet.has(p.id);
+                                const isEven  = idx % 2 === 0;
+
+                                return (
+                                  <tr
+                                    key={p.id}
+                                    style={{
+                                      background: isEven ? "#FAFBFC" : "#FFFFFF",
+                                      borderBottom: "1px solid #F1F5F9",
+                                    }}
+                                    onMouseEnter={e => (e.currentTarget.style.background = "#EEF4FF")}
+                                    onMouseLeave={e => (e.currentTarget.style.background = isEven ? "#FAFBFC" : "#FFFFFF")}
+                                  >
+                                    {/* # */}
+                                    <td style={{ padding: "4px 8px", textAlign: "center", borderRight: "1px solid #F1F5F9" }}>
+                                      <span style={{ fontSize: "9px", color: "#CBD5E1", fontFamily: MONO }}>
+                                        {String(idx + 1).padStart(2, "0")}
+                                      </span>
+                                    </td>
+
+                                    {/* Código */}
+                                    <td style={{ padding: "4px 6px", borderRight: "1px solid #F1F5F9" }}>
+                                      <input
+                                        value={p.codigo}
+                                        onChange={e => updatePartida(cap.id, p.id, { codigo: e.target.value })}
+                                        style={{ ...cellInput, fontFamily: MONO, color: "#2D6BE4", fontWeight: 700 }}
+                                        onFocus={e => (e.target.style.borderBottomColor = "#2D6BE4")}
+                                        onBlur={e  => (e.target.style.borderBottomColor = "transparent")}
+                                      />
+                                    </td>
+
+                                    {/* Descripción */}
+                                    <td style={{ padding: "4px 6px", borderRight: "1px solid #F1F5F9" }}>
+                                      <input
+                                        value={p.descripcion}
+                                        placeholder="Descripción de la partida…"
+                                        onChange={e => updatePartida(cap.id, p.id, { descripcion: e.target.value })}
+                                        style={{
+                                          ...cellInput,
+                                          fontFamily: "'DM Sans', sans-serif",
+                                          fontSize: "11px",
+                                          fontWeight: 500,
+                                          color: "#374151",
+                                        }}
+                                        onFocus={e => (e.target.style.borderBottomColor = "#2D6BE4")}
+                                        onBlur={e  => (e.target.style.borderBottomColor = "transparent")}
+                                      />
+                                    </td>
+
+                                    {/* Unidad */}
+                                    <td style={{ padding: "4px 6px", borderRight: "1px solid #F1F5F9", textAlign: "center" }}>
+                                      <select
+                                        value={p.unidad}
+                                        onChange={e => updatePartida(cap.id, p.id, { unidad: e.target.value })}
+                                        style={{
+                                          ...cellInput,
+                                          textAlign: "center",
+                                          fontSize: "10px",
+                                          color: "#64748B",
+                                          cursor: "pointer",
+                                          width: "auto",
+                                        }}
+                                      >
+                                        {UNIDADES_MEDIDA.map(u => <option key={u} value={u}>{u}</option>)}
+                                      </select>
+                                    </td>
+
+                                    {/* Cantidad */}
+                                    <td style={{ padding: "4px 6px", borderRight: "1px solid #F1F5F9" }}>
+                                      <input
+                                        type="number"
+                                        value={fmtNum(p.cantidad)}
+                                        placeholder="0"
+                                        onChange={e => updatePartida(cap.id, p.id, { cantidad: Number(e.target.value) })}
+                                        style={{ ...cellInput, textAlign: "right" }}
+                                        onFocus={e => (e.target.style.borderBottomColor = "#2D6BE4")}
+                                        onBlur={e  => (e.target.style.borderBottomColor = "transparent")}
+                                      />
+                                    </td>
+
+                                    {/* P. Unitario */}
+                                    <td style={{ padding: "4px 6px", borderRight: "1px solid #F1F5F9" }}>
+                                      <input
+                                        type="number"
+                                        value={fmtNum(p.precioUnitario)}
+                                        placeholder="0"
+                                        onChange={e => updatePartida(cap.id, p.id, { precioUnitario: Number(e.target.value) })}
+                                        style={{ ...cellInput, textAlign: "right", color: "#475569" }}
+                                        onFocus={e => (e.target.style.borderBottomColor = "#2D6BE4")}
+                                        onBlur={e  => (e.target.style.borderBottomColor = "transparent")}
+                                      />
+                                    </td>
+
+                                    {/* Total Neto — con flash */}
+                                    <td style={{ padding: "4px 8px", borderRight: "1px solid #F1F5F9" }}>
+                                      <TotalCell value={pCalc?.totalNeto ?? 0} flash={isFlash} />
+                                    </td>
+
+                                    {/* Eliminar */}
+                                    <td style={{ padding: "4px 6px", textAlign: "center" }}>
+                                      <button
+                                        onClick={() => removePartida(cap.id, p.id)}
+                                        className="transition-colors hover:text-red-500"
+                                        style={{ color: "#CBD5E1" }}
+                                        title="Eliminar partida"
+                                      >
+                                        <Trash2 size={10} />
+                                      </button>
+                                    </td>
+                                  </tr>
+                                );
+                              })
+                            )}
+                          </tbody>
+
+                          {/* Tfoot subtotal */}
+                          {cap.partidas.length > 0 && (
+                            <tfoot>
+                              <tr style={{ background: "rgba(217,119,6,0.06)", borderTop: "2px solid #FDE68A" }}>
+                                <td colSpan={6} style={{ padding: "5px 8px", fontSize: "9px", fontWeight: 900, letterSpacing: "0.1em", textTransform: "uppercase", color: "#B45309" }}>
+                                  Subtotal Cap. {cap.id} — {cap.nombre}
+                                </td>
+                                <td style={{ padding: "5px 8px", textAlign: "right" }}>
+                                  <span style={{ fontFamily: MONO, fontSize: "12px", fontWeight: 900, color: "#D97706" }}>
+                                    {fmt(capCalc.subtotal)}
+                                  </span>
+                                </td>
+                                <td />
+                              </tr>
+                            </tfoot>
+                          )}
+                        </table>
+                      </div>
+
+                      {/* Footer de acciones */}
+                      <div
+                        className="flex items-center gap-5 px-4 py-2 border-t"
+                        style={{ borderColor: "#F1F5F9", background: "#FAFBFC" }}
+                      >
+                        <button
+                          onClick={() => addPartida(cap.id)}
+                          className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest transition-opacity hover:opacity-60"
+                          style={{ color: "#D97706" }}
+                        >
+                          <Plus size={10} /> Nueva partida
+                        </button>
+                        <button
+                          onClick={() => {
+                            setPickerCapitulo(cap.id);
+                            setOpenCapitulos(prev => { const n = new Set(prev); n.add(cap.id); return n; });
+                          }}
+                          className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest transition-opacity hover:opacity-60"
+                          style={{ color: "#2D6BE4" }}
+                          title="Importar precio unitario calculado desde el Catálogo Maestro"
+                        >
+                          <BookOpen size={10} /> Desde Catálogo
+                        </button>
+                        <span className="flex-1" />
+                        {cap.partidas.length > 0 && (
+                          <span className="text-[9px] font-semibold" style={{ color: "#94A3B8" }}>
+                            <Hash size={9} style={{ display: "inline", marginRight: 2 }} />
+                            {cap.partidas.length} partida{cap.partidas.length > 1 ? "s" : ""}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          );
+        })}
+
+        {/* ════════════════════════════════════════════════════════════════════
+            BLOQUE BOTTOM-LINE — Cierre financiero autoritario
+        ════════════════════════════════════════════════════════════════════ */}
+        <div
+          className="rounded-xl overflow-hidden border"
+          style={{ borderColor: "#1E3A5F" }}
+        >
+          {/* Header oscuro */}
+          <div
+            className="flex items-center justify-between px-5 py-3"
+            style={{ background: "#0F172A" }}
+          >
+            <div className="flex items-center gap-2">
+              <TrendingUp size={14} style={{ color: "#D97706" }} />
+              <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: "#94A3B8" }}>
+                Cierre Financiero · NCh 1156
+              </span>
+            </div>
+            <span className="text-[9px] font-bold" style={{ color: "#475569" }}>IVA 19% · D.L. 825</span>
+          </div>
+
+          {/* Tabla de cierre */}
+          <table className="w-full" style={{ background: "#1A2540" }}>
             <tbody>
               {[
-                { label: "Costo Directo (CD)",                               val: resumen.costoDirecto,  bold: false, color: "var(--text-primary)" },
-                { label: `+ Gastos Generales (${cierre.gastosGeneralesPct}%)`, val: resumen.gg,           bold: false, color: "#D97706"             },
-                { label: `+ Utilidad (${cierre.utilidadPct}%)`,              val: resumen.util,          bold: false, color: "#D97706"             },
-                { label: `+ Imprevistos (${cierre.imprevistosPct}%)`,        val: resumen.impr,          bold: false, color: "#D97706"             },
-                { label: "= Subtotal Neto",                                   val: resumen.subtotalNeto,  bold: true,  color: "var(--text-primary)" },
-                { label: "+ IVA 19%",                                         val: resumen.iva,           bold: false, color: "#DC2626"             },
-                { label: "= TOTAL PRESUPUESTO",                               val: resumen.total,         bold: true,  color: "#16A34A"             },
-              ].map(({ label, val, bold, color }) => (
-                <tr key={label} className="border-b" style={{ borderColor: "var(--border-subtle)" }}>
-                  <td className="px-4 py-2.5 text-xs" style={{ color: bold ? "var(--text-primary)" : "var(--text-secondary)", fontWeight: bold ? 900 : 500 }}>{label}</td>
-                  <td className="px-4 py-2.5 text-right text-xs font-black" style={{ color, fontFamily: "JetBrains Mono, monospace" }}>{fmt(val)}</td>
+                { label: "Costo Directo (CD)",                                   val: resumen.costoDirecto,  weight: 400, color: "#E2E8F0",  separator: false },
+                { label: `Gastos Generales ${cierre.gastosGeneralesPct}%`,       val: resumen.gg,            weight: 400, color: "#94A3B8",  separator: false },
+                { label: `Utilidad ${cierre.utilidadPct}%`,                      val: resumen.util,          weight: 400, color: "#94A3B8",  separator: false },
+                { label: `Imprevistos ${cierre.imprevistosPct}%`,                val: resumen.impr,          weight: 400, color: "#94A3B8",  separator: false },
+                { label: "Subtotal Neto",                                         val: resumen.subtotalNeto,  weight: 700, color: "#E2E8F0",  separator: true  },
+                { label: "IVA 19%",                                               val: resumen.iva,           weight: 400, color: "#FCA5A5",  separator: false },
+              ].map(({ label, val, weight, color, separator }) => (
+                <tr
+                  key={label}
+                  style={{ borderBottom: separator ? "2px solid #2D3A5A" : "1px solid #1E2D4A" }}
+                >
+                  <td style={{ padding: "7px 20px", fontSize: "11px", fontWeight: weight, color }}>
+                    {label}
+                  </td>
+                  <td style={{ padding: "7px 20px", textAlign: "right", fontFamily: MONO, fontSize: "11px", fontWeight: weight, color }}>
+                    {fmt(val)}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
-      </div>
 
-      {/* Capítulos con partidas */}
-      {capitulos.map(cap => {
-        const capCalc = resumen.calcCapitulos.find(c => c.id === cap.id);
-        const isOpen = openCapitulos.has(cap.id);
-        return (
-          <div key={cap.id} className="rounded-2xl overflow-hidden mb-3 border" style={card}>
-            <div className="flex items-center justify-between px-5 py-4 cursor-pointer hover:bg-[rgba(45,107,228,0.03)] transition-colors" onClick={() => toggleCapitulo(cap.id)}>
-              <div className="flex items-center gap-3">
-                <span
-                  className="w-8 h-8 rounded-lg flex items-center justify-center font-black text-sm"
-                  style={{ background: "rgba(217,119,6,0.12)", color: "#D97706" }}
-                >{cap.id}</span>
-                <div>
-                  <p className="text-[11px] font-black uppercase tracking-widest" style={{ color: "var(--text-primary)" }}>{cap.nombre}</p>
-                  <p className="text-[9px]" style={{ color: "var(--text-muted)" }}>{cap.partidas.length} partida{cap.partidas.length !== 1 ? "s" : ""}</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-4">
-                <p className="text-base font-black" style={{ color: "#D97706", fontFamily: "JetBrains Mono, monospace" }}>{fmt(capCalc?.subtotal ?? 0)}</p>
-                {isOpen ? <ChevronUp size={16} style={{ color: "var(--text-muted)" }} /> : <ChevronDown size={16} style={{ color: "var(--text-muted)" }} />}
-              </div>
+          {/* Bottom line: TOTAL c/IVA */}
+          <div
+            className="flex items-center justify-between px-5 py-4"
+            style={{ background: "linear-gradient(135deg, #1E3A5F 0%, #0F172A 100%)" }}
+          >
+            <div>
+              <p className="text-[9px] font-black uppercase tracking-widest mb-0.5" style={{ color: "#64748B" }}>
+                TOTAL PRESUPUESTO
+              </p>
+              <p className="text-[9px] font-semibold" style={{ color: "#475569" }}>
+                Incluye IVA · NCh 1156 · {new Date().getFullYear()}
+              </p>
             </div>
-            <AnimatePresence>
-              {isOpen && (
-                <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-                  <div className="border-t" style={{ borderColor: "var(--border-subtle)" }}>
-                    {cap.partidas.length === 0 ? (
-                      <p className="px-5 py-4 text-xs text-center" style={{ color: "var(--text-muted)" }}>Sin partidas — agrega una o importa desde el Catálogo.</p>
-                    ) : (
-                      <table className="w-full">
-                        <thead>
-                          <tr style={{ background: "var(--bg-elevated)" }}>
-                            {["Código", "Descripción", "Unidad", "Cantidad", "P. Unitario ($)", "Total Neto ($)", ""].map(h => (
-                              <th key={h} className="px-3 py-2 text-left font-black text-[9px] uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{h}</th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {cap.partidas.map(p => {
-                            const pCalc = capCalc?.partidas.find(x => x.id === p.id);
-                            return (
-                              <tr key={p.id} className="border-b hover:bg-[rgba(45,107,228,0.02)] transition-colors" style={{ borderColor: "var(--border-subtle)" }}>
-                                <td className="px-3 py-2">
-                                  <input value={p.codigo} onChange={e => updatePartida(cap.id, p.id, { codigo: e.target.value })} className="rounded px-1 py-0.5 text-[9px] w-14 focus:outline-none" style={inputSt} />
-                                </td>
-                                <td className="px-3 py-2">
-                                  <input value={p.descripcion} onChange={e => updatePartida(cap.id, p.id, { descripcion: e.target.value })} className="rounded px-2 py-0.5 text-[9px] w-48 focus:outline-none" style={inputSt} />
-                                </td>
-                                <td className="px-3 py-2">
-                                  <select value={p.unidad} onChange={e => updatePartida(cap.id, p.id, { unidad: e.target.value })} className="rounded px-1 py-0.5 text-[9px] focus:outline-none" style={inputSt}>
-                                    {UNIDADES_MEDIDA.map(u => <option key={u} value={u}>{u}</option>)}
-                                  </select>
-                                </td>
-                                <td className="px-3 py-2">
-                                  <input type="number" value={p.cantidad} onChange={e => updatePartida(cap.id, p.id, { cantidad: Number(e.target.value) })} className="rounded px-2 py-0.5 text-[9px] w-20 focus:outline-none text-right" style={inputSt} />
-                                </td>
-                                <td className="px-3 py-2">
-                                  <input type="number" value={p.precioUnitario} onChange={e => updatePartida(cap.id, p.id, { precioUnitario: Number(e.target.value) })} className="rounded px-2 py-0.5 text-[9px] w-28 focus:outline-none text-right" style={{ ...inputSt, fontFamily: "JetBrains Mono" }} />
-                                </td>
-                                <td className="px-3 py-2 font-black text-[11px]" style={{ color: "#D97706", fontFamily: "JetBrains Mono" }}>{fmt(pCalc?.totalNeto ?? 0)}</td>
-                                <td className="px-3 py-2">
-                                  <button onClick={() => removePartida(cap.id, p.id)} className="transition-colors hover:text-red-500" style={{ color: "var(--text-muted)" }}>
-                                    <Trash2 size={11} />
-                                  </button>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                        <tfoot>
-                          <tr style={{ background: "rgba(217,119,6,0.08)" }}>
-                            <td colSpan={5} className="px-3 py-2 text-[9px] uppercase font-black" style={{ color: "var(--text-muted)" }}>Subtotal Capítulo {cap.id}</td>
-                            <td className="px-3 py-2 font-black" style={{ color: "#D97706", fontFamily: "JetBrains Mono" }}>{fmt(capCalc?.subtotal ?? 0)}</td>
-                            <td />
-                          </tr>
-                        </tfoot>
-                      </table>
-                    )}
-                    <div className="px-5 py-3 border-t flex items-center gap-4" style={{ borderColor: "var(--border-subtle)" }}>
-                      <button onClick={() => addPartida(cap.id)} className="flex items-center gap-1 text-[9px] font-black uppercase tracking-wider transition-colors" style={{ color: "#D97706" }}>
-                        <Plus size={10} /> Agregar partida en Cap. {cap.id}
-                      </button>
-                      <button
-                        onClick={() => { setPickerCapitulo(cap.id); setOpenCapitulos(prev => { const n = new Set(prev); n.add(cap.id); return n; }); }}
-                        className="flex items-center gap-1 text-[9px] font-black uppercase tracking-wider transition-colors"
-                        style={{ color: "var(--primary)" }}
-                        title="Importar precio unitario calculado desde el Catálogo Maestro (Edificio Ñuñoa 2024)"
-                      >
-                        <BookOpen size={10} /> Desde Catálogo
-                      </button>
-                    </div>
-                  </div>
-                </motion.div>
+            <div className="text-right">
+              <p
+                className="font-black leading-none"
+                style={{
+                  fontFamily: MONO,
+                  fontSize: "clamp(18px, 2.5vw, 26px)",
+                  color: "#16A34A",
+                  letterSpacing: "-0.01em",
+                  textShadow: "0 0 20px rgba(22,163,74,0.25)",
+                }}
+              >
+                {fmt(resumen.total)}
+              </p>
+              {resumen.costoDirecto > 0 && (
+                <p className="text-[9px] mt-1" style={{ color: "#475569", fontFamily: MONO }}>
+                  CD: {fmt(resumen.costoDirecto)}
+                </p>
               )}
-            </AnimatePresence>
+            </div>
           </div>
-        );
-      })}
+        </div>
 
-      {/* Nota normativa */}
-      <div className="rounded-2xl p-4 mt-2 border" style={card}>
-        <p className="text-[9px] uppercase tracking-widest leading-relaxed" style={{ color: "var(--text-muted)" }}>
-          Normativa: NCh 1156 · NCh 353 · IVA 19% (D.L. 825). &ldquo;Desde Catálogo&rdquo;: importa precios referenciales Edificio Ñuñoa 2024. Actualizar semestralmente.
-        </p>
+        {/* Nota normativa */}
+        <div
+          className="rounded-xl px-4 py-3 border"
+          style={{ background: "#fff", borderColor: "#E2E8F0" }}
+        >
+          <p className="text-[8px] uppercase tracking-widest leading-relaxed" style={{ color: "#CBD5E1" }}>
+            NCh 1156 · NCh 353 · IVA 19% (D.L. 825) — Catálogo: precios referenciales Edificio Ñuñoa 2024. Actualizar semestralmente con INCOP.
+          </p>
+        </div>
+
       </div>
 
-      {/* Picker del catálogo maestro */}
+      {/* Picker del catálogo */}
       {pickerCapitulo !== null && (
         <CatalogoPicker
           mode="partida"
