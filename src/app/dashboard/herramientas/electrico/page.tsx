@@ -12,7 +12,7 @@
  * — Topbar sticky Blueprint Glass (sin yellow gradient blob)
  */
 
-import React, { useState, useCallback, useMemo } from "react";
+import React, { useState, useCallback, useMemo, useEffect } from "react";
 import Link from "next/link";
 import {
   Zap, Plus, Trash2, Download, Eye,
@@ -38,6 +38,7 @@ import {
   limiteOcupacion,
   calcComponentesTablero,
 } from "@/lib/engines/electricUnified";
+import { useProyectoActivo } from "@/lib/hooks/useProyectoActivo";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AutoTableDoc = jsPDF & { autoTable: (opts: any) => void };
@@ -161,6 +162,32 @@ export default function ElectricoPage() {
     { id: genId(), nombre: "Calefactor Baño",         tipo: "calefaccion",  conexion: "mono", fase: "L1", potencia: 1500, cantidad: 1, longitud: 8,  fp: 1.00 },
     { id: genId(), nombre: "Motor Bomba Agua",        tipo: "fuerza",       conexion: "tri",  fase: "",   potencia: 3700, cantidad: 1, longitud: 25, fp: 0.85 },
   ]);
+
+  // ── Persistencia por proyecto activo ─────────────────────────────────────
+  const { proyectoId } = useProyectoActivo();
+
+  useEffect(() => {
+    if (!proyectoId) return;
+    try {
+      const raw = localStorage.getItem(`proyecto_${proyectoId}_electrico`);
+      if (!raw) return;
+      const s = JSON.parse(raw) as { circuitos?: Circuito[]; nombre?: string; longAlim?: number; tempAmb?: number; agrupamiento?: number; dnDucto?: number };
+      if (Array.isArray(s.circuitos) && s.circuitos.length > 0) setCircuitos(s.circuitos);
+      if (s.nombre)       setNombre(s.nombre);
+      if (s.longAlim)     setLongAlim(s.longAlim);
+      if (s.tempAmb)      setTempAmb(s.tempAmb);
+      if (s.agrupamiento) setAgrupamiento(s.agrupamiento);
+      if (s.dnDucto)      setDnDucto(s.dnDucto);
+    } catch { /* ignore */ }
+  }, [proyectoId]);
+
+  useEffect(() => {
+    if (!proyectoId) return;
+    try {
+      localStorage.setItem(`proyecto_${proyectoId}_electrico`,
+        JSON.stringify({ circuitos, nombre, longAlim, tempAmb, agrupamiento, dnDucto, savedAt: Date.now() }));
+    } catch { /* quota */ }
+  }, [circuitos, nombre, longAlim, tempAmb, agrupamiento, dnDucto, proyectoId]);
 
   // ── Factores de corrección globales ──────────────────────────────────────
   const kt = TEMP_FACTORS[tempAmb]  ?? 1.00;

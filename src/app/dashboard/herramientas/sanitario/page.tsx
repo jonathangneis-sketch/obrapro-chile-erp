@@ -12,7 +12,7 @@
  * — RESUMEN DE DEMANDA bottom-line autoritario oscuro
  */
 
-import React, { useState, useMemo, useCallback } from "react";
+import React, { useState, useMemo, useCallback, useEffect } from "react";
 import Link from "next/link";
 import {
   Droplets, Plus, Trash2, Download, Eye, Info,
@@ -22,6 +22,7 @@ import {
 import MemoriaPreview from "@/components/ui/MemoriaPreview";
 import { exportarMemoriaDOCX } from "@/lib/export/exportDOCX";
 import { motion, AnimatePresence } from "framer-motion";
+import { useProyectoActivo } from "@/lib/hooks/useProyectoActivo";
 
 // ── NCh 2485 — Agua Potable Interior, RIDDA ──────────────────────────────────
 // PRESERVADO INTACTO: hunterQmp y calcVelocidad son el motor normativo.
@@ -131,6 +132,28 @@ export default function SanitarioPage() {
     { id: gid(), tipo: "Lavaplatos simple", ueh: 2.0, qiL: 0.15, cantidad: 1 },
     { id: gid(), tipo: "Lavadora",          ueh: 3.0, qiL: 0.20, cantidad: 1 },
   ]);
+
+  // ── Persistencia por proyecto activo ─────────────────────────────────────
+  const { proyectoId } = useProyectoActivo();
+
+  useEffect(() => {
+    if (!proyectoId) return;
+    try {
+      const raw = localStorage.getItem(`proyecto_${proyectoId}_sanitario`);
+      if (!raw) return;
+      const s = JSON.parse(raw) as { artefactos?: Artefacto[]; presionEntrada?: number };
+      if (Array.isArray(s.artefactos) && s.artefactos.length > 0) setArtefactos(s.artefactos);
+      if (typeof s.presionEntrada === "number") setPresionEntrada(s.presionEntrada);
+    } catch { /* ignore */ }
+  }, [proyectoId]);
+
+  useEffect(() => {
+    if (!proyectoId) return;
+    try {
+      localStorage.setItem(`proyecto_${proyectoId}_sanitario`,
+        JSON.stringify({ artefactos, presionEntrada, savedAt: Date.now() }));
+    } catch { /* quota */ }
+  }, [artefactos, presionEntrada, proyectoId]);
 
   // ── Totales (INTACTO) ─────────────────────────────────────────────────────
   const totales = useMemo(() => {

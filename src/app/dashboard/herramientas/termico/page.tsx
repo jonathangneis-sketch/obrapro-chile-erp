@@ -12,7 +12,7 @@
  * — Bottom RESUMEN: U calculado grande (hero metric) + Q total + Estado RT 2024
  */
 
-import React, { useState, useMemo, useCallback } from "react";
+import React, { useState, useMemo, useCallback, useEffect } from "react";
 import Link from "next/link";
 import {
   Thermometer, Download, Eye, Info, ChevronLeft,
@@ -22,6 +22,7 @@ import {
 import MemoriaPreview from "@/components/ui/MemoriaPreview";
 import { exportarMemoriaDOCX } from "@/lib/export/exportDOCX";
 import { motion, AnimatePresence } from "framer-motion";
+import { useProyectoActivo } from "@/lib/hooks/useProyectoActivo";
 
 // ── OGUC Art.4.1.10 / NCh 853 / RT 2024 ─────────────────────────────────────
 // PRESERVADO INTACTO: ZONAS, RSI, RSE, MATS y calcU son el motor normativo.
@@ -134,6 +135,28 @@ export default function TermicoHerramientaPage() {
   const [elems,      setElems]      = useState<Elem[]>(DEFAULTS);
   const [expanded,   setExpanded]   = useState<string | null>(DEFAULTS[0].id);
   const [flashIds,   setFlashIds]   = useState<Set<string>>(new Set());
+
+  // ── Persistencia por proyecto activo ─────────────────────────────────────
+  const { proyectoId } = useProyectoActivo();
+
+  useEffect(() => {
+    if (!proyectoId) return;
+    try {
+      const raw = localStorage.getItem(`proyecto_${proyectoId}_termico`);
+      if (!raw) return;
+      const s = JSON.parse(raw) as { elems?: Elem[]; zona?: string };
+      if (Array.isArray(s.elems) && s.elems.length > 0) setElems(s.elems);
+      if (s.zona) setZona(s.zona);
+    } catch { /* ignore */ }
+  }, [proyectoId]);
+
+  useEffect(() => {
+    if (!proyectoId) return;
+    try {
+      localStorage.setItem(`proyecto_${proyectoId}_termico`,
+        JSON.stringify({ elems, zona, savedAt: Date.now() }));
+    } catch { /* quota */ }
+  }, [elems, zona, proyectoId]);
 
   const tempInt = 20; // °C interior diseño (fijo NCh 853)
   const zi      = ZONAS[zona];

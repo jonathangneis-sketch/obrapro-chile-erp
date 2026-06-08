@@ -13,7 +13,7 @@
  * — Bottom RESUMEN por capítulo NCh 1156: dark gradient + Total General hero
  */
 
-import React, { useState, useMemo, startTransition } from "react";
+import React, { useState, useMemo, startTransition, useEffect } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -26,6 +26,7 @@ import autoTable from "jspdf-autotable";
 import {
   CubicacionEngine, type ParametrosCubicacion, type TipoElement,
 } from "@/lib/engines/cubicacion";
+import { useProyectoActivo } from "@/lib/hooks/useProyectoActivo";
 
 // ── Tipos UI ──────────────────────────────────────────────────────────────────
 
@@ -108,6 +109,30 @@ export default function CubicacionesPage() {
   const [supPlantilla,   setSupPlantilla]   = useState(80);
   const [capituloActivo, setCapituloActivo] = useState("1. Obra Gruesa");
   const [flashIds,       setFlashIds]       = useState<Set<string>>(new Set());
+
+  // ── Persistencia por proyecto activo ─────────────────────────────────────
+  const { proyectoId } = useProyectoActivo();
+
+  useEffect(() => {
+    if (!proyectoId) return;
+    try {
+      const raw = localStorage.getItem(`proyecto_${proyectoId}_cubicaciones`);
+      if (!raw) return;
+      const s = JSON.parse(raw) as { filas?: FilaCubicacion[]; nombre?: string; supPlantilla?: number; capituloActivo?: string };
+      if (Array.isArray(s.filas) && s.filas.length > 0) startTransition(() => setFilas(s.filas!));
+      if (s.nombre)         setNombre(s.nombre);
+      if (s.supPlantilla)   setSupPlantilla(s.supPlantilla);
+      if (s.capituloActivo) setCapituloActivo(s.capituloActivo);
+    } catch { /* ignore */ }
+  }, [proyectoId]);
+
+  useEffect(() => {
+    if (!proyectoId) return;
+    try {
+      localStorage.setItem(`proyecto_${proyectoId}_cubicaciones`,
+        JSON.stringify({ filas, nombre, supPlantilla, capituloActivo, savedAt: Date.now() }));
+    } catch { /* quota */ }
+  }, [filas, nombre, supPlantilla, capituloActivo, proyectoId]);
 
   // ── Motor (INTACTO) ───────────────────────────────────────────────────────
   const resultados = useMemo(() =>

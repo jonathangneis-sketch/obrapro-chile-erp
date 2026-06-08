@@ -11,7 +11,7 @@
  * — RESUMEN DE DEMANDA bottom-line con gradiente oscuro autoritario
  */
 
-import React, { useState, useMemo, useCallback } from "react";
+import React, { useState, useMemo, useCallback, useEffect } from "react";
 import Link from "next/link";
 import {
   Flame, Plus, Trash2, Download, Eye, Info,
@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import MemoriaPreview from "@/components/ui/MemoriaPreview";
 import { exportarMemoriaDOCX } from "@/lib/export/exportDOCX";
 import { motion, AnimatePresence } from "framer-motion";
+import { useProyectoActivo } from "@/lib/hooks/useProyectoActivo";
 
 // ── DS N°66/2007 — Gas Domiciliario ─────────────────────────────────────────
 // PRESERVADO INTACTO: GAS_PROPS y calcCaudalWeymouth son el motor normativo.
@@ -108,6 +109,28 @@ export default function GasPage() {
     { id: gid(), nombre: "Calefón 15L",         potenciaKw: 18.6, cantidad: 1 },
     { id: gid(), nombre: "Caldera calefacción", potenciaKw: 24.0, cantidad: 1 },
   ]);
+
+  // ── Persistencia por proyecto activo ─────────────────────────────────────
+  const { proyectoId } = useProyectoActivo();
+
+  useEffect(() => {
+    if (!proyectoId) return;
+    try {
+      const raw = localStorage.getItem(`proyecto_${proyectoId}_gas`);
+      if (!raw) return;
+      const s = JSON.parse(raw) as { aparatos?: Aparato[]; gasType?: GasType };
+      if (Array.isArray(s.aparatos) && s.aparatos.length > 0) setAparatos(s.aparatos);
+      if (s.gasType) setGasType(s.gasType);
+    } catch { /* ignore */ }
+  }, [proyectoId]);
+
+  useEffect(() => {
+    if (!proyectoId) return;
+    try {
+      localStorage.setItem(`proyecto_${proyectoId}_gas`,
+        JSON.stringify({ aparatos, gasType, savedAt: Date.now() }));
+    } catch { /* quota */ }
+  }, [aparatos, gasType, proyectoId]);
 
   // ── Propiedades del gas seleccionado (INTACTO) ────────────────────────────
   const props = GAS_PROPS[gasType];
