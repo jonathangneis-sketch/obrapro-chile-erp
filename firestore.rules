@@ -236,9 +236,10 @@ service cloud.firestore {
     // APURepository.loadPresupuesto / savePresupuesto usa esta colección.
     // El doc ID es el proyectoId; organizationId se persiste en el documento.
     match /presupuestos/{presupuestoId} {
-      allow read:          if isAuth() && myOrg(resource.data);
-      allow create, update: if isAuth() && myOrgReq();
-      allow delete:        if false;
+      // parentProjectBelongsToMyOrg evita el crash cuando resource==null
+      // (doc no existe aun — primer acceso del proyecto).
+      allow read, create, update: if isAuth() && parentProjectBelongsToMyOrg(presupuestoId);
+      allow delete:               if false;
     }
 
     // ── apu_catalogo/{apuId} ────────────────────────────────────────────────
