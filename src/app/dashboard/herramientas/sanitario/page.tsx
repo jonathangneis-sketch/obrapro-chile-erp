@@ -12,7 +12,7 @@
  * — RESUMEN DE DEMANDA bottom-line autoritario oscuro
  */
 
-import React, { useState, useMemo, useCallback, useEffect } from "react";
+import React, { useState, useMemo, useCallback } from "react";
 import Link from "next/link";
 import {
   Droplets, Plus, Trash2, Download, Eye, Info,
@@ -22,7 +22,10 @@ import {
 import MemoriaPreview from "@/components/ui/MemoriaPreview";
 import { exportarMemoriaDOCX } from "@/lib/export/exportDOCX";
 import { motion, AnimatePresence } from "framer-motion";
-import { useProyectoActivo } from "@/lib/hooks/useProyectoActivo";
+import { useProyectoActivo } from "@/hooks/useProyectoActivo";
+import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
+import { useProGate } from "@/hooks/useProGate";
+import { useMemoExport } from "@/hooks/useMemoExport";
 
 // ── NCh 2485 — Agua Potable Interior, RIDDA ──────────────────────────────────
 // PRESERVADO INTACTO: hunterQmp y calcVelocidad son el motor normativo.
@@ -91,7 +94,7 @@ const cellInput: React.CSSProperties = {
   outline: "none",
   fontFamily: MONO,
   fontSize: "11px",
-  color: "#1E3A5F",
+  color: "var(--text-primary)",
   width: "100%",
   padding: "1px 2px",
   transition: "border-color 120ms",
@@ -120,40 +123,39 @@ function FlashCell({
 //  COMPONENTE PRINCIPAL
 // ════════════════════════════════════════════════════════════════════════════
 
-export default function SanitarioPage() {
-  const [previewOpen,    setPreviewOpen]    = useState(false);
-  const [presionEntrada, setPresionEntrada] = useState(20); // mca
-  const [flashIds,       setFlashIds]       = useState<Set<string>>(new Set());
-
-  const [artefactos, setArtefactos] = useState<Artefacto[]>([
+interface SanitarioEstado { artefactos: Artefacto[]; presionEntrada: number; }
+const ESTADO_INICIAL_SANITARIO: SanitarioEstado = {
+  artefactos: [
     { id: gid(), tipo: "Lavamanos",         ueh: 1.0, qiL: 0.10, cantidad: 3 },
     { id: gid(), tipo: "Ducha",             ueh: 2.0, qiL: 0.15, cantidad: 2 },
     { id: gid(), tipo: "Inodoro cisterna",  ueh: 3.0, qiL: 0.10, cantidad: 2 },
     { id: gid(), tipo: "Lavaplatos simple", ueh: 2.0, qiL: 0.15, cantidad: 1 },
     { id: gid(), tipo: "Lavadora",          ueh: 3.0, qiL: 0.20, cantidad: 1 },
-  ]);
+  ],
+  presionEntrada: 20,
+};
 
-  // ── Persistencia por proyecto activo ─────────────────────────────────────
+export default function SanitarioPage() {
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [flashIds,    setFlashIds]    = useState<Set<string>>(new Set());
+  const { requirePro } = useProGate();
+  const { exportPdf: exportarPDF, exporting: exportingPDF } = useMemoExport("sanitario");
+
+  // ── Persistencia — Firestore via estadoHerramientaService ─────────────────
   const { proyectoId } = useProyectoActivo();
+  const { estado, setEstado } =
+    useEstadoHerramienta<SanitarioEstado>(proyectoId, "sanitario", ESTADO_INICIAL_SANITARIO);
+  const { artefactos, presionEntrada } = estado;
 
-  useEffect(() => {
-    if (!proyectoId) return;
-    try {
-      const raw = localStorage.getItem(`proyecto_${proyectoId}_sanitario`);
-      if (!raw) return;
-      const s = JSON.parse(raw) as { artefactos?: Artefacto[]; presionEntrada?: number };
-      if (Array.isArray(s.artefactos) && s.artefactos.length > 0) setArtefactos(s.artefactos);
-      if (typeof s.presionEntrada === "number") setPresionEntrada(s.presionEntrada);
-    } catch { /* ignore */ }
-  }, [proyectoId]);
-
-  useEffect(() => {
-    if (!proyectoId) return;
-    try {
-      localStorage.setItem(`proyecto_${proyectoId}_sanitario`,
-        JSON.stringify({ artefactos, presionEntrada, savedAt: Date.now() }));
-    } catch { /* quota */ }
-  }, [artefactos, presionEntrada, proyectoId]);
+  const setArtefactos = useCallback(
+    (fn: Artefacto[] | ((p: Artefacto[]) => Artefacto[])) =>
+      setEstado(prev => ({ ...prev, artefactos: typeof fn === "function" ? fn(prev.artefactos) : fn })),
+    [setEstado]
+  );
+  const setPresionEntrada = useCallback(
+    (n: number) => setEstado(prev => ({ ...prev, presionEntrada: n })),
+    [setEstado]
+  );
 
   // ── Totales (INTACTO) ─────────────────────────────────────────────────────
   const totales = useMemo(() => {
@@ -241,22 +243,22 @@ export default function SanitarioPage() {
         className="sticky top-0 z-20 flex items-center justify-between px-5 gap-4"
         style={{
           height: "52px",
-          background: "rgba(255,255,255,0.97)",
+          background: "var(--bg-surface)",
           backdropFilter: "blur(12px)",
-          borderBottom: "1px solid #E2E8F0",
+          borderBottom: "1px solid var(--border-default)",
         }}
       >
         {/* Breadcrumb */}
         <div className="flex items-center gap-3 min-w-0">
           <Link href="/dashboard/herramientas"
             className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest transition-opacity hover:opacity-60 flex-shrink-0"
-            style={{ color: "#94A3B8" }}>
+            style={{ color: "var(--text-muted)" }}>
             <ChevronLeft size={12} /> Herramientas
           </Link>
           <span style={{ color: "#CBD5E1" }}>/</span>
           <div className="flex items-center gap-2 min-w-0">
             <Droplets size={12} style={{ color: "#0891B2", flexShrink: 0 }} />
-            <span className="text-[11px] font-black truncate" style={{ color: "#1E3A5F" }}>
+            <span className="text-[11px] font-black truncate" style={{ color: "var(--text-primary)" }}>
               Sanitario Agua Potable
             </span>
             <span className="hidden sm:inline text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full"
@@ -268,7 +270,7 @@ export default function SanitarioPage() {
 
         {/* Presión entrada — control prominente en topbar */}
         <div className="hidden md:flex items-center gap-2 flex-shrink-0">
-          <span className="text-[8px] font-black uppercase tracking-widest" style={{ color: "#94A3B8" }}>
+          <span className="text-[8px] font-black uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>
             Presión entrada:
           </span>
           <input
@@ -276,9 +278,9 @@ export default function SanitarioPage() {
             onChange={e => setPresionEntrada(+e.target.value)}
             className="text-right focus:outline-none"
             style={{
-              width: "52px", background: "#F8FAFC",
-              border: "1px solid #E2E8F0", borderRadius: "6px",
-              padding: "3px 6px", fontFamily: MONO, fontSize: "11px", color: "#1E3A5F",
+              width: "52px", background: "var(--bg-elevated)",
+              border: "1px solid var(--border-default)", borderRadius: "6px",
+              padding: "3px 6px", fontFamily: MONO, fontSize: "11px", color: "var(--text-primary)",
               transition: "border-color 150ms",
             }}
             onFocus={e => (e.target.style.borderColor = "#2D6BE4")}
@@ -289,8 +291,8 @@ export default function SanitarioPage() {
         </div>
 
         {/* Stats inline */}
-        <div className="hidden lg:flex items-center gap-4 text-[10px]" style={{ color: "#94A3B8" }}>
-          <span><b style={{ color: "#1E3A5F", fontFamily: MONO }}>{artefactos.length}</b> artefactos</span>
+        <div className="hidden lg:flex items-center gap-4 text-[10px]" style={{ color: "var(--text-muted)" }}>
+          <span><b style={{ color: "var(--text-primary)", fontFamily: MONO }}>{artefactos.length}</b> artefactos</span>
           <span><b style={{ color: "#0891B2", fontFamily: MONO }}>{totales.totalUEH.toFixed(1)}</b> UEH</span>
           <span><b style={{ color: "#16A34A", fontFamily: MONO }}>{totales.qmp.toFixed(3)}</b> l/s</span>
           <span style={{ color: "#E2E8F0" }}>|</span>
@@ -303,18 +305,33 @@ export default function SanitarioPage() {
         <div className="flex items-center gap-2 flex-shrink-0">
           <button onClick={() => setPreviewOpen(true)}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-opacity hover:opacity-70"
-            style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", color: "#64748B" }}>
+            style={{ background: "var(--bg-elevated)", border: "1px solid var(--border-default)", color: "var(--text-secondary)" }}>
             <Eye size={11} /> Preview
           </button>
-          <button onClick={exportarWord}
+          <button onClick={() => requirePro(exportarWord, "pdfExport")}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-opacity hover:opacity-80"
             style={{ background: "#2D6BE4", color: "#fff" }}>
-            <FileText size={11} /> Word
+            <FileText size={11} /> Exportar Word
           </button>
           <button
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-opacity hover:opacity-80"
+            onClick={() => {
+              const fecha = new Date().toLocaleDateString("es-CL");
+              exportarPDF(
+                {
+                  projectName: "Proyecto",
+                  clientName: "Sin especificar",
+                  location: { lat: "0", lng: "0", address: "Sin especificar" },
+                  date: fecha,
+                  bomData: [],
+                  // El generador renderiza lo que puede con los campos opcionales ausentes
+                },
+                `MemoriaCalculo_Sanitario_${fecha.replace(/\//g, "-")}.pdf`
+              );
+            }}
+            disabled={exportingPDF}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-opacity hover:opacity-80 disabled:opacity-50 disabled:cursor-not-allowed"
             style={{ background: "#1E3A5F", color: "#fff" }}>
-            <Download size={11} /> PDF
+            <Download size={11} /> {exportingPDF ? "Generando…" : "PDF"}
           </button>
         </div>
       </div>
@@ -334,7 +351,7 @@ export default function SanitarioPage() {
               initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.04 }}
               className="rounded-xl border p-3"
-              style={{ background: "#fff", borderColor: "#E2E8F0", borderTop: `2px solid ${k.accent}` }}>
+              style={{ background: "var(--bg-surface)", borderColor: "var(--border-default)", borderTop: `2px solid ${k.accent}` }}>
               <div className="flex items-center justify-between mb-1.5">
                 <k.icon size={12} style={{ color: k.accent }} />
                 <span className="text-[7px] font-black uppercase px-1.5 py-0.5 rounded-full"
@@ -345,9 +362,9 @@ export default function SanitarioPage() {
                   {k.ok ? "OK" : "REV"}
                 </span>
               </div>
-              <p className="text-[8px] font-black uppercase tracking-widest mb-0.5" style={{ color: "#94A3B8" }}>{k.label}</p>
+              <p className="text-[8px] font-black uppercase tracking-widest mb-0.5" style={{ color: "var(--text-muted)" }}>{k.label}</p>
               <p className="text-[15px] font-black leading-none mb-0.5" style={{ color: k.accent, fontFamily: MONO }}>{k.value}</p>
-              <p className="text-[8px]" style={{ color: "#94A3B8" }}>{k.sub}</p>
+              <p className="text-[8px]" style={{ color: "var(--text-muted)" }}>{k.sub}</p>
             </motion.div>
           ))}
         </div>
@@ -382,13 +399,13 @@ export default function SanitarioPage() {
         )}
 
         {/* ══ TABLA ARTEFACTOS ════════════════════════════════════════════════ */}
-        <div className="rounded-xl overflow-hidden border" style={{ background: "#fff", borderColor: "#E2E8F0" }}>
+        <div className="rounded-xl overflow-hidden border" style={{ background: "var(--bg-surface)", borderColor: "var(--border-default)" }}>
 
           {/* Header */}
-          <div className="flex items-center justify-between px-4 py-2.5 border-b" style={{ background: "#FAFBFC", borderColor: "#E2E8F0" }}>
+          <div className="flex items-center justify-between px-4 py-2.5 border-b" style={{ background: "var(--bg-elevated)", borderColor: "var(--border-default)" }}>
             <div>
-              <p className="text-[11px] font-black" style={{ color: "#1E3A5F" }}>Artefactos Sanitarios</p>
-              <p className="text-[9px]" style={{ color: "#94A3B8" }}>
+              <p className="text-[11px] font-black" style={{ color: "var(--text-primary)" }}>Artefactos Sanitarios</p>
+              <p className="text-[9px]" style={{ color: "var(--text-muted)" }}>
                 {artefactos.length} tipo{artefactos.length !== 1 ? "s" : ""} · {artefactos.reduce((s,a)=>s+a.cantidad,0)} unidades · {totales.totalUEH.toFixed(1)} UEH total
               </p>
             </div>
@@ -431,7 +448,7 @@ export default function SanitarioPage() {
                       padding: "5px 8px",
                       textAlign: a as React.CSSProperties["textAlign"],
                       fontSize: "7.5px", fontWeight: 900, letterSpacing: "0.1em",
-                      textTransform: "uppercase", color: "#64748B", whiteSpace: "nowrap",
+                      textTransform: "uppercase", color: "var(--text-secondary)", whiteSpace: "nowrap",
                       borderRight: "1px solid rgba(255,255,255,0.04)",
                     }}>{h}</th>
                   ))}
@@ -451,7 +468,7 @@ export default function SanitarioPage() {
                       <motion.tr key={a.id}
                         initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 6 }}
                         transition={{ duration: 0.12 }}
-                        style={{ borderBottom: "1px solid #F1F5F9", background: rowBase, height: "36px" }}
+                        style={{ borderBottom: "1px solid var(--border-subtle)", background: rowBase, height: "36px" }}
                         onMouseEnter={e => (e.currentTarget.style.background = "#EEF4FF")}
                         onMouseLeave={e => (e.currentTarget.style.background = rowBase)}>
 
@@ -465,7 +482,7 @@ export default function SanitarioPage() {
                         {/* Tipo artefacto */}
                         <td style={{ padding: "3px 8px", borderRight: "1px solid #F1F5F9", minWidth: "160px" }}>
                           <div className="flex items-center gap-2">
-                            <span className="text-[11px] font-semibold" style={{ color: "#1E3A5F" }}>
+                            <span className="text-[11px] font-semibold" style={{ color: "var(--text-primary)" }}>
                               {a.tipo}
                             </span>
                             {esFluxor && (
@@ -486,7 +503,7 @@ export default function SanitarioPage() {
 
                         {/* qi unitario (fijo por norma) */}
                         <td style={{ padding: "3px 8px", textAlign: "right", borderRight: "1px solid #F1F5F9" }}>
-                          <span style={{ fontFamily: MONO, fontSize: "11px", color: "#94A3B8" }}>
+                          <span style={{ fontFamily: MONO, fontSize: "11px", color: "var(--text-muted)" }}>
                             {a.qiL.toFixed(2)}
                           </span>
                         </td>
@@ -537,7 +554,7 @@ export default function SanitarioPage() {
                   <tr>
                     <td colSpan={8} className="py-10 text-center">
                       <Droplets size={22} style={{ color: "#E2E8F0", margin: "0 auto 8px" }} />
-                      <p className="text-[11px] font-bold" style={{ color: "#94A3B8" }}>
+                      <p className="text-[11px] font-bold" style={{ color: "var(--text-muted)" }}>
                         Sin artefactos. Selecciona uno en el menú de arriba.
                       </p>
                     </td>
@@ -556,7 +573,7 @@ export default function SanitarioPage() {
                       </span>
                     </td>
                     <td style={{ padding: "5px 8px", textAlign: "right" }}>
-                      <span style={{ fontFamily: MONO, fontSize: "11px", fontWeight: 900, color: "#64748B" }}>
+                      <span style={{ fontFamily: MONO, fontSize: "11px", fontWeight: 900, color: "var(--text-secondary)" }}>
                         {totales.totalQi.toFixed(3)} l/s
                       </span>
                     </td>
@@ -569,19 +586,19 @@ export default function SanitarioPage() {
         </div>
 
         {/* ══ TABLA DIÁMETROS (VELOCIDAD) ══════════════════════════════════════ */}
-        <div className="rounded-xl overflow-hidden border" style={{ background: "#fff", borderColor: "#E2E8F0" }}>
+        <div className="rounded-xl overflow-hidden border" style={{ background: "var(--bg-surface)", borderColor: "var(--border-default)" }}>
 
-          <div className="flex items-center justify-between px-4 py-2.5 border-b" style={{ background: "#FAFBFC", borderColor: "#E2E8F0" }}>
+          <div className="flex items-center justify-between px-4 py-2.5 border-b" style={{ background: "var(--bg-elevated)", borderColor: "var(--border-default)" }}>
             <div>
-              <p className="text-[11px] font-black" style={{ color: "#1E3A5F" }}>
+              <p className="text-[11px] font-black" style={{ color: "var(--text-primary)" }}>
                 Selección de Diámetro — Q = <span style={{ color: "#16A34A", fontFamily: MONO }}>{totales.qmp.toFixed(3)} l/s</span>
               </p>
-              <p className="text-[9px]" style={{ color: "#94A3B8" }}>
-                DN mínimo: <span style={{ color: "#2D6BE4", fontWeight: 900, fontFamily: MONO }}>DN {dArranque} mm</span> · V = {velArranque.toFixed(2)} m/s ≤ {VEL_MAX} m/s
+              <p className="text-[9px]" style={{ color: "var(--text-muted)" }}>
+                DN mínimo: <span style={{ color: "var(--primary)", fontWeight: 900, fontFamily: MONO }}>DN {dArranque} mm</span> · V = {velArranque.toFixed(2)} m/s ≤ {VEL_MAX} m/s
               </p>
             </div>
             <span className="text-[8px] font-black uppercase tracking-widest px-2 py-1 rounded-lg"
-              style={{ background: "#EEF4FF", color: "#2D6BE4" }}>
+              style={{ background: "var(--bg-elevated)", color: "var(--primary)" }}>
               V = Q / A · A = π·d²/4
             </span>
           </div>
@@ -599,7 +616,7 @@ export default function SanitarioPage() {
                     <th key={h} style={{
                       padding: "5px 12px", textAlign: a as React.CSSProperties["textAlign"],
                       fontSize: "7.5px", fontWeight: 900, letterSpacing: "0.1em",
-                      textTransform: "uppercase", color: "#64748B",
+                      textTransform: "uppercase", color: "var(--text-secondary)",
                       borderRight: "1px solid rgba(255,255,255,0.04)",
                     }}>{h}</th>
                   ))}
@@ -616,7 +633,7 @@ export default function SanitarioPage() {
                   return (
                     <tr key={d}
                       style={{
-                        borderBottom: "1px solid #F1F5F9",
+                        borderBottom: "1px solid var(--border-subtle)",
                         background: rowBase,
                         outline: isSel ? "2px solid #2D6BE4" : "none",
                         outlineOffset: "-1px",
@@ -635,7 +652,7 @@ export default function SanitarioPage() {
                         </span>
                       </td>
                       <td style={{ padding: "5px 12px", textAlign: "right" }}>
-                        <span style={{ fontFamily: MONO, fontSize: "10px", color: "#64748B" }}>
+                        <span style={{ fontFamily: MONO, fontSize: "10px", color: "var(--text-secondary)" }}>
                           {area.toFixed(2)} cm²
                         </span>
                       </td>
@@ -698,11 +715,11 @@ export default function SanitarioPage() {
           <div className="flex items-center justify-between px-5 py-3" style={{ background: "#0F172A" }}>
             <div className="flex items-center gap-2">
               <TrendingUp size={13} style={{ color: "#0891B2" }} />
-              <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: "#64748B" }}>
+              <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: "var(--text-secondary)" }}>
                 Resumen de Demanda · NCh 2485 / RIDDA
               </span>
             </div>
-            <span className="text-[9px] font-bold" style={{ color: "#475569" }}>
+            <span className="text-[9px] font-bold" style={{ color: "var(--text-secondary)" }}>
               Método Hunter · V.máx {VEL_MAX} m/s · P.mín {PRES_MIN} mca
             </span>
           </div>
@@ -712,16 +729,16 @@ export default function SanitarioPage() {
             <tbody>
               {[
                 { label: "Total UEH (artefactos)",            val: `${totales.totalUEH.toFixed(1)} UEH`,      sub: `${artefactos.reduce((s,a)=>s+a.cantidad,0)} unidades · ${artefactos.length} tipos`,   color: "#E2E8F0" },
-                { label: "Qi máximo instalado",               val: `${totales.totalQi.toFixed(3)} l/s`,        sub: "Caudal instantáneo máximo sin simultaneidad",                                           color: "#94A3B8" },
+                { label: "Qi máximo instalado",               val: `${totales.totalQi.toFixed(3)} l/s`,        sub: "Caudal instantáneo máximo sin simultaneidad",                                           color: "var(--text-muted)" },
                 { label: "Q Simultáneo Hunter (Qmp)",         val: `${totales.qmp.toFixed(3)} l/s`,            sub: "Caudal de diseño — NCh 2485 Tabla 4",                                                   color: "#0891B2" },
-                { label: "DN Arranque seleccionado",          val: `DN ${dArranque} mm`,                       sub: `V = ${velArranque.toFixed(3)} m/s ≤ ${VEL_MAX} m/s`,                                   color: "#2D6BE4" },
+                { label: "DN Arranque seleccionado",          val: `DN ${dArranque} mm`,                       sub: `V = ${velArranque.toFixed(3)} m/s ≤ ${VEL_MAX} m/s`,                                   color: "var(--primary)" },
                 { label: "Presión de entrada",                val: `${presionEntrada} mca`,                    sub: `RIDDA mínimo ${PRES_MIN} mca`,                                                          color: cumplePresion ? "#94A3B8" : "#FCA5A5" },
                 { label: "Inodoro fluxor",                    val: tieneFluxor ? "Presente" : "No",           sub: tieneFluxor ? "Requiere presión ≥15 mca en artefacto" : "Solo cisternas — OK",           color: tieneFluxor ? "#FCD34D" : "#94A3B8" },
               ].map(({ label, val, sub, color }) => (
                 <tr key={label} style={{ borderBottom: "1px solid #1E2D4A" }}>
-                  <td style={{ padding: "6px 20px", fontSize: "10px", color: "#94A3B8", fontWeight: 400 }}>{label}</td>
+                  <td style={{ padding: "6px 20px", fontSize: "10px", color: "var(--text-muted)", fontWeight: 400 }}>{label}</td>
                   <td style={{ padding: "6px 20px", textAlign: "right", fontFamily: MONO, fontSize: "11px", fontWeight: 700, color }}>{val}</td>
-                  <td style={{ padding: "6px 16px", fontSize: "9px", color: "#475569" }}>{sub}</td>
+                  <td style={{ padding: "6px 16px", fontSize: "9px", color: "var(--text-secondary)" }}>{sub}</td>
                 </tr>
               ))}
             </tbody>
@@ -734,7 +751,7 @@ export default function SanitarioPage() {
 
             {/* Izquierda */}
             <div>
-              <p className="text-[9px] font-black uppercase tracking-widest mb-0.5" style={{ color: "#475569" }}>
+              <p className="text-[9px] font-black uppercase tracking-widest mb-0.5" style={{ color: "var(--text-secondary)" }}>
                 CAUDAL DE DISEÑO — HUNTER
               </p>
               <p className="text-[9px] font-semibold" style={{ color: "#374151" }}>
@@ -745,13 +762,13 @@ export default function SanitarioPage() {
             {/* Centro: DN + velocidad */}
             <div className="flex items-center gap-6">
               <div className="text-center">
-                <p className="text-[8px] font-black uppercase tracking-widest mb-1" style={{ color: "#475569" }}>
+                <p className="text-[8px] font-black uppercase tracking-widest mb-1" style={{ color: "var(--text-secondary)" }}>
                   DN Arranque
                 </p>
                 <p className="font-black leading-none"
                   style={{
                     fontFamily: MONO, fontSize: "clamp(16px, 2vw, 22px)",
-                    color: "#2D6BE4",
+                    color: "var(--primary)",
                     textShadow: "0 0 16px rgba(45,107,228,0.25)",
                   }}>
                   DN {dArranque} mm
@@ -759,7 +776,7 @@ export default function SanitarioPage() {
               </div>
               <div style={{ width: "1px", height: "36px", background: "#2D3A5A" }} />
               <div className="text-center">
-                <p className="text-[8px] font-black uppercase tracking-widest mb-1" style={{ color: "#475569" }}>
+                <p className="text-[8px] font-black uppercase tracking-widest mb-1" style={{ color: "var(--text-secondary)" }}>
                   Velocidad
                 </p>
                 <p className="font-black leading-none"
@@ -775,7 +792,7 @@ export default function SanitarioPage() {
 
             {/* Derecha: Qmp grande */}
             <div className="text-right">
-              <p className="text-[9px] font-black uppercase tracking-widest mb-0.5" style={{ color: "#475569" }}>
+              <p className="text-[9px] font-black uppercase tracking-widest mb-0.5" style={{ color: "var(--text-secondary)" }}>
                 Qmp HUNTER
               </p>
               <p className="font-black leading-none"
@@ -788,7 +805,7 @@ export default function SanitarioPage() {
                 }}>
                 {totales.qmp.toFixed(3)} l/s
               </p>
-              <p className="text-[9px] mt-1" style={{ color: "#475569", fontFamily: MONO }}>
+              <p className="text-[9px] mt-1" style={{ color: "var(--text-secondary)", fontFamily: MONO }}>
                 UEH: {totales.totalUEH.toFixed(1)} · P: {presionEntrada} mca {cumplePresion ? "✓" : "✗"}
               </p>
             </div>
@@ -809,16 +826,4 @@ export default function SanitarioPage() {
             contenido: "Cálculo hidráulico de instalación de agua potable interior por Método Hunter. Dimensionamiento según NCh 2485:2006 y RIDDA DS N°50." },
           { titulo: "2. Normativa Aplicada",
             contenido: `NCh 2485:2006 — Instalaciones domiciliarias de agua potable. RIDDA Art. 3.3 — presión residual mínima ${PRES_MIN} mca. Velocidad máxima en red interior: ${VEL_MAX} m/s (NCh 2485 Art. 5.1.1).` },
-          { titulo: "3. Artefactos Sanitarios",
-            contenido: artefactos.map(a =>
-              `${a.tipo} × ${a.cantidad} = ${(a.ueh * a.cantidad).toFixed(1)} UEH · qi = ${(a.qiL * a.cantidad).toFixed(3)} l/s`
-            ).join("\n") + `\nTOTAL: ${totales.totalUEH.toFixed(1)} UEH · Qi.máx = ${totales.totalQi.toFixed(3)} l/s` },
-          { titulo: "4. Caudal de Diseño Hunter",
-            contenido: `UEH totales: ${totales.totalUEH.toFixed(1)} | Qmp Hunter: ${totales.qmp.toFixed(3)} l/s | DN arranque: DN ${dArranque} mm | V = ${velArranque.toFixed(3)} m/s ≤ ${VEL_MAX} m/s` },
-          { titulo: "5. Verificación de Presión",
-            contenido: `Presión de entrada: ${presionEntrada} mca | Mínimo RIDDA: ${PRES_MIN} mca | Estado: ${cumplePresion ? "CUMPLE" : "INSUFICIENTE — Requiere presión adicional"}` },
-        ]}
-      />
-    </div>
-  );
-}
+          { titulo: "3

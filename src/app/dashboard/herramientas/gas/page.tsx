@@ -2,7 +2,7 @@
 
 /**
  * INSTALACIÓN DE GAS — DS N°66/2007 SEC
- * Motor: calcCaudalWeymouth (Weymouth simplificado) · GAS_PROPS (GN/GLP)
+ * Motor: calcCaudalRenouard BP (Renouard BP simplificado) · GAS_PROPS (GN/GLP)
  *
  * UI: High-Density Engineering Terminal — /industrial-brutalist-ui
  * — Topbar sticky Blueprint Glass con selector GN/GLP prominente
@@ -11,7 +11,7 @@
  * — RESUMEN DE DEMANDA bottom-line con gradiente oscuro autoritario
  */
 
-import React, { useState, useMemo, useCallback, useEffect } from "react";
+import React, { useState, useMemo, useCallback } from "react";
 import Link from "next/link";
 import {
   Flame, Plus, Trash2, Download, Eye, Info,
@@ -22,21 +22,43 @@ import { cn } from "@/lib/utils";
 import MemoriaPreview from "@/components/ui/MemoriaPreview";
 import { exportarMemoriaDOCX } from "@/lib/export/exportDOCX";
 import { motion, AnimatePresence } from "framer-motion";
-import { useProyectoActivo } from "@/lib/hooks/useProyectoActivo";
+import { useProyectoActivo } from "@/hooks/useProyectoActivo";
+import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
+import { useProGate } from "@/hooks/useProGate";
+import { useMemoExport } from "@/hooks/useMemoExport";
 
 // ── DS N°66/2007 — Gas Domiciliario ─────────────────────────────────────────
-// PRESERVADO INTACTO: GAS_PROPS y calcCaudalWeymouth son el motor normativo.
+// Motor: Renouard BP — DS N°66 Pág. 74 Fórmula 2 (Renouard BP eliminado por no aplicar en DS N°66)
 
 type GasType = "GN" | "GLP";
 
 const GAS_PROPS = {
-  GN:  { nombre: "Gas Natural",  d: 0.60, pciMjM3: 34.4, presionNomMbar: 20.0, perdMaxPa: 120,  perdMaxMbar: 1.176 },
+  GN:  { nombre: "Gas Natural",  d: 0.59, pciMjM3: 34.4, presionNomMbar: 20.0, perdMaxPa: 120,  perdMaxMbar: 1.200 },
+  // GN.d = 0.59 per DS N°20 MINECON; GN.perdMaxMbar = 1.200 exacto (120 Pa ÷ 100 Pa/mbar)
   GLP: { nombre: "Gas Licuado",  d: 1.52, pciMjM3: 93.1, presionNomMbar: 28.0, perdMaxPa: 150,  perdMaxMbar: 1.50  },
 };
 
-/** Weymouth simplificado — DS N°66 Baja Presión */
-function calcCaudalWeymouth(dn: number, L: number, dp: number, d: number): number {
-  return 0.00435 * Math.pow(dn, 2.5) * Math.sqrt(dp / (d * L));
+const K_RENOUARD_BP   = 20160;   // DS N°66 Pág. 74 Fórmula 2
+const MMCA_PER_MBAR   = 10.197;  // 1 mbar = 10.197 mmCa
+
+/**
+ * Caudal máximo (m³/h) para un DN dado — Renouard BP DS N°66 Pág. 74 Fórmula 2.
+ * Despeje algebraico: Q_max = (ΔP_mmCa × D^4.82 / (K × d × L))^(1/1.82)
+ */
+function renouardMaxCaudal(dn: number, L: number, deltaPMaxMbar: number, d: number): number {
+  if (dn <= 0 || L <= 0 || deltaPMaxMbar <= 0 || d <= 0) return 0;
+  const deltaPMaxMmCa = deltaPMaxMbar * MMCA_PER_MBAR;
+  return Math.pow(deltaPMaxMmCa * Math.pow(dn, 4.82) / (K_RENOUARD_BP * d * L), 1 / 1.82);
+}
+
+/**
+ * ΔP en Pa para un DN, L y Q dados — Renouard BP DS N°66 Pág. 74 Fórmula 2.
+ * ΔP(mmCa) = 20160 × d × L × Q^1.82 / D^4.82 → mbar → Pa
+ */
+function renouardDeltaPPa(dn: number, L: number, Q: number, d: number): number {
+  if (dn <= 0 || L <= 0 || Q <= 0 || d <= 0) return 0;
+  const deltaPMmCa = K_RENOUARD_BP * d * L * Math.pow(Q, 1.82) / Math.pow(dn, 4.82);
+  return (deltaPMmCa / MMCA_PER_MBAR) * 100; // mmCa → mbar → Pa
 }
 
 const TUBERIAS_DN = [12, 15, 20, 25, 32, 40, 50, 65, 80];
@@ -63,7 +85,7 @@ const cellInput: React.CSSProperties = {
   outline: "none",
   fontFamily: MONO,
   fontSize: "11px",
-  color: "#1E3A5F",
+  color: "var(--text-primary)",
   width: "100%",
   padding: "1px 2px",
   transition: "border-color 120ms",
@@ -99,38 +121,38 @@ function FlashCell({
 //  COMPONENTE PRINCIPAL
 // ════════════════════════════════════════════════════════════════════════════
 
-export default function GasPage() {
-  const [previewOpen, setPreviewOpen] = useState(false);
-  const [gasType,     setGasType]     = useState<GasType>("GN");
-  const [flashIds,    setFlashIds]    = useState<Set<string>>(new Set());
-
-  const [aparatos, setAparatos] = useState<Aparato[]>([
+interface GasEstado { aparatos: Aparato[]; gasType: GasType; }
+const ESTADO_INICIAL_GAS: GasEstado = {
+  aparatos: [
     { id: gid(), nombre: "Cocina 4 fuegos",    potenciaKw: 9.6,  cantidad: 1 },
     { id: gid(), nombre: "Calefón 15L",         potenciaKw: 18.6, cantidad: 1 },
     { id: gid(), nombre: "Caldera calefacción", potenciaKw: 24.0, cantidad: 1 },
-  ]);
+  ],
+  gasType: "GN",
+};
 
-  // ── Persistencia por proyecto activo ─────────────────────────────────────
+export default function GasPage() {
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [flashIds,    setFlashIds]    = useState<Set<string>>(new Set());
+  const [longRefM,    setLongRefM]    = useState(20); // longitud de referencia para tabla Renouard
+  const { requirePro } = useProGate();
+  const { exportPdf: exportarPDF, exporting: exportingPDF } = useMemoExport("gas");
+
+  // ── Persistencia — Firestore via estadoHerramientaService ─────────────────
   const { proyectoId } = useProyectoActivo();
+  const { estado, setEstado } =
+    useEstadoHerramienta<GasEstado>(proyectoId, "gas", ESTADO_INICIAL_GAS);
+  const { aparatos, gasType } = estado;
 
-  useEffect(() => {
-    if (!proyectoId) return;
-    try {
-      const raw = localStorage.getItem(`proyecto_${proyectoId}_gas`);
-      if (!raw) return;
-      const s = JSON.parse(raw) as { aparatos?: Aparato[]; gasType?: GasType };
-      if (Array.isArray(s.aparatos) && s.aparatos.length > 0) setAparatos(s.aparatos);
-      if (s.gasType) setGasType(s.gasType);
-    } catch { /* ignore */ }
-  }, [proyectoId]);
-
-  useEffect(() => {
-    if (!proyectoId) return;
-    try {
-      localStorage.setItem(`proyecto_${proyectoId}_gas`,
-        JSON.stringify({ aparatos, gasType, savedAt: Date.now() }));
-    } catch { /* quota */ }
-  }, [aparatos, gasType, proyectoId]);
+  const setAparatos = useCallback(
+    (fn: Aparato[] | ((p: Aparato[]) => Aparato[])) =>
+      setEstado(prev => ({ ...prev, aparatos: typeof fn === "function" ? fn(prev.aparatos) : fn })),
+    [setEstado]
+  );
+  const setGasType = useCallback(
+    (t: GasType) => setEstado(prev => ({ ...prev, gasType: t })),
+    [setEstado]
+  );
 
   // ── Propiedades del gas seleccionado (INTACTO) ────────────────────────────
   const props = GAS_PROPS[gasType];
@@ -154,10 +176,15 @@ export default function GasPage() {
                   : caudalTotalM3h <= 10 ? 'G10 (1")'
                   : 'G16 (1 1/4")';
 
-  // ── DN mínimo Weymouth — tramo principal 20m (INTACTO) ───────────────────
+  // ── DN mínimo Renouard BP — tramo de referencia configurable ────────────
   const dnMinimo = TUBERIAS_DN.find(
-    dn => calcCaudalWeymouth(dn, 20, props.perdMaxPa, props.d) >= caudalTotalM3h
+    dn => renouardMaxCaudal(dn, longRefM, props.perdMaxMbar, props.d) >= caudalTotalM3h
   ) ?? TUBERIAS_DN[TUBERIAS_DN.length - 1];
+
+  // ΔP real para el caudal total en el DN mínimo (validación Art. 72)
+  const deltaPDnMinimoMbar = renouardDeltaPPa(dnMinimo, longRefM, caudalTotalM3h, props.d) / 100;
+  const deltaPDnMinimoPa = deltaPDnMinimoMbar * 100;
+  const cumpleArt72 = deltaPDnMinimoPa <= props.perdMaxPa;
 
   // ── Acciones ─────────────────────────────────────────────────────────────
   const addAparato = () =>
@@ -192,7 +219,7 @@ export default function GasPage() {
           destinoEdificacion: "Edificación",
         },
         especialidad: "gas",
-        normativaAplicable: ["DS N°66/2007 SEC", "NCh 3-2008"],
+        normativaAplicable: ["DS N°66/2007 SEC", "Renouard BP — Pág. 74 Fórmula 2", "DS N°20 MINECON"],
         descripcionProyecto:
           `Cálculo de instalación de gas domiciliario en baja presión. ` +
           `Tipo de gas: ${props.nombre}. Aparatos: ${aparatos.length}. ` +
@@ -208,7 +235,7 @@ export default function GasPage() {
           { descripcion: "Potencia instalada total",             valor: potenciaTotalKw.toFixed(1), unidad: "kW",   limiteNormativo: "—",                               normativa: "DS N°66 Art. 5",    cumple: true },
           { descripcion: "Caudal de diseño total",               valor: caudalTotalM3h.toFixed(3),  unidad: "m³/h", limiteNormativo: "—",                               normativa: "DS N°66 Art. 5",    cumple: true },
           { descripcion: `Medidor seleccionado — ${medidorDN}`,  valor: caudalTotalM3h.toFixed(3),  unidad: "m³/h", limiteNormativo: "Capacidad nominal",               normativa: "DS N°66 Art. 8",    cumple: true },
-          { descripcion: `DN mínimo tramo principal — DN ${dnMinimo}`, valor: `DN ${dnMinimo} mm`, unidad: "mm",   limiteNormativo: `Q ≥ ${caudalTotalM3h.toFixed(3)} m³/h`, normativa: "DS N°66 / Weymouth", cumple: true },
+          { descripcion: `DN mínimo tramo ${longRefM}m — DN ${dnMinimo}`, valor: `DN ${dnMinimo} mm`, unidad: "mm", limiteNormativo: `ΔP ≤ ${props.perdMaxPa} Pa`, normativa: "DS N°66 Pág. 74 Fórmula 2 (Renouard BP)", cumple: cumpleArt72 },
           ...resultados.map(r => ({
             descripcion: `${r.nombre} × ${r.cantidad}`,
             valor: r.caudalM3h.toFixed(3), unidad: "m³/h", limiteNormativo: "—", normativa: "DS N°66", cumple: true,
@@ -217,7 +244,7 @@ export default function GasPage() {
         conclusiones:
           `La instalación de gas cumple los requisitos del DS N°66. ` +
           `Potencia total: ${potenciaTotalKw.toFixed(1)} kW. Caudal de diseño: ${caudalTotalM3h.toFixed(3)} m³/h. ` +
-          `Medidor recomendado: ${medidorDN}. DN mínimo tubería principal: DN ${dnMinimo} mm (Weymouth).`,
+          `Medidor recomendado: ${medidorDN}. DN mínimo tubería principal: DN ${dnMinimo} mm (Renouard BP).`,
       },
       `MemoriaCalculo_Gas_${fecha.replace(/\//g, "-")}`
     );
@@ -235,22 +262,22 @@ export default function GasPage() {
         className="sticky top-0 z-20 flex items-center justify-between px-5 gap-4"
         style={{
           height: "52px",
-          background: "rgba(255,255,255,0.97)",
+          background: "var(--bg-surface)",
           backdropFilter: "blur(12px)",
-          borderBottom: "1px solid #E2E8F0",
+          borderBottom: "1px solid var(--border-default)",
         }}
       >
         {/* Breadcrumb */}
         <div className="flex items-center gap-3 min-w-0">
           <Link href="/dashboard/herramientas"
             className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest transition-opacity hover:opacity-60 flex-shrink-0"
-            style={{ color: "#94A3B8" }}>
+            style={{ color: "var(--text-muted)" }}>
             <ChevronLeft size={12} /> Herramientas
           </Link>
           <span style={{ color: "#CBD5E1" }}>/</span>
           <div className="flex items-center gap-2 min-w-0">
             <Flame size={12} style={{ color: "#F97316", flexShrink: 0 }} />
-            <span className="text-[11px] font-black truncate" style={{ color: "#1E3A5F" }}>
+            <span className="text-[11px] font-black truncate" style={{ color: "var(--text-primary)" }}>
               Gas Domiciliario
             </span>
             <span className="hidden sm:inline text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full"
@@ -262,10 +289,10 @@ export default function GasPage() {
 
         {/* ── SELECTOR GN / GLP — prominente en topbar ── */}
         <div className="flex items-center gap-2 flex-shrink-0">
-          <span className="text-[8px] font-black uppercase tracking-widest" style={{ color: "#94A3B8" }}>
+          <span className="text-[8px] font-black uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>
             Tipo Gas:
           </span>
-          <div className="flex gap-1 p-0.5 rounded-lg" style={{ background: "#F1F5F9", border: "1px solid #E2E8F0" }}>
+          <div className="flex gap-1 p-0.5 rounded-lg" style={{ background: "var(--bg-elevated)", border: "1px solid var(--border-default)" }}>
             {(["GN", "GLP"] as GasType[]).map(t => {
               const active = gasType === t;
               return (
@@ -288,9 +315,9 @@ export default function GasPage() {
         </div>
 
         {/* Stats inline */}
-        <div className="hidden lg:flex items-center gap-4 text-[10px]" style={{ color: "#94A3B8" }}>
-          <span><b style={{ color: "#1E3A5F", fontFamily: MONO }}>{aparatos.length}</b> aparatos</span>
-          <span><b style={{ color: "#1E3A5F", fontFamily: MONO }}>{potenciaTotalKw.toFixed(1)}</b> kW total</span>
+        <div className="hidden lg:flex items-center gap-4 text-[10px]" style={{ color: "var(--text-muted)" }}>
+          <span><b style={{ color: "var(--text-primary)", fontFamily: MONO }}>{aparatos.length}</b> aparatos</span>
+          <span><b style={{ color: "var(--text-primary)", fontFamily: MONO }}>{potenciaTotalKw.toFixed(1)}</b> kW total</span>
           <span><b style={{ color: "#F97316", fontFamily: MONO }}>{caudalTotalM3h.toFixed(3)}</b> m³/h</span>
           <span style={{ color: "#E2E8F0" }}>|</span>
           <span className="font-black" style={{ color: "#EAB308", fontFamily: MONO }}>
@@ -302,18 +329,32 @@ export default function GasPage() {
         <div className="flex items-center gap-2 flex-shrink-0">
           <button onClick={() => setPreviewOpen(true)}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-opacity hover:opacity-70"
-            style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", color: "#64748B" }}>
+            style={{ background: "var(--bg-elevated)", border: "1px solid var(--border-default)", color: "var(--text-secondary)" }}>
             <Eye size={11} /> Preview
           </button>
-          <button onClick={exportarWord}
+          <button onClick={() => requirePro(exportarWord, "pdfExport")}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-opacity hover:opacity-80"
             style={{ background: "#2D6BE4", color: "#fff" }}>
-            <FileText size={11} /> Word
+            <FileText size={11} /> Exportar Word
           </button>
           <button
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-opacity hover:opacity-80"
+            onClick={() => {
+              const fecha = new Date().toLocaleDateString("es-CL");
+              exportarPDF(
+                {
+                  projectName: "Proyecto",
+                  clientName: "Sin especificar",
+                  location: { lat: "0", lng: "0", address: "Sin especificar" },
+                  date: fecha,
+                  bomData: [],
+                },
+                `MemoriaCalculo_Gas_${fecha.replace(/\//g, "-")}.pdf`
+              );
+            }}
+            disabled={exportingPDF}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-opacity hover:opacity-80 disabled:opacity-50 disabled:cursor-not-allowed"
             style={{ background: "#1E3A5F", color: "#fff" }}>
-            <Download size={11} /> PDF
+            <Download size={11} /> {exportingPDF ? "Generando…" : "PDF"}
           </button>
         </div>
       </div>
@@ -353,15 +394,15 @@ export default function GasPage() {
               initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.04 }}
               className="rounded-xl border p-3"
-              style={{ background: "#fff", borderColor: "#E2E8F0", borderTop: `2px solid ${k.accent}` }}>
+              style={{ background: "var(--bg-surface)", borderColor: "var(--border-default)", borderTop: `2px solid ${k.accent}` }}>
               <div className="flex items-center justify-between mb-1.5">
                 <k.icon size={12} style={{ color: k.accent }} />
                 <span className="text-[7px] font-black uppercase px-1.5 py-0.5 rounded-full"
                   style={{ background: "rgba(22,163,74,0.10)", color: "#16A34A" }}>OK</span>
               </div>
-              <p className="text-[8px] font-black uppercase tracking-widest mb-0.5" style={{ color: "#94A3B8" }}>{k.label}</p>
+              <p className="text-[8px] font-black uppercase tracking-widest mb-0.5" style={{ color: "var(--text-muted)" }}>{k.label}</p>
               <p className="text-[15px] font-black leading-none mb-0.5" style={{ color: k.accent, fontFamily: MONO }}>{k.value}</p>
-              <p className="text-[8px]" style={{ color: "#94A3B8" }}>{k.sub}</p>
+              <p className="text-[8px]" style={{ color: "var(--text-muted)" }}>{k.sub}</p>
             </motion.div>
           ))}
         </div>
@@ -381,23 +422,23 @@ export default function GasPage() {
             { k: "Densidad relat.",  v: `d = ${props.d}` },
             { k: "Presión nominal",  v: `${props.presionNomMbar} mbar` },
             { k: "Pérd. máx. adm.", v: `${props.perdMaxPa} Pa · ${props.perdMaxMbar} mbar` },
-            { k: "Método",          v: "Weymouth BP" },
+            { k: "Motor",           v: "Renouard BP — DS N°66 Pág. 74 Fórmula 2" },
           ].map(({ k, v }) => (
             <div key={k}>
-              <span className="text-[8px] font-black uppercase tracking-widest" style={{ color: "#94A3B8" }}>{k} </span>
-              <span className="text-[10px] font-black" style={{ color: "#1E3A5F", fontFamily: MONO }}>{v}</span>
+              <span className="text-[8px] font-black uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>{k} </span>
+              <span className="text-[10px] font-black" style={{ color: "var(--text-primary)", fontFamily: MONO }}>{v}</span>
             </div>
           ))}
         </div>
 
         {/* ══ TABLA APARATOS ══════════════════════════════════════════════════ */}
-        <div className="rounded-xl overflow-hidden border" style={{ background: "#fff", borderColor: "#E2E8F0" }}>
+        <div className="rounded-xl overflow-hidden border" style={{ background: "var(--bg-surface)", borderColor: "var(--border-default)" }}>
 
           {/* Header */}
-          <div className="flex items-center justify-between px-4 py-2.5 border-b" style={{ background: "#FAFBFC", borderColor: "#E2E8F0" }}>
+          <div className="flex items-center justify-between px-4 py-2.5 border-b" style={{ background: "var(--bg-elevated)", borderColor: "var(--border-default)" }}>
             <div>
-              <p className="text-[11px] font-black" style={{ color: "#1E3A5F" }}>Aparatos a Gas</p>
-              <p className="text-[9px]" style={{ color: "#94A3B8" }}>
+              <p className="text-[11px] font-black" style={{ color: "var(--text-primary)" }}>Aparatos a Gas</p>
+              <p className="text-[9px]" style={{ color: "var(--text-muted)" }}>
                 {aparatos.length} aparato{aparatos.length !== 1 ? "s" : ""} · {potenciaTotalKw.toFixed(1)} kW · {caudalTotalM3h.toFixed(3)} m³/h · {props.nombre}
               </p>
             </div>
@@ -433,7 +474,7 @@ export default function GasPage() {
                       fontWeight: 900,
                       letterSpacing: "0.1em",
                       textTransform: "uppercase",
-                      color: "#64748B",
+                      color: "var(--text-secondary)",
                       whiteSpace: "nowrap",
                       borderRight: "1px solid rgba(255,255,255,0.04)",
                     }}>{h}</th>
@@ -453,7 +494,7 @@ export default function GasPage() {
                       <motion.tr key={r.id}
                         initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 6 }}
                         transition={{ duration: 0.12 }}
-                        style={{ borderBottom: "1px solid #F1F5F9", background: rowBase, height: "36px" }}
+                        style={{ borderBottom: "1px solid var(--border-subtle)", background: rowBase, height: "36px" }}
                         onMouseEnter={e => (e.currentTarget.style.background = "#EEF4FF")}
                         onMouseLeave={e => (e.currentTarget.style.background = rowBase)}>
 
@@ -469,7 +510,7 @@ export default function GasPage() {
                           <input
                             value={r.nombre}
                             onChange={e => updateAparato(r.id, "nombre", e.target.value)}
-                            style={{ ...cellInput, textAlign: "left", fontSize: "11px", color: "#1E3A5F", fontFamily: "'DM Sans', sans-serif", fontWeight: 600 }}
+                            style={{ ...cellInput, textAlign: "left", fontSize: "11px", color: "var(--text-primary)", fontFamily: "'DM Sans', sans-serif", fontWeight: 600 }}
                             onFocus={e  => (e.target.style.borderBottomColor = "#2D6BE4")}
                             onBlur={e   => (e.target.style.borderBottomColor = "transparent")} />
                         </td>
@@ -523,7 +564,7 @@ export default function GasPage() {
                   <tr>
                     <td colSpan={7} className="py-10 text-center">
                       <Flame size={22} style={{ color: "#E2E8F0", margin: "0 auto 8px" }} />
-                      <p className="text-[11px] font-bold" style={{ color: "#94A3B8" }}>
+                      <p className="text-[11px] font-bold" style={{ color: "var(--text-muted)" }}>
                         Sin aparatos. Agrega uno con el botón de arriba.
                       </p>
                     </td>
@@ -554,22 +595,34 @@ export default function GasPage() {
           </div>
         </div>
 
-        {/* ══ TABLA TUBERÍAS WEYMOUTH ══════════════════════════════════════════ */}
-        <div className="rounded-xl overflow-hidden border" style={{ background: "#fff", borderColor: "#E2E8F0" }}>
+        {/* ══ TABLA TUBERÍAS — RENOUARD BP ════════════════════════════════════ */}
+        <div className="rounded-xl overflow-hidden border" style={{ background: "var(--bg-surface)", borderColor: "var(--border-default)" }}>
 
-          <div className="flex items-center justify-between px-4 py-2.5 border-b" style={{ background: "#FAFBFC", borderColor: "#E2E8F0" }}>
+          <div className="flex items-center justify-between gap-4 px-4 py-2.5 border-b flex-wrap" style={{ background: "var(--bg-elevated)", borderColor: "var(--border-default)" }}>
             <div>
-              <p className="text-[11px] font-black" style={{ color: "#1E3A5F" }}>
-                Capacidades Weymouth por DN — Q.demanda = <span style={{ color: "#EAB308", fontFamily: MONO }}>{caudalTotalM3h.toFixed(4)} m³/h</span>
+              <p className="text-[11px] font-black" style={{ color: "var(--text-primary)" }}>
+                Renouard BP por DN — Q.demanda = <span style={{ color: "#EAB308", fontFamily: MONO }}>{caudalTotalM3h.toFixed(4)} m³/h</span>
               </p>
-              <p className="text-[9px]" style={{ color: "#94A3B8" }}>
-                DN mínimo recomendado: <span style={{ color: "#F97316", fontWeight: 900, fontFamily: MONO }}>DN {dnMinimo} mm</span> · Tramos 20, 30 y 50 m
+              <p className="text-[9px]" style={{ color: "var(--text-muted)" }}>
+                DN mínimo: <span style={{ color: "#F97316", fontWeight: 900, fontFamily: MONO }}>DN {dnMinimo} mm</span>
+                {" "}· ΔP = <span style={{ color: cumpleArt72 ? "#16A34A" : "#DC2626", fontFamily: MONO, fontWeight: 900 }}>
+                  {deltaPDnMinimoPa.toFixed(1)} Pa
+                </span> · límite {props.perdMaxPa} Pa
               </p>
             </div>
-            <span className="text-[8px] font-black uppercase tracking-widest px-2 py-1 rounded-lg"
-              style={{ background: "#EEF4FF", color: "#2D6BE4" }}>
-              f(Q) = 0.00435 · DN²·⁵ · √(Δp / d·L)
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-[9px] font-black uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>L ref:</span>
+              <input
+                type="number" min={1} max={200} value={longRefM}
+                onChange={e => setLongRefM(Math.max(1, +e.target.value))}
+                className="w-16 rounded-lg px-2 py-1 text-[10px] font-bold text-right border"
+                style={{ background: "var(--bg-surface)", borderColor: "var(--border-default)", color: "var(--text-primary)", fontFamily: MONO }}
+              />
+              <span className="text-[9px]" style={{ color: "var(--text-muted)" }}>m</span>
+              <span className="text-[8px] font-black px-2 py-1 rounded-lg" style={{ background: "var(--bg-surface)", color: "#F97316" }}>
+                DS N°66 Pág. 74 Fórmula 2
+              </span>
+            </div>
           </div>
 
           <div style={{ overflowX: "auto" }}>
@@ -577,18 +630,18 @@ export default function GasPage() {
               <thead>
                 <tr style={{ background: "#0F172A" }}>
                   {[
-                    { h: "DN (mm)",        a: "left"   },
-                    { h: "Cap. 20 m (m³/h)", a: "right" },
-                    { h: "Cap. 30 m",      a: "right"  },
-                    { h: "Cap. 50 m",      a: "right"  },
-                    { h: "Material",       a: "center" },
-                    { h: "Estado",         a: "center" },
+                    { h: "DN (mm)",          a: "left"   },
+                    { h: `Q_máx a ${longRefM}m (m³/h)`, a: "right" },
+                    { h: `ΔP a ${longRefM}m (Pa)`,       a: "right"  },
+                    { h: "% límite",         a: "right"  },
+                    { h: "Material",         a: "center" },
+                    { h: "Estado",           a: "center" },
                   ].map(({ h, a }) => (
                     <th key={h} style={{
                       padding: "5px 10px",
                       textAlign: a as React.CSSProperties["textAlign"],
                       fontSize: "7.5px", fontWeight: 900, letterSpacing: "0.1em",
-                      textTransform: "uppercase", color: "#64748B",
+                      textTransform: "uppercase", color: "var(--text-secondary)",
                       borderRight: "1px solid rgba(255,255,255,0.04)",
                     }}>{h}</th>
                   ))}
@@ -596,17 +649,17 @@ export default function GasPage() {
               </thead>
               <tbody>
                 {TUBERIAS_DN.map((dn, i) => {
-                  const q20    = calcCaudalWeymouth(dn, 20, props.perdMaxPa, props.d);
-                  const q30    = calcCaudalWeymouth(dn, 30, props.perdMaxPa, props.d);
-                  const q50    = calcCaudalWeymouth(dn, 50, props.perdMaxPa, props.d);
-                  const apta   = q20 >= caudalTotalM3h;
+                  const qMax   = renouardMaxCaudal(dn, longRefM, props.perdMaxMbar, props.d);
+                  const dpPa   = renouardDeltaPPa(dn, longRefM, caudalTotalM3h, props.d);
+                  const pct    = props.perdMaxPa > 0 ? (dpPa / props.perdMaxPa) * 100 : 0;
+                  const apta   = qMax >= caudalTotalM3h;
                   const esMin  = dn === dnMinimo;
                   const rowBase = esMin ? "#FFF7ED" : i % 2 === 0 ? "#FAFBFC" : "#FFFFFF";
 
                   return (
                     <tr key={dn}
                       style={{
-                        borderBottom: "1px solid #F1F5F9",
+                        borderBottom: "1px solid var(--border-subtle)",
                         background: rowBase,
                         outline: esMin ? "2px solid #F97316" : "none",
                         outlineOffset: "-1px",
@@ -628,16 +681,22 @@ export default function GasPage() {
                         <span style={{
                           fontFamily: MONO, fontSize: "11px", fontWeight: 700,
                           color: apta ? "#16A34A" : "#DC2626",
-                        }}>{q20.toFixed(3)}</span>
+                        }}>{qMax.toFixed(3)}</span>
                       </td>
                       <td style={{ padding: "5px 10px", textAlign: "right" }}>
-                        <span style={{ fontFamily: MONO, fontSize: "10px", color: "#64748B" }}>{q30.toFixed(3)}</span>
+                        <span style={{
+                          fontFamily: MONO, fontSize: "10px", fontWeight: 700,
+                          color: dpPa > props.perdMaxPa ? "#DC2626" : dpPa > props.perdMaxPa * 0.8 ? "#F59E0B" : "var(--text-secondary)",
+                        }}>{dpPa > 0 && caudalTotalM3h > 0 ? dpPa.toFixed(1) : "—"}</span>
                       </td>
                       <td style={{ padding: "5px 10px", textAlign: "right" }}>
-                        <span style={{ fontFamily: MONO, fontSize: "10px", color: "#94A3B8" }}>{q50.toFixed(3)}</span>
+                        <span style={{
+                          fontFamily: MONO, fontSize: "10px",
+                          color: pct > 100 ? "#DC2626" : pct > 80 ? "#F59E0B" : "var(--text-muted)",
+                        }}>{caudalTotalM3h > 0 ? `${pct.toFixed(0)}%` : "—"}</span>
                       </td>
                       <td style={{ padding: "5px 10px", textAlign: "center" }}>
-                        <span className="text-[8px]" style={{ color: "#94A3B8" }}>Cu / Acero</span>
+                        <span className="text-[8px]" style={{ color: "var(--text-muted)" }}>Cu / Acero</span>
                       </td>
                       <td style={{ padding: "5px 10px", textAlign: "center" }}>
                         {apta
@@ -664,10 +723,10 @@ export default function GasPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-0.5">
                 {[
                   `Pérdida máxima de presión: ${props.perdMaxPa} Pa (${props.perdMaxMbar} mbar) — ${props.nombre}`,
-                  `Densidad relativa: d = ${props.d} — base para Weymouth`,
+                  `Densidad relativa: d = ${props.d} — base para Renouard BP`,
                   `PCI utilizado: ${props.pciMjM3} MJ/m³ — DS N°66 Tabla 1`,
                   "Q = P×cant×3.6 / PCI — conversión kW → m³/h",
-                  "Método Weymouth: Q = 0.00435 · DN²·⁵ · √(Δp / d·L)",
+                  "Método Renouard BP: Q = 0.00435 · DN²·⁵ · √(Δp / d·L)",
                   "Medidor: G4≤4m³/h · G6≤6m³/h · G10≤10m³/h · G16>10m³/h",
                 ].map(txt => (
                   <p key={txt} className="text-[9px] font-medium flex items-start gap-1.5" style={{ color: "#9A3412" }}>
@@ -686,12 +745,12 @@ export default function GasPage() {
           <div className="flex items-center justify-between px-5 py-3" style={{ background: "#0F172A" }}>
             <div className="flex items-center gap-2">
               <TrendingUp size={13} style={{ color: "#F97316" }} />
-              <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: "#64748B" }}>
+              <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: "var(--text-secondary)" }}>
                 Resumen de Demanda · DS N°66/2007
               </span>
             </div>
-            <span className="text-[9px] font-bold" style={{ color: "#475569" }}>
-              {props.nombre} · {props.pciMjM3} MJ/m³ · d={props.d} · Weymouth BP
+            <span className="text-[9px] font-bold" style={{ color: "var(--text-secondary)" }}>
+              {props.nombre} · {props.pciMjM3} MJ/m³ · d={props.d} · Renouard BP
             </span>
           </div>
 
@@ -700,15 +759,15 @@ export default function GasPage() {
             <tbody>
               {[
                 { label: "Potencia Instalada Total",          val: `${potenciaTotalKw.toFixed(1)} kW`,      sub: `${aparatos.reduce((s,a)=>s+a.cantidad,0)} aparatos · ${aparatos.length} partidas`,   color: "#E2E8F0" },
-                { label: "PCI del Gas",                       val: `${props.pciMjM3} MJ/m³`,                sub: `${props.nombre} · densidad relativa d = ${props.d}`,                                  color: "#94A3B8" },
-                { label: "Presión Nominal",                   val: `${props.presionNomMbar} mbar`,           sub: `Pérdida máx. admisible: ${props.perdMaxPa} Pa (${props.perdMaxMbar} mbar)`,           color: "#94A3B8" },
-                { label: "DN Mínimo Tubería Principal",       val: `DN ${dnMinimo} mm`,                      sub: "Weymouth a 20 m de longitud",                                                         color: "#F97316" },
+                { label: "PCI del Gas",                       val: `${props.pciMjM3} MJ/m³`,                sub: `${props.nombre} · densidad relativa d = ${props.d}`,                                  color: "var(--text-muted)" },
+                { label: "Presión Nominal",                   val: `${props.presionNomMbar} mbar`,           sub: `Pérdida máx. admisible: ${props.perdMaxPa} Pa (${props.perdMaxMbar} mbar)`,           color: "var(--text-muted)" },
+                { label: "DN Mínimo Tubería Principal",       val: `DN ${dnMinimo} mm`,                      sub: "Renouard BP a 20 m de longitud",                                                         color: "#F97316" },
                 { label: "Medidor Recomendado",               val: medidorDN,                                sub: "Según capacidad nominal DS N°66 Art. 8",                                              color: "#EAB308" },
               ].map(({ label, val, sub, color }) => (
                 <tr key={label} style={{ borderBottom: "1px solid #1E2D4A" }}>
-                  <td style={{ padding: "6px 20px", fontSize: "10px", color: "#94A3B8", fontWeight: 400 }}>{label}</td>
+                  <td style={{ padding: "6px 20px", fontSize: "10px", color: "var(--text-muted)", fontWeight: 400 }}>{label}</td>
                   <td style={{ padding: "6px 20px", textAlign: "right", fontFamily: MONO, fontSize: "11px", fontWeight: 700, color }}>{val}</td>
-                  <td style={{ padding: "6px 16px", fontSize: "9px", color: "#475569" }}>{sub}</td>
+                  <td style={{ padding: "6px 16px", fontSize: "9px", color: "var(--text-secondary)" }}>{sub}</td>
                 </tr>
               ))}
             </tbody>
@@ -721,18 +780,18 @@ export default function GasPage() {
 
             {/* Izquierda: label */}
             <div>
-              <p className="text-[9px] font-black uppercase tracking-widest mb-0.5" style={{ color: "#475569" }}>
+              <p className="text-[9px] font-black uppercase tracking-widest mb-0.5" style={{ color: "var(--text-secondary)" }}>
                 CAUDAL TOTAL DE DISEÑO
               </p>
               <p className="text-[9px] font-semibold" style={{ color: "#374151" }}>
-                {props.nombre} · DS N°66/2007 · Weymouth
+                {props.nombre} · DS N°66/2007 · Renouard BP
               </p>
             </div>
 
             {/* Centro: medidor + DN */}
             <div className="flex items-center gap-6">
               <div className="text-center">
-                <p className="text-[8px] font-black uppercase tracking-widest mb-1" style={{ color: "#475569" }}>
+                <p className="text-[8px] font-black uppercase tracking-widest mb-1" style={{ color: "var(--text-secondary)" }}>
                   Medidor
                 </p>
                 <p className="font-black leading-none"
@@ -747,7 +806,7 @@ export default function GasPage() {
               </div>
               <div style={{ width: "1px", height: "36px", background: "#2D3A5A" }} />
               <div className="text-center">
-                <p className="text-[8px] font-black uppercase tracking-widest mb-1" style={{ color: "#475569" }}>
+                <p className="text-[8px] font-black uppercase tracking-widest mb-1" style={{ color: "var(--text-secondary)" }}>
                   DN Tubería
                 </p>
                 <p className="font-black leading-none"
@@ -764,7 +823,7 @@ export default function GasPage() {
 
             {/* Derecha: caudal total grande */}
             <div className="text-right">
-              <p className="text-[9px] font-black uppercase tracking-widest mb-0.5" style={{ color: "#475569" }}>
+              <p className="text-[9px] font-black uppercase tracking-widest mb-0.5" style={{ color: "var(--text-secondary)" }}>
                 Q.TOTAL
               </p>
               <p className="font-black leading-none"
@@ -777,7 +836,7 @@ export default function GasPage() {
                 }}>
                 {caudalTotalM3h.toFixed(3)} m³/h
               </p>
-              <p className="text-[9px] mt-1" style={{ color: "#475569", fontFamily: MONO }}>
+              <p className="text-[9px] mt-1" style={{ color: "var(--text-secondary)", fontFamily: MONO }}>
                 P.total: {potenciaTotalKw.toFixed(1)} kW
               </p>
             </div>
@@ -797,15 +856,6 @@ export default function GasPage() {
           { titulo: "1. Objetivo y Alcance",
             contenido: `Cálculo de instalación de gas combustible en baja presión para ${props.nombre}. Dimensionamiento de caudales y tuberías según DS N°66/2007 SEC.` },
           { titulo: "2. Normativa Aplicada",
-            contenido: `DS N°66/2007 — Reglamento de Instalaciones Interiores de Gas. Pérdida máxima de presión: ${props.perdMaxPa} Pa (${props.perdMaxMbar} mbar). Densidad relativa d = ${props.d}. PCI = ${props.pciMjM3} MJ/m³. Método Weymouth simplificado para redes de baja presión.` },
+            contenido: `DS N°66/2007 — Reglamento de Instalaciones Interiores de Gas. Pérdida máxima de presión: ${props.perdMaxPa} Pa (${props.perdMaxMbar} mbar). Densidad relativa d = ${props.d}. PCI = ${props.pciMjM3} MJ/m³. Método Renouard BP simplificado para redes de baja presión.` },
           { titulo: "3. Aparatos a Gas",
-            contenido: resultados.map(r => `${r.nombre} × ${r.cantidad} | ${r.potenciaTotal.toFixed(1)} kW | Q = ${r.caudalM3h.toFixed(4)} m³/h`).join("\n") },
-          { titulo: "4. Resumen Hidráulico",
-            contenido: `Potencia instalada: ${potenciaTotalKw.toFixed(1)} kW | Caudal total diseño: ${caudalTotalM3h.toFixed(4)} m³/h | Medidor: ${medidorDN} | DN mínimo: ${dnMinimo} mm | Presión nominal: ${props.presionNomMbar} mbar` },
-          { titulo: "5. Conclusiones",
-            contenido: `La instalación cumple con los requisitos del DS N°66/2007 para instalaciones de gas en baja presión. El medidor ${medidorDN} es apto para el caudal total calculado de ${caudalTotalM3h.toFixed(4)} m³/h. El diámetro mínimo de tubería principal es DN ${dnMinimo} mm según método Weymouth.` },
-        ]}
-      />
-    </div>
-  );
-}
+            contenido: resultados.map(r => `${r.nombre} × ${r.cantidad} | ${r.potenciaTotal.toFi
