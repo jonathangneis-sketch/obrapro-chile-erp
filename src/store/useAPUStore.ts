@@ -214,4 +214,8 @@ export const useAPUStore = create<APUStoreState>((set, get) => ({
     }
 
     pendingPresupuesto = presupuesto;
-    pendingUser = curren
+    pendingUser = currentUser;
+    if (guardarTimer) clearTimeout(guardarTimer);
+    guardarTimer = setTimeout(() => void flushGuardadoPendiente(), GUARDAR_DEBOUNCE_MS);
+  },
+}));

@@ -38,4 +38,65 @@ export const CAPITULOS_NCH1156: CapituloNCh[] = [
     ],
   },
   {
-    id: "2", nombre: "Ter
+    id: "2", nombre: "Terminaciones",
+    subcapitulos: [
+      { id: "2.1", nombre: "Tabiquería Interior" },
+      { id: "2.2", nombre: "Revestimientos de Piso" },
+      { id: "2.3", nombre: "Revestimientos de Muro y Pinturas" },
+      { id: "2.4", nombre: "Cielos" },
+      { id: "2.5", nombre: "Carpintería y Metalería" },
+      { id: "2.6", nombre: "Artefactos y Accesorios" },
+    ],
+  },
+  {
+    id: "3", nombre: "Instalaciones",
+    subcapitulos: [
+      { id: "3.1", nombre: "Instalaciones Eléctricas" },
+      { id: "3.2", nombre: "Instalaciones Sanitarias AP/AC" },
+      { id: "3.3", nombre: "Instalaciones Alcantarillado" },
+      { id: "3.4", nombre: "Instalaciones Gas" },
+      { id: "3.5", nombre: "Climatización y Ventilación" },
+      { id: "3.6", nombre: "Telecomunicaciones y Redes" },
+    ],
+  },
+  {
+    id: "4", nombre: "Obras Complementarias",
+    subcapitulos: [
+      { id: "4.1", nombre: "Pavimentos Exteriores" },
+      { id: "4.2", nombre: "Jardín y Paisajismo" },
+      { id: "4.3", nombre: "Cercos y Muros Perimetrales" },
+      { id: "4.4", nombre: "Estacionamientos y Vialidad Menor" },
+    ],
+  },
+];
+
+export function getCapituloNombre(codigo: string): string {
+  const capId = codigo.split(".")[0];
+  const cap = CAPITULOS_NCH1156.find(c => c.id === capId);
+  return cap ? `${cap.id}. ${cap.nombre}` : "Desconocido";
+}
+
+/** Retorna el nombre del subcapítulo para un código NCh 1156 de 2 niveles. */
+export function getSubcapituloNombre(codigo: string): string {
+  const parts = codigo.split(".");
+  if (parts.length < 2) return "";
+  const capId = parts[0];
+  const subId = `${parts[0]}.${parts[1]}`;
+  const cap = CAPITULOS_NCH1156.find(c => c.id === capId);
+  const sub = cap?.subcapitulos.find(s => s.id === subId);
+  return sub ? sub.nombre : "";
+}
+
+// 2. FACTORES NCh 353: Mermas, Esponjamiento
+//    Leyes Sociales → ver LEYES_SOCIALES en apuEngine.ts (fuente única)
+export const FACTORES_NCH353 = {
+  mermaMin: 0.05,            // 5%  — NCh 353 Art. 3 mínimo
+  mermaMax: 0.10,            // 10% — NCh 353 Art. 3 máximo referencial
+  esponjamientoTierra: 1.20, // 20% aumento volumen por excavación — NCh 353 Art. 4
+  // leyesSocialesMinimo ELIMINADO: el valor correcto (0.65) está en apuEngine.ts.
+  //    El 0.20 era académico y generaba presupuestos subvalorados.
+};
+
+export const UNIDADES_MEDIDA = [
+  "Gl", "m", "m2", "m3", "kg", "ton", "un", "litro", "hora", "dia", "mes"
+];

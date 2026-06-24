@@ -233,7 +233,7 @@ export const APUS_BIBLIOTECA_2026: APUSeed[] = [
     precio_unitario_clp: 28_500, fuente: "ObraPro Biblioteca Nacional 2026",
     recursos: [
       { codigo: "MAT-ML-01", descripcion: "Malla acma 1.8m altura", unidad: "m2", cantidad: 1.8, precio_clp: 3_800, tipo: "MAT" },
-      { codigo: "MAT-PT-01", descripcion: "Poste tubo 2" galvanizado c/2ml", unidad: "un", cantidad: 0.5, precio_clp: 9_500, tipo: "MAT" },
+      { codigo: "MAT-PT-01", descripcion: "Poste tubo 2'' galvanizado c/2ml", unidad: "un", cantidad: 0.5, precio_clp: 9_500, tipo: "MAT" },
       { codigo: "MO-JORN-01", descripcion: "Jornalero instalación cierre", unidad: "hh", cantidad: 0.5, precio_clp: MO.JORNALERO / 8, tipo: "MO" },
     ],
   },

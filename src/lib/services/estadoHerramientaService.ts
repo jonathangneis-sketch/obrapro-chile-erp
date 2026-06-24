@@ -140,4 +140,16 @@ export const estadoHerramientaService = {
         ...estado,
         _ts: serverTimestamp(),
       });
-      batch.set(doc(collection(db, "pr
+      batch.set(doc(collection(db, "proyectos", proyectoId, "audit_logs")), {
+        ...auditLog,
+        herramienta,
+        timestamp: serverTimestamp(),
+      });
+      await batch.commit();
+    } catch (error) {
+      console.error(`[estadoHerramientaService] Error guardando ${herramienta} en Firestore:`, error);
+      throw error;
+    }
+    return estado;
+  },
+};
