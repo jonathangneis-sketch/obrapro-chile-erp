@@ -19,6 +19,10 @@ import {
   PRECIOS_SC_MO_AGO2024,
   CATALOGO_RECURSOS,
 } from "@/lib/data/catalogo-maestro-seed";
+import { APUS_BIBLIOTECA_2026 } from "@/lib/data/apuBiblioteca2026";
+
+// Catálogo unificado: Ñuñoa 2024 (edificio altura) + Biblioteca Nacional 2026
+const CATALOGO_APU_UNIFICADO: APUSeed[] = [...APUS_NUÑOA_2024, ...APUS_BIBLIOTECA_2026];
 import type {
   APUDetallado,
   MaterialAPU,
@@ -79,11 +83,9 @@ function seedToMateriales(seed: APUSeed): MaterialAPU[] {
       descripcion: r.descripcion,
       unidad: r.unidad,
       precioComercial: r.precio_clp,
-      // rendimiento = cuántas unidades del material rinde 1 unidad de APU
-      // En seed: cantidad = unidades de material por unidad de APU
-      // Fórmula APU: costoUnit = precioComercial / rendimiento
-      // → rendimiento = 1 / cantidad (para que costoUnit = precio_clp * cantidad)
-      rendimiento: r.cantidad > 0 ? 1 / r.cantidad : 1,
+      // MODELO CONSUMO directo: seed.cantidad = unidades de insumo por unidad de APU.
+      // costoUnit = precioComercial × consumo (sin inversiones).
+      consumo: r.cantidad > 0 ? r.cantidad : 1,
     }));
 }
 
@@ -93,11 +95,10 @@ function seedToManoObra(seed: APUSeed): ManoObraAPU[] {
     .map((r) => ({
       id: bid(),
       cargo: r.descripcion,
-      // precio_clp para MO = precio por HD (hora-día de trabajo)
+      // precio_clp para MO = precio por jornada (HD)
       sueldoDiarioCLP: r.precio_clp > 0 ? r.precio_clp : sueldoDiarioPorCargo(r.descripcion),
-      // cantidad para MO = HD necesarias por unidad de APU
-      // rendimientoDiario = unidades de APU producidas por día = 1 / HD_por_unidad
-      rendimientoDiario: r.cantidad > 0 ? 1 / r.cantidad : 1,
+      // seed.cantidad para MO = HD por unidad de APU (rendimiento directo)
+      rendimientoHD: r.cantidad > 0 ? r.cantidad : 1,
     }));
 }
 
@@ -137,7 +138,7 @@ export function seedToAPUDetallado(seed: APUSeed): APUDetallado {
           descripcion: seed.descripcion,
           unidad: seed.unidad,
           precioComercial: seed.precio_unitario_clp,
-          rendimiento: 1,
+          consumo: 1,
         } satisfies MaterialAPU,
       ];
 
@@ -179,7 +180,7 @@ export function recursoToMaterial(r: RecursoCatalogo): MaterialAPU {
     descripcion: r.descripcion,
     unidad: r.unidad,
     precioComercial: r.precio_referencial_clp,
-    rendimiento: 1,
+    consumo: 1,
   };
 }
 
@@ -196,7 +197,8 @@ export function rendimientoToManoObra(
     id: bid(),
     cargo: item.cargo,
     sueldoDiarioCLP: sueldoDiarioOverride ?? sueldoDiarioPorCargo(item.cargo),
-    rendimientoDiario: item.HD_por_unidad > 0 ? 1 / item.HD_por_unidad : 1,
+    // HD_por_unidad es rendimiento directo (HD por unidad de partida).
+    rendimientoHD: item.HD_por_unidad > 0 ? item.HD_por_unidad : 0,
   }));
 }
 
@@ -204,43 +206,37 @@ export function rendimientoToManoObra(
 // API PÚBLICA — Búsqueda
 // =============================================================================
 
-/** Busca APUs del catálogo por descripción, código o capítulo. Máx. 30 resultados. */
+/**
+ * Busca APUs en el catálogo unificado (Ñuñoa 2024 + Biblioteca Nacional 2026).
+ * Sin query: muestra los primeros 20 de la biblioteca 2026 (más representativos).
+ * Con query: busca por descripción, código, capítulo y subcapítulo. Máx. 40 resultados.
+ * Los resultados 2026 aparecen primero (precios más actualizados).
+ */
 export function buscarAPUSeed(query: string): APUSeed[] {
-  if (!query.trim()) return APUS_NUÑOA_2024.slice(0, 20);
+  if (!query.trim()) return APUS_BIBLIOTECA_2026.slice(0, 20);
   const q = norm(query);
-  return APUS_NUÑOA_2024.filter(
-    (a) =>
-      norm(a.descripcion).includes(q) ||
-      norm(a.codigo).includes(q) ||
-      norm(a.capitulo).includes(q) ||
-      norm(a.subcapitulo ?? "").includes(q)
-  ).slice(0, 30);
+  const match = (a: APUSeed) =>
+    norm(a.descripcion).includes(q) ||
+    norm(a.codigo).includes(q) ||
+    norm(a.capitulo).includes(q) ||
+    norm(a.subcapitulo ?? "").includes(q);
+  // 2026 primero, luego Ñuñoa 2024 para complementar
+  const resultados2026 = APUS_BIBLIOTECA_2026.filter(match);
+  const resultadosNuñoa = APUS_NUÑOA_2024.filter(match);
+  return [...resultados2026, ...resultadosNuñoa].slice(0, 40);
 }
 
-/** Busca recursos del catálogo por descripción o código. Máx. 20 resultados. */
-export function buscarRecursoCatalogo(
-  query: string,
-  tipo?: RecursoCatalogo["tipo"]
-): RecursoCatalogo[] {
-  const fuente = tipo
-    ? CATALOGO_RECURSOS.filter((r) => r.tipo === tipo)
-    : CATALOGO_RECURSOS;
-  if (!query.trim()) return fuente.slice(0, 20);
-  const q = norm(query);
-  return fuente
-    .filter((r) => norm(r.descripcion).includes(q) || norm(r.codigo).includes(q))
-    .slice(0, 20);
+/**
+ * Retorna todas las partidas de un capítulo específico (NCh 1156).
+ * Útil para el explorador por capítulo en CatalogoPicker.
+ */
+export function getAPUsPorCapitulo(capitulo: string): APUSeed[] {
+  const q = norm(capitulo);
+  return CATALOGO_APU_UNIFICADO.filter((a) => norm(a.capitulo).includes(q));
 }
 
-/** Devuelve el precio SC referencial de una descripción (para Presupuesto directo). */
-export function precioPorDescripcionSC(descripcion: string): number | null {
-  const q = norm(descripcion);
-  const match = PRECIOS_SC_MO_AGO2024.find((p) => norm(p.descripcion).includes(q));
-  return match ? match.precio_neto_clp : null;
-}
-
-// =============================================================================
-// Re-exports — para que la UI no importe directamente del seed
-// =============================================================================
-export { APUS_NUÑOA_2024, PRECIOS_SC_MO_AGO2024, RENDIMIENTOS_MO_REFERENCIALES, CATALOGO_RECURSOS };
-export type { APUSeed, RecursoCatalogo, RendimientoMO };
+/**
+ * Retorna todos los capítulos únicos disponibles en el catálogo unificado.
+ */
+export function getCapitulosDisponibles(): string[] {
+  const set = new Set(CATALOGO_APU_UNIFICADO.map((a) => a.capitulo

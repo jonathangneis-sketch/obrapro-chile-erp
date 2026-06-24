@@ -3,29 +3,39 @@
  * Centralizes the hierarchy structure and calculation factors for construction budgets.
  */
 
-// 1. ESTRUCTURA NCh 1156: Jerarquía de Capítulos
-export const CAPITULOS_NCH1156 = [
-  { id: "0", nombre: "Obras Previas" },
-  { id: "1", nombre: "Obra Gruesa" },
-  { id: "2", nombre: "Terminaciones" },
-  { id: "3", nombre: "Instalaciones" },
-  { id: "4", nombre: "Obras Complementarias" },
-];
-
-export function getCapituloNombre(codigo: string): string {
-  const capId = codigo.split(".")[0];
-  const cap = CAPITULOS_NCH1156.find(c => c.id === capId);
-  return cap ? `${cap.id}. ${cap.nombre}` : "Desconocido";
+// 1. ESTRUCTURA NCh 1156: Jerarquía de Capítulos con Subcapítulos
+// Fuente: NCh 1156 Of.2022 + estructura MINVU/MOP estándar para presupuestos públicos
+export interface SubcapituloNCh {
+  id: string;     // Ej: "1.3"
+  nombre: string; // Ej: "Hormigones Estructurales"
 }
 
-// 2. FACTORES NCh 353: Mermas, Esponjamiento, Leyes Sociales
-export const FACTORES_NCH353 = {
-  mermaMin: 0.05, // 5%
-  mermaMax: 0.10, // 10%
-  esponjamientoTierra: 1.20, // 20% aumento volumen por excavación
-  leyesSocialesMinimo: 0.20, // 20% mínimo para mano de obra
-};
+export interface CapituloNCh {
+  id: string;
+  nombre: string;
+  subcapitulos: SubcapituloNCh[];
+}
 
-export const UNIDADES_MEDIDA = [
-  "Gl", "m", "m2", "m3", "kg", "ton", "un", "litro", "hora", "dia", "mes"
-];
+export const CAPITULOS_NCH1156: CapituloNCh[] = [
+  {
+    id: "0", nombre: "Obras Previas",
+    subcapitulos: [
+      { id: "0.1", nombre: "Instalación de Faenas" },
+      { id: "0.2", nombre: "Movimiento de Tierras" },
+      { id: "0.3", nombre: "Demoliciones y Retiros" },
+    ],
+  },
+  {
+    id: "1", nombre: "Obra Gruesa",
+    subcapitulos: [
+      { id: "1.1", nombre: "Emplantillado y Fundaciones" },
+      { id: "1.2", nombre: "Enfierraduras" },
+      { id: "1.3", nombre: "Hormigones Estructurales" },
+      { id: "1.4", nombre: "Albañilería" },
+      { id: "1.5", nombre: "Estructura Liviana (Metalcon/Steel Frame)" },
+      { id: "1.6", nombre: "Techumbre y Cubierta" },
+      { id: "1.7", nombre: "Socalzados y Obras Especiales" },
+    ],
+  },
+  {
+    id: "2", nombre: "Ter
