@@ -411,7 +411,7 @@ export default function ProyectoIAPage({
                   display: "flex", alignItems: "center", justifyContent: "center",
                   flexShrink: 0,
                 }}>
-                  <qa.icon size={13} style={{ color: qa.color }} />
+                  <span style={{ color: qa.color, display: "contents" }}><qa.icon size={13} /></span>
                 </div>
                 <div>
                   <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text-primary)" }}>{qa.label}</div>
