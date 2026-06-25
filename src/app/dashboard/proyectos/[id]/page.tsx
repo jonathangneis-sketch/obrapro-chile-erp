@@ -77,14 +77,15 @@ export default function ProyectoDetalle() {
 
     const loadProject = async () => {
       try {
-        const docSnap = await getDoc(doc(db, "proyectos", id));
+        const decodedId = decodeURIComponent(id);
+        const docSnap = await getDoc(doc(db, "proyectos", decodedId));
         if (!docSnap.exists()) {
           router.replace("/dashboard/proyectos");
           return;
         }
 
         const baseProject = docSnap.data();
-        const dataKey = `project_data_${id}`;
+        const dataKey = `project_data_${decodedId}`;
         const savedDetail = localStorage.getItem(dataKey);
 
         if (savedDetail) {
@@ -97,7 +98,7 @@ export default function ProyectoDetalle() {
           syncProjectCache({ id: parsed.id, nombre: parsed.nombre, direccion: parsed.direccion });
         } else {
           const initialDetail: DetailedProjectData = {
-            id: id,
+            id: decodedId,
             nombre: baseProject.nombre || "Sin nombre",
             mandante: "",
             region: baseProject.region || "",
