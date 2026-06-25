@@ -6,6 +6,7 @@ import { collection, query, where, getDocs, orderBy } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Plus, Search, MapPin, Calendar, DollarSign, Building, Settings, ChevronRight, Activity, Clock } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 interface Proyecto {
   id: string;
@@ -25,6 +26,7 @@ interface Proyecto {
 
 export default function MisProyectosPage() {
   const { user, sesion } = useAuth();
+  const router = useRouter();
   const [items, setItems] = useState<Proyecto[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -179,6 +181,7 @@ export default function MisProyectosPage() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(350px, 1fr))", gap: "24px" }}>
           {filteredItems.map(item => (
             <div key={item.id} style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", borderRadius: "12px", overflow: "hidden", display: "flex", flexDirection: "column", transition: "transform 0.2s, box-shadow 0.2s", cursor: "pointer" }}
+                 onClick={() => router.push(`/dashboard/proyectos/${item.id}`)}
                  onMouseEnter={(e) => e.currentTarget.style.boxShadow = "0 8px 24px rgba(0,0,0,0.06)"}
                  onMouseLeave={(e) => e.currentTarget.style.boxShadow = "none"}>
               
