@@ -1,0 +1,366 @@
+"use client";
+
+import React, { useState, useEffect, useRef, useMemo } from "react";
+import { Trash2, ChevronDown, ChevronRight } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+export interface DataGridColumn {
+  key: string;
+  label: string;
+  type: "text" | "number" | "select" | "boolean";
+  options?: string[];
+  readOnly?: boolean;
+  width?: string | number;
+  cellClassName?: (value: unknown, row: Record<string, unknown>) => string;
+  renderCell?: (value: unknown, row: Record<string, unknown>) => React.ReactNode;
+}
+
+interface EnterpriseDataGridProps {
+  columns: DataGridColumn[];
+  data: Record<string, unknown>[];
+  onChange: (newData: Record<string, unknown>[]) => void;
+  onAddRow?: () => void;
+  onDeleteRow?: (index: number) => void;
+  className?: string;
+  emptyMessage?: string;
+  groupBy?: string;
+  rowClassName?: (row: Record<string, unknown>) => string;
+}
+
+export default function EnterpriseDataGrid({
+  columns,
+  data,
+  onChange,
+  onAddRow,
+  onDeleteRow,
+  className = "",
+  emptyMessage = "No hay registros disponibles.",
+  groupBy,
+  rowClassName,
+}: EnterpriseDataGridProps) {
+  const [editingCell, setEditingCell] = useState<{
+    rowIndex: number;
+    colIndex: number;
+  } | null>(null);
+  const [editValue, setEditValue] = useState<string>("");
+  const [collapsedGroups, setCollapsedGroups] = useState<
+    Record<string, boolean>
+  >({});
+  const inputRef = useRef<HTMLInputElement | HTMLSelectElement>(null);
+
+  // Auto-focus when entering edit mode
+  useEffect(() => {
+    if (editingCell && inputRef.current) {
+      inputRef.current.focus();
+      if (
+        inputRef.current instanceof HTMLInputElement &&
+        inputRef.current.type !== "number"
+      ) {
+        try {
+          (inputRef.current as HTMLInputElement).select();
+        } catch (_) {}
+      }
+    }
+  }, [editingCell]);
+
+  const startEdit = (
+    rowIndex: number,
+    colIndex: number,
+    col: DataGridColumn
+  ) => {
+    if (col.readOnly) return;
+    setEditingCell({ rowIndex, colIndex });
+    setEditValue(String(data[rowIndex][col.key] ?? ""));
+  };
+
+  const commitEdit = (rowIndex: number, key: string, rawValue: string) => {
+    const column = columns.find((c) => c.key === key);
+    let finalValue: string | number = rawValue;
+    if (column?.type === "number") {
+      finalValue = Number(rawValue);
+      if (isNaN(finalValue)) finalValue = 0;
+    }
+    const updated = [...data];
+    updated[rowIndex] = { ...updated[rowIndex], [key]: finalValue };
+    onChange(updated);
+    setEditingCell(null);
+  };
+
+  const cancelEdit = () => setEditingCell(null);
+
+  const toggleGroup = (key: string) =>
+    setCollapsedGroups((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  // Row grouping
+  const groupedData = useMemo(() => {
+    if (!groupBy) return null;
+    const groups: Record<string, { rows: Record<string, unknown>[]; indices: number[] }> = {};
+    data.forEach((row, idx) => {
+      const key = String(row[groupBy] || "Sin Grupo");
+      if (!groups[key]) groups[key] = { rows: [], indices: [] };
+      groups[key].rows.push(row);
+      groups[key].indices.push(idx);
+    });
+    return groups;
+  }, [data, groupBy]);
+
+  // ── Cell renderer ────────────────────────────────────────────────────────
+  const renderCellContent = (
+    row: Record<string, unknown>,
+    originalIndex: number,
+    col: DataGridColumn,
+    cIdx: number
+  ) => {
+    const isEditing =
+      editingCell?.rowIndex === originalIndex &&
+      editingCell?.colIndex === cIdx;
+
+    const tdClass = cn(
+      "px-1.5 py-0.5 text-[10px] md:text-xs relative transition-all overflow-hidden",
+      col.readOnly
+        ? "text-slate-400 dark:text-slate-500 cursor-default bg-slate-50/80 dark:bg-black/20"
+        : "cursor-pointer text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5",
+      isEditing &&
+        "ring-2 ring-inset ring-blue-400 dark:ring-blue-500 bg-white dark:bg-slate-900 z-20",
+      col.cellClassName ? col.cellClassName(row[col.key], row) : ""
+    );
+
+    // ── EDIT MODE ───────────────────────────────────────────────────
+    if (isEditing) {
+      if (col.type === "select" && col.options) {
+        return (
+          <td
+            key={col.key}
+            style={{ width: col.width }}
+            className={tdClass}
+            onClick={() => startEdit(originalIndex, cIdx, col)}
+          >
+            {/* Native <select> — reliable inside <td>, no portal/z-index issues */}
+            <select
+              ref={inputRef as React.RefObject<HTMLSelectElement>}
+              value={editValue}
+              autoFocus
+              onChange={(e) => {
+                const v = e.target.value;
+                setEditValue(v);
+                commitEdit(originalIndex, col.key, v);
+              }}
+              onBlur={() => commitEdit(originalIndex, col.key, editValue)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") cancelEdit();
+              }}
+              className="absolute inset-0 w-full h-full border-0 outline-none bg-white dark:bg-slate-950 text-[10px] font-bold text-slate-900 dark:text-slate-100 px-1.5 z-30 cursor-pointer"
+            >
+              {col.options.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
+          </td>
+        );
+      }
+
+      // Number / text input
+      return (
+        <td
+          key={col.key}
+          style={{ width: col.width }}
+          className={tdClass}
+          onClick={() => startEdit(originalIndex, cIdx, col)}
+        >
+          <input
+            ref={inputRef as React.RefObject<HTMLInputElement>}
+            type={col.type === "number" ? "number" : "text"}
+            value={editValue}
+            autoFocus
+            onChange={(e) => setEditValue(e.target.value)}
+            onBlur={() => commitEdit(originalIndex, col.key, editValue)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                commitEdit(originalIndex, col.key, editValue);
+              }
+              if (e.key === "Escape") cancelEdit();
+            }}
+            className="absolute inset-0 w-full h-full bg-white dark:bg-slate-950 border-0 outline-none px-1.5 text-[10px] font-bold text-slate-900 dark:text-slate-100"
+          />
+        </td>
+      );
+    }
+
+    // ── DISPLAY MODE ────────────────────────────────────────────────
+    const rawVal = row[col.key];
+    const displayVal =
+      col.type === "number" && typeof rawVal === "number"
+        ? Number(rawVal).toLocaleString("es-CL", { maximumFractionDigits: 2 })
+        : String(rawVal ?? "");
+
+    return (
+      <td
+        key={col.key}
+        style={{ width: col.width }}
+        className={tdClass}
+        onClick={() => startEdit(originalIndex, cIdx, col)}
+      >
+        {col.renderCell ? (
+          <div className="flex items-center h-full min-h-[28px]">
+            {col.renderCell(rawVal, row)}
+          </div>
+        ) : (
+          <span className="block truncate font-mono text-[11px]" style={{
+              fontVariantNumeric: col.type === "number" ? "tabular-nums" : "normal",
+              fontFamily: col.type === "number" ? "var(--font-mono)" : "Inter, sans-serif",
+              color: "var(--text-secondary)",
+            }}>
+              {displayVal}
+            </span>
+        )}
+      </td>
+    );
+  };
+
+  // ── Row renderer ─────────────────────────────────────────────────────────
+  const renderRow = (row: Record<string, unknown>, originalIndex: number) => (
+    <tr
+      key={originalIndex}
+      style={{ height: "36px", borderColor: "var(--border-subtle)" }}
+      className={cn(
+        "border-b group transition-colors",
+        rowClassName ? rowClassName(row) : ""
+      )}
+    >
+      {/* Row number */}
+      <td className="px-1.5 py-0.5 text-center text-[9px] font-black text-slate-300 dark:text-slate-600 w-6 shrink-0 select-none">
+        {originalIndex + 1}
+      </td>
+
+      {columns.map((col, cIdx) =>
+        renderCellContent(row, originalIndex, col, cIdx)
+      )}
+
+      {onDeleteRow && (
+        <td className="px-2 py-0.5 text-center w-8">
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onDeleteRow(originalIndex);
+            }}
+            title="Eliminar fila"
+            className="p-1 text-slate-300 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg transition-all opacity-0 group-hover:opacity-100"
+          >
+            <Trash2 size={13} />
+          </button>
+        </td>
+      )}
+    </tr>
+  );
+
+  // ── Empty state ──────────────────────────────────────────────────────────
+  if (data.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-12 text-slate-400 dark:text-slate-600 text-xs font-bold uppercase tracking-widest">
+        <div className="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mb-3">
+          <Trash2 size={16} className="opacity-40" />
+        </div>
+        {emptyMessage}
+      </div>
+    );
+  }
+
+  // ── Header ───────────────────────────────────────────────────────────────
+  const headerRow = (
+    <thead>
+      <tr style={{ background: "var(--bg-elevated)" }}>
+        <th className="px-1.5 py-2 text-center text-[8px] font-black uppercase tracking-widest w-6 sticky top-0 z-10" style={{ color: "var(--text-muted)", background: "var(--bg-elevated)", borderBottom: "1px solid var(--border-subtle)" }}>
+          #
+        </th>
+        {columns.map((col) => (
+          <th
+            key={col.key}
+            style={{ width: col.width, color: "var(--text-muted)", background: "var(--bg-elevated)", borderBottom: "1px solid var(--border-subtle)" }}
+            className="px-1.5 py-2 text-left text-[8px] font-black uppercase tracking-widest whitespace-nowrap sticky top-0 z-10"
+          >
+            {col.label}
+            {col.readOnly && (
+              <span className="ml-1 text-[6px] font-black bg-blue-800/40 text-blue-400 px-1 py-0.5 rounded uppercase">
+                auto
+              </span>
+            )}
+          </th>
+        ))}
+        {onDeleteRow && (
+          <th className="px-2 py-2 w-8 text-[8px] font-black text-slate-500 uppercase tracking-widest text-center">
+            ✕
+          </th>
+        )}
+      </tr>
+    </thead>
+  );
+
+  // ── Grouped render ───────────────────────────────────────────────────────
+  if (groupedData) {
+    return (
+      <div className={cn("relative overflow-x-auto w-full custom-scrollbar", className)}
+        style={{ WebkitOverflowScrolling: "touch" }}>
+        {/* Scroll shadow indicator — mobile */}
+        <div className="absolute right-0 top-0 bottom-0 w-8 pointer-events-none bg-gradient-to-l from-[var(--bg-surface)] to-transparent z-20 lg:hidden" />
+        <table className="table-enterprise w-full border-collapse text-left table-fixed">
+          {headerRow}
+          <tbody>
+            {Object.entries(groupedData).map(([groupKey, { rows, indices }]) => {
+              const isCollapsed = collapsedGroups[groupKey];
+              return (
+                <React.Fragment key={groupKey}>
+                  <tr
+                    onClick={() => toggleGroup(groupKey)}
+                    className="bg-slate-800/60 dark:bg-black/40 cursor-pointer hover:bg-slate-700/60 transition-colors"
+                  >
+                    <td
+                      colSpan={columns.length + (onDeleteRow ? 2 : 1)}
+                      className="px-3 py-1.5"
+                    >
+                      <div className="flex items-center gap-2">
+                        {isCollapsed ? (
+                          <ChevronRight
+                            size={12}
+                            className="text-slate-400"
+                          />
+                        ) : (
+                          <ChevronDown size={12} className="text-slate-400" />
+                        )}
+                        <span className="text-[9px] font-black text-slate-300 uppercase tracking-widest">
+                          {groupKey}
+                        </span>
+                        <span className="ml-2 text-[8px] font-bold text-slate-500">
+                          {rows.length} filas
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
+                  {!isCollapsed &&
+                    rows.map((row, i) => renderRow(row, indices[i]))}
+                </React.Fragment>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+
+  // ── Flat render ──────────────────────────────────────────────────────────
+  return (
+    <div className={cn("relative overflow-x-auto w-full custom-scrollbar", className)}
+      style={{ WebkitOverflowScrolling: "touch" }}>
+      {/* Scroll shadow indicator — mobile */}
+      <div className="absolute right-0 top-0 bottom-0 w-8 pointer-events-none bg-gradient-to-l from-[var(--bg-surface)] to-transparent z-20 lg:hidden" />
+      <table className="table-enterprise w-full border-collapse text-left table-fixed">
+        {headerRow}
+        <tbody>
+          {data.map((row, idx) => renderRow(row, idx))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

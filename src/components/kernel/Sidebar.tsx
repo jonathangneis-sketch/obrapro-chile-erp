@@ -161,8 +161,9 @@ const PROJECT_GROUPS: ProjectGroup[] = [
     name: "Ingeniería",
     icon: Layers,
     sub: [
-      { name: "Eléctrico",       icon: Zap,          href: (id) => `/dashboard/proyectos/${id}/herramientas/electrico` },
-      { name: "Sanitario",       icon: Droplets,     href: (_)  => `/dashboard/herramientas/sanitario` },
+      { name: "Eléctrico",        icon: Zap,          href: (id) => `/dashboard/proyectos/${id}/herramientas/electrico` },
+      { name: "Diagrama Unifilar", icon: Zap,        href: (_)  => `/dashboard/herramientas/diagrama-unifilar` },
+      { name: "Sanitario",        icon: Droplets,    href: (_)  => `/dashboard/herramientas/sanitario` },
       { name: "Gas",             icon: Flame,        href: (_)  => `/dashboard/herramientas/gas` },
       { name: "Térmico",         icon: Thermometer,  href: (_)  => `/dashboard/herramientas/termico` },
       { name: "Estructura",      icon: FlaskConical, href: (_)  => `/dashboard/herramientas/estructural` },

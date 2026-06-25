@@ -1,0 +1,104 @@
+/**
+ * POST /api/memorias/termico
+ *
+ * Genera la memoria de cálculo térmico (OGUC) en formato PDF server-side.
+ * Verificación de plan PRO con Firebase Admin SDK antes de cualquier generación.
+ */
+
+import { NextRequest, NextResponse } from "next/server";
+import { adminAuth } from "@/lib/firebaseAdmin";
+import { getPlanWithLimits } from "@/lib/services/planService";
+import {
+  TermicoMemoGenerator,
+  type ThermalMemoPayload,
+} from "@/lib/services/pdf/generators/TermicoMemoGenerator";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+function isValidPayload(p: unknown): p is ThermalMemoPayload {
+  if (!p || typeof p !== "object") return false;
+  const o = p as Record<string, unknown>;
+  return (
+    typeof o.projectName === "string" &&
+    typeof o.clientName === "string" &&
+    typeof o.date === "string" &&
+    Array.isArray(o.bomData)
+  );
+}
+
+export async function POST(request: NextRequest): Promise<NextResponse> {
+  // ── 1. Autenticación ────────────────────────────────────────────────
+  const authHeader = request.headers.get("Authorization");
+  if (!authHeader?.startsWith("Bearer ")) {
+    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  }
+
+  const idToken = authHeader.slice(7);
+  let organizationId: string;
+
+  try {
+    const decoded = await adminAuth().verifyIdToken(idToken);
+    organizationId =
+      (decoded["organizationId"] as string | undefined) ?? `org_${decoded.uid}`;
+  } catch {
+    return NextResponse.json(
+      { error: "Token inválido o expirado" },
+      { status: 401 }
+    );
+  }
+
+  // ── 2. Gate PRO server-side ──────────────────────────────────────────
+  const { limits } = await getPlanWithLimits(organizationId);
+  if (!limits.pdfExport) {
+    return NextResponse.json(
+      { error: "Exportación PDF requiere plan Pro o Enterprise", upgrade: true },
+      { status: 403 }
+    );
+  }
+
+  // ── 3. Validar payload ───────────────────────────────────────────────
+  let payload: ThermalMemoPayload;
+  try {
+    const body = (await request.json()) as { payload?: unknown };
+    if (!isValidPayload(body.payload)) {
+      return NextResponse.json(
+        { error: "Payload incompleto — se requieren projectName, clientName, date y bomData" },
+        { status: 400 }
+      );
+    }
+    payload = body.payload;
+  } catch {
+    return NextResponse.json({ error: "Body JSON malformado" }, { status: 400 });
+  }
+
+  // ── 4. Generar PDF ───────────────────────────────────────────────────
+  try {
+    const generator = new TermicoMemoGenerator();
+    generator.generate(payload);
+    const buffer = generator.outputBuffer();
+
+    const safeName = payload.projectName
+      .replace(/[^a-zA-Z0-9_\-áéíóúñÁÉÍÓÚÑ ]/g, "")
+      .trim()
+      .replace(/\s+/g, "_")
+      .slice(0, 60);
+    const filename = `memoria_termica_${safeName}_${Date.now()}.pdf`;
+
+    return new NextResponse(buffer, {
+      status: 200,
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `attachment; filename="${filename}"`,
+        "Cache-Control": "no-store, no-cache, private",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  } catch (err) {
+    console.error("[/api/memorias/termico] Error generando PDF:", err);
+    return NextResponse.json(
+      { error: "Error interno al generar el PDF" },
+      { status: 500 }
+    );
+  }
+}
