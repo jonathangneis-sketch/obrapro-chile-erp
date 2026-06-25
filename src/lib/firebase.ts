@@ -28,7 +28,12 @@ let storageInstance: ReturnType<typeof getStorage> | undefined;
 if (isConfigValid) {
   try {
     app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
-    authInstance = getAuth(app);
+    if (typeof window !== "undefined") {
+      authInstance = getAuth(app);
+    }
+    // Si no hay window, dejamos authInstance = undefined.
+    // Al final del archivo se exporta ({} as ...) evitando throws en SSR.
+    
     firestoreInstance = initializeFirestore(app, { experimentalForceLongPolling: true });
     storageInstance = getStorage(app);
   } catch (error) {

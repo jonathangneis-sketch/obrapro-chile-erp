@@ -9,13 +9,15 @@ import {
   getDoc,
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { getAuth } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
 
-localforage.config({
-  name: 'ObraProOfflineDB',
-  storeName: 'sync_queue',
-  driver: localforage.INDEXEDDB,
-});
+if (typeof window !== 'undefined') {
+  localforage.config({
+    name: 'ObraProOfflineDB',
+    storeName: 'sync_queue',
+    driver: localforage.INDEXEDDB,
+  });
+}
 
 const MAX_RETRIES = 3;
 
@@ -181,7 +183,7 @@ export async function processOfflineQueue() {
   const keys = await localforage.keys();
   if (keys.length === 0) return { synced: 0, failed: 0, abandoned: 0 };
 
-  const auth = getAuth();
+  
   const user = auth.currentUser;
   if (!user) return { synced: 0, failed: 0, abandoned: 0 };
 
@@ -248,7 +250,7 @@ export async function smartSave(
 ): Promise<{ status: 'online' | 'queued'; success: boolean }> {
   if (typeof navigator !== 'undefined' && navigator.onLine) {
     try {
-      const auth = getAuth();
+      
       const user = auth.currentUser;
       if (!user) throw new Error('No autenticado');
 

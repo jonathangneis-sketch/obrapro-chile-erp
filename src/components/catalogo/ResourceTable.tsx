@@ -2,7 +2,7 @@
 
 import { Resource } from "@/types/apu";
 import { Edit2, PackageOpen, ArchiveRestore, Trash2 } from "lucide-react";
-import { getAuth } from "firebase/auth";
+import { auth } from '@/lib/firebase';
 
 interface ResourceTableProps {
   resources: Resource[];
@@ -12,7 +12,7 @@ interface ResourceTableProps {
 }
 
 async function getAuthToken(): Promise<string> {
-  const user = getAuth().currentUser;
+  const user = auth.currentUser;
   if (!user) return "";
   return user.getIdToken();
 }

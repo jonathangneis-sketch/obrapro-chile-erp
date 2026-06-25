@@ -1,7 +1,7 @@
 import { collection, writeBatch, doc, getDocs, query, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { ImportMapping, ImportResult, ImportValidationError, ResourceType } from '@/types/import';
-import { getAuth } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
 import ExcelJS from 'exceljs';
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB — protección contra zip-bomb
@@ -11,7 +11,7 @@ export async function importResources(
   resourceType: ResourceType,
   file: File
 ): Promise<ImportResult> {
-  const auth = getAuth();
+  
   const user = auth.currentUser;
 
   if (!user) {

@@ -1,4 +1,5 @@
-import { getAuth, type User } from 'firebase/auth';
+import { type User } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
 import { collection, doc, setDoc, getDocs, getDoc, query, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
@@ -40,7 +41,7 @@ export async function createDocument<T extends { id?: string }>(
   data: Omit<T, 'organizationId' | 'createdAt' | 'updatedAt'>,
   customId?: string
 ) {
-  const auth = getAuth();
+  
   const user = auth.currentUser;
 
   if (!user) throw new Error('CRITICAL: No authenticated user.');
@@ -60,7 +61,7 @@ export async function createDocument<T extends { id?: string }>(
 }
 
 export async function getOrganizationDocuments<T>(collectionName: string) {
-  const auth = getAuth();
+  
   const user = auth.currentUser;
 
   if (!user) throw new Error('CRITICAL: No authenticated user.');

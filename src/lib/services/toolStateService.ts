@@ -1,6 +1,6 @@
 import { doc, setDoc, getDoc, collection } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
-import { getAuth } from 'firebase/auth';
+import { db, auth } from '@/lib/firebase';
+import { type User } from 'firebase/auth';
 
 export interface ToolStatePayload {
   projectId: string;
@@ -15,7 +15,7 @@ export interface ToolStatePayload {
  *    un refresh del token y reintenta.
  * 3. Si aún no hay claim, lee el doc de Firestore /users/{uid} como fallback.
  */
-async function resolveOrgId(user: NonNullable<ReturnType<typeof getAuth>["currentUser"]>): Promise<string> {
+async function resolveOrgId(user: User): Promise<string> {
   // Intento 1: token cacheado
   let tokenResult = await user.getIdTokenResult(false);
   let organizationId = tokenResult.claims.organizationId as string | undefined;
@@ -40,7 +40,7 @@ async function resolveOrgId(user: NonNullable<ReturnType<typeof getAuth>["curren
 }
 
 export async function saveToolState(payload: ToolStatePayload) {
-  const auth = getAuth();
+  
   const user = auth.currentUser;
   if (!user) throw new Error('Usuario no autenticado');
 

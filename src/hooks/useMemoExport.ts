@@ -20,7 +20,7 @@
  */
 
 import { useState, useCallback } from "react";
-import { getAuth } from "firebase/auth";
+import { auth } from '@/lib/firebase';
 
 export type MemoEspecialidad = "sanitario" | "gas" | "termico";
 
@@ -42,7 +42,7 @@ export function useMemoExport(especialidad: MemoEspecialidad): UseMemoExportRetu
 
       try {
         // 1. Obtener token refrescado (detecta cambios de plan recientes)
-        const user = getAuth().currentUser;
+        const user = auth.currentUser;
         if (!user) {
           setExportError("Debes iniciar sesión para exportar.");
           return;

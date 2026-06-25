@@ -54,6 +54,7 @@ const MAIN_NAV: NavItem[] = [
       { name: "Planillas",      href: "/dashboard/planillas",       icon: FileSpreadsheet },
     ],
   },
+  /*
   {
     id: "comercial",
     name: "Comercial / Clientes",
@@ -79,6 +80,7 @@ const MAIN_NAV: NavItem[] = [
       { name: "Curva de Avance",      href: "/dashboard/control-obra/curva-avance",      icon: LineChart },
     ],
   },
+  */
   {
     id: "abastecimiento",
     name: "Abastecimiento y Activos",
@@ -88,9 +90,12 @@ const MAIN_NAV: NavItem[] = [
       { name: "Bodega Central",    href: "/dashboard/abastecimiento/bodega-central", icon: Package },
       { name: "Órdenes de Compra", href: "/dashboard/abastecimiento/ordenes-compra", icon: ClipboardCheck },
       { name: "Proveedores",       href: "/dashboard/abastecimiento/proveedores",    icon: Users },
+      { name: "Subcontratos",      href: "/dashboard/abastecimiento/subcontratos",   icon: Layers },
+      /*
       { name: "Inventario",        href: "/dashboard/activos/inventario",            icon: Layers },
       { name: "Maquinaria",        href: "/dashboard/activos/maquinaria",            icon: Wrench },
       { name: "Mantenciones",      href: "/dashboard/activos/mantenciones",          icon: ClipboardCheck },
+      */
     ],
   },
   {
@@ -161,13 +166,13 @@ const PROJECT_GROUPS: ProjectGroup[] = [
     name: "Ingeniería",
     icon: Layers,
     sub: [
-      { name: "Eléctrico",        icon: Zap,          href: (id) => `/dashboard/proyectos/${id}/herramientas/electrico` },
-      { name: "Diagrama Unifilar", icon: Zap,        href: (_)  => `/dashboard/herramientas/diagrama-unifilar` },
-      { name: "Sanitario",        icon: Droplets,    href: (_)  => `/dashboard/herramientas/sanitario` },
-      { name: "Gas",             icon: Flame,        href: (_)  => `/dashboard/herramientas/gas` },
-      { name: "Térmico",         icon: Thermometer,  href: (_)  => `/dashboard/herramientas/termico` },
-      { name: "Estructura",      icon: FlaskConical, href: (_)  => `/dashboard/herramientas/estructural` },
-      { name: "Mecánica Suelos", icon: Cpu,          href: (_)  => `/dashboard/herramientas/mecanica-suelos` },
+      { name: "Eléctrico",        icon: Zap,          href: (id) => `/dashboard/proyectos/${id}/especialidades/electrico` },
+      { name: "Diagrama Unifilar", icon: Zap,        href: (id)  => `/dashboard/proyectos/${id}/especialidades/electrico/memoria` },
+      { name: "Sanitario",        icon: Droplets,    href: (id)  => `/dashboard/proyectos/${id}/especialidades/sanitario` },
+      { name: "Gas",             icon: Flame,        href: (id)  => `/dashboard/proyectos/${id}/especialidades/gas` },
+      { name: "Térmico",         icon: Thermometer,  href: (id)  => `/dashboard/proyectos/${id}/especialidades/termico` },
+      { name: "Estructura",      icon: FlaskConical, href: (id)  => `/dashboard/proyectos/${id}/especialidades/estructural` },
+      { name: "Mecánica Suelos", icon: Cpu,          href: (id)  => `/dashboard/proyectos/${id}/especialidades/mecanica-suelos` },
       { name: "Topografía",      icon: MapPin,       href: (id) => `/dashboard/proyectos/${id}/especialidades/topografia`, badge: "pronto" },
     ],
   },

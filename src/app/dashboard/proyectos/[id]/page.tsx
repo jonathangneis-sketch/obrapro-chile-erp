@@ -185,12 +185,12 @@ export default function ProyectoDetalle() {
 
   // ── Cálculo avance por especialidad ────────────────────────────────────────
   const ESPECIALIDADES_CONFIG = [
-    { name: "Eléctrico",       icon: Zap,       color: "#2D6BE4", path: "/dashboard/herramientas/electrico" },
-    { name: "Sanitario",       icon: Droplets,  color: "#0EA5E9", path: "/dashboard/herramientas/sanitario" },
-    { name: "Gas",             icon: Flame,     color: "#D97706", path: "/dashboard/herramientas/gas" },
-    { name: "Térmico",         icon: Thermometer, color: "#16A34A", path: "/dashboard/herramientas/termico" },
-    { name: "Mecánica de Suelo", icon: Mountain, color: "#8B5CF6", path: "#" },
-    { name: "Estructural",     icon: BarChart3, color: "#EC4899", path: "#" },
+    { name: "Eléctrico",       icon: Zap,       color: "#2D6BE4", path: `/dashboard/proyectos/${id}/especialidades/electrico` },
+    { name: "Sanitario",       icon: Droplets,  color: "#0EA5E9", path: `/dashboard/proyectos/${id}/especialidades/sanitario` },
+    { name: "Gas",             icon: Flame,     color: "#D97706", path: `/dashboard/proyectos/${id}/especialidades/gas` },
+    { name: "Térmico",         icon: Thermometer, color: "#16A34A", path: `/dashboard/proyectos/${id}/especialidades/termico` },
+    { name: "Mecánica de Suelo", icon: Mountain, color: "#8B5CF6", path: `/dashboard/proyectos/${id}/especialidades/mecanica-suelos` },
+    { name: "Estructural",     icon: BarChart3, color: "#EC4899", path: `/dashboard/proyectos/${id}/especialidades/estructural` },
   ] as const;
 
   // Timeline ficticio de actividades recientes basado en hitos del proyecto
@@ -433,26 +433,22 @@ export default function ProyectoDetalle() {
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
                   {ESPECIALIDADES_CONFIG.map((esp) => {
                     const activa = projectData.especialidades.includes(esp.name);
-                    const isPlaceholder = esp.path === "#";
                     return (
                       <button
                         key={esp.name}
-                        onClick={() => { if (activa && !isPlaceholder) router.push(esp.path); }}
+                        onClick={() => { if (activa) router.push(esp.path); }}
                         className="p-4 rounded-xl border text-left transition-all hover:scale-[1.02] active:scale-[0.98]"
                         style={{
                           background: activa ? "rgba(255,255,255,0.92)" : "#F8FAFC",
                           borderColor: activa ? esp.color + "44" : "rgba(226,232,240,0.6)",
                           opacity: activa ? 1 : 0.5,
-                          cursor: activa && !isPlaceholder ? "pointer" : "default",
+                          cursor: activa ? "pointer" : "default",
                         }}
                       >
                         <esp.icon size={18} className="mb-2" style={{ color: activa ? esp.color : "#94A3B8" }} />
                         <p className="text-[10px] font-black uppercase leading-tight" style={{ color: activa ? "#1E3A5F" : "#94A3B8" }}>
                           {esp.name}
                         </p>
-                        {isPlaceholder && (
-                          <p className={cn("text-[8px] mt-1", "text-zinc-400")}>Próximamente</p>
-                        )}
                       </button>
                     );
                   })}

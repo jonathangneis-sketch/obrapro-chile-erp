@@ -3,11 +3,11 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { APU, APUDetail, ResourceCategory, ResourceSnapshot } from "@/types/apu";
 import { Save, Plus, Trash2, CheckCircle2, AlertCircle } from "lucide-react";
-import { getAuth } from "firebase/auth";
+import { auth } from '@/lib/firebase';
 import ResourcePickerModal from "./ResourcePickerModal";
 
 async function getAuthToken(): Promise<string> {
-  const user = getAuth().currentUser;
+  const user = auth.currentUser;
   if (!user) return "";
   return user.getIdToken();
 }

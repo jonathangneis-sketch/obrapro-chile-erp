@@ -5,10 +5,10 @@ import { useParams, useRouter } from "next/navigation";
 import { APU } from "@/types/apu";
 import APUCanvas from "@/components/apus/APUCanvas";
 import { ArrowLeft, Loader2 } from "lucide-react";
-import { getAuth } from "firebase/auth";
+import { auth } from '@/lib/firebase';
 
 async function getAuthToken(): Promise<string> {
-  const user = getAuth().currentUser;
+  const user = auth.currentUser;
   if (!user) return '';
   return user.getIdToken();
 }
