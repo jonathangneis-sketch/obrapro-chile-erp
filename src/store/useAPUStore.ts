@@ -197,6 +197,26 @@ export const useAPUStore = create<APUStoreState>((set, get) => ({
     get()._guardar(recalculado);
   },
 
+  guardarAhora: async () => {
+    if (guardarTimer) { clearTimeout(guardarTimer); guardarTimer = null; }
+    await flushGuardadoPendiente();
+  },
+
+  reset: () => {
+    if (guardarTimer) { clearTimeout(guardarTimer); guardarTimer = null; }
+    pendingPresupuesto = null;
+    pendingUser = null;
+    set({
+      presupuesto: null,
+      proyectoId: null,
+      isLoading: false,
+      isSaving: false,
+      isDirty: false,
+      error: null,
+      lastSavedAt: null,
+    });
+  },
+
   _guardar: (presupuesto: Presupuesto) => {
     const { currentUser } = get();
     if (!currentUser) {

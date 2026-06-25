@@ -1,6 +1,11 @@
 import { BOMItemV1 } from "@/types/engineering";
 import { TableroAuditResult } from "../engines/electric";
 import { TramoAPResult, ArranqueResult } from "../engines/hydraulic";
+import { GasSection, GasType, GasAuditResult } from "../engines/gas";
+import type { GasTramoDomainInput, GasNetworkResult } from "../domain/gas/types";
+
+import { estadoHerramientaService } from "./estadoHerramientaService";
+import { PartidaAPU } from "@/lib/engines/apuEngine";
 
 export interface BOMMaterial {
   material: string;
@@ -8,53 +13,81 @@ export interface BOMMaterial {
   unidad: string;
 }
 
+interface CapituloPresupuesto {
+  id: string;
+  nombre: string;
+  partidas: PartidaAPU[];
+}
+
+interface EstadoPresupuesto {
+  capitulos: CapituloPresupuesto[];
+  cierre: unknown;
+  mandante: string;
+  contratista: string;
+  nombreProyecto?: string;
+}
+
 export class BOMService {
   /**
    * Sincroniza un listado de materiales (BOM V1) con el presupuesto del proyecto (Capítulo 3).
-   * Persiste la integración en localStorage para interoperabilidad entre motores.
+   * Persiste la integración directamente en Firestore como fuente de verdad.
    */
-  public static syncToBudget(projectId: string, bomItems: BOMItemV1[]): void {
-    if (typeof window === "undefined" || !projectId) return;
+  public static async syncToBudget(projectId: string, bomItems: BOMItemV1[]): Promise<void> {
+    if (!projectId) return;
 
-    const projectKey = `project_data_${projectId}`;
-    const projectRaw = localStorage.getItem(projectKey);
-    
-    if (projectRaw) {
-      try {
-        const projectData = JSON.parse(projectRaw);
-        const presupuesto = projectData.presupuesto || [];
-        
-        bomItems.forEach(item => {
-          // Buscamos si el material ya existe en el capítulo 3
-          const existing = presupuesto.find((p: Record<string, unknown>) => p.descripcion === item.description && p.capituloId === "3");
-          
-          if (existing) {
-            // Actualizamos la cantidad reemplazando la anterior (idealmente) o sumando.
-            // Para ser seguros en iteraciones repetidas, si ya existe el mismo material exacto, asumimos que es el valor final.
-            // Para simplicidad, vamos a asginar la cantidad directamente ya que el motor calcula el total de la especialidad.
-            existing.cantidad = item.quantity;
-          } else {
-            const nextCode = `3.${Math.floor(Math.random() * 1000)}`;
-            presupuesto.push({
-              id: `bom_${Math.random().toString(36).substring(2, 9)}`,
-              itemOndacId: item.code || "bom_imported",
-              codigo: nextCode,
-              descripcion: item.description,
-              unidad: item.unit,
-              cantidad: item.quantity,
-              tipoInsumo: 3, // Material
-              precioBase: 0, 
-              capituloId: "3",
-              capituloNombre: "3. Instalaciones"
-            });
-          }
-        });
-        
-        projectData.presupuesto = presupuesto;
-        localStorage.setItem(projectKey, JSON.stringify(projectData));
-      } catch(e) {
-        console.error("[BOMService] Error syncing to APU budget:", e);
+    try {
+      // 1. Cargar estado actual de Presupuesto
+      const result = await estadoHerramientaService.cargar<EstadoPresupuesto>(projectId, "presupuesto");
+      const estado = result.estado?.data;
+      
+      // Si el presupuesto no existe, lo inicializamos con lo mínimo
+      const presupuesto: EstadoPresupuesto = estado || {
+        capitulos: [
+          { id: "1", nombre: "Obras Preliminares", partidas: [] },
+          { id: "2", nombre: "Obra Gruesa", partidas: [] },
+          { id: "3", nombre: "Instalaciones", partidas: [] },
+          { id: "4", nombre: "Terminaciones", partidas: [] },
+          { id: "5", nombre: "Obras Complementarias", partidas: [] },
+        ],
+        cierre: { gastosGeneralesPct: 12, utilidadPct: 8, imprevistosPct: 3 },
+        mandante: "Mandante",
+        contratista: "Contratista"
+      };
+
+      // 2. Buscar o crear el capítulo 3 (Instalaciones)
+      let cap3 = presupuesto.capitulos.find(c => c.id === "3");
+      if (!cap3) {
+        cap3 = { id: "3", nombre: "Instalaciones", partidas: [] };
+        presupuesto.capitulos.push(cap3);
       }
+
+      // 3. Inyectar / actualizar partidas del BOM
+      bomItems.forEach(item => {
+        const existing = cap3!.partidas.find(p => p.descripcion === item.description);
+        
+        if (existing) {
+          existing.cantidad = item.quantity;
+          existing.totalNeto = existing.cantidad * existing.precioUnitario;
+        } else {
+          const nextCode = `3.${crypto.randomUUID().substring(0, 4).toUpperCase()}`;
+          cap3!.partidas.push({
+            id: `bom_${crypto.randomUUID()}`,
+            codigo: nextCode,
+            descripcion: item.description,
+            unidad: item.unit,
+            cantidad: item.quantity,
+            precioUnitario: 0,
+            totalNeto: 0,
+          });
+        }
+      });
+      
+      // 4. Guardar en Firestore
+      await estadoHerramientaService.guardar(projectId, "presupuesto", presupuesto, "Integración desde Módulo BOM");
+
+    } catch(e) {
+      console.error("[BOMService] Error syncing to APU budget:", e);
+      throw new Error("No se pudo sincronizar con Firestore.");
     }
   }
 
@@ -167,6 +200,27 @@ export class BOMService {
       });
     }
 
+    // 8. Gabinete de Tablero (Caja)
+    // Cálculo de polos DIN
+    const polosGeneral = t.phases === 3 ? 4 : 2; // Asumimos corte omnipolar para empalme/general (4 polos trif, 2 polos mono)
+    const polosDiferenciales = (t.diferenciales?.length || 0) * (t.phases === 3 ? 4 : 2);
+    const polosCircuitos = t.circuits.reduce((acc, c) => acc + (c.phases === 3 ? 3 : 1), 0);
+    
+    // Dejamos un 20% de reserva según RIC N°2
+    const totalPolosRequeridos = Math.ceil((polosGeneral + polosDiferenciales + polosCircuitos) * 1.2);
+    
+    // Tamaños comerciales de tableros
+    const commercialSizes = [8, 12, 18, 24, 36, 48, 72, 96];
+    const size = commercialSizes.find(s => s >= totalPolosRequeridos) || 96;
+
+    bom.push({
+      category: "Eléctrico",
+      code: "TAB-GAB",
+      unit: "UN",
+      quantity: 1,
+      description: `Gabinete Tablero Eléctrico Superficie IP54 - ${size} Módulos DIN (Reserva 20% incl.)`
+    });
+
     return bom;
   }
 
@@ -225,6 +279,144 @@ export class BOMService {
         description: `Pieza Especial AP: ${key}`
       });
     });
+
+    return bom;
+  }
+
+  /**
+   * Genera un listado de materiales a partir de la red de Gas (Tuberías, Fittings, Cilindros).
+   */
+  public static extractFromGas(sections: GasSection[], gasType: GasType, auditResult?: GasAuditResult): BOMItemV1[] {
+    const bom: BOMItemV1[] = [];
+
+    // 1. Tuberías (Agrupadas por diámetro)
+    const tubeLengths: Record<string, number> = {};
+    sections.forEach(s => {
+      const key = `${s.diameterMm}mm`;
+      tubeLengths[key] = (tubeLengths[key] || 0) + s.lengthPhysicalMeters;
+    });
+
+    Object.entries(tubeLengths).forEach(([key, length]) => {
+      bom.push({
+        category: "Gas",
+        code: `TUB-GAS-${key}`,
+        unit: "M",
+        quantity: Math.ceil(length * 1.05), // 5% pérdida
+        description: `Tubería Cobre Tipo L Gas Diám. ${key}`
+      });
+    });
+
+    // 2. Fittings
+    const fittingsCounts: Record<string, number> = {};
+    sections.forEach(s => {
+      const d = s.diameterMm;
+      if (s.fittings.codos90 > 0) fittingsCounts[`Codo 90° Cu L ${d}mm`] = (fittingsCounts[`Codo 90° Cu L ${d}mm`] || 0) + s.fittings.codos90;
+      if (s.fittings.codos45 > 0) fittingsCounts[`Codo 45° Cu L ${d}mm`] = (fittingsCounts[`Codo 45° Cu L ${d}mm`] || 0) + s.fittings.codos45;
+      if (s.fittings.teesFlujoDirecto > 0 || s.fittings.teesFlujoDerivado > 0) {
+        fittingsCounts[`Tee Cu L ${d}mm`] = (fittingsCounts[`Tee Cu L ${d}mm`] || 0) + s.fittings.teesFlujoDirecto + s.fittings.teesFlujoDerivado;
+      }
+      if (s.fittings.llavesPaso > 0) fittingsCounts[`Llave de Paso Gas ${d}mm`] = (fittingsCounts[`Llave de Paso Gas ${d}mm`] || 0) + s.fittings.llavesPaso;
+    });
+
+    Object.entries(fittingsCounts).forEach(([desc, count]) => {
+      bom.push({
+        category: "Gas",
+        code: "FIT-GAS",
+        unit: "UN",
+        quantity: count,
+        description: desc
+      });
+    });
+
+    // 3. Equipos y Batería GLP
+    if (gasType === "GLP" && auditResult?.bateriaCilindros) {
+      const qty = auditResult.bateriaCilindros.cantidadCilindros45kg;
+      bom.push({
+        category: "Gas",
+        code: "CIL-45",
+        unit: "UN",
+        quantity: qty,
+        description: `Cilindro GLP 45kg (Equipamiento)`
+      });
+      bom.push({
+        category: "Gas",
+        code: "REG-GLP",
+        unit: "UN",
+        quantity: 1, // 1 regulador general
+        description: `Regulador GLP Primera Etapa para ${qty} cilindros`
+      });
+      bom.push({
+        category: "Gas",
+        code: "COL-GLP",
+        unit: "UN",
+        quantity: 1, // 1 manifold
+        description: `Manifold/Colector para ${qty} cilindros GLP 45kg`
+      });
+    } else if (gasType === "GN") {
+      bom.push({
+        category: "Gas",
+        code: "MED-GN",
+        unit: "UN",
+        quantity: 1,
+        description: `Medidor de Gas Natural (Empalme)`
+      });
+    }
+
+    return bom;
+  }
+
+  /**
+   * BOM desde el nuevo motor DDD (GasTramoDomainInput[] + GasNetworkResult).
+   * Reemplaza extractFromGas para redes calculadas con auditGasNetwork (DS N°66 Renouard).
+   */
+  public static extractFromGasDDD(
+    tramos: GasTramoDomainInput[],
+    gasType: GasType,
+    networkResult?: GasNetworkResult | null,
+  ): BOMItemV1[] {
+    const bom: BOMItemV1[] = [];
+
+    // 1. Tuberías agrupadas por material + diámetro
+    const tubMap: Record<string, { length: number; material: string; diam: number }> = {};
+    tramos.forEach(t => {
+      const key = `${t.material}-${t.diametroInteriorMm}mm`;
+      if (!tubMap[key]) tubMap[key] = { length: 0, material: t.material, diam: t.diametroInteriorMm };
+      tubMap[key].length += t.longitudFisicaM;
+    });
+    Object.entries(tubMap).forEach(([, v]) => {
+      bom.push({
+        category: 'Gas',
+        code: `TUB-GAS-${v.diam}mm`,
+        unit: 'M',
+        quantity: Math.ceil(v.length * 1.05),
+        description: `Tubería ${v.material} Gas Ø ${v.diam} mm (int.)`,
+      });
+    });
+
+    // 2. Accesorios por tipo y diámetro
+    const fitMap: Record<string, number> = {};
+    tramos.forEach(t => {
+      const d = t.diametroInteriorMm;
+      const f = t.fittings;
+      if (f.codos90 > 0)          fitMap[`Codo 90° ${t.material} Ø${d}mm`]  = (fitMap[`Codo 90° ${t.material} Ø${d}mm`]  || 0) + f.codos90;
+      if (f.codos45 > 0)          fitMap[`Codo 45° ${t.material} Ø${d}mm`]  = (fitMap[`Codo 45° ${t.material} Ø${d}mm`]  || 0) + f.codos45;
+      const tees = f.teesFlujoDirecto + f.teesFlujoDerivado;
+      if (tees > 0)               fitMap[`Tee ${t.material} Ø${d}mm`]        = (fitMap[`Tee ${t.material} Ø${d}mm`]        || 0) + tees;
+      if (f.llavesPaso > 0)       fitMap[`Llave de Paso Gas Ø${d}mm`]        = (fitMap[`Llave de Paso Gas Ø${d}mm`]        || 0) + f.llavesPaso;
+    });
+    Object.entries(fitMap).forEach(([desc, count]) => {
+      bom.push({ category: 'Gas', code: 'FIT-GAS', unit: 'UN', quantity: count, description: desc });
+    });
+
+    // 3. Batería GLP (del nuevo motor DDD)
+    if (gasType === 'GLP' && networkResult?.bateriaResult) {
+      const qty = networkResult.bateriaResult.cantidadMinimaPorRespaldo;
+      bom.push({ category: 'Gas', code: 'CIL-45', unit: 'UN', quantity: qty, description: `Cilindro GLP 45kg — sistema batería doble` });
+      bom.push({ category: 'Gas', code: 'REG-GLP', unit: 'UN', quantity: 1, description: `Regulador GLP 1ª etapa para ${qty} cilindros` });
+      bom.push({ category: 'Gas', code: 'COL-GLP', unit: 'UN', quantity: 1, description: `Colector/Manifold GLP ${qty} cilindros` });
+    } else if (gasType === 'GN') {
+      bom.push({ category: 'Gas', code: 'MED-GN', unit: 'UN', quantity: 1, description: 'Medidor Gas Natural (empalme)' });
+    }
 
     return bom;
   }

@@ -1,6 +1,6 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
 import { getAuth, GoogleAuthProvider } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import { getFirestore, initializeFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 
 const firebaseConfig = {
@@ -12,16 +12,39 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID
 };
 
-// Validación NASA: Evitar que Firebase intente conectarse a buckets inexistentes
+// Validacion: Evitar que Firebase intente conectarse a buckets inexistentes
 const isConfigValid = !!firebaseConfig.apiKey && !!firebaseConfig.storageBucket;
 
 if (!isConfigValid && typeof window !== "undefined") {
-  console.error("🚀 ERROR NASA: Falta configuración de Firebase en .env.local. El almacenamiento no funcionará.");
+  console.warn("WARNING: Falta configuracion de Firebase en .env.local. Entrando en Modo Demo.");
 }
 
-const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
+// Inicializar app solo si la configuracion es valida.
+let app: ReturnType<typeof initializeApp> | undefined;
+let authInstance: ReturnType<typeof getAuth> | undefined;
+let firestoreInstance: ReturnType<typeof getFirestore> | undefined;
+let storageInstance: ReturnType<typeof getStorage> | undefined;
 
-export const auth = getAuth(app);
-export const db = getFirestore(app);
-export const storage = getStorage(app);
-export const googleProvider = new GoogleAuthProvider();
+if (isConfigValid) {
+  try {
+    app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
+    authInstance = getAuth(app);
+    firestoreInstance = initializeFirestore(app, { experimentalForceLongPolling: true });
+    storageInstance = getStorage(app);
+  } catch (error) {
+    console.warn("WARNING: Error al inicializar Firebase. Entrando en Modo Demo.", error);
+    app = undefined;
+  }
+}
+
+/**
+ * Indica si Firebase esta realmente inicializado (false = Modo Demo).
+ * Las capas de persistencia usan este flag para degradar a localStorage.
+ */
+export const isFirebaseReady = !!firestoreInstance;
+
+// Exportar instancias reales si existe app, de lo contrario stubs minimos seguros
+export const auth = authInstance || ({} as ReturnType<typeof getAuth>);
+export const db = firestoreInstance || ({} as ReturnType<typeof getFirestore>);
+export const storage = storageInstance || ({} as ReturnType<typeof getStorage>);
+export const googleProvider = app ? new GoogleAuthProvider() : ({} as GoogleAuthProvider);

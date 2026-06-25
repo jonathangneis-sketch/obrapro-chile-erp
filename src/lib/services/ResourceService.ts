@@ -26,20 +26,20 @@ export class ResourceService {
     };
   }
 
-  async getResource(id: string): Promise<Resource | null> {
-    return await this.repo.getById(id);
+  async getResource(organizationId: string, id: string): Promise<Resource | null> {
+    return await this.repo.getById(organizationId, id);
   }
 
-  async listActiveResources(tenantId: string): Promise<Resource[]> {
-    return await this.repo.listActiveByTenant(tenantId);
+  async listActiveResources(organizationId: string): Promise<Resource[]> {
+    return await this.repo.listActiveByOrganization(organizationId);
   }
 
-  async listInactiveResources(tenantId: string): Promise<Resource[]> {
-    return await this.repo.listInactiveByTenant(tenantId);
+  async listInactiveResources(organizationId: string): Promise<Resource[]> {
+    return await this.repo.listInactiveByOrganization(organizationId);
   }
 
   async createResource(resource: Omit<Resource, "codigo" | "activo">): Promise<Resource> {
-    const codigo = await this.repo.getNextCode(resource.tenantId, resource.categoria);
+    const codigo = await this.repo.getNextCode(resource.organizationId, resource.categoria);
     const newResource: Resource = {
       ...resource,
       codigo,
@@ -52,7 +52,7 @@ export class ResourceService {
   /**
    * Actualiza un recurso protegiendo campos estructurales si ya está en uso.
    */
-  async updateResource(id: string, updates: Partial<Resource>): Promise<void> {
+  async updateResource(organizationId: string, id: string, updates: Partial<Resource>): Promise<void> {
     const isUsed = await this.apuRepo.isResourceUsed(id);
     
     if (isUsed) {
@@ -62,20 +62,20 @@ export class ResourceService {
       }
     }
 
-    await this.repo.update(id, updates);
+    await this.repo.update(organizationId, id, updates);
   }
 
   /**
    * Realiza un Soft Delete
    */
-  async deactivateResource(id: string): Promise<void> {
-    await this.repo.update(id, { activo: false });
+  async deactivateResource(organizationId: string, id: string): Promise<void> {
+    await this.repo.update(organizationId, id, { activo: false });
   }
 
   /**
    * Reactiva un recurso
    */
-  async activateResource(id: string): Promise<void> {
-    await this.repo.update(id, { activo: true });
+  async activateResource(organizationId: string, id: string): Promise<void> {
+    await this.repo.update(organizationId, id, { activo: true });
   }
 }

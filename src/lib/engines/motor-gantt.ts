@@ -13,6 +13,8 @@ export interface Tarea {
   responsable?:   string;
   avance:         number;        // 0–100 (porcentaje completado)
   peso?:          number;        // peso relativo para Curva S (default=duracion)
+  cantidadTotal?: number;        // opcional: cantidad física total para vincular con Parte Diario
+  unidad?:        string;        // opcional: unidad física (ej: m3, ml, un)
 }
 
 export interface TareaCalculada extends Tarea {
@@ -54,6 +56,23 @@ function minFecha(fechas: Date[]): Date {
 // ── Motor principal ──────────────────────────────────────────────────────────
 
 export class MotorGantt {
+  /**
+   * Actualiza el porcentaje de avance de las tareas en base a un reporte físico (ej: del obraService).
+   * @param tareas Lista de tareas originales (mutará el atributo avance si corresponde).
+   * @param avancesDiccionary Diccionario key: tareaGanttId -> { totalEjecutado }
+   */
+  static integrarAvanceFisico(
+    tareas: Tarea[],
+    avancesDiccionary: Record<string, { totalEjecutado: number }>
+  ): void {
+    for (const t of tareas) {
+      if (avancesDiccionary[t.id] && t.cantidadTotal && t.cantidadTotal > 0) {
+        const ejecutado = avancesDiccionary[t.id].totalEjecutado;
+        t.avance = Math.min(100, Math.round((ejecutado / t.cantidadTotal) * 100));
+      }
+    }
+  }
+
   /**
    * Forward + backward pass CPM.
    * Calcula ES/EF/LS/LF/holgura y marca ruta crítica.

@@ -1,0 +1,117 @@
+/**
+ * OBRAPRO CHILE — API: OpenWeather Integration
+ * GET /api/integraciones/openweather?lat=X&lng=Y
+ *
+ * Devuelve condición climática actual para las coordenadas de la obra.
+ * Requiere OPENWEATHER_API_KEY en env o en Firestore (config org).
+ * ✅ Auth + Rate limit (20 req/10min por IP)
+ */
+
+import { NextRequest, NextResponse } from 'next/server';
+import { checkRateLimit, rateLimitHeaders } from '@/lib/security/rateLimit';
+import { sanitizeNumber } from '@/lib/security/sanitize';
+import { getClientIP, hasValidSession, unauthorizedResponse, rateLimitedResponse, badRequestResponse } from '@/lib/security/apiAuth';
+
+const WEATHER_LIMIT = { windowMs: 10 * 60_000, max: 20 };
+
+// Mapa de condiciones OWM → condición en español para Parte Diario
+const CONDITION_MAP: Record<number, string> = {
+  200: "Tormenta eléctrica", 201: "Tormenta con lluvia", 202: "Tormenta intensa",
+  300: "Llovizna", 301: "Llovizna moderada", 302: "Llovizna intensa",
+  500: "Lluvia ligera", 501: "Lluvia moderada", 502: "Lluvia intensa",
+  503: "Lluvia muy intensa", 504: "Lluvia extrema", 511: "Lluvia helada",
+  520: "Chubascos ligeros", 521: "Chubascos moderados", 522: "Chubascos intensos",
+  600: "Nevada ligera", 601: "Nevada moderada", 602: "Nevada intensa",
+  701: "Neblina", 711: "Humo", 721: "Bruma", 741: "Niebla",
+  751: "Arena", 761: "Polvo", 762: "Ceniza volcánica", 781: "Tornado",
+  800: "Despejado", 801: "Pocas nubes", 802: "Nubes dispersas",
+  803: "Nublado parcial", 804: "Muy nublado",
+};
+
+export interface WeatherResult {
+  condicion: string;          // Para Parte Diario
+  descripcion: string;        // descripción completa
+  temperatura: number;        // °C
+  sensacionTermica: number;   // °C
+  humedad: number;            // %
+  viento: number;             // km/h
+  visibilidad: number;        // km
+  presion: number;            // hPa
+  icono: string;              // código OWM (01d, 02n, etc.)
+  iconoUrl: string;           // URL directa del icono
+  ciudad: string;
+  pais: string;
+  timestamp: number;
+}
+
+export async function GET(req: NextRequest) {
+  if (!hasValidSession(req)) return unauthorizedResponse();
+
+  const ip = getClientIP(req);
+  const rl = checkRateLimit(`weather:${ip}`, WEATHER_LIMIT);
+  if (!rl.allowed) return rateLimitedResponse(Math.ceil(rl.resetIn / 1000));
+
+  const params = req.nextUrl.searchParams;
+  const lat = sanitizeNumber(params.get('lat'), -90, 90);
+  const lng = sanitizeNumber(params.get('lng'), -180, 180);
+
+  if (!lat && !lng) return badRequestResponse('Se requieren parámetros lat y lng.');
+  if (Math.abs(lat) < 0.001 && Math.abs(lng) < 0.001) return badRequestResponse('Coordenadas inválidas.');
+
+  const apiKey = process.env.OPENWEATHER_API_KEY;
+  if (!apiKey) {
+    return NextResponse.json(
+      { error: 'OpenWeather no configurado. Agrega OPENWEATHER_API_KEY en las variables de entorno.' },
+      { status: 503, headers: rateLimitHeaders(rl) }
+    );
+  }
+
+  try {
+    const url = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lng}&appid=${apiKey}&units=metric&lang=es`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(6_000) });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({})) as Record<string, unknown>;
+      return NextResponse.json(
+        { error: `Error OpenWeather: ${(err.message as string) ?? res.statusText}` },
+        { status: 502, headers: rateLimitHeaders(rl) }
+      );
+    }
+
+    const d = await res.json() as {
+      weather: { id: number; description: string; icon: string }[];
+      main: { temp: number; feels_like: number; humidity: number; pressure: number };
+      wind: { speed: number };
+      visibility: number;
+      name: string;
+      sys: { country: string };
+    };
+
+    const weatherId = d.weather[0]?.id ?? 800;
+    const result: WeatherResult = {
+      condicion:        CONDITION_MAP[weatherId] ?? d.weather[0]?.description ?? 'Despejado',
+      descripcion:      d.weather[0]?.description ?? '',
+      temperatura:      Math.round(d.main.temp),
+      sensacionTermica: Math.round(d.main.feels_like),
+      humedad:          d.main.humidity,
+      viento:           Math.round((d.wind.speed ?? 0) * 3.6), // m/s → km/h
+      visibilidad:      Math.round((d.visibility ?? 10000) / 1000),
+      presion:          d.main.pressure,
+      icono:            d.weather[0]?.icon ?? '01d',
+      iconoUrl:         `https://openweathermap.org/img/wn/${d.weather[0]?.icon ?? '01d'}@2x.png`,
+      ciudad:           d.name ?? '',
+      pais:             d.sys?.country ?? 'CL',
+      timestamp:        Date.now(),
+    };
+
+    return NextResponse.json(result, {
+      headers: {
+        ...rateLimitHeaders(rl),
+        'Cache-Control': 'private, max-age=900', // 15min cache
+      },
+    });
+  } catch (err) {
+    console.error('[/api/integraciones/openweather]', err);
+    return NextResponse.json({ error: 'No se pudo obtener el clima.' }, { status: 503 });
+  }
+}

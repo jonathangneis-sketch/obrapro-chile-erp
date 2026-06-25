@@ -127,4 +127,22 @@ describe("ElectricalEngine — Límites Normativos RIC", () => {
     const result = ElectricalEngine.auditTablero(tablero);
     expect(result.computedTablero.tipoEmpalme).toBe("Trifásico");
   });
+
+  // ────────────────────────────────────────────────────────────────────────────
+  // TEST 7: Demanda para vivienda 80m² (RIC N°3 Tabla 3.4) -> 3000W
+  // ────────────────────────────────────────────────────────────────────────────
+  it("Demanda vivienda 80m² (potencia instalada 3000W) → 3000 VA/W (RIC N°3 Tabla 3.4)", () => {
+    const result = ElectricalEngine.calculateFeeder({
+      tipoEdificio: 'VIVIENDA',
+      potenciaTotalW: 3000,
+      longitudM: 20,
+      fases: 1,
+      temperaturaAmbC: 25,
+      numCondDucto: 2
+    });
+    // Vivienda de 80m2 corresponde a potencia mínima instalada de 3000W.
+    // Primeros 3kW se demandan al 100%. Resultado debe ser 3000 VA (W).
+    expect(result.potenciaDemandadaW).toBe(3000);
+    expect(result.factorDemanda).toBe(1.0);
+  });
 });

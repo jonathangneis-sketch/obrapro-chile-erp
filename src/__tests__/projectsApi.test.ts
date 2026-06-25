@@ -1,0 +1,104 @@
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { NextRequest } from "next/server";
+
+/**
+ * Test de integración de POST /api/projects — enforcement del límite de plan.
+ * free = 1 proyecto (server-side, no-burlable); pro/enterprise = ilimitado.
+ */
+const h = vi.hoisted(() => {
+  type Doc = Record<string, unknown>;
+  const store: Record<string, Record<string, Doc>> = { proyectos: {} };
+  let auto = 0;
+
+  function docRef(coll: string, id: string) {
+    return {
+      id,
+      set: async (v: Doc) => { store[coll] ??= {}; store[coll][id] = v; },
+    };
+  }
+  function makeQuery(coll: string, filters: { f: string; v: unknown }[]) {
+    return {
+      where: (f: string, _op: string, v: unknown) => makeQuery(coll, [...filters, { f, v }]),
+      get: async () => {
+        const docs = Object.entries(store[coll] ?? {})
+          .filter(([, d]) => filters.every((fl) => (d as Doc)[fl.f] === fl.v))
+          .map(([id]) => ({ id }));
+        return { empty: docs.length === 0, docs };
+      },
+    };
+  }
+  const collection = (coll: string) => ({
+    doc: (id?: string) => docRef(coll, id ?? `auto_${++auto}`),
+    where: (f: string, _op: string, v: unknown) => makeQuery(coll, [{ f, v }]),
+  });
+  const adminDb = () => ({ collection });
+  const adminAuth = () => ({
+    verifyIdToken: async (t: string) => {
+      if (!t || t === "bad") throw new Error("invalid");
+      const [uid, org] = t.split("|");
+      return { uid, organizationId: org || undefined };
+    },
+  });
+  const getActivePlan = vi.fn();
+  const reset = () => { store.proyectos = {}; auto = 0; getActivePlan.mockReset(); };
+  return { store, adminDb, adminAuth, getActivePlan, reset };
+});
+
+vi.mock("@/lib/firebaseAdmin", () => ({ adminAuth: h.adminAuth, adminDb: h.adminDb }));
+vi.mock("@/lib/services/planService", () => ({ getActivePlan: h.getActivePlan }));
+
+import { POST as createProject } from "@/app/api/projects/route";
+
+const req = (body: unknown) =>
+  new NextRequest("http://localhost/api/projects", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+
+beforeEach(() => h.reset());
+
+describe("POST /api/projects — límite de plan", () => {
+  it("plan free con 0 proyectos: crea (201) y estampa organizationId", async () => {
+    h.getActivePlan.mockResolvedValueOnce("free");
+    const res = await createProject(req({ idToken: "u1|org_A", data: { nombre: "Obra Norte" } }));
+    expect(res.status).toBe(201);
+    const json = await res.json();
+    expect(json.id).toBeTruthy();
+    expect(Object.values(h.store.proyectos)).toHaveLength(1);
+    expect(Object.values(h.store.proyectos)[0]).toMatchObject({ organizationId: "org_A", nombre: "Obra Norte" });
+  });
+
+  it("plan free con 1 proyecto existente: 403 con upgrade (no crea)", async () => {
+    h.getActivePlan.mockResolvedValueOnce("free");
+    h.store.proyectos["p1"] = { organizationId: "org_A", nombre: "Existente" };
+    const res = await createProject(req({ idToken: "u1|org_A", data: { nombre: "Segundo" } }));
+    expect(res.status).toBe(403);
+    const json = await res.json();
+    expect(json.upgrade).toBe(true);
+    expect(Object.values(h.store.proyectos)).toHaveLength(1); // no se creó el segundo
+  });
+
+  it("plan pro: crea aunque ya existan varios (ilimitado)", async () => {
+    h.getActivePlan.mockResolvedValueOnce("pro");
+    h.store.proyectos["p1"] = { organizationId: "org_A" };
+    h.store.proyectos["p2"] = { organizationId: "org_A" };
+    h.store.proyectos["p3"] = { organizationId: "org_A" };
+    const res = await createProject(req({ idToken: "u1|org_A", data: { nombre: "Cuarto" } }));
+    expect(res.status).toBe(201);
+    expect(Object.values(h.store.proyectos)).toHaveLength(4);
+  });
+
+  it("rechaza si falta el nombre (400)", async () => {
+    h.getActivePlan.mockResolvedValueOnce("pro");
+    const res = await createProject(req({ idToken: "u1|org_A", data: { tipo: "edificacion" } }));
+    expect(res.status).toBe(400);
+  });
+
+  it("el conteo es por organización: proyectos de otra org no cuentan", async () => {
+    h.getActivePlan.mockResolvedValueOnce("free");
+    h.store.proyectos["pX"] = { organizationId: "org_B", nombre: "De otra empresa" };
+    const res = await createProject(req({ idToken: "u1|org_A", data: { nombre: "Primero de A" } }));
+    expect(res.status).toBe(201); // org_A tiene 0, el de org_B no cuenta
+  });
+});

@@ -1,21 +1,21 @@
 "use client";
 
 /**
- * ESTUDIOS MVP — MetricCard
+ * ObraPro Chile — MetricCard
  *
  * Componente presentacional puro para mostrar una KPI métrica eléctrica.
  * Sin lógica de negocio ni efectos secundarios.
  */
 
-import React from "react";
+import { memo, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { ComplianceStatus } from "@/hooks/useElectricalState";
 
 const STATUS_COLORS: Record<ComplianceStatus, string> = {
-  [ComplianceStatus.OK]:         "text-emerald-700",
-  [ComplianceStatus.WARNING]:    "text-amber-700",
-  [ComplianceStatus.CRITICAL]:   "text-red-600",
-  [ComplianceStatus.INCOMPLETE]: "text-slate-400",
+  [ComplianceStatus.OK]:         "text-[var(--status-success)]",
+  [ComplianceStatus.WARNING]:    "text-[var(--status-warning)]",
+  [ComplianceStatus.CRITICAL]:   "text-[var(--status-error)]",
+  [ComplianceStatus.INCOMPLETE]: "text-muted",
 };
 
 interface MetricCardProps {
@@ -23,10 +23,10 @@ interface MetricCardProps {
   value:   string;
   sub?:    string;
   status?: ComplianceStatus;
-  icon:    React.ReactNode;
+  icon:    ReactNode;
 }
 
-export function MetricCard({
+export const MetricCard = memo(function MetricCard({
   label,
   value,
   sub,
@@ -36,27 +36,36 @@ export function MetricCard({
   const color = STATUS_COLORS[status];
 
   return (
-    <div className="relative flex flex-col gap-1 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm hover:shadow-md transition-all duration-300">
-      <div className="flex items-center gap-2 text-slate-400 text-[9px] font-black uppercase tracking-widest font-sec-mono">
-        <span className={color}>{icon}</span>
+    <div className="card-enterprise p-5 flex flex-col gap-1 relative">
+      <div className="flex items-center gap-2 text-muted text-[9px] font-black uppercase tracking-widest font-sec-mono">
+        <span className={color} aria-hidden="true">{icon}</span>
         {label}
       </div>
-      <div className="text-xl font-black font-sec-mono text-slate-800 tracking-tight mt-1">
+      
+      <div className="text-xl font-black font-sec-mono text-primary tracking-tight mt-1">
         {value}
       </div>
+      
       {sub && (
-        <div className="text-slate-400 text-[9px] font-bold uppercase tracking-wider font-sec-mono">{sub}</div>
+        <div className="text-muted text-[9px] font-bold uppercase tracking-wider font-sec-mono">
+          {sub}
+        </div>
       )}
-      {/* LED status indicator */}
+      
+      {/* LED status indicator (Visual) */}
       <span
         className={cn(
           "absolute top-4 right-4 w-2 h-2 rounded-full",
-          status === ComplianceStatus.OK         && "bg-emerald-500",
-          status === ComplianceStatus.WARNING     && "bg-amber-500 animate-pulse",
-          status === ComplianceStatus.CRITICAL    && "bg-red-500 animate-pulse",
-          status === ComplianceStatus.INCOMPLETE  && "bg-slate-300"
+          status === ComplianceStatus.OK         && "bg-[var(--status-success)]",
+          status === ComplianceStatus.WARNING    && "bg-[var(--status-warning)] animate-pulse",
+          status === ComplianceStatus.CRITICAL   && "bg-[var(--status-error)] animate-pulse",
+          status === ComplianceStatus.INCOMPLETE && "bg-subtle"
         )}
+        aria-hidden="true"
       />
+      
+      {/* Screen reader fallback for status */}
+      <span className="sr-only">Estado: {status}</span>
     </div>
   );
-}
+});

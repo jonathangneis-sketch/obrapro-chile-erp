@@ -49,11 +49,12 @@ import {
   TelemetryCard,
 } from "@/components/kernel/BaseElements";
 import { PDFService } from "@/lib/services/pdfService";
+import { MODELOS_CONTRATO, UTM_2026, UMBRALES_LICITACION_2026, CAMPOS_EDP } from "@/lib/data/contratosConstuccion";
 import { cn } from "@/lib/utils";
 
 /* ─────────────────────────── tipos ─────────────────────────────────── */
 
-type TabType = "auditoria" | "checklist" | "suelos";
+type TabType = "auditoria" | "checklist" | "suelos" | "contratos";
 
 interface ChecklistItem {
   id: string;
@@ -605,9 +606,10 @@ export default function LicitacionPage() {
   };
 
   const tabs: { id: TabType; label: string; icon: React.ElementType }[] = [
-    { id: "auditoria",  label: "Auditoría IA",     icon: Bot       },
+    { id: "auditoria",  label: "Auditoría IA",     icon: Bot        },
     { id: "checklist",  label: "Checklist 19.886",  icon: CheckSquare },
-    { id: "suelos",     label: "Mecánica Suelos",   icon: Mountain  },
+    { id: "suelos",     label: "Mecánica Suelos",   icon: Mountain   },
+    { id: "contratos",  label: "Contratos Tipo",    icon: FileSignature },
   ];
 
   return (
@@ -940,6 +942,142 @@ export default function LicitacionPage() {
 
           {/* ── MECÁNICA DE SUELOS ── */}
           {activeTab === "suelos" && <PanelMecanicaSuelos />}
+
+          {/* ── CONTRATOS TIPO ── */}
+          {activeTab === "contratos" && (
+            <div className="space-y-8">
+              {/* UTM 2026 banner */}
+              <div className="flex items-center gap-4 p-5 bg-blue-50/60 border border-blue-100 rounded-[2rem]">
+                <Scale size={18} className="text-engineering-navy shrink-0" />
+                <div>
+                  <p className="text-[10px] font-black text-engineering-navy uppercase tracking-[0.2em]">
+                    UTM {UTM_2026.fecha} — {UTM_2026.fuente}
+                  </p>
+                  <p className="text-[13px] font-black text-engineering-navy">
+                    1 UTM = ${UTM_2026.valor_clp.toLocaleString("es-CL")} CLP
+                    <span className="text-[10px] text-slate-400 ml-2">· Actualizar mensualmente en portal SII</span>
+                  </p>
+                </div>
+              </div>
+
+              {/* Umbrales Ley 19.886 */}
+              <EngineeringCard title="Umbrales Ley 19.886 — 2026" subtitle="Licitaciones Públicas Chile // DS 250/2004 // UTM Feb-2026" variant="navy" status="VIGENTE">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+                  {UMBRALES_LICITACION_2026.map((u) => (
+                    <div key={u.tipo} className="p-5 bg-slate-50 border border-slate-100 rounded-[1.5rem]">
+                      <p className="text-[9px] font-black text-engineering-navy uppercase tracking-[0.2em] mb-1">{u.tipo}</p>
+                      <p className="text-[14px] font-black text-engineering-navy">{u.rango_utm}</p>
+                      <p className="text-[10px] font-bold text-slate-400 mb-2">{u.rango_clp}</p>
+                      <p className="text-[10px] text-slate-500 leading-relaxed">{u.descripcion}</p>
+                    </div>
+                  ))}
+                </div>
+              </EngineeringCard>
+
+              {/* Modelos de contrato */}
+              {MODELOS_CONTRATO.map((modelo) => (
+                <EngineeringCard
+                  key={modelo.id}
+                  title={modelo.nombre}
+                  subtitle={`Modalidad: ${modelo.modalidad}`}
+                  variant="navy"
+                  status="CChC 2024"
+                >
+                  <div className="space-y-6 mt-4">
+                    <p className="text-[11px] text-slate-500 leading-relaxed">{modelo.descripcion}</p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="p-4 bg-green-50/60 border border-green-100 rounded-[1.5rem]">
+                        <p className="text-[9px] font-black text-green-700 uppercase tracking-widest mb-2">Cuándo usar</p>
+                        <ul className="space-y-1">
+                          {modelo.cuando_usar.map((c, i) => (
+                            <li key={i} className="flex items-start gap-2 text-[10px] text-slate-600">
+                              <ChevronRight size={10} className="text-green-600 shrink-0 mt-0.5" /> {c}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div className="p-4 bg-blue-50/40 border border-blue-100 rounded-[1.5rem]">
+                        <p className="text-[9px] font-black text-engineering-navy uppercase tracking-widest mb-2">Ventajas</p>
+                        <ul className="space-y-1">
+                          {modelo.ventajas.map((v, i) => (
+                            <li key={i} className="flex items-start gap-2 text-[10px] text-slate-600">
+                              <CheckCircle2 size={10} className="text-engineering-navy shrink-0 mt-0.5" /> {v}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+
+                    {/* Garantías */}
+                    {modelo.garantias.length > 0 && (
+                      <div>
+                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-3">Garantías</p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {modelo.garantias.map((g, i) => (
+                            <div key={i} className="p-3 bg-white border border-slate-100 rounded-2xl shadow-sm">
+                              <p className="text-[10px] font-black text-engineering-navy">{g.tipo}</p>
+                              <p className="text-[10px] text-slate-500 mt-0.5">{g.monto_min}</p>
+                              <p className="text-[9px] text-slate-400 mt-0.5">{g.plazo}</p>
+                              <p className="text-[9px] text-blue-500 mt-0.5">{g.referencia}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Cláusulas */}
+                    {modelo.clausulas_tipo.length > 0 && (
+                      <div>
+                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-3">Cláusulas Tipo</p>
+                        <div className="space-y-2">
+                          {modelo.clausulas_tipo.map((c) => (
+                            <div key={c.numero} className="p-3 bg-slate-50 border border-slate-100 rounded-2xl">
+                              <div className="flex items-center gap-2 mb-1">
+                                <span className="text-[9px] font-black bg-engineering-navy text-white px-2 py-0.5 rounded">{c.numero}</span>
+                                <span className="text-[10px] font-black text-engineering-navy">{c.titulo}</span>
+                                {c.referencia_legal && (
+                                  <span className="text-[8px] text-slate-400 ml-auto">{c.referencia_legal}</span>
+                                )}
+                              </div>
+                              <p className="text-[10px] text-slate-600 leading-relaxed">{c.contenido}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Multas */}
+                    {modelo.multas.length > 0 && (
+                      <div className="p-4 bg-red-50/40 border border-red-100 rounded-[1.5rem]">
+                        <p className="text-[9px] font-black text-red-700 uppercase tracking-widest mb-2">Multas y Sanciones</p>
+                        {modelo.multas.map((m, i) => (
+                          <div key={i} className="flex items-start gap-2 text-[10px] text-slate-600 mb-1">
+                            <AlertCircle size={10} className="text-red-500 shrink-0 mt-0.5" />
+                            <span><strong>{m.tipo}:</strong> {m.valor} — Tope máximo: {m.tope_maximo}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </EngineeringCard>
+              ))}
+
+              {/* EDP estructura */}
+              <EngineeringCard title="Estado de Pago (EDP) — Estructura Estándar" subtitle="Control financiero mensual // CChC §4 · DS 250/2004 Art.60" variant="navy" status="ESTÁNDAR">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+                  {CAMPOS_EDP.map((c) => (
+                    <div key={c.orden} className="flex items-start gap-3 p-3 bg-slate-50 border border-slate-100 rounded-2xl">
+                      <span className="text-[10px] font-black bg-engineering-navy text-white w-5 h-5 rounded flex items-center justify-center shrink-0">{c.orden}</span>
+                      <div>
+                        <p className="text-[10px] font-black text-engineering-navy">{c.campo}</p>
+                        <p className="text-[9px] text-slate-400">{c.descripcion}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </EngineeringCard>
+            </div>
+          )}
         </motion.div>
       </AnimatePresence>
     </div>

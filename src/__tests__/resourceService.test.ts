@@ -24,7 +24,7 @@ describe("Estudios MVP - Resource Service (Catálogo Maestro)", () => {
   it("crea un recurso generando su código y seteando activo por defecto", async () => {
     const resourceData: Omit<Resource, "codigo" | "activo"> = {
       id: "mat_1",
-      tenantId: "t_1",
+      organizationId: "t_1",
       descripcion: "Hormigón G25",
       categoria: "MATERIAL",
       unidad: "m3",
@@ -43,7 +43,7 @@ describe("Estudios MVP - Resource Service (Catálogo Maestro)", () => {
   it("impide modificar estructuralmente un recurso si está en uso", async () => {
     vi.spyOn(APURepository.prototype, "isResourceUsed").mockResolvedValue(true);
 
-    const updateAttempt = resourceService.updateResource("mat_1", {
+    const updateAttempt = resourceService.updateResource("t_1", "mat_1", {
       descripcion: "Hormigón G30" // Cambio estructural
     });
 
@@ -53,13 +53,13 @@ describe("Estudios MVP - Resource Service (Catálogo Maestro)", () => {
   it("permite modificar precio o campos no estructurales aunque esté en uso", async () => {
     vi.spyOn(APURepository.prototype, "isResourceUsed").mockResolvedValue(true);
 
-    await resourceService.updateResource("mat_1", {
+    await resourceService.updateResource("t_1", "mat_1", {
       precioBase: 80000,
       proveedor: "Melon",
       activo: false // Soft delete
     });
 
-    expect(ResourceRepository.prototype.update).toHaveBeenCalledWith("mat_1", {
+    expect(ResourceRepository.prototype.update).toHaveBeenCalledWith("t_1", "mat_1", {
       precioBase: 80000,
       proveedor: "Melon",
       activo: false
@@ -69,12 +69,12 @@ describe("Estudios MVP - Resource Service (Catálogo Maestro)", () => {
   it("permite modificar estructuralmente un recurso si NO está en uso", async () => {
     vi.spyOn(APURepository.prototype, "isResourceUsed").mockResolvedValue(false);
 
-    await resourceService.updateResource("mat_2", {
+    await resourceService.updateResource("t_1", "mat_2", {
       descripcion: "Clavo 2 pulgadas", // Cambio estructural permitido
       unidad: "kg"
     });
 
-    expect(ResourceRepository.prototype.update).toHaveBeenCalledWith("mat_2", {
+    expect(ResourceRepository.prototype.update).toHaveBeenCalledWith("t_1", "mat_2", {
       descripcion: "Clavo 2 pulgadas",
       unidad: "kg"
     });

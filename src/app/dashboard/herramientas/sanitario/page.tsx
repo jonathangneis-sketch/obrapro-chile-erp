@@ -826,4 +826,16 @@ export default function SanitarioPage() {
             contenido: "Cálculo hidráulico de instalación de agua potable interior por Método Hunter. Dimensionamiento según NCh 2485:2006 y RIDDA DS N°50." },
           { titulo: "2. Normativa Aplicada",
             contenido: `NCh 2485:2006 — Instalaciones domiciliarias de agua potable. RIDDA Art. 3.3 — presión residual mínima ${PRES_MIN} mca. Velocidad máxima en red interior: ${VEL_MAX} m/s (NCh 2485 Art. 5.1.1).` },
-          { titulo: "3
+          { titulo: "3. Artefactos Sanitarios",
+            contenido: artefactos.map(a =>
+              `${a.tipo} × ${a.cantidad} = ${(a.ueh * a.cantidad).toFixed(1)} UEH · qi = ${(a.qiL * a.cantidad).toFixed(3)} l/s`
+            ).join("\n") + `\nTOTAL: ${totales.totalUEH.toFixed(1)} UEH · Qi.máx = ${totales.totalQi.toFixed(3)} l/s` },
+          { titulo: "4. Caudal de Diseño Hunter",
+            contenido: `UEH totales: ${totales.totalUEH.toFixed(1)} | Qmp Hunter: ${totales.qmp.toFixed(3)} l/s | DN arranque: DN ${dArranque} mm | V = ${velArranque.toFixed(3)} m/s ≤ ${VEL_MAX} m/s` },
+          { titulo: "5. Verificación de Presión",
+            contenido: `Presión de entrada: ${presionEntrada} mca | Mínimo RIDDA: ${PRES_MIN} mca | Estado: ${cumplePresion ? "CUMPLE" : "INSUFICIENTE — Requiere presión adicional"}` },
+        ]}
+      />
+    </div>
+  );
+}

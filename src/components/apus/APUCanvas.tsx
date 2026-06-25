@@ -3,7 +3,14 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { APU, APUDetail, ResourceCategory, ResourceSnapshot } from "@/types/apu";
 import { Save, Plus, Trash2, CheckCircle2, AlertCircle } from "lucide-react";
+import { getAuth } from "firebase/auth";
 import ResourcePickerModal from "./ResourcePickerModal";
+
+async function getAuthToken(): Promise<string> {
+  const user = getAuth().currentUser;
+  if (!user) return "";
+  return user.getIdToken();
+}
 
 interface APUCanvasProps {
   initialApu: APU;
@@ -32,12 +39,12 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
     return () => clearTimeout(timer);
   }, [apu]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const saveApu = async (currentApu: APU) => {
+  async function saveApu(currentApu: APU) {
     setSavingState("SAVING");
     try {
       const res = await fetch(`/api/apus/${currentApu.id}`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json", "Authorization": "Bearer DUMMY_TOKEN" },
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${await getAuthToken()}` },
         body: JSON.stringify(currentApu)
       });
       if (res.ok) {
@@ -55,13 +62,14 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
     }
   };
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const handleUpdateHeader = (field: keyof APU, value: any) => {
     setApu(prev => ({ ...prev, [field]: value }));
   };
 
   const handleAddResource = (snapshot: ResourceSnapshot) => {
     const newDetail: APUDetail = {
-      id: Math.random().toString(36).substring(7),
+      id: crypto.randomUUID(),
       recurso: snapshot,
       rendimiento: 1,
       factorAjuste: 1.00, // Starts at 1.00 (0% merma)
@@ -111,22 +119,42 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
     });
   };
 
+  const inlineInputCls = "w-full bg-transparent focus:outline-none py-1";
+  const inlineInputStyle = {
+    color: "var(--text-primary)",
+    borderBottom: "1px dashed var(--border-default)",
+  };
+
   const renderCategory = (title: string, category: ResourceCategory) => {
     const items = apu.detalles.filter(d => d.recurso.categoria === category);
     const categorySubtotal = items.reduce((sum, d) => sum + d.subtotal, 0);
 
     return (
       <div className="mb-6">
-        <div className="flex justify-between items-center bg-gray-100 px-4 py-2 rounded-t-lg border border-gray-200">
-          <h3 className="font-semibold text-gray-800">{title}</h3>
-          <span className="font-mono font-medium text-gray-700">${categorySubtotal.toLocaleString()}</span>
+        <div
+          className="flex justify-between items-center px-4 py-2 rounded-t-lg"
+          style={{
+            background: "var(--bg-elevated)",
+            border: "1px solid var(--border-default)",
+            borderBottom: "none",
+          }}
+        >
+          <h3 className="font-semibold" style={{ color: "var(--text-primary)" }}>{title}</h3>
+          <span className="font-mono font-medium" style={{ color: "var(--text-secondary)" }}>
+            ${categorySubtotal.toLocaleString()}
+          </span>
         </div>
-        <div className="border-x border-b border-gray-200 rounded-b-lg overflow-hidden">
+        <div
+          className="rounded-b-lg overflow-hidden"
+          style={{ border: "1px solid var(--border-default)" }}
+        >
           {items.length === 0 ? (
-            <div className="p-4 text-center text-sm text-gray-500 bg-white">No hay recursos en esta categoría.</div>
+            <div className="p-4 text-center text-sm" style={{ color: "var(--text-muted)", background: "var(--bg-surface)" }}>
+              No hay recursos en esta categoría.
+            </div>
           ) : (
             <table className="w-full text-sm text-left">
-              <thead className="bg-gray-50 text-gray-500 border-b border-gray-200">
+              <thead style={{ background: "var(--bg-elevated)", color: "var(--text-secondary)", borderBottom: "1px solid var(--border-subtle)" }}>
                 <tr>
                   <th className="px-4 py-2 w-1/3">Recurso (Snapshot)</th>
                   <th className="px-4 py-2 text-center">Unidad</th>
@@ -137,42 +165,58 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
                   <th className="px-4 py-2 text-center w-12"></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 bg-white">
+              <tbody style={{ background: "var(--bg-surface)" }}>
                 {items.map(detail => (
-                  <tr key={detail.id} className="hover:bg-gray-50/50">
+                  <tr
+                    key={detail.id}
+                    style={{ borderBottom: "1px solid var(--border-subtle)" }}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = "var(--bg-elevated)")}
+                    onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                  >
                     <td className="px-4 py-2">
-                      <p className="font-medium text-gray-900">{detail.recurso.descripcion}</p>
-                      <p className="text-xs text-gray-400 font-mono">{detail.recurso.codigo}</p>
+                      <p className="font-medium" style={{ color: "var(--text-primary)" }}>{detail.recurso.descripcion}</p>
+                      <p className="text-xs font-mono" style={{ color: "var(--text-muted)" }}>{detail.recurso.codigo}</p>
                     </td>
-                    <td className="px-4 py-2 text-center text-gray-500">{detail.recurso.unidad}</td>
+                    <td className="px-4 py-2 text-center" style={{ color: "var(--text-secondary)" }}>{detail.recurso.unidad}</td>
                     <td className="px-4 py-2 text-right">
-                      <input 
+                      <input
                         type="number"
                         min="0"
                         step="0.0001"
                         value={detail.rendimiento}
                         onChange={(e) => handleUpdateDetail(detail.id, "rendimiento", Number(e.target.value))}
-                        className="w-24 text-right px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500"
+                        className="w-24 text-right px-2 py-1 rounded focus:outline-none"
+                        style={{ background: "var(--bg-elevated)", border: "1px solid var(--border-default)", color: "var(--text-primary)" }}
                       />
                     </td>
                     <td className="px-4 py-2 text-right">
-                      <input 
+                      <input
                         type="number"
                         min="0"
                         step="1"
                         value={Math.round((detail.factorAjuste - 1) * 100)}
                         onChange={(e) => {
                           const val = Number(e.target.value);
-                          const decimalFactor = 1 + (val / 100);
-                          handleUpdateDetail(detail.id, "factorAjuste", decimalFactor);
+                          handleUpdateDetail(detail.id, "factorAjuste", 1 + val / 100);
                         }}
-                        className="w-16 text-right px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500"
+                        className="w-16 text-right px-2 py-1 rounded focus:outline-none"
+                        style={{ background: "var(--bg-elevated)", border: "1px solid var(--border-default)", color: "var(--text-primary)" }}
                       />
                     </td>
-                    <td className="px-4 py-2 text-right text-gray-600">${detail.recurso.precioSnapshot.toLocaleString()}</td>
-                    <td className="px-4 py-2 text-right font-medium text-gray-900">${detail.subtotal.toLocaleString()}</td>
+                    <td className="px-4 py-2 text-right" style={{ color: "var(--text-secondary)" }}>
+                      ${detail.recurso.precioSnapshot.toLocaleString()}
+                    </td>
+                    <td className="px-4 py-2 text-right font-medium" style={{ color: "var(--text-primary)" }}>
+                      ${detail.subtotal.toLocaleString()}
+                    </td>
                     <td className="px-4 py-2 text-center">
-                      <button onClick={() => handleDeleteDetail(detail.id)} className="text-gray-400 hover:text-red-500 p-1">
+                      <button
+                        onClick={() => handleDeleteDetail(detail.id)}
+                        className="p-1 transition-colors rounded"
+                        style={{ color: "var(--text-muted)" }}
+                        onMouseEnter={(e) => (e.currentTarget.style.color = "#ef4444")}
+                        onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-muted)")}
+                      >
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </td>
@@ -187,81 +231,104 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
   };
 
   return (
-    <div className="flex flex-col h-full bg-gray-50">
-      
+    <div className="flex flex-col h-full" style={{ background: "var(--bg-base)" }}>
+
       {/* HEADER */}
-      <div className="bg-white p-6 border-b border-gray-200 shrink-0 shadow-sm z-10">
+      <div
+        className="p-6 shrink-0 shadow-sm z-10"
+        style={{ background: "var(--bg-surface)", borderBottom: "1px solid var(--border-default)" }}
+      >
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div className="col-span-2 md:col-span-1">
-            <label className="block text-xs font-medium text-gray-500 mb-1">Descripción de la Partida</label>
-            <input 
+            <label className="block text-xs font-medium mb-1" style={{ color: "var(--text-muted)" }}>
+              Descripción de la Partida
+            </label>
+            <input
               type="text"
               value={apu.descripcion}
               onChange={(e) => handleUpdateHeader("descripcion", e.target.value)}
-              className="w-full font-medium text-gray-900 bg-transparent border-b border-dashed border-gray-300 focus:border-indigo-500 focus:outline-none py-1"
+              className={`${inlineInputCls} font-medium`}
+              style={inlineInputStyle}
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">Unidad</label>
-            <input 
+            <label className="block text-xs font-medium mb-1" style={{ color: "var(--text-muted)" }}>Unidad</label>
+            <input
               type="text"
               value={apu.unidad}
               onChange={(e) => handleUpdateHeader("unidad", e.target.value)}
-              className="w-full text-gray-900 bg-transparent border-b border-dashed border-gray-300 focus:border-indigo-500 focus:outline-none py-1"
+              className={inlineInputCls}
+              style={inlineInputStyle}
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1" title="Para Carta Gantt">Rendimiento (Cant/Día)</label>
-            <input 
+            <label className="block text-xs font-medium mb-1" style={{ color: "var(--text-muted)" }} title="Para Carta Gantt">
+              Rendimiento (Cant/Día)
+            </label>
+            <input
               type="number"
               min="0"
               step="0.01"
               value={apu.rendimientoDiario}
               onChange={(e) => handleUpdateHeader("rendimientoDiario", Number(e.target.value))}
-              className="w-full text-gray-900 bg-transparent border-b border-dashed border-gray-300 focus:border-indigo-500 focus:outline-none py-1"
+              className={inlineInputCls}
+              style={inlineInputStyle}
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1" title="Aplica sobre MO">Leyes Sociales (%)</label>
-            <input 
+            <label className="block text-xs font-medium mb-1" style={{ color: "var(--text-muted)" }} title="Aplica sobre MO">
+              Leyes Sociales (%)
+            </label>
+            <input
               type="number"
               min="0"
               step="1"
               value={Math.round(apu.leyesSocialesPct * 100)}
               onChange={(e) => handleUpdateHeader("leyesSocialesPct", Number(e.target.value) / 100)}
-              className="w-full text-gray-900 bg-transparent border-b border-dashed border-gray-300 focus:border-indigo-500 focus:outline-none py-1"
+              className={inlineInputCls}
+              style={inlineInputStyle}
             />
           </div>
         </div>
 
         <div className="flex justify-between items-center mt-6">
-          <button 
+          <button
             onClick={() => setIsModalOpen(true)}
-            className="text-sm bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-50 px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors font-medium shadow-sm"
+            className="text-sm px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors font-medium shadow-sm"
+            style={{
+              background: "var(--bg-surface)",
+              border: "1px solid rgba(45,107,228,0.3)",
+              color: "var(--primary)",
+            }}
+            onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(45,107,228,0.06)")}
+            onMouseLeave={(e) => (e.currentTarget.style.background = "var(--bg-surface)")}
           >
             <Plus className="w-4 h-4" />
             Inyectar Recurso desde Catálogo
           </button>
-          
+
           <div className="flex items-center gap-3">
-            <div className="text-xs text-gray-500 flex items-center gap-1.5 min-w-[140px] justify-end">
+            <div className="text-xs flex items-center gap-1.5 min-w-[140px] justify-end" style={{ color: "var(--text-muted)" }}>
               {savingState === "SAVING" && <span className="animate-pulse">Guardando...</span>}
               {savingState === "SAVED" && (
                 <>
-                  <CheckCircle2 className="w-3.5 h-3.5 text-green-500" />
-                  <span className="text-green-600">Guardado {lastSavedTime}</span>
+                  <CheckCircle2 className="w-3.5 h-3.5" style={{ color: "#10b981" }} />
+                  <span style={{ color: "#10b981" }}>Guardado {lastSavedTime}</span>
                 </>
               )}
               {savingState === "ERROR" && (
                 <>
-                  <AlertCircle className="w-3.5 h-3.5 text-red-500" />
-                  <span className="text-red-600">Error al guardar</span>
+                  <AlertCircle className="w-3.5 h-3.5" style={{ color: "#ef4444" }} />
+                  <span style={{ color: "#ef4444" }}>Error al guardar</span>
                 </>
               )}
             </div>
-            <button 
+            <button
               onClick={() => saveApu(apu)}
-              className="text-sm bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-1.5 rounded-lg flex items-center gap-2 transition-colors shadow-sm"
+              className="text-sm px-4 py-1.5 rounded-lg flex items-center gap-2 transition-opacity shadow-sm"
+              style={{ background: "var(--primary)", color: "#fff" }}
+              onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.88")}
+              onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
             >
               <Save className="w-4 h-4" />
               Forzar Guardado
@@ -271,7 +338,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
       </div>
 
       {/* CANVAS BODY */}
-      <div className="flex-1 overflow-y-auto p-6 bg-white">
+      <div className="flex-1 overflow-y-auto p-6" style={{ background: "var(--bg-surface)" }}>
         <div className="max-w-6xl mx-auto">
           {renderCategory("Materiales", "MATERIAL")}
           {renderCategory("Mano de Obra", "MANO_OBRA")}
@@ -281,20 +348,34 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
       </div>
 
       {/* FOOTER */}
-      <div className="bg-gray-900 text-white p-4 shrink-0 flex justify-between items-center shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] z-20">
+      <div
+        className="p-4 shrink-0 flex justify-between items-center z-20"
+        style={{
+          background: "var(--bg-base)",
+          borderTop: "1px solid var(--border-default)",
+          boxShadow: "0 -4px 6px -1px rgba(0,0,0,0.06)",
+          color: "var(--text-primary)",
+        }}
+      >
         <div>
-          <p className="text-gray-400 text-xs uppercase tracking-wider font-semibold">Resumen de Costo Directo</p>
-          <p className="text-sm text-gray-300 mt-1">Leyes Sociales aplicadas: {Math.round(apu.leyesSocialesPct * 100)}% sobre Mano de Obra</p>
+          <p className="text-xs uppercase tracking-wider font-semibold" style={{ color: "var(--text-muted)" }}>
+            Resumen de Costo Directo
+          </p>
+          <p className="text-sm mt-1" style={{ color: "var(--text-secondary)" }}>
+            Leyes Sociales aplicadas: {Math.round(apu.leyesSocialesPct * 100)}% sobre Mano de Obra
+          </p>
         </div>
         <div className="text-right">
-          <p className="text-gray-400 text-xs uppercase tracking-wider font-semibold">Total Partida</p>
-          <p className="text-3xl font-bold font-mono tracking-tight text-emerald-400">
+          <p className="text-xs uppercase tracking-wider font-semibold" style={{ color: "var(--text-muted)" }}>
+            Total Partida
+          </p>
+          <p className="text-3xl font-bold font-mono tracking-tight" style={{ color: "#10b981" }}>
             ${apu.costoDirecto.toLocaleString()}
           </p>
         </div>
       </div>
 
-      <ResourcePickerModal 
+      <ResourcePickerModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSelect={handleAddResource}

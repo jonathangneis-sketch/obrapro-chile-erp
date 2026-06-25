@@ -1,5 +1,5 @@
 /**
- * ESTUDIOS MVP — AI SERVICE v2 (Client)
+ * ObraPro Chile — AI SERVICE v2 (Client)
  * 
  * Este servicio actúa como un puente hacia /api/ai para proteger la API Key.
  * NO contiene lógica de cálculo ni accede a secretos de infraestructura.

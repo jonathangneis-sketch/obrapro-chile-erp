@@ -20,7 +20,64 @@ import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 
 import EnterpriseDataGrid, { DataGridColumn } from "@/components/ui/EnterpriseDataGrid";
-import { BudgetEngine, BudgetItem, BudgetFooter } from "@/lib/store/budgetStore";
+import { BudgetItem, BudgetFooter } from "@/store/budgetStore";
+import { calcularCierreFinanciero, CONFIGURACION_ECONOMICA_DEFAULT } from "@/lib/domain/economia";
+
+function calculateTotalQuantity(cantidadNeta: number, mermaPercent: number): number {
+  return cantidadNeta * (1 + (mermaPercent / 100));
+}
+
+function calculateSubtotal(cantidadTotal: number, precioUnitario: number): number {
+  return cantidadTotal * precioUnitario;
+}
+
+function mapBOMToBudget(bomArray: Record<string, unknown>[]): BudgetItem[] {
+  return bomArray.map((bom: Record<string, unknown>, index: number) => {
+    return {
+      id: String(bom.id || `bom_${index}`),
+      itemizado: String(bom.codigo || `3.1.${index + 1}`),
+      descripcion: String(bom.descripcion || bom.material || "Material Desconocido"),
+      unidad: String(bom.unidad || "un"),
+      cantidadNeta: Number(bom.cantidad) || 0,
+      mermaPercent: 0,
+      precioUnitario: Number(bom.precioBase) || 0
+    };
+  });
+}
+
+function calculateFooter(
+  items: BudgetItem[],
+  ggPercent: number,
+  utilPercent: number,
+  imprevistoPercent = 5
+): BudgetFooter {
+  let costoDirecto = 0;
+  for (const item of items) {
+    const qTotal = calculateTotalQuantity(item.cantidadNeta, item.mermaPercent);
+    const sub = calculateSubtotal(qTotal, item.precioUnitario);
+    costoDirecto += sub;
+  }
+  const cierre = calcularCierreFinanciero(costoDirecto, {
+    ...CONFIGURACION_ECONOMICA_DEFAULT,
+    gastosGenerales: { pct: ggPercent, base: "CD" },
+    imprevistos: { pct: imprevistoPercent, base: "CD" },
+    utilidad: { pct: utilPercent, base: "CD" },
+    razon: "PresupuestoMaestro calculateFooter",
+  });
+  return {
+    costoDirecto: cierre.costoDirecto,
+    gastosGeneralesPercent: ggPercent,
+    gastosGeneralesValue: cierre.gastosGenerales.monto,
+    imprevistoPercent,
+    imprevistoValue: cierre.imprevistos.monto,
+    utilidadPercent: utilPercent,
+    utilidadValue: cierre.utilidad.monto,
+    subtotalNeto: cierre.subtotalNeto,
+    ivaPercent: cierre.ivaPct,
+    ivaValue: cierre.montoIva,
+    totalProyecto: cierre.totalPresupuesto
+  };
+}
 
 let _budUidCtr = 0;
 function uid(): string { return `bud_${++_budUidCtr}`; }
@@ -52,7 +109,7 @@ export default function PresupuestoMaestro({ projectId }: { projectId?: string }
             setGgPercent(parsed.presupuesto_v2.ggPercent ?? 10);
             setUtilPercent(parsed.presupuesto_v2.utilPercent ?? 10);
           } else if (parsed.presupuesto && Array.isArray(parsed.presupuesto)) {
-            const mapped = BudgetEngine.mapBOMToBudget(parsed.presupuesto);
+            const mapped = mapBOMToBudget(parsed.presupuesto);
             setItems(mapped);
           }
         }
@@ -76,13 +133,13 @@ export default function PresupuestoMaestro({ projectId }: { projectId?: string }
   };
 
   const footer: BudgetFooter = useMemo(() => {
-    return BudgetEngine.calculateFooter(items, ggPercent, utilPercent);
+    return calculateFooter(items, ggPercent, utilPercent);
   }, [items, ggPercent, utilPercent]);
 
   const handleGridChange = (newData: Record<string, unknown>[]) => {
     const updated: BudgetItem[] = newData.map((row, i) => {
-      const qTotal = BudgetEngine.calculateTotalQuantity(Number(row.cantidadNeta) || 0, Number(row.mermaPercent) || 0);
-      const sub = BudgetEngine.calculateSubtotal(qTotal, Number(row.precioUnitario) || 0);
+      const qTotal = calculateTotalQuantity(Number(row.cantidadNeta) || 0, Number(row.mermaPercent) || 0);
+      const sub = calculateSubtotal(qTotal, Number(row.precioUnitario) || 0);
       
       return {
         id: items[i]?.id || uid(),
@@ -132,8 +189,8 @@ export default function PresupuestoMaestro({ projectId }: { projectId?: string }
 
   const gridData = useMemo(() => {
     return items.map(item => {
-      const qTotal = BudgetEngine.calculateTotalQuantity(item.cantidadNeta, item.mermaPercent);
-      const sub = BudgetEngine.calculateSubtotal(qTotal, item.precioUnitario);
+      const qTotal = calculateTotalQuantity(item.cantidadNeta, item.mermaPercent);
+      const sub = calculateSubtotal(qTotal, item.precioUnitario);
       
       return {
         itemizado: item.itemizado,
@@ -154,7 +211,7 @@ export default function PresupuestoMaestro({ projectId }: { projectId?: string }
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed.presupuesto && Array.isArray(parsed.presupuesto)) {
-          const mapped = BudgetEngine.mapBOMToBudget(parsed.presupuesto);
+          const mapped = mapBOMToBudget(parsed.presupuesto);
           
           // Merge logic: keep existing prices and mermas if description matches
           const merged = mapped.map(newItem => {

@@ -1,8 +1,59 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { BasePdfGenerator } from "./BasePdfGenerator";
-import { TableroAuditResult } from "@/lib/engines/electric";
+import { TableroAuditResult, AlimentadorResult, BPCResult, IPResult, BPCConductor } from "@/lib/engines/electric";
 import { BOMItemV1 } from "@/types/engineering";
+
+// ── Payloads de cálculos complementarios ─────────────────────────────────────
+
+export interface ConductorPdfData {
+  nombre: string;
+  tipo: string;
+  potenciaW: number;
+  longitudM: number;
+  fases: 1 | 3;
+  seccionMm2: number;
+  disyuntorAmp: number;
+  izCorregidaA: number;
+  voltageDropPct: number;
+  cumple: boolean;
+  warnings: string[];
+}
+
+export interface CaidaPdfData {
+  seccionMm2: number;
+  corrienteA: number;
+  longitudM: number;
+  fases: 1 | 3;
+  voltaje: 220 | 380;
+  vDrop: number;
+  pct: number;
+  cumpleTerminal: boolean;
+  cumpleTotal: boolean;
+}
+
+export interface IlumPdfData {
+  tipoRecinto: string;
+  area: number;
+  n: number;
+  luxReal: number;
+  luxMin: number;
+  norma: string;
+  cumple: boolean;
+}
+
+export interface AlimentadorPdfData extends AlimentadorResult {
+  tipoEdificio: string;
+  potenciaTotalW: number;
+}
+
+export interface BPCPdfData extends BPCResult {
+  anchoBandejaMm: number;
+  altoBandejaMm: number;
+  conductores: BPCConductor[];
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 
 export interface ElectricalMemoPayload {
   projectId?: string;
@@ -21,6 +72,14 @@ export interface ElectricalMemoPayload {
     permisoEdificacion?: string;
     profesionalResponsable?: string;
   };
+  unilinealDataUri?: string;
+  // Cálculos complementarios (opcionales — se omiten si no hay datos)
+  conductorData?: ConductorPdfData;
+  caidaData?: CaidaPdfData;
+  ilumData?: IlumPdfData;
+  alimentadorData?: AlimentadorPdfData;
+  bpcData?: BPCPdfData;
+  ipData?: IPResult;
 }
 
 export class ElectricalMemoGenerator extends BasePdfGenerator<ElectricalMemoPayload> {
@@ -33,6 +92,10 @@ export class ElectricalMemoGenerator extends BasePdfGenerator<ElectricalMemoPayl
     this.renderCapitulo4(data);
     this.renderCapitulo5(data);
     this.renderCapitulo6(data, data.bomData);
+    if (data.unilinealDataUri) {
+      this.renderCapitulo7Unilineal(data);
+    }
+    this.renderCapitulo8Complementario(data);
     return this.doc;
   }
 
@@ -121,7 +184,8 @@ export class ElectricalMemoGenerator extends BasePdfGenerator<ElectricalMemoPayl
 4.8 INTERRUPTORES ........................................................................................................ 12
 4.9 ENCHUFES................................................................................................................... 12
 5 PLANOS ........................................................................................................................... 13
-6 CÓMPUTOS MÉTRICOS ................................................................................................. 14`;
+6 CÓMPUTOS MÉTRICOS ................................................................................................. 14
+7 DIAGRAMA UNILINEAL .................................................................................................. 15`;
 
     const lines = this.doc.splitTextToSize(indice, 170);
     this.doc.text(lines, 20, 60);
@@ -327,5 +391,209 @@ export class ElectricalMemoGenerator extends BasePdfGenerator<ElectricalMemoPayl
       headStyles: { fillColor: [220, 220, 220], textColor: 0 },
       styles: { fontSize: 9 }
     });
+  }
+
+  private renderCapitulo7Unilineal(data: ElectricalMemoPayload) {
+    this.doc.addPage();
+    this.drawHeader(data, "Página 15 de 15");
+
+    this.doc.setFontSize(14);
+    this.doc.setFont("helvetica", "bold");
+    this.doc.text("7 DIAGRAMA UNILINEAL", 20, 40);
+
+    this.doc.setFontSize(10);
+    this.doc.setFont("helvetica", "normal");
+    this.doc.text("Diagrama generado automáticamente a partir del Cuadro de Cargas.", 20, 50);
+
+    if (data.unilinealDataUri) {
+      this.doc.addImage(data.unilinealDataUri, "JPEG", 20, 60, 170, 120, undefined, "FAST");
+    }
+  }
+
+  // ── Capítulo 8: Cálculos complementarios (generado solo si hay datos) ──────
+
+  private renderCapitulo8Complementario(data: ElectricalMemoPayload) {
+    const { alimentadorData, conductorData, caidaData, ilumData, bpcData, ipData } = data;
+    if (!alimentadorData && !conductorData && !caidaData && !ilumData && !bpcData && !ipData) return;
+
+    this.doc.addPage();
+    this.drawHeader(data, "CALCULOS COMPLEMENTARIOS");
+
+    let y = 40;
+    this.doc.setFontSize(14);
+    this.doc.setFont("helvetica", "bold");
+    this.doc.text("8  CALCULOS COMPLEMENTARIOS", 20, y);
+    y += 12;
+
+    // ── 8.1 Alimentador principal ────────────────────────────────────────────
+    if (alimentadorData) {
+      y = this.sec8Header("8.1  ALIMENTADOR PRINCIPAL — RIC N°3 Tabla 3.1", y);
+      const rows: [string, string][] = [
+        ["Tipo de edificio",          alimentadorData.tipoEdificio],
+        ["Potencia instalada",        `${(alimentadorData.potenciaTotalW / 1000).toFixed(2)} kW`],
+        ["Factor de demanda",         `${(alimentadorData.factorDemanda * 100).toFixed(0)}%`],
+        ["Potencia demandada",        `${(alimentadorData.potenciaDemandadaW / 1000).toFixed(2)} kW`],
+        ["Corriente de diseño", `${alimentadorData.corrienteA.toFixed(1)} A`],
+        ["Sección RZ1-K",       `${alimentadorData.seccionMm2} mm²`],
+        ["Iz corregida",              `${alimentadorData.izCorregidaA.toFixed(0)} A`],
+        ["Disjuntor general",         `${alimentadorData.disyuntorAmp} A`],
+        ["Caída de tensión", `${alimentadorData.voltageDropPct.toFixed(2)}% ≤ 3.0%  ${alimentadorData.cumpleVDrop ? "CUMPLE" : "NO CUMPLE"}`],
+        ["Normativa",                 alimentadorData.normRef],
+      ];
+      y = this.kvTable(rows, y);
+      if (alimentadorData.warnings.length) {
+        alimentadorData.warnings.forEach(w => {
+          this.doc.setFont("helvetica", "italic");
+          this.doc.setFontSize(9);
+          this.doc.setTextColor(180, 60, 0);
+          this.doc.text(`⚠  ${w}`, 22, y);
+          this.doc.setTextColor(0, 0, 0);
+          y += 6;
+        });
+      }
+      y += 4;
+    }
+
+    // ── 8.2 Conductor individual ─────────────────────────────────────────────
+    if (conductorData) {
+      if (y > 210) { this.doc.addPage(); this.drawHeader(data, "CALCULOS COMPLEMENTARIOS (cont.)"); y = 40; }
+      y = this.sec8Header("8.2  CONDUCTOR INDIVIDUAL — RIC N°4 Art. 4.2", y);
+      const rows: [string, string][] = [
+        ["Descripción",          conductorData.nombre],
+        ["Uso / tipo",                conductorData.tipo],
+        ["Potencia",                  `${conductorData.potenciaW} W`],
+        ["Longitud",                  `${conductorData.longitudM} m`],
+        ["Sistema",                   conductorData.fases === 3 ? "Trifásico 380V" : "Monofásico 220V"],
+        ["Sección seleccionada", `${conductorData.seccionMm2} mm²  H07Z1-K`],
+        ["Iz corregida",              `${conductorData.izCorregidaA.toFixed(0)} A`],
+        ["Disjuntor",                 `${conductorData.disyuntorAmp} A`],
+        ["Caída de tensión", `${conductorData.voltageDropPct.toFixed(2)}%`],
+        ["Estado RIC N°4",        conductorData.cumple ? "CUMPLE  —  Id < In ≤ Iz_corr" : "NO CUMPLE — revisar sección"],
+      ];
+      y = this.kvTable(rows, y);
+      conductorData.warnings.filter(Boolean).forEach(w => {
+        this.doc.setFont("helvetica", "italic");
+        this.doc.setFontSize(9);
+        this.doc.setTextColor(180, 60, 0);
+        this.doc.text(`⚠  ${w}`, 22, y);
+        this.doc.setTextColor(0, 0, 0);
+        y += 6;
+      });
+      y += 4;
+    }
+
+    // ── 8.3 Caída de tensión ─────────────────────────────────────────────────
+    if (caidaData) {
+      if (y > 210) { this.doc.addPage(); this.drawHeader(data, "CALCULOS COMPLEMENTARIOS (cont.)"); y = 40; }
+      y = this.sec8Header("8.3  CAÍDA DE TENSIÓN — RIC N°3 Art. 5.1.3", y);
+      const k = caidaData.fases === 3 ? "√3" : "2";
+      const rows: [string, string][] = [
+        ["Fórmula aplicada",  `ΔV = ${k} × L × I × ρ / S`],
+        ["Sección",           `${caidaData.seccionMm2} mm²`],
+        ["Corriente",              `${caidaData.corrienteA.toFixed(1)} A`],
+        ["Longitud",               `${caidaData.longitudM} m`],
+        ["Voltaje nominal",        `${caidaData.voltaje} V`],
+        ["ΔV absoluta",       `${caidaData.vDrop.toFixed(4)} V`],
+        ["ΔV%",               `${caidaData.pct.toFixed(2)}%`],
+        ["Límite alimentador", "≤3.0%"],
+        ["Límite total acum.", "≤5.0%"],
+        ["Diagnóstico",       caidaData.cumpleTerminal
+            ? `CUMPLE límite alimentador. Margen restante para terminal: ${(5 - caidaData.pct).toFixed(2)}%`
+            : caidaData.cumpleTotal
+              ? `Válido como circuito terminal (alimentador debe tener ΔV ≤ ${(5 - caidaData.pct).toFixed(2)}%)`
+              : "INFRACCIÓN — excede 5.0% total. Aumentar sección o reducir longitud"],
+      ];
+      y = this.kvTable(rows, y);
+      y += 4;
+    }
+
+    // ── 8.4 Iluminación ─────────────────────────────────────────────────────
+    if (ilumData) {
+      if (y > 210) { this.doc.addPage(); this.drawHeader(data, "CALCULOS COMPLEMENTARIOS (cont.)"); y = 40; }
+      y = this.sec8Header("8.4  ILUMINACIÓN — DS 594 MINSAL · Método de Lúmenes", y);
+      const rows: [string, string][] = [
+        ["Recinto",                ilumData.tipoRecinto],
+        ["Superficie",             `${ilumData.area.toFixed(1)} m²`],
+        ["Iluminancia mínima", `${ilumData.luxMin} lux  (${ilumData.norma})`],
+        ["Artefactos calculados",  `${ilumData.n} unidades`],
+        ["Iluminancia real",       `${ilumData.luxReal.toFixed(0)} lux`],
+        ["Estado",                 ilumData.cumple
+            ? `CUMPLE — ${ilumData.luxReal.toFixed(0)} lux ≥ ${ilumData.luxMin} lux mínimo`
+            : `NO CUMPLE — ${ilumData.luxReal.toFixed(0)} lux < ${ilumData.luxMin} lux requeridos`],
+      ];
+      y = this.kvTable(rows, y);
+      y += 4;
+    }
+
+    // ── 8.5 Bandeja portaconductores ─────────────────────────────────────────
+    if (bpcData) {
+      if (y > 180) { this.doc.addPage(); this.drawHeader(data, "CALCULOS COMPLEMENTARIOS (cont.)"); y = 40; }
+      y = this.sec8Header("8.5  BANDEJA PORTACONDUCTORES (BPC) — RIC N°4 Art. 6.3", y);
+      this.doc.setFont("helvetica", "normal");
+      this.doc.setFontSize(10);
+      this.doc.text([
+        `Dimensiones: ${bpcData.anchoBandejaMm} × ${bpcData.altoBandejaMm} mm   (Área transversal: ${bpcData.areaTransversalMm2.toFixed(0)} mm²)`,
+        `Área ocupada por conductores: ${bpcData.areaTotalMm2.toFixed(0)} mm²`,
+        `Ocupación: ${bpcData.ocupacionPct.toFixed(1)}%  (Límite: ≤40%)   →  ${bpcData.cumple ? "CUMPLE" : "NO CUMPLE"}`,
+      ], 20, y);
+      y += 20;
+
+      if (bpcData.conductores.length) {
+        const bpcRows = bpcData.conductores.map((c, i) => {
+          const od = Math.sqrt(c.seccionMm2) * 2.5 + 2;
+          const area = (Math.PI * (od / 2) ** 2 * c.cantidad).toFixed(1);
+          return [(i + 1).toString(), c.descripcion ?? `Conductor ${i + 1}`, `${c.seccionMm2} mm²`, c.cantidad.toString(), `${area} mm²`];
+        });
+        autoTable(this.doc, {
+          startY: y,
+          head: [["#", "Descripción", "Sección", "Cantidad", "Área total"]],
+          body: bpcRows,
+          theme: "grid",
+          styles: { fontSize: 8 },
+          headStyles: { fillColor: [30, 41, 59], textColor: 255 },
+          margin: { left: 20, right: 20 },
+        });
+        y = (this.doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
+      }
+      y += 4;
+    }
+
+    // ── 8.6 Grado de protección IP ───────────────────────────────────────────
+    if (ipData) {
+      if (y > 210) { this.doc.addPage(); this.drawHeader(data, "CALCULOS COMPLEMENTARIOS (cont.)"); y = 40; }
+      y = this.sec8Header("8.6  GRADO DE PROTECCIÓN IP — IEC 60529", y);
+      const rows: [string, string][] = [
+        ["Código IP",      ipData.codigo],
+        ["Descripción",   ipData.descripcion],
+        ["Aplicaciones",       ipData.aplicaciones.join(" · ")],
+      ];
+      y = this.kvTable(rows, y);
+    }
+  }
+
+  // ── Helpers internos cap. 8 ──────────────────────────────────────────────────
+
+  private sec8Header(title: string, y: number): number {
+    this.doc.setFontSize(11);
+    this.doc.setFont("helvetica", "bold");
+    this.doc.setTextColor(30, 41, 59);
+    this.doc.text(title, 20, y);
+    this.doc.setTextColor(0, 0, 0);
+    return y + 7;
+  }
+
+  private kvTable(rows: [string, string][], startY: number): number {
+    autoTable(this.doc, {
+      startY,
+      body: rows,
+      theme: "plain",
+      styles: { fontSize: 9, cellPadding: 2 },
+      columnStyles: {
+        0: { fontStyle: "bold", cellWidth: 60, textColor: [50, 50, 80] },
+        1: { cellWidth: 120 },
+      },
+      margin: { left: 22, right: 20 },
+    });
+    return (this.doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 6;
   }
 }

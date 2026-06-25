@@ -1,5 +1,5 @@
 /**
- * PROFESSIONAL GAS ENGINEERING ENGINE: ESTUDIOS MVP
+ * PROFESSIONAL GAS ENGINEERING ENGINE: ObraPro Chile
  * Standard: DS N°66/2007 (SEC Chile)
  * Compliance: PROTOCOL V3 - Instalaciones de Consumo de Gas en Baja Presión
  */
@@ -14,10 +14,10 @@ export const GAS_PROPERTIES: Record<GasType, {
 }> = {
   GN: {
     name: "Gas Natural",
-    d: 0.60,
+    d: 0.59,              // DS N°20 (Ministerio Economía Chile) — densidad relativa GN red chilena
     nominalPressureMbar: 20.0,
-    maxLossMbar: 1.176,   // 120 Pa = 1.176 mbar — DS 66 Art. 72 (GN)
-    maxLossPa: 120,       // confirmado: cálculos normativos ObraPro
+    maxLossMbar: 1.200,   // 120 Pa ÷ 100 Pa/mbar = 1.200 mbar — DS N°66 Art. 72 (GN)
+    maxLossPa: 120,       // DS N°66 Art. 72: GN ≤ 120 Pa en BP
     pciMjM3: 34.4,
     description: "Gas menos denso que el aire. Permite instalación desde subterráneos."
   },
@@ -77,6 +77,8 @@ export interface GasSection {
   diameterMm: number;
   flowRateM3h: number; // Caudal Q
   fittings: GasFittings;
+  /** Etiqueta opcional del artefacto al final del tramo (solo para isométrico). */
+  artefacto?: string;
 }
 
 export interface GasSectionResult {
@@ -121,19 +123,8 @@ export class GasEngine {
    * Valores de L/D referenciales multiplicados por el diámetro.
    */
   public static calculateEquivalentLength(fittings: GasFittings, diameterMm: number): number {
-    const dMeters = diameterMm / 1000;
-    // Valores de Longitud Equivalente (Leq) aproximados (Leq = K * D)
-    const leqCodo90 = 30 * dMeters;
-    const leqCodo45 = 15 * dMeters;
-    const leqTeeDirecto = 20 * dMeters;
-    const leqTeeDerivado = 60 * dMeters;
-    const leqLlavePaso = 10 * dMeters;
-
-    return (fittings.codos90 * leqCodo90) +
-           (fittings.codos45 * leqCodo45) +
-           (fittings.teesFlujoDirecto * leqTeeDirecto) +
-           (fittings.teesFlujoDerivado * leqTeeDerivado) +
-           (fittings.llavesPaso * leqLlavePaso);
+    // Obsoleto: Reemplazado por regla comercial +20% en auditNetwork
+    return 0;
   }
 
   /**
@@ -224,7 +215,8 @@ export class GasEngine {
 
     // ── Calcular cada tramo con ΔP acumulada ────────────────────────────────
     const sectionResults: GasSectionResult[] = sections.map(sec => {
-      const leq = this.calculateEquivalentLength(sec.fittings, sec.diameterMm);
+      // Regla comercial: Asumimos +20% de L. Real por concepto de fittings (reducción de data entry)
+      const leq = sec.lengthPhysicalMeters * 0.20;
       const totalL = sec.lengthPhysicalMeters + leq;
       // DS N°66 Pág. 74 Fórmula 2: Renouard BP (coeficiente 20160 mmca)
       const drop = this.calculateRenouardDrop(props.d, totalL, sec.flowRateM3h, sec.diameterMm);

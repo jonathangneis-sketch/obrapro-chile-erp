@@ -1,38 +1,111 @@
 /**
  * APU ENGINE - Motor de Análisis de Precios Unitarios
- * Normativa: NCh 1156 (Estructuración de presupuestos de construcción chilenos)
- * Fuente estructura APU: cálculos normativos ObraPro — confirmado
+ * Normativa: NCh 1156 (Estructuración presupuestos de construcción chilenos)
+ *            NCh 353  (Mermas mínimas 5%)
+ *            CT Arts. 41–68 · DL 3.500/1980 · Ley 16.744 · Ley 19.728
  *
- * Estructura APU = Materiales + Mano de Obra (+ 20% Leyes Sociales) + Herramientas
- * Ref: CAPITULOS_NCH1156 para clasificación de partidas
+ * Estructura APU = Materiales + Mano de Obra × (1 + LS) + Herramientas
  */
 
 import { getCapituloNombre, CAPITULOS_NCH1156 } from "../data/apuData";
+import {
+  calcularCierreFinanciero,
+  CONFIGURACION_ECONOMICA_DEFAULT,
+  RANGO_LEYES_SOCIALES,
+  type ConfiguracionEconomica,
+  type CierreFinancieroDetallado,
+} from "../domain/economia";
 
-// ── LEYES SOCIALES ────────────────────────────────────────────────────────────
-// Confirmado por cálculos normativos ObraPro: 20% sobre mano de obra
-export const LEYES_SOCIALES_PCT = 0.20; // 20%
+// ── LEYES SOCIALES — FACTOR REAL CONSTRUCCIÓN CHILE ──────────────────────────
+//
+// El "factor de leyes sociales" (también: carga de mano de obra) acumula TRES
+// grupos de costos que el empleador debe pagar sobre el jornal bruto:
+//
+// GRUPO A — Cargas legales directas (CT / DL 3.500 / Ley 16.744 / Ley 19.728):
+//   AFP (previsión):                 10.0%
+//   Salud (Fonasa/Isapre empleador):  7.0%
+//   Seguro Cesantía (empleador):      2.4%
+//   Mutual Seguridad Ley 16.744:     0.93–3.4% (tasa base + recargo por obra)
+//   ─────────────────────────────── ≈ 20–23%
+//
+// GRUPO B — Remuneraciones diferidas (CT Arts. 41–68):
+//   Feriado legal (15 días hábiles / año):   6.2%
+//   Gratificación legal (CT Art. 47):       25.0%   ← ítem más pesado
+//   Aguinaldo Fiestas Patrias + Navidad:     8.3%   (2 bonos / año)
+//   ─────────────────────────────── ≈ 39.5%
+//
+// GRUPO C — Costos no productivos (específicos obra):
+//   Días de lluvia / paralización / accidentes: 5–10%
+//   Capacitación SENCE:                          1%
+//   Viatáticos / colación / movilización:       3–8%
+//   ─────────────────────────────── ≈ 9–19%
+//
+// TOTAL REAL EN OBRA: 68%–81%
+//
+// Factores referenciales por tipo de obra (CChC / ONDAC / MINVU 2024):
+//   Obra civil infraestructura (MOP/Serviu):  0.75–0.80
+//   Edificación residencial:                  0.65–0.75
+//   Edificación comercial / industrial:       0.60–0.70
+//   Habilitación / terminaciones:             0.60–0.65
+//
+// DEFAULT = 0.65 (65%) — valor mínimo conservador profesional.
+// El motor acepta leyesPct como parámetro para que el usuario lo ajuste en UI.
+// Rango permitido en UI: 0.40–0.85 (40%–85%).
+//
+// ⚠️  El 20% es un valor ACADÉMICO SIMPLIFICADO que solo incluye Grupo A.
+//     Nunca debe usarse en licitaciones o proyectos reales.
+//
+// Fuentes: CChC Manual Costos 2024; ONDAC Tabla MO-2024; SINCO factor 0.60–0.75;
+//          MINVU Itemizado Tipo; Cámara Chilena Construcción Informe Costos Q3-2024.
+/**
+ * @deprecated Usar configuracionEconomicaService.getVigente().leyesSocialesPct.
+ * Se mantiene solo como fallback de la configuración de dominio versionada.
+ */
+export const LEYES_SOCIALES_PCT = CONFIGURACION_ECONOMICA_DEFAULT.leyesSocialesPct;
+
+/**
+ * @deprecated Usar RANGO_LEYES_SOCIALES de @/lib/domain/economia.
+ * Rangos de leyes sociales para validación y UI (CT + CChC + ONDAC).
+ */
+export const LEYES_SOCIALES = RANGO_LEYES_SOCIALES;
 
 // ── ESTRUCTURA APU COMPLETA ───────────────────────────────────────────────────
 
-/** Ítem de material dentro de un APU */
+/** Ítem de material dentro de un APU
+ *  MODELO CONSUMO (NCh 1156 / Presto / ONDAC): el rendimiento es un COEFICIENTE
+ *  DE CONSUMO — cuántas unidades de insumo gasta UNA unidad de partida, merma incl.
+ *  Ej: muro ladrillo → consumo = 42 (un/m²); acero → consumo = 1.05 (kg/kg, 5% merma). */
 export interface MaterialAPU {
   id: string;
   descripcion: string;
   unidad: string;
-  precioComercial: number;    // Precio en mercado (CLP)
-  rendimiento: number;        // Unidades del material por unidad de la partida
-  // Calculado: costo_material = precioComercial / rendimiento
+  precioComercial: number;    // Precio en mercado (CLP) por unidad del insumo
+  consumo: number;            // Unidades de insumo por unidad de partida (incluye merma)
+  // Calculado: costo_material = precioComercial × consumo
   costoUnitario?: number;
 }
 
-/** Ítem de mano de obra dentro de un APU */
+/** Ítem de mano de obra dentro de un APU
+ *  MODELO RENDIMIENTO: Soporta Horas-Día (HD) o Horas-Hombre (HH) de la
+ *  cuadrilla requerida para UNA unidad de partida. Ej: estuco → 0.30 HD/m². */
 export interface ManoObraAPU {
   id: string;
-  cargo: string;              // Ej: "Maestro 1ª Categoría", "Ayudante"
-  sueldoDiarioCLP: number;    // Sueldo diario bruto (sin leyes sociales)
-  rendimientoDiario: number;  // Unidades de avance por día (producción/día)
-  // Calculado: costo_mo = (sueldoDiario / rendimiento) × (1 + LEYES_SOCIALES)
+  cargo: "oficial" | "ayudante" | "capataz" | "operador" | string;
+  sueldoDiarioCLP?: number;    // Precio de la jornada (HD) bruto, sin leyes sociales
+  costoHoraHombreCLP?: number; // Alternativa: Costo por Hora Hombre (HH)
+  rendimientoHD?: number;      // HD por unidad de partida
+  rendimientoHH?: number;      // Alternativa: HH por unidad de partida
+  // Calculado: costo_mo = bruto × rendimiento × (1 + LEYES_SOCIALES)
+  costoUnitario?: number;
+}
+
+/** Ítem de subcontrato (Estructura Normativa MINVU/MOP) */
+export interface SubcontratoAPU {
+  id: string;
+  descripcion: string;
+  unidad: string;
+  cantidad: number;
+  precioUnitario: number;
   costoUnitario?: number;
 }
 
@@ -57,11 +130,13 @@ export interface APUDetallado {
   materiales: MaterialAPU[];
   manoObra: ManoObraAPU[];
   herramientas: HerramientaAPU[];
+  subcontratos?: SubcontratoAPU[]; // Agregado formato MINVU/MOP
   // Calculados
   costoMateriales?: number;
-  costoManoObra?: number;       // Ya incluye leyes sociales 20%
+  costoManoObra?: number;       // Ya incluye leyes sociales (LEYES_SOCIALES_PCT aplicado)
   costoHerramientas?: number;
-  precioUnitario?: number;      // Total = mat + MO + herr
+  costoSubcontratos?: number;
+  precioUnitario?: number;      // Total = mat + MO + herr + sub
   totalNeto?: number;           // precio × cantidad
 }
 
@@ -113,34 +188,38 @@ export interface BudgetItem {
 }
 
 export class APUEngine {
-  private static readonly IVA_PCT = 0.19;
+  // IVA y cascada de cierre viven en @/lib/domain/economia (config versionada).
 
   // ── Cálculo de APU completo (cálculos normativos ObraPro confirmado) ────────────
 
   /**
-   * Calcula el costo de materiales para una partida.
-   * Formula: costo_mat = Σ(precio_comercial / rendimiento)
-   * Ref: APU chile — cálculos normativos ObraPro
+   * Calcula el costo de materiales para una partida (MODELO CONSUMO).
+   * Formula: costo_mat = Σ(precio_comercial × consumo)
+   * Donde consumo = unidades de insumo por unidad de partida (merma incluida, NCh 353).
+   * Ref: NCh 1156 — estructura APU chilena
    */
   public static calcularMateriales(mats: MaterialAPU[]): MaterialAPU[] {
     return mats.map(m => ({
       ...m,
-      costoUnitario: m.rendimiento > 0 ? m.precioComercial / m.rendimiento : 0
+      costoUnitario: m.consumo > 0 ? m.precioComercial * m.consumo : 0
     }));
   }
 
   /**
-   * Calcula el costo de mano de obra incluyendo leyes sociales (20%).
-   * Formula: costo_mo = (sueldo_diario / rendimiento_diario) × (1 + 0.20)
-   * Leyes sociales: 20% — confirmado por cálculos normativos ObraPro
+   * Calcula el costo de mano de obra incluyendo leyes sociales.
+   * Soporta estructura de cuadrilla real: HD (Horas Día) o HH (Horas Hombre)
    */
-  public static calcularManoObra(mo: ManoObraAPU[]): ManoObraAPU[] {
-    return mo.map(m => ({
-      ...m,
-      costoUnitario: m.rendimientoDiario > 0
-        ? (m.sueldoDiarioCLP / m.rendimientoDiario) * (1 + LEYES_SOCIALES_PCT)
-        : 0
-    }));
+  public static calcularManoObra(mo: ManoObraAPU[], leyesPct: number = LEYES_SOCIALES_PCT): ManoObraAPU[] {
+    return mo.map(m => {
+      const costoDiario = m.sueldoDiarioCLP ? (m.sueldoDiarioCLP * (m.rendimientoHD || 0)) : 0;
+      const costoPorHora = m.costoHoraHombreCLP ? (m.costoHoraHombreCLP * (m.rendimientoHH || 0)) : 0;
+      const costoBruto = costoDiario || costoPorHora;
+      
+      return {
+        ...m,
+        costoUnitario: costoBruto > 0 ? costoBruto * (1 + leyesPct) : 0
+      };
+    });
   }
 
   /**
@@ -157,18 +236,31 @@ export class APUEngine {
   }
 
   /**
-   * Calcula el precio unitario completo de una partida APU.
-   * precio_partida = Σmat + Σmo(+20%) + Σherr
+   * Calcula el costo de los subcontratos.
    */
-  public static calcularAPUDetallado(partida: APUDetallado): APUDetallado {
+  public static calcularSubcontratos(subs: SubcontratoAPU[] = []): SubcontratoAPU[] {
+    return subs.map(s => ({
+      ...s,
+      costoUnitario: s.cantidad * s.precioUnitario
+    }));
+  }
+
+  /**
+   * Calcula el precio unitario completo de una partida APU.
+   * precio_partida = Σmat + Σmo(+LS) + Σherr + Σsubcontratos
+   */
+  public static calcularAPUDetallado(partida: APUDetallado, leyesPct: number = LEYES_SOCIALES_PCT): APUDetallado {
     const mats = this.calcularMateriales(partida.materiales);
-    const mo = this.calcularManoObra(partida.manoObra);
+    const mo = this.calcularManoObra(partida.manoObra, leyesPct);
     const herr = this.calcularHerramientas(partida.herramientas);
+    const subc = this.calcularSubcontratos(partida.subcontratos);
 
     const costoMateriales = mats.reduce((s, m) => s + (m.costoUnitario ?? 0), 0);
     const costoManoObra = mo.reduce((s, m) => s + (m.costoUnitario ?? 0), 0);
     const costoHerramientas = herr.reduce((s, h) => s + (h.costoUnitario ?? 0), 0);
-    const precioUnitario = costoMateriales + costoManoObra + costoHerramientas;
+    const costoSubcontratos = subc.reduce((s, x) => s + (x.costoUnitario ?? 0), 0);
+    
+    const precioUnitario = costoMateriales + costoManoObra + costoHerramientas + costoSubcontratos;
     const totalNeto = precioUnitario * partida.cantidad;
 
     return {
@@ -176,9 +268,11 @@ export class APUEngine {
       materiales: mats,
       manoObra: mo,
       herramientas: herr,
+      subcontratos: subc,
       costoMateriales,
-      costoManoObra,
+      costoManoObra,  // Ya incluye leyes sociales (leyesPct aplicado)
       costoHerramientas,
+      costoSubcontratos,
       precioUnitario,
       totalNeto,
     };
@@ -187,14 +281,14 @@ export class APUEngine {
   /**
    * Procesa un arreglo de APU detallados y calcula totales.
    */
-  public static calcularPresupuestoDetallado(partidas: APUDetallado[]): {
+  public static calcularPresupuestoDetallado(partidas: APUDetallado[], leyesPct: number = LEYES_SOCIALES_PCT): {
     partidasCalculadas: APUDetallado[];
     costoDirectoTotal: number;
     totalMateriales: number;
     totalManoObra: number;
     totalHerramientas: number;
   } {
-    const partidasCalculadas = partidas.map(p => this.calcularAPUDetallado(p));
+    const partidasCalculadas = partidas.map(p => this.calcularAPUDetallado(p, leyesPct));
     return {
       partidasCalculadas,
       costoDirectoTotal: partidasCalculadas.reduce((s, p) => s + (p.totalNeto ?? 0), 0),
@@ -226,35 +320,20 @@ export class APUEngine {
     return cantidadTotal * precioUnitario;
   }
 
-  /** Calcular footer financiero (CD + GG + Utilidad + Imprevistos → subtotal → IVA → total) */
+  /**
+   * Cierre financiero sobre ítems BOM.
+   * DELEGADO al motor unificado de dominio (calcularCierreFinanciero, NCh 1156).
+   * Antes esta ruta omitía imprevistos — inconsistencia corregida.
+   */
   public static calculateFooter(
     items: BudgetItem[],
-    ggPercent: number,
-    utilPercent: number
-  ): {
-    costoDirecto: number;
-    gastosGenerales: number;
-    utilidad: number;
-    subtotalSinIVA: number;
-    iva: number;
-    total: number;
-  } {
+    config: ConfiguracionEconomica
+  ): CierreFinancieroDetallado {
     const costoDirecto = items.reduce((s, i) => {
       const qty = this.calculateTotalQuantity(i.cantidadNeta, i.mermaPercent);
       return s + this.calculateSubtotal(qty, i.precioUnitario);
     }, 0);
-    const gastosGenerales = costoDirecto * (ggPercent / 100);
-    const utilidad = costoDirecto * (utilPercent / 100);
-    const subtotalSinIVA = costoDirecto + gastosGenerales + utilidad;
-    const iva = subtotalSinIVA * this.IVA_PCT;
-    return {
-      costoDirecto,
-      gastosGenerales,
-      utilidad,
-      subtotalSinIVA,
-      iva,
-      total: subtotalSinIVA + iva,
-    };
+    return calcularCierreFinanciero(costoDirecto, config);
   }
 
   /**
@@ -304,27 +383,29 @@ export class APUEngine {
 
   /**
    * Genera el cierre financiero con los porcentajes estipulados.
+   * @deprecated Usar calcularCierreFinanciero de @/lib/domain/economia con
+   * ConfiguracionEconomica versionada. Este wrapper delega al motor unificado
+   * asumiendo bases sobre CD e IVA 19% (default NCh 1156).
    */
   public static calcularCierreFinanciero(
     costoDirectoNeto: number,
     config: ConfiguracionCierre
   ): CierreFinanciero {
-    const gastosGenerales = costoDirectoNeto * (config.gastosGeneralesPct / 100);
-    const utilidad = costoDirectoNeto * (config.utilidadPct / 100);
-    const imprevistos = costoDirectoNeto * (config.imprevistosPct / 100);
-
-    const subtotalNeto = costoDirectoNeto + gastosGenerales + utilidad + imprevistos;
-    const iva = subtotalNeto * this.IVA_PCT;
-    const totalPresupuesto = subtotalNeto + iva;
-
+    const cierre = calcularCierreFinanciero(costoDirectoNeto, {
+      ...CONFIGURACION_ECONOMICA_DEFAULT,
+      gastosGenerales: { pct: config.gastosGeneralesPct, base: "CD" },
+      imprevistos: { pct: config.imprevistosPct, base: "CD" },
+      utilidad: { pct: config.utilidadPct, base: "CD" },
+      razon: "Wrapper legado APUEngine.calcularCierreFinanciero",
+    });
     return {
-      costoDirectoNeto,
-      gastosGenerales,
-      utilidad,
-      imprevistos,
-      subtotalNeto,
-      iva,
-      totalPresupuesto
+      costoDirectoNeto: cierre.costoDirecto,
+      gastosGenerales: cierre.gastosGenerales.monto,
+      utilidad: cierre.utilidad.monto,
+      imprevistos: cierre.imprevistos.monto,
+      subtotalNeto: cierre.subtotalNeto,
+      iva: cierre.montoIva,
+      totalPresupuesto: cierre.totalPresupuesto,
     };
   }
 
@@ -334,5 +415,37 @@ export class APUEngine {
   public static getSiguienteCodigo(capituloId: string, partidas: PartidaAPU[]): string {
     const partidasCapitulo = partidas.filter(p => p.codigo.startsWith(capituloId + "."));
     return `${capituloId}.${partidasCapitulo.length + 1}`;
+  }
+
+  /** 
+   * VINCLUACIÓN DIRECTA: CUBICACIÓN -> APU -> PRESUPUESTO
+   * Cierra el flujo roto detectado: Toma el total geométrico y lo inyecta a un APU maestro 
+   * para generar una línea de presupuesto final lista para PresupuestoMaestro.
+   */
+  public static generarPartidaDesdeCubicacion(
+    cubicacionResult: { unidad: string, totalConMerma: number, nombreOpcional?: string },
+    apuBase: APUDetallado,
+    codigoPresupuesto: string
+  ): PartidaAPU {
+    // 1. Inyectar cantidad volumétrica exacta en el APU
+    const apuActualizado: APUDetallado = {
+      ...apuBase,
+      cantidad: cubicacionResult.totalConMerma,
+      unidad: cubicacionResult.unidad
+    };
+
+    // 2. Recalcular el motor de APU completo con la nueva cantidad
+    const apuCalculado = this.calcularAPUDetallado(apuActualizado);
+
+    // 3. Empaquetar y exportar directo a la línea de presupuesto
+    return {
+      id: crypto.randomUUID(),
+      codigo: codigoPresupuesto,
+      descripcion: cubicacionResult.nombreOpcional || apuBase.descripcion,
+      unidad: cubicacionResult.unidad,
+      cantidad: cubicacionResult.totalConMerma,
+      precioUnitario: apuCalculado.precioUnitario || 0,
+      totalNeto: apuCalculado.totalNeto || 0
+    };
   }
 }

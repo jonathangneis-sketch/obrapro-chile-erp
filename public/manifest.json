@@ -1,11 +1,15 @@
 {
-  "name": "Estudios MVP Terminal",
-  "short_name": "EstudiosMVP",
-  "description": "Terminal de Ingeniería Profesional y Gestión Académica",
+  "name": "ObraPro Chile",
+  "short_name": "ObraPro",
+  "description": "ERP de gestión integral de proyectos de construcción e ingeniería — Chile",
   "start_url": "/dashboard",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#001f3f",
+  "background_color": "#0A0E1A",
+  "theme_color": "#2D6BE4",
+  "orientation": "any",
+  "lang": "es-CL",
+  "categories": ["productivity", "engineering", "construction", "business"],
   "icons": [
     {
       "src": "/icon-192.png",
@@ -20,6 +24,20 @@
       "purpose": "any maskable"
     }
   ],
-  "orientation": "portrait",
-  "categories": ["productivity", "education", "engineering"]
+  "shortcuts": [
+    {
+      "name": "Parte Diario",
+      "short_name": "Terreno",
+      "description": "Registrar avance en terreno",
+      "url": "/dashboard/construccion/parte-diario",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Mis Proyectos",
+      "short_name": "Proyectos",
+      "description": "Ver estado de proyectos activos",
+      "url": "/dashboard/proyectos",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
 }

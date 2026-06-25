@@ -4,13 +4,13 @@
  * cuota excedida, o restricciones de extensiones del navegador.
  */
 
-export interface ActiveProject {
-  id: string;
-  nombre: string;
-  tipo?: string;
-  region?: string;
-  direccion?: string;
-}
+import type { ProyectoActivo } from "@/hooks/useProyectoActivo";
+
+/**
+ * @deprecated Alias de compatibilidad. El contrato tipado único del proyecto
+ * activo es ProyectoActivo (incluye mandante, cliente y metadatos).
+ */
+export type ActiveProject = ProyectoActivo;
 
 const LS_KEY_ACTIVE = "obraproActiveProject";
 

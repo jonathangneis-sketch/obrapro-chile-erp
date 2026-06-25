@@ -63,8 +63,18 @@ export default function CatalogoPicker({
   onClose,
 }: CatalogPickerProps) {
   const [query, setQuery] = useState("");
+  const [capFiltro, setCapFiltro] = useState<string>("Todos");
 
-  const resultados = useMemo<APUSeed[]>(() => buscarAPUSeed(query), [query]);
+  // Capítulos distintos presentes en el catálogo (para chips de filtro)
+  const capitulos = useMemo<string[]>(() => {
+    const set = new Set(APUS_NUÑOA_2024.map((a) => a.capitulo).filter(Boolean));
+    return ["Todos", ...Array.from(set)];
+  }, []);
+
+  const resultados = useMemo<APUSeed[]>(() => {
+    const base = buscarAPUSeed(query);
+    return capFiltro === "Todos" ? base : base.filter((a) => a.capitulo === capFiltro);
+  }, [query, capFiltro]);
 
   function handleSelect(seed: APUSeed) {
     if (mode === "apu" && onSelectAPU) {
@@ -92,7 +102,7 @@ export default function CatalogoPicker({
           animate={{ scale: 1, opacity: 1, y: 0 }}
           transition={{ duration: 0.18, ease: "easeOut" }}
           style={{
-            background: "rgba(255,255,255,0.97)",
+            background: "var(--bg-surface)",
             borderRadius: 16,
             border: "1px solid rgba(226,232,240,0.8)",
             boxShadow: "0 24px 64px rgba(30,58,95,0.18)",
@@ -130,7 +140,7 @@ export default function CatalogoPicker({
                 style={{
                   fontSize: 13,
                   fontWeight: 800,
-                  color: "#1E3A5F",
+                  color: "var(--text-primary)",
                   margin: 0,
                   letterSpacing: "-0.01em",
                 }}
@@ -189,14 +199,14 @@ export default function CatalogoPicker({
                   border: "1px solid rgba(226,232,240,0.9)",
                   borderRadius: 8,
                   outline: "none",
-                  color: "#1E3A5F",
+                  color: "var(--text-primary)",
                   background: "#FAFAFA",
                   boxSizing: "border-box",
                   fontFamily: "DM Sans, sans-serif",
                 }}
                 onFocus={(e) => {
                   e.currentTarget.style.borderColor = "#2D6BE4";
-                  e.currentTarget.style.background = "#fff";
+                  e.currentTarget.style.background = "var(--bg-surface)";
                 }}
                 onBlur={(e) => {
                   e.currentTarget.style.borderColor = "rgba(226,232,240,0.9)";
@@ -209,6 +219,34 @@ export default function CatalogoPicker({
                 Mostrando los primeros 20 resultados — escribe para filtrar
               </p>
             )}
+
+            {/* Chips de filtro por capítulo */}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginTop: 9 }}>
+              {capitulos.map((cap) => {
+                const active = capFiltro === cap;
+                return (
+                  <button
+                    key={cap}
+                    onClick={() => setCapFiltro(cap)}
+                    style={{
+                      fontSize: 9,
+                      fontWeight: 800,
+                      letterSpacing: "0.02em",
+                      padding: "3px 9px",
+                      borderRadius: 20,
+                      cursor: "pointer",
+                      whiteSpace: "nowrap",
+                      transition: "all 0.12s",
+                      color: active ? "#fff" : "#64748B",
+                      background: active ? "#2D6BE4" : "#F1F5F9",
+                      border: `1px solid ${active ? "#2D6BE4" : "#E2E8F0"}`,
+                    }}
+                  >
+                    {cap}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Resultados */}
@@ -288,7 +326,7 @@ export default function CatalogoPicker({
                             style={{
                               fontSize: 13,
                               fontWeight: 700,
-                              color: "#1E3A5F",
+                              color: "var(--text-primary)",
                               margin: 0,
                               whiteSpace: "nowrap",
                               overflow: "hidden",

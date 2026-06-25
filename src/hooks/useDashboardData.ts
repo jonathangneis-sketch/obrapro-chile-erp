@@ -160,39 +160,105 @@ export function useDashboardData(): DashboardData {
       const avancePromedio = avanceCount > 0 ? avanceSum / avanceCount : 0;
 
       // ── CONSULTA 2: Último parte diario por proyecto ─────────────────────
-      // Obtenemos los últimos 50 partes de la org (ordenados desc por fecha)
-      // y luego localmente resolvemos el ms reciente por proyecto.
-      const partesSnap = await getDocs(query(
-        collection(db, 'partes_diarios'),
-        where('organizationId', '==', organizationId),
-        orderBy('fecha', 'desc'),
-        limit(50)
-      ));
-      const ultimaPorProyecto: Record<string, string> = {};
-      for (const doc of partesSnap.docs) {
-        const d = doc.data();
-        if (d.proyectoId && !ultimaPorProyecto[d.proyectoId]) {
-          ultimaPorProyecto[d.proyectoId] = d.fecha;
+      // Obtenemos los últimos 200 partes de la org (ordenados desc por fecha)
+      // y luego localmente resolvemos el máximo por proyecto.
+      let partesSnap;
+      try {
+        partesSnap = await getDocs(
+          query(
+            collection(db, 'partes_diarios'),
+            where('organizationId', '==', organizationId),
+            orderBy('fecha', 'desc'),
+            limit(200)
+          )
+        );
+      } catch (partesErr) {
+        console.warn('[useDashboardData] Índice construyéndose, usando fallback sin ordenar:', partesErr);
+        // Fallback sin orderBy para no bloquear el dashboard mientras se construye el índice
+        partesSnap = await getDocs(
+          query(
+            collection(db, 'partes_diarios'),
+            where('organizationId', '==', organizationId),
+            limit(200)
+          )
+        );
+      }
+
+      // Map: proyectoId → fechaMáxima
+      const ultimaFechaPorProyecto = new Map<string, string>();
+      for (const docSnap of partesSnap.docs) {
+        const pd = docSnap.data();
+        const pId: string = pd.proyectoId ?? '';
+        const fecha: string = pd.fecha ?? '';
+        if (pId && fecha && !ultimaFechaPorProyecto.has(pId)) {
+          ultimaFechaPorProyecto.set(pId, fecha);
         }
       }
-      const ultimaParte = Object.values(ultimaPorProyecto)[0] ?? null;
+
+      // Enriquecer proyectos con ultimaParte
+      const proyectosEnriquecidos: ProyectoResumen[] = todosLosProyectos.map(p => ({
+        ...p,
+        ultimaParte: ultimaFechaPorProyecto.get(p.id) ?? null,
+      }));
+
+      // Top 5 por presupuesto (para "Obras Activas")
+      const topProyectos = proyectosEnriquecidos
+        .sort((a, b) => b.presupuesto - a.presupuesto)
+        .slice(0, 5);
+
+      // ── CONSULTA 3: APUs vigentes — suma costoDirecto ────────────────────
+      const apusSnap = await getDocs(
+        query(
+          collection(db, 'apus'),
+          where('organizationId', '==', organizationId),
+          where('estado', '==', 'VIGENTE')
+        )
+      );
+
+      let totalCostoDirectoAPUs = 0;
+      for (const docSnap of apusSnap.docs) {
+        const apu = docSnap.data();
+        const costo: number = typeof apu.costoDirecto === 'number' ? apu.costoDirecto : 0;
+        totalCostoDirectoAPUs += costo;
+      }
+
+      // ── CONSULTA 4: Alertas DOM (non-fatal) ─────────────────────────────
+      // const alertasPlazos = await fetchAlertasPlazos(organizationId).catch(() => []);
+      const alertasPlazos: AlertaPlazo[] = [];
 
       setData({
         proyectosActivos,
         proyectosEnEstudio,
-        totalPresupuesto,
+        presupuestoTotal,
         avancePromedio: Math.round(avancePromedio),
-        ultimaParte,
+        topProyectos,
         totalCostoDirectoAPUs,
+        alertasPlazos,
+        loading: false,
+        error: null,
       });
     } catch (err) {
-      console.error('[useDashboardData]', err);
-    } finally {
-      setLoading(false);
+      const msg = err instanceof Error ? err.message : 'Error desconocido';
+      const isPermission =
+        msg.toLowerCase().includes('permission') ||
+        msg.toLowerCase().includes('insufficient');
+
+      if (isPermission) {
+        console.warn('[useDashboardData] Permisos insuficientes en Firestore. Mostrando vacío.');
+        setData(EMPTY_STATE);
+      } else {
+        console.error('[useDashboardData] Error al cargar dashboard:', err);
+        setData(prev => ({ ...prev, loading: false, error: msg }));
+      }
     }
-  }, [organizationId]);
+  }, [user, sesion, authLoading]);
 
-  useEffect(() => { fetchData(); }, [fetchData]);
+  useEffect(() => {
+    fetchData();
+    // Refetch automático cada 60 s para mantener KPIs frescos
+    const intervalId = setInterval(fetchData, 60000);
+    return () => clearInterval(intervalId);
+  }, [fetchData]);
 
-  return { ...data, loading, refresh: fetchData };
+  return data;
 }

@@ -6,7 +6,7 @@
  * PRESERVAR LÓGICA: SewerEngine, UEH_TABLE, Manning, fosa séptica.
  */
 
-import React, { useState, useMemo, useEffect, useCallback, startTransition } from "react";
+import React, { useState, useMemo, useCallback, startTransition } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -16,7 +16,9 @@ import {
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { SewerEngine, type CamaraSewer, type SewerTramo } from "@/lib/engines/sewer";
-import { useProyectoActivo } from "@/lib/hooks/useProyectoActivo";
+import { useProyectoActivo } from "@/hooks/useProyectoActivo";
+import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
+import { useProGate } from "@/hooks/useProGate";
 
 // ─── Tipografía ─────────────────────────────────────────────────────────────
 const MONO = "'JetBrains Mono', ui-monospace, monospace";
@@ -69,7 +71,7 @@ const cellInput: React.CSSProperties = {
   outline: "none",
   fontFamily: MONO,
   fontSize: "11px",
-  color: "#1E3A5F",
+  color: "var(--text-primary)",
   padding: "1px 2px",
   transition: "border-color 120ms",
   textAlign: "right" as const,
@@ -86,36 +88,68 @@ const darkTh: React.CSSProperties = {
   fontWeight: 900,
   textTransform: "uppercase" as const,
   letterSpacing: "0.12em",
-  color: "#64748B",
+  color: "var(--text-secondary)",
   whiteSpace: "nowrap" as const,
   textAlign: "left" as const,
+};
+
+// ─── Estado persistido ────────────────────────────────────────────────────────
+interface AlcantarilladoEstado {
+  nombre: string;
+  personas: number;
+  claseEdif: string;
+  cotaInicial: number;
+  conFosaSeptica: boolean;
+  artefactos: ArtefactoSewer[];
+  camaras: CamaraSewer[];
+}
+const ESTADO_INICIAL_ALCAN: AlcantarilladoEstado = {
+  nombre: "Proyecto Alcantarillado",
+  personas: 4,
+  claseEdif: CLASES_SEWER[0],
+  cotaInicial: 98.50,
+  conFosaSeptica: false,
+  artefactos: [
+    crearArtefactoBase("Inodoro (WC)", 2),
+    crearArtefactoBase("Ducha", 1),
+    crearArtefactoBase("Lavatorio", 2),
+    crearArtefactoBase("Lavaplatos", 1),
+  ],
+  camaras: [
+    { id: uid(), nombre: "CI-1", longitudM: 12, pendientePercent: 2, cotaTerreno: 98.50, diametroMm: 110 },
+    { id: uid(), nombre: "CI-2", longitudM: 8,  pendientePercent: 2, cotaTerreno: 98.30, diametroMm: 110 },
+  ],
 };
 
 // ─── Página ──────────────────────────────────────────────────────────────────
 export default function AlcantarilladoPage() {
   const { proyectoId } = useProyectoActivo();
-
-  const [nombre, setNombre] = useState("Proyecto Alcantarillado");
-  const [personas, setPersonas] = useState(4);
-  const [claseEdif, setClaseEdif] = useState(CLASES_SEWER[0]);
-  const [cotaInicial, setCotaInicial] = useState(98.50);
-  const [conFosaSeptica, setConFosaSeptica] = useState(false);
+  const { requirePro } = useProGate();
   const [memoriaVisible, setMemoriaVisible] = useState(false);
-
-  const [artefactos, setArtefactos] = useState<ArtefactoSewer[]>([
-    crearArtefactoBase("Inodoro (WC)", 2),
-    crearArtefactoBase("Ducha", 1),
-    crearArtefactoBase("Lavatorio", 2),
-    crearArtefactoBase("Lavaplatos", 1),
-  ]);
-
-  const [camaras, setCamaras] = useState<CamaraSewer[]>([
-    { id: uid(), nombre: "CI-1", longitudM: 12, pendientePercent: 2, cotaTerreno: 98.50, diametroMm: 110 },
-    { id: uid(), nombre: "CI-2", longitudM: 8,  pendientePercent: 2, cotaTerreno: 98.30, diametroMm: 110 },
-  ]);
 
   // Flash IDs: vel_ID → velocidad, crs_ID → cota radier salida, ueh_ID → UEH total
   const [flashIds, setFlashIds] = useState<Set<string>>(new Set());
+
+  // ── Persistencia — Firestore via estadoHerramientaService ─────────────────
+  const { estado, setEstado } =
+    useEstadoHerramienta<AlcantarilladoEstado>(proyectoId, "alcantarillado", ESTADO_INICIAL_ALCAN);
+  const { nombre, personas, claseEdif, cotaInicial, conFosaSeptica, artefactos, camaras } = estado;
+
+  const setNombre       = useCallback((v: string)  => setEstado(p => ({ ...p, nombre: v })), [setEstado]);
+  const setPersonas     = useCallback((v: number)  => setEstado(p => ({ ...p, personas: v })), [setEstado]);
+  const setClaseEdif    = useCallback((v: string)  => setEstado(p => ({ ...p, claseEdif: v })), [setEstado]);
+  const setCotaInicial  = useCallback((v: number)  => setEstado(p => ({ ...p, cotaInicial: v })), [setEstado]);
+  const setConFosaSeptica = useCallback((v: boolean) => setEstado(p => ({ ...p, conFosaSeptica: v })), [setEstado]);
+  const setArtefactos   = useCallback(
+    (fn: ArtefactoSewer[] | ((p: ArtefactoSewer[]) => ArtefactoSewer[])) =>
+      setEstado(p => ({ ...p, artefactos: typeof fn === "function" ? fn(p.artefactos) : fn })),
+    [setEstado]
+  );
+  const setCamaras      = useCallback(
+    (fn: CamaraSewer[] | ((p: CamaraSewer[]) => CamaraSewer[])) =>
+      setEstado(p => ({ ...p, camaras: typeof fn === "function" ? fn(p.camaras) : fn })),
+    [setEstado]
+  );
 
   const flash = useCallback((id: string) => {
     setFlashIds(prev => new Set(prev).add(id));
@@ -125,32 +159,6 @@ export default function AlcantarilladoPage() {
       return next;
     }), 420);
   }, []);
-
-  // ─── Persistencia: carga ────────────────────────────────────────────────
-  useEffect(() => {
-    if (!proyectoId) return;
-    try {
-      const raw = localStorage.getItem(`proyecto_${proyectoId}_alcantarillado`);
-      if (!raw) return;
-      const s = JSON.parse(raw);
-      if (s.nombre)         setNombre(s.nombre);
-      if (s.personas)       setPersonas(s.personas);
-      if (s.claseEdif)      setClaseEdif(s.claseEdif);
-      if (s.cotaInicial !== undefined) setCotaInicial(s.cotaInicial);
-      if (typeof s.conFosaSeptica === "boolean") setConFosaSeptica(s.conFosaSeptica);
-      if (Array.isArray(s.artefactos)) setArtefactos(s.artefactos);
-      if (Array.isArray(s.camaras))   setCamaras(s.camaras);
-    } catch { /* ignore */ }
-  }, [proyectoId]);
-
-  // ─── Persistencia: guarda ────────────────────────────────────────────────
-  useEffect(() => {
-    if (!proyectoId) return;
-    try {
-      localStorage.setItem(`proyecto_${proyectoId}_alcantarillado`,
-        JSON.stringify({ nombre, personas, claseEdif, cotaInicial, conFosaSeptica, artefactos, camaras, savedAt: Date.now() }));
-    } catch { /* quota */ }
-  }, [proyectoId, nombre, personas, claseEdif, cotaInicial, conFosaSeptica, artefactos, camaras]);
 
   // ─── Cálculos ─────────────────────────────────────────────────────────────
   const resultados = useMemo(() => {
@@ -317,7 +325,7 @@ export default function AlcantarilladoPage() {
         top: 0,
         zIndex: 50,
         height: 52,
-        background: "rgba(255,255,255,0.97)",
+        background: "var(--bg-surface)",
         backdropFilter: "blur(12px)",
         borderBottom: "1px solid rgba(226,232,240,0.9)",
         display: "flex",
@@ -330,8 +338,8 @@ export default function AlcantarilladoPage() {
         <Link href="/dashboard/herramientas" style={{
           display: "flex", alignItems: "center", gap: 5,
           padding: "5px 10px", borderRadius: 8,
-          border: "1px solid #E2E8F0", background: "#F8FAFC",
-          fontSize: 9, fontWeight: 900, color: "#64748B",
+          border: "1px solid var(--border-default)", background: "var(--bg-elevated)",
+          fontSize: 9, fontWeight: 900, color: "var(--text-secondary)",
           textDecoration: "none", letterSpacing: "0.12em", textTransform: "uppercase",
           whiteSpace: "nowrap",
         }}>
@@ -346,9 +354,9 @@ export default function AlcantarilladoPage() {
             border: "1px solid rgba(45,107,228,0.2)",
             display: "flex", alignItems: "center", justifyContent: "center",
           }}>
-            <Droplets size={14} style={{ color: "#2D6BE4" }} />
+            <Droplets size={14} style={{ color: "var(--primary)" }} />
           </div>
-          <span style={{ fontSize: 13, fontWeight: 900, color: "#1E3A5F", whiteSpace: "nowrap" }}>
+          <span style={{ fontSize: 13, fontWeight: 900, color: "var(--text-primary)", whiteSpace: "nowrap" }}>
             Alcantarillado
           </span>
         </div>
@@ -358,7 +366,7 @@ export default function AlcantarilladoPage() {
           padding: "3px 10px", borderRadius: 6,
           background: "rgba(30,58,95,0.07)",
           border: "1px solid rgba(30,58,95,0.15)",
-          fontSize: 9, fontWeight: 900, color: "#1E3A5F",
+          fontSize: 9, fontWeight: 900, color: "var(--text-primary)",
           letterSpacing: "0.08em", textTransform: "uppercase",
           whiteSpace: "nowrap",
         }}>
@@ -370,9 +378,9 @@ export default function AlcantarilladoPage() {
           value={claseEdif}
           onChange={e => setClaseEdif(e.target.value)}
           style={{
-            fontSize: 10, fontWeight: 700, color: "#1E3A5F",
-            border: "1px solid #E2E8F0", borderRadius: 6,
-            padding: "3px 8px", background: "#F8FAFC", outline: "none",
+            fontSize: 10, fontWeight: 700, color: "var(--text-primary)",
+            border: "1px solid var(--border-default)", borderRadius: 6,
+            padding: "3px 8px", background: "var(--bg-elevated)", outline: "none",
           }}
         >
           {CLASES_SEWER.map(c => <option key={c} value={c}>{c}</option>)}
@@ -380,20 +388,20 @@ export default function AlcantarilladoPage() {
 
         {/* Cota inicial */}
         <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
-          <span style={{ fontSize: 9, fontWeight: 700, color: "#94A3B8", textTransform: "uppercase", letterSpacing: "0.1em" }}>
+          <span style={{ fontSize: 9, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.1em" }}>
             Cota radier
           </span>
           <input
             type="number" step="0.01" value={cotaInicial}
             onChange={e => setCotaInicial(Number(e.target.value))}
             style={{
-              width: 72, fontSize: 11, fontWeight: 700, color: "#1E3A5F",
+              width: 72, fontSize: 11, fontWeight: 700, color: "var(--text-primary)",
               fontFamily: MONO,
-              border: "1px solid #E2E8F0", borderRadius: 6,
-              padding: "3px 6px", background: "#F8FAFC", outline: "none", textAlign: "right",
+              border: "1px solid var(--border-default)", borderRadius: 6,
+              padding: "3px 6px", background: "var(--bg-elevated)", outline: "none", textAlign: "right",
             }}
           />
-          <span style={{ fontSize: 9, color: "#94A3B8" }}>m</span>
+          <span style={{ fontSize: 9, color: "var(--text-muted)" }}>m</span>
         </div>
 
         <div style={{ flex: 1 }} />
@@ -412,7 +420,7 @@ export default function AlcantarilladoPage() {
 
         {/* Export PDF */}
         <button
-          onClick={exportarPDF}
+          onClick={() => requirePro(exportarPDF, "pdfExport")}
           style={{
             display: "flex", alignItems: "center", gap: 6,
             padding: "6px 14px", borderRadius: 8,
@@ -433,40 +441,40 @@ export default function AlcantarilladoPage() {
 
         {/* Parámetros generales */}
         <div style={{
-          background: "rgba(255,255,255,0.92)",
+          background: "var(--bg-surface)",
           border: "1px solid rgba(226,232,240,0.8)",
           borderRadius: 12,
           padding: "16px 20px",
           marginBottom: 12,
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-            <Settings size={12} style={{ color: "#94A3B8" }} />
-            <span style={{ fontSize: 9, fontWeight: 900, color: "#94A3B8", textTransform: "uppercase", letterSpacing: "0.14em" }}>
+            <Settings size={12} style={{ color: "var(--text-muted)" }} />
+            <span style={{ fontSize: 9, fontWeight: 900, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.14em" }}>
               Parámetros del Proyecto
             </span>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 12 }}>
             <div>
-              <div style={{ fontSize: 8, fontWeight: 700, color: "#94A3B8", textTransform: "uppercase", marginBottom: 4 }}>Nombre</div>
+              <div style={{ fontSize: 8, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", marginBottom: 4 }}>Nombre</div>
               <input
                 value={nombre}
                 onChange={e => setNombre(e.target.value)}
                 style={{
-                  width: "100%", fontSize: 12, fontWeight: 700, color: "#1E3A5F",
-                  border: "none", borderBottom: "1px solid #E2E8F0",
+                  width: "100%", fontSize: 12, fontWeight: 700, color: "var(--text-primary)",
+                  border: "none", borderBottom: "1px solid var(--border-default)",
                   background: "transparent", outline: "none", padding: "2px 0",
                 }}
               />
             </div>
             <div>
-              <div style={{ fontSize: 8, fontWeight: 700, color: "#94A3B8", textTransform: "uppercase", marginBottom: 4 }}>Personas (fosa)</div>
+              <div style={{ fontSize: 8, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", marginBottom: 4 }}>Personas (fosa)</div>
               <input
                 type="number" min={1} value={personas}
                 onChange={e => setPersonas(Number(e.target.value))}
                 style={{
-                  width: "100%", fontSize: 12, fontWeight: 700, color: "#1E3A5F",
+                  width: "100%", fontSize: 12, fontWeight: 700, color: "var(--text-primary)",
                   fontFamily: MONO,
-                  border: "none", borderBottom: "1px solid #E2E8F0",
+                  border: "none", borderBottom: "1px solid var(--border-default)",
                   background: "transparent", outline: "none", padding: "2px 0",
                 }}
               />
@@ -475,7 +483,7 @@ export default function AlcantarilladoPage() {
 
           <div style={{ marginTop: 12 }}>
             <button
-              onClick={() => setConFosaSeptica(v => !v)}
+              onClick={() => setConFosaSeptica(!conFosaSeptica)}
               style={{
                 display: "flex", alignItems: "center", gap: 6,
                 padding: "6px 14px", borderRadius: 8,
@@ -497,7 +505,7 @@ export default function AlcantarilladoPage() {
             TABLA ARTEFACTOS UEH
         ══════════════════════════════════════════════════════════════════ */}
         <div style={{
-          background: "rgba(255,255,255,0.92)",
+          background: "var(--bg-surface)",
           border: "1px solid rgba(226,232,240,0.8)",
           borderRadius: 12,
           overflow: "hidden",
@@ -506,13 +514,13 @@ export default function AlcantarilladoPage() {
           <div style={{
             display: "flex", alignItems: "center", justifyContent: "space-between",
             padding: "12px 16px",
-            borderBottom: "1px solid #F1F5F9",
+            borderBottom: "1px solid var(--border-subtle)",
           }}>
             <div>
-              <div style={{ fontSize: 10, fontWeight: 900, color: "#1E3A5F", textTransform: "uppercase", letterSpacing: "0.1em" }}>
+              <div style={{ fontSize: 10, fontWeight: 900, color: "var(--text-primary)", textTransform: "uppercase", letterSpacing: "0.1em" }}>
                 Artefactos — UEH
               </div>
-              <div style={{ fontSize: 8, color: "#94A3B8", marginTop: 2 }}>
+              <div style={{ fontSize: 8, color: "var(--text-muted)", marginTop: 2 }}>
                 RIDDA Anexo N°5 / NCh 2702 · WC=6 · Ducha=2 · Lavatorio=1
               </div>
             </div>
@@ -545,7 +553,7 @@ export default function AlcantarilladoPage() {
                     key={a.id}
                     style={{
                       background: idx % 2 === 0 ? "#FAFBFC" : "#FFFFFF",
-                      borderBottom: "1px solid #F1F5F9",
+                      borderBottom: "1px solid var(--border-subtle)",
                     }}
                   >
                     <td style={{ padding: "6px 10px" }}>
@@ -553,7 +561,7 @@ export default function AlcantarilladoPage() {
                         value={a.tipo}
                         onChange={e => updateArtefacto(a.id, { tipo: e.target.value as keyof typeof UEH_TABLE })}
                         style={{
-                          fontSize: 10, fontWeight: 600, color: "#1E3A5F",
+                          fontSize: 10, fontWeight: 600, color: "var(--text-primary)",
                           border: "none", borderBottom: "1px solid transparent",
                           background: "transparent", outline: "none", cursor: "pointer",
                         }}
@@ -584,15 +592,15 @@ export default function AlcantarilladoPage() {
                   </tr>
                 ))}
                 {/* Totales */}
-                <tr style={{ background: "#F8FAFC", borderTop: "2px solid #E2E8F0" }}>
-                  <td style={{ padding: "8px 10px", fontSize: 9, fontWeight: 900, color: "#64748B", textTransform: "uppercase", letterSpacing: "0.1em" }}>
+                <tr style={{ background: "var(--bg-elevated)", borderTop: "2px solid #E2E8F0" }}>
+                  <td style={{ padding: "8px 10px", fontSize: 9, fontWeight: 900, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.1em" }}>
                     TOTALES
                   </td>
-                  <td style={{ padding: "8px 10px", fontFamily: MONO, fontSize: 11, fontWeight: 700, color: "#1E3A5F" }}>
+                  <td style={{ padding: "8px 10px", fontFamily: MONO, fontSize: 11, fontWeight: 700, color: "var(--text-primary)" }}>
                     {artefactos.reduce((s, a) => s + a.cantidad, 0)}
                   </td>
-                  <td style={{ padding: "8px 10px", color: "#94A3B8" }}>—</td>
-                  <td style={{ padding: "8px 10px", fontFamily: MONO, fontSize: 14, fontWeight: 900, color: "#1E3A5F" }}>
+                  <td style={{ padding: "8px 10px", color: "var(--text-muted)" }}>—</td>
+                  <td style={{ padding: "8px 10px", fontFamily: MONO, fontSize: 14, fontWeight: 900, color: "var(--text-primary)" }}>
                     {resultados.uehTotal}
                   </td>
                   <td />
@@ -606,7 +614,7 @@ export default function AlcantarilladoPage() {
             TABLA CÁMARAS — Manning velocity alerts
         ══════════════════════════════════════════════════════════════════ */}
         <div style={{
-          background: "rgba(255,255,255,0.92)",
+          background: "var(--bg-surface)",
           border: "1px solid rgba(226,232,240,0.8)",
           borderRadius: 12,
           overflow: "hidden",
@@ -615,13 +623,13 @@ export default function AlcantarilladoPage() {
           <div style={{
             display: "flex", alignItems: "center", justifyContent: "space-between",
             padding: "12px 16px",
-            borderBottom: "1px solid #F1F5F9",
+            borderBottom: "1px solid var(--border-subtle)",
           }}>
             <div>
-              <div style={{ fontSize: 10, fontWeight: 900, color: "#1E3A5F", textTransform: "uppercase", letterSpacing: "0.1em" }}>
+              <div style={{ fontSize: 10, fontWeight: 900, color: "var(--text-primary)", textTransform: "uppercase", letterSpacing: "0.1em" }}>
                 Cámaras de Inspección y Cotas Radier
               </div>
-              <div style={{ fontSize: 8, color: "#94A3B8", marginTop: 2 }}>
+              <div style={{ fontSize: 8, color: "var(--text-muted)", marginTop: 2 }}>
                 Manning: V=(1/n)×R²⁄³×S½ · n=0.009 PVC · Rango válido 0.6–5.0 m/s
               </div>
             </div>
@@ -673,10 +681,10 @@ export default function AlcantarilladoPage() {
                   return (
                     <tr
                       key={r.camara.id}
-                      style={{ background: rowBg, borderBottom: "1px solid #F1F5F9" }}
+                      style={{ background: rowBg, borderBottom: "1px solid var(--border-subtle)" }}
                     >
                       {/* CI nombre */}
-                      <td style={{ padding: "6px 10px", fontFamily: MONO, fontSize: 11, fontWeight: 900, color: "#1E3A5F" }}>
+                      <td style={{ padding: "6px 10px", fontFamily: MONO, fontSize: 11, fontWeight: 900, color: "var(--text-primary)" }}>
                         {r.camara.nombre}
                       </td>
 
@@ -708,7 +716,7 @@ export default function AlcantarilladoPage() {
                           value={r.camara.diametroMm ?? 110}
                           onChange={e => updateCamara(r.camara.id, { diametroMm: Number(e.target.value) })}
                           style={{
-                            fontSize: 10, fontWeight: 600, color: "#1E3A5F", fontFamily: MONO,
+                            fontSize: 10, fontWeight: 600, color: "var(--text-primary)", fontFamily: MONO,
                             border: "none", borderBottom: "1px solid transparent",
                             background: "transparent", outline: "none", cursor: "pointer",
                           }}
@@ -881,18 +889,18 @@ export default function AlcantarilladoPage() {
           style={{
             width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between",
             padding: "12px 16px",
-            background: "rgba(255,255,255,0.92)",
+            background: "var(--bg-surface)",
             border: "1px solid rgba(226,232,240,0.8)",
             borderRadius: 12,
             cursor: "pointer",
             marginBottom: 8,
           }}
         >
-          <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 9, fontWeight: 900, color: "#64748B", textTransform: "uppercase", letterSpacing: "0.12em" }}>
-            <Activity size={13} style={{ color: "#2D6BE4" }} />
+          <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 9, fontWeight: 900, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.12em" }}>
+            <Activity size={13} style={{ color: "var(--primary)" }} />
             Memoria de Cálculo — Paso a Paso
           </span>
-          {memoriaVisible ? <ChevronUp size={14} style={{ color: "#94A3B8" }} /> : <ChevronDown size={14} style={{ color: "#94A3B8" }} />}
+          {memoriaVisible ? <ChevronUp size={14} style={{ color: "var(--text-muted)" }} /> : <ChevronDown size={14} style={{ color: "var(--text-muted)" }} />}
         </button>
 
         <AnimatePresence>
@@ -904,7 +912,7 @@ export default function AlcantarilladoPage() {
               style={{ overflow: "hidden" }}
             >
               <div style={{
-                background: "rgba(255,255,255,0.92)",
+                background: "var(--bg-surface)",
                 border: "1px solid rgba(226,232,240,0.8)",
                 borderRadius: 12,
                 padding: "20px",
@@ -913,11 +921,11 @@ export default function AlcantarilladoPage() {
                 marginBottom: 8,
               }}>
                 <div style={{ marginBottom: 16 }}>
-                  <div style={{ fontSize: 10, fontWeight: 900, color: "#2D6BE4", textTransform: "uppercase", marginBottom: 6 }}>
+                  <div style={{ fontSize: 10, fontWeight: 900, color: "var(--primary)", textTransform: "uppercase", marginBottom: 6 }}>
                     ══ PASO 1 — Unidades Equivalentes de Descarga (UEH) ══
                   </div>
-                  <div style={{ color: "#94A3B8", marginBottom: 4 }}>Ref: RIDDA Anexo N°5 / NCh 2702 Art. 5 — UEH por artefacto</div>
-                  <div style={{ color: "#475569" }}>
+                  <div style={{ color: "var(--text-muted)", marginBottom: 4 }}>Ref: RIDDA Anexo N°5 / NCh 2702 Art. 5 — UEH por artefacto</div>
+                  <div style={{ color: "var(--text-secondary)" }}>
                     UEH total = {resultados.uehTotal} | Factor clase = ×{SewerEngine.getSewerClassFactor(claseEdif).toFixed(2)}
                   </div>
                   <div style={{ color: "#16A34A", fontWeight: 900 }}>
@@ -929,11 +937,11 @@ export default function AlcantarilladoPage() {
                   <div style={{ fontSize: 10, fontWeight: 900, color: "#0EA5E9", textTransform: "uppercase", marginBottom: 6 }}>
                     ══ PASO 2 — Cálculo Topográfico de Cotas ══
                   </div>
-                  <div style={{ color: "#94A3B8", marginBottom: 4 }}>
+                  <div style={{ color: "var(--text-muted)", marginBottom: 4 }}>
                     Algoritmo secuencial downstream: CRE → Salto 2cm → CRS → Caída = L × (pend/100) → CRE siguiente
                   </div>
                   {resultados.camarasResult.map(r => (
-                    <div key={r.camara.id} style={{ color: "#475569", marginBottom: 2 }}>
+                    <div key={r.camara.id} style={{ color: "var(--text-secondary)", marginBottom: 2 }}>
                       {r.camara.nombre}: CRE={r.cotaRadierEntrada.toFixed(3)} | CRS={r.cotaRadierSalida.toFixed(3)} | H={r.alturaMm}mm
                     </div>
                   ))}
@@ -943,7 +951,7 @@ export default function AlcantarilladoPage() {
                   <div style={{ fontSize: 10, fontWeight: 900, color: "#D97706", textTransform: "uppercase", marginBottom: 6 }}>
                     ══ PASO 3 — Velocidad Manning (colector PVC) ══
                   </div>
-                  <div style={{ color: "#475569", marginBottom: 4 }}>
+                  <div style={{ color: "var(--text-secondary)", marginBottom: 4 }}>
                     V = (1/n) × R^(2/3) × S^(1/2) | n=0.009 (PVC) | R = D/4 (tubería llena)
                   </div>
                   {resultados.tramosResult.map(r => {
@@ -958,9 +966,9 @@ export default function AlcantarilladoPage() {
                 </div>
 
                 <div style={{
-                  borderTop: "1px solid #E2E8F0",
+                  borderTop: "1px solid var(--border-default)",
                   paddingTop: 10,
-                  fontSize: 8, color: "#94A3B8", textTransform: "uppercase", letterSpacing: "0.08em",
+                  fontSize: 8, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.08em",
                 }}>
                   Normativa: RIDDA DS MOP N°50 / DS N°70 / NCh 2702 / NCh 2485 Anexo N°5 —
                   Velocidades 0.6–5.0 m/s · Pendiente mín. 1% · Altura CI mín. 600mm
@@ -991,33 +999,33 @@ export default function AlcantarilladoPage() {
       }}>
         {/* UEH Total */}
         <div>
-          <div style={{ fontSize: 7.5, fontWeight: 900, color: "#64748B", textTransform: "uppercase", letterSpacing: "0.16em", marginBottom: 2 }}>
+          <div style={{ fontSize: 7.5, fontWeight: 900, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.16em", marginBottom: 2 }}>
             UEH Total
           </div>
           <div style={{ fontFamily: MONO, fontSize: "clamp(20px,2.5vw,28px)", fontWeight: 900, color: "#F8FAFC", lineHeight: 1 }}>
             {resultados.uehTotal}
           </div>
-          <div style={{ fontSize: 8, color: "#64748B", marginTop: 2 }}>Unid. Equiv. Descarga</div>
+          <div style={{ fontSize: 8, color: "var(--text-secondary)", marginTop: 2 }}>Unid. Equiv. Descarga</div>
         </div>
 
         <div style={{ width: 1, height: 40, background: "rgba(255,255,255,0.1)" }} />
 
         {/* DN Colector */}
         <div>
-          <div style={{ fontSize: 7.5, fontWeight: 900, color: "#64748B", textTransform: "uppercase", letterSpacing: "0.16em", marginBottom: 2 }}>
+          <div style={{ fontSize: 7.5, fontWeight: 900, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.16em", marginBottom: 2 }}>
             DN Colector
           </div>
-          <div style={{ fontFamily: MONO, fontSize: "clamp(20px,2.5vw,28px)", fontWeight: 900, color: "#2D6BE4", lineHeight: 1 }}>
+          <div style={{ fontFamily: MONO, fontSize: "clamp(20px,2.5vw,28px)", fontWeight: 900, color: "var(--primary)", lineHeight: 1 }}>
             {resultados.dnColector} mm
           </div>
-          <div style={{ fontSize: 8, color: "#64748B", marginTop: 2 }}>Diámetro nominal PVC</div>
+          <div style={{ fontSize: 8, color: "var(--text-secondary)", marginTop: 2 }}>Diámetro nominal PVC</div>
         </div>
 
         <div style={{ width: 1, height: 40, background: "rgba(255,255,255,0.1)" }} />
 
         {/* Velocidad promedio Manning */}
         <div>
-          <div style={{ fontSize: 7.5, fontWeight: 900, color: "#64748B", textTransform: "uppercase", letterSpacing: "0.16em", marginBottom: 2 }}>
+          <div style={{ fontSize: 7.5, fontWeight: 900, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.16em", marginBottom: 2 }}>
             V Prom. Manning
           </div>
           <div style={{
@@ -1033,7 +1041,7 @@ export default function AlcantarilladoPage() {
           }}>
             {resultados.velocidadPromedio.toFixed(2)} m/s
           </div>
-          <div style={{ fontSize: 8, color: "#64748B", marginTop: 2 }}>
+          <div style={{ fontSize: 8, color: "var(--text-secondary)", marginTop: 2 }}>
             {resultados.velocidadPromedio >= 0.6 && resultados.velocidadPromedio <= 5.0
               ? "✓ Rango RIDDA 0.6–5.0"
               : resultados.velocidadPromedio < 0.6 && resultados.velocidadPromedio > 0
@@ -1046,13 +1054,13 @@ export default function AlcantarilladoPage() {
 
         {/* Cámaras */}
         <div>
-          <div style={{ fontSize: 7.5, fontWeight: 900, color: "#64748B", textTransform: "uppercase", letterSpacing: "0.16em", marginBottom: 2 }}>
+          <div style={{ fontSize: 7.5, fontWeight: 900, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.16em", marginBottom: 2 }}>
             Cámaras CI
           </div>
           <div style={{ fontFamily: MONO, fontSize: "clamp(20px,2.5vw,28px)", fontWeight: 900, color: "#F8FAFC", lineHeight: 1 }}>
             {camaras.length}
           </div>
-          <div style={{ fontSize: 8, color: "#64748B", marginTop: 2 }}>Cámaras de inspección</div>
+          <div style={{ fontSize: 8, color: "var(--text-secondary)", marginTop: 2 }}>Cámaras de inspección</div>
         </div>
 
         <div style={{ width: 1, height: 40, background: "rgba(255,255,255,0.1)" }} />
@@ -1060,23 +1068,23 @@ export default function AlcantarilladoPage() {
         {/* Fosa séptica / Descarga */}
         {resultados.fosaSeptica ? (
           <div>
-            <div style={{ fontSize: 7.5, fontWeight: 900, color: "#64748B", textTransform: "uppercase", letterSpacing: "0.16em", marginBottom: 2 }}>
+            <div style={{ fontSize: 7.5, fontWeight: 900, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.16em", marginBottom: 2 }}>
               Fosa Séptica
             </div>
             <div style={{ fontFamily: MONO, fontSize: "clamp(20px,2.5vw,28px)", fontWeight: 900, color: "#D97706", lineHeight: 1 }}>
               {resultados.fosaSeptica.volumenLiters} L
             </div>
-            <div style={{ fontSize: 8, color: "#64748B", marginTop: 2 }}>
+            <div style={{ fontSize: 8, color: "var(--text-secondary)", marginTop: 2 }}>
               {resultados.fosaSeptica.largoM}×{resultados.fosaSeptica.anchoM}×{resultados.fosaSeptica.profundidadUtilM} m
             </div>
           </div>
         ) : (
           <div>
-            <div style={{ fontSize: 7.5, fontWeight: 900, color: "#64748B", textTransform: "uppercase", letterSpacing: "0.16em", marginBottom: 2 }}>
+            <div style={{ fontSize: 7.5, fontWeight: 900, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.16em", marginBottom: 2 }}>
               Descarga
             </div>
             <div style={{ fontSize: 13, fontWeight: 900, color: "#0EA5E9" }}>Red Pública</div>
-            <div style={{ fontSize: 8, color: "#64748B" }}>Sin fosa séptica</div>
+            <div style={{ fontSize: 8, color: "var(--text-secondary)" }}>Sin fosa séptica</div>
           </div>
         )}
 
@@ -1090,7 +1098,7 @@ export default function AlcantarilladoPage() {
           background: resultados.totalWarnings === 0 ? "rgba(22,163,74,0.15)" : "rgba(220,38,38,0.12)",
           textAlign: "center",
         }}>
-          <div style={{ fontSize: 7.5, fontWeight: 900, color: "#64748B", textTransform: "uppercase", letterSpacing: "0.14em", marginBottom: 4 }}>
+          <div style={{ fontSize: 7.5, fontWeight: 900, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.14em", marginBottom: 4 }}>
             Estado RIDDA
           </div>
           <div style={{
@@ -1099,7 +1107,7 @@ export default function AlcantarilladoPage() {
           }}>
             {resultados.totalWarnings === 0 ? "✓ CUMPLE" : `✗ ${resultados.totalWarnings} ADVERT.`}
           </div>
-          <div style={{ fontSize: 8, color: "#64748B", marginTop: 2 }}>DS MOP N°50 · NCh 2702</div>
+          <div style={{ fontSize: 8, color: "var(--text-secondary)", marginTop: 2 }}>DS MOP N°50 · NCh 2702</div>
         </div>
       </div>
     </div>

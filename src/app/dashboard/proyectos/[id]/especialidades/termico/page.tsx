@@ -2,7 +2,7 @@
 
 import React from "react";
 import { useParams } from "next/navigation";
-import MemoriaTermica from "@/components/engineering/termico/MemoriaTermica";
+import MemoriaTermica from "@/components/engineering/thermal/MemoriaTermica";
 
 export default function ModuloTermicoV3Page() {
   const params = useParams();

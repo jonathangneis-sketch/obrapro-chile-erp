@@ -1,9 +1,17 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { APU } from "@/types/apu";
-import { Plus, Search, GitMerge } from "lucide-react";
+import { Plus, Search, GitMerge, ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { getAuth } from "firebase/auth";
+
+async function getAuthToken(): Promise<string> {
+  const user = getAuth().currentUser;
+  if (!user) return '';
+  return user.getIdToken();
+}
 
 export default function APUsListPage() {
   const [apus, setApus] = useState<APU[]>([]);
@@ -11,11 +19,12 @@ export default function APUsListPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const router = useRouter();
 
-  const fetchApus = async () => {
+  const fetchApus = useCallback(async () => {
     setLoading(true);
     try {
+      const token = await getAuthToken();
       const res = await fetch(`/api/apus`, {
-        headers: { Authorization: `Bearer DUMMY_TOKEN` }
+        headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
         const data = await res.json();
@@ -26,22 +35,22 @@ export default function APUsListPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchApus();
-  }, []);
+  }, [fetchApus]);
 
-  const filteredApus = apus.filter(a => 
-    a.descripcion.toLowerCase().includes(searchQuery.toLowerCase()) || 
+  const filteredApus = apus.filter(a =>
+    a.descripcion.toLowerCase().includes(searchQuery.toLowerCase()) ||
     a.codigo.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   const handleCreate = async () => {
-    // Para simplificar la UX, creamos un APU vacío (Draft) y redirigimos al Constructor Visual
+    const token = await getAuthToken();
     const res = await fetch("/api/apus", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": "Bearer DUMMY_TOKEN" },
+      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
       body: JSON.stringify({
         descripcion: "Nueva Partida",
         unidad: "un",
@@ -57,51 +66,123 @@ export default function APUsListPage() {
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
+      {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <GitMerge className="w-8 h-8 text-indigo-600" />
+          <h1
+            className="text-3xl font-bold tracking-tight flex items-center gap-2"
+            style={{ color: "var(--text-primary)" }}
+          >
+            <GitMerge className="w-8 h-8" style={{ color: "var(--primary)" }} />
             Análisis de Precios Unitarios
           </h1>
-          <p className="text-gray-500 mt-1">
+          <p className="mt-1" style={{ color: "var(--text-secondary)" }}>
             Construye partidas inyectando recursos del Catálogo Maestro.
           </p>
         </div>
 
-        <button 
+        <button
           onClick={handleCreate}
-          className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors shadow-sm"
+          className="px-4 py-2 rounded-lg flex items-center gap-2 transition-colors shadow-sm font-medium text-sm"
+          style={{
+            background: "var(--primary)",
+            color: "#fff",
+          }}
+          onMouseEnter={e => (e.currentTarget.style.opacity = "0.88")}
+          onMouseLeave={e => (e.currentTarget.style.opacity = "1")}
         >
           <Plus className="w-5 h-5" />
           Nueva Partida
         </button>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-        <div className="p-4 border-b border-gray-100 flex flex-col sm:flex-row justify-between items-center gap-4 bg-gray-50/50">
+      {/* Info bar */}
+      <div
+        className="rounded-lg px-4 py-3 flex items-center justify-between text-sm"
+        style={{
+          background: "var(--primary-muted, rgba(45,107,228,0.08))",
+          border: "1px solid rgba(45,107,228,0.15)",
+          color: "var(--text-secondary)",
+        }}
+      >
+        <span>
+          <span style={{ color: "var(--text-primary)", fontWeight: 600 }}>{apus.length}</span>
+          {" "}APU{apus.length !== 1 ? "s" : ""} en el catálogo
+        </span>
+        <Link
+          href="/dashboard/planillas"
+          className="flex items-center gap-1 font-medium transition-opacity hover:opacity-75"
+          style={{ color: "var(--primary)" }}
+        >
+          Ver Planillas
+          <ArrowRight className="w-4 h-4" />
+        </Link>
+      </div>
+
+      {/* Table card */}
+      <div
+        className="rounded-xl shadow-sm overflow-hidden"
+        style={{
+          background: "var(--bg-surface)",
+          border: "1px solid var(--border-subtle)",
+        }}
+      >
+        {/* Search bar */}
+        <div
+          className="p-4 flex flex-col sm:flex-row justify-between items-center gap-4"
+          style={{
+            borderBottom: "1px solid var(--border-subtle)",
+            background: "var(--bg-elevated)",
+          }}
+        >
           <div className="relative w-full sm:w-96">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input 
+            <Search
+              className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2"
+              style={{ color: "var(--text-muted)" }}
+            />
+            <input
               type="text"
               placeholder="Buscar por código o descripción..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+              className="w-full pl-9 pr-4 py-2 rounded-lg text-sm focus:outline-none transition-all"
+              style={{
+                background: "var(--bg-surface)",
+                border: "1px solid var(--border-default)",
+                color: "var(--text-primary)",
+              }}
             />
           </div>
         </div>
 
+        {/* Content */}
         {loading ? (
-          <div className="p-8 text-center text-gray-500 animate-pulse">Cargando partidas...</div>
+          <div
+            className="p-8 text-center animate-pulse"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            Cargando partidas...
+          </div>
         ) : filteredApus.length === 0 ? (
-          <div className="p-12 text-center text-gray-500">
-            <p className="text-lg font-medium text-gray-900 mb-2">No hay partidas creadas</p>
-            <p className="text-sm">Haz clic en "Nueva Partida" para iniciar el Constructor Visual.</p>
+          <div className="p-12 text-center" style={{ color: "var(--text-secondary)" }}>
+            <p className="text-lg font-medium mb-2" style={{ color: "var(--text-primary)" }}>
+              No hay partidas creadas
+            </p>
+            <p className="text-sm">
+              Haz clic en &quot;Nueva Partida&quot; para iniciar el Constructor Visual.
+            </p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
-              <thead className="bg-gray-50 text-gray-600 font-medium border-b border-gray-100">
+              <thead
+                className="font-medium"
+                style={{
+                  background: "var(--bg-elevated)",
+                  color: "var(--text-secondary)",
+                  borderBottom: "1px solid var(--border-subtle)",
+                }}
+              >
                 <tr>
                   <th className="px-4 py-3">Código</th>
                   <th className="px-4 py-3">Descripción</th>
@@ -110,18 +191,34 @@ export default function APUsListPage() {
                   <th className="px-4 py-3 text-right">Costo Directo</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody>
                 {filteredApus.map((apu) => (
-                  <tr 
-                    key={apu.id} 
+                  <tr
+                    key={apu.id}
                     onClick={() => router.push(`/dashboard/apus/${apu.id}`)}
-                    className="hover:bg-indigo-50/50 transition-colors cursor-pointer group"
+                    className="transition-colors cursor-pointer group"
+                    style={{ borderBottom: "1px solid var(--border-subtle)" }}
+                    onMouseEnter={e => (e.currentTarget.style.background = "var(--primary-muted, rgba(45,107,228,0.05))")}
+                    onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
                   >
-                    <td className="px-4 py-3 font-mono text-xs text-gray-500">{apu.codigo}</td>
-                    <td className="px-4 py-3 font-medium text-gray-900 group-hover:text-indigo-600">{apu.descripcion}</td>
-                    <td className="px-4 py-3 text-center text-gray-500">{apu.unidad}</td>
-                    <td className="px-4 py-3 text-right text-gray-500">{apu.rendimientoDiario}</td>
-                    <td className="px-4 py-3 text-right font-medium text-gray-900">${apu.costoDirecto.toLocaleString()}</td>
+                    <td className="px-4 py-3 font-mono text-xs" style={{ color: "var(--text-muted)" }}>
+                      {apu.codigo}
+                    </td>
+                    <td
+                      className="px-4 py-3 font-medium"
+                      style={{ color: "var(--text-primary)" }}
+                    >
+                      {apu.descripcion}
+                    </td>
+                    <td className="px-4 py-3 text-center" style={{ color: "var(--text-secondary)" }}>
+                      {apu.unidad}
+                    </td>
+                    <td className="px-4 py-3 text-right" style={{ color: "var(--text-secondary)" }}>
+                      {apu.rendimientoDiario}
+                    </td>
+                    <td className="px-4 py-3 text-right font-medium" style={{ color: "var(--text-primary)" }}>
+                      ${apu.costoDirecto.toLocaleString()}
+                    </td>
                   </tr>
                 ))}
               </tbody>

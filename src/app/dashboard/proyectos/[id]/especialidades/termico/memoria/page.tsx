@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, startTransition } from "react";
+import React, { useState, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
+import { useProGate } from "@/hooks/useProGate";
 import { jsPDF } from "jspdf";
 import autoTable, { HookData } from "jspdf-autotable";
 import {
@@ -127,55 +129,14 @@ const defaultMemoria: MemoriaTermicaState = {
 };
 
 export default function MemoriaExplicativaTermicaPage() {
+  const { requirePro } = useProGate();
   const params = useParams();
   const router = useRouter();
   const projectId = params?.id as string;
 
-  const [loading, setLoading] = useState<boolean>(true);
   const [isExporting, setIsExporting] = useState<boolean>(false);
-  const [docState, setDocState] = useState<MemoriaTermicaState>(defaultMemoria);
-
-  useEffect(() => {
-    if (!projectId) return;
-    startTransition(() => {
-    try {
-      const raw = localStorage.getItem(`project_data_${projectId}`);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed.memoria_explicativa_termico) {
-          setDocState(parsed.memoria_explicativa_termico);
-        } else {
-          setDocState((prev) => ({
-            ...prev,
-            proyecto: {
-              ...prev.proyecto,
-              nombre: parsed.nombre || prev.proyecto.nombre,
-              mandante: parsed.mandante || prev.proyecto.mandante,
-              region: parsed.region || prev.proyecto.region,
-              direccionCalle: parsed.ubicacionDetallada?.direccionCalle || parsed.direccion || prev.proyecto.direccionCalle,
-              latitud: parsed.ubicacionDetallada?.latitud || prev.proyecto.latitud,
-              longitud: parsed.ubicacionDetallada?.longitud || prev.proyecto.longitud,
-            },
-          }));
-        }
-      }
-    } catch (err) {
-      console.error("Error cargando proyecto:", err);
-    } finally {
-      setLoading(false);
-    }
-    });
-  }, [projectId]);
-
-  const saveToStorage = (state: MemoriaTermicaState) => {
-    try {
-      if (!projectId) return;
-      const raw = localStorage.getItem(`project_data_${projectId}`) || "{}";
-      const parsed = JSON.parse(raw);
-      parsed.memoria_explicativa_termico = state;
-      localStorage.setItem(`project_data_${projectId}`, JSON.stringify(parsed));
-    } catch (err) { console.error("Error guardando:", err); }
-  };
+  const { estado: docState, setEstado: setDocState, cargando: loading } =
+    useEstadoHerramienta<MemoriaTermicaState>(projectId, "memoria-termico", defaultMemoria);
 
   const indexadoDinamico = useMemo(() => [...docState.capitulos].sort((a, b) => a.orden - b.orden), [docState.capitulos]);
   const calculosFinancieros = useMemo(() => {
@@ -185,7 +146,7 @@ export default function MemoriaExplicativaTermicaPage() {
   }, [docState.computos]);
   const googleMapsUrl = useMemo(() => `https://maps.google.com/?q=${docState.proyecto.latitud},${docState.proyecto.longitud}`, [docState.proyecto.latitud, docState.proyecto.longitud]);
 
-  const updateState = (newState: MemoriaTermicaState) => { setDocState(newState); saveToStorage(newState); };
+  const updateState = (newState: MemoriaTermicaState) => setDocState(newState);
   const updateMeta = (field: keyof MetadatosDocumento, val: string) => updateState({ ...docState, metadatos: { ...docState.metadatos, [field]: val } });
   const updateProyecto = (field: keyof ProyectoGeo, val: string) => updateState({ ...docState, proyecto: { ...docState.proyecto, [field]: val } });
   const updateCapitulo = (id: string, field: keyof Capitulo, val: string | number) => updateState({ ...docState, capitulos: docState.capitulos.map((c) => c.id === id ? { ...c, [field]: val } : c) });
@@ -305,7 +266,7 @@ export default function MemoriaExplicativaTermicaPage() {
             <CheckCircle2 size={14} className="animate-pulse" />
             <span className="text-[10px] font-black uppercase tracking-widest hidden sm:inline-block">Auto-guardado Activo</span>
           </div>
-          <button onClick={generatePDF} disabled={isExporting} className={cn("flex items-center gap-2.5 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all shadow-md", isExporting ? "bg-slate-200 text-slate-400 cursor-not-allowed" : "bg-red-600 hover:bg-red-700 text-white active:scale-95")}>
+          <button onClick={() => requirePro(generatePDF, "pdfExport")} disabled={isExporting} className={cn("flex items-center gap-2.5 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all shadow-md", isExporting ? "bg-slate-200 text-slate-400 cursor-not-allowed" : "bg-red-600 hover:bg-red-700 text-white active:scale-95")}>
             {isExporting ? <Activity className="animate-spin" size={16} /> : <FileDown size={16} />}
             {isExporting ? "Compilando..." : "Exportar PDF NCh 853"}
           </button>

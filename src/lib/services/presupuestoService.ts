@@ -20,19 +20,21 @@ import {
   limit, 
   writeBatch 
 } from "firebase/firestore";
-import { Presupuesto, AuditLogEntry, Resource } from "@/types/presupuestos";
+import { Presupuesto, PresupuestoItem, AuditLogEntry, Resource } from "@/types/presupuestos";
 import { CalculationEngine } from "@/lib/engines/CalculationEngine";
 
 const COLLECTIONS = {
-  PRESUPUESTOS: "presupuestos",
+  PRESUPUESTOS: "presupuestos", // legacy, por eliminar en refactor posterior
   HISTORIAL: "presupuestos_historial",
   AUDIT_LOGS: "audit_logs"
 };
+import { estadoHerramientaService } from "./estadoHerramientaService";
 
 export const presupuestoService = {
   
   /**
    * Persiste un presupuesto con validación previa y registro de auditoría.
+   * Guarda la cabecera en estadoHerramientaService y las partidas como subcolección masiva.
    */
   async savePresupuesto(
     presupuesto: Presupuesto, 
@@ -42,71 +44,54 @@ export const presupuestoService = {
   ): Promise<{ id: string, version: number, hash: string }> {
     try {
       // 1. Validación Técnica y Cálculo de Totales (Motor)
-      // Esto asegura que los totales sean correctos antes de guardar
       const validado = CalculationEngine.calculateBudget(presupuesto);
-      
       const nextVersion = (presupuesto.version || 0) + 1;
-      const budgetId = presupuesto.id;
+      const budgetId = presupuesto.id || crypto.randomUUID();
+      const proyectoId = presupuesto.proyectoId;
 
-      // Generar Hash de Integridad Determinista
-      const auditLog = await CalculationEngine.generateAuditLog(
-        budgetId ? "UPDATE_BUDGET" : "CREATE_BUDGET",
-        userId,
+      if (!proyectoId) throw new Error("El presupuesto debe pertenecer a un proyecto");
+
+      // 2. Separar partidas de la cabecera
+      const { items, ...cabecera } = validado;
+      cabecera.id = budgetId;
+      cabecera.version = nextVersion;
+      
+      // 3. Guardar cabecera usando estadoHerramientaService
+      // Esto genera auditoría y versionado base.
+      const estado = await estadoHerramientaService.guardar(
+        proyectoId,
+        "presupuesto",
+        cabecera as unknown,
         razon
       );
 
+      // 4. Guardar partidas masivas como documentos en subcolección
       const batch = writeBatch(db);
+      const partidasRef = collection(db, "proyectos", proyectoId, "herramientas", "presupuesto", "partidas");
       
-      const budgetRef = budgetId 
-        ? doc(db, COLLECTIONS.PRESUPUESTOS, budgetId)
-        : doc(collection(db, COLLECTIONS.PRESUPUESTOS));
-      
-      const finalBudgetId = budgetRef.id;
-
-      const budgetData = {
-        ...validado,
-        id: finalBudgetId,
-        version: nextVersion,
-        actualizadoEn: serverTimestamp(),
-        integrityHash: auditLog.integrityHash // Guardar hash en el documento principal
-      };
-
-      batch.set(budgetRef, budgetData, { merge: true });
-
-      // 2. Registro en Historial (Snapshot Completo)
-      const historyRef = doc(collection(db, COLLECTIONS.HISTORIAL));
-      batch.set(historyRef, {
-        presupuestoId: finalBudgetId,
-        version: nextVersion,
-        data: validado,
-        userId,
-        razon,
-        integrityHash: auditLog.integrityHash,
-        timestamp: serverTimestamp()
+      // Borrar partidas anteriores podría ser necesario en un sistema real (o soft-delete),
+      // pero por ahora sobrescribimos las que tengan ID, y creamos nuevas para las que no.
+      items.forEach((item, index) => {
+        // En un caso real el item debería tener un ID, si no tiene, le damos uno basado en el índice o crypto
+        const partidaId = (item as { id?: string }).id || `partida_${index}`;
+        const docRef = doc(partidasRef, partidaId);
+        batch.set(docRef, { ...item, _orden: index, _ts: serverTimestamp() });
       });
 
-      // 3. Registro de Auditoría en el Proyecto
-      const logRef = doc(collection(db, `proyectos/${presupuesto.proyectoId}/${COLLECTIONS.AUDIT_LOGS}`));
-      batch.set(logRef, {
-        ...auditLog,
-        timestamp: serverTimestamp()
-      });
-
-      // 4. Snapshot Atómico de Especialidades
-      if (specialtyData && presupuesto.proyectoId) {
-        const projectRef = doc(db, "proyectos", presupuesto.proyectoId);
+      // Guardar especialidades si existen en el mismo batch
+      if (specialtyData) {
+        const projectRef = doc(db, "proyectos", proyectoId);
         const payload: Record<string, unknown> = { actualizadoEn: serverTimestamp() };
-        
         if (specialtyData.electrico) payload.electrico_v1 = specialtyData.electrico;
         if (specialtyData.gas) payload.gas_v3 = specialtyData.gas;
         if (specialtyData.termico) payload.termico_v1 = specialtyData.termico;
         if (specialtyData.geometrico) payload.geometrico_v1 = specialtyData.geometrico;
-        
         batch.set(projectRef, payload, { merge: true });
       }
 
       await batch.commit();
-      return { id: finalBudgetId, version: nextVersion, hash: auditLog.integrityHash };
+
+      return { id: budgetId, version: nextVersion, hash: estado.integrityHash || "hash_generado" };
 
     } catch (error) {
       console.error("🔥 Error crítico en presupuestoService:", error);
@@ -145,17 +130,26 @@ export const presupuestoService = {
   },
 
   /**
-   * Recupera el presupuesto actual de un proyecto.
+   * Recupera el presupuesto actual de un proyecto uniendo cabecera y subcolección de partidas.
    */
   async getByProyecto(proyectoId: string): Promise<Presupuesto | null> {
+    const estadoRes = await estadoHerramientaService.cargar<Omit<Presupuesto, "items">>(proyectoId, "presupuesto");
+    if (!estadoRes.estado) return null;
+    
+    const cabecera = estadoRes.estado.data;
+    
+    // Leer subcolección de partidas
     const q = query(
-      collection(db, COLLECTIONS.PRESUPUESTOS),
-      where("proyectoId", "==", proyectoId),
-      limit(1)
+      collection(db, "proyectos", proyectoId, "herramientas", "presupuesto", "partidas"),
+      orderBy("_orden", "asc")
     );
     const snap = await getDocs(q);
-    if (snap.empty) return null;
-    return snap.docs[0].data() as Presupuesto;
+    const items = snap.docs.map(d => d.data()) as PresupuestoItem[];
+    
+    return {
+      ...cabecera,
+      items
+    } as Presupuesto;
   },
 
   /**
@@ -172,58 +166,15 @@ export const presupuestoService = {
   },
 
   /**
-   * Obtiene la lista maestra de recursos normalizados.
+   * Obtiene la lista maestra de recursos normalizados para una organización.
    */
-  async getRecursosMaestros(): Promise<Resource[]> {
-    const now = new Date().toISOString();
-    // En producción esto leería de una colección 'recursos_maestros'
-    return [
-      { 
-        id: "mat_01", 
-        descripcion: "Cemento Polpaico Especial", 
-        category: "material", 
-        unidad: "un", 
-        priceHistory: [{ price: 8500, date: now, source: "Maestro Central" }],
-        lastUpdated: now,
-        version: 1
-      },
-      { 
-        id: "mat_02", 
-        descripcion: "Fierro Estriado 10mm", 
-        category: "material", 
-        unidad: "m", 
-        priceHistory: [{ price: 1200, date: now, source: "Maestro Central" }],
-        lastUpdated: now,
-        version: 1
-      },
-      { 
-        id: "mo_01", 
-        descripcion: "Maestro Albañil", 
-        category: "labor", 
-        unidad: "día", 
-        priceHistory: [{ price: 45000, date: now, source: "Maestro Central" }],
-        lastUpdated: now,
-        version: 1
-      },
-      { 
-        id: "mo_02", 
-        descripcion: "Ayudante Albañil", 
-        category: "labor", 
-        unidad: "día", 
-        priceHistory: [{ price: 30000, date: now, source: "Maestro Central" }],
-        lastUpdated: now,
-        version: 1
-      },
-      { 
-        id: "eq_01", 
-        descripcion: "Betonera 150L", 
-        category: "equipment", 
-        unidad: "día", 
-        priceHistory: [{ price: 15000, date: now, source: "Maestro Central" }],
-        lastUpdated: now,
-        version: 1
-      },
-    ];
+  async getRecursosMaestros(orgId: string): Promise<Resource[]> {
+    const q = query(
+      collection(db, `organizaciones/${orgId}/recursos`),
+      where("activo", "==", true)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map(d => d.data() as Resource);
   },
 
   /**

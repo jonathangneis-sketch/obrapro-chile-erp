@@ -85,7 +85,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       .slice(0, 60);
     const filename = `memoria_gas_${safeName}_${Date.now()}.pdf`;
 
-    return new NextResponse(buffer, {
+    return new NextResponse(new Uint8Array(buffer), {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",

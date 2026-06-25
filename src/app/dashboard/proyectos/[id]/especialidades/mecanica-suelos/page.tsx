@@ -1,3 +1,4 @@
+/* eslint-disable prefer-const */
 "use client";
 import React, { useState, useMemo } from "react";
 import { Mountain, Download, Eye, Info, CheckCircle2, AlertTriangle } from "lucide-react";

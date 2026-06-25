@@ -1,5 +1,5 @@
 /**
- * ESTUDIOS MVP — useElectricalPdf
+ * ObraPro Chile — useElectricalPdf
  *
  * Hook que encapsula todas las operaciones de generación y exportación de PDF
  * para el módulo de instalaciones eléctricas SEC.
@@ -52,6 +52,7 @@ interface UseElectricalPdfOptions {
   calculatedCircuits: CircuitCalculated[];
   summary: ProjectSummary;
   rawAudit: TableroAuditResult;
+  unilinealUri?: string;
 }
 
 export function useElectricalPdf({
@@ -59,6 +60,7 @@ export function useElectricalPdf({
   calculatedCircuits,
   summary,
   rawAudit,
+  unilinealUri,
 }: UseElectricalPdfOptions) {
 
   /**
@@ -86,9 +88,10 @@ export function useElectricalPdf({
         superficieM2: projectInfo.superficieM2,
         permisoEdificacion: projectInfo.permisoEdificacion,
         profesionalResponsable: projectInfo.profesionalResponsable,
-      }
+      },
+      unilinealDataUri: unilinealUri
     };
-  }, [projectInfo, rawAudit]);
+  }, [projectInfo, rawAudit, unilinealUri]);
 
   /**
    * Exporta la planilla de cargas SEC en formato PDF (jsPDF + autoTable).
@@ -97,7 +100,7 @@ export function useElectricalPdf({
   const handleExportPlanillaPDF = useCallback(async () => {
     try {
       const { jsPDF } = await import("jspdf");
-      await import("jspdf-autotable");
+      const { default: autoTable } = await import("jspdf-autotable");
       const doc = new jsPDF();
 
       // ── Header ───────────────────────────────────────────────────────────
@@ -163,8 +166,7 @@ export function useElectricalPdf({
          "P. Inst", "Corr", "Secc", "Disyuntor", "ΔV%", "Cumple"],
       ];
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (doc as any).autoTable({
+      autoTable(doc, {
         head: headers,
         body: tableRows,
         startY: 78,

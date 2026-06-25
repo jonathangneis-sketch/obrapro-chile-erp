@@ -13,9 +13,12 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     // Node.js utility scripts (use CommonJS require by design)
-    "*.cjs",
-    "*.js",
+    "**/*.cjs",
+    "**/*.js",
     "scripts/**",
+    "src/scratch/**",
+    "functions/**",
+    "coverage/**",
     // Claude Code internal directories
     ".claude/**",
   ]),

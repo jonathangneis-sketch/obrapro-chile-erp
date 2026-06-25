@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": true },
+  "include": [
+    "src/types/core.ts",
+    "src/app/api/integraciones/erp-webhook/route.ts",
+    "src/app/dashboard/proyectos/[id]/finanzas/estados-pago/page.tsx"
+  ]
+}

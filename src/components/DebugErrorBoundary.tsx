@@ -21,16 +21,33 @@ export class DebugErrorBoundary extends Component<Props, State> {
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error("DEBUG ERROR BOUNDARY CAUGHT ERROR:", error, errorInfo);
+    // Solo loguear en desarrollo — nunca exponer stack en producción
+    if (process.env.NODE_ENV !== "production") {
+      console.error("ErrorBoundary:", error, errorInfo);
+    }
   }
 
   public render() {
     if (this.state.hasError) {
+      const isDev = process.env.NODE_ENV !== "production";
       return (
-        <div style={{ padding: "20px", background: "red", color: "white" }}>
-          <h1>Something went wrong.</h1>
-          <pre>{this.state.error?.message}</pre>
-          <pre>{this.state.error?.stack}</pre>
+        <div style={{
+          padding: "24px",
+          background: "var(--bg-surface, #0f172a)",
+          color: "var(--text-primary, #e2e8f0)",
+          border: "1px solid #ef4444",
+          borderRadius: "8px",
+          margin: "16px"
+        }}>
+          <h2 style={{ color: "#ef4444", marginBottom: "8px" }}>Error inesperado</h2>
+          <p style={{ color: "var(--text-muted, #94a3b8)", fontSize: "14px" }}>
+            Algo salió mal. Por favor recarga la página.
+          </p>
+          {isDev && (
+            <pre style={{ marginTop: "12px", fontSize: "11px", opacity: 0.7, whiteSpace: "pre-wrap" }}>
+              {this.state.error?.message}
+            </pre>
+          )}
         </div>
       );
     }

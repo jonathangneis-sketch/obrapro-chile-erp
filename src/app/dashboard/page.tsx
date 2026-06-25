@@ -1,566 +1,396 @@
-"use client";
+'use client';
 
-import React, { useState, useEffect, useMemo } from "react";
-import Link from "next/link";
-import { Bell, Search, ChevronDown, Building2, MapPin, User, Calendar, HardHat } from "lucide-react";
-import { useAuth } from "@/contexts/AuthContext";
-import { KpiFooter,         type KpiFooterProps }         from "@/components/dashboard/KpiFooter";
-import { ModuleProgress,    type ModuleProgressProps }    from "@/components/dashboard/ModuleProgress";
-import { ActiveAlerts,      type AlertItem }              from "@/components/dashboard/ActiveAlerts";
-import { UpcomingActivities, type ActivityItem }          from "@/components/dashboard/UpcomingActivities";
-import { ProjectViewer }       from "@/components/dashboard/ProjectViewer";
-import { AcademiaIA }          from "@/components/dashboard/AcademiaIA";
-import { QuickAccess }         from "@/components/dashboard/QuickAccess";
+import React from 'react';
+import { useDashboardData } from '@/hooks/useDashboardData';
+import { useFinanzasDashboard } from '@/hooks/useFinanzasDashboard';
+import { useAuth } from '@/contexts/AuthContext';
+import { motion } from 'framer-motion';
+import {
+  FolderKanban, DollarSign, TrendingUp, AlertTriangle,
+  Building2, ArrowRight, Plus, Zap, Droplets, Flame, Thermometer,
+  Cpu, HardHat, Users, CalendarDays, Loader2, ArrowUpRight,
+} from 'lucide-react';
+import Link from 'next/link';
+import { cn } from '@/lib/utils';
+import { useRiesgosKPIs } from '@/hooks/useRiesgosKPIs';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Shared styles
-// ─────────────────────────────────────────────────────────────────────────────
+const fmt = (n: number) =>
+  new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(n);
 
-const glassCard: React.CSSProperties = {
-  background: "rgba(255,255,255,0.92)",
-  backdropFilter: "blur(12px)",
-  WebkitBackdropFilter: "blur(12px)",
-  border: "1px solid rgba(226,232,240,0.8)",
-  borderRadius: "12px",
-  boxShadow: "0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04)",
+const fmtM = (n: number) => {
+  if (n >= 1_000_000_000) return `$${(n / 1_000_000_000).toFixed(1)}B`;
+  if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(1)}M`;
+  return fmt(n);
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Tipos locales de módulos (mirror de lo que guarda cada página)
-// ─────────────────────────────────────────────────────────────────────────────
+// ── Sub-componentes (Flowrix Style + Dark/Light Support) ──────────────────────
 
-interface ProyectoActivo {
-  id: string;
-  nombre: string;
-  cliente?: string;
-  direccion?: string;
-  tipo?: string;
-  inicio?: string;
-  termino?: string;
-  jefe?: string;
-  estado?: string;
-  region?: string;
-}
-
-interface TareaRaw {
-  id: string;
-  nombre: string;
-  inicio: string;        // serializado como string al salvar
-  duracion: number;
-  dependencias: string[];
-  responsable?: string;
-  avance: number;
-}
-
-type EstadoTramite = "pendiente" | "en_tramitacion" | "aprobado" | "rechazado";
-
-interface TramiteRaw {
-  id: string;
-  nombre: string;
-  entidad: string;
-  estado: EstadoTramite;
-  fechaIngreso?: string;
-  fechaVencimiento?: string;
-  numero?: string;
-  notas?: string;
-}
-
-interface RegistroObraRaw {
-  id: string;
-  fecha: string;
-  tipo: "avance" | "ito" | "seguridad" | "material" | "incidente";
-  clima: "soleado" | "nublado" | "lluvia" | "viento";
-  temperatura: number;
-  personalEnObra: number;
-  actividades: string;
-  observaciones: string;
-}
-
-interface PartidaRaw {
-  totalNeto: number;
-  cantidad?: number;
-  precioUnitario?: number;
-}
-
-interface CapituloRaw {
-  id: string;
-  nombre: string;
-  partidas: PartidaRaw[];
-}
-
-interface PresupuestoPayload {
-  capitulos?: CapituloRaw[];
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Semáforo derivado de los trámites reales
-// ─────────────────────────────────────────────────────────────────────────────
-
-function colorEstado(estado: EstadoTramite): string {
-  switch (estado) {
-    case "aprobado":       return "#16A34A";
-    case "en_tramitacion": return "#D97706";
-    case "pendiente":      return "#DC2626";
-    case "rechazado":      return "#DC2626";
-    default:               return "#9CA3AF";
-  }
-}
-
-function labelEstado(estado: EstadoTramite): string {
-  switch (estado) {
-    case "aprobado":       return "Aprobado";
-    case "en_tramitacion": return "En tramitación";
-    case "pendiente":      return "Pendiente";
-    case "rechazado":      return "Rechazado";
-    default:               return "Sin estado";
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// CardShell
-// ─────────────────────────────────────────────────────────────────────────────
-
-function CardShell({
-  title, subtitle, link, children, className = "",
+function KPIBento({
+  label, value, sub, color, icon: Icon, span = 1,
 }: {
-  title: string;
-  subtitle?: string;
-  link?: { label: string; href: string };
-  children: React.ReactNode;
-  className?: string;
+  label: string; value: string | number; sub: string;
+  color: string; icon: React.ElementType; span?: number;
 }) {
   return (
-    <div className={`flex flex-col p-5 ${className}`} style={glassCard}>
-      <div className="flex items-start justify-between mb-4 flex-shrink-0">
-        <div>
-          <h3 className="text-[13px] font-bold" style={{ color: "#1E3A5F" }}>{title}</h3>
-          {subtitle && (
-            <p className="text-[10px] mt-0.5" style={{ color: "#94A3B8" }}>{subtitle}</p>
-          )}
+    <div 
+      className="relative bg-white/60 dark:bg-white/5 backdrop-blur-2xl border border-gray-200 dark:border-white/10 rounded-[2rem] p-6 flex flex-col justify-between gap-4 overflow-hidden group hover:border-gray-300 dark:hover:border-white/20 transition-colors shadow-lg"
+      style={{ gridColumn: `span ${span}` }}
+    >
+      {/* Glow sutil en el fondo */}
+      <div 
+        className="absolute -top-10 -right-10 w-32 h-32 rounded-full blur-[50px] opacity-[0.08] dark:opacity-20 pointer-events-none transition-opacity group-hover:opacity-20 dark:group-hover:opacity-40"
+        style={{ background: color }} 
+      />
+
+      <div className="flex items-center justify-between z-10">
+        <span className="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
+          {label}
+        </span>
+        <div 
+          className="w-10 h-10 rounded-full flex items-center justify-center"
+          style={{ background: `color-mix(in srgb, ${color} 15%, transparent)` }}
+        >
+          <Icon size={18} color={color} />
         </div>
-        {link && (
-          <Link href={link.href} className="text-[10px] font-semibold hover:underline flex-shrink-0" style={{ color: "#2D6BE4" }}>
-            {link.label} →
-          </Link>
-        )}
       </div>
-      <div className="flex-1 min-h-0">{children}</div>
+      <div className="z-10 mt-2">
+        <div className="text-4xl font-black text-black dark:text-white font-mono tracking-tighter leading-tight transition-colors">
+          {value}
+        </div>
+        <div className="text-[12px] font-medium text-gray-500 dark:text-gray-400 mt-2 flex items-center gap-1 transition-colors">
+          {sub}
+        </div>
+      </div>
     </div>
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Utilidades de fecha
-// ─────────────────────────────────────────────────────────────────────────────
-
-function diffDias(isoFin: string): number {
-  const hoy  = new Date(); hoy.setHours(0, 0, 0, 0);
-  const fin  = new Date(isoFin + "T12:00:00");
-  return Math.round((fin.getTime() - hoy.getTime()) / 86_400_000);
+function QuickActionPill({
+  label, sub, href, icon: Icon, color,
+}: {
+  label: string; sub: string; href: string; icon: React.ElementType; color: string;
+}) {
+  // Accesos rápidos de alto contraste (Blanco en dark mode, Oscuro en light mode)
+  return (
+    <Link href={href} className="no-underline block">
+      <div className="bg-black dark:bg-white rounded-[1.5rem] p-4 flex items-center gap-4 cursor-pointer hover:scale-[1.02] transition-transform shadow-[0_12px_48px_rgba(0,0,0,0.1)]">
+        <div 
+          className="w-12 h-12 rounded-[14px] flex items-center justify-center flex-shrink-0"
+          style={{ background: `color-mix(in srgb, ${color} 15%, transparent)` }}
+        >
+          <Icon size={22} color={color} />
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="text-[15px] font-extrabold text-white dark:text-black leading-tight truncate transition-colors">{label}</div>
+          <div className="text-[12px] font-medium text-gray-400 dark:text-gray-500 mt-0.5 truncate transition-colors">{sub}</div>
+        </div>
+        <div className="w-8 h-8 rounded-full border border-gray-800 dark:border-gray-200 flex items-center justify-center text-white dark:text-black transition-colors">
+          <ArrowRight size={14} />
+        </div>
+      </div>
+    </Link>
+  );
 }
 
-function isoToLocale(iso: string): string {
-  try { return new Date(iso + "T12:00:00").toLocaleDateString("es-CL"); }
-  catch { return "—"; }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Page
-// ─────────────────────────────────────────────────────────────────────────────
+// ── Página Principal ─────────────────────────────────────────────────────────
 
 export default function DashboardPage() {
-  const { user } = useAuth();
-  const firstName = user?.displayName?.split(" ")[0] ?? "Usuario";
-  const initials  = firstName.charAt(0).toUpperCase();
+  const { user, sesion, loading: authLoading } = useAuth();
+  const {
+    proyectosActivos,
+    proyectosEnEstudio,
+    presupuestoTotal,
+    avancePromedio,
+    topProyectos,
+    alertasPlazos,
+    loading,
+  } = useDashboardData();
+  const {
+    ingresosRealesMes,
+    pendienteCobro,
+    facturasVencidasCount,
+    loading: loadingFinanzas,
+  } = useFinanzasDashboard();
+  const { rdiAbiertas, ncrPendientes } = useRiesgosKPIs();
 
-  // ── Proyecto activo ────────────────────────────────────────────────────────
-  const [project, setProject]         = useState<ProyectoActivo | null>(null);
-  const [tareas,  setTareas]           = useState<TareaRaw[]>([]);
-  const [tramites, setTramites]        = useState<TramiteRaw[]>([]);
-  const [registros, setRegistros]      = useState<RegistroObraRaw[]>([]);
-  const [presupuesto, setPresupuesto]  = useState<PresupuestoPayload | null>(null);
+  const fecha = new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
 
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem("obraproActiveProject");
-      if (!raw) return;
-      const p = JSON.parse(raw) as ProyectoActivo;
-      setProject(p);
+  if (loading || authLoading || loadingFinanzas) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <Loader2 size={32} className="text-gray-500 animate-spin" />
+      </div>
+    );
+  }
 
-      const id = p.id;
-      const ganttRaw  = localStorage.getItem(`proyecto_${id}_gantt`);
-      const permRaw   = localStorage.getItem(`proyecto_${id}_permisos`);
-      const libroRaw  = localStorage.getItem(`proyecto_${id}_libroobra`);
-      const presRaw   = localStorage.getItem(`proyecto_${id}_presupuesto`);
+  if (!sesion?.organizationId) {
+    const isGuest = user?.isAnonymous || user?.uid?.startsWith('demo-');
+    return (
+      <div className="flex items-center justify-center min-h-[70vh] p-6">
+        <div className="bg-white/60 dark:bg-white/5 backdrop-blur-xl border border-gray-200 dark:border-white/10 p-12 max-w-md text-center flex flex-col items-center rounded-[2.5rem] shadow-xl">
+          <div className="w-20 h-20 rounded-[2rem] bg-[#FF6B00]/10 border border-[#FF6B00]/20 flex items-center justify-center mb-8">
+            <Building2 size={36} color="#FF6B00" />
+          </div>
+          <h1 className="text-3xl font-black text-black dark:text-white mb-4 tracking-tight transition-colors">
+            {isGuest ? 'Explorando en Modo Demo' : 'Configura tu empresa'}
+          </h1>
+          <p className="text-[15px] text-gray-500 dark:text-gray-400 leading-relaxed mb-8 transition-colors">
+            {isGuest
+              ? 'Estás usando ObraPro sin una cuenta. Crea tu cuenta para guardar proyectos y acceder al ERP completo.'
+              : 'Tu cuenta no tiene empresa asociada. Completa el onboarding para gestionar tus proyectos.'}
+          </p>
+          <Link 
+            href="/dashboard/proyectos/nuevo" 
+            className="inline-flex items-center gap-2 px-8 py-4 bg-[#FF6B00] text-white rounded-full font-bold text-sm hover:scale-105 transition-transform shadow-lg"
+          >
+            Crear primer proyecto <ArrowRight size={18} />
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
-      if (ganttRaw)  setTareas(JSON.parse(ganttRaw)  as TareaRaw[]);
-      if (permRaw)   setTramites(JSON.parse(permRaw)  as TramiteRaw[]);
-      if (libroRaw)  setRegistros(JSON.parse(libroRaw) as RegistroObraRaw[]);
-      if (presRaw)   setPresupuesto(JSON.parse(presRaw) as PresupuestoPayload);
-    } catch { /* ignore */ }
-  }, []);
-
-  // ── KPIs derivados ─────────────────────────────────────────────────────────
-
-  const kpis = useMemo(() => {
-    // — Presupuesto —
-    const capitulos = presupuesto?.capitulos ?? [];
-    const presupuestoTotal = capitulos.reduce((s, c) =>
-      s + c.partidas.reduce((sp, p) =>
-        sp + (p.totalNeto ?? (p.cantidad ?? 0) * (p.precioUnitario ?? 0)), 0), 0);
-
-    const avanceFisico = tareas.length > 0
-      ? tareas.reduce((s, t) => s + t.avance, 0) / tareas.length
-      : 0;
-
-    const costoEjecutado = presupuestoTotal * (avanceFisico / 100);
-
-    // — Días restantes —
-    const diasRestantes = project?.termino ? diffDias(project.termino) : null;
-    const fechaTermino  = project?.termino ? isoToLocale(project.termino) : "—";
-
-    // — Libro de obra —
-    const ultimoRegistro  = registros[registros.length - 1] ?? null;
-    const personalEnObra  = ultimoRegistro?.personalEnObra ?? 0;
-    const temperaturaUlt  = ultimoRegistro?.temperatura ?? null;
-    const climaLabels: Record<string, string> = {
-      soleado: "Soleado ☀️", nublado: "Nublado ⛅", lluvia: "Lluvia 🌧️", viento: "Viento 💨",
-    };
-    const clima = ultimoRegistro ? (climaLabels[ultimoRegistro.clima] ?? "—") : "Sin datos";
-
-    // — Atraso: hay tareas con inicio pasado y avance = 0 —
-    const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
-    const atrasado = tareas.some(t => {
-      const inicio = new Date(t.inicio + (String(t.inicio).includes("T") ? "" : "T12:00:00"));
-      return inicio <= hoy && t.avance === 0;
-    });
-
-    return { presupuestoTotal, costoEjecutado, avanceFisico, diasRestantes, fechaTermino, personalEnObra, temperatura: temperaturaUlt, clima, atrasado };
-  }, [project, tareas, presupuesto, registros]);
-
-  // ── Progreso por módulo ────────────────────────────────────────────────────
-
-  const moduleProgress = useMemo((): ModuleProgressProps => {
-    const id = project?.id ?? "";
-
-    // Ingeniería: cuántas especialidades tienen datos guardados (de 4)
-    const especialidades = ["electrico", "gas", "sanitario", "termico"];
-    const especCount = id
-      ? especialidades.filter(e => !!localStorage.getItem(`proyecto_${id}_${e}`)).length
-      : 0;
-    const ingenieria = Math.round((especCount / especialidades.length) * 100);
-
-    // Economía: partidas con precio > 0 / total partidas (aprox)
-    const capitulos = presupuesto?.capitulos ?? [];
-    const totalPartidas = capitulos.reduce((s, c) => s + c.partidas.length, 0);
-    const partidasConPrecio = capitulos.reduce((s, c) =>
-      s + c.partidas.filter(p => (p.precioUnitario ?? 0) > 0).length, 0);
-    const economia = totalPartidas > 0 ? Math.min(100, Math.round((partidasConPrecio / totalPartidas) * 100)) : 0;
-
-    // Programación: promedio de avance de tareas
-    const programacion = tareas.length > 0
-      ? Math.round(tareas.reduce((s, t) => s + t.avance, 0) / tareas.length)
-      : 0;
-
-    // Construcción: días registrados / duración esperada del proyecto
-    const diasRegistrados = new Set(registros.map(r => r.fecha)).size;
-    const duracion = (project?.inicio && project?.termino)
-      ? Math.max(1, Math.round((new Date(project.termino).getTime() - new Date(project.inicio).getTime()) / 86_400_000))
-      : 180;
-    const construccion = registros.length > 0 ? Math.min(100, Math.round((diasRegistrados / duracion) * 100)) : 0;
-
-    // Normativa/Permisos: aprobados / total
-    const normativa = tramites.length > 0
-      ? Math.round((tramites.filter(t => t.estado === "aprobado").length / tramites.length) * 100)
-      : 0;
-
-    return { ingenieria, economia, programacion, construccion, normativa };
-  }, [project, presupuesto, tareas, registros, tramites]);
-
-  // ── Alertas activas ────────────────────────────────────────────────────────
-
-  const alerts = useMemo((): AlertItem[] => {
-    const result: AlertItem[] = [];
-    const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
-
-    // Trámites vencidos o a punto de vencer
-    tramites.forEach(t => {
-      if (t.estado === "aprobado" || t.estado === "rechazado") return;
-      if (t.fechaVencimiento) {
-        const vence = new Date(t.fechaVencimiento + "T12:00:00");
-        const diff  = Math.round((vence.getTime() - hoy.getTime()) / 86_400_000);
-        if (diff < 0) {
-          result.push({ title: t.nombre, desc: `Trámite vencido (${t.entidad})`, badge: "Vencido", severity: "alta", href: "/dashboard/permisos" });
-        } else if (diff <= 7) {
-          result.push({ title: t.nombre, desc: `Vence en ${diff} día${diff === 1 ? "" : "s"} (${t.entidad})`, badge: `${diff}d`, severity: "media", href: "/dashboard/permisos" });
-        }
-      }
-    });
-
-    // Tareas críticas (en ruta crítica) con avance 0 y ya iniciadas
-    tareas.forEach(t => {
-      if (t.avance > 0) return;
-      const inicio = new Date(t.inicio + (String(t.inicio).includes("T") ? "" : "T12:00:00"));
-      if (inicio <= hoy) {
-        result.push({ title: t.nombre, desc: "Tarea con inicio pasado y sin avance registrado", badge: "Atrasada", severity: "alta", href: "/dashboard/programacion" });
-      }
-    });
-
-    // Incidentes en libro de obra (últimos 7 días)
-    registros.filter(r => r.tipo === "incidente").forEach(r => {
-      const fecha = new Date(r.fecha + "T12:00:00");
-      const diff  = Math.round((hoy.getTime() - fecha.getTime()) / 86_400_000);
-      if (diff <= 7) {
-        result.push({ title: "Incidente registrado", desc: r.observaciones || r.actividades || "Incidente en obra", badge: diff === 0 ? "Hoy" : `Hace ${diff}d`, severity: "alta", href: "/dashboard/construccion" });
-      }
-    });
-
-    return result.slice(0, 6);
-  }, [tramites, tareas, registros]);
-
-  // ── Próximas actividades ───────────────────────────────────────────────────
-
-  const upcomingActivities = useMemo((): ActivityItem[] => {
-    if (tareas.length === 0) return [];
-    const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
-
-    return tareas
-      .filter(t => t.avance < 100)
-      .map(t => {
-        const inicio = new Date(t.inicio + (String(t.inicio).includes("T") ? "" : "T12:00:00"));
-        return {
-          nombre: t.nombre,
-          inicio: inicio.toISOString().split("T")[0],
-          responsable: t.responsable,
-          avance: t.avance,
-          esRutaCritica: false, // sin recalcular CPM aquí por performance
-        };
-      })
-      .sort((a, b) => a.inicio.localeCompare(b.inicio))
-      .slice(0, 5);
-  }, [tareas]);
-
-  // ── Semáforo normativo ─────────────────────────────────────────────────────
-
-  const semaforo = useMemo(() => {
-    if (tramites.length === 0) {
-      // Fallback visual mientras no hay trámites
-      return [
-        { name: "Permiso de Edificación",    status: "Sin datos", color: "#9CA3AF" },
-        { name: "Instalación Eléctrica (RIC)", status: "Sin datos", color: "#9CA3AF" },
-        { name: "Instalación de Gas",         status: "Sin datos", color: "#9CA3AF" },
-        { name: "Instalación Sanitaria",      status: "Sin datos", color: "#9CA3AF" },
-        { name: "Certificado de Recepción",   status: "Sin datos", color: "#9CA3AF" },
-      ];
-    }
-    return tramites.slice(0, 5).map(t => ({
-      name:   t.nombre,
-      status: labelEstado(t.estado),
-      color:  colorEstado(t.estado),
-    }));
-  }, [tramites]);
-
-  // ── Render info del proyecto ───────────────────────────────────────────────
-
-  const nombreProyecto = project?.nombre ?? "Sin proyecto activo";
-  const estadoProyecto = project?.estado ?? "—";
-  const infoItems = [
-    { icon: User,      label: "Cliente",         value: project?.cliente   ?? "—" },
-    { icon: MapPin,    label: "Dirección",        value: project?.direccion ?? "—" },
-    { icon: Building2, label: "Tipo",             value: project?.tipo      ?? "—" },
-    { icon: Calendar,  label: "Inicio",           value: project?.inicio ? isoToLocale(project.inicio) : "—" },
-    { icon: Calendar,  label: "Término",          value: project?.termino ? isoToLocale(project.termino) : "—" },
-    { icon: HardHat,   label: "Jefe de Proyecto", value: project?.jefe      ?? "—" },
-  ];
-
-  // Badge del campana = alertas altas
-  const bellCount = alerts.filter(a => a.severity === "alta").length;
+  const nombreUsuario = user?.displayName?.split(' ')[0] || 'Operador';
 
   return (
-    <div className="flex flex-col min-h-full">
+    <div className="px-6 py-12 md:px-12 max-w-[1600px] mx-auto pb-32">
 
-      {/* ── Topbar ──────────────────────────────────────────────────────────── */}
-      <header
-        className="flex items-center gap-4 px-5 flex-shrink-0 sticky top-0 z-10"
-        style={{ height: "56px", background: "rgba(255,255,255,0.97)", backdropFilter: "blur(12px)", borderBottom: "1px solid #E2E8F0" }}
+      <motion.div
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, ease: "easeOut" }}
+        className="mb-14 flex items-end justify-between flex-wrap gap-6"
       >
-        <div className="flex-shrink-0">
-          <h1 className="text-[16px] font-bold leading-none" style={{ color: "#1E3A5F" }}>
-            Centro de Operaciones
+        <div>
+          <div className="flex items-center gap-2 mb-4">
+            <div className="w-2 h-2 rounded-full bg-[#00FF00] animate-pulse shadow-[0_0_8px_#00FF00]" />
+            <div className="text-[11px] font-bold text-gray-500 dark:text-gray-300 uppercase tracking-[0.2em] transition-colors">
+              Centro Operacional Conectado
+            </div>
+          </div>
+          <h1 className="text-5xl md:text-[5rem] font-black text-black dark:text-white tracking-tighter leading-[1.05] transition-colors">
+            Buenos días, <br className="hidden md:block" />
+            <span className="font-[Georgia] italic font-normal text-[#FF6B00]">{nombreUsuario}</span>
           </h1>
-          <p className="text-[11px] mt-0.5" style={{ color: "#9CA3AF" }}>Vista General del Proyecto</p>
+          <p className="text-[14px] text-gray-500 dark:text-gray-400 mt-5 font-medium uppercase tracking-widest transition-colors">{fecha}</p>
         </div>
+        <div className="flex items-center gap-3">
+          <Link 
+            href="/dashboard/proyectos/nuevo" 
+            className="inline-flex items-center gap-2 px-6 py-3 bg-black dark:bg-white text-white dark:text-black rounded-full font-extrabold text-[13px] hover:bg-gray-800 dark:hover:bg-gray-200 transition-colors shadow-xl"
+          >
+            <Plus size={16} /> Nuevo Proyecto
+          </Link>
+        </div>
+      </motion.div>
 
-        <div className="flex-1 flex justify-center">
-          <div className="flex items-center gap-2 w-full max-w-xs px-3 py-2 rounded-lg" style={{ background: "#F8FAFC", border: "1px solid #E2E8F0" }}>
-            <Search size={14} style={{ color: "#94A3B8" }} className="flex-shrink-0" />
-            <input type="text" placeholder="Buscar en ObraPro..." className="flex-1 bg-transparent text-[12px] outline-none" style={{ color: "#374151" }} />
+      {alertasPlazos.length > 0 && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          className="mb-10 bg-[#FF6B00]/10 border border-[#FF6B00]/30 rounded-[2rem] p-6 flex items-start gap-4 backdrop-blur-xl"
+        >
+          <div className="w-12 h-12 rounded-[1.2rem] bg-[#FF6B00] flex items-center justify-center flex-shrink-0 shadow-[0_0_20px_rgba(255,107,0,0.4)]">
+            <AlertTriangle size={24} color="#fff" />
+          </div>
+          <div>
+            <div className="text-[15px] font-extrabold text-[#FF6B00] mb-2">
+              Plazos DOM próximos (Ley 21.718)
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {alertasPlazos.map((a, i) => (
+                <Link key={i} href={`/dashboard/proyectos/${a.proyectoId}`} className="text-[13px] text-[#FF6B00] font-bold bg-[#FF6B00]/10 px-4 py-1.5 rounded-full hover:bg-[#FF6B00]/20 transition-colors">
+                  {a.nombre} — {a.diasRestantes}d restantes <ArrowUpRight size={14} className="inline mb-0.5" />
+                </Link>
+              ))}
+            </div>
+          </div>
+        </motion.div>
+      )}
+
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.2, ease: "easeOut" }}
+        className="grid grid-cols-1 md:grid-cols-12 gap-6 mb-12"
+      >
+        {/* BLOQUE IZQUIERDO */}
+        <div className="col-span-1 md:col-span-8 flex flex-col gap-6">
+          
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+            <KPIBento label="Presupuesto Portafolio" value={fmtM(presupuestoTotal)} sub="Activos" color="#059669" icon={DollarSign} />
+            <KPIBento label="Proyectos Activos" value={proyectosActivos} sub={`${proyectosEnEstudio} en estudio`} color="#3B82F6" icon={FolderKanban} />
+            <KPIBento label="Avance Promedio" value={`${avancePromedio.toFixed(1)}%`} sub="Curva S Global" color="#8B5CF6" icon={TrendingUp} />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+            <div className="col-span-1 sm:col-span-2 bg-gradient-to-br from-gray-50 dark:from-white/10 to-transparent backdrop-blur-2xl border border-gray-200 dark:border-white/10 rounded-[2.5rem] p-8 flex flex-col justify-between shadow-xl relative overflow-hidden group transition-colors">
+              <div className="absolute top-0 right-0 w-64 h-64 bg-[#FF6B00]/10 blur-[80px] rounded-full pointer-events-none transition-opacity group-hover:opacity-100 opacity-50" />
+              
+              <div className="flex justify-between items-start relative z-10">
+                <div>
+                  <div className="text-[12px] font-black text-[#FF6B00] uppercase tracking-[0.15em] mb-2">
+                    Cuentas por Cobrar
+                  </div>
+                  <div className="text-5xl font-black text-black dark:text-white font-mono tracking-tighter transition-colors">
+                    {fmtM(pendienteCobro)}
+                  </div>
+                </div>
+                <div className="w-14 h-14 rounded-2xl bg-[#FF6B00] flex items-center justify-center shadow-[0_0_30px_rgba(255,107,0,0.4)]">
+                  <TrendingUp size={28} color="#fff" />
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-4 mt-10 relative z-10">
+                <div className="flex-1 bg-white/80 dark:bg-black/40 p-5 rounded-3xl border border-gray-200 dark:border-white/5 backdrop-blur-md transition-colors">
+                  <div className="text-[12px] text-gray-500 dark:text-gray-400 font-medium mb-1">Facturas Emitidas (Mes)</div>
+                  <div className="text-xl font-black text-black dark:text-white font-mono transition-colors">{fmtM(ingresosRealesMes)}</div>
+                </div>
+                <div className={cn(
+                  "flex-1 p-5 rounded-3xl border backdrop-blur-md transition-colors",
+                  facturasVencidasCount > 0 
+                    ? "bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-500/20" 
+                    : "bg-white/80 dark:bg-black/40 border-gray-200 dark:border-white/5"
+                )}>
+                  <div className={cn("text-[12px] font-medium mb-1 transition-colors", facturasVencidasCount > 0 ? "text-red-500 dark:text-red-400" : "text-gray-500 dark:text-gray-400")}>
+                    {facturasVencidasCount > 0 ? '¡Facturas Vencidas!' : 'Vencimientos'}
+                  </div>
+                  <div className={cn("text-xl font-black font-mono flex items-center gap-2 transition-colors", facturasVencidasCount > 0 ? "text-red-600 dark:text-red-400" : "text-black dark:text-white")}>
+                    {facturasVencidasCount} <ArrowRight size={16} />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white/60 dark:bg-white/5 backdrop-blur-2xl border border-gray-200 dark:border-white/10 rounded-[2.5rem] p-6 flex flex-col gap-4 justify-center shadow-lg transition-colors">
+              <div className="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest px-2 transition-colors">
+                Control de Riesgos
+              </div>
+              
+              <Link href="/dashboard/control-obra/rdi" className="no-underline block">
+                <div className="flex items-center justify-between p-4 bg-white dark:bg-black/40 rounded-3xl border border-gray-100 dark:border-white/5 hover:border-gray-300 dark:hover:border-white/20 transition-colors shadow-sm">
+                  <div className="flex items-center gap-3">
+                    <div className={cn("w-2.5 h-2.5 rounded-full shadow-sm", rdiAbiertas > 0 ? "bg-red-500 shadow-red-500/50" : "bg-emerald-500 shadow-emerald-500/50")} />
+                    <span className="text-[14px] font-bold text-black dark:text-white transition-colors">RDI Abiertas</span>
+                  </div>
+                  <span className={cn("text-[16px] font-black font-mono", rdiAbiertas > 0 ? "text-red-500 dark:text-red-400" : "text-black dark:text-white")}>
+                    {rdiAbiertas}
+                  </span>
+                </div>
+              </Link>
+
+              <Link href="/dashboard/control-obra/ncr" className="no-underline block">
+                <div className="flex items-center justify-between p-4 bg-white dark:bg-black/40 rounded-3xl border border-gray-100 dark:border-white/5 hover:border-gray-300 dark:hover:border-white/20 transition-colors shadow-sm">
+                  <div className="flex items-center gap-3">
+                    <div className={cn("w-2.5 h-2.5 rounded-full shadow-sm", ncrPendientes > 0 ? "bg-amber-500 shadow-amber-500/50" : "bg-emerald-500 shadow-emerald-500/50")} />
+                    <span className="text-[14px] font-bold text-black dark:text-white transition-colors">NCR Pendientes</span>
+                  </div>
+                  <span className={cn("text-[16px] font-black font-mono", ncrPendientes > 0 ? "text-amber-500" : "text-black dark:text-white")}>
+                    {ncrPendientes}
+                  </span>
+                </div>
+              </Link>
+            </div>
+          </div>
+
+          <div className="bg-white/60 dark:bg-white/5 backdrop-blur-2xl border border-gray-200 dark:border-white/10 rounded-[2.5rem] p-8 shadow-lg transition-colors">
+             <div className="text-[12px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-6 transition-colors">
+              Motores Normativos
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              {[
+                { label: 'Eléctrico', sub: 'RIC N°4', href: '/dashboard/herramientas/electrico', icon: Zap, color: '#F59E0B' },
+                { label: 'Sanitario', sub: 'NCh 2485', href: '/dashboard/herramientas/sanitario', icon: Droplets, color: '#3B82F6' },
+                { label: 'Gas', sub: 'DS 66 SEC', href: '/dashboard/herramientas/gas', icon: Flame, color: '#FF6B00' },
+                { label: 'Térmico', sub: 'OGUC 4.1.10', href: '/dashboard/herramientas/termico', icon: Thermometer, color: '#8B5CF6' },
+              ].map(t => (
+                <Link key={t.href} href={t.href} className="no-underline block group">
+                  <div className="bg-white dark:bg-black/30 rounded-[1.5rem] p-5 flex flex-col items-center text-center gap-3 border border-gray-100 dark:border-white/5 transition-all duration-300 group-hover:-translate-y-1 group-hover:bg-gray-50 dark:group-hover:bg-white/10 shadow-sm"
+                       style={{ borderColor: `color-mix(in srgb, ${t.color} 0%, transparent)` }}>
+                    <div 
+                      className="w-14 h-14 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-110"
+                      style={{ background: `color-mix(in srgb, ${t.color} 15%, transparent)` }}
+                    >
+                      <t.icon size={24} color={t.color} />
+                    </div>
+                    <div>
+                      <div className="text-[14px] font-extrabold text-black dark:text-white group-hover:text-[var(--hover-color)] transition-colors" style={{ '--hover-color': t.color } as React.CSSProperties}>{t.label}</div>
+                      <div className="text-[11px] font-medium text-gray-500 dark:text-gray-400 mt-1 transition-colors">{t.sub}</div>
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 flex-shrink-0">
-          <button className="relative w-8 h-8 flex items-center justify-center rounded-lg transition-colors hover:bg-slate-100" style={{ color: "#64748B" }}>
-            <Bell size={17} />
-            {bellCount > 0 && (
-              <span className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full text-white text-[8px] font-bold flex items-center justify-center" style={{ background: "#DC2626" }}>
-                {bellCount > 9 ? "9+" : bellCount}
-              </span>
-            )}
-          </button>
-
-          <button className="flex items-center gap-2 transition-opacity hover:opacity-80">
-            <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 text-[12px] font-bold text-white" style={{ background: "#2D6BE4" }}>
-              {initials}
+        {/* BLOQUE DERECHO */}
+        <div className="col-span-1 md:col-span-4 flex flex-col gap-6">
+          
+          <div className="flex flex-col gap-3">
+            <div className="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-2 px-2 transition-colors">
+              Flujos de Trabajo
             </div>
-            <div className="text-left hidden sm:block">
-              <p className="text-[12px] font-semibold leading-none" style={{ color: "#1E3A5F" }}>{firstName}</p>
-              <p className="text-[9px] mt-0.5" style={{ color: "#94A3B8" }}>Administrador</p>
-            </div>
-            <ChevronDown size={12} style={{ color: "#94A3B8" }} />
-          </button>
-        </div>
-      </header>
+            <QuickActionPill label="Control de Asistencia" sub="Registrar trabajadores" href="/dashboard/rrhh/trabajadores" icon={Users} color="#FF6B00" />
+            <QuickActionPill label="Programación de Obra" sub="Gantt y ruta crítica" href="/dashboard/programacion" icon={CalendarDays} color="#FF6B00" />
+            <QuickActionPill label="Análisis de Precios" sub="APU y Costos" href="/dashboard/apus" icon={HardHat} color="#FF6B00" />
+            <QuickActionPill label="IA ObraPro Copiloto" sub="Análisis normativo" href="/dashboard/ia" icon={Cpu} color="#7C3AED" />
+          </div>
 
-      {/* ── Content ─────────────────────────────────────────────────────────── */}
-      <div className="flex-1 p-6">
-        <div className="space-y-5">
-
-          {/* ── Hero del proyecto ─────────────────────────────────────────── */}
-          <div className="p-5" style={glassCard}>
-            <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr_240px] gap-6">
-
-              {/* Col 1: imagen */}
-              <div
-                className="rounded-xl flex flex-col items-center justify-center gap-3 relative overflow-hidden"
-                style={{ background: "#E8EDF5", minHeight: "160px", borderRadius: "10px" }}
-              >
-                <div
-                  className="absolute inset-0 opacity-15"
-                  style={{
-                    backgroundImage: "linear-gradient(rgba(45,107,228,0.4) 1px, transparent 1px), linear-gradient(90deg, rgba(45,107,228,0.4) 1px, transparent 1px)",
-                    backgroundSize: "16px 16px",
-                  }}
-                />
-                <span className="text-4xl relative">🏠</span>
-                <p className="text-[11px] font-bold text-center relative px-4" style={{ color: "#475569" }}>
-                  {nombreProyecto}
-                </p>
+          <div className="bg-white/60 dark:bg-white/5 backdrop-blur-2xl border border-gray-200 dark:border-white/10 rounded-[2.5rem] p-6 flex-1 flex flex-col mt-4 shadow-lg transition-colors">
+            <div className="flex items-center justify-between mb-6 px-2">
+              <div className="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest transition-colors">
+                Obras Activas
               </div>
+              <Link 
+                href="/dashboard/proyectos" 
+                className="text-[11px] font-extrabold text-[#FF6B00] bg-[#FF6B00]/10 px-4 py-1.5 rounded-full hover:bg-[#FF6B00]/20 transition-colors"
+              >
+                Ver todas
+              </Link>
+            </div>
 
-              {/* Col 2: detalles */}
-              <div>
-                <div className="flex items-center gap-3 mb-4">
-                  <h2 className="text-[18px] font-bold" style={{ color: "#1E3A5F" }}>{nombreProyecto}</h2>
-                  {!project
-                    ? (
-                      <Link href="/dashboard/proyectos" className="px-2.5 py-1 rounded-full text-[11px] font-semibold flex-shrink-0 hover:opacity-80 transition-opacity" style={{ background: "#FEF3C7", color: "#D97706" }}>
-                        Seleccionar proyecto →
-                      </Link>
-                    )
-                    : (
-                      <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold flex-shrink-0" style={{ background: "#DBEAFE", color: "#1D4ED8" }}>
-                        {estadoProyecto}
-                      </span>
-                    )
-                  }
-                </div>
-
-                <div className="grid grid-cols-2 gap-x-6 gap-y-3">
-                  {infoItems.map(({ icon: Icon, label, value }) => (
-                    <div key={label} className="flex items-start gap-2">
-                      <div className="w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0 mt-0.5" style={{ background: "#EEF4FF" }}>
-                        <Icon size={12} style={{ color: "#2D6BE4" }} />
+            {topProyectos.length === 0 ? (
+              <div className="flex-1 flex flex-col items-center justify-center text-center opacity-50 p-6">
+                <Building2 size={36} className="mb-4 text-black dark:text-white" />
+                <div className="text-[14px] font-bold text-black dark:text-white transition-colors">Sin proyectos activos</div>
+                <div className="text-[12px] text-gray-500 dark:text-gray-400 mt-2 transition-colors">Crea uno para ver el progreso aquí.</div>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-3">
+                {topProyectos.slice(0, 4).map((p, i) => (
+                  <Link key={p.id} href={`/dashboard/proyectos/${p.id}/resumen`} className="no-underline block group">
+                    <div className="p-5 bg-white dark:bg-black/40 rounded-3xl border border-gray-100 dark:border-white/5 group-hover:border-gray-300 dark:group-hover:border-white/20 transition-all shadow-sm">
+                      <div className="flex justify-between items-start mb-4">
+                        <div className="text-[14px] font-bold text-black dark:text-white truncate max-w-[80%] transition-colors">
+                          {p.nombre}
+                        </div>
+                        <div className="w-8 h-8 rounded-full bg-gray-100 dark:bg-white/5 flex items-center justify-center text-black dark:text-white group-hover:bg-[#FF6B00] group-hover:text-white dark:group-hover:text-black transition-colors">
+                          <ArrowUpRight size={14} />
+                        </div>
                       </div>
                       <div>
-                        <p className="text-[9px] font-bold uppercase tracking-wider" style={{ color: "#94A3B8" }}>{label}</p>
-                        <p className="text-[12px] font-medium mt-0.5" style={{ color: "#374151" }}>{value}</p>
+                        <div className="flex justify-between text-[11px] text-gray-500 dark:text-gray-400 mb-2 transition-colors">
+                          <span className="font-bold uppercase tracking-widest">Avance</span>
+                          <span className="font-black text-black dark:text-white font-mono transition-colors">{p.avance.toFixed(0)}%</span>
+                        </div>
+                        <div className="w-full h-1.5 bg-gray-200 dark:bg-white/10 rounded-full overflow-hidden">
+                          <div 
+                            className="h-full bg-[#FF6B00] rounded-full shadow-[0_0_10px_#FF6B00] transition-all duration-1000" 
+                            style={{ width: `${Math.min(p.avance, 100)}%` }} 
+                          />
+                        </div>
                       </div>
                     </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Col 3: Semáforo Normativo (datos reales de permisos) */}
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-[13px] font-bold" style={{ color: "#1E3A5F" }}>Semáforo Normativo</h3>
-                  <Link href="/dashboard/permisos" className="text-[10px] font-semibold hover:underline" style={{ color: "#2D6BE4" }}>
-                    Ver detalle →
                   </Link>
-                </div>
-                <div className="space-y-3">
-                  {semaforo.map((item) => (
-                    <div key={item.name} className="flex items-center gap-2.5">
-                      <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: item.color, boxShadow: `0 0 4px ${item.color}60` }} />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-[11px] font-medium truncate" style={{ color: "#374151" }}>{item.name}</p>
-                        <p className="text-[9px] mt-0.5" style={{ color: item.color }}>{item.status}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                ))}
               </div>
-            </div>
+            )}
           </div>
 
-          {/* ── Fila media ────────────────────────────────────────────────── */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-            <CardShell
-              title="Estado por Módulo"
-              subtitle={`Progreso general: ${Math.round((moduleProgress.ingenieria + moduleProgress.economia + moduleProgress.programacion + moduleProgress.construccion + moduleProgress.normativa) / 5)}%`}
-            >
-              <ModuleProgress {...moduleProgress} />
-            </CardShell>
-
-            <CardShell
-              title="Alertas Activas"
-              subtitle={alerts.length > 0 ? `${alerts.length} alerta${alerts.length > 1 ? "s" : ""} requieren atención` : "Sin alertas pendientes"}
-            >
-              <ActiveAlerts alerts={alerts} />
-            </CardShell>
-
-            <CardShell
-              title="Próximas Actividades"
-              subtitle={upcomingActivities.length > 0 ? `${upcomingActivities.length} actividades pendientes` : "Sin actividades en Gantt"}
-              link={{ label: "Ver Gantt", href: "/dashboard/programacion" }}
-            >
-              <UpcomingActivities activities={upcomingActivities} />
-            </CardShell>
-          </div>
-
-          {/* ── Fila inferior ─────────────────────────────────────────────── */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-            <CardShell title="Vista General del Proyecto" subtitle="Modelo 3D y Planos">
-              <ProjectViewer />
-            </CardShell>
-
-            <CardShell title="Academia IA" subtitle="Tu asistente inteligente">
-              <AcademiaIA />
-            </CardShell>
-
-            <CardShell title="Accesos Rápidos">
-              <QuickAccess />
-            </CardShell>
-          </div>
-
-          <div className="h-20" />
         </div>
-      </div>
+      </motion.div>
 
-      {/* ── KpiFooter sticky bottom ───────────────────────────────────────── */}
-      <div className="sticky bottom-0 z-10" style={{ borderTop: "1px solid #E2E8F0", background: "rgba(255,255,255,0.97)" }}>
-        <KpiFooter
-          presupuestoTotal={kpis.presupuestoTotal}
-          costoEjecutado={kpis.costoEjecutado}
-          avanceFisico={kpis.avanceFisico}
-          diasRestantes={kpis.diasRestantes}
-          fechaTermino={kpis.fechaTermino}
-          personalEnObra={kpis.personalEnObra}
-          clima={kpis.clima}
-          temperatura={kpis.temperatura}
-          atrasado={kpis.atrasado}
-        />
-      </div>
     </div>
   );
 }

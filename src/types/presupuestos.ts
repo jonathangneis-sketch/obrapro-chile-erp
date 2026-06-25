@@ -5,6 +5,11 @@
  * del dominio de presupuestos, APUs y recursos.
  */
 
+import type {
+  BaseCalculo,
+  CierreFinancieroDetallado,
+} from "@/lib/domain/economia/tipos";
+
 // ---------------------------------------------------------------------------
 // RECURSOS
 // ---------------------------------------------------------------------------
@@ -189,7 +194,18 @@ export interface Presupuesto {
     imprevistos: number;
     iva: number; // % 0 o 19
   };
+  /**
+   * Bases de cálculo configurables por presupuesto (NCh 1156).
+   * Default (ausente): todos los % sobre Costo Directo.
+   * GG siempre se aplica sobre CD (primera línea de la cascada).
+   */
+  basesCalculo?: {
+    imprevistos?: BaseCalculo;
+    utilidad?: BaseCalculo;
+  };
   totales: PresupuestoTotalesCalculados;
+  /** Snapshot de la configuración económica usada (trazabilidad/reproducibilidad). */
+  configuracionAplicada?: CierreFinancieroDetallado["configuracionAplicada"];
   actualizadoEn: string;
   integrityHash?: string;
 }

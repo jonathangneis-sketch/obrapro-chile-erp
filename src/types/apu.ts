@@ -17,7 +17,7 @@ export interface Dependency {
  */
 export interface Resource {
   id: string;
-  tenantId: string;
+  organizationId: string;
   codigo: string;             // Ej: MAT-0001
   descripcion: string;
   categoria: ResourceCategory;
@@ -60,7 +60,7 @@ export interface APUDetail {
  */
 export interface APU {
   id: string;
-  tenantId: string;
+  organizationId: string;
   codigo: string;
   version: number;
   estado: APUStatus;

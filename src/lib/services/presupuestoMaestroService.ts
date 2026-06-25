@@ -1,0 +1,85 @@
+import { db } from "@/lib/firebase";
+import { 
+  collection, doc, getDocs, setDoc, deleteDoc, 
+  onSnapshot, query, orderBy 
+} from "firebase/firestore";
+
+export interface Partida {
+  id: string;
+  codigo: string;
+  descripcion: string;
+  unidad: string;
+  cantidad: number;
+  precioUnitario: number;
+  subtotal: number;
+  itemId: string;
+  avancePct: number;
+}
+
+export interface EDPPartida {
+  partidaId: string;
+  descripcion: string;
+  avancePct: number;
+  avanceAnteriorPct: number;
+  cantidadContrato: number;
+  precioUnitario: number;
+  montoEDP: number;
+}
+
+export interface EDP {
+  id: string;
+  numero: number;
+  fecha: string;
+  estado: "borrador" | "enviado" | "aprobado" | "pagado";
+  partidas: EDPPartida[];
+  montoNeto: number;
+  iva: number;
+  montoTotal: number;
+  observaciones: string;
+}
+
+export const presupuestoMaestroService = {
+  // ── PARTIDAS ──
+
+  subscribeToPartidas(proyectoId: string, callback: (partidas: Partida[]) => void) {
+    const q = query(collection(db, `proyectos/${proyectoId}/presupuesto_partidas`), orderBy("codigo"));
+    return onSnapshot(q, (snapshot) => {
+      const data = snapshot.docs.map(doc => doc.data() as Partida);
+      callback(data);
+    }, (error) => {
+      console.error("Error al suscribirse a partidas:", error);
+    });
+  },
+
+  async savePartida(proyectoId: string, partida: Partida) {
+    const docRef = doc(db, `proyectos/${proyectoId}/presupuesto_partidas`, partida.id);
+    await setDoc(docRef, partida, { merge: true });
+  },
+
+  async deletePartida(proyectoId: string, partidaId: string) {
+    const docRef = doc(db, `proyectos/${proyectoId}/presupuesto_partidas`, partidaId);
+    await deleteDoc(docRef);
+  },
+
+  // ── ESTADOS DE PAGO (EDP) ──
+
+  subscribeToEDPs(proyectoId: string, callback: (edps: EDP[]) => void) {
+    const q = query(collection(db, `proyectos/${proyectoId}/edps`), orderBy("numero"));
+    return onSnapshot(q, (snapshot) => {
+      const data = snapshot.docs.map(doc => doc.data() as EDP);
+      callback(data);
+    }, (error) => {
+      console.error("Error al suscribirse a EDPs:", error);
+    });
+  },
+
+  async saveEDP(proyectoId: string, edp: EDP) {
+    const docRef = doc(db, `proyectos/${proyectoId}/edps`, edp.id);
+    await setDoc(docRef, edp, { merge: true });
+  },
+
+  async updateEDPEstado(proyectoId: string, edpId: string, estado: EDP["estado"]) {
+    const docRef = doc(db, `proyectos/${proyectoId}/edps`, edpId);
+    await setDoc(docRef, { estado }, { merge: true });
+  }
+};

@@ -1,0 +1,60 @@
+"use client";
+
+import React, { useState } from "react";
+import { Download, FileText, Loader2 } from "lucide-react";
+import { GeneratorService } from "@/lib/services/GeneratorService";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+
+interface ExportPDFButtonProps {
+  targetElementId: string;
+  filename?: string;
+  label?: string;
+  className?: string;
+}
+
+export function ExportPDFButton({ 
+  targetElementId, 
+  filename = "Documento_CONSTRUX.pdf", 
+  label = "Exportar PDF",
+  className 
+}: ExportPDFButtonProps) {
+  const [isExporting, setIsExporting] = useState(false);
+
+  const handleExport = async () => {
+    setIsExporting(true);
+    const toastId = toast.loading("Generando documento corporativo...");
+    
+    try {
+      await GeneratorService.exportElementToPDF(targetElementId, filename, {
+        orientation: "portrait",
+        format: "a4",
+      });
+      toast.success("PDF generado exitosamente", { id: toastId });
+    } catch (error) {
+      console.error(error);
+      toast.error("Hubo un error al generar el PDF", { id: toastId });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  return (
+    <button
+      onClick={handleExport}
+      disabled={isExporting}
+      className={cn(
+        "pdf-exclude flex items-center gap-2 bg-white dark:bg-[#1A1D24] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 hover:border-[#C8973A] transition-colors px-4 py-2 rounded-xl font-bold text-sm shadow-sm disabled:opacity-50",
+        className
+      )}
+    >
+      {isExporting ? (
+        <Loader2 className="w-4 h-4 animate-spin text-[#C8973A]" />
+      ) : (
+        <FileText className="w-4 h-4 text-[#C8973A]" />
+      )}
+      <span>{isExporting ? "Generando..." : label}</span>
+      {!isExporting && <Download className="w-3.5 h-3.5 opacity-60 ml-1" />}
+    </button>
+  );
+}

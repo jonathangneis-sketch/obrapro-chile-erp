@@ -1,74 +1,27 @@
-/**
- * ESTUDIOS MVP — Rate Limiter (In-Memory Sliding Window)
- *
- * Protege los endpoints de IA y subida de archivos contra abuso y ataques DoS.
- * Implementa una ventana deslizante basada en timestamps por clave de identificación
- * (IP o UID de usuario). No requiere Redis — funciona con instancias únicas de servidor.
- *
- * ⚠️ En producción multi-instancia (Vercel Edge/Lambda) se recomienda migrar a
- *    Upstash Redis con @upstash/ratelimit para persistencia cross-instance.
- */
+import { RateLimitConfig, RateLimitResult } from "./IRateLimiter";
+import { createRateLimiter } from "./rateLimiterFactory";
 
-import { IRateLimiter, RateLimitConfig, RateLimitResult } from "./IRateLimiter";
+// Re-export para compatibilidad con tests existentes e importaciones externas
+export { InMemoryRateLimiter } from "./inMemoryRateLimiter";
 
-interface WindowEntry {
-  timestamps: number[];
-}
-
-export class InMemoryRateLimiter implements IRateLimiter {
-  private store = new Map<string, WindowEntry>();
-
-  checkLimit(key: string, config: RateLimitConfig): RateLimitResult {
-    const now = Date.now();
-    const windowStart = now - config.windowMs;
-
-    let entry = this.store.get(key);
-    if (!entry) {
-      entry = { timestamps: [] };
-      this.store.set(key, entry);
-    }
-
-    // Limpiar timestamps fuera de la ventana actual
-    entry.timestamps = entry.timestamps.filter((ts) => ts > windowStart);
-
-    if (entry.timestamps.length >= config.maxRequests) {
-      const oldestTimestamp = entry.timestamps[0];
-      const resetInMs = config.windowMs - (now - oldestTimestamp);
-      return { allowed: false, remaining: 0, resetInMs };
-    }
-
-    // Registrar la solicitud actual
-    entry.timestamps.push(now);
-    const remaining = config.maxRequests - entry.timestamps.length;
-
-    return { allowed: true, remaining, resetInMs: 0 };
-  }
-}
-
-// Instancia global para inyección de dependencias
-export const rateLimiter = new InMemoryRateLimiter();
+// Instancia global — usa Upstash si está configurado, InMemory como fallback
+export const rateLimiter = createRateLimiter();
 
 /**
- * Compatibilidad funcional para rutas existentes.
- * Mantiene una sola implementación real en la instancia `rateLimiter`.
+ * Shorthand funcional para rutas existentes.
+ * Soporta implementaciones síncronas y asíncronas.
  */
-export function checkRateLimit(key: string, config: RateLimitConfig): RateLimitResult {
+export async function checkRateLimit(key: string, config: RateLimitConfig): Promise<RateLimitResult> {
   return rateLimiter.checkLimit(key, config);
 }
 
 /**
  * Extrae la IP del cliente desde los headers de Next.js.
- * Utiliza x-forwarded-for (proxies/CDN) con fallback a x-real-ip.
- *
- * @param req - Objeto Request de Next.js.
- * @returns   - Dirección IP como string, o 'unknown' si no se puede determinar.
+ * Usa x-forwarded-for (proxies/CDN) con fallback a x-real-ip.
  */
 export function getClientIp(req: Request): string {
   const forwarded = req.headers.get("x-forwarded-for");
-  if (forwarded) {
-    // x-forwarded-for puede contener múltiples IPs separadas por coma
-    return forwarded.split(",")[0].trim();
-  }
+  if (forwarded) return forwarded.split(",")[0].trim();
   return req.headers.get("x-real-ip") ?? "unknown";
 }
 
@@ -82,4 +35,8 @@ export const RATE_LIMIT_CONFIGS = {
   UPLOAD: { maxRequests: 5, windowMs: 60_000 } satisfies RateLimitConfig,
   /** RAG: 8 solicitudes por minuto */
   RAG: { maxRequests: 8, windowMs: 60_000 } satisfies RateLimitConfig,
+  /** Auth endpoints (login): 10 intentos/min por IP — protección brute force */
+  AUTH: { maxRequests: 10, windowMs: 60_000 } satisfies RateLimitConfig,
+  /** APIs REST generales (APU, Resources): 60 req/min por uid:ip */
+  DEFAULT: { maxRequests: 60, windowMs: 60_000 } satisfies RateLimitConfig,
 } as const;

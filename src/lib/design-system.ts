@@ -1,10 +1,12 @@
 export const DS = {
   colors: {
-    // Institutional
-    primary: "#1B365D",       // Navy institucional ObraPro
-    primaryLight: "#2a4f8a",  // Navy suave para hover
-    accent: "#E20613",        // Rojo institucional
-    accentLight: "#fef2f2",   // Rojo muy suave para fondos
+    // Marca ObraPro — UNIFICADA con globals.css (Blueprint Blue + ObraPro Orange).
+    // Antes navy/rojo (#1B365D/#E20613); se alineó al brand que ve el usuario en
+    // landing, sidebar y login para una sola fuente de verdad de color.
+    primary: "#2D6BE4",       // Blueprint Blue
+    primaryLight: "#1D5BD4",  // Azul para hover
+    accent: "#FF6B2B",        // ObraPro Orange
+    accentLight: "#FFF1EA",   // Naranja muy suave para fondos
 
     // Status
     success: "#16a34a",

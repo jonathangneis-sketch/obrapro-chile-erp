@@ -46,6 +46,9 @@ const MO = {
   JORNALERO:        28_000,  // Jornalero no especializado
   SOLDADOR:         68_000,  // Soldador estructural
   FIERRERO:         48_000,  // Maestro fierrero (enfierradura)
+  YESERO:           50_000,  // Maestro yesero/enlucidor
+  HOJALATERO:       52_000,  // Maestro hojalatero (techumbre zinc)
+  MECANICO_CLIMA:   72_000,  // Mecánico climatización/refrigeración
 } as const;
 
 // ─── Tarifas base EQP Jun 2026 (arriendo/día CLP, sin IVA) ──────────────────
@@ -205,6 +208,27 @@ const MAT = {
   IMPERMEABILIZANTE:     8_500,  // /m² — impermeabilizante acrílico 2 manos
   MEMBRANA_PE_FUND:        450,  // /m² — polietileno negro fundaciones
   HORMIGON_POBRE:       65_000,  // /m³ — hormigón pobre H10 emplantillado
+  // Artefactos sanitarios
+  WC_BAJO_CONSUMO:  110_000, // /un — WC vitrificado bajo consumo dual flush
+  LAVAMANOS_50X40:   65_000, // /un — lavamanos vitrificado 50×40cm
+  GRIFERIA_MONO:     35_000, // /un — grifería monocomando lavamanos
+  CALEFONT_MURAL_12L:185_000,// /un — calefont mural 12L/min gas natural
+  MECANISMO_WC:      18_000, // /un — mecanismo dual flush completo
+
+  // Climatización
+  SPLIT_9000BTU:    420_000, // /un — mini split 9000 BTU (evap+cond)
+  TUBO_COBRE_6MM:     2_800, // /m  — cobre 1/4" frigorígena (líquido)
+  TUBO_COBRE_9MM:     3_800, // /m  — cobre 3/8" frigorígena (gas)
+
+  // Telecomunicaciones
+  CABLE_UTP_CAT6:       850, // /m  — cable UTP Cat6 azul
+  TOMA_RJ45_CAT6:     4_500, // /un — toma RJ45 Cat6 embutida
+
+  // Estructuras metálicas
+  TUBO_CUAD_50X50:    4_800, // /m  — tubo cuadrado galv 50×50×2mm
+
+  // Paisajismo
+  ARBOL_NATIVO_1M:   25_000, // /un — árbol nativo chileno 1m alt (maceta)
 } as const;
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -760,14 +784,334 @@ export const APUS_BIBLIOTECA_2026: APUSeed[] = [
       { codigo: "MO-CIERRE-01", descripcion: "Maestro + jornalero cierre",     unidad: "hh", cantidad: 0.5, precio_clp: (MO.OPERARIO + MO.JORNALERO) / 8, tipo: "MO" },
     ],
   },
+  // ─── CAPÍTULO 0: OBRAS PREVIAS — adicionales ──────────────────────────────
+
+  {
+    codigo: "0.2.5", capitulo: "Obras Previas", subcapitulo: "Movimiento de Tierras",
+    descripcion: "Descapote y retiro tierra vegetal e=15cm con cargador frontal", unidad: "m2",
+    precio_unitario_clp: 4_500, fuente: "ObraPro Biblioteca Nacional 2026",
+    recursos: [
+      { codigo: "EQP-CF-01",   descripcion: "Cargador frontal mini (con operador)", unidad: "h",  cantidad: 0.012, precio_clp: EQP.CARGADOR_FRONTAL / 8, tipo: "EQP" },
+      { codigo: "EQP-CAM-02",  descripcion: "Camión tolva retiro tierra",           unidad: "h",  cantidad: 0.020, precio_clp: EQP.CAMION_TOLVA / 8, tipo: "EQP" },
+      { codigo: "MO-JORN-DES", descripcion: "Jornalero guía descapote",            unidad: "hh", cantidad: 0.10,  precio_clp: MO.JORNALERO / 8, tipo: "MO" },
+    ],
+  },
+
+  {
+    codigo: "0.3.1", capitulo: "Obras Previas", subcapitulo: "Demoliciones y Retiros",
+    descripcion: "Demolición muro ladrillo con compresor + retiro a borde predio", unidad: "m2",
+    precio_unitario_clp: 12_000, fuente: "ObraPro Biblioteca Nacional 2026",
+    recursos: [
+      { codigo: "EQP-COMP-DEM", descripcion: "Compresor + martillo neumático",    unidad: "h",  cantidad: 0.20, precio_clp: EQP.COMPRESOR / 8, tipo: "EQP" },
+      { codigo: "MO-ALB-DEM",   descripcion: "Maestro albañil demolición",         unidad: "hh", cantidad: 0.6,  precio_clp: MO.ALBAÑIL / 8, tipo: "MO" },
+      { codigo: "MO-JORN-DEM",  descripcion: "Jornalero retiro escombros",         unidad: "hh", cantidad: 0.8,  precio_clp: MO.JORNALERO / 8, tipo: "MO" },
+    ],
+  },
+
+  {
+    codigo: "0.3.2", capitulo: "Obras Previas", subcapitulo: "Demoliciones y Retiros",
+    descripcion: "Demolición pavimento hormigón e<15cm con compresor + retiro", unidad: "m2",
+    precio_unitario_clp: 18_000, fuente: "ObraPro Biblioteca Nacional 2026",
+    recursos: [
+      { codigo: "EQP-COMP-PAV", descripcion: "Compresor + kango 1500W",           unidad: "h",  cantidad: 0.30,  precio_clp: EQP.COMPRESOR / 8, tipo: "EQP" },
+      { codigo: "EQP-CAM-PAV",  descripcion: "Camión tolva retiro escombros",      unidad: "h",  cantidad: 0.05,  precio_clp: EQP.CAMION_TOLVA / 8, tipo: "EQP" },
+      { codigo: "MO-JORN-PAV",  descripcion: "Jornalero x 2 demolición pavimento", unidad: "hh", cantidad: 1.0,   precio_clp: 2 * MO.JORNALERO / 8, tipo: "MO" },
+    ],
+  },
+
+  {
+    codigo: "0.3.3", capitulo: "Obras Previas", subcapitulo: "Demoliciones y Retiros",
+    descripcion: "Acarreo horizontal de escombros en carretilla hasta 50m dentro de obra", unidad: "m3",
+    precio_unitario_clp: 8_500, fuente: "ObraPro Biblioteca Nacional 2026",
+    recursos: [
+      { codigo: "MO-JORN-ACA", descripcion: "Jornalero acarreo manual", unidad: "hh", cantidad: 1.5, precio_clp: MO.JORNALERO / 8, tipo: "MO" },
+      { codigo: "MAT-CAR-01",  descripcion: "Carretilla (amortización)",  unidad: "Gl", cantidad: 0.02, precio_clp: 35_000, tipo: "MAT" },
+    ],
+  },
+
+  // ─── CAPÍTULO 1: OBRA GRUESA — adicionales ────────────────────────────────
+
+  {
+    codigo: "1.3.4", capitulo: "Obra Gruesa", subcapitulo: "Hormigones Estructurales",
+    descripcion: "Viga hormigón armado H30 (sección variable, con moldaje fenólico)", unidad: "m3",
+    precio_unitario_clp: 480_000, fuente: "ObraPro Biblioteca Nacional 2026",
+    recursos: [
+      { codigo: "MAT-H30-V",   descripcion: "Hormigón H30 planta",         unidad: "m3", cantidad: 1.05, precio_clp: MAT.HORMIGON_H30, tipo: "MAT" },
+      { codigo: "MAT-ACE-V",   descripcion: "Acero A63-42H Ø10–20mm",     unidad: "kg", cantidad: 150,  precio_clp: MAT.ACERO_A63_42H, tipo: "MAT" },
+      { codigo: "MAT-AL18-V",  descripcion: "Alambre negro N°18 amarre",   unidad: "kg", cantidad: 0.9,  precio_clp: MAT.ALAMBRE_NEGRO_18, tipo: "MAT" },
+      { codigo: "MAT-FEN-V",   descripcion: "Fenólico 18mm moldaje viga",  unidad: "m2", cantidad: 8,    precio_clp: MAT.FENOLICO_18MM, tipo: "MAT" },
+      { codigo: "MAT-P2X4-V",  descripcion: "Pino 2×4 puntales/arriostres", unidad: "ml", cantidad: 6,  precio_clp: MAT.PINO_SECO_2X4, tipo: "MAT" },
+      { codigo: "MO-VIGA-01",  descripcion: "Maestro + 2 operarios vaciado viga", unidad: "hh", cantidad: 8, precio_clp: (MO.MAESTRO + 2*MO.OPERARIO) / 8, tipo: "MO" },
+      { codigo: "EQP-VIB-V",   descripcion: "Vibrador inmersión",          unidad: "h",  cantidad: 0.5,  precio_clp: EQP.VIBRADOR / 8, tipo: "EQP" },
+    ],
+  },
+
+  {
+    codigo: "1.3.5", capitulo: "Obra Gruesa", subcapitulo: "Hormigones Estructurales",
+    descripcion: "Escalera hormigón armado H25 (contrahuellas y rellano, con moldaje)", unidad: "m3",
+    precio_unitario_clp: 580_000, fuente: "ObraPro Biblioteca Nacional 2026",
+    recursos: [
+      { codigo: "MAT-H25-ESC", descripcion: "Hormigón H25 planta",              unidad: "m3", cantidad: 1.05, precio_clp: MAT.HORMIGON_H25, tipo: "MAT" },
+      { codigo: "MAT-ACE-ESC", descripcion: "Acero A63-42H Ø10–12mm",          unidad: "kg", cantidad: 120,  precio_clp: MAT.ACERO_A63_42H, tipo: "MAT" },
+      { codigo: "MAT-FEN-ESC", descripcion: "Fenólico 18mm moldaje escalonado", unidad: "m2", cantidad: 10,   precio_clp: MAT.FENOLICO_18MM, tipo: "MAT" },
+      { codigo: "MAT-P2X4-E",  descripcion: "Pino 2×4 puntales",               unidad: "ml", cantidad: 8,    precio_clp: MAT.PINO_SECO_2X4, tipo: "MAT" },
+      { codigo: "MO-ESC-01",   descripcion: "Maestro carpintero + 2 operarios", unidad: "hh", cantidad: 12,   precio_clp: (MO.CARPINTERO + 2*MO.OPERARIO) / 8, tipo: "MO" },
+      { codigo: "EQP-VIB-E",   descripcion: "Vibrador inmersión",               unidad: "h",  cantidad: 0.4,  precio_clp: EQP.VIBRADOR / 8, tipo: "EQP" },
+    ],
+  },
+
+  {
+    codigo: "1.4.3", capitulo: "Obra Gruesa", subcapitulo: "Albañilería",
+    descripcion: "Muro ladrillo arquitectónico cara vista 14cm, mortero blanco 1:3", unidad: "m2",
+    precio_unitario_clp: 95_000, fuente: "ObraPro Biblioteca Nacional 2026",
+    recursos: [
+      { codigo: "MAT-LARQ",   descripcion: "Ladrillo arquitectónico (68 un/m² + merma)", unidad: "un", cantidad: 72,  precio_clp: MAT.LADRILLO_ARQUITECTONICO, tipo: "MAT" },
+      { codigo: "MAT-CEM-B",  descripcion: "Cemento blanco 25kg",                       unidad: "un", cantidad: 0.6, precio_clp: 6_800, tipo: "MAT" },
+      { codigo: "MAT-ARE-F",  descripcion: "Arena fina lavada",                          unidad: "m3", cantidad: 0.055, precio_clp: MAT.ARENA_LAVADA, tipo: "MAT" },
+      { codigo: "MO-ALB-ARQ", descripcion: "Maestro albañil (cara vista requiere +30% tiempo)", unidad: "hh", cantidad: 1.4, precio_clp: MO.ALBAÑIL / 8, tipo: "MO" },
+      { codigo: "MO-AYU-ARQ", descripcion: "Ayudante",                                  unidad: "hh", cantidad: 1.4, precio_clp: MO.AYUDANTE / 8, tipo: "MO" },
+      { codigo: "EQP-AND-ARQ", descripcion: "Andamio (m²·día)",                        unidad: "m2d", cantidad: 0.5, precio_clp: EQP.ANDAMIO_M2, tipo: "EQP" },
+    ],
+  },
+
+  {
+    codigo: "1.6.3", capitulo: "Obra Gruesa", subcapitulo: "Techumbre y Cubierta",
+    descripcion: "Cubierta teja asfáltica sobre OSB 11mm + fieltro 15lb en costaneras", unidad: "m2",
+    precio_unitario_clp: 42_000, fuente: "ObraPro Biblioteca Nacional 2026",
+    recursos: [
+      { codigo: "MAT-TEJA",  descripcion: "Teja asfáltica (traslape 15%)",     unidad: "m2", cantidad: 1.15, precio_clp: MAT.TEJA_ASFALTICA, tipo: "MAT" },
+      { codigo: "MAT-OSB11", descripcion: "OSB 11mm (traslape 5%)",             unidad: "m2", cantidad: 1.05, precio_clp: MAT.OSB_11MM, tipo: "MAT" },
+      { codigo: "MAT-FIEL",  descripcion: "Fieltro asfáltico 15lb",             unidad: "m2", cantidad: 1.1,  precio_clp: MAT.FIELTRO_15LB, tipo: "MAT" },
+      { codigo: "MAT-P2X4T", descripcion: "Pino 2×4 costaneras c/80cm (1.3ml/m²)", unidad: "ml", cantidad: 1.3, precio_clp: MAT.PINO_SECO_2X4, tipo: "MAT" },
+      { codigo: "MO-HOJA-01", descripcion: "Maestro hojalatero/techador",      unidad: "hh", cantidad: 0.45, precio_clp: MO.HOJALATERO / 8, tipo: "MO" },
+    ],
+  },
+
+  // ─── CAPÍTULO 2: TERMINACIONES — adicionales ──────────────────────────────
+
+  {
+    codigo: "2.1.2", capitulo: "Terminaciones", subcapitulo: "Tabiquería Interior",
+    descripcion: "Tabique madera pino 2×4 c/60cm + OSB 11mm ambas caras (no estructural)", unidad: "m2",
+    precio_unitario_clp: 48_000, fuente: "ObraPro Biblioteca Nacional 2026",
+    recursos: [
+      { codigo: "MAT-P2X4T2", descripcion: "Pino 2×4 esqueleto (1.7ml/m²)",  unidad: "ml", cantidad: 1.7,  precio_clp: MAT.PINO_SECO_2X4, tipo: "MAT" },
+      { codigo: "MAT-OSB11T", descripcion: "OSB 11mm 2 caras (traslape 5%)",  unidad: "m2", cantidad: 2.1,  precio_clp: MAT.OSB_11MM, tipo: "MAT" },
+      { codigo: "MAT-CLV",    descripcion: "Clavos 2.5\" + tornillos MDF",    unidad: "kg", cantidad: 0.15, precio_clp: 1_200, tipo: "MAT" },
+      { codigo: "MO-CARP-TB", descripcion: "Maestro carpintero + ayudante",   unidad: "hh", cantidad: 0.9,  precio_clp: (MO.CARPINTERO + MO.AYUDANTE) / 8, tipo: "MO" },
+    ],
+  },
+
+  {
+    codigo: "2.2.4", capitulo: "Terminaciones", subcapitulo: "Revestimientos de Piso",
+    descripcion: "Piso LVT vinílico click 4mm + underlay 1mm + zócalo MDF", unidad: "m2",
+    precio_unitario_clp: 26_000, fuente: "ObraPro Biblioteca Nacional 2026",
+    recursos: [
+      { codigo: "MAT-LVT4",  descripcion: "Piso LVT vinílico 4mm click (merma 8%)", unidad: "m2", cantidad: 1.08, precio_clp: MAT.PISO_VINILICO_LVT, tipo: "MAT" },
+      { codigo: "MAT-UNL",   descripcion: "Underlay foam 1mm",                       unidad: "m2", cantidad: 1.05, precio_clp: 480, tipo: "MAT" },
+      { codigo: "MAT-ZOC-V", descripcion: "Zócalo MDF 7cm",                          unidad: "ml", cantidad: 0.4,  precio_clp: 2_200, tipo: "MAT" },
+      { codigo: "MO-LVT-01", descripcion: "Operario instalación LVT",               unidad: "hh", cantidad: 0.4,  precio_clp: MO.OPERARIO / 8, tipo: "MO" },
+    ],
+  },
+
+  {
+    codigo: "2.2.5", capitulo: "Terminaciones", subcapitulo: "Revestimientos de Piso",
+    descripcion: "Baldosa hormigón exterior 40×40cm sobre adhesivo, inc. fragua", unidad: "m2",
+    precio_unitario_clp: 22_000, fuente: "ObraPro Biblioteca Nacional 2026",
+    recursos: [
+      { codigo: "MAT-BAL40", descripcion: "Baldosa hormigón 40×40 (merma 8%)", unidad: "m2", cantidad: 1.08, precio_clp: MAT.BALDOSA_HORM_40X40, tipo: "MAT" },
+      { codigo: "MAT-ADH-B", descripcion: "Adhesivo cerámico (4.5 kg/m²)",    unidad: "kg", cantidad: 4.7,  precio_clp: MAT.ADHESIVO_CERAMICA, tipo: "MAT" },
+      { codigo: "MAT-FRG-B", descripcion: "Fragua gris (0.35 kg/m²)",          unidad: "kg", cantidad: 0.37, precio_clp: MAT.FRAGUA_CERAMICA, tipo: "MAT" },
+      { codigo: "MO-CER-EXT", descripcion: "Maestro ceramiquero exterior",     unidad: "hh", cantidad: 0.7,  precio_clp: MO.CERAMIQUERO / 8, tipo: "MO" },
+    ],
+  },
+
+  {
+    codigo: "2.3.5", capitulo: "Terminaciones", subcapitulo: "Revestimientos de Muro",
+    descripcion: "Enlucido yeso interior e=15mm (sobre ladrillo o bloque)", unidad: "m2",
+    precio_unitario_clp: 9_500, fuente: "ObraPro Biblioteca Nacional 2026",
+    recursos: [
+      { codigo: "MAT-YESO-I", descripcion: "Yeso proyectado (15mm = 15 kg/m²)", unidad: "m2", cantidad: 1.0, precio_clp: MAT.YESO_PROYECTADO, tipo: "MAT" },
+      { codigo: "MAT-MLF-E",  descripcion: "Malla esquinas fibra vidrio",         unidad: "ml", cantidad: 0.3, precio_clp: 850, tipo: "MAT" },
+      { codigo: "MO-YES-01",  descripcion: "Maestro yesero + ayudante",           unidad: "hh", cantidad: 0.5, precio_clp: (MO.YESERO + MO.AYUDANTE) / 8, tipo: "MO" },
+    ],
+  },
+
+  {
+    codigo: "2.4.2", capitulo: "Terminaciones", subcapitulo: "Cielos",
+    descripcion: "Cielo estucado directo yeso proyectado (sobre hormigón/ladrillo)", unidad: "m2",
+    precio_unitario_clp: 12_000, fuente: "ObraPro Biblioteca Nacional 2026",
+    recursos: [
+      { codigo: "MAT-YESO-C", descripcion: "Yeso proyectado e=12mm", unidad: "m2", cantidad: 1.0, precio_clp: MAT.YESO_PROYECTADO, tipo: "MAT" },
+      { codigo: "MO-YES-CIEL", descripcion: "Maestro yesero cielo (trabajo en altura)", unidad: "hh", cantidad: 0.65, precio_clp: MO.YESERO / 8, tipo: "MO" },
+      { codigo: "EQP-AND-C",   descripcion: "Andamio trabajo en cielo",           unidad: "m2d", cantidad: 0.5, precio_clp: EQP.ANDAMIO_M2, tipo: "EQP" },
+    ],
+  },
+
+  {
+    codigo: "2.6.1", capitulo: "Terminaciones", subcapitulo: "Artefactos y Accesorios",
+    descripcion: "Artefacto WC bajo consumo dual flush (6/3L), instalado con mecanismo y anclaje", unidad: "un",
+    precio_unitario_clp: 165_000, fuente: "ObraPro Biblioteca Nacional 2026",
+    recursos: [
+      { codigo: "MAT-WC",     descripcion: "WC vitrificado bajo consumo",    unidad: "un", cantidad: 1, precio_clp: MAT.WC_BAJO_CONSUMO, tipo: "MAT" },
+      { codigo: "MAT-MECA",   descripcion: "Mecanismo dual flush completo",   unidad: "un", cantidad: 1, precio_clp: MAT.MECANISMO_WC, tipo: "MAT" },
+      { codigo: "MAT-JUNTA",  descripcion: "Junta de goma + pernos anclaje",  unidad: "Gl", cantidad: 1, precio_clp: 3_500, tipo: "MAT" },
+      { codigo: "MAT-SILI-W", descripcion: "Silicona sanitaria blanca",       unidad: "Gl", cantidad: 1, precio_clp: 2_800, tipo: "MAT" },
+      { codigo: "MO-GASF-WC2", descripcion: "Maestro gasfíter instalación WC", unidad: "hh", cantidad: 2.5, precio_clp: MO.GASFITER / 8, tipo: "MO" },
+    ],
+  },
+
+  {
+    codigo: "2.6.2", capitulo: "Terminaciones", subcapitulo: "Artefactos y Accesorios",
+    descripcion: "Artefacto lavamanos 50×40cm + grifería monocomando + desagüe + llaves paso", unidad: "un",
+    precio_unitario_clp: 145_000, fuente: "ObraPro Biblioteca Nacional 2026",
+    recursos: [
+      { codigo: "MAT-LVM",    descripcion: "Lavamanos vitrificado 50×40cm",    unidad: "un", cantidad: 1, precio_clp: MAT.LAVAMANOS_50X40, tipo: "MAT" },
+      { codigo: "MAT-GRIF",   descripcion: "Grifería monocomando con desagüe", unidad: "un", cantidad: 1, precio_clp: MAT.GRIFERIA_MONO, tipo: "MAT" },
+      { codigo: "MAT-SIF-L",  descripcion: "Sifón PVC botella + desagüe",     unidad: "un", cantidad: 1, precio_clp: MAT.SIFON_110MM * 0.5, tipo: "MAT" },
+      { codigo: "MAT-LLP-L",  descripcion: "Llaves paso 1/2\" (par caliente/fría)", unidad: "par", cantidad: 1, precio_clp: MAT.LLAVE_PASO_20MM * 2, tipo: "MAT" },
+      { codigo: "MO-GASF-LVM", descripcion: "Maestro gasfíter instalación lavamanos", unidad: "hh", cantidad: 2, precio_clp: MO.GASFITER / 8, tipo: "MO" },
+    ],
+  },
+
+  // ─── CAPÍTULO 3: INSTALACIONES — adicionales ──────────────────────────────
+
+  {
+    codigo: "3.1.4", capitulo: "Instalaciones", subcapitulo: "Instalaciones Eléctricas",
+    descripcion: "Punto luz completo: interruptor simple + luminaria LED dicroico 7W, embutido", unidad: "un",
+    precio_unitario_clp: 28_000, fuente: "ObraPro Biblioteca Nacional 2026",
+    recursos: [
+      { codigo: "MAT-INT-S",   descripcion: "Interruptor simple Bticino/ABB",  unidad: "un", cantidad: 1,   precio_clp: MAT.INTERRUPTOR_SIMPLE, tipo: "MAT" },
+      { codigo: "MAT-LED-7W",  descripcion: "Luminaria LED dicroico 7W",        unidad: "un", cantidad: 1,   precio_clp: MAT.LUZ_LED_EMPOTR, tipo: "MAT" },
+      { codigo: "MAT-CAB-L",   descripcion: "Cable 2.5mm² fase+neutro+tierra (5m)", unidad: "m", cantidad: 5, precio_clp: MAT.CABLE_2_5MM2, tipo: "MAT" },
+      { codigo: "MAT-CND-L",   descripcion: "Conduit PVC 20mm (3m aprox)",      unidad: "m", cantidad: 3,   precio_clp: MAT.TUBO_CONDUIT_20MM, tipo: "MAT" },
+      { codigo: "MAT-CJB-L",   descripcion: "Caja octogonal embutida",          unidad: "un", cantidad: 1,  precio_clp: 1_200, tipo: "MAT" },
+      { codigo: "MO-ELEC-LUZ", descripcion: "Maestro electricista punto luz",   unidad: "hh", cantidad: 1.0, precio_clp: MO.ELECTRICISTA / 8, tipo: "MO" },
+    ],
+  },
+
+  {
+    codigo: "3.2.3", capitulo: "Instalaciones", subcapitulo: "Instalaciones Sanitarias AP/AC",
+    descripcion: "Red agua caliente PEX 16mm empotrada en muro, inc. accesorios", unidad: "ml",
+    precio_unitario_clp: 9_500, fuente: "ObraPro Biblioteca Nacional 2026",
+    recursos: [
+      { codigo: "MAT-PEX16",  descripcion: "Tubo PEX 16mm AC (traslape 5%)",   unidad: "m",  cantidad: 1.05, precio_clp: MAT.TUBO_PEX_16MM, tipo: "MAT" },
+      { codigo: "MAT-ACC-PEX", descripcion: "Accesorios PEX 16mm (codos, tee)", unidad: "Gl", cantidad: 0.12, precio_clp: 4_200, tipo: "MAT" },
+      { codigo: "MO-GASF-PEX", descripcion: "Maestro gasfíter red AC",          unidad: "hh", cantidad: 0.20, precio_clp: MO.GASFITER / 8, tipo: "MO" },
+    ],
+  },
+
+  {
+    codigo: "3.2.4", capitulo: "Instalaciones", subcapitulo: "Instalaciones Sanitarias AP/AC",
+    descripcion: "Calefont mural gas 12L/min instalado (inc. tubo evacuación y conexión gas)", unidad: "un",
+    precio_unitario_clp: 260_000, fuente: "ObraPro Biblioteca Nacional 2026",
+    recursos: [
+      { codigo: "MAT-CALF",   descripcion: "Calefont mural 12L/min gas natural", unidad: "un", cantidad: 1, precio_clp: MAT.CALEFONT_MURAL_12L, tipo: "MAT" },
+      { codigo: "MAT-TUBO-E", descripcion: "Tubo evacuación humos inox 80mm (2m)", unidad: "m", cantidad: 2, precio_clp: 6_500, tipo: "MAT" },
+      { codigo: "MAT-FLEX-G", descripcion: "Flexible gas 60cm 1/2\"",             unidad: "un", cantidad: 1, precio_clp: 8_500, tipo: "MAT" },
+      { codigo: "MO-GASF-CF", descripcion: "Maestro gasfíter instalación calefont", unidad: "hh", cantidad: 4, precio_clp: MO.GASFITER / 8, tipo: "MO" },
+    ],
+  },
+
+  {
+    codigo: "3.3.4", capitulo: "Instalaciones", subcapitulo: "Instalaciones Alcantarillado",
+    descripcion: "Red alcantarillado PVC 75mm empotrada o a la vista, inc. accesorios", unidad: "ml",
+    precio_unitario_clp: 9_800, fuente: "ObraPro Biblioteca Nacional 2026",
+    recursos: [
+      { codigo: "MAT-PVC75",  descripcion: "Tubo PVC alcant. 75mm (traslape 5%)", unidad: "m",  cantidad: 1.05, precio_clp: MAT.TUBO_PVC_75MM, tipo: "MAT" },
+      { codigo: "MAT-ACC75",  descripcion: "Accesorios PVC 75mm (codos, yee)",   unidad: "Gl", cantidad: 0.12, precio_clp: 5_500, tipo: "MAT" },
+      { codigo: "MO-GASF-75", descripcion: "Maestro gasfíter red 75mm",          unidad: "hh", cantidad: 0.15, precio_clp: MO.GASFITER / 8, tipo: "MO" },
+    ],
+  },
+
+  {
+    codigo: "3.5.1", capitulo: "Instalaciones", subcapitulo: "Climatización y Ventilación",
+    descripcion: "Equipo split A/C 9000 BTU inverter instalado (evap + cond + line-set 5m)", unidad: "un",
+    precio_unitario_clp: 580_000, fuente: "ObraPro Biblioteca Nacional 2026",
+    recursos: [
+      { codigo: "MAT-SPLIT",   descripcion: "Mini split 9000 BTU inverter (evap+cond)", unidad: "un", cantidad: 1, precio_clp: MAT.SPLIT_9000BTU, tipo: "MAT" },
+      { codigo: "MAT-CU14",    descripcion: "Tubo cobre 1/4\" frigorígena (5m)",        unidad: "m",  cantidad: 5, precio_clp: MAT.TUBO_COBRE_6MM, tipo: "MAT" },
+      { codigo: "MAT-CU38",    descripcion: "Tubo cobre 3/8\" frigorígena (5m)",        unidad: "m",  cantidad: 5, precio_clp: MAT.TUBO_COBRE_9MM, tipo: "MAT" },
+      { codigo: "MAT-CAB-SP",  descripcion: "Cable control 5×1.5mm² (5m)",              unidad: "m",  cantidad: 5, precio_clp: 1_800, tipo: "MAT" },
+      { codigo: "MO-MECL-01",  descripcion: "Mecánico climatización + electricista",    unidad: "hh", cantidad: 6, precio_clp: (MO.MECANICO_CLIMA + MO.ELECTRICISTA) / 8, tipo: "MO" },
+    ],
+  },
+
+  {
+    codigo: "3.6.1", capitulo: "Instalaciones", subcapitulo: "Telecomunicaciones y Redes",
+    descripcion: "Punto red ethernet Cat6 con toma RJ45 embutida y conduit 20mm", unidad: "un",
+    precio_unitario_clp: 38_000, fuente: "ObraPro Biblioteca Nacional 2026",
+    recursos: [
+      { codigo: "MAT-UTP6",   descripcion: "Cable UTP Cat6 (15m aprox + margen)",  unidad: "m",  cantidad: 17, precio_clp: MAT.CABLE_UTP_CAT6, tipo: "MAT" },
+      { codigo: "MAT-RJ45",   descripcion: "Toma RJ45 Cat6 embutida con placa",    unidad: "un", cantidad: 1,  precio_clp: MAT.TOMA_RJ45_CAT6, tipo: "MAT" },
+      { codigo: "MAT-CND-D",  descripcion: "Conduit PVC 20mm (8m aprox)",          unidad: "m",  cantidad: 8,  precio_clp: MAT.TUBO_CONDUIT_20MM, tipo: "MAT" },
+      { codigo: "MAT-CJB-D",  descripcion: "Caja embutida profunda PVC",           unidad: "un", cantidad: 1,  precio_clp: 1_200, tipo: "MAT" },
+      { codigo: "MO-ELEC-NET", descripcion: "Maestro electricista punto datos",    unidad: "hh", cantidad: 1.5, precio_clp: MO.ELECTRICISTA / 8, tipo: "MO" },
+    ],
+  },
+
+  // ─── CAPÍTULO 4: OBRAS COMPLEMENTARIAS — adicionales ─────────────────────
+
+  {
+    codigo: "4.1.3", capitulo: "Obras Complementarias", subcapitulo: "Pavimentos Exteriores",
+    descripcion: "Solera de hormigón armado 15×30cm (vereda / separación pavimentos)", unidad: "ml",
+    precio_unitario_clp: 8_500, fuente: "ObraPro Biblioteca Nacional 2026",
+    recursos: [
+      { codigo: "MAT-H20-S",   descripcion: "Hormigón H20 (0.0045 m³/ml)",         unidad: "m3", cantidad: 0.0045, precio_clp: MAT.HORMIGON_H20, tipo: "MAT" },
+      { codigo: "MAT-ACE-S",   descripcion: "Acero Ø8mm (1 kg/ml)",                unidad: "kg", cantidad: 1.0,    precio_clp: MAT.ACERO_A63_42H, tipo: "MAT" },
+      { codigo: "MAT-FEN-S",   descripcion: "Fenólico 18mm moldaje (0.06 m²/ml)",  unidad: "m2", cantidad: 0.06,   precio_clp: MAT.FENOLICO_18MM, tipo: "MAT" },
+      { codigo: "MO-SOL-01",   descripcion: "Maestro albañil + jornalero solera",  unidad: "hh", cantidad: 0.30,   precio_clp: (MO.ALBAÑIL + MO.JORNALERO) / 8, tipo: "MO" },
+    ],
+  },
+
+  {
+    codigo: "4.2.2", capitulo: "Obras Complementarias", subcapitulo: "Jardín y Paisajismo",
+    descripcion: "Plantación árbol nativo chileno (Quillay/Maitén/Peumo) 1m alt, inc. hoyo y abono", unidad: "un",
+    precio_unitario_clp: 45_000, fuente: "ObraPro Biblioteca Nacional 2026",
+    recursos: [
+      { codigo: "MAT-ARBOL",  descripcion: "Árbol nativo 1m alt (maceta 10L)",  unidad: "un", cantidad: 1,    precio_clp: MAT.ARBOL_NATIVO_1M, tipo: "MAT" },
+      { codigo: "MAT-TV-A",   descripcion: "Tierra enriquecida (0.15 m³/árbol)", unidad: "m3", cantidad: 0.15, precio_clp: MAT.TIERRA_VEGETAL, tipo: "MAT" },
+      { codigo: "MAT-ABONO",  descripcion: "Abono orgánico NPK arranque",        unidad: "kg", cantidad: 0.3,  precio_clp: 3_800, tipo: "MAT" },
+      { codigo: "MAT-TUTOR",  descripcion: "Tutor madera impregnada 1.5m",       unidad: "un", cantidad: 1,   precio_clp: 2_800, tipo: "MAT" },
+      { codigo: "MO-JARD-PL", descripcion: "Jornalero plantación (2h/árbol)",   unidad: "hh", cantidad: 2,   precio_clp: MO.JORNALERO / 8, tipo: "MO" },
+    ],
+  },
+
+  {
+    codigo: "4.3.2", capitulo: "Obras Complementarias", subcapitulo: "Cercos y Muros Perimetrales",
+    descripcion: "Reja tubular galvanizada 50×50mm, 1.8m alto, postes cada 2m (pintada)", unidad: "ml",
+    precio_unitario_clp: 55_000, fuente: "ObraPro Biblioteca Nacional 2026",
+    recursos: [
+      { codigo: "MAT-TUB50",  descripcion: "Tubo cuadrado galv 50×50mm (4 ml/ml-reja)", unidad: "ml", cantidad: 4.0, precio_clp: MAT.TUBO_CUAD_50X50, tipo: "MAT" },
+      { codigo: "MAT-POST-R", descripcion: "Poste tubo 60×60mm c/2m (0.5 un/ml)",       unidad: "un", cantidad: 0.5, precio_clp: 12_000, tipo: "MAT" },
+      { codigo: "MAT-ANTC-R", descripcion: "Pintura anticorrosiva + esmalte",            unidad: "Gl", cantidad: 0.15, precio_clp: 6_500, tipo: "MAT" },
+      { codigo: "MAT-H20-R",  descripcion: "Hormigón H20 base postes (0.05 m³/poste)",  unidad: "m3", cantidad: 0.025, precio_clp: MAT.HORMIGON_H20, tipo: "MAT" },
+      { codigo: "MO-SOLD-R",  descripcion: "Maestro soldador reja",                      unidad: "hh", cantidad: 1.5, precio_clp: MO.SOLDADOR / 8, tipo: "MO" },
+    ],
+  },
+
+  {
+    codigo: "4.4.1", capitulo: "Obras Complementarias", subcapitulo: "Estacionamientos y Vialidad Menor",
+    descripcion: "Estacionamiento hormigón H25 e=12cm con malla C-335, bruñado y sellado", unidad: "m2",
+    precio_unitario_clp: 38_000, fuente: "ObraPro Biblioteca Nacional 2026",
+    recursos: [
+      { codigo: "MAT-H25-EST", descripcion: "Hormigón H25 planta",       unidad: "m3", cantidad: 0.126, precio_clp: MAT.HORMIGON_H25, tipo: "MAT" },
+      { codigo: "MAT-C335",    descripcion: "Malla ACMA C-335 refuerzo", unidad: "m2", cantidad: 1.1,   precio_clp: MAT.MALLA_ACMA_C335, tipo: "MAT" },
+      { codigo: "MAT-PE-EST",  descripcion: "Polietileno 200mc base",    unidad: "m2", cantidad: 1.05,  precio_clp: MAT.POLIETILENO_200MC, tipo: "MAT" },
+      { codigo: "MAT-SEL",     descripcion: "Sellador hormigón 1 mano",  unidad: "m2", cantidad: 1.0,   precio_clp: 2_200, tipo: "MAT" },
+      { codigo: "MO-PAV-EST",  descripcion: "Maestro + 2 jornaleros pavimento", unidad: "hh", cantidad: 0.6, precio_clp: (MO.MAESTRO + 2*MO.JORNALERO) / 8, tipo: "MO" },
+      { codigo: "EQP-VIB-EST", descripcion: "Vibrador / helicóptero",   unidad: "h",  cantidad: 0.05,  precio_clp: EQP.VIBRADOR / 8, tipo: "EQP" },
+    ],
+  },
+
 ];
 
 // ─── RESUMEN ESTADÍSTICO ──────────────────────────────────────────────────────
-// Total partidas: ${String(APUS_BIBLIOTECA_2026.length)}
-// Capítulo 0 Obras Previas:       5 partidas
-// Capítulo 1 Obra Gruesa:        11 partidas
-// Capítulo 2 Terminaciones:       9 partidas
-// Capítulo 3 Instalaciones:       9 partidas
-// Capítulo 4 Obras Complementarias: 4 partidas
+// Total partidas: 63 (38 base + 25 añadidas Jun 2026 con datos ChileCubica)
+// Capítulo 0 Obras Previas:          9 partidas
+// Capítulo 1 Obra Gruesa:           15 partidas
+// Capítulo 2 Terminaciones:         16 partidas
+// Capítulo 3 Instalaciones:         15 partidas
+// Capítulo 4 Obras Complementarias:  8 partidas
 // Fuente precios: CYPE Chile 2026 + MINVU Resolución 12R/Mar-2026 + Obrahub Jun-2026
+// Rendimientos: ChileCubica.com (estructura) actualizados a 2026
 // Próxima revisión: Diciembre 2026 (CCI INE)

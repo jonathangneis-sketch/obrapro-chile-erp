@@ -2,18 +2,22 @@ import { db } from "../firebase";
 import { collection, doc, getDoc, getDocs, query, where, setDoc, updateDoc, serverTimestamp, orderBy, limit, runTransaction } from "firebase/firestore";
 import { Resource } from "@/types/apu";
 
-const COLLECTION_NAME = "recursos";
-
 export class ResourceRepository {
+  private getCollectionRef(organizationId: string) {
+    return collection(db, `organizaciones/${organizationId}/recursos`);
+  }
+
+  private getDocRef(organizationId: string, id: string) {
+    return doc(db, `organizaciones/${organizationId}/recursos`, id);
+  }
   
   /**
-   * Obtiene los recursos ACTIVOS de un Tenant.
+   * Obtiene los recursos ACTIVOS de una Organización.
    * Por defecto preparamos paginación (limit) para futuro.
    */
-  async listActiveByTenant(tenantId: string, limitCount: number = 100): Promise<Resource[]> {
+  async listActiveByOrganization(organizationId: string, limitCount: number = 100): Promise<Resource[]> {
     const q = query(
-      collection(db, COLLECTION_NAME),
-      where("tenantId", "==", tenantId),
+      this.getCollectionRef(organizationId),
       where("activo", "==", true),
       orderBy("actualizadoEn", "desc"),
       limit(limitCount)
@@ -23,12 +27,11 @@ export class ResourceRepository {
   }
 
   /**
-   * Obtiene los recursos INACTIVOS de un Tenant.
+   * Obtiene los recursos INACTIVOS de una Organización.
    */
-  async listInactiveByTenant(tenantId: string, limitCount: number = 100): Promise<Resource[]> {
+  async listInactiveByOrganization(organizationId: string, limitCount: number = 100): Promise<Resource[]> {
     const q = query(
-      collection(db, COLLECTION_NAME),
-      where("tenantId", "==", tenantId),
+      this.getCollectionRef(organizationId),
       where("activo", "==", false),
       orderBy("actualizadoEn", "desc"),
       limit(limitCount)
@@ -40,8 +43,8 @@ export class ResourceRepository {
   /**
    * Obtiene un recurso específico por ID
    */
-  async getById(id: string): Promise<Resource | null> {
-    const docRef = doc(db, COLLECTION_NAME, id);
+  async getById(organizationId: string, id: string): Promise<Resource | null> {
+    const docRef = this.getDocRef(organizationId, id);
     const snap = await getDoc(docRef);
     if (!snap.exists()) return null;
     return snap.data() as Resource;
@@ -51,7 +54,7 @@ export class ResourceRepository {
    * Crea un nuevo recurso
    */
   async create(resource: Resource): Promise<void> {
-    const docRef = doc(db, COLLECTION_NAME, resource.id);
+    const docRef = this.getDocRef(resource.organizationId, resource.id);
     await setDoc(docRef, {
       ...resource,
       actualizadoEn: serverTimestamp()
@@ -61,8 +64,8 @@ export class ResourceRepository {
   /**
    * Actualiza un recurso existente
    */
-  async update(id: string, updates: Partial<Resource>): Promise<void> {
-    const docRef = doc(db, COLLECTION_NAME, id);
+  async update(organizationId: string, id: string, updates: Partial<Resource>): Promise<void> {
+    const docRef = this.getDocRef(organizationId, id);
     await updateDoc(docRef, {
       ...updates,
       actualizadoEn: serverTimestamp()
@@ -71,10 +74,10 @@ export class ResourceRepository {
 
   /**
    * Genera un código secuencial de forma TRANSACCIONAL para evitar condiciones de carrera.
-   * Utiliza el documento /tenants/{tenantId}/counters/resources
+   * Utiliza el documento /organizaciones/{organizationId}/counters/resources
    */
-  async getNextCode(tenantId: string, categoria: string): Promise<string> {
-    const counterRef = doc(db, "tenants", tenantId, "counters", "resources");
+  async getNextCode(organizationId: string, categoria: string): Promise<string> {
+    const counterRef = doc(db, "organizaciones", organizationId, "counters", "resources");
     
     // Mapeo de categoría a la propiedad del contador
     let field = "";

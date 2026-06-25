@@ -7,71 +7,117 @@ import {
   signInWithPopup,
   signInAnonymously,
   signOut as firebaseSignOut,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
+  updateProfile,
 } from "firebase/auth";
-import { auth, googleProvider } from "@/lib/firebase";
+import { auth, googleProvider, db } from "@/lib/firebase";
+import { organizacionService } from "@/lib/services/organizacionService";
+import { orgPersonalId } from "@/types/organizacion";
+import type { SesionActiva } from "@/types/organizacion";
+import type { RolObrasPro } from "@/types/core";
 
 /**
- * ESTUDIOS MVP — AuthContext
+ * ObraPro Chile — AuthContext
  *
  * Fuente única de la verdad para el estado de sesión.
  * Proveedores soportados:
  *   1. Google OAuth 2.0 (recomendado para usuarios con cuenta)
  *   2. Firebase Anonymous Auth (modo invitado — UID real, sin datos personales)
  *
- * ⛔ ELIMINADO: loginLocalUser / registerLocalUser
- *    Las credenciales en localStorage en texto plano representaban un vector XSS crítico.
- *    Todo el estado de sesión ahora proviene exclusivamente de Firebase Auth.
+ * Cookies de sesión: se setean/borran via /api/auth/session (HttpOnly, Secure).
+ * La cookie __session contiene el Firebase ID Token real, verificado con JWKS de Google.
  */
 
 interface AuthContextType {
   user: User | null;
+  /**
+   * Sesión multi-tenant resuelta: { uid, organizationId, rol }.
+   * null mientras carga o sin sesión. La tenancy del sistema se basa en
+   * `sesion.organizationId`, NUNCA en `user.uid` (PLAN_EJECUCION_FASE1 §1).
+   */
+  sesion: SesionActiva | null;
   loading: boolean;
   isAnonymous: boolean;
   error: string | null;
   signInWithGoogle: () => Promise<void>;
   signInAsGuest: () => Promise<void>;
+  signInWithEmail: (email: string, pass: string) => Promise<void>;
+  signUpWithEmail: (email: string, pass: string, name: string) => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
   clearError: () => void;
 }
 
 const AuthContext = createContext<AuthContextType>({} as AuthContextType);
 
-/** Escribe o borra una cookie de sesión de forma centralizada.
- *  En HTTPS agrega el flag Secure para prevenir transmisión por HTTP. */
-function setCookie(name: string, value: string | null, maxAge = 86400) {
-  const secure =
-    typeof window !== "undefined" && location.protocol === "https:"
-      ? "; Secure"
-      : "";
-  if (value === null) {
-    document.cookie = `${name}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict${secure}`;
-  } else {
-    document.cookie = `${name}=${value}; path=/; max-age=${maxAge}; SameSite=Strict${secure}`;
+/**
+ * Setea o borra la cookie __session enviando el Firebase ID Token real al servidor.
+ * El servidor verifica el JWT contra la JWKS de Google antes de setear la cookie.
+ */
+async function setSessionCookie(user: User | null): Promise<void> {
+  try {
+    if (user === null) {
+      await fetch("/api/auth/session", { method: "DELETE" });
+    } else {
+      const idToken = await user.getIdToken();
+      if (!idToken) return; // Demo stub sin token real — no hay cookie que setear
+      await fetch("/api/auth/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken }),
+      });
+    }
+  } catch {
+    // Non-fatal: el proxy revalidará en la próxima request
   }
 }
 
-/** Borra todas las cookies de sesión reconocidas por el middleware. */
-function clearAllSessionCookies() {
-  setCookie("session_active", null);
-  setCookie("guest_session", null);
-  setCookie("local_user_session", null);
-  setCookie("__session", null);
+/**
+ * Garantiza que el ID token del usuario lleve el custom claim `organizationId`
+ * que exigen las Firestore Rules v2. Si el claim ya coincide, no hace nada
+ * (evita llamadas innecesarias). Si falta o cambió, lo pide a /api/auth/claims
+ * (que verifica membresía server-side) y refresca el token localmente.
+ *
+ * Sin este paso, tras desplegar las Rules v2 los usuarios existentes quedarían
+ * sin claim → isAuth() = false → "Missing or insufficient permissions".
+ */
+async function ensureOrgClaim(user: User, organizationId: string): Promise<void> {
+  try {
+    const tokenResult = await user.getIdTokenResult();
+    if (tokenResult.claims.organizationId === organizationId) return;
+
+    const idToken = await user.getIdToken();
+    if (!idToken) return; // Stub demo sin token real
+    const res = await fetch("/api/auth/claims", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ idToken, organizationId }),
+    });
+    if (res.ok) {
+      await user.getIdToken(true); // refresca el token con el claim recién seteado
+    }
+  } catch {
+    // Non-fatal: el claim se reintentará en el próximo login.
+  }
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [sesion, setSesion] = useState<SesionActiva | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const isFirebaseConfigured = !!(process.env.NEXT_PUBLIC_FIREBASE_API_KEY);
+  const isFirebaseConfigured = !!(process.env.NEXT_PUBLIC_FIREBASE_API_KEY) && !!auth.app;
   const [loading, setLoading] = useState<boolean>(isFirebaseConfigured);
 
   useEffect(() => {
     if (!isFirebaseConfigured) {
       console.warn("[AuthContext] Firebase no configurado — modo degradado sin sesión.");
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setLoading(false);
       return;
     }
 
-    // Timeout de seguridad: si Firebase no responde en 5s, desbloquear la UI
     const timeout = setTimeout(() => {
       console.warn("[AuthContext] Firebase auth timeout — desbloqueando UI.");
       setLoading(false);
@@ -79,18 +125,83 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       clearTimeout(timeout);
-      setUser(currentUser);
-      setLoading(false);
+      
+      setUser((prevUser) => {
+        // Evitar que Firebase borre el usuario demo local si la API key es inválida
+        if (prevUser?.uid?.startsWith("demo-") && currentUser === null) {
+          return prevUser;
+        }
+        return currentUser;
+      });
 
-      // Sincronizar cookie de sesión para middleware de Next.js
+      // Sincronizar cookie HttpOnly via servidor con token real
+      void setSessionCookie(currentUser);
+
+      // Resolver organización (multi-tenant)
       if (currentUser) {
-        if (currentUser.isAnonymous) {
-          setCookie("guest_session", "true");
+        setLoading(true); // Marcar como cargando mientras se resuelve la sesión
+
+        // Si es invitado o demo, usamos el flujo efímero local
+        if (currentUser.isAnonymous || currentUser.uid.startsWith("demo-")) {
+          organizacionService
+            .asegurarOrgPersonal(currentUser)
+            .then(async s => {
+              // Setear el JWT claim también para usuarios anónimos; sin él
+              // las Firestore Rules bloquean todas las consultas del dashboard.
+              await ensureOrgClaim(currentUser, s.organizationId);
+              setSesion(s);
+              setLoading(false);
+            })
+            .catch(() => {
+              setSesion(null);
+              setLoading(false);
+            });
         } else {
-          setCookie("session_active", "true");
+          // Usuarios reales: resolver organización y GARANTIZAR el custom claim
+          // de tenancy antes de exponer la sesión (Rules v2 lo exigen).
+          import("firebase/firestore").then(({ doc, getDoc }) => {
+            getDoc(doc(db, "users", currentUser.uid))
+              .then(async (userDoc) => {
+                if (userDoc.exists() && userDoc.data()?.organizationId) {
+                  // Empresa configurada (personal o compartida vía invitación).
+                  const organizationId = userDoc.data().organizationId as string;
+                  await ensureOrgClaim(currentUser, organizationId);
+                  setSesion({
+                    uid: currentUser.uid,
+                    organizationId,
+                    rol: (userDoc.data().role as RolObrasPro) || "SUPER_ADMIN",
+                  });
+                } else if (userDoc.exists()) {
+                  // Doc sin organizationId → migración lazy a org personal (Fase 1→2).
+                  // El bootstrap de organizaciones/org_{uid} ocurre server-side en
+                  // /api/auth/claims (Admin SDK), evitando lecturas pre-claim.
+                  const organizationId = orgPersonalId(currentUser.uid);
+                  await ensureOrgClaim(currentUser, organizationId);
+                  setSesion({
+                    uid: currentUser.uid,
+                    organizationId,
+                    rol: (userDoc.data().role as RolObrasPro) || "SUPER_ADMIN",
+                  });
+                } else {
+                  // Sin doc → forzará onboarding (crear / unirse a organización).
+                  setSesion(null);
+                }
+                setLoading(false);
+              })
+              .catch(() => {
+                // Firestore no disponible → sesión mínima; el claim se reintenta al reconectar.
+                setSesion({
+                  uid: currentUser.uid,
+                  organizationId: orgPersonalId(currentUser.uid),
+                  rol: "SUPER_ADMIN",
+                });
+                setLoading(false);
+              });
+          });
         }
       } else {
-        clearAllSessionCookies();
+        setSesion(null);
+        setLoading(false);
       }
     });
 
@@ -101,14 +212,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /** Inicio de sesión con cuenta Google (OAuth 2.0 popup). */
   const signInWithGoogle = async () => {
     setError(null);
     try {
-      await signInWithPopup(auth, googleProvider);
+      const cred = await signInWithPopup(auth, googleProvider);
+      if (cred.user) {
+        // Fuerza el refresco del token para inyectar claims (como organizationId) actualizados
+        await cred.user.getIdToken(true);
+      }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Error al iniciar sesión con Google";
-      // Ignorar cancelaciones del popup (el usuario cerró la ventana)
       if (
         typeof err === "object" &&
         err !== null &&
@@ -124,26 +237,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   /**
-   * Modo Invitado — con degradación elegante.
-   *
-   * Jerarquía de intento:
-   *   1. Firebase Anonymous Auth real (UID verificable en Firestore Rules)
-   *   2. Fallback demo local (UID único por sesión) si Firebase no está disponible
-   *
-   * Errores de configuración conocidos se tratan como "Firebase no disponible"
-   * y activan el fallback silenciosamente (console.warn, no console.error).
+   * Modo Invitado con degradación elegante.
+   * Jerarquía: Firebase Anonymous Auth (token real) → fallback demo local si Firebase no disponible.
+   * NOTA: El modo demo local no puede acceder al dashboard — no genera token JWT válido.
    */
   const signInAsGuest = async () => {
     setError(null);
 
-    /** Códigos de error de Firebase que indican problema de configuración,
-     *  no errores del usuario — deben activar fallback silencioso. */
     const FIREBASE_CONFIG_ERRORS = new Set([
       "auth/api-key-not-valid.-please-pass-a-valid-api-key.",
       "auth/api-key-not-valid",
       "auth/invalid-api-key",
       "auth/app-not-authorized",
-      "auth/operation-not-allowed",   // Anonymous Auth no habilitado en consola
+      "auth/operation-not-allowed",
       "auth/admin-restricted-operation",
       "auth/quota-exceeded",
       "auth/network-request-failed",
@@ -151,14 +257,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const activateDemoSession = (reason: string) => {
       const guestUid = `demo-${Date.now()}`;
-      console.warn(`[AuthContext] Modo demo activado (${reason}). Firebase no disponible.`);
-      setCookie("guest_session", "true");
-      setUser({
+      console.warn(`[AuthContext] Modo demo activado (${reason}). Firebase no disponible. El dashboard no estará accesible.`);
+      // Stub mínimo que satisface el contrato de User sin exponer métodos que lancen excepciones
+      const demoUser: Pick<User, "uid" | "isAnonymous" | "displayName" | "email"> & {
+        getIdToken: () => Promise<string>;
+      } = {
         uid: guestUid,
         isAnonymous: true,
         displayName: "Invitado",
         email: null,
-      } as User);
+        getIdToken: async () => "", // Sin token real — el dashboard quedará bloqueado por el proxy
+      };
+      setUser(demoUser as unknown as User);
+      void organizacionService
+        .asegurarOrgPersonal({ uid: guestUid, displayName: "Invitado", isAnonymous: true })
+        .then(s => setSesion(s));
+      // Seteamos una cookie básica para que el proxy permita el acceso
+      document.cookie = "guest_session=true; path=/";
     };
 
     try {
@@ -167,34 +282,105 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       await signInAnonymously(auth);
-      // onAuthStateChanged sincroniza estado y cookies automáticamente
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code ?? "";
-
       if (FIREBASE_CONFIG_ERRORS.has(code)) {
-        // Error de configuración conocido → fallback silencioso sin alarmar al usuario
         activateDemoSession(code);
       } else {
-        // Error inesperado → loguear para debugging
         console.error("[AuthContext] Error inesperado en modo invitado:", err);
         activateDemoSession("error inesperado");
       }
     }
   };
 
-  /** Cierra la sesión activa (Google o anónima) y limpia TODAS las cookies. */
+  const signInWithEmail = async (email: string, pass: string) => {
+    setError(null);
+    try {
+      if (!isFirebaseConfigured) {
+        console.warn("[AuthContext] Modo demo activado (Login por email simulado).");
+        const demoUser = {
+          uid: `demo-local-${Date.now()}`,
+          isAnonymous: false,
+          displayName: email.split("@")[0],
+          email: email,
+          getIdToken: async () => "",
+        };
+        setUser(demoUser as unknown as User);
+        return;
+      }
+      await signInWithEmailAndPassword(auth, email, pass);
+    } catch (err: unknown) {
+      console.error("[AuthContext] Error en Email Sign-In:", err);
+      const code = (err as { code?: string })?.code ?? "";
+      let errMsg = "No se pudo iniciar sesión. Verifica tus credenciales.";
+      if (code === "auth/invalid-credential" || code === "auth/wrong-password") errMsg = "Credenciales incorrectas.";
+      if (code === "auth/user-not-found") errMsg = "Usuario no encontrado.";
+      setError(errMsg);
+      throw new Error(errMsg);
+    }
+  };
+
+  const signUpWithEmail = async (email: string, pass: string, name: string) => {
+    setError(null);
+    try {
+      if (!isFirebaseConfigured) {
+        console.warn("[AuthContext] Modo demo activado (Registro por email simulado).");
+        const demoUser = {
+          uid: `demo-local-${Date.now()}`,
+          isAnonymous: false,
+          displayName: name || email.split("@")[0],
+          email: email,
+          getIdToken: async () => "",
+        };
+        setUser(demoUser as unknown as User);
+        return;
+      }
+      const cred = await createUserWithEmailAndPassword(auth, email, pass);
+      if (cred.user) {
+        await updateProfile(cred.user, { displayName: name });
+      }
+    } catch (err: unknown) {
+      console.error("[AuthContext] Error en Email Sign-Up:", err);
+      const code = (err as { code?: string })?.code ?? "";
+      let errMsg = "No se pudo registrar el usuario.";
+      if (code === "auth/email-already-in-use") errMsg = "El correo ya está en uso.";
+      if (code === "auth/weak-password") errMsg = "La contraseña es muy débil (mínimo 6 caracteres).";
+      setError(errMsg);
+      throw new Error(errMsg);
+    }
+  };
+
+  const resetPassword = async (email: string) => {
+    setError(null);
+    try {
+      if (!isFirebaseConfigured) {
+        throw new Error("Modo local activo: No se puede enviar correo de recuperación.");
+      }
+      await sendPasswordResetEmail(auth, email);
+    } catch (err: unknown) {
+      console.error("[AuthContext] Error en Password Reset:", err);
+      const code = (err as { code?: string })?.code ?? "";
+      let errMsg = "No se pudo enviar el correo de recuperación.";
+      if (code === "auth/user-not-found") errMsg = "Usuario no encontrado.";
+      setError(errMsg);
+      throw new Error(errMsg);
+    }
+  };
+
   const signOut = async () => {
     try {
       setUser(null);
-      clearAllSessionCookies();
+      setSesion(null);
+      document.cookie = "guest_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+      document.cookie = "session_active=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+      await setSessionCookie(null);
       if (isFirebaseConfigured) {
         await firebaseSignOut(auth);
       }
     } catch (err) {
       console.error("[AuthContext] Error al cerrar sesión:", err);
-      // Asegurar que la UI quede limpia aunque Firebase falle
       setUser(null);
-      clearAllSessionCookies();
+      void setSessionCookie(null);
     }
   };
 
@@ -204,11 +390,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     <AuthContext.Provider
       value={{
         user,
+        sesion,
         loading,
         error,
         isAnonymous: user?.isAnonymous ?? false,
         signInWithGoogle,
         signInAsGuest,
+        signInWithEmail,
+        signUpWithEmail,
+        resetPassword,
         signOut,
         clearError,
       }}

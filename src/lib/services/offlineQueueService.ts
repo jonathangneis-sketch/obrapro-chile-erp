@@ -166,4 +166,139 @@ async function syncAvancePartida(
   });
 }
 
-// ── API publica ──────────────────────────────────────────────────────────
+// ── API publica ───────────────────────────────────────────────────────────────
+
+export async function addToOfflineQueue(
+  action: Omit<QueuedAction, 'id' | 'timestamp'>
+) {
+  const id = crypto.randomUUID();
+  const queued: QueuedAction = { ...action, id, timestamp: Date.now(), retries: 0 };
+  await localforage.setItem(id, queued);
+  return id;
+}
+
+export async function processOfflineQueue() {
+  const keys = await localforage.keys();
+  if (keys.length === 0) return { synced: 0, failed: 0, abandoned: 0 };
+
+  const auth = getAuth();
+  const user = auth.currentUser;
+  if (!user) return { synced: 0, failed: 0, abandoned: 0 };
+
+  let organizationId: string;
+  try {
+    organizationId = await resolveOrgId(user.uid);
+  } catch {
+    return { synced: 0, failed: 0, abandoned: 0 };
+  }
+
+  let synced = 0;
+  let failed = 0;
+  let abandoned = 0;
+
+  for (const key of keys) {
+    const action = await localforage.getItem<QueuedAction>(key);
+    if (!action) continue;
+
+    // Abandonar acciones que superaron el límite de reintentos
+    if ((action.retries ?? 0) >= MAX_RETRIES) {
+      // Mantener en cola para revisión manual — no eliminar silenciosamente
+      abandoned++;
+      console.warn(
+        `[offlineQueue] Acción ${action.id} (${action.type}) superó ${MAX_RETRIES} reintentos.`,
+        'Requiere resolución manual.'
+      );
+      continue;
+    }
+
+    try {
+      const col = resolveCollection(action.type, action.projectId);
+
+      if (action.type === 'avance_partida') {
+        await syncAvancePartida(action, organizationId);
+      } else {
+        // Tipos append-only: no hay conflicto posible
+        await addDoc(col, {
+          ...(action.payload as object),
+          organizationId,
+          projectId: action.projectId,
+          syncedAt: serverTimestamp(),
+          wasOffline: true,
+        });
+      }
+
+      await localforage.removeItem(key);
+      synced++;
+    } catch {
+      // Incrementar contador de reintentos
+      const updated: QueuedAction = {
+        ...action,
+        retries: (action.retries ?? 0) + 1,
+      };
+      await localforage.setItem(key, updated);
+      failed++;
+    }
+  }
+
+  return { synced, failed, abandoned };
+}
+
+export async function smartSave(
+  action: Omit<QueuedAction, 'id' | 'timestamp'>
+): Promise<{ status: 'online' | 'queued'; success: boolean }> {
+  if (typeof navigator !== 'undefined' && navigator.onLine) {
+    try {
+      const auth = getAuth();
+      const user = auth.currentUser;
+      if (!user) throw new Error('No autenticado');
+
+      const organizationId = await resolveOrgId(user.uid);
+
+      if (action.type === 'avance_partida') {
+        // Crear acción temporal con id para reutilizar syncAvancePartida
+        const tempAction: QueuedAction = {
+          ...action,
+          id: crypto.randomUUID(),
+          timestamp: Date.now(),
+          retries: 0,
+        };
+        await syncAvancePartida(tempAction, organizationId);
+      } else {
+        const col = resolveCollection(action.type, action.projectId);
+        await addDoc(col, {
+          ...(action.payload as object),
+          organizationId,
+          projectId: action.projectId,
+          syncedAt: serverTimestamp(),
+          wasOffline: false,
+        });
+      }
+
+      return { status: 'online', success: true };
+    } catch {
+      await addToOfflineQueue(action);
+      return { status: 'queued', success: true };
+    }
+  } else {
+    await addToOfflineQueue(action);
+    return { status: 'queued', success: true };
+  }
+}
+
+export async function getQueueLength(): Promise<number> {
+  const keys = await localforage.keys();
+  return keys.length;
+}
+
+/** Retorna acciones que superaron MAX_RETRIES — para mostrar en UI de conflictos */
+export async function getAbandonedActions(): Promise<QueuedAction[]> {
+  const keys = await localforage.keys();
+  const results: QueuedAction[] = [];
+  for (const key of keys) {
+    const action = await localforage.getItem<QueuedAction>(key);
+    if (action && (action.retries ?? 0) >= MAX_RETRIES) {
+      results.push(action);
+    }
+  }
+  return results;
+}

@@ -1,0 +1,71 @@
+/**
+ * OBRAPRO CHILE — Contrato Multi-Tenant (Fase 1 · Paso 2)
+ *
+ * REGLA DE ARQUITECTURA (PLAN_EJECUCION_FASE1.md §1):
+ *   La tenancy del sistema se basa en `organizationId`, NUNCA en `uid`.
+ *   Todo documento de negocio (proyectos, herramientas, recursos, config)
+ *   debe llevar `organizationId`. El `uid` solo identifica a la persona
+ *   dentro de `Organizacion.members`.
+ *
+ * Modelo Fase 1: cada usuario obtiene una organización personal
+ * (`org_{uid}`) al primer login. La colaboración multi-miembro se habilita
+ * en Fase 2+ sin cambiar este contrato.
+ */
+
+export type RolMiembro = "owner" | "editor" | "lector";
+
+/**
+ * Tipo de workspace:
+ * - "personal" → espacio propio sin empresa formal (no requiere RUT)
+ * - "empresa"  → espacio corporativo (RUT opcional, admite miembros/cargos)
+ */
+export type TipoOrganizacion = "personal" | "empresa";
+
+export interface Organizacion {
+  /** "org_" + uid del fundador (org personal) o uuid (empresa). */
+  id: string;
+  nombre: string;
+  tipo: TipoOrganizacion;
+  /** uid → rol. El fundador siempre es "owner". */
+  members: Record<string, RolMiembro>;
+  creadoEn: string; // ISO-8601
+  creadoPor: string; // uid
+
+  // Campos opcionales solo para workspaces de empresa
+  rut?: string;          // Ej: "76.543.210-K" — OPCIONAL, no bloquea creación
+  razonSocial?: string;  // Ej: "Constructora Alfa SpA"
+  giro?: string;         // Ej: "Construcción de edificios"
+  logo?: string;         // URL de imagen
+
+  /** Marca de organizaciones efímeras de sesiones invitadas. */
+  esInvitado?: boolean;
+}
+
+/** Datos del formulario para crear un workspace de empresa. */
+export interface EmpresaDatos {
+  nombre: string;
+  rut?: string;
+  razonSocial?: string;
+  giro?: string;
+}
+
+/** Sesión expuesta por AuthContext una vez resuelta la organización. */
+export interface SesionActiva {
+  uid: string;
+  organizationId: string;
+  /**
+   * Rol RBAC de la aplicación. En Fase 1 siempre "SUPER_ADMIN" para el dueño.
+   * Acepta tanto RolObrasPro (SUPER_ADMIN, ADMIN, ...) como RolMiembro legacy.
+   */
+  rol: string;
+}
+
+/** Convención del id de la organización personal. */
+export function orgPersonalId(uid: string): string {
+  return `org_${uid}`;
+}
+
+/** ¿El rol permite escribir documentos de negocio? */
+export function puedeEditar(rol: RolMiembro): boolean {
+  return rol === "owner" || rol === "editor";
+}

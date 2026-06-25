@@ -1,10 +1,11 @@
+/* eslint-disable @next/next/no-html-link-for-pages */
 "use client";
 
 import React, { useState, useRef } from "react";
 import {
   Bot, Cpu, ShieldCheck, BookOpen, FileText, BarChart2,
   GraduationCap, Upload, Search, Send, Loader2, CheckCircle,
-  AlertTriangle, ChevronRight, Clock,
+  AlertTriangle, ChevronRight,
 } from "lucide-react";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -322,217 +323,34 @@ function MemoriasCard() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// AnalizadorPDF — upload + llamada RAG
+// AnalizadorPDF — próximamente (RAG requiere pipeline real)
 // ─────────────────────────────────────────────────────────────────────────────
 
-type UploadState = { status: "idle" | "uploading" | "ready" | "error"; fileName?: string; documentId?: string; error?: string };
-type RAGSource = { page: number; snippet: string; relevance: number };
-
 function AnalizadorCard() {
-  const [upload, setUpload] = useState<UploadState>({ status: "idle" });
-  const [query, setQuery] = useState("");
-  const [answer, setAnswer] = useState<{ text: string; sources: RAGSource[] } | null>(null);
-  const [querying, setQuerying] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
-
-  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUpload({ status: "uploading" });
-    const fd = new FormData();
-    fd.append("file", file);
-    try {
-      const res = await fetch("/api/academia/upload", { method: "POST", body: fd });
-      const data = await res.json();
-      if (data.success) {
-        setUpload({ status: "ready", fileName: data.fileName, documentId: data.fileName });
-      } else {
-        setUpload({ status: "error", error: data.error });
-      }
-    } catch {
-      setUpload({ status: "error", error: "Error al subir el archivo." });
-    }
-  };
-
-  const askRAG = async () => {
-    if (!query.trim() || !upload.documentId || querying) return;
-    setQuerying(true);
-    setAnswer(null);
-    try {
-      const res = await fetch("/api/academia/rag", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ documentId: upload.documentId, query }),
-      });
-      const data = await res.json();
-      setAnswer({ text: data.answer, sources: data.sources ?? [] });
-    } catch {
-      setAnswer({ text: "Error al consultar el documento.", sources: [] });
-    } finally {
-      setQuerying(false);
-    }
-  };
-
   return (
-    <div className="flex flex-col p-5" style={glass}>
-      <div className="flex items-center gap-3 mb-4">
-        <div className="w-9 h-9 rounded-xl flex items-center justify-center"
-          style={{ background: "#D9770615", border: "1px solid #D9770630" }}>
-          <Upload size={16} color="#D97706" />
-        </div>
-        <div>
-          <h3 className="text-[13px] font-bold" style={{ color: "#1E3A5F" }}>Analizador de PDF</h3>
-          <p className="text-[10px]" style={{ color: "#94A3B8" }}>Sube y consulta documentos técnicos</p>
-        </div>
-      </div>
-
-      {/* Upload zone */}
-      {upload.status === "idle" || upload.status === "error" ? (
-        <button onClick={() => fileRef.current?.click()}
-          className="w-full flex flex-col items-center justify-center gap-2 py-4 rounded-xl border-2 border-dashed mb-3 transition-colors hover:bg-amber-50"
-          style={{ borderColor: "#FCD34D" }}>
-          <Upload size={20} color="#D97706" />
-          <span className="text-[11px] font-medium" style={{ color: "#92400E" }}>Seleccionar PDF o documento</span>
-          <span className="text-[9px]" style={{ color: "#94A3B8" }}>PDF, DOCX, XLSX — máx. 10 MB</span>
-        </button>
-      ) : upload.status === "uploading" ? (
-        <div className="flex items-center gap-2 p-3 rounded-xl mb-3" style={{ background: "#FEF3C7" }}>
-          <Loader2 size={14} className="animate-spin" color="#D97706" />
-          <span className="text-[11px]" style={{ color: "#92400E" }}>Subiendo documento...</span>
-        </div>
-      ) : (
-        <div className="flex items-center gap-2 p-3 rounded-xl mb-3" style={{ background: "#F0FDF4", border: "1px solid #BBF7D0" }}>
-          <CheckCircle size={14} color="#16A34A" />
-          <span className="text-[11px] font-medium truncate" style={{ color: "#14532D" }}>{upload.fileName}</span>
-          <button onClick={() => { setUpload({ status: "idle" }); setAnswer(null); }}
-            className="ml-auto text-[9px]" style={{ color: "#94A3B8" }}>Cambiar</button>
-        </div>
-      )}
-      {upload.status === "error" && (
-        <p className="text-[10px] mb-2" style={{ color: "#DC2626" }}>{upload.error}</p>
-      )}
-
-      <input ref={fileRef} type="file" accept=".pdf,.docx,.xlsx,.txt" className="hidden" onChange={handleFile} />
-
-      {/* Query */}
-      {upload.status === "ready" && (
-        <>
-          <div className="flex gap-2 mb-2">
-            <input type="text" value={query} onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && askRAG()}
-              placeholder="¿Qué quieres saber del documento?"
-              className="flex-1 text-[11px] px-3 py-2 rounded-lg outline-none"
-              style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", color: "#374151" }} />
-            <button onClick={askRAG} disabled={querying || !query.trim()}
-              className="px-3 rounded-lg transition-opacity disabled:opacity-40"
-              style={{ background: "#D97706" }}>
-              {querying ? <Loader2 size={13} className="animate-spin text-white" /> : <Search size={13} color="white" />}
-            </button>
-          </div>
-          {answer && (
-            <div className="rounded-lg p-3 text-[11px] leading-relaxed overflow-y-auto max-h-32"
-              style={{ background: "#FFFBEB", border: "1px solid #FDE68A", color: "#713F12" }}>
-              <p className="font-medium mb-1">{answer.text}</p>
-              {answer.sources.map((s, i) => (
-                <p key={i} className="text-[9px] mt-1" style={{ color: "#92400E" }}>
-                  p.{s.page} — {s.snippet.slice(0, 80)}… ({Math.round(s.relevance * 100)}%)
-                </p>
-              ))}
-            </div>
-          )}
-        </>
-      )}
-    </div>
+    <ComingSoonCard
+      title="Analizador de PDF"
+      subtitle="Consulta documentos técnicos con IA"
+      icon={Upload}
+      color="#D97706"
+      description="Permite subir memorias técnicas, planos y especificaciones para consultarlas con IA. Requiere pipeline de embeddings real sobre documentos verificados. Disponible próximamente."
+    />
   );
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// BibliotecaCard — RAG sobre biblioteca general
+// BibliotecaCard — próximamente (RAG requiere indexación real de normas)
 // ─────────────────────────────────────────────────────────────────────────────
 
-const BIBLIOTECA_DOCS = [
-  { id: "ric-n4", label: "RIC N°4 — Instalaciones Eléctricas" },
-  { id: "ds-66", label: "DS N°66 — Instalaciones de Gas" },
-  { id: "nch-2485", label: "NCh 2485 — Agua Potable" },
-  { id: "nch-853", label: "NCh 853 — Habitabilidad Térmica" },
-  { id: "oguc", label: "OGUC — Ord. General Urbanismo y Construcciones" },
-];
-
 function BibliotecaCard() {
-  const [docId, setDocId] = useState(BIBLIOTECA_DOCS[0].id);
-  const [query, setQuery] = useState("");
-  const [result, setResult] = useState<{ text: string; sources: RAGSource[] } | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  const search = async () => {
-    if (!query.trim() || loading) return;
-    setLoading(true);
-    setResult(null);
-    try {
-      const res = await fetch("/api/academia/rag", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ documentId: docId, query }),
-      });
-      const data = await res.json();
-      setResult({ text: data.answer, sources: data.sources ?? [] });
-    } catch {
-      setResult({ text: "Error al consultar la biblioteca.", sources: [] });
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
-    <div className="flex flex-col p-5" style={glass}>
-      <div className="flex items-center gap-3 mb-4">
-        <div className="w-9 h-9 rounded-xl flex items-center justify-center"
-          style={{ background: "#16A34A15", border: "1px solid #16A34A30" }}>
-          <Search size={16} color="#16A34A" />
-        </div>
-        <div>
-          <h3 className="text-[13px] font-bold" style={{ color: "#1E3A5F" }}>Biblioteca Inteligente</h3>
-          <p className="text-[10px]" style={{ color: "#94A3B8" }}>Consulta normativas con IA</p>
-        </div>
-      </div>
-
-      <select value={docId} onChange={(e) => setDocId(e.target.value)}
-        className="w-full text-[11px] px-3 py-2 rounded-lg mb-3 outline-none"
-        style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", color: "#374151" }}>
-        {BIBLIOTECA_DOCS.map((d) => (
-          <option key={d.id} value={d.id}>{d.label}</option>
-        ))}
-      </select>
-
-      <div className="flex gap-2 mb-3">
-        <input type="text" value={query} onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && search()}
-          placeholder="Ej: Sección mínima conductor 2.5mm²..."
-          className="flex-1 text-[11px] px-3 py-2 rounded-lg outline-none"
-          style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", color: "#374151" }} />
-        <button onClick={search} disabled={loading || !query.trim()}
-          className="px-3 rounded-lg transition-opacity disabled:opacity-40"
-          style={{ background: "#16A34A" }}>
-          {loading ? <Loader2 size={13} className="animate-spin text-white" /> : <Search size={13} color="white" />}
-        </button>
-      </div>
-
-      {result && (
-        <div className="rounded-lg p-3 overflow-y-auto flex-1"
-          style={{ background: "#F0FDF4", border: "1px solid #BBF7D0" }}>
-          <p className="text-[11px] leading-relaxed font-medium mb-2" style={{ color: "#14532D" }}>{result.text}</p>
-          {result.sources.map((s, i) => (
-            <div key={i} className="flex items-start gap-1.5 mt-1.5">
-              <Clock size={9} className="mt-0.5 flex-shrink-0" color="#16A34A" />
-              <p className="text-[9px] leading-relaxed" style={{ color: "#166534" }}>
-                Pág. {s.page} — {s.snippet.slice(0, 100)}…
-                <span className="ml-1 font-bold">({Math.round(s.relevance * 100)}% relevancia)</span>
-              </p>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
+    <ComingSoonCard
+      title="Biblioteca Normativa IA"
+      subtitle="Consulta RIC · DS66 · RIDDA · OGUC"
+      icon={Search}
+      color="#16A34A"
+      description="Consulta semántica sobre normativas chilenas oficiales. Requiere indexación verificada de los textos RIC, DS N°66, RIDDA y OGUC con citas de artículo literal. Disponible próximamente."
+    />
   );
 }
 
@@ -560,7 +378,24 @@ export default function AcademiaIAPage() {
             style={{ background: "#EEF4FF", color: "#2D6BE4", border: "1px solid #BFDBFE" }}>
             Motor Groq · Llama 3 8B
           </span>
+          {/* FASE 1: badge de laboratorio beta */}
+          <span className="text-[10px] font-black px-3 py-1.5 rounded-full"
+            style={{ background: "#FEF3C7", color: "#92400E", border: "1px solid #FDE68A" }}>
+            ⚠ Laboratorio Beta
+          </span>
         </div>
+      </div>
+
+      {/* FASE 1: Disclaimer banner — riesgo reputacional de IA en dominio técnico */}
+      <div className="mx-6 mt-4 px-4 py-3 rounded-xl flex items-start gap-3"
+        style={{ background: "#FEF3C7", border: "1px solid #FDE68A" }}>
+        <AlertTriangle size={14} className="flex-shrink-0 mt-0.5" style={{ color: "#92400E" }} />
+        <p className="text-[11px] leading-relaxed" style={{ color: "#92400E" }}>
+          <strong>Laboratorio Beta — Uso no vinculante.</strong>{" "}
+          Las respuestas de IA son orientativas y no reemplazan el cálculo normativo verificado.
+          No uses estas respuestas directamente en presupuestos, memorias técnicas o expedientes de permisos.
+          Valida siempre contra las normativas oficiales (RIC, DS N°66, NCh, OGUC).
+        </p>
       </div>
 
       {/* Content */}

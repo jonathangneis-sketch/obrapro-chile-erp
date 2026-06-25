@@ -1,21 +1,27 @@
 import { BasePdfGenerator } from "./BasePdfGenerator";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
-import { BOMItemV1 } from "@/types/engineering";
-import { GasAuditResult } from "@/lib/engines/gas";
+import type { BOMItemV1 } from "@/types/engineering";
+import type { GasAuditResult } from "@/lib/engines/gas";
+import type { GasNetworkResult } from "@/lib/domain/gas/types";
+
+const ORANGE: [number, number, number] = [234, 88, 12];
+const DARK: [number, number, number]   = [15, 23, 42];
+const WARN: [number, number, number]   = [220, 38, 38];
+const OK: [number, number, number]     = [22, 163, 74];
 
 export interface GasMemoPayload {
   projectId?: string;
   projectName: string;
   clientName: string;
-  location: {
-    lat: string;
-    lng: string;
-    address: string;
-  };
-  auditResult: GasAuditResult | null;
-  bomData: BOMItemV1[];
+  location: { lat: string; lng: string; address: string };
   date: string;
+  bomData: BOMItemV1[];
+  isometricDataUri?: string;
+  /** Legacy — usado por MemoriaGas.tsx hasta migración completa */
+  auditResult?: GasAuditResult | null;
+  /** Nuevo — resultado DDD con QMS, batería y camino crítico correcto */
+  networkResult?: GasNetworkResult | null;
 }
 
 export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
@@ -23,18 +29,27 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
     const year = new Date().getFullYear();
     const docCode = data.projectId
       ? `PROY-${year}-GAS-${data.projectId.toUpperCase()}`
-      : `TOOL-${year}-GAS-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+      : `TOOL-${year}-GAS-${crypto.randomUUID().substring(0, 8).toUpperCase()}`;
 
     this.renderCoverPage(docCode, data);
-    this.renderIndex();
+    this.renderIndex(data);
     this.renderIntroduction(data);
     this.renderMarcoNormativo();
-    this.renderDescripcionTecnica();
-    this.renderBasesDiseno();
-    this.renderCalculos(data.auditResult);
+    this.renderBasesDiseno(data.networkResult ?? null);
+
+    // Secciones del nuevo motor DDD (si están disponibles)
+    if (data.networkResult) {
+      this.renderQMS(data.networkResult);
+      this.renderRedGas(data.networkResult);
+      this.renderBateria(data.networkResult);
+    } else if (data.auditResult) {
+      this.renderCalculosLegacy(data.auditResult);
+    }
+
+    if (data.isometricDataUri) this.renderIsometrico(data.isometricDataUri);
     this.renderTablasTecnicas(data.bomData);
-    this.renderValidacion(data.auditResult);
-    this.renderConclusiones(data.auditResult);
+    this.renderValidacion(data);
+    this.renderConclusiones(data);
 
     return this.doc;
   }
@@ -76,180 +91,379 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
     });
   }
 
-  private renderIndex() {
+  // ── Portada ──────────────────────────────────────────────────────────────────
+
+  private renderIndex(data: GasMemoPayload) {
     this.doc.addPage();
-    this.applyStandardHeader("ÍNDICE DEL DOCUMENTO", [249, 115, 22]);
-
-    this.doc.setFont("helvetica", "normal");
-    this.doc.setFontSize(12);
-    const indexItems = [
-      "1. Introducción ..................................................................... 3",
-      "2. Marco Normativo Aplicable ........................................................ 3",
-      "3. Descripción Técnica del Proyecto ................................................. 4",
-      "4. Bases y Criterios de Diseño ...................................................... 4",
-      "5. Desarrollo Técnico y Cálculos (Renouard) ......................................... 5",
-      "6. Tablas Técnicas Obligatorias (APU/BOM) ........................................... 6",
-      "7. Validación Normativa ............................................................. 7",
-      "8. Conclusiones Técnicas ............................................................ 7"
+    this.header('ÍNDICE DEL DOCUMENTO');
+    const items = [
+      ['1', 'Introducción y antecedentes', '3'],
+      ['2', 'Marco normativo DS N°66/2007 SEC', '3'],
+      ['3', 'Bases y criterios de diseño (Renouard BP)', '4'],
+      ['4', 'Caudal Máximo Simultáneo (QMS)', '5'],
+      ['5', 'Cálculo hidráulico — red de tuberías', '6'],
+      ['6', 'Dimensionamiento batería/estanque GLP', '7'],
+      ['7', 'Cubicación y lista de materiales', '8'],
+      ['8', 'Validación y conclusiones normativas', '9'],
     ];
-
-    let y = 50;
-    indexItems.forEach(item => {
-      this.doc.text(item, 20, y);
-      y += 10;
+    autoTable(this.doc, {
+      startY: 40,
+      head: [['Cap.', 'Contenido', 'Pág.']],
+      body: items,
+      theme: 'striped',
+      headStyles: { fillColor: ORANGE, textColor: 255, fontSize: 9 },
+      styles: { fontSize: 9 },
+      columnStyles: { 0: { cellWidth: 12 }, 2: { cellWidth: 12, halign: 'center' } },
+      margin: { left: 20, right: 20 },
     });
+
+    let y = (this.doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
+    this.doc.setFontSize(8);
+    this.doc.setTextColor(80, 80, 80);
+    [
+      'DS N°66/2007 — Reglamento de Instalaciones Interiores y Medidores de Gas (SEC)',
+      'Fórmula Renouard BP — DS N°66 Pág. 74 Fórmula 2: ΔP(mmCa) = 20160 × d × L_eq × Q^1.82 / D^4.82',
+      'Límites ΔP: GLP ≤ 150 Pa (1.5 mbar) · GN ≤ 120 Pa (1.176 mbar) — DS N°66 Art. 72',
+      'Velocidad máxima en red BP ≤ 20 m/s — DS N°66 Art. 75',
+      'Longitudes equivalentes accesorios: Tabla IX DS N°66',
+    ].forEach(n => { this.doc.text(`• ${n}`, 22, y); y += 5; });
+    this.doc.setTextColor(0, 0, 0);
   }
 
   private renderIntroduction(data: GasMemoPayload) {
     this.doc.addPage();
-    this.applyStandardHeader("1. INTRODUCCIÓN", [249, 115, 22]);
-    this.doc.setFont("helvetica", "normal");
-    this.doc.setFontSize(11);
-    
-    const intro = `La presente Memoria Técnica corresponde al diseño de las instalaciones de consumo de gas en baja presión para el proyecto "${data.projectName}". \n\nEl objetivo técnico es justificar el dimensionamiento de las redes, garantizando la seguridad, hermeticidad y correcto suministro de caudal hacia los artefactos de consumo. \n\nUbicación de referencia: ${data.location.address} \nCoordenadas: Latitud ${data.location.lat}, Longitud ${data.location.lng}.`;
-    
-    const splitText = this.doc.splitTextToSize(intro, 170);
-    this.doc.text(splitText, 20, 50);
+    this.header('1. INTRODUCCIÓN Y ANTECEDENTES');
+    this.doc.setFont('helvetica', 'normal');
+    this.doc.setFontSize(10);
+    const nr = data.networkResult;
+    const lines = [
+      `Proyecto: ${data.projectName}`,
+      `Mandante: ${data.clientName}`,
+      `Dirección: ${data.location.address}`,
+      `Coordenadas: Lat ${data.location.lat}  Lng ${data.location.lng}`,
+      nr ? `Tipo de gas: ${nr.gasType === 'GLP' ? 'Gas Licuado de Petróleo (GLP)' : nr.gasType === 'GN' ? 'Gas Natural (GN)' : 'Gas de Ciudad (GC)'}` : '',
+      nr ? `Comuna de diseño: ${nr.comuna || '—'}  ·  T° diseño: ${nr.temperaturaDisenoCelsius}°C` : '',
+      nr ? `Método longitudes equivalentes: ${nr.metodoFittings === 'TABLA_IX' ? 'Tabla IX DS N°66' : 'Factor 20% (simplificado)'}` : '',
+    ].filter(Boolean);
+
+    let y = 40;
+    lines.forEach(l => { this.doc.text(l, 20, y); y += 7; });
   }
 
   private renderMarcoNormativo() {
-    this.applyStandardHeader("2. MARCO NORMATIVO APLICABLE", [249, 115, 22], 120);
-    this.doc.setFont("helvetica", "normal");
-    this.doc.setFontSize(11);
-    
-    const marco = "El presente proyecto ha sido diseñado en estricto cumplimiento con la siguiente normativa chilena:\n\n- Decreto Supremo N°66/2007 (Ministerio de Economía, Fomento y Reconstrucción): Reglamento de Instalaciones Interiores y Medidores de Gas.\n- Resoluciones Exentas y Oficios Circulares de la Superintendencia de Electricidad y Combustibles (SEC) relativos a gas combustible.";
-    
-    const splitText = this.doc.splitTextToSize(marco, 170);
-    this.doc.text(splitText, 20, 140);
-  }
-
-  private renderDescripcionTecnica() {
     this.doc.addPage();
-    this.applyStandardHeader("3. DESCRIPCIÓN TÉCNICA DEL PROYECTO", [249, 115, 22]);
-    this.doc.setFont("helvetica", "normal");
-    this.doc.setFontSize(11);
-    
-    const desc = "El proyecto contempla la implementación de redes de suministro de gas en tuberías de Cobre Tipo L / Acero (según especificación final) unidas mediante soldadura fuerte o uniones mecánicas certificadas. La distribución se ejecuta en régimen de Baja Presión desde el regulador o medidor hasta los artefactos finales (cocina, calefón, caldera).";
-    
-    const splitText = this.doc.splitTextToSize(desc, 170);
-    this.doc.text(splitText, 20, 50);
+    this.header('2. MARCO NORMATIVO DS N°66/2007 SEC');
+    autoTable(this.doc, {
+      startY: 40,
+      head: [['Referencia', 'Contenido normativo']],
+      body: [
+        ['DS N°66/2007 Art. 3',   'Definiciones: densidad relativa, presión nominal, baja presión (BP ≤ 50 mbar)'],
+        ['DS N°66/2007 Art. 61',  'Clasificación de artefactos: Tipo A (sin evacuación propia), Tipo B y Tipo C'],
+        ['DS N°66/2007 Art. 62',  'Recintos con artefactos Tipo A — volumen mínimo: V_min (m³) = P (kW) − 8  [para P > 16 kW]'],
+        ['DS N°66/2007 Art. 63',  'Celosías de ventilación: A_min (cm²) = P×4 (directa) / P×5 (indirecta)  [para P > 25 kW]'],
+        ['DS N°66/2007 Art. 72',  'Límite de pérdida de presión en red BP: GLP ≤ 150 Pa · GN ≤ 120 Pa'],
+        ['DS N°66/2007 Art. 75',  'Velocidad máxima en red de baja presión: 20 m/s'],
+        ['DS N°66/2007 Pág. 74',  'Fórmula Renouard BP (Fórmula 2): ΔP(mmCa) = 20160 × d × Leq × Q^1.82 / D^4.82'],
+        ['DS N°66/2007 Tabla IX', 'Relaciones L/D para longitudes equivalentes de accesorios'],
+        ['DS N°66/2007 Anexo B',  'Tasas de vaporización de GLP por temperatura y tipo de recipiente'],
+        ['DS N°20 MINECON',       'Características GN en Chile: densidad relativa d = 0,59 (base cálculo Renouard GN)'],
+      ],
+      theme: 'grid',
+      headStyles: { fillColor: ORANGE, textColor: 255, fontSize: 9 },
+      styles: { fontSize: 8.5 },
+      margin: { left: 20, right: 20 },
+    });
   }
 
-  private renderBasesDiseno() {
-    this.applyStandardHeader("4. BASES Y CRITERIOS DE DISEÑO", [249, 115, 22], 100);
-    this.doc.setFont("helvetica", "normal");
-    this.doc.setFontSize(11);
-    
-    const bases = "Parámetros y criterios de diseño normativo asumidos:\n\n1. Modelo de Cálculo Hidráulico: Se aplica la Ecuación de Renouard para baja presión (P <= 50 mbar) que relaciona caudal, diámetro y longitud equivalente.\n2. Límite de Pérdida de Carga: La caída de presión entre el punto de abastecimiento y el artefacto más desfavorable no debe superar el 10% de la presión nominal de servicio.\n3. Densidad Relativa del Gas: Determina la altura mínima permitida de la instalación (prohibición de recintos subterráneos para GLP).";
-    
-    const splitText = this.doc.splitTextToSize(bases, 170);
-    this.doc.text(splitText, 20, 120);
-  }
-
-  private renderCalculos(audit: GasAuditResult | null) {
+  private renderBasesDiseno(nr: GasNetworkResult | null) {
     this.doc.addPage();
-    this.applyStandardHeader("5. DESARROLLO TÉCNICO Y CÁLCULOS", [249, 115, 22]);
-
-    if (!audit) {
-      this.doc.setFontSize(11);
-      this.doc.text("No hay datos de ingeniería disponibles.", 20, 50);
+    this.header('3. BASES Y CRITERIOS DE DISEÑO');
+    if (!nr) {
+      this.doc.setFontSize(9);
+      this.doc.text('Sin parámetros de diseño calculados.', 20, 40);
       return;
     }
+    autoTable(this.doc, {
+      startY: 40,
+      head: [['Parámetro', 'Valor', 'Referencia']],
+      body: [
+        ['Tipo de gas', nr.gasType, 'DS N°66 Art. 3'],
+        ['Presión nominal', `${nr.presionNominalMbar} mbar`, 'DS N°66 Art. 3'],
+        ['ΔP máximo permitido', `${nr.deltaPMaxPermitidoPa} Pa (${nr.deltaPMaxPermitidoMbar} mbar)`, 'DS N°66 Art. 72'],
+        ['Velocidad máxima', '20 m/s', 'DS N°66 Art. 75'],
+        ['Fórmula hidráulica', 'Renouard BP (DS N°66 Pág. 74 Fórmula 2)', '—'],
+        ['Temperatura diseño', `${nr.temperaturaDisenoCelsius}°C`, `DS N°66 Anexo B · ${nr.comuna || '—'}`],
+        ['Método accesorios', nr.metodoFittings === 'TABLA_IX' ? 'Tabla IX DS N°66' : 'Factor 20%', 'DS N°66 Tabla IX'],
+      ],
+      theme: 'grid',
+      headStyles: { fillColor: DARK, textColor: 255, fontSize: 9 },
+      styles: { fontSize: 9 },
+      margin: { left: 20, right: 20 },
+    });
+  }
 
-    this.doc.setFontSize(11);
-    this.doc.text(`Fluido: ${audit.gasType} (Presión Nominal: ${audit.nominalPressureMbar} mbar)`, 20, 50);
-    this.doc.text(`Pérdida Máxima Admisible: ${audit.maxAllowedDropMbar.toFixed(2)} mbar`, 20, 60);
-    this.doc.text(`Pérdida de Carga Total Calculada: ${audit.totalPressureDropMbar.toFixed(2)} mbar`, 20, 70);
+  // ── QMS ──────────────────────────────────────────────────────────────────────
 
-    const tableData: string[][] = audit.sections.map(sec => [
-      String(sec.id),
-      String(sec.totalLengthMeters.toFixed(1)),
-      String(sec.equivalentLengthMeters.toFixed(1)),
-      String(sec.pressureDropMbar.toFixed(3)),
-      sec.isValid ? "OK" : "RECHAZADO"
+  private renderQMS(nr: GasNetworkResult) {
+    this.doc.addPage();
+    this.header('4. CAUDAL MÁXIMO SIMULTÁNEO (QMS)');
+    if (!nr.qmsResult) {
+      this.doc.setFontSize(9);
+      this.doc.text('Sin artefactos registrados.', 20, 40);
+      return;
+    }
+    const { artefactosOrdenados, factoresPorArtefacto, caudalSimultaneoM3h } = nr.qmsResult;
+    this.doc.setFontSize(8.5);
+    this.doc.setTextColor(60, 60, 60);
+    this.doc.text(
+      'Método: Σ(Q_i × f_i), f₁=1.00 · f₂=0.75 · f₃=0.50 · f₄+=0.25 — DS N°66',
+      20, 40,
+    );
+
+    const rows = artefactosOrdenados.map((a, i) => [
+      a.nombre,
+      a.potenciaKw.toFixed(1),
+      (a.caudalM3h ?? 0).toFixed(4),
+      `${(factoresPorArtefacto[i] * 100).toFixed(0)}%`,
+      ((a.caudalM3h ?? 0) * factoresPorArtefacto[i]).toFixed(4),
     ]);
 
     autoTable(this.doc, {
-      startY: 85,
-      head: [["ID Tramo", "L. Total (m)", "L. Equiv (m)", "Caída P. (mbar)", "Status"]],
-      body: tableData,
-      theme: "grid",
-      headStyles: { fillColor: [15, 23, 42], textColor: 255 }
+      startY: 46,
+      head: [['Artefacto', 'Potencia (kW)', 'Q unitario (m³/h)', 'Factor simult.', 'Q contrib. (m³/h)']],
+      body: rows,
+      foot: [['', '', '', 'QMS TOTAL:', caudalSimultaneoM3h.toFixed(4)]],
+      theme: 'grid',
+      headStyles: { fillColor: DARK, textColor: 255, fontSize: 8 },
+      footStyles: { fillColor: ORANGE, textColor: 255, fontStyle: 'bold', fontSize: 8.5 },
+      styles: { fontSize: 8.5 },
+      margin: { left: 20, right: 20 },
+    });
+    this.doc.setTextColor(0, 0, 0);
+  }
+
+  // ── Red de tuberías ───────────────────────────────────────────────────────────
+
+  private renderRedGas(nr: GasNetworkResult) {
+    this.doc.addPage();
+    this.header('5. CÁLCULO HIDRÁULICO — RED DE TUBERÍAS');
+    if (nr.tramoResults.length === 0) {
+      this.doc.setFontSize(9);
+      this.doc.text('Sin tramos registrados.', 20, 40);
+      return;
+    }
+
+    this.doc.setFontSize(8);
+    this.doc.setTextColor(60, 60, 60);
+    this.doc.text(
+      `ΔP acumulada: ${(nr.deltaPTotalMbar * 100).toFixed(1)} Pa / Límite: ${nr.deltaPMaxPermitidoPa} Pa   |   Tramo crítico: ${nr.tramoCriticoId ?? '—'}`,
+      20, 40,
+    );
+
+    // Filtro defensivo: excluir filas vacías (L=0, Q=0, Ø=0) — los validators ya lo hacen,
+    // pero este guard evita que filas malformadas de Firestore lleguen al PDF.
+    const cleanRows = nr.tramoResults.filter(
+      r => r.tramo.longitudFisicaM > 0 && r.tramo.caudalM3h > 0 && r.tramo.diametroInteriorMm > 0,
+    );
+
+    const rows = cleanRows.map(r => [
+      r.tramo.nombre,
+      r.tramo.longitudFisicaM.toFixed(1),
+      r.leqFittingsM.toFixed(2),
+      r.longitudEfectivaM.toFixed(2),
+      r.tramo.diametroInteriorMm.toFixed(2),
+      r.tramo.caudalM3h.toFixed(4),
+      r.velocidadMs.toFixed(2),
+      (r.deltaPMbar * 100).toFixed(2),
+      (r.deltaPAcumMbar * 100).toFixed(2),
+      r.isValid ? 'CUMPLE' : 'NO CUMPLE',
+    ]);
+
+    autoTable(this.doc, {
+      startY: 46,
+      head: [['Tramo', 'L fís. (m)', 'Leq acc. (m)', 'Lef (m)', 'Ø int. (mm)', 'Q (m³/h)', 'V (m/s)', 'ΔP (Pa)', 'ΔP acum. (Pa)', 'Estado']],
+      body: rows,
+      theme: 'grid',
+      headStyles: { fillColor: DARK, textColor: 255, fontSize: 7 },
+      styles: { fontSize: 7.5 },
+      didParseCell: (hook) => {
+        if (hook.section === 'body' && hook.column.index === 9) {
+          hook.cell.styles.textColor = (hook.cell.raw as string) === 'CUMPLE' ? OK : WARN;
+          hook.cell.styles.fontStyle = 'bold';
+        }
+      },
+      margin: { left: 10, right: 10 },
+    });
+
+    const allW = cleanRows.flatMap(r => r.warnings.map(w => `[${r.tramo.nombre}] ${w}`));
+    if (allW.length) this.renderWarnings(allW);
+  }
+
+  // ── Batería ───────────────────────────────────────────────────────────────────
+
+  private renderBateria(nr: GasNetworkResult) {
+    if (!nr.bateriaResult) return;
+    this.doc.addPage();
+    this.header('6. DIMENSIONAMIENTO BATERÍA / ESTANQUE GLP');
+    const b = nr.bateriaResult;
+
+    autoTable(this.doc, {
+      startY: 40,
+      head: [['Parámetro', 'Valor', 'Referencia']],
+      body: [
+        ['Tipo de instalación', b.tipoInstalacion.replace(/_/g, ' '), 'DS N°66 Anexo B'],
+        ['Potencia total instalada', `${b.potenciaTotalKw.toFixed(2)} kW`, 'Suma artefactos'],
+        ['Caudal total en m³/h', `${b.caudalTotalM3h.toFixed(4)} m³/h`, 'Q = P×3.6/PCI'],
+        ['Temperatura de diseño', `${b.temperaturaDisenoCelsius}°C`, `DS N°66 Anexo B · ${nr.comuna}`],
+        ['Tasa vaporización por unidad', `${b.tasaVaporizacionKgh.toFixed(3)} kg/h`, 'DS N°66 Tabla Vaporización'],
+        ['Cantidad mínima (operación)', String(b.cantidadUnidades), 'DS N°66 Anexo B'],
+        ['Cantidad con batería doble (respaldo)', String(b.cantidadMinimaPorRespaldo), 'DS N°66 — sistema paralelo'],
+      ],
+      theme: 'grid',
+      headStyles: { fillColor: ORANGE, textColor: 255, fontSize: 9 },
+      styles: { fontSize: 9 },
+      margin: { left: 20, right: 20 },
+    });
+
+    if (b.warnings.length) this.renderWarnings(b.warnings);
+  }
+
+  // ── Legacy (MemoriaGas.tsx) ───────────────────────────────────────────────────
+
+  private renderCalculosLegacy(audit: GasAuditResult) {
+    this.doc.addPage();
+    this.header('5. CÁLCULO HIDRÁULICO (MODO LEGADO)');
+    autoTable(this.doc, {
+      startY: 40,
+      head: [['ID Tramo', 'L. efec. (m)', 'Leq acc. (m)', 'ΔP (mbar)', 'Estado']],
+      body: audit.sections.map(s => [
+        s.id,
+        s.totalLengthMeters.toFixed(1),
+        s.equivalentLengthMeters.toFixed(1),
+        s.pressureDropMbar.toFixed(4),
+        s.isValid ? 'CUMPLE' : 'NO CUMPLE',
+      ]),
+      theme: 'grid',
+      headStyles: { fillColor: DARK, textColor: 255, fontSize: 9 },
+      styles: { fontSize: 9 },
+      margin: { left: 20, right: 20 },
     });
   }
+
+  // ── BOM ──────────────────────────────────────────────────────────────────────
 
   private renderTablasTecnicas(bomData: BOMItemV1[]) {
     this.doc.addPage();
-    this.applyStandardHeader("6. TABLAS TÉCNICAS OBLIGATORIAS (BOM)", [249, 115, 22]);
-
+    this.header('7. CUBICACIÓN Y LISTA DE MATERIALES');
     if (!bomData || bomData.length === 0) {
-      this.doc.text("No se registraron materiales en esta red.", 20, 50);
+      this.doc.setFontSize(9);
+      this.doc.text('No se registraron materiales en esta red.', 20, 40);
       return;
     }
-
-    const tableData: string[][] = bomData.map(item => [
-      String(item.code),
-      String(item.description),
-      String(item.unit),
-      String(item.quantity)
-    ]);
-
     autoTable(this.doc, {
-      startY: 50,
-      head: [["Ítem", "Descripción Técnica", "Unidad", "Cantidad Base"]],
-      body: tableData,
-      theme: "grid",
-      headStyles: { fillColor: [15, 23, 42], textColor: 255 }
+      startY: 40,
+      head: [['Código', 'Descripción Técnica', 'Unidad', 'Cantidad']],
+      body: bomData.map(i => [String(i.code), String(i.description), String(i.unit), String(i.quantity)]),
+      theme: 'grid',
+      headStyles: { fillColor: DARK, textColor: 255, fontSize: 9 },
+      styles: { fontSize: 9 },
+      margin: { left: 20, right: 20 },
     });
   }
 
-  private renderValidacion(audit: GasAuditResult | null) {
+  private renderIsometrico(dataUri: string) {
     this.doc.addPage();
-    this.applyStandardHeader("7. VALIDACIÓN NORMATIVA", [249, 115, 22]);
-    this.doc.setFont("helvetica", "normal");
-    this.doc.setFontSize(11);
-    
-    if (!audit) return;
-
-    if (audit.isValid) {
-      this.doc.setTextColor(22, 163, 74); // Green
-      this.doc.text("ESTADO: CUMPLE NORMATIVA DS N°66/2007", 20, 50);
-    } else {
-      this.doc.setTextColor(220, 38, 38); // Red
-      this.doc.text("ESTADO: NO CUMPLE NORMATIVA", 20, 50);
-      
-      let y = 60;
-      this.doc.setTextColor(0, 0, 0);
-      audit.globalWarnings.forEach(w => {
-        const splitText = this.doc.splitTextToSize(`- ${w}`, 170);
-        this.doc.text(splitText, 20, y);
-        y += 10 * splitText.length;
-      });
-    }
+    this.header('ESQUEMA ISOMÉTRICO');
+    this.doc.setFontSize(9);
+    this.doc.text('Diagrama referencial generado a partir de la memoria de cálculo:', 20, 38);
+    this.doc.addImage(dataUri, 'PNG', 20, 45, 170, 85);
   }
 
-  private renderConclusiones(audit: GasAuditResult | null) {
-    this.applyStandardHeader("8. CONCLUSIONES TÉCNICAS", [249, 115, 22], 120);
-    this.doc.setFont("helvetica", "normal");
-    this.doc.setFontSize(11);
+  // ── Validación y conclusiones ─────────────────────────────────────────────────
+
+  private renderValidacion(data: GasMemoPayload) {
+    this.doc.addPage();
+    this.header('8. VALIDACIÓN Y CONCLUSIONES NORMATIVAS');
+    const nr = data.networkResult;
+    const audit = data.auditResult;
+    const isValid = nr ? nr.isValid : (audit?.isValid ?? false);
+    const allWarnings = nr ? nr.warnings : (audit?.globalWarnings ?? []);
+    const total = nr ? `${nr.deltaPTotalPa.toFixed(1)} Pa (${nr.deltaPTotalMbar.toFixed(4)} mbar)` : audit ? `${(audit.totalPressureDropMbar * 100).toFixed(1)} Pa` : '—';
+    const limite = nr ? `${nr.deltaPMaxPermitidoPa} Pa (${nr.deltaPMaxPermitidoMbar} mbar)` : audit ? `${(audit.maxAllowedDropMbar * 100).toFixed(0)} Pa` : '—';
+
+    autoTable(this.doc, {
+      startY: 40,
+      head: [['Ítem verificado', 'Resultado', 'Norma']],
+      body: [
+        ['ΔP total camino crítico', total, 'DS N°66 Art. 72'],
+        ['Límite normativo', limite, 'DS N°66 Art. 72'],
+        ['Velocidad máxima', nr ? `${Math.max(...nr.tramoResults.map(r => r.velocidadMs), 0).toFixed(2)} m/s` : '—', 'DS N°66 Art. 75'],
+        ['Estado global', isValid ? 'CUMPLE' : 'NO CUMPLE', 'DS N°66/2007'],
+      ],
+      theme: 'grid',
+      headStyles: { fillColor: ORANGE, textColor: 255, fontSize: 9 },
+      styles: { fontSize: 9 },
+      didParseCell: (hook) => {
+        if (hook.section === 'body' && hook.column.index === 1 && hook.row.index === 3) {
+          hook.cell.styles.textColor = isValid ? OK : WARN;
+          hook.cell.styles.fontStyle = 'bold';
+        }
+      },
+      margin: { left: 20, right: 20 },
+    });
+
+    if (allWarnings.length) this.renderWarnings(allWarnings);
+
+    let y = (this.doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable?.finalY ?? 120;
+    y += 12;
+    if (y > 240) { this.doc.addPage(); y = 30; }
+    this.doc.setFont('helvetica', 'normal');
+    this.doc.setFontSize(8.5);
+    this.doc.setTextColor(60, 60, 60);
+    [
+      'Los cálculos han sido realizados conforme al DS N°66/2007 de la SEC Chile usando la Fórmula 2 de Renouard para baja presión.',
+      'Debe ser revisado y suscrito por un Instalador de Gas Clase A o B habilitado ante la SEC antes de su ejecución.',
+      'Las pruebas de hermeticidad (ensayo de presión) deben realizarse conforme al DS N°66 Art. 86 antes de poner en servicio.',
+    ].forEach(c => {
+      const lines = this.doc.splitTextToSize(`• ${c}`, 170);
+      this.doc.text(lines, 20, y);
+      y += lines.length * 5 + 3;
+    });
     this.doc.setTextColor(0, 0, 0);
-    
-    if (!audit) return;
-    
-    const status = audit.isValid ? "satisfactorio" : "deficiente";
-    const conclusion = `Tras el análisis hidráulico y normativo, se concluye que el diseño de las redes de gas presenta un estado ${status}. La caída de presión total del sistema es de ${audit.totalPressureDropMbar.toFixed(2)} mbar frente a un límite de ${audit.maxAllowedDropMbar.toFixed(2)} mbar.\n\nSe recomienda continuar con la coordinación BIM y emitir los planos As-Built para el ingreso del expediente TC6 a la SEC.`;
-    
-    const splitText = this.doc.splitTextToSize(conclusion, 170);
-    this.doc.text(splitText, 20, 140);
   }
 
-  private applyStandardHeader(title: string, color: [number, number, number], customY = 0) {
-    this.doc.setFillColor(color[0], color[1], color[2]);
-    this.doc.rect(0, customY, 210, 30, "F");
+  private renderConclusiones(_data: GasMemoPayload) { /* incluido en renderValidacion */ }
+
+  // ── Helpers ───────────────────────────────────────────────────────────────────
+
+  private header(title: string) {
+    this.doc.setFillColor(...ORANGE);
+    this.doc.rect(0, 0, 210, 28, 'F');
     this.doc.setTextColor(255, 255, 255);
-    this.doc.setFont("helvetica", "bold");
-    this.doc.setFontSize(14);
-    this.doc.text(title, 20, customY + 20);
-    this.doc.setTextColor(0, 0, 0); 
+    this.doc.setFont('helvetica', 'bold');
+    this.doc.setFontSize(13);
+    this.doc.text(title, 20, 19);
+    this.doc.setTextColor(0, 0, 0);
+  }
+
+  private renderWarnings(warnings: string[]) {
+    if (!warnings.length) return;
+    let y = (this.doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable?.finalY ?? 60;
+    y += 8;
+    if (y > 255) { this.doc.addPage(); y = 30; }
+    this.doc.setFont('helvetica', 'bold');
+    this.doc.setFontSize(8.5);
+    this.doc.setTextColor(...WARN);
+    this.doc.text('Advertencias normativas:', 20, y);
+    y += 6;
+    this.doc.setFont('helvetica', 'normal');
+    this.doc.setFontSize(8);
+    warnings.forEach(w => {
+      if (y > 270) { this.doc.addPage(); y = 20; }
+      const lines = this.doc.splitTextToSize(`• ${w}`, 168);
+      this.doc.text(lines, 22, y);
+      y += lines.length * 4.5 + 1;
+    });
+    this.doc.setTextColor(0, 0, 0);
   }
 }

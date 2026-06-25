@@ -1,13 +1,28 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
-import * as XLSX from "xlsx";
+import ExcelJS from 'exceljs';
+import { saveAs } from 'file-saver';
 import { Presupuesto } from "@/types/presupuestos";
 
 /**
- * SERVICIO DE EXPORTACIÓN INSTITUCIONAL: ESTUDIOS MVP (V6.5)
- * Auditoría Técnica: Senior Lead Auditor
- * Colores Estándar Institucionales: Navy [0, 32, 63], Red [225, 29, 72]
+ * SERVICIO DE EXPORTACIÓN — ObraPro Chile
+ * Memorias técnicas, presupuestos y memoria explicativa SEC (RIC N°1-19).
+ * Paleta institucional: Azul Blueprint #1E3A5F (30,58,95) · Acento #2D6BE4 (45,107,228)
  */
+
+// ── Entrada para la Memoria Explicativa SEC (TE1) ──────────────────────────────
+export interface MemoriaSECInput {
+  proyecto: { nombre: string; ubicacion?: string; propietario?: string; proyectista?: string };
+  empalme: { tipo: string; tension: string; potenciaContratadaKW?: number };
+  demanda: { potenciaInstaladaKW: number; potenciaDemandadaKW: number; corrienteDisenoA: number; fp: number };
+  alimentador: { seccion: string; caidaPct: number; kt: number; ka: number; tempServicioC?: number };
+  protecciones: { disyuntorGeneralA: number; polos: string; diferencialmA?: number };
+  tierra?: { resistenciaOhm?: number | null; electrodo?: string; conductorMm2?: number };
+  balance: { L1kW: number; L2kW: number; L3kW: number; desbalancePct: number };
+  circuitos: Array<{ numero: number; nombre: string; potenciaW: number; corrienteA: number; seccion: string; disyuntorA: number; caidaPct: number; cumple: boolean }>;
+  ducto?: { dn: number; ocupacionPct: number };
+  cumpleGlobal: boolean;
+}
 
 export const PDFService = {
   /**
@@ -44,7 +59,7 @@ export const PDFService = {
     doc.setFontSize(9);
     doc.setFont("helvetica", "bold");
     doc.text(`PROYECTO: ${projectTitle.toUpperCase()}`, 20, 32);
-    doc.text(`CÓDIGO DE AUDITORÍA: MPV-SEC-${Math.floor(Math.random() * 10000)}`, 20, 37);
+    doc.text(`CÓDIGO DE AUDITORÍA: OP-SEC-${new Date().toISOString().slice(0,10).replace(/-/g,"")}`, 20, 37);
     
     doc.text(`FECHA: ${new Date().toLocaleDateString()}`, pageWidth - 60, 37);
 
@@ -183,10 +198,17 @@ export const PDFService = {
     doc.save(`MPV_PRESUPUESTO_${Date.now()}.pdf`);
   },
 
-  exportToExcel(data: Record<string, unknown>[], filename: string) {
-    const ws = XLSX.utils.json_to_sheet(data);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Datos_Ingenieria");
-    XLSX.writeFile(wb, `MPV_EXPORT_${filename}_${Date.now()}.xlsx`);
+  async exportToExcel(data: Record<string, unknown>[], filename: string) {
+    const workbook = new ExcelJS.Workbook();
+    const ws = workbook.addWorksheet('Datos_Ingenieria');
+    if (data.length > 0) {
+      ws.columns = Object.keys(data[0]).map(key => ({ header: key, key, width: 20 }));
+    }
+    ws.addRows(data);
+    const buffer = await workbook.xlsx.writeBuffer();
+    saveAs(
+      new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+      `MPV_EXPORT_${filename}_${Date.now()}.xlsx`
+    );
   }
 };

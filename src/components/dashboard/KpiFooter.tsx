@@ -80,32 +80,32 @@ export function KpiFooter({
 
   return (
     <div
-      className="flex-shrink-0 flex items-stretch"
-      style={{ background: "rgba(255,255,255,0.97)", borderTop: "1px solid #E2E8F0", height: "64px" }}
+      className="flex-shrink-0 flex items-stretch px-4"
+      style={{ background: "rgba(255,255,255,0.95)", backdropFilter: "blur(20px)", borderTop: "1px solid #F1F5F9", height: "88px", boxShadow: "0 -4px 24px -4px rgba(0,0,0,0.03)" }}
     >
       {KPIS.map((kpi) => (
         <div
           key={kpi.label}
-          className="flex-1 flex flex-col justify-center px-4"
-          style={{ borderRight: "1px solid #E2E8F0" }}
+          className="flex-1 flex flex-col justify-center px-6"
+          style={{ borderRight: "1px solid #F1F5F9" }}
         >
-          <div className="flex items-baseline gap-1">
+          <div className="flex items-baseline gap-1.5">
             <span
-              className="text-[15px] font-bold leading-none tabular-nums"
-              style={{ color: kpi.alert ? "#DC2626" : "#1E3A5F", ...mono }}
+              className="text-xl font-extrabold tracking-tight tabular-nums"
+              style={{ color: kpi.alert ? "#EF4444" : "#0F172A", ...mono }}
             >
               {kpi.value}
             </span>
             {"unit" in kpi && kpi.unit && (
-              <span className="text-[10px] font-semibold" style={{ color: "#64748B" }}>
+              <span className="text-xs font-semibold" style={{ color: "#64748B" }}>
                 {kpi.unit}
               </span>
             )}
           </div>
-          <p className="text-[10px] font-semibold mt-0.5 truncate" style={{ color: "#64748B" }}>
+          <p className="text-xs font-bold mt-1 truncate" style={{ color: "#64748B" }}>
             {kpi.label}
           </p>
-          <p className="text-[9px] mt-0.5 truncate" style={{ color: kpi.alert ? "#DC2626" : "#94A3B8" }}>
+          <p className="text-[10px] font-medium mt-0.5 truncate" style={{ color: kpi.alert ? "#EF4444" : "#94A3B8" }}>
             {kpi.sub}
           </p>
         </div>

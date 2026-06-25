@@ -17,12 +17,22 @@ import {
   Briefcase,
   X,
   ArrowRight,
+  FileText,
+  ClipboardList,
+  BookOpen,
+  CalendarDays,
+  Cpu,
+  Users,
+  HardHat,
+  Building2,
+  BarChart3,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
-import { collection, query, where, getDocs, limit } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import { cn } from "@/lib/utils";
+
+const projectRepo = new ProjectRepository();
 import ThemeToggle from "@/components/ui/ThemeToggle";
 
 // ── Static quick-search items ────────────────────────────────────────────────
@@ -36,10 +46,26 @@ interface SearchItem {
 }
 
 const STATIC_ITEMS: SearchItem[] = [
-  { label: "Cuadro de Cargas", sublabel: "RIC N°4", href: "/dashboard/herramientas/electrico", icon: Zap, group: "Herramientas" },
-  { label: "Agua Potable AP", sublabel: "NCh 2485", href: "/dashboard/herramientas/sanitario", icon: Droplets, group: "Herramientas" },
+  // Herramientas normativas
+  { label: "Cuadro de Cargas", sublabel: "RIC N°4 / SEC", href: "/dashboard/herramientas/electrico", icon: Zap, group: "Herramientas" },
+  { label: "Agua Potable AP", sublabel: "NCh 2485 / RIDAA", href: "/dashboard/herramientas/sanitario", icon: Droplets, group: "Herramientas" },
   { label: "Gas DS 66", sublabel: "SEC Chile", href: "/dashboard/herramientas/gas", icon: Flame, group: "Herramientas" },
-  { label: "Térmico OGUC", sublabel: "NCh 853", href: "/dashboard/herramientas/termico", icon: Thermometer, group: "Herramientas" },
+  { label: "Térmico OGUC", sublabel: "NCh 853 / OGUC", href: "/dashboard/herramientas/termico", icon: Thermometer, group: "Herramientas" },
+  // Control de Obra
+  { label: "RDI", sublabel: "Solicitudes de información", href: "/dashboard/control-obra/rdi", icon: FileText, group: "Control de Obra" },
+  { label: "No Conformidades", sublabel: "NCR ISO 9001", href: "/dashboard/control-obra/ncr", icon: ClipboardList, group: "Control de Obra" },
+  { label: "Libro de Obras", sublabel: "LGUC Art.144", href: "/dashboard/control-obra/libro-obras", icon: BookOpen, group: "Control de Obra" },
+  { label: "Curva de Avance", sublabel: "EVM — SPI / CPI", href: "/dashboard/control-obra/curva-avance", icon: BarChart3, group: "Control de Obra" },
+  { label: "Interferencias BIM", sublabel: "Clashes / BCF", href: "/dashboard/control-obra/interferencias", icon: Building2, group: "Control de Obra" },
+  // Planillas
+  { label: "APU Catálogo", sublabel: "Análisis de precios unitarios", href: "/dashboard/apus", icon: HardHat, group: "Planillas" },
+  { label: "Programación de Obra", sublabel: "Gantt CPM — ruta crítica", href: "/dashboard/programacion", icon: CalendarDays, group: "Planillas" },
+  // IA
+  { label: "IA ObraPro Copiloto", sublabel: "Análisis normativo inteligente", href: "/dashboard/ia", icon: Cpu, group: "IA ObraPro" },
+  // Capital Humano
+  { label: "Trabajadores", sublabel: "Capital Humano RRHH", href: "/dashboard/rrhh/trabajadores", icon: Users, group: "Capital Humano" },
+  { label: "Liquidaciones", sublabel: "AFP / Salud / Cesantía", href: "/dashboard/rrhh/liquidaciones", icon: Users, group: "Capital Humano" },
+  // Páginas
   { label: "Normativas", sublabel: "RIC / OGUC / RIDDA", href: "/dashboard/normativas", icon: ShieldCheck, group: "Páginas" },
   { label: "Licitaciones", sublabel: "Mercado Público", href: "/dashboard/licitacion", icon: Gavel, group: "Páginas" },
   { label: "Academia", sublabel: "Malla curricular", href: "/dashboard/estudio", icon: GraduationCap, group: "Páginas" },
@@ -87,6 +113,7 @@ export default function CommandCenter() {
   useEffect(() => {
     if (searchOpen) {
       setTimeout(() => inputRef.current?.focus(), 50);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSearchQuery("");
       setActiveIndex(0);
       setResults(STATIC_ITEMS.slice(0, 6));
@@ -107,24 +134,15 @@ export default function CommandCenter() {
     );
     if (user) {
       try {
-        const snap = await getDocs(
-          query(
-            collection(db, "proyectos"),
-            where("userId", "==", user.uid),
-            limit(20)
-          )
-        );
-        const projectItems: SearchItem[] = snap.docs
-          .map((d) => {
-            const data = d.data() as { nombre?: string; tipo?: string };
-            return {
-              label: data.nombre ?? "Proyecto",
-              sublabel: data.tipo ?? "Proyecto",
-              href: `/dashboard/proyectos/${d.id}`,
-              icon: Briefcase,
-              group: "Proyectos",
-            };
-          })
+        const projects = await projectRepo.searchByUserId(user.uid, 20);
+        const projectItems: SearchItem[] = projects
+          .map((p) => ({
+            label: p.nombre ?? "Proyecto",
+            sublabel: (p.tipo as string | undefined) ?? "Proyecto",
+            href: `/dashboard/proyectos/${p.id}`,
+            icon: Briefcase,
+            group: "Proyectos",
+          }))
           .filter(
             (p) =>
               p.label.toLowerCase().includes(lower) ||
@@ -141,6 +159,7 @@ export default function CommandCenter() {
   }, [user]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     doSearch(searchQuery);
   }, [searchQuery, doSearch]);
 

@@ -1,74 +1,79 @@
 import { NextResponse } from "next/server";
-import { jwtVerify, createRemoteJWKSet } from "jose";
 import { ResourceService } from "@/lib/services/ResourceService";
-
-const FIREBASE_PROJECT_ID = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
-
-// Cache the JWKS para decodificar JWT de Firebase
-const JWKS = createRemoteJWKSet(
-  new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com")
-);
+import { verifyRequestAuth, denyIfReadOnly, withOrganizationId } from "@/lib/auth/apiAuth";
+import { checkRateLimit, getClientIp, RATE_LIMIT_CONFIGS } from "@/lib/infrastructure/rateLimiter";
+import { orgPersonalId } from "@/types/organizacion";
+import type { Resource } from "@/types/apu";
 
 const resourceService = new ResourceService();
 
-/**
- * Middleware in-file para validar JWT y extraer tenantId (userId)
- */
-async function authenticate(req: Request): Promise<string | null> {
-  const authHeader = req.headers.get("Authorization");
-  if (!authHeader || !authHeader.startsWith("Bearer ")) return null;
-
-  const token = authHeader.split("Bearer ")[1];
-  try {
-    const { payload } = await jwtVerify(token, JWKS, {
-      issuer: `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`,
-      audience: FIREBASE_PROJECT_ID,
-    });
-    // Por ahora el tenantId es el mismo userId hasta que se implementen organizaciones
-    return payload.sub || null;
-  } catch (error) {
-    return null;
-  }
-}
+/** Payload aceptado del cliente para crear un recurso — nunca incluye id/organizationId/codigo/activo. */
+type NuevoRecursoPayload = Omit<Resource, "id" | "organizationId" | "codigo" | "activo">;
 
 export async function GET(req: Request) {
-  const tenantId = await authenticate(req);
-  if (!tenantId) return NextResponse.json({ error: "No autorizado." }, { status: 401 });
+  const auth = await verifyRequestAuth(req);
+  if (auth.error !== null) return auth.error;
+
+  const ip = getClientIp(req);
+  const rl = await checkRateLimit(`resources:${auth.uid}:${ip}`, RATE_LIMIT_CONFIGS.DEFAULT);
+  if (!rl.allowed) {
+    return NextResponse.json({ error: "Demasiadas solicitudes." }, { status: 429 });
+  }
+
+  // organizationId real desde el claim (un invitado tiene org ≠ org_{uid}); fallback legacy.
+  const organizationId = auth.organizationId ?? orgPersonalId(auth.uid);
 
   try {
     const url = new URL(req.url);
-    const status = url.searchParams.get("status") || "active";
+    const status = url.searchParams.get("status") === "inactive" ? "inactive" : "active";
 
-    let resources = [];
-    if (status === "inactive") {
-      resources = await resourceService.listInactiveResources(tenantId);
-    } else {
-      resources = await resourceService.listActiveResources(tenantId);
-    }
+    const resources: Resource[] = status === "inactive"
+      ? await resourceService.listInactiveResources(organizationId)
+      : await resourceService.listActiveResources(organizationId);
 
     return NextResponse.json(resources);
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Error interno" },
+      { status: 500 }
+    );
   }
 }
 
 export async function POST(req: Request) {
-  const tenantId = await authenticate(req);
-  if (!tenantId) return NextResponse.json({ error: "No autorizado." }, { status: 401 });
+  const auth = await verifyRequestAuth(req);
+  if (auth.error !== null) return auth.error;
+
+  const forbidden = denyIfReadOnly(auth.role);
+  if (forbidden) return forbidden;
+
+  const ip = getClientIp(req);
+  const rl = await checkRateLimit(`resources:${auth.uid}:${ip}`, RATE_LIMIT_CONFIGS.DEFAULT);
+  if (!rl.allowed) {
+    return NextResponse.json({ error: "Demasiadas solicitudes." }, { status: 429 });
+  }
+
+  // organizationId real desde el claim — nunca se confía en el campo enviado por el cliente.
+  const organizationId = auth.organizationId ?? orgPersonalId(auth.uid);
 
   try {
-    const body = await req.json();
-    
-    // Forzamos el tenantId desde el Token, ignorando el enviado por el cliente
-    const resourceData = {
-      ...body,
-      tenantId: tenantId,
-      id: Math.random().toString(36).substring(2, 15) // Generate pseudo-ID until we rely purely on Firestore .add()
-    };
+    const body = (await req.json()) as NuevoRecursoPayload;
+
+    // withOrganizationId() descarta cualquier `tenantId`/`organizationId` que
+    // venga del body y estampa el organizationId resuelto server-side. Esto es
+    // lo que corrige el bug de runtime: antes se guardaba `tenantId`, y
+    // ResourceService/ResourceRepository leen `organizationId` (quedaba undefined).
+    const resourceData = withOrganizationId(
+      { ...body, id: crypto.randomUUID() },
+      organizationId
+    );
 
     const newResource = await resourceService.createResource(resourceData);
     return NextResponse.json(newResource, { status: 201 });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 400 });
+  } catch (error: unknown) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Error interno" },
+      { status: 400 }
+    );
   }
 }

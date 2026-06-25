@@ -1,57 +1,48 @@
 import { NextResponse } from "next/server";
-import { jwtVerify, createRemoteJWKSet } from "jose";
 import { APUService } from "@/lib/services/APUService";
 import { APURepository } from "@/lib/repositories/APURepository";
 import { APU } from "@/types/apu";
+import { verifyRequestAuth, denyIfReadOnly } from "@/lib/auth/apiAuth";
+import { checkRateLimit, getClientIp, RATE_LIMIT_CONFIGS } from "@/lib/infrastructure/rateLimiter";
 
-const FIREBASE_PROJECT_ID = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
-const JWKS = createRemoteJWKSet(
-  new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com")
-);
 const apuService = new APUService();
 const apuRepo = new APURepository();
 
-async function authenticate(req: Request): Promise<string | null> {
-  const authHeader = req.headers.get("Authorization");
-  if (!authHeader || !authHeader.startsWith("Bearer ")) return null;
-  const token = authHeader.split("Bearer ")[1];
-  try {
-    const { payload } = await jwtVerify(token, JWKS, {
-      issuer: `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`,
-      audience: FIREBASE_PROJECT_ID,
-    });
-    return payload.sub || null;
-  } catch {
-    return null;
-  }
-}
-
 export async function GET(req: Request) {
-  const tenantId = await authenticate(req);
-  if (!tenantId) return NextResponse.json({ error: "No autorizado." }, { status: 401 });
+  const auth = await verifyRequestAuth(req);
+  if (auth.error !== null) return auth.error;
+  const ip = getClientIp(req);
+  const rl = await checkRateLimit(`apus:${auth.uid}:${ip}`, RATE_LIMIT_CONFIGS.DEFAULT);
+  if (!rl.allowed) return NextResponse.json({ error: "Demasiadas solicitudes." }, { status: 429 });
+  const organizationId = auth.uid;
 
   try {
     // Para simplificar MVP, listamos todo usando el repo.
-    // Necesitamos agregar listByTenant a APURepository.
-    const apus = await apuRepo.listByTenant(tenantId);
+    // Necesitamos agregar listByOrganization a APURepository.
+    const apus = await apuRepo.listByOrganization(organizationId);
     return NextResponse.json(apus);
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Error interno" }, { status: 500 });
   }
 }
 
 export async function POST(req: Request) {
-  const tenantId = await authenticate(req);
-  if (!tenantId) return NextResponse.json({ error: "No autorizado." }, { status: 401 });
+  const auth = await verifyRequestAuth(req);
+  if (auth.error !== null) return auth.error;
+  const forbidden = denyIfReadOnly(auth.role);
+  if (forbidden) return forbidden;
+  const ip = getClientIp(req);
+  const rl = await checkRateLimit(`apus:${auth.uid}:${ip}`, RATE_LIMIT_CONFIGS.DEFAULT);
+  if (!rl.allowed) return NextResponse.json({ error: "Demasiadas solicitudes." }, { status: 429 });
+  const organizationId = auth.uid;
 
   try {
     const body = await req.json();
     const apuData: Omit<APU, "costoDirecto" | "recursosIds"> = {
       ...body,
-      tenantId: tenantId,
-      id: Math.random().toString(36).substring(2, 15), // Temporary ID until runTransaction for APU codes if needed
-      // Si no envían código, generamos uno simple. Idealmente igual que MAT-
-      codigo: body.codigo || `APU-${Math.floor(Math.random() * 9999).toString().padStart(4, '0')}`,
+      organizationId: organizationId,
+      id: crypto.randomUUID(),
+      codigo: body.codigo || `APU-${crypto.randomUUID().substring(0, 8).toUpperCase()}`,
       leyesSocialesPct: body.leyesSocialesPct || 0,
       detalles: body.detalles || [],
       rendimientoDiario: body.rendimientoDiario || 1,
@@ -61,7 +52,7 @@ export async function POST(req: Request) {
 
     const newApu = await apuService.createAPU(apuData);
     return NextResponse.json(newApu, { status: 201 });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 400 });
+  } catch (error: unknown) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Error interno" }, { status: 400 });
   }
 }

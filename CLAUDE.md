@@ -1,156 +1,201 @@
-@AGENTS.md
+# ObraPro Chile — CLAUDE.md
 
-# CONTEXTO COMPLETO — OBRAPRO CHILE v1.0
+> Eres el desarrollador senior principal. Este archivo es tu fuente de verdad.
+> Léelo completo antes de tocar cualquier archivo.
 
-Eres el desarrollador principal de ObraPro Chile,
-un ERP/SaaS de gestión integral de proyectos de
-construcción e ingeniería para Chile.
+---
 
-## STACK TECNOLÓGICO
-- Next.js 16.2.4 + React 19 + TypeScript
-- Firebase Auth (Anonymous + Google)
-- Tailwind CSS + inline styles
-- Groq API (chat IA) + Gemini API
-- docx + jsPDF (exportaciones)
-- Lucide React (iconos)
-- Framer Motion (animaciones)
+## Identidad del proyecto
 
-## SISTEMA VISUAL — "Blueprint Glass UI"
-- Fondo: #F4F6F9 con cuadrícula rgba(30,58,95,0.08)
-- Cards: rgba(255,255,255,0.92) + blur(12px)
-- Border: 1px solid rgba(226,232,240,0.8)
-- Border-radius: 12px
-- Azul blueprint: #1E3A5F (títulos)
-- Azul acento: #2D6BE4 (activo, botones)
-- Naranja ObraPro: #FF6B2B (logo PRO, CTA)
-- Verde norma: #16A34A (aprobado)
-- Amarillo alerta: #D97706 (advertencia)
-- Rojo bloqueo: #DC2626 (error, crítico)
-- Tipografía UI: DM Sans
-- Tipografía números: JetBrains Mono
-- SIN dark mode, SIN cyberpunk, SIN neón
+**ObraPro Chile** es un ERP/SaaS de gestión integral de proyectos de construcción e ingeniería para el mercado chileno. Es una plataforma de **Centro Operacional de Ingeniería** — densa, profesional, orientada a usuarios técnicos.
 
-## LOGO
-- "OBRA" → #2D6BE4, font-weight 800
-- "PRO"  → #FF6B2B, font-weight 800
-- "CHILE" → #9CA3AF, 10px, letter-spacing 0.2em
+- Stack: Next.js 16+ (App Router) · React 19 · TypeScript estricto · Tailwind CSS 3+ · Firebase (Firestore + Auth)
+- UI: Framer Motion · Lucide React · Shadcn UI
+- Tests: Vitest · `npm run test`
+- Build: `npm run build` — debe pasar limpio antes de cualquier commit
 
-## ESTRUCTURA DE RUTAS ACTUAL
+---
+
+## Arquitectura de carpetas
+
 ```
-src/app/dashboard/
-├── page.tsx                    ✅ Centro de Operaciones
-├── proyectos/
-│   ├── page.tsx                ✅ Lista proyectos
-│   ├── nuevo/page.tsx          ✅ Crear proyecto
-│   └── [id]/
-│       ├── page.tsx            ✅ Dashboard proyecto
-│       ├── especialidades/
-│       │   ├── electrico/      ✅ RIC N°4
-│       │   ├── gas/            ✅ DS66
-│       │   ├── sanitario/      ✅ NCh2485
-│       │   └── termico/        ✅ OGUC
-│       └── presupuesto/        ✅ APU + Presupuesto
-├── herramientas/
-│   ├── page.tsx                ✅ Hub
-│   └── ridda/page.tsx          ✅ Alcantarillado
-├── programacion/page.tsx       ⏳ Próximamente
-├── construccion/page.tsx       ⏳ Próximamente
-├── permisos/page.tsx           ⏳ Próximamente
-├── biblioteca/page.tsx         ⏳ Próximamente
-├── estudio/page.tsx            ✅ Academia Técnica
-├── academia/page.tsx           ✅ Academia IA
-├── normativas/page.tsx         ✅ Documentación
-├── licitacion/page.tsx         ✅ Licitación
-└── perfil/page.tsx             ✅ Configuración
-```
-
-## MOTORES DISPONIBLES en src/lib/engines/
-```
-├── electric.ts                   ✅ RIC N°4 SEC
-├── gas.ts                        ✅ DS66 SEC
-├── sanitary.ts                   ✅ RIDAA/NCh2485
-├── thermal.ts                    ✅ OGUC/NCh853
-├── hydraulic.ts                  ✅ Hidráulico
-├── sewer.ts                      ✅ Alcantarillado
-├── apuEngine.ts                  ✅ APU triple vector
-├── motor-nch433-2026.ts          ✅ Sísmico NCh433
-├── motor-interpolacion-lineal.ts ✅ Geotecnia
-├── logic-qmp-excepciones.ts      ✅ QMP NCh2485
-├── motor-formula2-ds66.ts        ✅ Gas DS66 exacto
-└── motor-gantt.ts                ✅ Carta Gantt CPM
+src/
+├── app/                        # App Router — rutas y páginas
+│   ├── dashboard/              # Todas las vistas protegidas
+│   │   ├── apus/               # Análisis de Precios Unitarios
+│   │   ├── biblioteca/         # Biblioteca técnica
+│   │   ├── construccion/       # Módulo construcción
+│   │   ├── estudio/            # Estudios de ingeniería
+│   │   ├── herramientas/       # Herramientas de cálculo
+│   │   ├── licitacion/         # Licitaciones
+│   │   ├── normativas/         # Normativa chilena
+│   │   ├── perfil/             # Perfil de usuario
+│   │   ├── permisos/           # Permisos y aprobaciones
+│   │   ├── programacion/       # Programación de obra (Gantt)
+│   │   └── proyectos/          # Gestión de proyectos
+│   └── api/                    # API Routes
+├── components/
+│   ├── kernel/                 # Componentes base del sistema (usar siempre)
+│   │   ├── BaseElements.tsx    # Botones, inputs, badges primitivos
+│   │   ├── DashboardShell.tsx  # Layout principal con Sidebar
+│   │   ├── Sidebar.tsx         # Navegación lateral
+│   │   ├── CommandCenter.tsx   # Paleta de comandos
+│   │   └── ThemeSelector.tsx   # Selector de temas
+│   ├── ui/                     # Shadcn UI components
+│   ├── dashboard/              # Widgets del dashboard
+│   ├── engineering/            # Componentes de especialidades
+│   └── financial/              # Componentes económicos
+├── lib/
+│   ├── engines/                # Motores de cálculo normativo (NO modificar constantes)
+│   │   ├── electric.ts         # Motor eléctrico (RIC)
+│   │   ├── sanitary.ts         # Motor sanitario (RIDAA)
+│   │   ├── thermal.ts          # Motor térmico (OGUC)
+│   │   ├── gas.ts              # Motor gas (RIDAA/SEC)
+│   │   ├── structural.ts       # Motor estructural (NCh433)
+│   │   ├── apuEngine.ts        # Motor APU
+│   │   └── motor-gantt.ts      # Motor programación
+│   ├── services/               # Lógica de negocio (servicios stateless)
+│   ├── repositories/           # Acceso a Firestore (capa de datos)
+│   ├── domain/                 # Tipos y lógica de dominio pura
+│   ├── design-system.ts        # Tokens DS (colores, tipografía, radios)
+│   └── firebase.ts             # Configuración Firebase
+├── types/                      # Tipos globales TypeScript
+├── contexts/                   # React Contexts (Auth, Project, Theme)
+├── hooks/                      # Custom hooks
+└── proxy.ts                    # Middleware de autenticación (NO modificar)
 ```
 
-## COMPONENTES ENGINEERING en src/components/engineering/
+---
+
+## Reglas de diseño — OBLIGATORIAS
+
+### 1. Variables CSS — jamás colores estáticos de Tailwind
+
+```tsx
+// ❌ PROHIBIDO
+<div className="bg-white text-black border-gray-200">
+
+// ✅ CORRECTO
+<div style={{ background: 'var(--bg-surface)', color: 'var(--text-primary)', borderColor: 'var(--border-default)' }}>
+// o con clases utilitarias que mapeen a variables CSS del sistema
 ```
-├── electrico/CuadroCargasSEC.tsx    ✅
-├── gas/MemoriaGas.tsx               ✅
-├── sanitario/MemoriaSanitaria.tsx   ✅
-├── termico/MemoriaTermica.tsx       ✅
-└── presupuesto/APUEditor.tsx        ✅
+
+**Variables disponibles en `globals.css`:**
+| Token | Uso |
+|---|---|
+| `--bg-base` | Fondo de página |
+| `--bg-surface` | Cards y paneles |
+| `--bg-elevated` | Elementos elevados |
+| `--text-primary` | Texto principal |
+| `--text-secondary` | Texto secundario |
+| `--text-muted` | Texto terciario |
+| `--border-default` | Borde estándar |
+| `--border-subtle` | Borde suave |
+| `--primary` | Acción principal (Blueprint Blue #2D6BE4) |
+| `--accent` | Acento secundario (ObraPro Orange #FF6B2B) |
+
+### 2. Componentes base — no reinventar
+
+Antes de crear un contenedor desde cero, revisar:
+- `src/components/kernel/BaseElements.tsx` — botones, badges, inputs
+- `src/components/kernel/DashboardShell.tsx` — layout de página
+- Componentes Shadcn en `src/components/ui/`
+
+### 3. Tipografía mínima
+
+- Texto mínimo: **9.5px** — el usuario tiene fatiga visual con UI densa
+- Preferir jerarquía clara: títulos con `font-display` (Sora), contenido con `font-sans` (Inter), números con `font-mono` (JetBrains Mono)
+
+### 4. Animaciones
+
+- Usar **Framer Motion** para transiciones de entrada (`initial`, `animate`, `exit`)
+- No usar `transition` CSS crudo para animaciones de componentes principales
+- Duraciones del sistema: `var(--duration-fast)` 100ms · `var(--duration-normal)` 175ms · `var(--duration-slow)` 250ms
+
+### 5. Especialidades — colores semánticos
+
+Cada especialidad tiene su paleta en `src/lib/design-system.ts` (`DS.specialty`):
+- `electrico` → azul
+- `sanitario` → verde
+- `gas` → naranja
+- `termico` → violeta
+
+---
+
+## Motores de cálculo — reglas críticas
+
+Los engines en `src/lib/engines/` implementan normativa chilena oficial:
+
+| Motor | Normativa |
+|---|---|
+| `electric.ts` / `electricUnified.ts` | RIC (Reglamento de Instalaciones de Corriente) |
+| `sanitary.ts` | RIDAA (Reglamento de Instalaciones Domiciliarias de Agua) |
+| `thermal.ts` | OGUC (Ordenanza General de Urbanismo y Construcción) |
+| `gas.ts` | RIDAA + Norma SEC |
+| `structural.ts` | NCh433:2009 mod. 2012, NCh430, NCh1537 |
+
+**NUNCA modificar constantes normativas sin verificar contra la norma chilena vigente.**
+Los tests en `src/__tests__/` validan estos motores — deben pasar siempre.
+
+---
+
+## Autenticación y middleware
+
+`src/proxy.ts` — **NO modificar**.
+
+Cookies de sesión reconocidas (por prioridad):
+1. `__session` — Firebase ID Token
+2. `session_active` — Google OAuth
+3. `guest_session` — Firebase Anonymous Auth (demo/dev)
+
+Verificación optimista: cookie presente = sesión válida. La validación criptográfica ocurre en Firebase en el cliente. No agregar validación adicional en el middleware.
+
+---
+
+## Patrones arquitectónicos
+
+### Separación de capas
+
+```
+UI (components/) → Hooks/Context → Services (lib/services/) → Repositories (lib/repositories/) → Firestore
 ```
 
-## NORMATIVA IMPLEMENTADA
-- RIC N°1-18 (SEC) — Instalaciones eléctricas BT
-- DS N°66 + DS N°20 — Gas GLP/GN
-- NCh 2485 + RIDAA — Agua potable/alcantarillado
-- OGUC 4.1.10 + NCh 853 — Térmica
-- NCh 433:2026 — Diseño sísmico
-- NCh 353 — Cubicaciones
-- DS N°594 — Seguridad obra
+- Los componentes no llaman a Firestore directamente
+- Los servicios son stateless
+- Los repositorios encapsulan toda la lógica de persistencia
 
-## APIs DISPONIBLES
-- POST /api/ai/chat → { prompt, contexto } → { respuesta } (Groq)
-- POST /api/ai → { query, context } → { text } (Gemini)
-- POST /api/academia/upload → RAG upload
-- POST /api/academia/rag → RAG query
+### TypeScript
 
-## SIDEBAR — 12 módulos coherencia constructiva
-1. 🏠 Centro de Operaciones    → /dashboard
-2. 📁 Proyectos                → /dashboard/proyectos
-3. 📐 Diseño e Ingeniería      → expandible (requiere proyecto)
-4. 💰 Economía                 → expandible
-5. 🏛 Permisos y Normativa     → /dashboard/permisos
-6. 📅 Programación             → /dashboard/programacion
-7. 🏗️ Construcción             → /dashboard/construccion
-8. 📄 Documentación            → /dashboard/normativas
-9. 📚 Biblioteca Técnica       → /dashboard/biblioteca
-10. 🎓 Academia Técnica        → /dashboard/estudio
-11. 🤖 Academia IA             → /dashboard/academia
-12. ⚙️ Configuración           → /dashboard/perfil
+- Tipos globales en `src/types/`
+- No usar `any` — si el tipo es desconocido, usar `unknown` y narrowing
+- Preferir interfaces sobre tipos para objetos de dominio
 
-## PROYECTO ACTIVO
-- Se lee desde localStorage["obraproActiveProject"]
-- Estructura: { id, nombre, direccion, tipo }
-- Si no hay proyecto → redirigir a /dashboard/proyectos
+### Imports
 
-## REGLAS DE DESARROLLO
-1. SIEMPRE Blueprint Glass UI — nunca dark mode
-2. SIEMPRE español chileno técnico
-3. SIEMPRE citar normativa en comentarios
-4. NUNCA Math.random() en render (hydration mismatch)
-5. NUNCA referencias a "Estudios MVP" o "INACAP"
-6. SIEMPRE npm run build al terminar
-7. SIEMPRE reportar cambios por archivo
-8. Componentes nuevos → src/components/dashboard/
-9. Motores nuevos → src/lib/engines/
-10. Sin librerías externas nuevas sin consultar
+- Usar paths absolutos desde `src/` (`@/components/...`)
+- No imports relativos con más de 2 niveles (`../../`)
 
-## ESTADO ACTUAL DEL BUILD
-- ✅ 34 páginas generadas
-- ✅ 0 errores TypeScript
-- ✅ 0 warnings
+---
 
-## PENDIENTES PRIORITARIOS
-1. Auditar y corregir planillas técnicas
-2. Habilitar módulo Programación (motor Gantt listo)
-3. Conectar especialidades al proyecto activo (Firebase)
-4. Módulo Proyectos completo con dashboard por proyecto
-5. Migrar a Supabase PostgreSQL (Fase 2)
+## Comandos clave
 
-## CUANDO TE DEN UNA TAREA
-1. Lee los archivos relevantes primero
-2. Consulta PROMPT_MASTER.md si existe
-3. No modifiques nada hasta entender el contexto
-4. Ejecuta cambios incrementales
-5. Verifica con npm run build
-6. Reporta cambios por archivo
+```bash
+npm run dev          # Servidor de desarrollo
+npm run build        # Build de producción (debe pasar limpio)
+npm run test         # Vitest — correr antes de hacer commit
+npm run lint         # ESLint
+npm run status       # Reporte de estado del proyecto
+```
+
+> **Importante:** `npm run build` y `npm run test` corren en la máquina del usuario, no en el sandbox de Claude. Verificar resultados reales antes de asumir que el build pasa.
+
+---
+
+## Lo que NO hacer
+
+- No usar `bg-white`, `text-black`, `bg-gray-*` ni ningún color estático de Tailwind
+- No modificar `src/proxy.ts`
+- No cambiar constantes en `src/lib/engines/` sin verificar contra normativa chilena
+- No hacer llamadas a Firestore directamente desde componentes UI
+- No crear componentes contenedor desde cero si existe uno en `kernel/` o `ui/`
+- No commitear con build fallido o tests rotos

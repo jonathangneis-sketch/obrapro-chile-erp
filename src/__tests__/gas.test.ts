@@ -39,7 +39,7 @@ describe("GasEngine — Límites Normativos DS N°66", () => {
     expect(GAS_PROPERTIES.GLP.maxLossPa).toBe(150);
     expect(GAS_PROPERTIES.GN.maxLossPa).toBe(120);
     expect(GAS_PROPERTIES.GLP.maxLossMbar).toBeCloseTo(1.5, 2);
-    expect(GAS_PROPERTIES.GN.maxLossMbar).toBeCloseTo(1.176, 2);
+    expect(GAS_PROPERTIES.GN.maxLossMbar).toBeCloseTo(1.200, 2); // DS N°66 Art.72: 120 Pa ÷ 100 Pa/mbar
   });
 
   // ────────────────────────────────────────────────────────────────────────────

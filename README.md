@@ -1,3 +1,12 @@
+# ObraPro Chile
+
+ERP/SaaS de gestión de proyectos de construcción e ingeniería para el mercado chileno (NCh 1156 · NCh 353 · RIC · RIDAA · OGUC · DS66 · NCh433).
+
+> **Plataforma de datos: Firebase (Auth + Firestore) — decisión cerrada en Fase 1.**
+> No existe plan de migración a Supabase/Postgres; la evaluación quedó formalizada en
+> `docs/adr/ADR-001-plataforma-datos-dominio-obra.md` con trigger objetivo de re-evaluación.
+> Planes de ejecución: `PLAN_EJECUCION_FASE1.md` · `HOJA_EJECUCION_FASE1.md` · `PLAN_FASE2.md`.
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started

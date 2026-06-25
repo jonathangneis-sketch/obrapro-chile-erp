@@ -8,24 +8,24 @@ import { CircuitType, ComplianceStatus, CircuitRow, CircuitCalculated, DUCTO_OPT
 // ─── Constants and Styles ────────────────────────────────────────────────────
 
 const STATUS_ROW_BG: Record<ComplianceStatus, string> = {
-  [ComplianceStatus.OK]: "hover:bg-slate-50/50 border-l border-transparent",
-  [ComplianceStatus.WARNING]: "bg-amber-50/20 hover:bg-amber-50/40 border-l-2 border-amber-500",
-  [ComplianceStatus.CRITICAL]: "bg-red-50/20 hover:bg-red-50/40 border-l-2 border-red-500",
-  [ComplianceStatus.INCOMPLETE]: "hover:bg-slate-50/20 border-l border-transparent",
+  [ComplianceStatus.OK]: "hover:bg-subtle border-l border-transparent",
+  [ComplianceStatus.WARNING]: "bg-[var(--status-warning)]/10 hover:bg-[var(--status-warning)]/20 border-l-2 border-[var(--status-warning)]",
+  [ComplianceStatus.CRITICAL]: "bg-[var(--status-error)]/10 hover:bg-[var(--status-error)]/20 border-l-2 border-[var(--status-error)]",
+  [ComplianceStatus.INCOMPLETE]: "hover:bg-subtle border-l border-transparent",
 };
 
 const STATUS_COLORS: Record<ComplianceStatus, string> = {
-  [ComplianceStatus.OK]: "text-emerald-700",
-  [ComplianceStatus.WARNING]: "text-amber-700",
-  [ComplianceStatus.CRITICAL]: "text-red-650",
-  [ComplianceStatus.INCOMPLETE]: "text-slate-400",
+  [ComplianceStatus.OK]: "text-[var(--status-success)]",
+  [ComplianceStatus.WARNING]: "text-[var(--status-warning)]",
+  [ComplianceStatus.CRITICAL]: "text-[var(--status-error)]",
+  [ComplianceStatus.INCOMPLETE]: "text-muted",
 };
 
 const STATUS_BG: Record<ComplianceStatus, string> = {
-  [ComplianceStatus.OK]: "bg-emerald-50 border-emerald-100",
-  [ComplianceStatus.WARNING]: "bg-amber-50 border-amber-100",
-  [ComplianceStatus.CRITICAL]: "bg-red-50 border-red-100",
-  [ComplianceStatus.INCOMPLETE]: "bg-slate-50 border-slate-200",
+  [ComplianceStatus.OK]: "bg-[var(--status-success)]/10 border-[var(--status-success)]/30",
+  [ComplianceStatus.WARNING]: "bg-[var(--status-warning)]/10 border-[var(--status-warning)]/30",
+  [ComplianceStatus.CRITICAL]: "bg-[var(--status-error)]/10 border-[var(--status-error)]/30",
+  [ComplianceStatus.INCOMPLETE]: "bg-subtle border-subtle",
 };
 
 const STATUS_LABEL: Record<ComplianceStatus, string> = {
@@ -68,10 +68,10 @@ function StatusBadge({ status, compact = false }: { status: ComplianceStatus; co
       <span
         className={cn(
           "w-1.5 h-1.5 rounded-full inline-block",
-          status === ComplianceStatus.OK && "bg-emerald-500",
-          status === ComplianceStatus.WARNING && "bg-amber-500",
-          status === ComplianceStatus.CRITICAL && "bg-red-500 animate-pulse",
-          status === ComplianceStatus.INCOMPLETE && "bg-slate-400"
+          status === ComplianceStatus.OK && "bg-[var(--status-success)]",
+          status === ComplianceStatus.WARNING && "bg-[var(--status-warning)]",
+          status === ComplianceStatus.CRITICAL && "bg-[var(--status-error)] animate-pulse",
+          status === ComplianceStatus.INCOMPLETE && "bg-subtle"
         )}
       />
       {!compact && STATUS_LABEL[status]}
@@ -86,17 +86,17 @@ function UtilizationBar({ value, max, label }: { value: number; max: number; lab
 
   return (
     <div className="flex flex-col gap-1 min-w-[70px]">
-      <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden border border-slate-200/60">
+      <div className="h-1.5 w-full rounded-full bg-subtle overflow-hidden border border-subtle">
         <div
           className={cn(
             "h-full rounded-full transition-all duration-500",
-            isCritical ? "bg-red-500" : isWarning ? "bg-amber-500" : "bg-emerald-500"
+            isCritical ? "bg-[var(--status-error)]" : isWarning ? "bg-[var(--status-warning)]" : "bg-[var(--status-success)]"
           )}
           style={{ width: `${pct}%` }}
         />
       </div>
       {label && (
-        <span className="text-[8px] font-sec-mono text-slate-400 uppercase tracking-widest">{label}</span>
+        <span className="text-[8px] font-sec-mono text-muted uppercase tracking-widest">{label}</span>
       )}
     </div>
   );
@@ -108,9 +108,9 @@ function Tooltip({ content, children }: { content: string; children: React.React
     <div className="relative inline-flex" onMouseEnter={() => setVisible(true)} onMouseLeave={() => setVisible(false)}>
       {children}
       {visible && (
-        <div className="absolute z-50 bottom-full left-1/2 -translate-x-1/2 mb-3 w-64 px-4 py-3 rounded-2xl bg-slate-900 border border-slate-800 text-[10px] text-slate-100 font-sec-mono shadow-2xl pointer-events-none transition-all leading-normal uppercase">
+        <div className="absolute z-50 bottom-full left-1/2 -translate-x-1/2 mb-3 w-64 px-4 py-3 rounded-2xl bg-elevated border border-strong text-[10px] text-primary font-sec-mono shadow-2xl pointer-events-none transition-all leading-normal uppercase">
           {content}
-          <div className="absolute top-full left-1/2 -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-slate-900" />
+          <div className="absolute top-full left-1/2 -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-elevated" />
         </div>
       )}
     </div>
@@ -129,13 +129,13 @@ function EditableCell({
         type={type} value={value} min={min} step={step} placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
         className={cn(
-          "w-full bg-slate-50 text-right font-sec-mono text-xs py-2 px-3 rounded-xl",
+          "w-full bg-surface text-right font-sec-mono text-xs py-2 px-3 rounded-xl",
           "outline-none border transition-all duration-200 uppercase",
-          invalid ? "border-red-300 text-red-700 bg-red-50/50" : "border-slate-200 text-slate-800 focus:border-slate-900 focus:bg-white"
+          invalid ? "border-[var(--status-error)] text-[var(--status-error)] bg-[var(--status-error)]/10" : "border-default text-primary focus:border-focus focus:bg-elevated"
         )}
       />
       {unit && (
-        <span className="text-slate-400 text-[9px] font-bold tracking-wider shrink-0 font-sec-mono">{unit}</span>
+        <span className="text-muted text-[9px] font-bold tracking-wider shrink-0 font-sec-mono">{unit}</span>
       )}
     </div>
   );
@@ -160,16 +160,16 @@ export function CircuitTableRow({ row, calculated, onUpdate, onRemove, index }: 
   const lenInvalid = parseInputSafe(row.lengthCm) < 0;
 
   return (
-    <tr className={cn("transition-all duration-300 border-b border-slate-100", rowBg)}>
+    <tr className={cn("transition-all duration-300 border-b border-subtle", rowBg)}>
       <td className="px-4 py-3 text-center">
-        <span className="text-slate-400 text-xs font-sec-mono">{index + 1}</span>
+        <span className="text-muted text-xs font-sec-mono">{index + 1}</span>
       </td>
 
       <td className="px-4 py-3">
         <select
           value={row.type}
           onChange={(e) => onUpdate(row.id, "type", e.target.value)}
-          className="bg-white border border-slate-200 text-slate-800 text-xs font-sec-mono rounded-xl px-3 py-2 w-full focus:border-slate-900 outline-none uppercase appearance-none"
+          className="bg-surface border border-default text-primary text-xs font-sec-mono rounded-xl px-3 py-2 w-full focus:border-focus outline-none uppercase appearance-none"
         >
           {Object.values(CircuitType).map((t) => (
             <option key={t} value={t}>{t}</option>
@@ -199,7 +199,7 @@ export function CircuitTableRow({ row, calculated, onUpdate, onRemove, index }: 
       </td>
 
       <td className="px-4 py-3 text-right">
-        <span className="text-slate-700 font-sec-mono text-xs tabular-nums font-bold">
+        <span className="text-primary font-sec-mono text-xs tabular-nums font-bold">
           {validation.status !== ComplianceStatus.INCOMPLETE ? fmtKW(totalPowerW) : "—"}
         </span>
       </td>
@@ -207,28 +207,28 @@ export function CircuitTableRow({ row, calculated, onUpdate, onRemove, index }: 
       <td className="px-4 py-3 text-right">
         {validation.status !== ComplianceStatus.INCOMPLETE ? (
           <div className="flex flex-col items-end gap-1.5">
-            <span className={cn("font-sec-mono text-xs tabular-nums font-bold", currentA > spec.breakerAmperes ? "text-red-650" : "text-slate-700")}>
+            <span className={cn("font-sec-mono text-xs tabular-nums font-bold", currentA > spec.breakerAmperes ? "text-[var(--status-error)]" : "text-primary")}>
               {fmt(currentA)} A
             </span>
             <UtilizationBar value={currentA} max={spec.breakerAmperes} label={`/${spec.breakerAmperes}A`} />
           </div>
         ) : (
-          <span className="text-slate-400 font-sec-mono text-xs">—</span>
+          <span className="text-muted font-sec-mono text-xs">—</span>
         )}
       </td>
 
       <td className="px-4 py-3 text-center">
         <Tooltip content={`RIC 04: Sección mínima de cobre para circuitos tipo [${row.type}].`}>
-          <span className="text-amber-800 font-sec-mono text-xs bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-md cursor-help font-bold">
-            <Lock size={10} className="inline mr-1 text-amber-600/50" /> {spec.sectionMm2} mm²
+          <span className="text-[var(--status-warning)] font-sec-mono text-xs bg-[var(--status-warning)]/10 border border-[var(--status-warning)]/30 px-2.5 py-1 rounded-md cursor-help font-bold">
+            <Lock size={10} className="inline mr-1 text-[var(--status-warning)]/50" /> {spec.sectionMm2} mm²
           </span>
         </Tooltip>
       </td>
 
       <td className="px-4 py-3 text-center">
         <Tooltip content={`RIC 04: Capacidad nominal de disyuntor recomendada para circuitos de [${row.type}].`}>
-          <span className="text-slate-700 font-sec-mono text-xs bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-md cursor-help font-bold">
-            <Lock size={10} className="inline mr-1 text-slate-400" /> {spec.breakerLabel}
+          <span className="text-primary font-sec-mono text-xs bg-subtle border border-subtle px-2.5 py-1 rounded-md cursor-help font-bold">
+            <Lock size={10} className="inline mr-1 text-muted" /> {spec.breakerLabel}
           </span>
         </Tooltip>
       </td>
@@ -236,13 +236,13 @@ export function CircuitTableRow({ row, calculated, onUpdate, onRemove, index }: 
       <td className="px-4 py-3 text-right">
         {voltageDrop ? (
           <div className="flex flex-col items-end gap-1.5">
-            <span className={cn("font-sec-mono text-xs tabular-nums font-bold", voltageDrop.exceeds ? "text-red-500" : "text-slate-700")}>
+            <span className={cn("font-sec-mono text-xs tabular-nums font-bold", voltageDrop.exceeds ? "text-[var(--status-error)]" : "text-primary")}>
               {fmt(voltageDrop.dropPct)}%
             </span>
             <UtilizationBar value={voltageDrop.dropPct} max={voltageDrop.maxAllowedPct} label={`LÍM ${voltageDrop.maxAllowedPct}%`} />
           </div>
         ) : (
-          <span className="text-slate-400 font-sec-mono text-xs">—</span>
+          <span className="text-muted font-sec-mono text-xs">—</span>
         )}
       </td>
 
@@ -251,7 +251,7 @@ export function CircuitTableRow({ row, calculated, onUpdate, onRemove, index }: 
         <select
           value={row.phases || 1}
           onChange={(e) => onUpdate(row.id, "phases" as keyof CircuitRow, e.target.value)}
-          className="bg-white border border-slate-200 text-slate-800 text-[10px] font-sec-mono rounded-lg px-2 py-1.5 w-full outline-none uppercase"
+          className="bg-surface border border-default text-primary text-[10px] font-sec-mono rounded-lg px-2 py-1.5 w-full outline-none uppercase focus:border-focus"
         >
           <option value="1">1F 220V</option>
           <option value="3">3F 380V</option>
@@ -264,7 +264,7 @@ export function CircuitTableRow({ row, calculated, onUpdate, onRemove, index }: 
           <select
             value={row.ductoId || "pvc_20"}
             onChange={(e) => onUpdate(row.id, "ductoId" as keyof CircuitRow, e.target.value)}
-            className="bg-white border border-slate-200 text-slate-800 text-[10px] font-sec-mono rounded-lg px-2 py-1.5 w-full outline-none cursor-help"
+            className="bg-surface border border-default text-primary text-[10px] font-sec-mono rounded-lg px-2 py-1.5 w-full outline-none cursor-help focus:border-focus"
           >
             {DUCTO_OPTIONS.map(d => (
               <option key={d.id} value={d.id}>{d.label}</option>
@@ -282,7 +282,7 @@ export function CircuitTableRow({ row, calculated, onUpdate, onRemove, index }: 
             max="20"
             value={row.numConductoresAgrupados || 3}
             onChange={(e) => onUpdate(row.id, "numConductoresAgrupados" as keyof CircuitRow, e.target.value)}
-            className="w-full bg-slate-50 text-center font-sec-mono text-xs py-1.5 px-1 rounded-lg border border-slate-200 text-slate-800 outline-none focus:border-slate-900 cursor-help"
+            className="w-full bg-surface text-center font-sec-mono text-xs py-1.5 px-1 rounded-lg border border-default text-primary outline-none focus:border-focus cursor-help"
           />
         </Tooltip>
       </td>
@@ -302,7 +302,7 @@ export function CircuitTableRow({ row, calculated, onUpdate, onRemove, index }: 
       <td className="px-3 py-3 text-center">
         <button
           onClick={() => onRemove(row.id)}
-          className="text-slate-400 hover:text-red-500 hover:scale-110 active:scale-95 transition-all duration-200 text-lg leading-none font-bold p-1 cursor-pointer"
+          className="text-muted hover:text-[var(--status-error)] hover:scale-110 active:scale-95 transition-all duration-200 text-lg leading-none font-bold p-1 cursor-pointer"
           aria-label="Eliminar circuito"
         >
           <Trash2 size={14} />

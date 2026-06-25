@@ -1,5 +1,5 @@
 /**
- * ESTUDIOS MVP — CORE CALCULATION ENGINE v2.2 (Hardened & Extended)
+ * ObraPro Chile — CORE CALCULATION ENGINE v2.2 (Hardened & Extended)
  */
 
 import {
@@ -12,6 +12,10 @@ import {
 
 import { CALCULATION_LIMITS } from "@/lib/kernel/constants/limits";
 import { insumosDB } from "../data/ondacDB";
+import {
+  calcularCierreFinanciero,
+  CONFIGURACION_ECONOMICA_DEFAULT,
+} from "@/lib/domain/economia";
 
 // Helper function for SHA-256 hash using Web Crypto API (supported on client & server)
 async function sha256(message: string): Promise<string> {
@@ -115,31 +119,41 @@ export class CalculationEngine {
 
     const costoDirecto = itemsCalculados.reduce((sum, item) => sum + item.total, 0);
 
-    const gastosGeneralesPct = presupuesto.porcentajes?.gastosGenerales ?? 0;
-    const utilidadPct = presupuesto.porcentajes?.utilidad ?? 0;
-    const imprevistosPct = presupuesto.porcentajes?.imprevistos ?? 0;
-    const ivaPct = presupuesto.porcentajes?.iva ?? 19;
-
-    const montoGastosGenerales = Math.round(costoDirecto * (gastosGeneralesPct / 100));
-    const montoUtilidad = Math.round(costoDirecto * (utilidadPct / 100));
-    const montoImprevistos = Math.round(costoDirecto * (imprevistosPct / 100));
-
-    const totalNeto = costoDirecto + montoGastosGenerales + montoUtilidad + montoImprevistos;
-    const montoIva = Math.round(totalNeto * (ivaPct / 100));
-    const totalBruto = totalNeto + montoIva;
+    // Cierre financiero DELEGADO al motor unificado (NCh 1156, dominio economía).
+    // Bases configurables: usa las del snapshot del presupuesto si existen;
+    // de lo contrario, default trazable (todos los % sobre CD).
+    const bases = presupuesto.basesCalculo;
+    const cierre = calcularCierreFinanciero(costoDirecto, {
+      ...CONFIGURACION_ECONOMICA_DEFAULT,
+      gastosGenerales: {
+        pct: presupuesto.porcentajes?.gastosGenerales ?? 0,
+        base: "CD",
+      },
+      imprevistos: {
+        pct: presupuesto.porcentajes?.imprevistos ?? 0,
+        base: bases?.imprevistos ?? "CD",
+      },
+      utilidad: {
+        pct: presupuesto.porcentajes?.utilidad ?? 0,
+        base: bases?.utilidad ?? "CD",
+      },
+      ivaPct: presupuesto.porcentajes?.iva ?? 19,
+      razon: "Cálculo de presupuesto (CalculationEngine.calculateBudget)",
+    });
 
     return {
       ...presupuesto,
       items: itemsCalculados,
       totales: {
-        costoDirecto,
-        montoGastosGenerales,
-        montoUtilidad,
-        montoImprevistos,
-        totalNeto,
-        montoIva,
-        totalBruto,
+        costoDirecto: cierre.costoDirecto,
+        montoGastosGenerales: cierre.gastosGenerales.monto,
+        montoUtilidad: cierre.utilidad.monto,
+        montoImprevistos: cierre.imprevistos.monto,
+        totalNeto: cierre.subtotalNeto,
+        montoIva: cierre.montoIva,
+        totalBruto: cierre.totalPresupuesto,
       },
+      configuracionAplicada: cierre.configuracionAplicada,
     };
   }
 
@@ -152,7 +166,7 @@ export class CalculationEngine {
     const integrityHash = await sha256(payload);
 
     return {
-      id: Math.random().toString(36).substring(2),
+      id: crypto.randomUUID(),
       timestamp,
       userId,
       action,
@@ -180,7 +194,7 @@ export class CalculationEngine {
     };
 
     return {
-      id: Math.random().toString(36).substring(2),
+      id: crypto.randomUUID(),
       tipo,
       titulo: titles[tipo] || "Memoria Técnica",
       resumenEjecutivo: "Validación normativa realizada por Motor de Cálculo ObraPro.",

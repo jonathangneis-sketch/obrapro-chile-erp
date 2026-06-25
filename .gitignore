@@ -43,3 +43,51 @@ next-env.d.ts
 # Claude worktrees
 .claude/worktrees/
 
+
+# Playwright / testing artifacts
+/playwright-report/
+/test-results/
+check_*.mjs
+screenshot_*.mjs
+
+# Artefactos locales (no versionar)
+*.docx
+firestore-debug.log
+jre/
+jre21/
+jre*.zip
+*.zip
+*.log
+patch*.cjs
+glassify*.cjs
+safe_patch.cjs
+extract.cjs
+*_output.txt
+*_current.txt
+repo_tree*.txt
+tree.txt
+any_usages.txt
+user_request_raw.txt
+lint_report.json
+extract.js
+extract.cjs
+tsconfig.tsbuildinfo
+
+# Firebase Admin SDK � NUNCA SUBIR
+scripts/serviceAccountKey.json
+*.serviceAccountKey.json
+
+# -- Claves privadas � NUNCA en Git ----------------
+scripts/serviceAccountKey.json
+serviceAccountKey.json
+*-firebase-adminsdk-*.json
+*.pem
+*.p12
+
+# -- Archivos locales de tooling / debug (no versionar) --
+tsconfig.apu-check.json
+.claude/skills/
+.claude/settings.local.json
+fix-colors.cjs
+verificar_interno.bat
+verificar_resultado.txt

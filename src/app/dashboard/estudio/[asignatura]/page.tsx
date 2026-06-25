@@ -30,7 +30,7 @@ import {
   ChevronLeft,
   ChevronDown
 } from "lucide-react";
-import { MALLA_INACAP } from "@/data/mallaInacap";
+import { MALLA_OBRAPRO } from "@/data/mallaObraPro";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { 
@@ -320,7 +320,7 @@ let _estudUidCtr = 0;
 export default function AsignaturaPage() {
   const params = useParams();
   const codigo = params.asignatura as string;
-  const asignatura = MALLA_INACAP.find(a => a.codigo === codigo);
+  const asignatura = MALLA_OBRAPRO.find(a => a.codigo === codigo);
   const { user } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
   
@@ -586,9 +586,9 @@ Dime en qué concepto técnico de esta asignatura deseas que profundicemos.`;
   // Save grade to local storage on finish
   useEffect(() => {
     if (testFinished && mounted) {
-      const savedGrades = JSON.parse(localStorage.getItem("mpv_malla_grades") || "{}");
+      const savedGrades = JSON.parse(localStorage.getItem("obrapro_academia_grades") || "{}");
       savedGrades[codigo] = quizResults.grade;
-      localStorage.setItem("mpv_malla_grades", JSON.stringify(savedGrades));
+      localStorage.setItem("obrapro_academia_grades", JSON.stringify(savedGrades));
     }
   }, [testFinished, quizResults.grade, codigo, mounted]);
 

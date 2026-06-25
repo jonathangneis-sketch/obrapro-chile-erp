@@ -113,4 +113,18 @@ describe("ThermalEngine — Transmitancia U y Límites OGUC 4.1.10", () => {
     expect(ZONAS_CLIMATICAS_OGUC.H.techo).toBe(0.25);
     expect(ZONAS_CLIMATICAS_OGUC.H.muro).toBe(0.30);
   });
+
+  // ────────────────────────────────────────────────────────────────────────────
+  // TEST 7: Iquique (ZT1 -> A) vs Punta Arenas (ZT7 -> G)
+  // ────────────────────────────────────────────────────────────────────────────
+  it("Transmitancia térmica mínima: Iquique (Zona A/ZT1) permite mayor U que Punta Arenas (Zona G/ZT7) (OGUC 4.1.10)", () => {
+    // En Chile, Iquique corresponde a Zona A (clima cálido) y Punta Arenas a Zona G (clima frío/austral)
+    const uMaxIquique = ZONAS_CLIMATICAS_OGUC.A.techo;
+    const uMaxPuntaArenas = ZONAS_CLIMATICAS_OGUC.G.techo;
+    
+    // Iquique (A) tiene exigencias térmicas menores, por ende un límite U máximo más alto
+    expect(uMaxIquique).toBeGreaterThan(uMaxPuntaArenas);
+    expect(uMaxIquique).toBe(0.84); // Límite normativo exacto para ZT1/A
+    expect(uMaxPuntaArenas).toBe(0.28); // Límite normativo exacto para ZT7/G
+  });
 });

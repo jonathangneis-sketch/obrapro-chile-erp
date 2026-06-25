@@ -1,0 +1,276 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
+import { collection, query, where, getDocs, addDoc, serverTimestamp, updateDoc, doc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { Plus, Search, Truck, Settings, AlertOctagon, CheckCircle2 } from "lucide-react";
+
+interface Maquinaria {
+  id: string;
+  patente: string;
+  marcaModelo: string;
+  tipo: "Vehículo Liviano" | "Maquinaria Pesada" | "Herramienta Mayor";
+  ultimaMantencion: string;
+  proximaMantencion: string;
+  estado: "Operativo" | "En Taller" | "Dado de Baja";
+  organizationId: string;
+}
+
+export default function MaquinariaPage() {
+  const { user, sesion } = useAuth();
+  const [items, setItems] = useState<Maquinaria[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  
+  const [showForm, setShowForm] = useState(false);
+  const [saving, setSaving] = useState(false);
+  
+  const [formData, setFormData] = useState<Partial<Maquinaria>>({
+    patente: "",
+    marcaModelo: "",
+    tipo: "Vehículo Liviano",
+    ultimaMantencion: new Date().toISOString().slice(0, 10),
+    proximaMantencion: new Date(Date.now() + 180 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10), // 6 meses
+    estado: "Operativo"
+  });
+
+  useEffect(() => {
+    const isGuest = user?.isAnonymous || user?.uid?.startsWith('demo-');
+    if (isGuest || !sesion?.organizationId) { setLoading(false); return; }
+    
+    const fetchData = async () => {
+      try {
+        const orgId = sesion.organizationId;
+        const q = query(collection(db, "activos_maquinaria"), where("organizationId", "==", orgId));
+        const snap = await getDocs(q);
+        const docs = snap.docs.map(d => ({ id: d.id, ...d.data() } as Maquinaria));
+        docs.sort((a, b) => new Date(a.proximaMantencion).getTime() - new Date(b.proximaMantencion).getTime());
+        setItems(docs);
+      } catch (error) {
+        console.error("Error fetching maquinaria", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    void fetchData();
+  }, [user, sesion]);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!sesion?.organizationId) return;
+
+    setSaving(true);
+    try {
+      const docRef = await addDoc(collection(db, "activos_maquinaria"), {
+        ...formData,
+        organizationId: sesion.organizationId,
+        creadoEn: serverTimestamp()
+      });
+      setItems([{ id: docRef.id, ...formData, organizationId: sesion.organizationId } as Maquinaria, ...items]);
+      setShowForm(false);
+      setFormData({
+        patente: "", marcaModelo: "", tipo: "Vehículo Liviano", ultimaMantencion: new Date().toISOString().slice(0, 10), 
+        proximaMantencion: new Date(Date.now() + 180 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10), estado: "Operativo"
+      });
+    } catch (error) {
+      console.error("Error guardando maquinaria", error);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const updateEstado = async (id: string, nuevoEstado: "Operativo" | "En Taller" | "Dado de Baja") => {
+    if (!sesion?.organizationId) return;
+    try {
+      await updateDoc(doc(db, "activos_maquinaria", id), { estado: nuevoEstado });
+      setItems(items.map(it => it.id === id ? { ...it, estado: nuevoEstado } : it));
+    } catch (error) {
+      console.error("Error actualizando", error);
+    }
+  };
+
+  const filteredItems = items.filter(it => it.patente.toLowerCase().includes(search.toLowerCase()) || it.marcaModelo.toLowerCase().includes(search.toLowerCase()));
+
+  const inputStyle = {
+    width: "100%", padding: "8px 12px", background: "var(--bg-base)",
+    border: "1px solid var(--border-default)", borderRadius: "6px",
+    color: "var(--text-primary)", fontSize: "13px", outline: "none"
+  };
+
+  const labelStyle = {
+    display: "block", marginBottom: "6px", fontSize: "11px", fontWeight: 600,
+    color: "var(--text-secondary)", textTransform: "uppercase" as const, letterSpacing: "0.05em"
+  };
+
+  if (loading) {
+    return (
+      <div style={{ padding: "24px", background: "var(--bg-base)", minHeight: "100vh", display: "flex", justifyContent: "center", alignItems: "center" }}>
+        <p style={{ color: "var(--text-muted)", fontSize: "14px" }}>Cargando parque automotriz...</p>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ padding: "24px", background: "var(--bg-base)", minHeight: "100vh" }}>
+      <div style={{ marginBottom: "24px", display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
+        <div>
+          <h1 style={{ fontFamily: "Sora, sans-serif", fontSize: "24px", fontWeight: 600, color: "var(--text-primary)", margin: 0 }}>
+            Maquinarias y Vehículos
+          </h1>
+          <p style={{ color: "var(--text-secondary)", fontSize: "13px", marginTop: "4px", marginBottom: "16px" }}>
+            Control de flota, estados operativos y vencimientos de mantenciones preventivas.
+          </p>
+          
+          <div style={{ position: "relative", width: "300px" }}>
+            <Search size={14} color="var(--text-muted)" style={{ position: "absolute", left: "10px", top: "10px" }} />
+            <input 
+              type="text" 
+              placeholder="Buscar patente o modelo..." 
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              style={{...inputStyle, paddingLeft: "32px"}}
+            />
+          </div>
+        </div>
+
+        <button 
+          onClick={() => setShowForm(!showForm)}
+          style={{ 
+            display: "flex", alignItems: "center", gap: "8px", background: "var(--primary)", 
+            color: "#ffffff", border: "none", borderRadius: "6px", padding: "8px 16px",
+            fontSize: "13px", fontWeight: 600, cursor: "pointer", height: "36px"
+          }}
+        >
+          <Plus size={16} />
+          Ingresar Activo
+        </button>
+      </div>
+
+      {showForm && (
+        <form onSubmit={handleSave} style={{ 
+          background: "var(--bg-surface)", border: "1px solid var(--border-default)",
+          borderRadius: "12px", padding: "24px", marginBottom: "24px"
+        }}>
+          <h2 style={{ fontSize: "16px", fontWeight: 600, color: "var(--text-primary)", margin: "0 0 20px 0" }}>Registro de Vehículo o Maquinaria</h2>
+          
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "20px", marginBottom: "20px" }}>
+            <div>
+              <label style={labelStyle}>Patente / PPU</label>
+              <input type="text" name="patente" value={formData.patente} onChange={handleChange} style={inputStyle} required placeholder="Ej. ABCD-12" />
+            </div>
+            <div style={{ gridColumn: "span 2" }}>
+              <label style={labelStyle}>Marca y Modelo</label>
+              <input type="text" name="marcaModelo" value={formData.marcaModelo} onChange={handleChange} style={inputStyle} required />
+            </div>
+            <div>
+              <label style={labelStyle}>Tipo de Activo</label>
+              <select name="tipo" value={formData.tipo} onChange={handleChange} style={inputStyle} required>
+                <option value="Vehículo Liviano">Vehículo Liviano (Camioneta)</option>
+                <option value="Maquinaria Pesada">Maquinaria Pesada</option>
+                <option value="Herramienta Mayor">Herramienta Mayor (Generador, etc)</option>
+              </select>
+            </div>
+          </div>
+          
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "20px", marginBottom: "20px" }}>
+            <div>
+              <label style={labelStyle}>Última Mantención</label>
+              <input type="date" name="ultimaMantencion" value={formData.ultimaMantencion} onChange={handleChange} style={inputStyle} required />
+            </div>
+            <div>
+              <label style={labelStyle}>Próxima Mantención</label>
+              <input type="date" name="proximaMantencion" value={formData.proximaMantencion} onChange={handleChange} style={inputStyle} required />
+            </div>
+            <div>
+              <label style={labelStyle}>Estado Operativo</label>
+              <select name="estado" value={formData.estado} onChange={handleChange} style={inputStyle} required>
+                <option value="Operativo">Operativo (En Obra)</option>
+                <option value="En Taller">En Taller (Mantención/Reparación)</option>
+                <option value="Dado de Baja">Dado de Baja</option>
+              </select>
+            </div>
+          </div>
+
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: "12px" }}>
+            <button type="button" onClick={() => setShowForm(false)} style={{ background: "transparent", color: "var(--text-secondary)", border: "1px solid var(--border-default)", borderRadius: "6px", padding: "8px 16px", fontSize: "13px", fontWeight: 600, cursor: "pointer" }}>Cancelar</button>
+            <button type="submit" disabled={saving} style={{ background: "var(--primary)", color: "#ffffff", border: "none", borderRadius: "6px", padding: "8px 16px", fontSize: "13px", fontWeight: 600, cursor: saving ? "not-allowed" : "pointer", opacity: saving ? 0.7 : 1 }}>{saving ? "Registrando..." : "Guardar Activo"}</button>
+          </div>
+        </form>
+      )}
+
+      {items.length === 0 && !showForm ? (
+        <div style={{ padding: "64px", textAlign: "center", background: "var(--bg-surface)", border: `1px dashed var(--border-default)`, borderRadius: "12px" }}>
+          <Truck size={32} color="var(--text-muted)" style={{ margin: "0 auto 12px" }} />
+          <p style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}>No hay flota registrada en la empresa.</p>
+        </div>
+      ) : (
+        items.length > 0 && (
+          <div style={{ background: "var(--bg-surface)", borderRadius: "12px", border: "1px solid var(--border-subtle)", overflow: "hidden" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+              <thead>
+                <tr style={{ background: "#0F172A" }}>
+                  {["Patente", "Vehículo / Marca", "Tipo", "Próxima Mantención", "Estado Actual", "Cambiar Estado"].map(h => (
+                    <th key={h} style={{
+                      padding: "10px 14px", textAlign: "left",
+                      fontSize: "9.5px", fontWeight: 900, color: "#64748B",
+                      textTransform: "uppercase", letterSpacing: "0.08em"
+                    }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {filteredItems.map((item, i) => {
+                  const diasFaltantes = Math.ceil((new Date(item.proximaMantencion).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+                  const alertaMantencion = diasFaltantes <= 15;
+                  
+                  return (
+                    <tr key={item.id} style={{
+                      borderTop: "1px solid var(--border-subtle)",
+                      background: alertaMantencion && item.estado === "Operativo" ? "rgba(243, 156, 18, 0.05)" : (i % 2 === 0 ? "#FAFBFC" : "#ffffff"),
+                      opacity: item.estado === "Dado de Baja" ? 0.5 : 1
+                    }}>
+                      <td style={{ padding: "10px 14px", fontSize: "13px", color: "var(--text-primary)", fontWeight: 700, fontFamily: "monospace", letterSpacing: "1px" }}>
+                        <span style={{ border: "1px solid var(--border-default)", background: "var(--bg-base)", padding: "2px 6px", borderRadius: "4px" }}>
+                          {item.patente.toUpperCase()}
+                        </span>
+                      </td>
+                      <td style={{ padding: "10px 14px", fontSize: "13px", color: "var(--text-primary)", fontWeight: 600 }}>
+                        {item.marcaModelo}
+                      </td>
+                      <td style={{ padding: "10px 14px", fontSize: "12px", color: "var(--text-secondary)" }}>
+                        {item.tipo}
+                      </td>
+                      <td style={{ padding: "10px 14px" }}>
+                        <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                          <span style={{ fontSize: "12px", color: "var(--text-primary)", fontWeight: alertaMantencion ? 700 : 400 }}>{new Date(item.proximaMantencion).toLocaleDateString('es-CL')}</span>
+                          {alertaMantencion && item.estado === "Operativo" && (
+                            <span style={{ fontSize: "10px", color: "#e74c3c", fontWeight: 700, display: "flex", alignItems: "center", gap: "2px" }}><AlertOctagon size={10} /> Mantención Urgente</span>
+                          )}
+                        </div>
+                      </td>
+                      <td style={{ padding: "10px 14px" }}>
+                        {item.estado === "Operativo" && <span style={{ padding: "4px 8px", background: "rgba(46, 204, 113, 0.1)", color: "#2ecc71", borderRadius: "4px", fontSize: "10px", fontWeight: 700, textTransform: "uppercase" }}><CheckCircle2 size={10} style={{ display: "inline", marginBottom: "-2px" }}/> Operativo</span>}
+                        {item.estado === "En Taller" && <span style={{ padding: "4px 8px", background: "rgba(243, 156, 18, 0.1)", color: "#f39c12", borderRadius: "4px", fontSize: "10px", fontWeight: 700, textTransform: "uppercase" }}><Settings size={10} style={{ display: "inline", marginBottom: "-2px" }}/> En Taller</span>}
+                        {item.estado === "Dado de Baja" && <span style={{ padding: "4px 8px", background: "var(--bg-elevated)", color: "var(--text-muted)", borderRadius: "4px", fontSize: "10px", fontWeight: 700, textTransform: "uppercase", border: "1px solid var(--border-subtle)" }}>Dado de Baja</span>}
+                      </td>
+                      <td style={{ padding: "10px 14px" }}>
+                        {item.estado === "Operativo" && <button onClick={() => updateEstado(item.id, "En Taller")} style={{ background: "transparent", border: "1px solid #f39c12", color: "#f39c12", borderRadius: "4px", padding: "4px 8px", fontSize: "11px", fontWeight: 600, cursor: "pointer" }}>Enviar a Taller</button>}
+                        {item.estado === "En Taller" && <button onClick={() => updateEstado(item.id, "Operativo")} style={{ background: "transparent", border: "1px solid #2ecc71", color: "#2ecc71", borderRadius: "4px", padding: "4px 8px", fontSize: "11px", fontWeight: 600, cursor: "pointer" }}>Dar Alta (Operativo)</button>}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )
+      )}
+    </div>
+  );
+}

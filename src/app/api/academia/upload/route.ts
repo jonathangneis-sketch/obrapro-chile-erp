@@ -1,14 +1,19 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { verifyRequestAuth } from "@/lib/auth/apiAuth";
 import { checkRateLimit, getClientIp, RATE_LIMIT_CONFIGS } from "@/lib/infrastructure/rateLimiter";
 
 /**
  * API UPLOAD HANDLER (DMS)
  * Recibe archivos mediante FormData, lee sus bytes y simula la ingesta.
  */
-export async function POST(req: NextRequest) {
-  // ── Rate Limiting ────────────────────────────────────────────────────────
+export async function POST(req: Request) {
+  // ── Auth ─────────────────────────────────────────────────────────────────────
+  const auth = await verifyRequestAuth(req);
+  if (auth.error !== null) return auth.error;
+
+  // ── Rate Limiting ─────────────────────────────────────────────────────────────
   const ip = getClientIp(req);
-  const rateLimit = checkRateLimit(`upload:${ip}`, RATE_LIMIT_CONFIGS.UPLOAD);
+  const rateLimit = await checkRateLimit(`upload:${auth.uid}:${ip}`, RATE_LIMIT_CONFIGS.UPLOAD);
   if (!rateLimit.allowed) {
     return NextResponse.json(
       { error: `Límite de subidas alcanzado. Intenta de nuevo en ${Math.ceil(rateLimit.resetInMs / 1000)} segundos.` },
@@ -21,11 +26,11 @@ export async function POST(req: NextRequest) {
       }
     );
   }
-  // ─────────────────────────────────────────────────────────────────────────
+
   try {
     const formData = await req.formData();
     const file = formData.get("file") as File | null;
-    
+
     if (!file) {
       return NextResponse.json(
         { error: "No se proporcionó ningún archivo para subir." },
@@ -33,7 +38,33 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Leemos los bytes del archivo para simular procesamiento e ingesta reales
+    // ── Validación de tipo de archivo ─────────────────────────────────────────
+    const ALLOWED_MIME_TYPES = new Set([
+      "application/pdf",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "application/vnd.ms-excel",
+      "application/msword",
+      "text/plain",
+      "image/png",
+      "image/jpeg",
+      "image/webp",
+    ]);
+    if (!ALLOWED_MIME_TYPES.has(file.type)) {
+      return NextResponse.json(
+        { error: `Tipo de archivo no permitido: ${file.type}` },
+        { status: 415 }
+      );
+    }
+    const MAX_SIZE_BYTES = 20 * 1024 * 1024; // 20 MB
+    if (file.size > MAX_SIZE_BYTES) {
+      return NextResponse.json(
+        { error: "El archivo supera el límite de 20 MB." },
+        { status: 413 }
+      );
+    }
+    // ─────────────────────────────────────────────────────────────────────────
+
     const _bytes = await file.arrayBuffer();
 
     return NextResponse.json({
@@ -43,8 +74,7 @@ export async function POST(req: NextRequest) {
       type: file.type,
       url: `/uploads/simulated_${Date.now()}_${encodeURIComponent(file.name)}`
     });
-  } catch (error) {
-    console.error("[Upload API Error]:", error);
+  } catch {
     return NextResponse.json(
       { error: "Error interno al procesar la subida del documento." },
       { status: 500 }

@@ -1,55 +1,46 @@
 import { NextResponse } from "next/server";
-import { jwtVerify, createRemoteJWKSet } from "jose";
 import { ResourceService } from "@/lib/services/ResourceService";
+import { verifyRequestAuth, denyIfReadOnly } from "@/lib/auth/apiAuth";
+import { checkRateLimit, getClientIp, RATE_LIMIT_CONFIGS } from "@/lib/infrastructure/rateLimiter";
+import { orgPersonalId } from "@/types/organizacion";
 
-const FIREBASE_PROJECT_ID = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
-const JWKS = createRemoteJWKSet(
-  new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com")
-);
 const resourceService = new ResourceService();
 
-async function authenticate(req: Request): Promise<string | null> {
-  const authHeader = req.headers.get("Authorization");
-  if (!authHeader || !authHeader.startsWith("Bearer ")) return null;
-  const token = authHeader.split("Bearer ")[1];
-  try {
-    const { payload } = await jwtVerify(token, JWKS, {
-      issuer: `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`,
-      audience: FIREBASE_PROJECT_ID,
-    });
-    return payload.sub || null;
-  } catch {
-    return null;
-  }
-}
-
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const tenantId = await authenticate(req);
-  if (!tenantId) return NextResponse.json({ error: "No autorizado." }, { status: 401 });
+  const auth = await verifyRequestAuth(req);
+  if (auth.error !== null) return auth.error;
+  const forbidden = denyIfReadOnly(auth.role);
+  if (forbidden) return forbidden;
+  const ip = getClientIp(req);
+  const rl = await checkRateLimit(`resources:${auth.uid}:${ip}`, RATE_LIMIT_CONFIGS.DEFAULT);
+  if (!rl.allowed) return NextResponse.json({ error: "Demasiadas solicitudes." }, { status: 429 });
+  // Tenant real desde el claim (un invitado tiene org ≠ org_{uid}); fallback legacy.
+  const organizationId = auth.organizationId ?? orgPersonalId(auth.uid);
 
   try {
     const body = await req.json();
     const { id } = await params;
 
     // Validación extra: asegurarse de que el recurso pertenece al tenant
-    const existing = await resourceService.getResource(id);
-    if (!existing || existing.tenantId !== tenantId) {
+    const existing = await resourceService.getResource(organizationId, id);
+    if (!existing || existing.organizationId !== organizationId) {
       return NextResponse.json({ error: "Recurso no encontrado o no autorizado." }, { status: 404 });
     }
 
     if (body.action === "activate") {
-      await resourceService.activateResource(id);
+      await resourceService.activateResource(organizationId, id);
     } else if (body.action === "deactivate") {
-      await resourceService.deactivateResource(id);
+      await resourceService.deactivateResource(organizationId, id);
     } else {
-      await resourceService.updateResource(id, body);
+      await resourceService.updateResource(organizationId, id, body);
     }
 
     return NextResponse.json({ success: true }, { status: 200 });
-  } catch (error: any) {
-    if (error.message.includes("RECURSO_EN_USO")) {
-      return NextResponse.json({ error: error.message }, { status: 409 });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : "Error interno";
+    if (msg.includes("RECURSO_EN_USO")) {
+      return NextResponse.json({ error: msg }, { status: 409 });
     }
-    return NextResponse.json({ error: error.message }, { status: 400 });
+    return NextResponse.json({ error: msg }, { status: 400 });
   }
 }

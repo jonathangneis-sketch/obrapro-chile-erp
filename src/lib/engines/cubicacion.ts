@@ -1,9 +1,38 @@
 /**
- * MOTOR DE CUBICACIONES — Medición de Obras
- * Módulos: Hormigón, Albañilería, Revestimientos, Movimiento de Tierra, Techumbre, Moldaje
- * Normativa: NCh 353 (mermas), NCh 1156 (estructura), manual INN
+ * MOTOR DE CUBICACIONES — Fachada legada (compatibilidad)
+ * ============================================================================
+ * ⚠ FUENTE DE VERDAD NORMATIVA: @/lib/kernel/normativa/cubicacionNCh
+ *   Motor moderno por plantillas: @/lib/engines/cubicacionEngine
+ *
+ * Esta clase conserva la API histórica (`CubicacionEngine.calcular(params)`)
+ * que consumen la página de Cubicaciones e itemizadoService, pero TODA la
+ * física y las constantes provienen del kernel normativo compartido.
+ *
+ * Correcciones aplicadas en la unificación (jun 2026):
+ *   1. Ley de vanos NCh353: vanos ≤ 3 m² ya NO se descuentan (antes se
+ *      descontaba todo vano — subcubicaba albañilería).
+ *   2. Esponjamiento default 1.25 (MOP §3.7 tierra común; antes 1.20 plano).
+ *   3. Ladrillos/m² por espesor derivados de NCh353 Tabla 1 (12cm → 32 un/m²).
+ *   4. Techumbre delega en factorPendiente (OGUC Art.5.7.5) — geometría idéntica
+ *      a 1/cos(θ), una sola implementación.
+ *
+ * Normativa: NCh204 · NCh353 · NCh430 · NCh1156 · Manual MOP Vol.3 · OGUC 5.7.5
  */
 
+import {
+  ARMADURA_KG_M3,
+  ESPONJAMIENTO_DEFAULT,
+  LADRILLOS_POR_ESPESOR,
+  MERMA_CERAMICO,
+  MERMA_HORMIGON,
+  MERMA_LADRILLO,
+  MERMA_MINIMA_NCH353,
+  UMBRAL_VANO_M2,
+  anguloAPendientePct,
+  factorPendiente,
+} from "@/lib/kernel/normativa/cubicacionNCh";
+
+/** @deprecated Preferir los tipos del motor moderno (@/lib/engines/cubicacionEngine). */
 export interface ItemCubicacion {
   id: string;
   capitulo: string;
@@ -41,10 +70,10 @@ export interface ParametrosCubicacion {
   alto?: number;        // m
   anguloGrados?: number; // para techumbre
   // Albañilería
-  areaVanos?: number;   // m² de puertas/ventanas a descontar
+  areaVanos?: number;   // m² de puertas/ventanas (NCh353: descuenta solo si > 3 m²)
   espesorCm?: number;   // 12 o 20cm (determina ladrillo/m²)
   // Movimiento tierra
-  factorEsponjamiento?: number; // 1.20 por defecto
+  factorEsponjamiento?: number; // default MOP tierra común 1.25
   // Armadura
   calcularArmadura?: boolean;
   // Revestimientos / medición directa
@@ -63,22 +92,6 @@ export interface ResultadoCubicacion {
   subitems?: { descripcion: string; unidad: string; cantidad: number }[];
 }
 
-// ── Factores de armadura por elemento (kg/m³) ── NCh 430 / manual
-const ARMADURA_KG_M3: Record<string, number> = {
-  losa:      85,   // losa maciza bidireccional
-  viga:      120,  // viga rectangular
-  pilar:     150,  // pilar cuadrado
-  fundacion: 80,
-  zapata:    60,
-};
-
-// ── Ladrillos / m² por espesor ──
-const LADRILLOS_M2: Record<number, number> = {
-  12: 33,  // ladrillo 12cm
-  20: 25,  // ladrillo 20cm
-  25: 20,
-};
-
 export class CubicacionEngine {
 
   // ────────────────────────────────────────────────────────────────────────────
@@ -87,10 +100,10 @@ export class CubicacionEngine {
 
   static calcHormigon(params: ParametrosCubicacion): ResultadoCubicacion {
     const { tipo, largo = 0, ancho = 0, alto = 0 } = params;
-    const merma = 0.05;
+    const merma = MERMA_HORMIGON;
     let volM3 = 0;
     let desc = "";
-    let armaduraTipo = "losa";
+    let armaduraTipo: keyof typeof ARMADURA_KG_M3 = "losa";
     let subitems: { descripcion: string; unidad: string; cantidad: number }[] = [];
 
     switch (tipo) {
@@ -129,7 +142,7 @@ export class CubicacionEngine {
 
     if (params.calcularArmadura) {
       subitems = [
-        { descripcion: `Armadura acero A630-420H (${armaduraTipo})`, unidad: "kg", cantidad: Number(kgArmadura.toFixed(1)) },
+        { descripcion: `Armadura acero A630-420H (${armaduraTipo}, ${ARMADURA_KG_M3[armaduraTipo]} kg/m³ ref. NCh430)`, unidad: "kg", cantidad: Number(kgArmadura.toFixed(1)) },
       ];
     }
 
@@ -143,27 +156,32 @@ export class CubicacionEngine {
   }
 
   // ────────────────────────────────────────────────────────────────────────────
-  // ALBAÑILERÍA
+  // ALBAÑILERÍA — NCh353:2000 (ley de vanos)
   // ────────────────────────────────────────────────────────────────────────────
 
   static calcAlbanileria(params: ParametrosCubicacion): ResultadoCubicacion {
     const { largo = 0, alto = 0, areaVanos = 0, espesorCm = 12 } = params;
-    const merma = 0.05;
+    const merma = MERMA_LADRILLO;
 
     const areaBruta = largo * alto;
-    const areaNeta = Math.max(0, areaBruta - areaVanos);
-    const ladrillosM2 = LADRILLOS_M2[espesorCm] ?? 33;
-    const ladrillosNeto = areaNeta * ladrillosM2;
-    const ladrillosTotal = ladrillosNeto * (1 + merma);
+    // Ley de vanos NCh353: se descuenta SOLO si el vano supera 3.0 m²
+    const descuentoVanos = areaVanos > UMBRAL_VANO_M2 ? areaVanos : 0;
+    const areaNeta = Math.max(0, areaBruta - descuentoVanos);
+    const ladrillosM2 = LADRILLOS_POR_ESPESOR[espesorCm] ?? LADRILLOS_POR_ESPESOR[12];
+    const ladrillosTotal = areaNeta * ladrillosM2 * (1 + merma);
 
-    const desc = `Albañilería Ladrillo ${espesorCm}cm`;
+    const notaVano = areaVanos > 0 && areaVanos <= UMBRAL_VANO_M2
+      ? ` (vano ${areaVanos}m² ≤ ${UMBRAL_VANO_M2}m² → sin descuento NCh353)`
+      : "";
+
+    const desc = `Albañilería Ladrillo ${espesorCm}cm${notaVano}`;
     return {
       tipo: params.tipo, descripcion: desc, unidad: "m²",
       cantidadNeta: Number(areaNeta.toFixed(2)),
       factorMerma: merma,
       cantidadTotal: Number((areaNeta * (1 + merma)).toFixed(2)),
       subitems: [
-        { descripcion: `Ladrillos (${ladrillosM2} un/m²)`, unidad: "un", cantidad: Math.ceil(ladrillosTotal) },
+        { descripcion: `Ladrillos (${ladrillosM2} un/m² — NCh353)`, unidad: "un", cantidad: Math.ceil(ladrillosTotal) },
         { descripcion: "Mortero de pega (aprox. 0.04 m³/m²)", unidad: "m³", cantidad: Number((areaNeta * 0.04 * (1 + merma)).toFixed(3)) },
       ],
     };
@@ -175,9 +193,11 @@ export class CubicacionEngine {
 
   static calcRevestimiento(params: ParametrosCubicacion): ResultadoCubicacion {
     const { tipo, largo = 0, ancho = 0, alto = 0, areaVanos = 0, cantidadDirecta } = params;
-    const merma = tipo === "revestimiento_ceramico" ? 0.10 : 0.05;
+    const merma = tipo === "revestimiento_ceramico" ? MERMA_CERAMICO : MERMA_MINIMA_NCH353;
 
     let areaNeta = cantidadDirecta ?? (largo > 0 && ancho > 0 ? largo * ancho : largo * alto);
+    // En revestimientos el vano SÍ se descuenta siempre (no se reviste el hueco);
+    // la ley de vanos NCh353 aplica a la cubicación del MURO, no del acabado.
     areaNeta = Math.max(0, areaNeta - (areaVanos ?? 0));
     const areaTotal = areaNeta * (1 + merma);
 
@@ -194,18 +214,19 @@ export class CubicacionEngine {
   }
 
   // ────────────────────────────────────────────────────────────────────────────
-  // MOVIMIENTO DE TIERRA
+  // MOVIMIENTO DE TIERRA — Manual MOP Vol.3 §3.7
   // ────────────────────────────────────────────────────────────────────────────
 
   static calcMovTierra(params: ParametrosCubicacion): ResultadoCubicacion {
-    const { tipo, largo = 0, ancho = 0, alto = 0, factorEsponjamiento = 1.20 } = params;
+    const { tipo, largo = 0, ancho = 0, alto = 0 } = params;
+    const factorEsponjamiento = params.factorEsponjamiento ?? ESPONJAMIENTO_DEFAULT;
     const volNeto = largo * ancho * alto;
     const volEsponjado = tipo === "movimiento_tierra_excavacion"
       ? volNeto * factorEsponjamiento
       : volNeto;
 
     const desc = tipo === "movimiento_tierra_excavacion"
-      ? `Excavación a mano (factor esp. ${factorEsponjamiento})`
+      ? `Excavación (esponjamiento ${factorEsponjamiento}× — MOP §3.7)`
       : "Relleno y Compactación";
 
     return {
@@ -217,22 +238,22 @@ export class CubicacionEngine {
   }
 
   // ────────────────────────────────────────────────────────────────────────────
-  // TECHUMBRE
+  // TECHUMBRE — OGUC Art.5.7.5
   // ────────────────────────────────────────────────────────────────────────────
 
   static calcTechumbre(params: ParametrosCubicacion): ResultadoCubicacion {
     const { largo = 0, ancho = 0, anguloGrados = 20 } = params;
-    const merma = 0.05;
-    // Área proyectada en planta
+    const merma = MERMA_MINIMA_NCH353;
+    // Área proyectada en planta → corrección por pendiente (kernel normativo).
+    // factorPendiente(√(1+p²)) ≡ 1/cos(θ): una sola implementación geométrica.
     const areaPlanta = largo * ancho;
-    // Corrección por pendiente: A_inclinado = A_planta / cos(ángulo)
-    const cosAngulo = Math.cos((anguloGrados * Math.PI) / 180);
-    const areaInclinada = cosAngulo > 0 ? areaPlanta / cosAngulo : areaPlanta;
+    const factor = factorPendiente(anguloAPendientePct(anguloGrados));
+    const areaInclinada = areaPlanta * factor;
     const areaTotal = areaInclinada * (1 + merma);
 
     return {
       tipo: "techumbre_inclinada",
-      descripcion: `Cubierta inclinada ${anguloGrados}° (cos=${cosAngulo.toFixed(3)})`,
+      descripcion: `Cubierta inclinada ${anguloGrados}° (factor ×${factor.toFixed(3)} OGUC 5.7.5)`,
       unidad: "m²",
       cantidadNeta: Number(areaInclinada.toFixed(2)),
       factorMerma: merma,
@@ -279,7 +300,7 @@ export class CubicacionEngine {
   static plantillaVivienda1Piso(superficieM2: number): ParametrosCubicacion[] {
     const lado = Math.sqrt(superficieM2);
     return [
-      { tipo: "movimiento_tierra_excavacion", largo: lado, ancho: lado, alto: 0.60, factorEsponjamiento: 1.20 },
+      { tipo: "movimiento_tierra_excavacion", largo: lado, ancho: lado, alto: 0.60 },
       { tipo: "fundacion_corrida", largo: lado * 4, ancho: 0.30, alto: 0.50, calcularArmadura: true },
       { tipo: "losa_hormigon", largo: lado, ancho: lado, alto: 0.15, calcularArmadura: true },
       { tipo: "albanileria_ladrillo", largo: lado * 4, alto: 2.80, espesorCm: 20, areaVanos: superficieM2 * 0.15 },
@@ -302,7 +323,7 @@ export class CubicacionEngine {
 
   static plantillaBodegaIndustrial(largo: number, ancho: number): ParametrosCubicacion[] {
     return [
-      { tipo: "movimiento_tierra_excavacion", largo, ancho, alto: 0.30, factorEsponjamiento: 1.20 },
+      { tipo: "movimiento_tierra_excavacion", largo, ancho, alto: 0.30 },
       { tipo: "zapata", largo: 1.20, ancho: 1.20, alto: 0.60, calcularArmadura: true },
       { tipo: "losa_hormigon", largo, ancho, alto: 0.15, calcularArmadura: false },
       { tipo: "techumbre_inclinada", largo, ancho, anguloGrados: 10 },

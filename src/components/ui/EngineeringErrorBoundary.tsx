@@ -29,12 +29,13 @@ export class EngineeringErrorBoundary extends Component<Props, State> {
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    // Structured observability layer
-    console.group(`🚨 [EngineeringErrorBoundary] Critical Failure`);
-    console.error(`Name:`, error.name);
-    console.error(`Message:`, error.message);
-    console.error(`Component Stack:`, errorInfo.componentStack);
-    console.groupEnd();
+    if (process.env.NODE_ENV !== "production") {
+      console.group(`🚨 [EngineeringErrorBoundary] Critical Failure`);
+      console.error(`Name:`, error.name);
+      console.error(`Message:`, error.message);
+      console.error(`Component Stack:`, errorInfo.componentStack);
+      console.groupEnd();
+    }
   }
 
   public render() {

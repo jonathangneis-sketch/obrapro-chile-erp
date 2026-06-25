@@ -1,10 +1,4 @@
-/**
- * ACADEMIC MANAGEMENT ENGINE: ESTUDIOS MVP
- * Architecture: Professional Systems Engineering
- * Standards: Higher Education Data Analytics V1.2
- */
-
-import { MALLA_INACAP } from "@/data/mallaInacap";
+import { MALLA_OBRAPRO } from "@/data/mallaObraPro";
 
 export interface AcademicStats {
   totalCourses: number;
@@ -21,7 +15,7 @@ export class AcademyEngine {
    * Calculates comprehensive academic statistics based on progress data.
    */
   public static calculateStats(progress: Record<string, boolean>, grades: Record<string, number> = {}): AcademicStats {
-    const total = MALLA_INACAP.length;
+    const total = MALLA_OBRAPRO.length;
     const approved = Object.keys(progress).filter(code => progress[code]).length;
     const remaining = total - approved;
     const completionPercentage = Math.round((approved / total) * 100);
@@ -52,11 +46,11 @@ export class AcademyEngine {
    * Validates if a course can be taken based on its prerequisites.
    */
   public static canTakeCourse(courseCode: string, _progress: Record<string, boolean>): boolean {
-    const course = MALLA_INACAP.find(a => a.codigo === courseCode);
+    const course = MALLA_OBRAPRO.find(a => a.codigo === courseCode);
     if (!course) return false;
     
     // Prerequisite logic (simplified implementation)
-    // In a real system, each course in mallaInacap.ts would have a 'prerequisites' array.
+    // Prerequisites not implemented — each Asignatura would need a prerequisites array.
     return true; 
   }
 

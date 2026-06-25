@@ -3,6 +3,13 @@
 import { useState, useEffect } from "react";
 import { Resource, ResourceCategory, ResourceSnapshot } from "@/types/apu";
 import { X, Search, Plus } from "lucide-react";
+import { getAuth } from "firebase/auth";
+
+async function getAuthToken(): Promise<string> {
+  const user = getAuth().currentUser;
+  if (!user) return "";
+  return user.getIdToken();
+}
 
 interface ResourcePickerModalProps {
   isOpen: boolean;
@@ -21,8 +28,9 @@ export default function ResourcePickerModal({ isOpen, onClose, onSelect }: Resou
     const fetchResources = async () => {
       setLoading(true);
       try {
+        const token = await getAuthToken();
         const res = await fetch(`/api/resources?status=active`, {
-          headers: { Authorization: "Bearer DUMMY_TOKEN" }
+          headers: { Authorization: `Bearer ${token}` }
         });
         if (res.ok) {
           const data = await res.json();
@@ -57,32 +65,56 @@ export default function ResourcePickerModal({ isOpen, onClose, onSelect }: Resou
     onSelect(snapshot);
   };
 
+  const fieldStyle = {
+    background: "var(--bg-surface)",
+    border: "1px solid var(--border-default)",
+    color: "var(--text-primary)",
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-3xl h-[80vh] flex flex-col animate-in fade-in zoom-in-95 duration-200">
-        
-        <div className="flex justify-between items-center p-4 border-b border-gray-100 bg-gray-50/50">
-          <h2 className="text-lg font-semibold text-gray-900">Catálogo Maestro</h2>
-          <button onClick={onClose} className="p-1 rounded-full hover:bg-gray-200 text-gray-500">
+      <div
+        className="rounded-xl shadow-2xl w-full max-w-3xl h-[80vh] flex flex-col animate-in fade-in zoom-in-95 duration-200"
+        style={{ background: "var(--bg-surface)", border: "1px solid var(--border-default)" }}
+      >
+        <div
+          className="flex justify-between items-center p-4"
+          style={{ borderBottom: "1px solid var(--border-subtle)", background: "var(--bg-elevated)" }}
+        >
+          <h2 className="text-lg font-semibold" style={{ color: "var(--text-primary)" }}>
+            Catálogo Maestro
+          </h2>
+          <button
+            onClick={onClose}
+            className="p-1 rounded-full transition-colors"
+            style={{ color: "var(--text-muted)" }}
+            onMouseEnter={(e) => (e.currentTarget.style.background = "var(--bg-base)")}
+            onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+          >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="p-4 border-b border-gray-100 flex flex-col sm:flex-row gap-3">
+        <div
+          className="p-4 flex flex-col sm:flex-row gap-3"
+          style={{ borderBottom: "1px solid var(--border-subtle)" }}
+        >
           <div className="relative flex-1">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input 
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--text-muted)" }} />
+            <input
               type="text"
               placeholder="Buscar insumo..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              className="w-full pl-9 pr-4 py-2 rounded-lg text-sm focus:outline-none"
+              style={fieldStyle}
             />
           </div>
-          <select 
+          <select
             value={filter}
-            onChange={(e) => setFilter(e.target.value as any)}
-            className="px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            onChange={(e) => setFilter(e.target.value as ResourceCategory | "ALL")}
+            className="px-3 py-2 rounded-lg text-sm focus:outline-none"
+            style={fieldStyle}
           >
             <option value="ALL">Todas las Categorías</option>
             <option value="MATERIAL">Materiales</option>
@@ -94,27 +126,42 @@ export default function ResourcePickerModal({ isOpen, onClose, onSelect }: Resou
 
         <div className="flex-1 overflow-y-auto p-2">
           {loading ? (
-            <div className="p-8 text-center text-gray-500 animate-pulse">Cargando catálogo...</div>
+            <div className="p-8 text-center animate-pulse" style={{ color: "var(--text-secondary)" }}>
+              Cargando catálogo...
+            </div>
           ) : filtered.length === 0 ? (
-            <div className="p-8 text-center text-gray-500">No se encontraron resultados.</div>
+            <div className="p-8 text-center" style={{ color: "var(--text-secondary)" }}>
+              No se encontraron resultados.
+            </div>
           ) : (
             <div className="space-y-1">
               {filtered.map(r => (
-                <div key={r.id} className="flex items-center justify-between p-3 hover:bg-indigo-50 rounded-lg transition-colors group">
+                <div
+                  key={r.id}
+                  className="flex items-center justify-between p-3 rounded-lg transition-colors group"
+                  onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(45,107,228,0.06)")}
+                  onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                >
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs text-indigo-600 bg-indigo-100 px-1.5 py-0.5 rounded">{r.codigo}</span>
-                      <span className="font-medium text-gray-900">{r.descripcion}</span>
+                      <span
+                        className="font-mono text-xs px-1.5 py-0.5 rounded"
+                        style={{ color: "var(--primary)", background: "rgba(45,107,228,0.1)" }}
+                      >
+                        {r.codigo}
+                      </span>
+                      <span className="font-medium" style={{ color: "var(--text-primary)" }}>{r.descripcion}</span>
                     </div>
-                    <div className="text-sm text-gray-500 flex gap-4 mt-0.5">
+                    <div className="text-sm flex gap-4 mt-0.5" style={{ color: "var(--text-secondary)" }}>
                       <span>{r.categoria.replace("_", " ")}</span>
                       <span>Unidad: {r.unidad}</span>
                       <span>${r.precioBase.toLocaleString()}</span>
                     </div>
                   </div>
-                  <button 
+                  <button
                     onClick={() => handleAdd(r)}
-                    className="opacity-0 group-hover:opacity-100 bg-indigo-600 hover:bg-indigo-700 text-white p-2 rounded-lg transition-all"
+                    className="opacity-0 group-hover:opacity-100 p-2 rounded-lg transition-all"
+                    style={{ background: "var(--primary)", color: "#fff" }}
                     title="Añadir al APU"
                   >
                     <Plus className="w-4 h-4" />

@@ -1,5 +1,5 @@
 /**
- * ESTUDIOS MVP — useElectricalState
+ * ObraPro Chile — useElectricalState
  *
  * Hook de estado para el módulo de instalaciones eléctricas SEC.
  *
@@ -19,7 +19,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo, startTransition } from "react";
-import { ElectricalEngine } from "@/lib/engines/electric";
+import { ElectricalEngine, RICTableroInput } from "@/lib/engines/electric";
 
 // ─── Domain constants ────────────────────────────────────────────────────────
 
@@ -303,138 +303,67 @@ const DEFAULT_PROJECT_INFO: ProjectInfo = {
   ubicacion:   "METROPOLITANA / SANTIAGO",
 };
 
-// ─── Hook ─────────────────────────────────────────────────────────────────────
+import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
+import { useToolMigration } from "@/hooks/useToolMigration";
+
+export interface EstadoHerramientaElectrico {
+  rows: CircuitRow[];
+  projectInfo: ProjectInfo;
+}
+
+const DEFAULT_ESTADO: EstadoHerramientaElectrico = {
+  rows: DEFAULT_ROWS,
+  projectInfo: DEFAULT_PROJECT_INFO,
+};
 
 export function useElectricalState(externalProjectId?: string) {
-  const [rows, setRows]             = useState<CircuitRow[]>([]);
-  const [projectInfo, setProjectInfo] = useState<ProjectInfo>(DEFAULT_PROJECT_INFO);
-  const [portfolioProjects, setPortfolioProjects] = useState<PortfolioProject[]>([]);
-  const [linkedProjectId, setLinkedProjectId]     = useState<string>("");
-  const [originalFilas, setOriginalFilas]         = useState<FilaCargas[]>([]);
-  const [syncStatus, setSyncStatus] = useState<"idle" | "success" | "error">("idle");
+  const projectId = externalProjectId || "demo";
 
-  // ── Initial load ────────────────────────────────────────────────────────
-  useEffect(() => {
-    if (externalProjectId) {
-      handleLinkProject(externalProjectId);
-      return;
+  // En modo sandbox/demo, pasamos "demo" para que degrade graceful a localStorage
+  const { estado, setEstado } = useEstadoHerramienta<EstadoHerramientaElectrico>(
+    projectId,
+    "electrico",
+    DEFAULT_ESTADO
+  );
+
+  // Migración automática desde la key de localStorage antigua (ej: obrapro_sec_cargas_legacy)
+  useToolMigration<EstadoHerramientaElectrico>(
+    projectId,
+    "electrico",
+    "obrapro_sec_cargas_legacy",
+    (migratedData) => {
+      setEstado(migratedData, "Migración automática desde localStorage");
     }
+  );
 
-    // Hydrate from localStorage
-    const savedRows = localStorage.getItem("sec_cargas_rows");
-    const savedProj = localStorage.getItem("sec_cargas_project");
-    const savedProjects = localStorage.getItem("mock_projects");
-
-    startTransition(() => {
-      if (savedRows) {
-        try { setRows(JSON.parse(savedRows)); } catch { setRows(DEFAULT_ROWS); }
-      } else {
-        setRows(DEFAULT_ROWS);
-      }
-      if (savedProj) {
-        try { setProjectInfo(JSON.parse(savedProj)); } catch { /* keep defaults */ }
-      }
-      if (savedProjects) {
-        try {
-          const parsed = JSON.parse(savedProjects) as PortfolioProject[];
-          setPortfolioProjects(Array.isArray(parsed) ? parsed : []);
-        } catch { /* degrade gracefully */ }
-      }
-    });
-  }, [externalProjectId]);
-
-  // ── Link to a portfolio project ──────────────────────────────────────────
-  function handleLinkProject(id: string) {
-    setLinkedProjectId(id);
-    setSyncStatus("idle");
-    if (!id) return;
-
-    try {
-      const raw = localStorage.getItem(`project_data_${id}`);
-      if (!raw) return;
-      const detail = JSON.parse(raw) as ProjectDetailRecord;
-      const filas: FilaCargas[] = Array.isArray(detail.cuadroCargas) ? detail.cuadroCargas : [];
-
-      setOriginalFilas(filas);
-      const mapped = filas.map(filaToCircuitRow);
-      setRows(mapped);
-      localStorage.setItem("sec_cargas_rows", JSON.stringify(mapped));
-
-      setProjectInfo(prev => ({
-        ...prev,
-        nombre:      detail.nombre    ?? prev.nombre,
-        propietario: detail.mandante  ?? prev.propietario,
-        ubicacion:   detail.region    ?? prev.ubicacion,
-        rolAvaluo:   detail.rolAvaluo,
-        arquitecto:  detail.arquitecto,
-        comuna:      detail.comuna,
-        destinoEdificacion: detail.destinoEdificacion,
-        superficieM2: detail.superficieM2,
-        permisoEdificacion: detail.permisoEdificacion,
-        profesionalResponsable: detail.profesionalResponsable,
-      }));
-    } catch (err) {
-      console.error("[useElectricalState] Error loading project data:", err);
-    }
-  }
-
-  // ── Push edits back to the portfolio project record ──────────────────────
-  const handleSyncToProject = () => {
-    if (!linkedProjectId) return;
-    try {
-      const raw = localStorage.getItem(`project_data_${linkedProjectId}`);
-      if (!raw) { setSyncStatus("error"); return; }
-      const detail = JSON.parse(raw) as ProjectDetailRecord;
-
-      const originMap = new Map<string, FilaCargas>(originalFilas.map(f => [f.id, f]));
-      const updatedFilas = rows.map(row => circuitRowToFila(row, originMap.get(row.id)));
-
-      const updated: ProjectDetailRecord = { ...detail, cuadroCargas: updatedFilas };
-      localStorage.setItem(`project_data_${linkedProjectId}`, JSON.stringify(updated));
-      setOriginalFilas(updatedFilas);
-      setSyncStatus("success");
-      setTimeout(() => setSyncStatus("idle"), 2500);
-    } catch (err) {
-      console.error("[useElectricalState] Error syncing project data:", err);
-      setSyncStatus("error");
-      setTimeout(() => setSyncStatus("idle"), 3000);
-    }
-  };
+  const { rows, projectInfo } = estado;
 
   // ── Row mutations ─────────────────────────────────────────────────────────
 
   const persistRows = (next: CircuitRow[]) => {
-    setRows(next);
-    localStorage.setItem("sec_cargas_rows", JSON.stringify(next));
+    setEstado(prev => ({ ...prev, rows: next }), "Actualización masiva de circuitos");
   };
 
   const handleAddRow = () => {
-    setRows(prev => {
-      const next = [...prev, createEmptyRow()];
-      localStorage.setItem("sec_cargas_rows", JSON.stringify(next));
-      return next;
-    });
+    setEstado(prev => ({ ...prev, rows: [...prev.rows, createEmptyRow()] }), "Nuevo circuito agregado");
   };
 
   const handleUpdateRow = (id: string, field: keyof CircuitRow, value: string) => {
-    setRows(prev => {
-      const next = prev.map(r => r.id === id ? { ...r, [field]: value } : r);
-      localStorage.setItem("sec_cargas_rows", JSON.stringify(next));
-      return next;
-    });
+    setEstado(prev => ({
+      ...prev,
+      rows: prev.rows.map(r => r.id === id ? { ...r, [field]: value } : r)
+    }), `Actualización de circuito ${id.split('_').pop()}`);
   };
 
   const handleRemoveRow = (id: string) => {
-    setRows(prev => {
-      const next = prev.filter(r => r.id !== id);
-      localStorage.setItem("sec_cargas_rows", JSON.stringify(next));
-      return next;
-    });
+    setEstado(prev => ({
+      ...prev,
+      rows: prev.rows.filter(r => r.id !== id)
+    }), "Eliminación de circuito");
   };
 
   const saveProjectInfo = (info: ProjectInfo) => {
-    setProjectInfo(info);
-    localStorage.setItem("sec_cargas_project", JSON.stringify(info));
+    setEstado(prev => ({ ...prev, projectInfo: info }), "Actualización de datos del proyecto");
   };
 
   // ── Deterministic computation (memoized) ──────────────────────────────────
@@ -445,14 +374,15 @@ export function useElectricalState(externalProjectId?: string) {
     const systemVoltage = hasTrifasico ? SYSTEM_VOLTAGE_TRI : SYSTEM_VOLTAGE_MONO;
     const systemType = hasTrifasico ? "Trifásico" as const : "Monofásico" as const;
 
-    // Build engine input
-    const engineInput = {
+    // Build engine input — tipado estricto sin cast
+    const engineInput: RICTableroInput = {
       id: "main-tablero",
-      type: "DISTRIBUCION" as const,
+      name: "Tablero Principal",
       phases: (hasTrifasico ? 3 : 1) as 1 | 3,
       circuits: rows.map(r => ({
         id: r.id,
-        type: r.type === "Iluminación" ? "ALUMBRADO" : "ENCHUFES",
+        name: `C-${r.id.slice(-4).toUpperCase()}`,
+        type: r.type === CircuitType.Iluminacion ? "ALUMBRADO" as const : "ENCHUFES" as const,
         powerWatts: parseInputSafe(r.powerW) * parseInputSafe(r.quantity),
         lengthMeters: parseInputSafe(r.lengthCm) / 100,
         location: "INTERIOR" as const,
@@ -461,8 +391,7 @@ export function useElectricalState(externalProjectId?: string) {
       })),
     };
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const audit = ElectricalEngine.auditTablero(engineInput as any);
+    const audit = ElectricalEngine.auditTablero(engineInput);
 
     const calcCircs: CircuitCalculated[] = rows.map(r => {
       const q = parseInputSafe(r.quantity);
@@ -549,9 +478,6 @@ export function useElectricalState(externalProjectId?: string) {
     // State
     rows,
     projectInfo,
-    portfolioProjects,
-    linkedProjectId,
-    syncStatus,
 
     // Computed
     calculatedCircuits,
@@ -562,8 +488,6 @@ export function useElectricalState(externalProjectId?: string) {
     handleAddRow,
     handleUpdateRow,
     handleRemoveRow,
-    handleLinkProject,
-    handleSyncToProject,
     saveProjectInfo,
     persistRows,
     computeCircuitVoltageDrop,

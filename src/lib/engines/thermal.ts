@@ -1,5 +1,5 @@
 /**
- * PROFESSIONAL THERMAL ENGINEERING ENGINE: ESTUDIOS MVP
+ * PROFESSIONAL THERMAL ENGINEERING ENGINE: ObraPro Chile
  * Standard: OGUC Art. 4.1.10 / NCh 853 / Reglamentación Térmica 2025-2026
  * Compliance: PROTOCOL V3 - Zonificación Climática e Infiltraciones (CEV)
  */

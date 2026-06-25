@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, startTransition } from "react";
+import React, { useState, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
+import { useProGate } from "@/hooks/useProGate";
 import { jsPDF } from "jspdf";
 import autoTable, { HookData } from "jspdf-autotable";
 import {
@@ -129,60 +131,12 @@ const defaultMemoria: MemoriaExplicativaState = {
 export default function MemoriaExplicativaEditorPage() {
   const params = useParams();
   const router = useRouter();
+  const { requirePro } = useProGate();
   const projectId = params?.id as string;
 
-  const [loading, setLoading] = useState<boolean>(true);
   const [isExporting, setIsExporting] = useState<boolean>(false);
-  const [docState, setDocState] = useState<MemoriaExplicativaState>(defaultMemoria);
-
-  // Cargar desde localStorage
-  useEffect(() => {
-    if (!projectId) return;
-    startTransition(() => {
-    try {
-      const raw = localStorage.getItem(`project_data_${projectId}`);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed.memoria_explicativa_electrico) {
-          setDocState(parsed.memoria_explicativa_electrico);
-        } else {
-          setDocState((prev) => ({
-            ...prev,
-            proyecto: {
-              ...prev.proyecto,
-              nombre: parsed.nombre || prev.proyecto.nombre,
-              mandante: parsed.mandante || prev.proyecto.mandante,
-              region: parsed.region || prev.proyecto.region,
-              direccionCalle:
-                parsed.ubicacionDetallada?.direccionCalle ||
-                parsed.direccion ||
-                prev.proyecto.direccionCalle,
-              latitud: parsed.ubicacionDetallada?.latitud || prev.proyecto.latitud,
-              longitud: parsed.ubicacionDetallada?.longitud || prev.proyecto.longitud,
-            },
-          }));
-        }
-      }
-    } catch (err) {
-      console.error("Error cargando contexto del proyecto:", err);
-    } finally {
-      setLoading(false);
-    }
-    });
-  }, [projectId]);
-
-  // Guardar automáticamente
-  const saveToStorage = (state: MemoriaExplicativaState) => {
-    try {
-      if (!projectId) return;
-      const raw = localStorage.getItem(`project_data_${projectId}`) || "{}";
-      const parsed = JSON.parse(raw);
-      parsed.memoria_explicativa_electrico = state;
-      localStorage.setItem(`project_data_${projectId}`, JSON.stringify(parsed));
-    } catch (err) {
-      console.error("Error guardando memoria:", err);
-    }
-  };
+  const { estado: docState, setEstado: setDocState, cargando: loading } =
+    useEstadoHerramienta<MemoriaExplicativaState>(projectId, "memoria-electrico", defaultMemoria);
 
   // Cálculos derivados
   const indexadoDinamico = useMemo(() => {
@@ -204,10 +158,7 @@ export default function MemoriaExplicativaEditorPage() {
   }, [docState.proyecto.latitud, docState.proyecto.longitud]);
 
   // Handlers
-  const updateState = (newState: MemoriaExplicativaState) => {
-    setDocState(newState);
-    saveToStorage(newState);
-  };
+  const updateState = (newState: MemoriaExplicativaState) => setDocState(newState);
 
   const updateMeta = (field: keyof MetadatosDocumento, val: string) => {
     const next = { ...docState, metadatos: { ...docState.metadatos, [field]: val } };
@@ -465,7 +416,7 @@ export default function MemoriaExplicativaEditorPage() {
             </span>
           </div>
           <button
-            onClick={generatePDF}
+            onClick={() => requirePro(generatePDF, "pdfExport")}
             disabled={isExporting}
             className={cn(
               "flex items-center gap-2.5 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all shadow-md",

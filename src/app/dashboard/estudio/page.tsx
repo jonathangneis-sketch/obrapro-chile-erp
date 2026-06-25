@@ -23,7 +23,7 @@ import {
 import { EngineeringCard, TechnicalGlass, StatusBadge, TelemetryCard, HUDFrame } from "@/components/kernel/BaseElements";
 import CourseTutor from "@/components/kernel/CourseTutor";
 import { motion, AnimatePresence } from "framer-motion";
-import { MALLA_INACAP, Asignatura, Unidad } from "@/data/mallaInacap";
+import { MALLA_OBRAPRO, Asignatura, Unidad } from "@/data/mallaObraPro";
 import { AcademyEngine, AcademicStats } from "@/lib/engines/academy";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
@@ -38,14 +38,14 @@ export default function TerminalAcademica() {
   const [progreso, setProgreso] = useState<Record<string, boolean>>(() => {
     if (typeof window === 'undefined') return {};
     try {
-      const saved = localStorage.getItem("mpv_malla_progress");
+      const saved = localStorage.getItem("obrapro_academia_progress");
       return saved ? JSON.parse(saved) : {};
     } catch { return {}; }
   });
   const [notas, setNotas] = useState<Record<string, number>>(() => {
     if (typeof window === 'undefined') return {};
     try {
-      const saved = localStorage.getItem("mpv_malla_grades");
+      const saved = localStorage.getItem("obrapro_academia_grades");
       return saved ? JSON.parse(saved) : {};
     } catch { return {}; }
   });
@@ -67,13 +67,14 @@ export default function TerminalAcademica() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="flex items-center gap-4">
           {view !== 'landing' && (
-            <button 
+            <button
               onClick={() => {
                 if (view === 'quiz') setView('course-detail');
                 else if (view === 'course-detail') setView('malla');
                 else setView('landing');
               }}
-              className="p-3 bg-white border border-slate-100 rounded-xl hover:shadow-md transition-all"
+              className="p-3 rounded-xl hover:shadow-md transition-all"
+              style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}
             >
               <ArrowLeft size={24} className="text-engineering-navy" />
             </button>
@@ -90,14 +91,14 @@ export default function TerminalAcademica() {
 
         {view === 'landing' && (
            <div className="flex gap-4">
-              <div className="bg-white border border-slate-100 p-4 rounded-2xl shadow-sm flex items-center gap-4">
+              <div className="p-4 rounded-2xl shadow-sm flex items-center gap-4" style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}>
                  <div className="p-2 bg-blue-50 text-blue-600 rounded-lg"><Target size={18} /></div>
                  <div>
                     <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">Promedio PAA</p>
                     <span className="text-[16px] font-black text-engineering-navy">{stats.currentGPA || 'N/A'}</span>
                  </div>
               </div>
-              <div className="bg-white border border-slate-100 p-4 rounded-2xl shadow-sm flex items-center gap-4">
+              <div className="p-4 rounded-2xl shadow-sm flex items-center gap-4" style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}>
                  <div className="p-2 bg-green-50 text-green-600 rounded-lg"><Trophy size={18} /></div>
                  <div>
                     <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">Estado</p>
@@ -128,7 +129,7 @@ export default function TerminalAcademica() {
                 <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-6">
                    <button 
                      onClick={() => setView('malla')}
-                     className="bg-white p-10 rounded-[3rem] border border-slate-100 shadow-premium hover:shadow-2xl transition-all group text-left relative overflow-hidden"
+                     className="p-10 rounded-[3rem] border border-slate-100 shadow-premium hover:shadow-2xl transition-all group text-left relative overflow-hidden" style={{ background: "var(--bg-surface)" }}
                    >
                      <div className="w-16 h-16 rounded-2xl bg-slate-50 flex items-center justify-center mb-8 border border-slate-100 shadow-sm group-hover:scale-110 transition-transform">
                        <GraduationCap size={32} className="text-engineering-navy" />
@@ -140,7 +141,7 @@ export default function TerminalAcademica() {
 
                    <button 
                       onClick={() => router.push('/dashboard/normativas')}
-                      className="bg-white p-10 rounded-[3rem] border border-slate-100 shadow-premium hover:shadow-2xl transition-all group text-left relative overflow-hidden"
+                      className="p-10 rounded-[3rem] border border-slate-100 shadow-premium hover:shadow-2xl transition-all group text-left relative overflow-hidden" style={{ background: "var(--bg-surface)" }}
                     >
                       <div className="w-16 h-16 rounded-2xl bg-slate-50 flex items-center justify-center mb-8 border border-slate-100 shadow-sm group-hover:scale-110 transition-transform">
                         <BookOpen size={32} className="text-engineering-navy" />
@@ -159,7 +160,7 @@ export default function TerminalAcademica() {
                                <span className="text-[10px] font-black text-slate-400 uppercase">Contexto Curricular</span>
                                <span className="text-[12px] font-black text-engineering-navy">ACTIVO</span>
                             </div>
-                            <div className="w-full h-1.5 bg-white rounded-full overflow-hidden border border-slate-100">
+                            <div className="w-full h-1.5 rounded-full overflow-hidden border border-slate-100" style={{ background: "var(--bg-surface)" }}>
                                <div className="h-full bg-engineering-red w-[92%]" />
                             </div>
                          </HUDFrame>
@@ -184,12 +185,12 @@ export default function TerminalAcademica() {
             className="space-y-6"
           >
             {[1, 2, 3, 4, 5, 6, 7, 8].map((semestre) => {
-              const asignaturas = MALLA_INACAP.filter(a => a.semestre === semestre);
+              const asignaturas = MALLA_OBRAPRO.filter(a => a.semestre === semestre);
               const aprobadas = asignaturas.filter(a => progreso[a.codigo]).length;
               const isExpanded = expandedSemestre === semestre;
 
               return (
-                <div key={semestre} className="bg-white rounded-[3rem] border border-slate-100 shadow-sm overflow-hidden group">
+                <div key={semestre} className="rounded-[3rem] border border-slate-100 shadow-sm overflow-hidden group" style={{ background: "var(--bg-surface)" }}>
                   <button 
                     onClick={() => setExpandedSemestre(isExpanded ? null : semestre)}
                     className={cn(
@@ -198,7 +199,7 @@ export default function TerminalAcademica() {
                     )}
                   >
                     <div className="flex items-center gap-8">
-                      <div className="w-16 h-16 rounded-[1.5rem] bg-white border border-slate-100 shadow-sm flex items-center justify-center font-black text-2xl text-engineering-navy">
+                      <div className="w-16 h-16 rounded-[1.5rem] border border-slate-100 shadow-sm flex items-center justify-center font-black text-2xl text-engineering-navy" style={{ background: "var(--bg-surface)" }}>
                         {semestre}°
                       </div>
                       <div className="text-left">
@@ -228,15 +229,15 @@ export default function TerminalAcademica() {
                         exit={{ height: 0 }}
                         className="overflow-hidden"
                       >
-                        <div className="p-10 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 bg-white">
+                        <div className="p-10 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6" style={{ background: "var(--bg-surface)" }}>
                           {asignaturas.map((asignatura) => (
                             <button 
                               key={asignatura.codigo}
                               onClick={() => handleCourseClick(asignatura)}
-                              className="p-8 rounded-[2.5rem] bg-slate-50 border border-slate-100 hover:border-engineering-navy/20 hover:bg-white transition-all group text-left shadow-sm hover:shadow-xl"
+                              className="p-8 rounded-[2.5rem] bg-slate-50 border border-slate-100 hover:border-engineering-navy/20 transition-all group text-left shadow-sm hover:shadow-xl"
                             >
                               <div className="flex justify-between items-start mb-6">
-                                <span className="text-[10px] font-black text-slate-400 bg-white px-3 py-1.5 rounded-xl border border-slate-100 uppercase tracking-widest shadow-inner">{asignatura.codigo}</span>
+                                <span className="text-[10px] font-black text-slate-400 px-3 py-1.5 rounded-xl border border-slate-100 uppercase tracking-widest shadow-inner" style={{ background: "var(--bg-surface)" }}>{asignatura.codigo}</span>
                                 {progreso[asignatura.codigo] && (
                                    <div className="p-1.5 bg-green-50 text-green-500 rounded-lg border border-green-100">
                                       <CheckCircle2 size={16} />
@@ -276,7 +277,7 @@ export default function TerminalAcademica() {
                         </div>
                         <button 
                           onClick={() => router.push(`/dashboard/academia/${selectedAsignatura.codigo}/${unidad.id}`)}
-                          className="flex items-center justify-center gap-3 px-8 py-4 bg-white border border-slate-100 text-engineering-navy rounded-[1.5rem] text-[10px] font-black uppercase tracking-widest hover:border-engineering-red hover:text-engineering-red transition-all shadow-sm cursor-pointer"
+                          className="flex items-center justify-center gap-3 px-8 py-4 border border-slate-100 text-engineering-navy rounded-[1.5rem] text-[10px] font-black uppercase tracking-widest hover:border-engineering-red hover:text-engineering-red transition-all shadow-sm cursor-pointer" style={{ background: "var(--bg-surface)" }}
                         >
                           <PlayCircle size={18} /> {unidad.cuestionario ? "Iniciar Validación" : "Entrar a Cabina"}
                         </button>
@@ -287,7 +288,7 @@ export default function TerminalAcademica() {
                           <div 
                             key={idx} 
                             onClick={() => router.push(`/dashboard/academia/${selectedAsignatura.codigo}/${unidad.id}`)}
-                            className="flex items-center justify-between p-6 bg-white rounded-2xl border border-slate-100 group cursor-pointer hover:shadow-lg transition-all"
+                            className="flex items-center justify-between p-6 rounded-2xl border border-slate-100 group cursor-pointer hover:shadow-lg transition-all" style={{ background: "var(--bg-surface)" }}
                           >
                             <div className="flex items-center gap-4">
                               <div className="p-3 bg-slate-50 text-slate-400 rounded-xl group-hover:bg-engineering-navy group-hover:text-white transition-all">
@@ -323,12 +324,12 @@ export default function TerminalAcademica() {
                       onClick={() => {
                         const newProgreso = { ...progreso, [selectedAsignatura.codigo]: !progreso[selectedAsignatura.codigo] };
                         setProgreso(newProgreso);
-                        localStorage.setItem("mpv_malla_progress", JSON.stringify(newProgreso));
+                        localStorage.setItem("obrapro_academia_progress", JSON.stringify(newProgreso));
                       }}
                       className={cn(
                         "w-full py-5 rounded-2xl font-black text-[11px] uppercase tracking-[0.3em] transition-all shadow-xl",
                         progreso[selectedAsignatura.codigo] 
-                          ? "bg-white text-engineering-navy" 
+                          ? "text-engineering-navy"
                           : "bg-engineering-red text-white hover:scale-105"
                       )}
                     >

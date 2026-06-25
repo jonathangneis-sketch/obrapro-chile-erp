@@ -7,7 +7,7 @@ import {
   Zap, Flame, Droplets, Thermometer, ArrowUpRight,
   Calculator, BarChart3, Ruler, Building2, Mountain,
   ShieldCheck, ChevronRight, BookOpen, ExternalLink,
-  Waves, Activity, CheckCircle2, AlertTriangle,
+  Waves, Activity, CheckCircle2, AlertTriangle, List,
 } from "lucide-react";
 
 // ─── Tipos de herramienta ──────────────────────────────────────────────────────
@@ -112,16 +112,29 @@ const HERRAMIENTAS_ECONOMIA: Herramienta[] = [
   },
   {
     label: "APU Detallado",
-    sub: "NCh 1156 · Leyes Sociales 20%",
+    sub: "NCh 1156 · Leyes Sociales 65%",
     href: "/dashboard/herramientas/apu",
     icon: Calculator,
-    normativas: ["NCh 1156", "Ley 16.744", "DS N°67"],
+    normativas: ["NCh 1156", "CChC 2024", "ONDAC MO-2024"],
     color: "text-emerald-400",
     colorBg: "bg-emerald-500/10",
     colorBorder: "border-emerald-500/25",
     estado: "activo",
-    descripcion: "Análisis de precios unitarios con mano de obra categorizada, leyes sociales, materiales y equipos.",
-    outputs: ["Costo MO + LS 20%", "Costo materiales", "Costo equipos", "APU total (UF/m²)"],
+    descripcion: "Análisis de precios unitarios con MO categorizada, leyes sociales 65% (mín. 60% CChC/ONDAC/MINVU 2024), materiales y equipos.",
+    outputs: ["Costo MO × (1 + LS 65%)", "Costo materiales consumo", "Costo herramientas", "APU total ($/unidad)"],
+  },
+  {
+    label: "Itemizado",
+    sub: "Cubicaciones × APU → Presupuesto",
+    href: "/dashboard/herramientas/itemizado",
+    icon: List,
+    normativas: ["NCh 353", "NCh 1156", "ONDAC 2024"],
+    color: "text-orange-400",
+    colorBg: "bg-orange-500/10",
+    colorBorder: "border-orange-500/25",
+    estado: "activo",
+    descripcion: "Integra las cantidades de Cubicaciones con los precios unitarios APU para generar el itemizado de obra y enviarlo al Presupuesto Maestro.",
+    outputs: ["Cantidades con merma NCh 353", "P.Unit. ref. ONDAC 2024", "Total neto por partida", "→ Presupuesto Maestro"],
   },
   {
     label: "Presupuesto",

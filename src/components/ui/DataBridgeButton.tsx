@@ -14,16 +14,21 @@ interface DataBridgeButtonProps {
 export function DataBridgeButton({ projectId, moduleType, currentData }: DataBridgeButtonProps) {
   const [synced, setSynced] = useState(false);
 
-  const handleSync = () => {
-    // 1. Ejecutar el servicio BOM
-    BOMService.syncToBudget(projectId, currentData);
-    
-    // 2. Mostrar estado de éxito localmente (Toast effect)
-    setSynced(true);
-    setTimeout(() => setSynced(false), 3000);
-    
-    // Alerta visual de éxito (simplificada)
-    alert("Materiales inyectados en el Presupuesto (NCh 1156)");
+  const handleSync = async () => {
+    try {
+      // 1. Ejecutar el servicio BOM
+      await BOMService.syncToBudget(projectId, currentData);
+      
+      // 2. Mostrar estado de éxito localmente (Toast effect)
+      setSynced(true);
+      setTimeout(() => setSynced(false), 3000);
+      
+      // Alerta visual de éxito (simplificada)
+      alert("Materiales inyectados en el Presupuesto (NCh 1156)");
+    } catch (e) {
+      console.error(e);
+      alert("Error al inyectar materiales. Verifique conexión.");
+    }
   };
 
   return (

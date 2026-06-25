@@ -1,0 +1,147 @@
+import { useState, useEffect } from 'react';
+import { collection, query, where, getDocs } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { useAuth } from '@/contexts/AuthContext';
+
+export interface FinanzasDashboard {
+  ingresosRealesMes: number;
+  pendienteCobro: number;
+  totalGastosMes: number;
+  margenGlobal: number | null;
+  facturasPendientesCount: number;
+  facturasVencidasCount: number;
+  loading: boolean;
+}
+
+const EMPTY: FinanzasDashboard = {
+  ingresosRealesMes: 0,
+  pendienteCobro: 0,
+  totalGastosMes: 0,
+  margenGlobal: null,
+  facturasPendientesCount: 0,
+  facturasVencidasCount: 0,
+  loading: false,
+};
+
+export function useFinanzasDashboard(): FinanzasDashboard {
+  const { user, sesion, loading: authLoading } = useAuth();
+  const [data, setData] = useState<FinanzasDashboard>({ ...EMPTY, loading: true });
+
+  useEffect(() => {
+    if (authLoading) return;
+
+    const fetchData = async () => {
+      try {
+        if (!user) {
+          setData({ ...EMPTY, loading: false });
+          return;
+        }
+
+        const isGuest = user.isAnonymous || user.uid.startsWith('demo-');
+        if (isGuest) {
+          setData({ ...EMPTY, loading: false });
+          return;
+        }
+
+        const organizationId = sesion?.organizationId;
+        if (!organizationId) {
+          setData({ ...EMPTY, loading: false });
+          return;
+        }
+
+        const snap = await getDocs(
+          query(
+            collection(db, 'finanzas_facturacion'),
+            where('organizationId', '==', organizationId)
+          )
+        );
+
+        const hoy = new Date();
+        const mesActual = hoy.getMonth();
+        const anioActual = hoy.getFullYear();
+        const hoyMs = hoy.getTime();
+
+        let ingresosRealesMes = 0;
+        let pendienteCobro = 0;
+        let totalGastosMes = 0;
+        let ingresosTotales = 0; // emitidas pagadas + pendientes (para margen)
+        let gastosTotales = 0;
+        let facturasPendientesCount = 0;
+        let facturasVencidasCount = 0;
+
+        snap.docs.forEach(doc => {
+          const f = doc.data();
+          const monto: number = typeof f.monto === 'number' ? f.monto : 0;
+          const tipo: string = f.tipo ?? '';
+          const estado: string = f.estado ?? '';
+
+          if (tipo === 'Emitida') {
+            if (estado === 'Pagada') {
+              ingresosTotales += monto;
+              // Filtrar por mes actual
+              if (f.fechaEmision) {
+                const fecha = new Date(f.fechaEmision);
+                if (fecha.getMonth() === mesActual && fecha.getFullYear() === anioActual) {
+                  ingresosRealesMes += monto;
+                }
+              }
+            } else if (estado === 'Pendiente') {
+              ingresosTotales += monto;
+              pendienteCobro += monto;
+              facturasPendientesCount++;
+              // Verificar si está vencida
+              if (f.fechaVencimiento) {
+                const vencimiento = new Date(f.fechaVencimiento);
+                if (vencimiento.getTime() < hoyMs) {
+                  facturasVencidasCount++;
+                }
+              }
+            }
+          } else if (tipo === 'Recibida') {
+            if (estado === 'Pagada') {
+              gastosTotales += monto;
+              // Filtrar por mes actual
+              if (f.fechaEmision) {
+                const fecha = new Date(f.fechaEmision);
+                if (fecha.getMonth() === mesActual && fecha.getFullYear() === anioActual) {
+                  totalGastosMes += monto;
+                }
+              }
+            }
+          }
+        });
+
+        // Margen global
+        const margenGlobal =
+          ingresosTotales > 0
+            ? ((ingresosTotales - gastosTotales) / ingresosTotales) * 100
+            : null;
+
+        setData({
+          ingresosRealesMes,
+          pendienteCobro,
+          totalGastosMes,
+          margenGlobal,
+          facturasPendientesCount,
+          facturasVencidasCount,
+          loading: false,
+        });
+      } catch (error) {
+        const msg = error instanceof Error ? error.message : '';
+        const isPermission =
+          msg.toLowerCase().includes('permission') ||
+          msg.toLowerCase().includes('insufficient');
+        if (isPermission) {
+          setData({ ...EMPTY, loading: false });
+        } else {
+          console.error('useFinanzasDashboard error:', error);
+          setData({ ...EMPTY, loading: false });
+        }
+      }
+    };
+
+    fetchData();
+  }, [user, sesion, authLoading]);
+
+  return data;
+}

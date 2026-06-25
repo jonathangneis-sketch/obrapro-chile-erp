@@ -23,7 +23,7 @@ export class TermicoMemoGenerator extends BasePdfGenerator<ThermalMemoPayload> {
     const year = new Date().getFullYear();
     const docCode = data.projectId
       ? `PROY-${year}-TER-${data.projectId.toUpperCase()}`
-      : `TOOL-${year}-TER-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+      : `TOOL-${year}-TER-${crypto.randomUUID().substring(0, 8).toUpperCase()}`;
 
     this.renderCoverPage(docCode, data);
     this.renderIndex();

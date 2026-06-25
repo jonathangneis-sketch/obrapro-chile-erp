@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { verifyRequestAuth } from "@/lib/auth/apiAuth";
 import { checkRateLimit, getClientIp, RATE_LIMIT_CONFIGS } from "@/lib/infrastructure/rateLimiter";
 
 /**
@@ -8,9 +9,13 @@ import { checkRateLimit, getClientIp, RATE_LIMIT_CONFIGS } from "@/lib/infrastru
  */
 
 export async function POST(req: Request) {
-  // ── Rate Limiting ────────────────────────────────────────────────────────────────────────────
+  // ── Auth ─────────────────────────────────────────────────────────────────────
+  const auth = await verifyRequestAuth(req);
+  if (auth.error !== null) return auth.error;
+
+  // ── Rate Limiting — combinado por uid + ip ───────────────────────────────────
   const ip = getClientIp(req);
-  const rateLimit = checkRateLimit(`gemini:${ip}`, RATE_LIMIT_CONFIGS.AI);
+  const rateLimit = await checkRateLimit(`gemini:${auth.uid}:${ip}`, RATE_LIMIT_CONFIGS.AI);
   if (!rateLimit.allowed) {
     return NextResponse.json(
       { error: `Demasiadas solicitudes. Intenta de nuevo en ${Math.ceil(rateLimit.resetInMs / 1000)} segundos.` },
@@ -23,7 +28,6 @@ export async function POST(req: Request) {
       }
     );
   }
-  // ─────────────────────────────────────────────────────────────────────────────
 
   if (!process.env.GEMINI_API_KEY) {
     return NextResponse.json(
@@ -42,16 +46,15 @@ export async function POST(req: Request) {
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
     const model = genAI.getGenerativeModel({ model: "gemini-1.5-pro" });
 
-    const systemPrompt = `Eres un Asistente Acad\u00e9mico de ObraPro Chile especializado en Ingenier\u00eda Civil en Construcci\u00f3n.
-Est\u00e1s ayudando con la asignatura: ${subject || "Ingenier\u00eda General"}.
-Responde de manera precisa y t\u00e9cnica, referenciando normativas chilenas cuando aplique (NCh, OGUC, RIDAA, RIC, DS N\u00b066, etc).`;
+    const systemPrompt = `Eres un Asistente Académico de ObraPro Chile especializado en Ingeniería Civil en Construcción.
+Estás ayudando con la asignatura: ${subject || "Ingeniería General"}.
+Responde de manera precisa y técnica, referenciando normativas chilenas cuando aplique (NCh, OGUC, RIDAA, RIC, DS N°066, etc).`;
 
     const result = await model.generateContent(`${systemPrompt}\n\nConsulta: ${prompt}`);
     const text = result.response.text();
 
     return NextResponse.json({ text });
-  } catch (error) {
-    console.error("[Gemini Chat Error]:", error);
+  } catch {
     return NextResponse.json(
       { error: "Error interno al contactar con el motor de IA." },
       { status: 500 }

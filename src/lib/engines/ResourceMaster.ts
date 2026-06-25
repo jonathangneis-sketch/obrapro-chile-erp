@@ -1,5 +1,5 @@
 /**
- * ESTUDIOS MVP — RESOURCE MASTER v2
+ * ObraPro Chile — RESOURCE MASTER v2
  *
  * PRINCIPIOS:
  * 1. Un recurso = una ficha. El precio no vive en el recurso, vive en su historial.

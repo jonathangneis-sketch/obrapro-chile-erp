@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, startTransition } from "react";
+import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
   Thermometer,
@@ -34,6 +34,7 @@ import { exportarMemoriaDOCX } from "@/lib/export/exportDOCX";
 import { MemoriaExplicativa } from "@/lib/memoria-template";
 import { BOMItemV1 } from "@/types/engineering";
 import { projectService } from "@/lib/services/projectService";
+import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
 
 
 let _termUidCtr = 0;
@@ -55,60 +56,87 @@ function buildDefaultComplex(): ThermalComplex {
   };
 }
 
+/** Estado persistido por proyecto (Firestore vía estadoHerramientaService). */
+interface TermicoProyectoEstado {
+  complexes: ThermalComplex[];
+  zonaClimatica: ZonaClimatica;
+}
+
+function construirEstadoInicial(): TermicoProyectoEstado {
+  return { complexes: [buildDefaultComplex()], zonaClimatica: "F" };
+}
+
 export default function MemoriaTermica({ projectId }: { projectId?: string }) {
   const router = useRouter();
   const effectiveProjectId = projectId || "tool_termico_v3";
   const isToolMode = !projectId;
 
-  const [loading, setLoading] = useState(true);
   const [projectName, setProjectName] = useState("PROYECTO DESCONOCIDO");
-  const [zonaClimatica, setZonaClimatica] = useState<ZonaClimatica>("F");
-  const [complexes, setComplexes] = useState<ThermalComplex[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [syncStatus, setSyncStatus] = useState<"IDLE" | "SAVING" | "SUCCESS" | "ERROR">("IDLE");
 
+  // ── Persistencia — Firestore vía estadoHerramientaService ──────────────────
+  const { estado, setEstado, cargando, version } = useEstadoHerramienta<TermicoProyectoEstado>(
+    projectId ?? null,
+    "termico-proyecto",
+    construirEstadoInicial()
+  );
+  const { complexes, zonaClimatica } = estado;
+
+  const setComplexes = useCallback(
+    (cs: ThermalComplex[]) => setEstado(prev => ({ ...prev, complexes: cs })),
+    [setEstado]
+  );
+  const setZonaClimatica = useCallback(
+    (z: ZonaClimatica) => setEstado(prev => ({ ...prev, zonaClimatica: z })),
+    [setEstado]
+  );
+  /** Actualización inmutable de un complejo por índice. */
+  const actualizarComplejo = useCallback(
+    (idx: number, cambios: Partial<ThermalComplex>) =>
+      setEstado(prev => ({
+        ...prev,
+        complexes: prev.complexes.map((c, i) => (i === idx ? { ...c, ...cambios } : c)),
+      })),
+    [setEstado]
+  );
+
+  // Migración única: datos legados de localStorage (project_data_*) → Firestore.
+  // Solo si Firestore aún no tiene estado para esta herramienta (version === 0).
+  const migracionLista = useRef(false);
   useEffect(() => {
-    startTransition(() => {
-      try {
-        const raw = localStorage.getItem(`project_data_${effectiveProjectId}`);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (!isToolMode) {
-            setProjectName(parsed.nombre || "PROYECTO DESCONOCIDO");
-            const currentSpecs = Array.isArray(parsed.especialidades) ? parsed.especialidades : [];
-            if (!currentSpecs.includes("Térmico")) {
-              parsed.especialidades = [...currentSpecs, "Térmico"];
-              localStorage.setItem(`project_data_${effectiveProjectId}`, JSON.stringify(parsed));
-            }
-          }
-          if (parsed.termico_v3 && Array.isArray(parsed.termico_v3.complexes)) {
-            setComplexes(parsed.termico_v3.complexes);
-            setZonaClimatica(parsed.termico_v3.zonaClimatica || "F");
-          } else {
-            setComplexes([buildDefaultComplex()]);
-          }
-        } else {
-          setComplexes([buildDefaultComplex()]);
-        }
-      } catch (err) {
-        console.error("Error loading thermal data:", err);
-      } finally {
-        setLoading(false);
+    if (cargando || migracionLista.current) return;
+    migracionLista.current = true;
+    if (version !== 0) return;
+    try {
+      const raw = localStorage.getItem(`project_data_${effectiveProjectId}`);
+      const legado = raw ? JSON.parse(raw)?.termico_v3 : null;
+      if (legado && Array.isArray(legado.complexes) && legado.complexes.length > 0) {
+        setEstado(
+          { complexes: legado.complexes, zonaClimatica: legado.zonaClimatica || "F" },
+          "Migración de datos legados (localStorage)"
+        );
+      }
+    } catch { /* dato legado ilegible — se ignora */ }
+  }, [cargando, version, effectiveProjectId, setEstado]);
+
+  // Nombre del proyecto + registro de la especialidad — Firestore (capa servicio).
+  useEffect(() => {
+    if (isToolMode) return;
+    let cancelado = false;
+    projectService.getProjectDetails(effectiveProjectId).then(p => {
+      if (cancelado || !p) return;
+      const data = p as { nombre?: string; especialidades?: string[] };
+      setProjectName(data.nombre || "PROYECTO DESCONOCIDO");
+      const specs = Array.isArray(data.especialidades) ? data.especialidades : [];
+      if (!specs.includes("Térmico")) {
+        projectService
+          .saveProjectDetails(effectiveProjectId, { especialidades: [...specs, "Térmico"] })
+          .catch(() => { /* no crítico */ });
       }
     });
-  }, [effectiveProjectId, isToolMode]);
-
-  const saveState = (updatedComplexes: ThermalComplex[], zona: ZonaClimatica) => {
-    try {
-      const raw = localStorage.getItem(`project_data_${effectiveProjectId}`) || "{}";
-      const parsed = JSON.parse(raw);
-      parsed.termico_v3 = { complexes: updatedComplexes, zonaClimatica: zona };
-      localStorage.setItem(`project_data_${effectiveProjectId}`, JSON.stringify(parsed));
-      setSyncStatus("IDLE"); // Reset sync status when local changes occur
-    } catch (err) {
-      console.error("Error saving thermal data:", err);
-    }
-  };
+    return () => { cancelado = true; };
+  }, [isToolMode, effectiveProjectId]);
 
   const saveToCloud = async () => {
     if (isToolMode) {
@@ -135,45 +163,38 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
   }, [complexes, zonaClimatica]);
 
   const addComplex = () => {
-    const newComplexes = [...complexes, buildDefaultComplex()];
-    setComplexes(newComplexes);
-    saveState(newComplexes, zonaClimatica);
+    setComplexes([...complexes, buildDefaultComplex()]);
   };
 
   const deleteComplex = (idx: number) => {
     if (complexes.length <= 1) return;
-    const newComplexes = complexes.filter((_, i) => i !== idx);
-    setComplexes(newComplexes);
-    saveState(newComplexes, zonaClimatica);
+    setComplexes(complexes.filter((_, i) => i !== idx));
   };
 
   const addLayer = (complexIndex: number) => {
-    const newComplexes = [...complexes];
-    newComplexes[complexIndex].layers.push({
+    const nueva: MaterialLayer = {
       id: uid(),
       name: "Nueva Capa",
       thicknessMeters: 0.05,
       conductivityLambda: 0.035
+    };
+    actualizarComplejo(complexIndex, {
+      layers: [...complexes[complexIndex].layers, nueva],
     });
-    setComplexes(newComplexes);
-    saveState(newComplexes, zonaClimatica);
   };
 
   const updateLayer = (complexIndex: number, layerIndex: number, field: keyof MaterialLayer, value: string | number) => {
-    const newComplexes = [...complexes];
-    newComplexes[complexIndex].layers[layerIndex] = {
-      ...newComplexes[complexIndex].layers[layerIndex],
-      [field]: value
-    };
-    setComplexes(newComplexes);
-    saveState(newComplexes, zonaClimatica);
+    actualizarComplejo(complexIndex, {
+      layers: complexes[complexIndex].layers.map((l, i) =>
+        i === layerIndex ? { ...l, [field]: value } : l
+      ),
+    });
   };
 
   const deleteLayer = (complexIndex: number, layerIndex: number) => {
-    const newComplexes = [...complexes];
-    newComplexes[complexIndex].layers.splice(layerIndex, 1);
-    setComplexes(newComplexes);
-    saveState(newComplexes, zonaClimatica);
+    actualizarComplejo(complexIndex, {
+      layers: complexes[complexIndex].layers.filter((_, i) => i !== layerIndex),
+    });
   };
 
   const bomMaterials = useMemo(() => {
@@ -249,7 +270,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
     }
   };
 
-  if (loading) {
+  if (cargando) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px] text-red-400 font-mono text-xs uppercase tracking-widest">
         <Activity className="animate-spin mb-4 text-red-500" size={24} />
@@ -262,7 +283,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
   const limites = ZONAS_CLIMATICAS_OGUC[zonaClimatica];
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 md:p-8 pb-24 text-slate-800">
+    <div className="min-h-screen bg-base p-4 md:p-8 pb-24 text-primary">
       
       {/* ── HEADER ─────────────────────────────────────────────── */}
       <div className="relative overflow-hidden rounded-2xl border border-red-500/20 bg-gradient-to-br from-red-500/10 via-transparent to-orange-500/5 p-6 mb-8">
@@ -272,7 +293,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
             {!isToolMode && (
               <button
                 onClick={() => router.push(`/dashboard/proyectos/${projectId}`)}
-                className="flex items-center gap-2 px-4 py-2.5 mt-2 bg-white/50 hover:bg-white border border-red-200/50 hover:border-red-500/50 rounded-xl text-slate-500 hover:text-red-600 transition-all font-black text-[10px] uppercase tracking-widest shadow-sm"
+                className="flex items-center gap-2 px-4 py-2.5 mt-2 bg-surface/50 hover:bg-surface border border-red-200/50 hover:border-red-500/50 rounded-xl text-muted hover:text-red-600 transition-all font-black text-[10px] uppercase tracking-widest shadow-card"
               >
                 <ChevronLeft size={14} /> Volver
               </button>
@@ -301,8 +322,8 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
           <div className="flex flex-wrap gap-2 shrink-0">
             <select 
               value={zonaClimatica} 
-              onChange={(e) => { setZonaClimatica(e.target.value as ZonaClimatica); saveState(complexes, e.target.value as ZonaClimatica); }}
-              className="bg-white border border-slate-200 text-slate-800 rounded-xl px-4 py-2 text-xs font-bold mr-2"
+              onChange={(e) => setZonaClimatica(e.target.value as ZonaClimatica)}
+              className="bg-surface border border-default text-primary rounded-xl px-4 py-2 text-xs font-bold mr-2"
             >
               {Object.keys(ZONAS_CLIMATICAS_OGUC).map(z => (
                 <option key={z} value={z}>Zona Climática {z}</option>
@@ -317,7 +338,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
                 "flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:scale-[1.02]",
                 syncStatus === "SUCCESS" ? "bg-green-50 border-green-200 text-green-700" : 
                 syncStatus === "ERROR" ? "bg-red-50 border-red-200 text-red-700" :
-                "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                "bg-surface border-default text-primary hover:bg-base"
               )}
             >
               {syncStatus === "SAVING" ? <Activity size={14} className="animate-spin text-red-500" /> : 
@@ -356,29 +377,42 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
                     valor: Number(cr.uValue.toFixed(3)),
                     unidad: "W/m²K",
                     limiteNormativo: `≤ ${limites[cr.type].toFixed(2)} W/m²K`,
-                    normativa: "Art. 4.1.10 OGUC",
+                    normativa: "NCh 853",
                     cumple: cr.isValid,
                   })),
-                  conclusiones: result.isValid
-                    ? `Todos los complejos estructurales cumplen con los límites de transmitancia térmica de la zona climática ${zonaClimatica} según OGUC.`
-                    : `Se detectaron incumplimientos térmicos. Se requiere reforzamiento de la aislación.`,
+                  conclusiones: result.complexResults.every(cr => cr.isValid)
+                    ? `Todos los complejos cumplen NCh 853 para Zona Climática ${zonaClimatica}.`
+                    : `Existen complejos que no cumplen NCh 853 para Zona Climática ${zonaClimatica}. Revisar transmitancias.`,
                 };
-                exportarMemoriaDOCX(memoriaData, "Memoria-Termica-ObraPro");
+                exportarMemoriaDOCX(memoriaData, `Memoria-Termico-NCh853-${isToolMode ? "TOOL" : projectId}`);
               }}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:scale-[1.02] bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+              disabled
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-default bg-elevated text-muted text-xs font-semibold cursor-not-allowed"
             >
               <FileDown size={14} /> Exportar Word
             </button>
             <button
               onClick={previewPDF}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:scale-[1.02]"
-              style={{ background: "var(--bg-elevated)", borderColor: "var(--border-default)", color: "var(--text-secondary)" }}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-black transition-all hover:scale-[1.02] shadow-lg shadow-amber-500/20 bg-gradient-to-r from-amber-600 to-amber-500 text-white"
             >
-              <Eye size={14} /> Preview
+              <Eye size={14} /> Previsualizar PDF
             </button>
+            <button disabled className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-default bg-elevated text-muted text-xs font-semibold cursor-not-allowed">
+              <FileDown size={14} /> Exportar Word
+            </button>
+            {!isToolMode && (
+              <button
+                onClick={() => router.push(`/dashboard/proyectos/${projectId}/herramientas/apu`)}
+                className="flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-bold transition-all hover:opacity-80"
+                style={{ borderColor: "#2D6BE4", color: "#2D6BE4", background: "var(--bg-elevated)" }}
+                title="Ir al APU para costear aislantes"
+              >
+                <Activity size={14} /> → APU
+              </button>
+            )}
             <button
-              onClick={() => { if (confirm('¿Limpiar todos los complejos?')) { const def = [buildDefaultComplex()]; setComplexes(def); saveState(def, zonaClimatica); } }}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-red-200 text-red-500 bg-white hover:bg-red-50 text-xs font-bold transition-all hover:scale-[1.02]"
+              onClick={() => { if (confirm('¿Limpiar todos los complejos?')) { setEstado(construirEstadoInicial(), "Limpieza de complejos"); } }}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-red-200 text-red-500 bg-surface hover:bg-red-50 text-xs font-bold transition-all hover:scale-[1.02]"
             >
               <Trash2 size={14} /> Limpiar
             </button>
@@ -393,29 +427,19 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
             const compResult = result?.complexResults.find(r => r.id === complex.id);
             const limit = limites[complex.type];
             return (
-              <div key={complex.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm overflow-x-auto">
-                <div className="flex items-center justify-between mb-4 border-b border-slate-100 pb-4">
+              <div key={complex.id} className="bg-surface border border-default rounded-xl p-4 shadow-card overflow-x-auto">
+                <div className="flex items-center justify-between mb-4 border-b border-subtle pb-4">
                   <div className="flex items-center gap-4">
                     <input 
                       type="text" 
                       value={complex.name} 
-                      onChange={e => {
-                        const newC = [...complexes];
-                        newC[cIdx].name = e.target.value;
-                        setComplexes(newC);
-                        saveState(newC, zonaClimatica);
-                      }}
-                      className="bg-transparent text-sm font-black uppercase tracking-wide focus:outline-none border-b border-transparent focus:border-green-500 text-slate-800"
+                      onChange={e => actualizarComplejo(cIdx, { name: e.target.value })}
+                      className="bg-transparent text-sm font-black uppercase tracking-wide focus:outline-none border-b border-transparent focus:border-green-500 text-primary"
                     />
                     <select
                       value={complex.type}
-                      onChange={e => {
-                        const newC = [...complexes];
-                        newC[cIdx].type = e.target.value as ThermalComplex['type'];
-                        setComplexes(newC);
-                        saveState(newC, zonaClimatica);
-                      }}
-                      className="bg-white border border-slate-200 text-slate-800 text-xs px-2 py-1 rounded"
+                      onChange={e => actualizarComplejo(cIdx, { type: e.target.value as ThermalComplex['type'] })}
+                      className="bg-surface border border-default text-primary text-xs px-2 py-1 rounded"
                     >
                       <option value="muro">Muro</option>
                       <option value="techo">Techumbre</option>
@@ -433,7 +457,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-12 gap-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 px-2">
+                <div className="grid grid-cols-12 gap-2 text-[10px] font-bold text-muted uppercase tracking-widest mb-2 px-2">
                   <div className="col-span-5">Material (Capa)</div>
                   <div className="col-span-3">Espesor e (m)</div>
                   <div className="col-span-3">Conductividad λ</div>
@@ -443,13 +467,13 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
                 {complex.layers.map((layer, lIdx) => (
                   <div key={layer.id} className="grid grid-cols-12 gap-2 mb-2 px-2 items-center">
                     <div className="col-span-5">
-                      <input type="text" value={layer.name} onChange={e => updateLayer(cIdx, lIdx, "name", e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-xs" />
+                      <input type="text" value={layer.name} onChange={e => updateLayer(cIdx, lIdx, "name", e.target.value)} className="w-full bg-base border border-default rounded px-2 py-1 text-xs" />
                     </div>
                     <div className="col-span-3">
-                      <input type="number" step="0.001" value={layer.thicknessMeters} onChange={e => updateLayer(cIdx, lIdx, "thicknessMeters", Number(e.target.value))} className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-xs" />
+                      <input type="number" step="0.001" value={layer.thicknessMeters} onChange={e => updateLayer(cIdx, lIdx, "thicknessMeters", Number(e.target.value))} className="w-full bg-base border border-default rounded px-2 py-1 text-xs" />
                     </div>
                     <div className="col-span-3">
-                      <input type="number" step="0.001" value={layer.conductivityLambda} onChange={e => updateLayer(cIdx, lIdx, "conductivityLambda", Number(e.target.value))} className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-xs" />
+                      <input type="number" step="0.001" value={layer.conductivityLambda} onChange={e => updateLayer(cIdx, lIdx, "conductivityLambda", Number(e.target.value))} className="w-full bg-base border border-default rounded px-2 py-1 text-xs" />
                     </div>
                     <div className="col-span-1 text-right">
                       <button onClick={() => deleteLayer(cIdx, lIdx)} className="text-red-400 hover:text-red-600"><Trash2 size={14}/></button>
@@ -457,30 +481,26 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
                   </div>
                 ))}
 
-                <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between px-2">
+                <div className="mt-4 pt-4 border-t border-subtle flex items-center justify-between px-2">
                   <div className="flex gap-4">
                     <div>
-                      <span className="text-[10px] text-slate-400">Rsi:</span>
-                      <input type="number" step="0.01" value={complex.rsi} onChange={e => {
-                        const newC = [...complexes]; newC[cIdx].rsi = Number(e.target.value); setComplexes(newC); saveState(newC, zonaClimatica);
-                      }} className="w-16 ml-1 bg-transparent border-b border-slate-300 text-xs text-slate-800 text-center" />
+                      <span className="text-[10px] text-muted">Rsi:</span>
+                      <input type="number" step="0.01" value={complex.rsi} onChange={e => actualizarComplejo(cIdx, { rsi: Number(e.target.value) })} className="w-16 ml-1 bg-transparent border-b border-strong text-xs text-primary text-center" />
                     </div>
                     <div>
-                      <span className="text-[10px] text-slate-400">Rse:</span>
-                      <input type="number" step="0.01" value={complex.rse} onChange={e => {
-                        const newC = [...complexes]; newC[cIdx].rse = Number(e.target.value); setComplexes(newC); saveState(newC, zonaClimatica);
-                      }} className="w-16 ml-1 bg-transparent border-b border-slate-300 text-xs text-slate-800 text-center" />
+                      <span className="text-[10px] text-muted">Rse:</span>
+                      <input type="number" step="0.01" value={complex.rse} onChange={e => actualizarComplejo(cIdx, { rse: Number(e.target.value) })} className="w-16 ml-1 bg-transparent border-b border-strong text-xs text-primary text-center" />
                     </div>
                   </div>
 
                   <div className="flex items-center gap-6">
                     <div className="text-right">
-                      <p className="text-[9px] text-slate-400 uppercase tracking-widest">Transmitancia U (Calc)</p>
-                      <p className="text-sm font-black text-slate-800">{compResult?.uValue.toFixed(2)} W/m²K</p>
+                      <p className="text-[9px] text-muted uppercase tracking-widest">Transmitancia U (Calc)</p>
+                      <p className="text-sm font-black text-primary">{compResult?.uValue.toFixed(2)} W/m²K</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-[9px] text-slate-400 uppercase tracking-widest">Límite Zona {zonaClimatica}</p>
-                      <p className="text-sm font-black text-slate-300">{limit.toFixed(2)} W/m²K</p>
+                      <p className="text-[9px] text-muted uppercase tracking-widest">Límite Zona {zonaClimatica}</p>
+                      <p className="text-sm font-black text-muted">{limit.toFixed(2)} W/m²K</p>
                     </div>
                     <div>
                       {compResult?.isValid ? 
@@ -495,7 +515,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
             );
           })}
 
-          <button onClick={addComplex} className="w-full py-4 border-2 border-dashed border-slate-200 rounded-xl text-slate-400 hover:text-green-600 hover:border-green-300 transition-colors font-bold text-xs uppercase flex items-center justify-center gap-2">
+          <button onClick={addComplex} className="w-full py-4 border-2 border-dashed border-default rounded-xl text-muted hover:text-green-600 hover:border-green-300 transition-colors font-bold text-xs uppercase flex items-center justify-center gap-2">
             <Plus size={16} /> Añadir Complejo Estructural
           </button>
         </div>

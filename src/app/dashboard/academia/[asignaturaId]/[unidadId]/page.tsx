@@ -27,7 +27,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import InfoTooltip from "@/components/ui/InfoTooltip";
 import DocumentRepository from "@/components/academia/DocumentRepository";
-import { MALLA_INACAP } from "@/data/mallaInacap";
+import { MALLA_OBRAPRO } from "@/data/mallaObraPro";
 
 // ── TYPES & INTERFACES ────────────────────────────────────────────────────────
 interface Message {
@@ -329,7 +329,7 @@ export default function CabinaAcademiaPage() {
   const unidadId = params?.unidadId as string || "unidad";
 
   const asignatura = useMemo(() => {
-    return MALLA_INACAP.find(a => a.codigo === asignaturaId);
+    return MALLA_OBRAPRO.find(a => a.codigo === asignaturaId);
   }, [asignaturaId]);
 
   const nombreAsignatura = useMemo(() => {
@@ -525,7 +525,7 @@ export default function CabinaAcademiaPage() {
         <div className="flex items-center gap-4">
           <button 
             onClick={() => router.back()}
-            className="flex items-center gap-2 px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-all font-black text-[10px] uppercase tracking-widest shadow-sm"
+            className="flex items-center gap-2 px-4 py-2.5 bg-[var(--bg-surface)] dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-all font-black text-[10px] uppercase tracking-widest shadow-sm"
           >
             <ChevronLeft size={16} /> Central Académica
           </button>
@@ -565,7 +565,7 @@ export default function CabinaAcademiaPage() {
         
         {/* [COL 1] FUENTES DOCUMENTALES */}
         <div className="lg:col-span-3 flex flex-col gap-4">
-          <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 rounded-[2rem] p-6 shadow-sm flex-1 backdrop-blur-md overflow-y-auto custom-scrollbar">
+          <div className="bg-[var(--bg-surface)] dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 rounded-[2rem] p-6 shadow-sm flex-1 backdrop-blur-md overflow-y-auto custom-scrollbar">
             <h3 className="text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest flex items-center gap-2 mb-6">
               <BookOpen size={14} /> Repositorio Bibliográfico
             </h3>
@@ -574,7 +574,7 @@ export default function CabinaAcademiaPage() {
               {APUNTES_DISPONIBLES.map(doc => (
                 <button 
                   key={doc.id}
-                  className="w-full text-left p-4 rounded-2xl border border-slate-100 dark:border-slate-800/60 bg-slate-50/50 dark:bg-slate-800/30 hover:bg-white dark:hover:bg-slate-800 hover:border-blue-500/30 dark:hover:border-blue-500/30 transition-all group"
+                  className="w-full text-left p-4 rounded-2xl border border-slate-100 dark:border-slate-800/60 bg-slate-50/50 dark:bg-slate-800/30 hover:bg-[var(--bg-surface)] dark:hover:bg-slate-800 hover:border-blue-500/30 dark:hover:border-blue-500/30 transition-all group"
                 >
                   <div className="flex items-start gap-3">
                     <FileText className="text-slate-400 group-hover:text-blue-500 transition-colors mt-0.5 shrink-0" size={18} />
@@ -600,7 +600,7 @@ export default function CabinaAcademiaPage() {
 
         {/* [COL 2] CHATBOT IA DOCENTE */}
         <div className="lg:col-span-5 flex flex-col">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[2rem] shadow-xl flex-1 flex flex-col overflow-hidden">
+          <div className="bg-[var(--bg-surface)] dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[2rem] shadow-xl flex-1 flex flex-col overflow-hidden">
             
             <div className="p-4 border-b border-slate-100 dark:border-slate-800/60 bg-slate-50/50 dark:bg-slate-950/50 backdrop-blur-sm flex justify-between items-center z-10">
               <div className="flex items-center gap-3">
@@ -629,7 +629,7 @@ export default function CabinaAcademiaPage() {
                     "p-4 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap shadow-sm",
                     msg.role === "user" 
                       ? "bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900 rounded-tr-none"
-                      : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-100 dark:border-slate-750 rounded-tl-none"
+                      : "bg-[var(--bg-surface)] dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-100 dark:border-slate-750 rounded-tl-none"
                   )}>
                     {msg.content}
                   </div>
@@ -645,7 +645,7 @@ export default function CabinaAcademiaPage() {
               <div ref={messagesEndRef} />
             </div>
 
-            <div className="p-4 border-t border-slate-100 dark:border-slate-800/60 bg-white dark:bg-slate-950/50">
+            <div className="p-4 border-t border-slate-100 dark:border-slate-800/60 bg-[var(--bg-surface)] dark:bg-slate-950/50">
               <form onSubmit={handleSendMessage} className="relative flex items-center">
                 <input
                   type="text"
@@ -670,7 +670,7 @@ export default function CabinaAcademiaPage() {
 
         {/* [COL 3] GIMNASIO DE DIDÁCTICA ACTIVA (EX-SIMULADOR) */}
         <div className="lg:col-span-4 flex flex-col gap-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[2rem] p-6 shadow-xl flex-1 flex flex-col relative overflow-hidden text-slate-800 dark:text-slate-100">
+          <div className="bg-[var(--bg-surface)] dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[2rem] p-6 shadow-xl flex-1 flex flex-col relative overflow-hidden text-slate-800 dark:text-slate-100">
             <div className="absolute top-0 right-0 w-40 h-40 bg-blue-500/10 blur-3xl rounded-full -mr-10 -mt-10" />
 
             {/* SECCIÓN TITULAR */}
@@ -691,7 +691,7 @@ export default function CabinaAcademiaPage() {
                 className={cn(
                   "py-2 px-1 text-[9px] font-black uppercase tracking-widest rounded-lg flex flex-col sm:flex-row items-center justify-center gap-1.5 transition-all",
                   didacticMode === "quiz"
-                    ? "bg-white dark:bg-slate-850 text-blue-600 dark:text-blue-400 shadow-sm border border-slate-200/50 dark:border-slate-700/60"
+                    ? "bg-[var(--bg-surface)] dark:bg-slate-850 text-blue-600 dark:text-blue-400 shadow-sm border border-slate-200/50 dark:border-slate-700/60"
                     : "text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-350"
                 )}
               >
@@ -703,7 +703,7 @@ export default function CabinaAcademiaPage() {
                 className={cn(
                   "py-2 px-1 text-[9px] font-black uppercase tracking-widest rounded-lg flex flex-col sm:flex-row items-center justify-center gap-1.5 transition-all",
                   didacticMode === "flashcard"
-                    ? "bg-white dark:bg-slate-850 text-blue-600 dark:text-blue-400 shadow-sm border border-slate-200/50 dark:border-slate-700/60"
+                    ? "bg-[var(--bg-surface)] dark:bg-slate-850 text-blue-600 dark:text-blue-400 shadow-sm border border-slate-200/50 dark:border-slate-700/60"
                     : "text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-350"
                 )}
               >
@@ -715,7 +715,7 @@ export default function CabinaAcademiaPage() {
                 className={cn(
                   "py-2 px-1 text-[9px] font-black uppercase tracking-widest rounded-lg flex flex-col sm:flex-row items-center justify-center gap-1.5 transition-all",
                   didacticMode === "game"
-                    ? "bg-white dark:bg-slate-850 text-blue-600 dark:text-blue-400 shadow-sm border border-slate-200/50 dark:border-slate-700/60"
+                    ? "bg-[var(--bg-surface)] dark:bg-slate-850 text-blue-600 dark:text-blue-400 shadow-sm border border-slate-200/50 dark:border-slate-700/60"
                     : "text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-350"
                 )}
               >

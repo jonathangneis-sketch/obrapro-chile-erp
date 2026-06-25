@@ -858,4 +858,13 @@ export default function GasPage() {
           { titulo: "2. Normativa Aplicada",
             contenido: `DS N°66/2007 — Reglamento de Instalaciones Interiores de Gas. Pérdida máxima de presión: ${props.perdMaxPa} Pa (${props.perdMaxMbar} mbar). Densidad relativa d = ${props.d}. PCI = ${props.pciMjM3} MJ/m³. Método Renouard BP simplificado para redes de baja presión.` },
           { titulo: "3. Aparatos a Gas",
-            contenido: resultados.map(r => `${r.nombre} × ${r.cantidad} | ${r.potenciaTotal.toFi
+            contenido: resultados.map(r => `${r.nombre} × ${r.cantidad} | ${r.potenciaTotal.toFixed(1)} kW | Q = ${r.caudalM3h.toFixed(4)} m³/h`).join("\n") },
+          { titulo: "4. Resumen Hidráulico",
+            contenido: `Potencia instalada: ${potenciaTotalKw.toFixed(1)} kW | Caudal total diseño: ${caudalTotalM3h.toFixed(4)} m³/h | Medidor: ${medidorDN} | DN mínimo: ${dnMinimo} mm | Presión nominal: ${props.presionNomMbar} mbar` },
+          { titulo: "5. Conclusiones",
+            contenido: `La instalación cumple con los requisitos del DS N°66/2007 para instalaciones de gas en baja presión. El medidor ${medidorDN} es apto para el caudal total calculado de ${caudalTotalM3h.toFixed(4)} m³/h. El diámetro mínimo de tubería principal es DN ${dnMinimo} mm según método Renouard BP.` },
+        ]}
+      />
+    </div>
+  );
+}

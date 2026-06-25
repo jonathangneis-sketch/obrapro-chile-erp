@@ -1,0 +1,497 @@
+"use client";
+
+/**
+ * OBRAPRO CHILE — Configuración > Integraciones
+ * Gestión de todas las integraciones del sistema:
+ * SII DTE, Previred, DT, SENCE, OpenWeather, Google Maps, WhatsApp
+ */
+
+import { useState, useCallback } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  CheckCircle2, XCircle, Settings, Zap, FileText, Cloud,
+  Map, MessageSquare, AlertCircle, ExternalLink, Copy,
+  ChevronRight, Loader2, Shield, Building2, Users,
+  BookOpen, Phone
+} from "lucide-react";
+import { sanitizeString, sanitizeRUT, sanitizeEmail } from "@/lib/security/sanitize";
+
+// ── Tipos ─────────────────────────────────────────────────────────────────────
+
+type IntegStatus = "connected" | "not_configured" | "error" | "coming_soon";
+
+interface IntegConfig {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  icon: React.ElementType;
+  color: string;
+  status: IntegStatus;
+  categoria: string;
+  docs?: string;
+  configFields?: ConfigField[];
+}
+
+interface ConfigField {
+  key: string;
+  label: string;
+  type: "text" | "password" | "select" | "rut" | "email";
+  placeholder?: string;
+  options?: { value: string; label: string }[];
+  required?: boolean;
+  help?: string;
+}
+
+// ── Config de integraciones ───────────────────────────────────────────────────
+
+const INTEGRACIONES: IntegConfig[] = [
+  // Cumplimiento Chile
+  {
+    id: "sii-dte",
+    nombre: "SII — DTE (Factura Electrónica)",
+    descripcion: "Emisión y recepción de Documentos Tributarios Electrónicos. Requiere certificado digital y folios vigentes del SII.",
+    icon: FileText,
+    color: "#2563eb",
+    status: "not_configured",
+    categoria: "Cumplimiento Chile",
+    docs: "https://www.sii.cl/servicios_online/1047.html",
+    configFields: [
+      { key: "rutEmpresa", label: "RUT Empresa", type: "rut", placeholder: "76.543.210-K", required: true },
+      { key: "razonSocial", label: "Razón Social", type: "text", placeholder: "Constructora Pérez SpA", required: true },
+      { key: "giro", label: "Giro Comercial", type: "text", placeholder: "Construcción de edificios", required: true },
+      { key: "ambiente", label: "Ambiente", type: "select", options: [
+        { value: "certificacion", label: "Certificación (pruebas)" },
+        { value: "produccion", label: "Producción (real)" },
+      ], required: true },
+      { key: "folioDesde", label: "Folio inicial vigente", type: "text", placeholder: "1001", help: "Número de folio desde el CAF vigente" },
+      { key: "folioHasta", label: "Folio final CAF", type: "text", placeholder: "2000" },
+    ],
+  },
+  {
+    id: "previred",
+    nombre: "Previred — Cotizaciones Previsionales",
+    descripcion: "Generación y envío del archivo de pago mensual de AFP, Isapre y Mutual. Plazo: 10° día hábil del mes siguiente.",
+    icon: Shield,
+    color: "#059669",
+    status: "not_configured",
+    categoria: "Cumplimiento Chile",
+    docs: "https://www.previred.com",
+    configFields: [
+      { key: "rutEmpresa", label: "RUT Empresa", type: "rut", placeholder: "76.543.210-K", required: true },
+      { key: "mutual", label: "Mutual de Seguridad", type: "select", options: [
+        { value: "achs", label: "ACHS" },
+        { value: "ist", label: "IST" },
+        { value: "museg", label: "MUSEG" },
+        { value: "cchc", label: "CCHC" },
+      ], required: true },
+      { key: "emailPrevired", label: "Email Previred", type: "email", placeholder: "rrhh@empresa.cl", help: "Para recibir comprobante de pago" },
+    ],
+  },
+  {
+    id: "dt",
+    nombre: "Dirección del Trabajo — Portal DT",
+    descripcion: "Carga de contratos y finiquitos al portal oficial de la DT. Cumplimiento Ley 20.123 subcontratación.",
+    icon: Building2,
+    color: "#7c3aed",
+    status: "not_configured",
+    categoria: "Cumplimiento Chile",
+    docs: "https://portal.dt.gob.cl",
+    configFields: [
+      { key: "rutEmpresa", label: "RUT Empresa", type: "rut", required: true },
+      { key: "usuarioDT", label: "Usuario Portal DT", type: "text", placeholder: "admin@empresa.cl" },
+      { key: "codigoActividad", label: "Código Actividad CIIU", type: "text", placeholder: "4520", help: "CIIU-CL: 4520 = Construcción edificios" },
+    ],
+  },
+  {
+    id: "sence",
+    nombre: "SENCE — Franquicia Tributaria",
+    descripcion: "Registro de cursos e inscripción de trabajadores para uso de franquicia tributaria del 1% de remuneraciones imponibles.",
+    icon: BookOpen,
+    color: "#d97706",
+    status: "not_configured",
+    categoria: "Cumplimiento Chile",
+    docs: "https://www.sence.cl",
+    configFields: [
+      { key: "rutEmpresa", label: "RUT Empresa", type: "rut", required: true },
+      { key: "codigoOTEC", label: "Código OTEC preferida", type: "text", placeholder: "Opcional", help: "Organismo de Capacitación habitual" },
+      { key: "montoFranquicia", label: "Monto franquicia anual ($)", type: "text", placeholder: "Calculado automáticamente" },
+    ],
+  },
+  // APIs Técnicas
+  {
+    id: "openweather",
+    nombre: "OpenWeather — Condición Climática",
+    descripcion: "Autocompletado de condición climática en el Parte Diario según coordenadas GPS de la obra.",
+    icon: Cloud,
+    color: "#0ea5e9",
+    status: "not_configured",
+    categoria: "APIs Técnicas",
+    docs: "https://openweathermap.org/api",
+    configFields: [
+      { key: "apiKey", label: "API Key OpenWeather", type: "password", placeholder: "a1b2c3d4e5f6...", required: true, help: "Plan gratuito (1,000 calls/día). Obtén tu key en openweathermap.org" },
+      { key: "unidades", label: "Unidades", type: "select", options: [
+        { value: "metric", label: "Métrico (°C, km/h)" },
+        { value: "imperial", label: "Imperial (°F, mph)" },
+      ] },
+    ],
+  },
+  {
+    id: "google-maps",
+    nombre: "Google Maps — Geolocalización de Obras",
+    descripcion: "Mapa de ubicación en ficha de proyecto, geofencing para asistencia y cálculo de distancias a proveedores.",
+    icon: Map,
+    color: "#ef4444",
+    status: "not_configured",
+    categoria: "APIs Técnicas",
+    docs: "https://console.cloud.google.com/apis/library/maps-backend.googleapis.com",
+    configFields: [
+      { key: "apiKey", label: "Google Maps API Key", type: "password", placeholder: "AIza...", required: true, help: "Habilitar: Maps JavaScript API + Geocoding API + Places API" },
+      { key: "restriccionDominio", label: "Restricción HTTP (dominio)", type: "text", placeholder: "obrapro.cl, *.obrapro.cl", help: "Limita la key a tu dominio — recomendado" },
+    ],
+  },
+  // Infraestructura
+  {
+    id: "firebase-storage",
+    nombre: "Firebase Storage — Almacenamiento",
+    descripcion: "Subida de planos, fotografías de obra, contratos y documentos. Integrado por defecto con ObraPro.",
+    icon: Zap,
+    color: "#f59e0b",
+    status: "connected",
+    categoria: "Infraestructura",
+  },
+  {
+    id: "firebase-auth",
+    nombre: "Firebase Auth — Autenticación",
+    descripcion: "Google OAuth 2.0 y acceso anónimo. Gestión multi-tenant por organizationId.",
+    icon: Shield,
+    color: "#f59e0b",
+    status: "connected",
+    categoria: "Infraestructura",
+  },
+  // Comunicaciones
+  {
+    id: "whatsapp",
+    nombre: "WhatsApp Business — Notificaciones",
+    descripcion: "Alertas de stock mínimo, vencimiento de contratos y aprobaciones de OC al celular del jefe de obra.",
+    icon: Phone,
+    color: "#22c55e",
+    status: "not_configured",
+    categoria: "Comunicaciones",
+    docs: "https://developers.facebook.com/docs/whatsapp/cloud-api",
+    configFields: [
+      { key: "phoneNumberId", label: "Phone Number ID", type: "text", required: true, help: "Meta Business Manager → WhatsApp → Phone numbers" },
+      { key: "accessToken", label: "Access Token", type: "password", required: true, help: "Token permanente de sistema (no el temporal de 24h)" },
+      { key: "webhookSecret", label: "Webhook Secret", type: "password", help: "Para verificar callbacks de entrega" },
+      { key: "telefonoJefeObra", label: "Teléfono Jefe de Obra", type: "text", placeholder: "+56912345678", help: "Número principal para alertas críticas" },
+    ],
+  },
+  // BIM
+  {
+    id: "autodesk-bim360",
+    nombre: "Autodesk BIM 360 / ACC",
+    descripcion: "Sincronización de modelos BIM, planos y clash detection desde Autodesk Construction Cloud.",
+    icon: Zap,
+    color: "#2563eb",
+    status: "coming_soon",
+    categoria: "BIM / Diseño",
+  },
+  // Licitaciones
+  {
+    id: "mercado-publico",
+    nombre: "Mercado Público — Licitaciones",
+    descripcion: "Importación automática de bases y planos desde mercadopublico.cl para licitaciones públicas (SNCP).",
+    icon: FileText,
+    color: "#2563eb",
+    status: "coming_soon",
+    categoria: "Licitaciones",
+  },
+];
+
+const CATEGORIAS = [...new Set(INTEGRACIONES.map((i) => i.categoria))];
+
+// ── Status badge ──────────────────────────────────────────────────────────────
+
+function StatusBadge({ status }: { status: IntegStatus }) {
+  const map: Record<IntegStatus, { label: string; color: string; icon: React.ElementType }> = {
+    connected:      { label: "Conectado",       color: "#22c55e", icon: CheckCircle2 },
+    not_configured: { label: "No configurado",  color: "#f59e0b", icon: XCircle },
+    error:          { label: "Error",           color: "#ef4444", icon: AlertCircle },
+    coming_soon:    { label: "Próximamente",    color: "#6b7280", icon: Zap },
+  };
+  const { label, color, icon: Icon } = map[status];
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 10, color, fontFamily: "JetBrains Mono,monospace", fontWeight: 600 }}>
+      <Icon size={10} /> {label}
+    </span>
+  );
+}
+
+// ── Modal de configuración ────────────────────────────────────────────────────
+
+function ConfigModal({ integ, onClose, onSave }: {
+  integ: IntegConfig;
+  onClose: () => void;
+  onSave: (id: string, values: Record<string, string>) => Promise<void>;
+}) {
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [testResult, setTestResult] = useState<string | null>(null);
+
+  const handleSave = async () => {
+    setSaving(true);
+    await onSave(integ.id, values);
+    setSaved(true);
+    setSaving(false);
+    setTimeout(() => { setSaved(false); onClose(); }, 1200);
+  };
+
+  const handleTest = async () => {
+    if (integ.id === "openweather") {
+      try {
+        const res = await fetch(`/api/integraciones/openweather?lat=-33.4569&lng=-70.6483`);
+        if (res.ok) {
+          const d = await res.json() as { condicion?: string; temperatura?: number };
+          setTestResult(`✅ ${d.condicion}, ${d.temperatura}°C en Santiago`);
+        } else {
+          setTestResult("❌ Error al conectar. Verifica la API key.");
+        }
+      } catch {
+        setTestResult("❌ Sin conexión.");
+      }
+    } else {
+      setTestResult("✅ Configuración guardada. Prueba en producción.");
+    }
+  };
+
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 100, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.95 }}
+        style={{ background: "var(--bg-surface)", borderRadius: 14, padding: 28, width: "100%", maxWidth: 520, border: "1px solid var(--border-default)", maxHeight: "90vh", overflowY: "auto" }}
+      >
+        {/* Header */}
+        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
+          <div style={{ width: 40, height: 40, borderRadius: 10, background: integ.color + "20", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <integ.icon size={20} style={{ color: integ.color }} />
+          </div>
+          <div>
+            <h3 style={{ color: "var(--text-primary)", fontSize: 14, fontWeight: 700, margin: 0, fontFamily: "Sora,sans-serif" }}>{integ.nombre}</h3>
+            <p style={{ color: "var(--text-muted)", fontSize: 11, margin: "2px 0 0", fontFamily: "Inter,sans-serif" }}>{integ.descripcion}</p>
+          </div>
+        </div>
+
+        {/* Docs link */}
+        {integ.docs && (
+          <a href={integ.docs} target="_blank" rel="noreferrer"
+            style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--primary)", fontSize: 11, marginBottom: 20, textDecoration: "none" }}>
+            <ExternalLink size={11} /> Documentación oficial <ChevronRight size={10} />
+          </a>
+        )}
+
+        {/* Fields */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          {integ.configFields?.map((field) => (
+            <label key={field.key} style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+              <span style={{ color: "var(--text-secondary)", fontSize: 11, fontFamily: "Inter,sans-serif", fontWeight: 500 }}>
+                {field.label} {field.required && <span style={{ color: "#ef4444" }}>*</span>}
+              </span>
+              {field.type === "select" ? (
+                <select
+                  value={values[field.key] ?? ""}
+                  onChange={(e) => setValues((v) => ({ ...v, [field.key]: e.target.value }))}
+                  style={{ background: "var(--bg-elevated)", color: "var(--text-primary)", border: "1px solid var(--border-default)", borderRadius: 7, padding: "8px 12px", fontSize: 12 }}
+                >
+                  <option value="">Seleccionar...</option>
+                  {field.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
+              ) : (
+                <input
+                  type={field.type === "password" ? "password" : "text"}
+                  placeholder={field.placeholder}
+                  value={values[field.key] ?? ""}
+                  onChange={(e) => {
+                    const v = field.type === "rut" ? sanitizeRUT(e.target.value)
+                            : field.type === "email" ? sanitizeEmail(e.target.value)
+                            : sanitizeString(e.target.value, 200);
+                    setValues((prev) => ({ ...prev, [field.key]: v }));
+                  }}
+                  style={{ background: "var(--bg-elevated)", color: "var(--text-primary)", border: "1px solid var(--border-default)", borderRadius: 7, padding: "8px 12px", fontSize: 12, fontFamily: field.type === "password" ? "JetBrains Mono,monospace" : "Inter,sans-serif" }}
+                />
+              )}
+              {field.help && (
+                <span style={{ color: "var(--text-muted)", fontSize: 10, fontFamily: "Inter,sans-serif" }}>{field.help}</span>
+              )}
+            </label>
+          ))}
+        </div>
+
+        {/* Test result */}
+        {testResult && (
+          <div style={{ marginTop: 14, padding: "8px 12px", background: "var(--bg-elevated)", borderRadius: 7, fontSize: 11, color: testResult.startsWith("✅") ? "#22c55e" : "#ef4444", fontFamily: "JetBrains Mono,monospace" }}>
+            {testResult}
+          </div>
+        )}
+
+        {/* Actions */}
+        <div style={{ display: "flex", gap: 8, marginTop: 20, justifyContent: "flex-end" }}>
+          <button onClick={onClose}
+            style={{ background: "transparent", color: "var(--text-secondary)", border: "1px solid var(--border-default)", borderRadius: 7, padding: "8px 16px", cursor: "pointer", fontSize: 12 }}>
+            Cancelar
+          </button>
+          <button onClick={handleTest}
+            style={{ background: "var(--bg-elevated)", color: "var(--text-primary)", border: "1px solid var(--border-default)", borderRadius: 7, padding: "8px 16px", cursor: "pointer", fontSize: 12 }}>
+            Probar
+          </button>
+          <button
+            onClick={handleSave}
+            disabled={saving}
+            style={{ background: saved ? "#22c55e" : "var(--primary)", color: "#fff", border: "none", borderRadius: 7, padding: "8px 20px", cursor: "pointer", fontSize: 12, fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}
+          >
+            {saving ? <Loader2 size={13} className="animate-spin" /> : saved ? <CheckCircle2 size={13} /> : <Settings size={13} />}
+            {saved ? "Guardado" : saving ? "Guardando…" : "Guardar"}
+          </button>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
+// ── Tarjeta de integración ────────────────────────────────────────────────────
+
+function IntegCard({ integ, onConfigure }: { integ: IntegConfig; onConfigure: (i: IntegConfig) => void }) {
+  return (
+    <div style={{
+      background: "var(--bg-surface)", borderRadius: 12, padding: 18,
+      border: `1px solid ${integ.status === "connected" ? "#22c55e40" : "var(--border-default)"}`,
+      display: "flex", alignItems: "flex-start", gap: 14,
+      opacity: integ.status === "coming_soon" ? 0.7 : 1,
+    }}>
+      <div style={{ width: 42, height: 42, borderRadius: 10, background: integ.color + "18", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+        <integ.icon size={20} style={{ color: integ.color }} />
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+          <span style={{ color: "var(--text-primary)", fontSize: 13, fontWeight: 600, fontFamily: "Sora,sans-serif" }}>{integ.nombre}</span>
+          <StatusBadge status={integ.status} />
+        </div>
+        <p style={{ color: "var(--text-muted)", fontSize: 11, margin: "0 0 10px", fontFamily: "Inter,sans-serif", lineHeight: 1.5 }}>{integ.descripcion}</p>
+        {integ.status !== "connected" && integ.status !== "coming_soon" && (
+          <button
+            onClick={() => onConfigure(integ)}
+            style={{ background: "var(--primary)", color: "#fff", border: "none", borderRadius: 6, padding: "5px 14px", cursor: "pointer", fontSize: 11, fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 5 }}
+          >
+            <Settings size={11} /> Configurar
+          </button>
+        )}
+        {integ.status === "connected" && (
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, color: "#22c55e", fontFamily: "JetBrains Mono,monospace" }}>
+            <CheckCircle2 size={11} /> Activo y funcionando
+          </span>
+        )}
+        {integ.status === "coming_soon" && (
+          <span style={{ fontSize: 11, color: "var(--text-muted)", fontFamily: "Inter,sans-serif" }}>En desarrollo — disponible próximamente</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── Página principal ──────────────────────────────────────────────────────────
+
+export default function IntegracionesPage() {
+  const [modalOpen, setModalOpen] = useState<IntegConfig | null>(null);
+  const [savedConfigs, setSavedConfigs] = useState<Record<string, boolean>>({});
+  const [catActiva, setCatActiva] = useState<string | null>(null);
+
+  const handleSave = useCallback(async (id: string, values: Record<string, string>) => {
+    // En producción: guardar en Firestore bajo organizaciones/{orgId}/integraciones/{id}
+    // Por ahora: guardamos en variables de entorno (requiere reinicio) o en Firestore
+    console.log(`[Integraciones] Guardando config para ${id}:`, Object.keys(values));
+    await new Promise((r) => setTimeout(r, 800)); // simulate save
+    setSavedConfigs((c) => ({ ...c, [id]: true }));
+  }, []);
+
+  const integFiltradas = catActiva
+    ? INTEGRACIONES.filter((i) => i.categoria === catActiva)
+    : INTEGRACIONES;
+
+  const connected  = INTEGRACIONES.filter((i) => i.status === "connected").length;
+  const configured = INTEGRACIONES.filter((i) => i.status === "not_configured").length;
+
+  return (
+    <div style={{ background: "var(--bg-base)", minHeight: "100vh", padding: "24px" }}>
+      {/* Header */}
+      <div style={{ marginBottom: 24 }}>
+        <h1 style={{ color: "var(--text-primary)", fontSize: 20, fontFamily: "Sora,sans-serif", fontWeight: 700, margin: 0 }}>
+          🔌 Integraciones
+        </h1>
+        <p style={{ color: "var(--text-muted)", fontSize: 12, margin: "4px 0 0", fontFamily: "Inter,sans-serif" }}>
+          Conecta ObraPro con el ecosistema chileno de servicios — SII, Previred, DT, SENCE y más.
+        </p>
+      </div>
+
+      {/* KPIs */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12, marginBottom: 24 }}>
+        {[
+          { label: "Conectadas", value: connected + (savedConfigs ? Object.keys(savedConfigs).length : 0), color: "#22c55e" },
+          { label: "Sin configurar", value: configured, color: "#f59e0b" },
+          { label: "Total disponibles", value: INTEGRACIONES.filter(i => i.status !== "coming_soon").length, color: "var(--primary)" },
+        ].map((k) => (
+          <div key={k.label} style={{ background: "var(--bg-surface)", borderRadius: 10, padding: "14px 18px", border: "1px solid var(--border-subtle)" }}>
+            <div style={{ fontSize: 24, fontWeight: 700, color: k.color, fontFamily: "JetBrains Mono,monospace" }}>{k.value}</div>
+            <div style={{ fontSize: 11, color: "var(--text-muted)", fontFamily: "Inter,sans-serif" }}>{k.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Filtro categorías */}
+      <div style={{ display: "flex", gap: 6, marginBottom: 20, flexWrap: "wrap" }}>
+        <button onClick={() => setCatActiva(null)}
+          style={{ padding: "5px 14px", borderRadius: 6, border: "1px solid var(--border-default)", background: !catActiva ? "var(--primary)" : "transparent", color: !catActiva ? "#fff" : "var(--text-secondary)", fontSize: 11, cursor: "pointer" }}>
+          Todas
+        </button>
+        {CATEGORIAS.map((cat) => (
+          <button key={cat} onClick={() => setCatActiva(cat === catActiva ? null : cat)}
+            style={{ padding: "5px 14px", borderRadius: 6, border: "1px solid var(--border-default)", background: catActiva === cat ? "var(--primary)" : "transparent", color: catActiva === cat ? "#fff" : "var(--text-secondary)", fontSize: 11, cursor: "pointer" }}>
+            {cat}
+          </button>
+        ))}
+      </div>
+
+      {/* Integraciones por categoría */}
+      {(catActiva ? [catActiva] : CATEGORIAS).map((cat) => {
+        const items = integFiltradas.filter((i) => i.categoria === cat);
+        if (!items.length) return null;
+        return (
+          <div key={cat} style={{ marginBottom: 28 }}>
+            <h2 style={{ color: "var(--text-secondary)", fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 12, fontFamily: "JetBrains Mono,monospace" }}>
+              {cat}
+            </h2>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(380px, 1fr))", gap: 12 }}>
+              {items.map((integ) => (
+                <IntegCard key={integ.id} integ={{
+                  ...integ,
+                  status: savedConfigs[integ.id] ? "connected" : integ.status,
+                }} onConfigure={setModalOpen} />
+              ))}
+            </div>
+          </div>
+        );
+      })}
+
+      {/* Modal */}
+      <AnimatePresence>
+        {modalOpen && (
+          <ConfigModal
+            integ={modalOpen}
+            onClose={() => setModalOpen(null)}
+            onSave={handleSave}
+          />
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

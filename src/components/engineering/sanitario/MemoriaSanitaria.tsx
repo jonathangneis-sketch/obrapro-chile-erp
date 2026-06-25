@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, startTransition } from "react";
+import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
   Droplets, Plus, CheckCircle2, AlertTriangle, Info, ChevronLeft, Activity, FileDown, Layout, Eye, X, Database
@@ -27,6 +27,8 @@ import { TablaResultados, FilaResultado } from "@/components/ui/TablaResultados"
 import { exportarMemoriaPDF } from "@/lib/export/exportPDF";
 import { exportarMemoriaDOCX } from "@/lib/export/exportDOCX";
 import { MemoriaExplicativa } from "@/lib/memoria-template";
+import { projectService } from "@/lib/services/projectService";
+import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
 
 let _sanUidCtr = 0;
 function uid(): string { return `san_${++_sanUidCtr}`; }
@@ -43,98 +45,109 @@ function buildDefaultSewerTramo(): SewerTramo {
   return { id: uid(), nudoOrigen: "CI-1", nudoDestino: "CI-2", longitudM: 10, pendientePercent: 3, diametroMm: 110, uehAcumuladas: 10, cotaTerrenoOrigen: 100, cotaTerrenoDestino: 99 };
 }
 
+interface DesignParams {
+  tipoEdificacion: string;
+  personas: number;
+  dotacion: number;
+}
+
+/** Estado persistido por proyecto (Firestore vía estadoHerramientaService). */
+interface SanitarioProyectoEstado {
+  networks: Record<SanitaryNetworkType, SanitarySegment[]>;
+  fittingsMap: Record<string, FittingCount>;
+  sewerCamaras: CamaraSewer[];
+  sewerTramos: SewerTramo[];
+  designParams: DesignParams;
+  sewerCotaInicial: number;
+}
+
+function construirEstadoInicial(): SanitarioProyectoEstado {
+  return {
+    networks: {
+      AGUA_FRIA: [buildDefaultSegment(), buildDefaultSegment()],
+      AGUA_CALIENTE: [],
+      ALCANTARILLADO: [], // compat legado — el alcantarillado usa estado especializado
+    },
+    fittingsMap: {},
+    sewerCamaras: [buildDefaultCamara()],
+    sewerTramos: [buildDefaultSewerTramo()],
+    designParams: { tipoEdificacion: "Vivienda Unifamiliar", personas: 4, dotacion: 150 },
+    sewerCotaInicial: 98.50,
+  };
+}
+
 export default function MemoriaSanitaria({ projectId }: { projectId?: string }) {
   const router = useRouter();
   const effectiveProjectId = projectId || "tool_sanitary_v2";
   const isToolMode = !projectId;
 
-  const [loading, setLoading] = useState(true);
   const [projectName, setProjectName] = useState("SALA DE INGENIERÍA SANITARIA");
   const [showPreview, setShowPreview] = useState(false);
-
-  // ── TARGET 01: DESIGN PARAMS ──
-  const [designParams, setDesignParams] = useState({
-    tipoEdificacion: "Vivienda Unifamiliar",
-    personas: 4,
-    dotacion: 150
-  });
-
   const [activeNetwork, setActiveNetwork] = useState<SanitaryNetworkType>("AGUA_FRIA");
-  const [networks, setNetworks] = useState<Record<SanitaryNetworkType, SanitarySegment[]>>({
-    AGUA_FRIA: [], AGUA_CALIENTE: [], ALCANTARILLADO: [] // ALCANTARILLADO kept for legacy compat if needed, but we use specialized state below
-  });
 
-  // Equivalent length fittings map for AP/AC
-  const [fittingsMap, setFittingsMap] = useState<Record<string, FittingCount>>({});
+  // ── Persistencia — Firestore vía estadoHerramientaService ──────────────────
+  const { estado, setEstado, cargando, guardando, version } =
+    useEstadoHerramienta<SanitarioProyectoEstado>(
+      projectId ?? null,
+      "sanitario-proyecto",
+      construirEstadoInicial()
+    );
+  const { networks, fittingsMap, sewerCamaras, designParams, sewerCotaInicial } = estado;
 
-  // ── TARGET 03: SEWER STATE ──
-  const [sewerCamaras, setSewerCamaras] = useState<CamaraSewer[]>([]);
-  const [sewerTramos, setSewerTramos] = useState<SewerTramo[]>([]);
-  const [sewerCotaInicial, setSewerCotaInicial] = useState<number>(98.50);
+  const setNetworks = useCallback(
+    (fn: (prev: Record<SanitaryNetworkType, SanitarySegment[]>) => Record<SanitaryNetworkType, SanitarySegment[]>) =>
+      setEstado(prev => ({ ...prev, networks: fn(prev.networks) })),
+    [setEstado]
+  );
+  const setSewerCamaras = useCallback(
+    (fn: (prev: CamaraSewer[]) => CamaraSewer[]) =>
+      setEstado(prev => ({ ...prev, sewerCamaras: fn(prev.sewerCamaras) })),
+    [setEstado]
+  );
+  const setDesignParams = useCallback(
+    (fn: (prev: DesignParams) => DesignParams) =>
+      setEstado(prev => ({ ...prev, designParams: fn(prev.designParams) })),
+    [setEstado]
+  );
 
-  function initDefaults() {
-    setNetworks({
-      AGUA_FRIA: [buildDefaultSegment(), buildDefaultSegment()],
-      AGUA_CALIENTE: [],
-      ALCANTARILLADO: []
-    });
-    setSewerCamaras([buildDefaultCamara()]);
-    setSewerTramos([buildDefaultSewerTramo()]);
-  }
-
+  // Migración única: datos legados de localStorage (project_data_*) → Firestore.
+  // Solo si Firestore aún no tiene estado para esta herramienta (version === 0).
+  const migracionLista = useRef(false);
   useEffect(() => {
-    startTransition(() => {
-      try {
-        const raw = localStorage.getItem(`project_data_${effectiveProjectId}`);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (!isToolMode) {
-            setProjectName(parsed.nombre || "PROYECTO DESCONOCIDO");
-          }
-          if (parsed.sanitario_v2) {
-            if (parsed.sanitario_v2.networks) setNetworks(parsed.sanitario_v2.networks);
-            if (parsed.sanitario_v2.fittingsMap) setFittingsMap(parsed.sanitario_v2.fittingsMap);
-            if (parsed.sanitario_v2.sewerCamaras) setSewerCamaras(parsed.sanitario_v2.sewerCamaras);
-            if (parsed.sanitario_v2.sewerTramos) setSewerTramos(parsed.sanitario_v2.sewerTramos);
-            if (parsed.sanitario_v2.designParams) setDesignParams(parsed.sanitario_v2.designParams);
-            if (parsed.sanitario_v2.sewerCotaInicial) setSewerCotaInicial(parsed.sanitario_v2.sewerCotaInicial);
-          } else {
-            initDefaults();
-          }
-        } else {
-          initDefaults();
-        }
-      } catch (err) {
-        console.error("Error loading sanitary data:", err);
-        initDefaults();
-      } finally {
-        setLoading(false);
-      }
-    });
-  }, [effectiveProjectId, isToolMode]);
-
-  const saveState = () => {
+    if (cargando || migracionLista.current) return;
+    migracionLista.current = true;
+    if (version !== 0) return;
     try {
-      const raw = localStorage.getItem(`project_data_${effectiveProjectId}`) || "{}";
-      const parsed = JSON.parse(raw);
-      parsed.sanitario_v2 = {
-        networks,
-        fittingsMap,
-        sewerCamaras,
-        sewerTramos,
-        designParams,
-        sewerCotaInicial
-      };
-      localStorage.setItem(`project_data_${effectiveProjectId}`, JSON.stringify(parsed));
-    } catch (err) {
-      console.error("Error saving sanitary data:", err);
-    }
-  };
+      const raw = localStorage.getItem(`project_data_${effectiveProjectId}`);
+      const legado = raw ? JSON.parse(raw)?.sanitario_v2 : null;
+      if (legado?.networks) {
+        const base = construirEstadoInicial();
+        setEstado(
+          {
+            networks: legado.networks ?? base.networks,
+            fittingsMap: legado.fittingsMap ?? base.fittingsMap,
+            sewerCamaras: legado.sewerCamaras ?? base.sewerCamaras,
+            sewerTramos: legado.sewerTramos ?? base.sewerTramos,
+            designParams: legado.designParams ?? base.designParams,
+            sewerCotaInicial: legado.sewerCotaInicial ?? base.sewerCotaInicial,
+          },
+          "Migración de datos legados (localStorage)"
+        );
+      }
+    } catch { /* dato legado ilegible — se ignora */ }
+  }, [cargando, version, effectiveProjectId, setEstado]);
 
-  // Auto-save on major changes
+  // Nombre del proyecto — Firestore (capa servicio).
   useEffect(() => {
-    if (!loading) saveState();
-  }, [networks, fittingsMap, sewerCamaras, sewerTramos, designParams, sewerCotaInicial, loading]);
+    if (isToolMode) return;
+    let cancelado = false;
+    projectService.getProjectDetails(effectiveProjectId).then(p => {
+      if (cancelado || !p) return;
+      const data = p as { nombre?: string };
+      setProjectName(data.nombre || "PROYECTO DESCONOCIDO");
+    });
+    return () => { cancelado = true; };
+  }, [isToolMode, effectiveProjectId]);
 
   // ── DESIGN PARAMS HANDLERS ──
   const handleEdificacionChange = (tipo: string) => {
@@ -186,8 +199,12 @@ export default function MemoriaSanitaria({ projectId }: { projectId?: string }) 
       };
     });
 
-    setFittingsMap(newFittingsMap);
-    setNetworks(prev => ({ ...prev, [activeNetwork]: newSegs }));
+    // Una sola escritura: evita versiones de auditoría redundantes
+    setEstado(prev => ({
+      ...prev,
+      fittingsMap: newFittingsMap,
+      networks: { ...prev.networks, [activeNetwork]: newSegs },
+    }));
   };
 
   const addAPSegment = () => {
@@ -264,7 +281,7 @@ export default function MemoriaSanitaria({ projectId }: { projectId?: string }) 
       cotaTerreno: Number(row.cotaTerreno) || 100,
       diametroMm: Number(row.diametroMm) || 110,
     }));
-    setSewerCamaras(newCams);
+    setSewerCamaras(() => newCams);
   };
 
   const sewerCamarasColumns: DataGridColumn[] = [
@@ -368,10 +385,10 @@ export default function MemoriaSanitaria({ projectId }: { projectId?: string }) 
     }
   };
 
-  if (loading) return <div className="flex justify-center p-20"><Activity className="animate-spin text-teal-500" /></div>;
+  if (cargando) return <div className="flex justify-center p-20"><Activity className="animate-spin text-teal-500" /></div>;
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 md:p-8 pb-24 text-slate-800">
+    <div className="min-h-screen bg-base p-4 md:p-8 pb-24 text-primary">
       {/* ── HEADER ─────────────────────────────────────────────── */}
       <div className="relative overflow-hidden rounded-2xl border border-cyan-500/20 bg-gradient-to-br from-cyan-500/10 via-transparent to-teal-500/5 p-6 mb-8">
         <div className="absolute -right-10 -top-10 w-48 h-48 bg-cyan-500/5 rounded-full blur-3xl pointer-events-none" />
@@ -380,7 +397,7 @@ export default function MemoriaSanitaria({ projectId }: { projectId?: string }) 
             {!isToolMode && (
               <button
                 onClick={() => router.push(`/dashboard/proyectos/${projectId}`)}
-                className="flex items-center gap-2 px-4 py-2.5 mt-2 bg-white/50 hover:bg-white border border-cyan-200/50 hover:border-cyan-500/50 rounded-xl text-slate-500 hover:text-cyan-600 transition-all font-black text-[10px] uppercase tracking-widest shadow-sm"
+                className="flex items-center gap-2 px-4 py-2.5 mt-2 bg-surface/50 hover:bg-surface border border-cyan-200/50 hover:border-cyan-500/50 rounded-xl text-muted hover:text-cyan-600 transition-all font-black text-[10px] uppercase tracking-widest shadow-card"
               >
                 <ChevronLeft size={14} /> Volver
               </button>
@@ -410,31 +427,34 @@ export default function MemoriaSanitaria({ projectId }: { projectId?: string }) 
             <DataBridgeButton projectId={effectiveProjectId} moduleType="sanitario" currentData={bomMaterials} />
             
             <button
-              onClick={() => saveState()}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:scale-[1.02] bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+              onClick={() => setEstado(prev => ({ ...prev }), "Guardado manual")}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:scale-[1.02] bg-surface border-default text-primary hover:bg-base"
             >
               <Database size={14} className="text-cyan-500" />
-              Guardar Nube
-            </button>
-            <button
-              onClick={generatePDF}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-black transition-all hover:scale-[1.02] shadow-lg shadow-cyan-500/20 bg-gradient-to-r from-cyan-600 to-cyan-500 text-white"
-            >
-              <FileDown size={14} /> Exportar PDF
-            </button>
-            <button disabled className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-400 text-xs font-semibold cursor-not-allowed">
-              <FileDown size={14} /> Exportar Word
+              {guardando ? "Guardando…" : "Guardar Nube"}
             </button>
             <button
               onClick={previewPDF}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:scale-[1.02]"
-              style={{ background: "var(--bg-elevated)", borderColor: "var(--border-default)", color: "var(--text-secondary)" }}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-black transition-all hover:scale-[1.02] shadow-lg shadow-cyan-500/20 bg-gradient-to-r from-cyan-600 to-cyan-500 text-white"
             >
-              <Eye size={14} /> Preview
+              <Eye size={14} /> Previsualizar PDF
             </button>
+            <button disabled className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-default bg-elevated text-muted text-xs font-semibold cursor-not-allowed">
+              <FileDown size={14} /> Exportar Word
+            </button>
+            {!isToolMode && (
+              <button
+                onClick={() => router.push(`/dashboard/proyectos/${projectId}/herramientas/apu`)}
+                className="flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-bold transition-all hover:opacity-80"
+                style={{ borderColor: "#2D6BE4", color: "#2D6BE4", background: "var(--bg-elevated)" }}
+                title="Ir al APU para costear materiales sanitarios"
+              >
+                <Activity size={14} /> → APU
+              </button>
+            )}
             <button
-              onClick={() => { if (confirm('¿Limpiar todos los tramos?')) { initDefaults(); } }}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-red-200 text-red-500 bg-white hover:bg-red-50 text-xs font-bold transition-all hover:scale-[1.02]"
+              onClick={() => { if (confirm('¿Limpiar todos los tramos?')) { setEstado(construirEstadoInicial(), "Limpieza de tramos"); } }}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-red-200 text-red-500 bg-surface hover:bg-red-50 text-xs font-bold transition-all hover:scale-[1.02]"
             >
               <X size={14} /> Limpiar
             </button>
@@ -443,22 +463,22 @@ export default function MemoriaSanitaria({ projectId }: { projectId?: string }) 
       </div>
 
       {/* DESIGN PARAMS PANEL */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 mb-8 shadow-sm">
-        <h3 className="text-xs font-black uppercase text-slate-500 mb-4 flex items-center gap-2"><Layout size={14} /> Parámetros de Diseño RIDAA</h3>
+      <div className="bg-surface border border-default rounded-2xl p-6 mb-8 shadow-card">
+        <h3 className="text-xs font-black uppercase text-muted mb-4 flex items-center gap-2"><Layout size={14} /> Parámetros de Diseño RIDAA</h3>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
           <div className="space-y-2">
-            <label className="text-[10px] font-bold uppercase text-slate-400">Tipo de Edificación</label>
-            <select className="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl text-sm font-bold" value={designParams.tipoEdificacion} onChange={e => handleEdificacionChange(e.target.value)}>
+            <label className="text-[10px] font-bold uppercase text-muted">Tipo de Edificación</label>
+            <select className="w-full bg-base border border-default p-3 rounded-xl text-sm font-bold" value={designParams.tipoEdificacion} onChange={e => handleEdificacionChange(e.target.value)}>
               {dotacionesDiarias.map(d => <option key={d.recinto} value={d.recinto}>{d.recinto}</option>)}
             </select>
           </div>
           <div className="space-y-2">
-            <label className="text-[10px] font-bold uppercase text-slate-400">Personas/Usuarios</label>
-            <input type="number" className="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl text-sm font-bold" value={designParams.personas} onChange={e => setDesignParams(prev => ({ ...prev, personas: Number(e.target.value) }))} />
+            <label className="text-[10px] font-bold uppercase text-muted">Personas/Usuarios</label>
+            <input type="number" className="w-full bg-base border border-default p-3 rounded-xl text-sm font-bold" value={designParams.personas} onChange={e => setDesignParams(prev => ({ ...prev, personas: Number(e.target.value) }))} />
           </div>
           <div className="space-y-2">
-            <label className="text-[10px] font-bold uppercase text-slate-400">Dotación (L/hab/día)</label>
-            <input type="number" className="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl text-sm font-bold" value={designParams.dotacion} onChange={e => setDesignParams(prev => ({ ...prev, dotacion: Number(e.target.value) }))} />
+            <label className="text-[10px] font-bold uppercase text-muted">Dotación (L/hab/día)</label>
+            <input type="number" className="w-full bg-base border border-default p-3 rounded-xl text-sm font-bold" value={designParams.dotacion} onChange={e => setDesignParams(prev => ({ ...prev, dotacion: Number(e.target.value) }))} />
           </div>
           <div className="p-4 bg-teal-50 rounded-xl border border-teal-100 flex flex-col justify-center">
             <p className="text-[10px] font-bold uppercase text-teal-600">Consumo Diario Total</p>
@@ -470,7 +490,7 @@ export default function MemoriaSanitaria({ projectId }: { projectId?: string }) 
       {/* TABS */}
       <div className="flex gap-2 mb-6">
         {(["AGUA_FRIA", "AGUA_CALIENTE", "ALCANTARILLADO"] as SanitaryNetworkType[]).map(t => (
-          <button key={t} onClick={() => setActiveNetwork(t)} className={cn("px-5 py-3 rounded-xl text-[10px] font-black uppercase border", t === activeNetwork ? "bg-teal-50 border-teal-300 text-teal-700" : "bg-white text-slate-500 hover:bg-slate-50")}>
+          <button key={t} onClick={() => setActiveNetwork(t)} className={cn("px-5 py-3 rounded-xl text-[10px] font-black uppercase border", t === activeNetwork ? "bg-teal-50 border-teal-300 text-teal-700" : "bg-surface text-muted hover:bg-base")}>
             {t.replace("_", " ")}
           </button>
         ))}
@@ -480,9 +500,9 @@ export default function MemoriaSanitaria({ projectId }: { projectId?: string }) 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {activeNetwork !== "ALCANTARILLADO" ? (
           <div className="lg:col-span-12 space-y-6">
-            <div className="bg-white border border-slate-200 rounded-xl p-2 md:p-3 shadow-sm overflow-x-auto">
-              <div className="flex items-center justify-between mb-5 pb-4 border-b border-slate-100">
-                <h3 className="text-xs font-black text-slate-900 uppercase tracking-wide">
+            <div className="bg-surface border border-default rounded-xl p-2 md:p-3 shadow-card overflow-x-auto">
+              <div className="flex items-center justify-between mb-5 pb-4 border-b border-subtle">
+                <h3 className="text-xs font-black text-primary uppercase tracking-wide">
                   Tramos — {activeNetwork.replace("_", " ")}
                 </h3>
                 <button
@@ -507,9 +527,9 @@ export default function MemoriaSanitaria({ projectId }: { projectId?: string }) 
           </div>
         ) : (
           <div className="lg:col-span-12 space-y-6">
-            <div className="bg-white border border-slate-200 rounded-xl p-2 md:p-3 shadow-sm overflow-x-auto">
-              <div className="flex items-center justify-between mb-5 pb-4 border-b border-slate-100">
-                <h3 className="text-xs font-black text-slate-900 uppercase tracking-wide">
+            <div className="bg-surface border border-default rounded-xl p-2 md:p-3 shadow-card overflow-x-auto">
+              <div className="flex items-center justify-between mb-5 pb-4 border-b border-subtle">
+                <h3 className="text-xs font-black text-primary uppercase tracking-wide">
                   Cámaras de Inspección — Alcantarillado
                 </h3>
                 <button
@@ -585,67 +605,7 @@ export default function MemoriaSanitaria({ projectId }: { projectId?: string }) 
           />
 
           {/* Botones de Exportación */}
-          <div className="flex flex-wrap gap-3 mt-6 no-print">
-            <button
-              onClick={() => exportarMemoriaPDF("Memoria-Sanitaria-ObraPro")}
-              className="flex items-center gap-2 px-6 py-2.5 bg-teal-600 hover:bg-teal-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-xl active:scale-95"
-            >
-              <FileDown size={14} /> Exportar PDF
-            </button>
-            <button
-              onClick={() => {
-                const memoriaData: MemoriaExplicativa = {
-                  proyecto: {
-                    nombre: projectName,
-                    ubicacion: "Ubicación del Proyecto",
-                    propietario: "Propietario del Proyecto",
-                    proyectista: isToolMode ? "Usuario Local" : "Proyectista ObraPro",
-                    fecha: new Date().toLocaleDateString("es-CL"),
-                    revision: "Rev. 1",
-                  },
-                  especialidad: "sanitario",
-                  normativaAplicable: ["DS N°50 RIDAA", "NCh 2485"],
-                  descripcionProyecto: `Instalación sanitaria. Total UEH: ${globalResultFria.totalUeh}. QMP: ${globalResultFria.maxQmpLmin?.toFixed(2)} L/min.`,
-                  parametrosDiseno: {
-                    "Tipo Edificación": designParams.tipoEdificacion,
-                    "Personas": designParams.personas,
-                    "Dotación": `${designParams.dotacion} L/hab/día`,
-                    "Consumo Diario": `${consumoDiarioTotal} L/día`,
-                  },
-                  resultadosCalculo: (() => {
-                    const maxVel = globalResultFria.segmentsAudit.length > 0
-                      ? Math.max(...globalResultFria.segmentsAudit.map(s => s.velocidadMs))
-                      : 0;
-                    return [
-                      {
-                        descripcion: "Velocidad Máxima Interior",
-                        valor: maxVel,
-                        unidad: "m/s",
-                        limiteNormativo: "≤ 2.5 m/s",
-                        normativa: "DS N°50",
-                        cumple: maxVel <= 2.5,
-                      },
-                      {
-                        descripcion: "Total UEH",
-                        valor: globalResultFria.totalUeh,
-                        unidad: "UEH",
-                        limiteNormativo: "N/A",
-                        normativa: "DS N°50",
-                        cumple: true,
-                      },
-                    ];
-                  })(),
-                  conclusiones: globalResultFria.isValid
-                    ? `La instalación sanitaria cumple con los requisitos del DS N°50 (RIDAA). Se han validado los diámetros, velocidades y caudales.`
-                    : `Se detectaron incumplimientos en la instalación sanitaria. Se requiere revisión antes de la presentación.`,
-                };
-                exportarMemoriaDOCX(memoriaData, "Memoria-Sanitaria-ObraPro");
-              }}
-              className="flex items-center gap-2 px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-xl active:scale-95"
-            >
-              <FileDown size={14} /> Exportar Word
-            </button>
-          </div>
+          {/* Botones de Exportación Removidos para forzar el uso del generador oficial superior */}
         </PlanillaTecnica>
       </div>
     </div>

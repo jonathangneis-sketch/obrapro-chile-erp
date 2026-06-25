@@ -117,7 +117,18 @@ export function useTheme() {
 // ── Provider ───────────────────────────────────────────────────────────────
 
 const STORAGE_KEY = "obrapro-theme";
-const DEFAULT_THEME: ThemeId = "ingenieria-clasica";
+const DEFAULT_THEME: ThemeId = "graphite";
+
+const applyTheme = (id: ThemeId) => {
+  const def = THEMES.find((t) => t.id === id) ?? THEMES[0];
+  const root = document.documentElement;
+  root.setAttribute("data-theme", id);
+  if (def.dark) {
+    root.classList.remove("light-theme");
+  } else {
+    root.classList.add("light-theme");
+  }
+};
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<ThemeId>(DEFAULT_THEME);
@@ -128,6 +139,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       const saved = localStorage.getItem(STORAGE_KEY) as ThemeId | null;
       if (saved && THEMES.find((t) => t.id === saved)) {
         applyTheme(saved);
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setThemeState(saved);
       } else {
         applyTheme(DEFAULT_THEME);
@@ -136,19 +148,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       applyTheme(DEFAULT_THEME);
     }
   }, []);
-
-  const applyTheme = (id: ThemeId) => {
-    const def = THEMES.find((t) => t.id === id) ?? THEMES[0];
-    const root = document.documentElement;
-    // Aplicar data-theme para CSS variables
-    root.setAttribute("data-theme", id);
-    // Light Enterprise usa body claro — resto oscuro
-    if (def.dark) {
-      root.classList.remove("light-theme");
-    } else {
-      root.classList.add("light-theme");
-    }
-  };
 
   const setTheme = useCallback((id: ThemeId) => {
     applyTheme(id);

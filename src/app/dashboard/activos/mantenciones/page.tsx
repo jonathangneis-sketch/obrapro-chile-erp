@@ -1,0 +1,315 @@
+"use client";
+
+import React, { useEffect, useState, useMemo } from "react";
+import { useAuth } from "@/contexts/AuthContext";
+import { toast, Toaster } from "sonner";
+import { Plus, Wrench, AlertTriangle, CheckCircle2, Clock, Truck, Search } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  mantencionRepository,
+  type Mantencion,
+  type Maquinaria,
+  type TipoMantencion,
+  type EstadoMantencion,
+} from "@/lib/repositories/MantencionRepository";
+
+const estadoCfg: Record<EstadoMantencion, { color: string; icon: React.ElementType }> = {
+  Programada:  { color: "var(--primary)",        icon: Clock },
+  "En Curso":  { color: "var(--status-warning)", icon: Wrench },
+  Completada:  { color: "var(--status-success)", icon: CheckCircle2 },
+  Vencida:     { color: "var(--status-error)",   icon: AlertTriangle },
+};
+
+const fmt = (d: string) => d ? new Date(d + "T12:00:00").toLocaleDateString("es-CL") : "—";
+const fmtCLP = (n: number) => n ? new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n) : "—";
+
+const st = {
+  input: { width: "100%", padding: "8px 12px", background: "var(--bg-base)", border: "1px solid var(--border-default)", borderRadius: 7, color: "var(--text-primary)", fontSize: 13, outline: "none", boxSizing: "border-box" } as React.CSSProperties,
+  label: { display: "block", marginBottom: 5, fontSize: 10, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase" as const, letterSpacing: "0.07em" } as React.CSSProperties,
+  textarea: { width: "100%", padding: "8px 12px", background: "var(--bg-base)", border: "1px solid var(--border-default)", borderRadius: 7, color: "var(--text-primary)", fontSize: 13, outline: "none", resize: "vertical" as const, minHeight: 64, boxSizing: "border-box" } as React.CSSProperties,
+};
+
+const emptyForm = (): Omit<Mantencion, "id" | "organizationId"> => ({
+  maquinariaId: "", maquinariaNombre: "", tipo: "Preventiva", descripcion: "",
+  tecnico: "", fechaProgramada: new Date().toISOString().split("T")[0],
+  fechaEjecucion: "", costoEstimado: 0, costoReal: 0, estado: "Programada", observaciones: "",
+});
+
+function diasHasta(fecha: string): number {
+  if (!fecha) return 0;
+  return Math.ceil((new Date(fecha + "T12:00:00").getTime() - Date.now()) / 86_400_000);
+}
+
+export default function MantencionesPage() {
+  const { user, sesion } = useAuth();
+  const [items, setItems] = useState<Mantencion[]>([]);
+  const [maquinaria, setMaquinaria] = useState<Maquinaria[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showModal, setShowModal] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState(emptyForm());
+  const [busqueda, setBusqueda] = useState("");
+  const [filtroEstado, setFiltroEstado] = useState<EstadoMantencion | "Todas">("Todas");
+
+  const isGuest = user?.isAnonymous || (user?.uid?.startsWith("demo-") ?? false);
+
+  const fetchData = async () => {
+    if (isGuest || !sesion?.organizationId) { setLoading(false); return; }
+    const orgId = sesion.organizationId;
+    try {
+      setLoading(true);
+      const [mantData, maquinariaData] = await Promise.all([
+        mantencionRepository.listByOrganization(orgId),
+        mantencionRepository.listMaquinariaByOrganization(orgId),
+      ]);
+      setItems(mantData);
+      setMaquinaria(maquinariaData);
+    } catch { toast.error("Error al cargar mantenciones"); }
+    finally { setLoading(false); }
+  };
+
+  useEffect(() => { void fetchData(); }, [sesion?.organizationId]);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    if (name === "maquinariaId") {
+      const maq = maquinaria.find(m => m.id === value);
+      setForm(p => ({ ...p, maquinariaId: value, maquinariaNombre: maq ? `${maq.patente} — ${maq.marcaModelo}` : "" }));
+    } else {
+      setForm(p => ({ ...p, [name]: name === "costoEstimado" || name === "costoReal" ? Number(value) : value }));
+    }
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!sesion?.organizationId) return;
+    setSaving(true);
+    try {
+      await mantencionRepository.create(sesion.organizationId, form);
+      toast.success("Mantención registrada.");
+      setShowModal(false);
+      setForm(emptyForm());
+      void fetchData();
+    } catch { toast.error("Error al guardar."); }
+    finally { setSaving(false); }
+  };
+
+  const filtrados = useMemo(() => {
+    let r = items;
+    if (filtroEstado !== "Todas") r = r.filter(i => i.estado === filtroEstado);
+    if (busqueda) {
+      const t = busqueda.toLowerCase();
+      r = r.filter(i => i.maquinariaNombre.toLowerCase().includes(t) || i.tipo.toLowerCase().includes(t) || i.tecnico.toLowerCase().includes(t));
+    }
+    return r;
+  }, [items, filtroEstado, busqueda]);
+
+  const kpis = useMemo(() => ({
+    total:      items.length,
+    programadas: items.filter(i => i.estado === "Programada").length,
+    vencidas:    items.filter(i => i.estado === "Vencida").length,
+    proximas:    items.filter(i => i.estado === "Programada" && diasHasta(i.fechaProgramada) <= 7 && diasHasta(i.fechaProgramada) >= 0).length,
+  }), [items]);
+
+  const ESTADOS: (EstadoMantencion | "Todas")[] = ["Todas", "Programada", "En Curso", "Completada", "Vencida"];
+
+  return (
+    <div style={{ padding: "28px 24px", minHeight: "100vh", background: "var(--bg-base)" }}>
+      <Toaster position="top-right" />
+
+      {/* Header */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 24 }}>
+        <div>
+          <h1 style={{ fontSize: 22, fontWeight: 700, color: "var(--text-primary)", margin: 0, display: "flex", alignItems: "center", gap: 10 }}>
+            <Wrench size={22} color="var(--primary)" /> Mantenciones
+          </h1>
+          <p style={{ color: "var(--text-secondary)", fontSize: 13, margin: "4px 0 0" }}>
+            Mantenimiento preventivo y correctivo de maquinaria y equipos
+          </p>
+        </div>
+        <button onClick={() => setShowModal(true)}
+          style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 18px", background: "var(--primary)", color: "#fff", border: "none", borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
+          <Plus size={16} /> Nueva Mantención
+        </button>
+      </div>
+
+      {/* KPIs */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 12, marginBottom: 24 }}>
+        {[
+          { label: "Total Mantenciones", value: kpis.total,      color: "var(--primary)",        Icon: Wrench },
+          { label: "Programadas",         value: kpis.programadas, color: "var(--status-warning)", Icon: Clock },
+          { label: "Próximas (7 días)",   value: kpis.proximas,   color: "var(--accent)",         Icon: AlertTriangle },
+          { label: "Vencidas",            value: kpis.vencidas,   color: "var(--status-error)",   Icon: AlertTriangle },
+        ].map(({ label, value, color, Icon }) => (
+          <motion.div key={label} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
+            style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", borderRadius: 12, padding: "16px 18px", display: "flex", alignItems: "center", gap: 12 }}>
+            <div style={{ width: 36, height: 36, borderRadius: 9, background: `${color}18`, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <Icon size={17} color={color} />
+            </div>
+            <div>
+              <div style={{ fontSize: 21, fontWeight: 800, color: "var(--text-primary)", fontFamily: "var(--font-mono)", lineHeight: 1 }}>{value}</div>
+              <div style={{ fontSize: 10.5, color: "var(--text-muted)", marginTop: 2 }}>{label}</div>
+            </div>
+          </motion.div>
+        ))}
+      </div>
+
+      {/* Filtros */}
+      <div style={{ display: "flex", gap: 10, marginBottom: 16, flexWrap: "wrap" }}>
+        <div style={{ position: "relative" }}>
+          <Search size={13} color="var(--text-muted)" style={{ position: "absolute", left: 10, top: 10 }} />
+          <input type="text" placeholder="Buscar por equipo, técnico..." value={busqueda} onChange={e => setBusqueda(e.target.value)}
+            style={{ ...st.input, width: 260, paddingLeft: 30 }} />
+        </div>
+        <div style={{ display: "flex", gap: 6 }}>
+          {ESTADOS.map(e => (
+            <button key={e} onClick={() => setFiltroEstado(e)}
+              style={{ padding: "6px 14px", borderRadius: 6, fontSize: 11, fontWeight: 700, cursor: "pointer", border: "1px solid var(--border-default)", background: filtroEstado === e ? "var(--primary)" : "var(--bg-surface)", color: filtroEstado === e ? "#fff" : "var(--text-secondary)" }}>
+              {e}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Tabla */}
+      {loading ? (
+        <div style={{ padding: 40, textAlign: "center", color: "var(--text-muted)", fontSize: 14 }}>Cargando mantenciones...</div>
+      ) : filtrados.length === 0 ? (
+        <div style={{ padding: "56px 0", textAlign: "center", background: "var(--bg-surface)", border: "1px dashed var(--border-default)", borderRadius: 12 }}>
+          <Wrench size={30} color="var(--text-muted)" style={{ margin: "0 auto 10px" }} />
+          <p style={{ color: "var(--text-muted)", fontSize: 13, margin: 0 }}>
+            {items.length === 0 ? "No hay mantenciones registradas." : "Sin resultados para los filtros aplicados."}
+          </p>
+        </div>
+      ) : (
+        <div style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", borderRadius: 12, overflow: "hidden" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <thead>
+              <tr style={{ background: "var(--bg-elevated)" }}>
+                {["Equipo", "Tipo", "Técnico", "F. Programada", "F. Ejecución", "Costo Est.", "Estado", "Días"].map(h => (
+                  <th key={h} style={{ padding: "9px 13px", textAlign: "left", fontSize: 9.5, fontWeight: 900, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.07em" }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {filtrados.map((item, i) => {
+                const cfg = estadoCfg[item.estado];
+                const StatusIcon = cfg.icon;
+                const dias = diasHasta(item.fechaProgramada);
+                const diasColor = dias < 0 ? "var(--status-error)" : dias <= 7 ? "var(--status-warning)" : "var(--text-muted)";
+                return (
+                  <motion.tr key={item.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.025 }}
+                    style={{ borderTop: "1px solid var(--border-subtle)", background: i % 2 === 0 ? "var(--bg-surface)" : "var(--bg-base)" }}>
+                    <td style={{ padding: "10px 13px" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
+                        <Truck size={13} color="var(--text-muted)" />
+                        <div>
+                          <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text-primary)" }}>{item.maquinariaNombre || "—"}</div>
+                          {item.descripcion && <div style={{ fontSize: 10.5, color: "var(--text-muted)", marginTop: 1 }}>{item.descripcion}</div>}
+                        </div>
+                      </div>
+                    </td>
+                    <td style={{ padding: "10px 13px" }}>
+                      <span style={{ fontSize: 10, fontWeight: 700, padding: "3px 8px", borderRadius: 4, background: "var(--bg-elevated)", color: "var(--text-secondary)" }}>{item.tipo}</span>
+                    </td>
+                    <td style={{ padding: "10px 13px", fontSize: 12, color: "var(--text-secondary)" }}>{item.tecnico || "—"}</td>
+                    <td style={{ padding: "10px 13px", fontSize: 12, color: "var(--text-secondary)" }}>{fmt(item.fechaProgramada)}</td>
+                    <td style={{ padding: "10px 13px", fontSize: 12, color: "var(--text-secondary)" }}>{fmt(item.fechaEjecucion)}</td>
+                    <td style={{ padding: "10px 13px", fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--text-primary)" }}>{fmtCLP(item.costoEstimado)}</td>
+                    <td style={{ padding: "10px 13px" }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 10, fontWeight: 800, padding: "3px 9px", borderRadius: 4, background: `${cfg.color}18`, color: cfg.color }}>
+                        <StatusIcon size={11} />{item.estado}
+                      </span>
+                    </td>
+                    <td style={{ padding: "10px 13px", fontSize: 11, fontWeight: 700, fontFamily: "var(--font-mono)", color: diasColor }}>
+                      {item.estado === "Completada" ? "✓" : dias < 0 ? `${Math.abs(dias)}d venc.` : dias === 0 ? "HOY" : `${dias}d`}
+                    </td>
+                  </motion.tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Modal */}
+      <AnimatePresence>
+        {showModal && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", zIndex: 50, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}
+            onClick={e => e.target === e.currentTarget && setShowModal(false)}>
+            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
+              style={{ background: "var(--bg-surface)", border: "1px solid var(--border-default)", borderRadius: 14, padding: 28, width: "100%", maxWidth: 640, maxHeight: "90vh", overflowY: "auto" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+                <h2 style={{ fontSize: 16, fontWeight: 700, color: "var(--text-primary)", margin: 0 }}>Nueva Mantención</h2>
+                <button onClick={() => setShowModal(false)} style={{ background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer", fontSize: 18 }}>✕</button>
+              </div>
+              <form onSubmit={handleSave}>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 14 }}>
+                  <div style={{ gridColumn: "span 2" }}>
+                    <label style={st.label}>Equipo / Maquinaria</label>
+                    <select name="maquinariaId" value={form.maquinariaId} onChange={handleChange} style={st.input}>
+                      <option value="">— Seleccionar equipo —</option>
+                      {maquinaria.map(m => <option key={m.id} value={m.id}>{m.patente} — {m.marcaModelo}</option>)}
+                    </select>
+                    {maquinaria.length === 0 && <p style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>Registra equipos en Activos → Maquinaria primero.</p>}
+                  </div>
+                  <div>
+                    <label style={st.label}>Tipo de Mantención</label>
+                    <select name="tipo" value={form.tipo} onChange={handleChange} style={st.input}>
+                      {(["Preventiva","Correctiva","Revisión Técnica","Cambio Aceite","Otro"] as TipoMantencion[]).map(t => <option key={t}>{t}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label style={st.label}>Estado</label>
+                    <select name="estado" value={form.estado} onChange={handleChange} style={st.input}>
+                      {(["Programada","En Curso","Completada","Vencida"] as EstadoMantencion[]).map(e => <option key={e}>{e}</option>)}
+                    </select>
+                  </div>
+                  <div style={{ gridColumn: "span 2" }}>
+                    <label style={st.label}>Descripción del Trabajo</label>
+                    <input name="descripcion" value={form.descripcion} onChange={handleChange} style={st.input} placeholder="ej: Cambio filtros, revisión frenos..." />
+                  </div>
+                  <div>
+                    <label style={st.label}>Técnico Responsable</label>
+                    <input name="tecnico" value={form.tecnico} onChange={handleChange} style={st.input} placeholder="Nombre del técnico" />
+                  </div>
+                  <div>
+                    <label style={st.label}>Fecha Programada</label>
+                    <input type="date" name="fechaProgramada" value={form.fechaProgramada} onChange={handleChange} style={st.input} required />
+                  </div>
+                  <div>
+                    <label style={st.label}>Fecha Ejecución Real</label>
+                    <input type="date" name="fechaEjecucion" value={form.fechaEjecucion} onChange={handleChange} style={st.input} />
+                  </div>
+                  <div>
+                    <label style={st.label}>Costo Estimado (CLP)</label>
+                    <input type="number" name="costoEstimado" value={form.costoEstimado || ""} onChange={handleChange} style={st.input} min="0" placeholder="0" />
+                  </div>
+                  <div>
+                    <label style={st.label}>Costo Real (CLP)</label>
+                    <input type="number" name="costoReal" value={form.costoReal || ""} onChange={handleChange} style={st.input} min="0" placeholder="0" />
+                  </div>
+                  <div style={{ gridColumn: "span 2" }}>
+                    <label style={st.label}>Observaciones</label>
+                    <textarea name="observaciones" value={form.observaciones} onChange={handleChange} style={st.textarea} placeholder="Repuestos utilizados, incidencias..." />
+                  </div>
+                </div>
+                <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, paddingTop: 14, borderTop: "1px solid var(--border-subtle)" }}>
+                  <button type="button" onClick={() => setShowModal(false)}
+                    style={{ padding: "8px 16px", background: "transparent", border: "1px solid var(--border-default)", color: "var(--text-secondary)", borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
+                    Cancelar
+                  </button>
+                  <button type="submit" disabled={saving}
+                    style={{ padding: "8px 20px", background: "var(--primary)", color: "#fff", border: "none", borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: saving ? "not-allowed" : "pointer", opacity: saving ? 0.7 : 1 }}>
+                    {saving ? "Guardando..." : "Registrar Mantención"}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

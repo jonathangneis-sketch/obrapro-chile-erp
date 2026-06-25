@@ -9,8 +9,12 @@ import {
 export type RICType = 'ALUMBRADO' | 'ENCHUFES' | 'FUERZA' | 'IRVE' | 'INDUSTRIAL' | 'EMERGENCIA';
 
 export const LIMITES_RIC = {
+  /** ΔV máximo del alimentador o subalimentador — RIC N°3 Art. 5.1.3 */
+  caidaTensionAlimentadorMaxPct: 3.0,
+  /** ΔV total acumulado (alimentador + circuito terminal) — RIC N°3 Art. 5.1.3 */
+  caidaTensionTotalMaxPct: 5.0,
+  /** @deprecated Renombrado a caidaTensionAlimentadorMaxPct. */
   caidaTensionTerminalMaxPct: 3.0,
-  caidaTensionTotalMaxPct: 5.0
 };
 
 export interface RICCircuitInput {
@@ -92,6 +96,63 @@ export interface TableroAuditResult {
   };
   /** Caída de tensión acumulada del alimentador + circuito más desfavorable */
   caidaTotalMaxPct: number;
+  /** ≥4 circuitos → requiere corte omnipolar fase+neutro (RIC N°2) */
+  requiresOmnipolar: boolean;
+  /** Advertencias de capacidad/agrupamiento de diferenciales */
+  diferentialWarnings: string[];
+}
+
+// ── Nuevas interfaces — Alimentador, IP, BPC ─────────────────────────────────
+
+export type TipoEdificio = 'VIVIENDA' | 'COMERCIO' | 'INDUSTRIAL' | 'LUGAR_REUNION';
+
+export interface AlimentadorInput {
+  tipoEdificio: TipoEdificio;
+  potenciaTotalW: number;
+  longitudM: number;
+  fases: 1 | 3;
+  temperaturaAmbC: number;
+  numCondDucto: number;
+}
+
+export interface AlimentadorResult {
+  factorDemanda: number;
+  potenciaDemandadaW: number;
+  corrienteA: number;
+  seccionMm2: number;
+  conductorTipo: string;
+  disyuntorAmp: number;
+  voltageDropPct: number;
+  izCorregidaA: number;
+  cumpleVDrop: boolean;
+  warnings: string[];
+  normRef: string;
+}
+
+export interface BPCConductor {
+  seccionMm2: number;
+  cantidad: number;
+  descripcion?: string;
+}
+
+export interface BPCInput {
+  anchoBandejaMm: number;
+  altoBandejaMm: number;
+  conductores: BPCConductor[];
+}
+
+export interface BPCResult {
+  areaTotalMm2: number;
+  areaTransversalMm2: number;
+  ocupacionPct: number;
+  cumple: boolean;
+  warnings: string[];
+}
+
+export interface IPResult {
+  codigo: string;
+  descripcion: string;
+  aplicaciones: string[];
 }
 
 const CONDUCTOR_OD_TABLE: Record<number, number> = {
@@ -141,7 +202,9 @@ export class ElectricalEngine {
 
     const totalConductores = numConductores + 1;
     const totalArea = areaCondutor * numConductores + areaTierra;
-    const fillFactor = totalConductores === 1 ? 0.53 : totalConductores === 2 ? 0.31 : 0.40;
+    // RIC N°4 Art. 6.3: 1 cond→53% · 2 cond→31% · ≥3 cond→33% (ductos/conduit)
+    // Bandejas portaconductores usan límite independiente del 40% — ver calcBPC()
+    const fillFactor = totalConductores === 1 ? 0.53 : totalConductores === 2 ? 0.31 : 0.33;
     const minDuctoArea = totalArea / fillFactor;
 
     const candidatos = CANALIZACIONES_AREA.filter(c => c.id.startsWith("pvc_"));
@@ -190,7 +253,9 @@ export class ElectricalEngine {
         const vDrop = (factor * input.lengthMeters * Id * this.RHO_COPPER) / section;
         const vDropPct = (vDrop / voltage) * 100;
         
-        if (vDropPct <= LIMITES_RIC.caidaTensionTerminalMaxPct) {
+        // Circuito terminal: diseño conservador ≤3% (presupuesto alimentador reservado)
+        // El límite absoluto es 5% total; sin datos del alimentador se usa 3% como margen.
+        if (vDropPct <= LIMITES_RIC.caidaTensionAlimentadorMaxPct) {
           selectedBreaker = breaker;
           selectedSection = section;
           break;
@@ -229,9 +294,10 @@ export class ElectricalEngine {
     
     const finalizeDiferencial = () => {
       if (currentDifCircuits.length > 0) {
-        const maxBreaker = Math.max(...currentDifCircuits.map(c => c.disyuntorAmp));
+        // RIC: capacidad diferencial ≥ SUMA de disyuntores aguas abajo (no solo el máximo)
+        const sumBreakers = currentDifCircuits.reduce((acc, c) => acc + c.disyuntorAmp, 0);
         const standardDifSizes = [25, 40, 63, 80, 100];
-        const difCap = standardDifSizes.find(s => s >= maxBreaker) || 100;
+        const difCap = standardDifSizes.find(s => s >= sumBreakers) || 100;
         const id = `DIF-${diferenciales.length + 1}`;
         
         currentDifCircuits.forEach(c => c.idDiferencialAsociado = id);
@@ -328,11 +394,21 @@ export class ElectricalEngine {
         normativeRefs.push('RIC N°4 Art. 4.2 — Regla de Oro de Protecciones');
       }
 
-      if (vDropPct > LIMITES_RIC.caidaTensionTerminalMaxPct) {
+      // RIC N°3 Art. 5.1.3 — Regla de dos umbrales:
+      //   3% → límite del ALIMENTADOR (no del terminal); superarlo en un terminal
+      //        consume el margen del 5% total y es advertencia.
+      //   5% → límite TOTAL acumulado (alimentador + terminal). Si el terminal solo
+      //        ya supera el 5%, es infracción independientemente del alimentador.
+      if (vDropPct > LIMITES_RIC.caidaTensionTotalMaxPct) {
         warnings.push(
-          `INFRACCIÓN RIC N°3 Art. 5.1.3: Caída de tensión (${vDropPct.toFixed(2)}%) supera límite de ${LIMITES_RIC.caidaTensionTerminalMaxPct}%.`
+          `INFRACCIÓN RIC N°3 Art. 5.1.3: Caída de tensión terminal (${vDropPct.toFixed(2)}%) supera el límite total de 5.0%. El total (alimentador + terminal) excederá el máximo normativo.`
         );
-        normativeRefs.push('RIC N°3 Art. 5.1.3 — Caída de tensión máx. 3%');
+        normativeRefs.push('RIC N°3 Art. 5.1.3 — ΔV total acumulado máx. 5%');
+      } else if (vDropPct > LIMITES_RIC.caidaTensionAlimentadorMaxPct) {
+        warnings.push(
+          `ADVERTENCIA RIC N°3 Art. 5.1.3: Caída de tensión terminal (${vDropPct.toFixed(2)}%) supera 3.0%. El presupuesto total es 5%; el alimentador debe aportar ≤ ${(LIMITES_RIC.caidaTensionTotalMaxPct - vDropPct).toFixed(2)}%.`
+        );
+        normativeRefs.push('RIC N°3 Art. 5.1.3 — Advertencia presupuesto ΔV total');
       }
 
       if (ocupacionPct > fillLimit * 100) {
@@ -377,17 +453,19 @@ export class ElectricalEngine {
       }
     }
 
-    // ── Caída total acumulada: alimentador + circuito más desfavorable ─────────
-    // Alimentador: asumimos 5m como longitud referencia (se actualiza desde la UI)
-    // RIC N°3 Art. 5.1.3: Total ≤ 5%
-    const caidaAlimentadorPct = circuitResults.length > 0
-      ? Math.max(...circuitResults.map(r => r.voltageDropPercent)) // max por circuito
+    // ── Caída total acumulada — RIC N°3 Art. 5.1.3: alimentador + terminal ≤ 5% ──
+    // Sin datos del alimentador (calculado por separado en calculateFeeder),
+    // reportamos el peor ΔV de circuito terminal para que el proyectista
+    // sume su alimentador. Si el terminal solo ya supera 5%, es infracción directa.
+    const caidaMaxTerminalPct = circuitResults.length > 0
+      ? Math.max(...circuitResults.map(r => r.voltageDropPercent))
       : 0;
-    const caidaTotalMaxPct = caidaAlimentadorPct; // El total es la suma, el peor circuito
+    // caidaTotalMaxPct expone el peor terminal; el total real = alimentadorΔV + caidaMaxTerminalPct.
+    const caidaTotalMaxPct = caidaMaxTerminalPct;
 
-    if (caidaTotalMaxPct > LIMITES_RIC.caidaTensionTotalMaxPct) {
+    if (caidaMaxTerminalPct > LIMITES_RIC.caidaTensionTotalMaxPct) {
       warnings.push(
-        `INFRACCIÓN RIC N°3 Art. 5.1.3: Caída total acumulada (${caidaTotalMaxPct.toFixed(2)}%) supera límite de ${LIMITES_RIC.caidaTensionTotalMaxPct}%.`
+        `INFRACCIÓN RIC N°3 Art. 5.1.3: Circuito terminal más desfavorable (${caidaMaxTerminalPct.toFixed(2)}%) ya supera el límite total de 5.0% sin incluir la caída del alimentador.`
       );
     }
 
@@ -408,6 +486,24 @@ export class ElectricalEngine {
 
     const allCircuitsValid = circuitResults.every(r => r.isValid);
 
+    // ── Omnipolar y auditoría de diferenciales ─────────────────────────────
+    const requiresOmnipolar = computedCircuits.length >= 4;
+    const diferentialWarnings: string[] = [];
+    if (requiresOmnipolar) {
+      diferentialWarnings.push(
+        'RIC N°2 Art. 4.3: ≥4 circuitos → obligatorio interruptor de corte omnipolar (fase+neutro) en cabecera del tablero.'
+      );
+    }
+    diferenciales.forEach(dif => {
+      const downstream = computedCircuits.filter(c => c.idDiferencialAsociado === dif.id);
+      const sumA = downstream.reduce((s, c) => s + c.disyuntorAmp, 0);
+      if (dif.capacidadAmp < sumA) {
+        diferentialWarnings.push(
+          `${dif.id}: capacidad ${dif.capacidadAmp}A < Σ disyuntores ${sumA}A — diferencial subdimensionado.`
+        );
+      }
+    });
+
     return {
       isValid: allCircuitsValid && warnings.length === 0,
       potenciaTotalWatts,
@@ -418,7 +514,147 @@ export class ElectricalEngine {
       warnings,
       computedTablero,
       complianceSummary,
-      caidaTotalMaxPct
+      caidaTotalMaxPct,
+      requiresOmnipolar,
+      diferentialWarnings,
     };
+  }
+
+  // ── Alimentador Principal — RIC N°3 Tabla 3.1 ─────────────────────────────
+  public static calculateFeeder(input: AlimentadorInput): AlimentadorResult {
+    let demandedW: number;
+    let normRef: string;
+    switch (input.tipoEdificio) {
+      case 'VIVIENDA':
+        demandedW = input.potenciaTotalW <= 3000
+          ? input.potenciaTotalW
+          : 3000 + (input.potenciaTotalW - 3000) * 0.35;
+        normRef = 'RIC N°3 Tabla 3.1 — Vivienda: 100% primeros 3 kW + 35% excedente';
+        break;
+      case 'COMERCIO':
+        if (input.potenciaTotalW <= 3000) {
+          demandedW = input.potenciaTotalW;
+        } else if (input.potenciaTotalW <= 10000) {
+          demandedW = 3000 + (input.potenciaTotalW - 3000) * 0.75;
+        } else {
+          demandedW = 3000 + 7000 * 0.75 + (input.potenciaTotalW - 10000) * 0.50;
+        }
+        normRef = 'RIC N°3 Tabla 3.1 — Comercio: 100%/75%/50% por tramo';
+        break;
+      default:
+        demandedW = input.potenciaTotalW;
+        normRef = 'RIC N°3 — Industrial/Lugar Reunión: sin reducción (100%)';
+    }
+    const factorDemanda = demandedW / Math.max(input.potenciaTotalW, 1);
+
+    const voltage = input.fases === 3 ? 380 : 220;
+    const phFactor = input.fases === 3 ? Math.sqrt(3) : 1;
+    const Id = demandedW / (voltage * phFactor * 0.93);
+
+    const fTemp  = this.getTempFactor(input.temperaturaAmbC);
+    const fAgrup = this.getAgrupamientoFactor(input.numCondDucto);
+    const kFactor = input.fases === 1 ? 2 : Math.sqrt(3);
+
+    const sections  = [2.5, 4, 6, 10, 16, 25, 35, 50];
+    const breakers  = [16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160];
+
+    let selSection = 2.5;
+    let selBreaker = 16;
+    for (const section of sections) {
+      const spec = CONDUCTORES_RIC_4.find(c => c.seccionMm2 === section);
+      const iz   = (spec?.capacidadAmp ?? 15) * fTemp * fAgrup;
+      const bk   = breakers.find(In => In >= Id && In <= iz);
+      if (bk) {
+        const vdPct = ((kFactor * input.longitudM * Id * this.RHO_COPPER) / section / voltage) * 100;
+        if (vdPct <= 3.0) { selSection = section; selBreaker = bk; break; }
+      }
+    }
+
+    const spec = CONDUCTORES_RIC_4.find(c => c.seccionMm2 === selSection);
+    const izCorregidaA = (spec?.capacidadAmp ?? 15) * fTemp * fAgrup;
+    const vDropV = (kFactor * input.longitudM * Id * this.RHO_COPPER) / selSection;
+    const voltageDropPct = (vDropV / voltage) * 100;
+
+    const warnings: string[] = [];
+    if (input.tipoEdificio === 'LUGAR_REUNION') {
+      warnings.push('LUGAR DE REUNIÓN — RIC N°4: obligatorio conductor Libre de Halógenos (RZ1-K o H07Z1-K). Cables PVC/THHN prohibidos.');
+    }
+    if (voltageDropPct > 3.0) {
+      warnings.push(`INFRACCIÓN RIC N°3 Art. 5.1.3: ΔV alimentador ${voltageDropPct.toFixed(2)}% > 3%. Aumentar sección.`);
+    }
+    if (input.temperaturaAmbC > 30) {
+      warnings.push(`Temperatura ${input.temperaturaAmbC}°C > 30°C → f_t = ${fTemp.toFixed(2)} aplicado — RIC N°4 Tabla 4.2.`);
+    }
+    if (input.numCondDucto >= 4) {
+      warnings.push(`Agrupamiento: ${input.numCondDucto} conductores en ducto → f_n = ${fAgrup.toFixed(2)} — RIC N°4 Tabla 4.3.`);
+    }
+
+    return {
+      factorDemanda, potenciaDemandadaW: demandedW,
+      corrienteA: Id, seccionMm2: selSection,
+      conductorTipo: 'RZ1-K', disyuntorAmp: selBreaker,
+      voltageDropPct, izCorregidaA,
+      cumpleVDrop: voltageDropPct <= 3.0,
+      warnings, normRef,
+    };
+  }
+
+  // ── Calculadora IP — IEC 60529 ─────────────────────────────────────────────
+  public static calcIP(dust: number, water: number): IPResult {
+    const dustDesc: Record<number, string> = {
+      0: 'Sin protección contra sólidos',
+      1: 'Cuerpos sólidos > 50 mm (mano)',
+      2: 'Cuerpos sólidos > 12.5 mm (dedo)',
+      3: 'Cuerpos sólidos > 2.5 mm (herramienta)',
+      4: 'Cuerpos sólidos > 1 mm (alambre fino)',
+      5: 'Protegido contra polvo (no estanco)',
+      6: 'Totalmente estanco al polvo',
+    };
+    const waterDesc: Record<number, string> = {
+      0: 'Sin protección contra agua',
+      1: 'Gotas de agua verticales',
+      2: 'Gotas de agua hasta 15° de la vertical',
+      3: 'Lluvia hasta 60° de la vertical',
+      4: 'Proyección de agua en todas direcciones',
+      5: 'Chorro de baja presión (todas direcc.)',
+      6: 'Chorro de agua potente',
+      7: 'Inmersión temporal — 1 m / 30 min',
+      8: 'Inmersión continua (condiciones convenidas)',
+    };
+    const appsMap: Partial<Record<string, string[]>> = {
+      'IP20': ['Tableros interiores secos (interior de edificios)'],
+      'IP44': ['Uso general en interiores — protección básica contra agua'],
+      'IP54': ['Exterior bajo cubierta, zonas húmedas, baños industriales'],
+      'IP55': ['Lavado a presión, plantas industriales'],
+      'IP65': ['Exterior, polvo fino — luminarias viales, fachadas'],
+      'IP66': ['Chorro potente — plantas de proceso, lavados intensivos'],
+      'IP67': ['Inmersión temporal — sótanos inundables, pozos'],
+      'IP68': ['Inmersión continua — piscinas, cámaras subacuáticas'],
+    };
+    const codigo = `IP${dust}${water}`;
+    return {
+      codigo,
+      descripcion: `${dustDesc[dust] ?? '?'} · ${waterDesc[water] ?? '?'}`,
+      aplicaciones: appsMap[codigo] ?? [`Grado de protección personalizado — ${codigo}`],
+    };
+  }
+
+  // ── Bandeja Portaconductores (BPC) — RIC N°4 Art. 6.3 ────────────────────
+  public static calcBPC(input: BPCInput): BPCResult {
+    let areaTotalMm2 = 0;
+    for (const c of input.conductores) {
+      const od = CONDUCTOR_OD_TABLE[c.seccionMm2] ?? (Math.sqrt(c.seccionMm2) * 2.5 + 2);
+      areaTotalMm2 += Math.PI * (od / 2) ** 2 * c.cantidad;
+    }
+    const areaTransversalMm2 = input.anchoBandejaMm * input.altoBandejaMm;
+    const ocupacionPct = areaTransversalMm2 > 0 ? (areaTotalMm2 / areaTransversalMm2) * 100 : 0;
+    const cumple = ocupacionPct <= 40;
+    const warnings: string[] = [];
+    if (!cumple) {
+      warnings.push(
+        `INFRACCIÓN RIC N°4 Art. 6.3: ocupación BPC ${ocupacionPct.toFixed(1)}% > 40%. Aumentar sección de bandeja o reducir cantidad de conductores.`
+      );
+    }
+    return { areaTotalMm2, areaTransversalMm2, ocupacionPct, cumple, warnings };
   }
 }
