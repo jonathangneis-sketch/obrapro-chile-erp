@@ -1,366 +1,163 @@
 "use client";
 
-import React, { useEffect, useState, useMemo } from "react";
-import { useAuth } from "@/contexts/AuthContext";
-import { toast, Toaster } from "sonner";
-import { motion, AnimatePresence } from "framer-motion";
-import { collection, query, where, getDocs, addDoc, doc, updateDoc, serverTimestamp, FieldValue } from "firebase/firestore";
-import { db } from "@/lib/firebase";
-import { Plus, ArrowDownRight, ArrowUpRight, PackageSearch, Search, AlertTriangle, AlertCircle, CheckCircle2, Box } from "lucide-react";
+import React, { useState } from 'react';
+import { Package, Search, Filter, Plus, AlertTriangle, Box, ArrowDownToLine, ArrowUpFromLine, Download } from 'lucide-react';
+import { EngineeringCard, StatusBadge, TelemetryCard } from '@/components/kernel/BaseElements';
+import { InputGroup, InputGroupInput } from '@/components/ui/input-group';
+import { motion } from 'framer-motion';
 
-// --- Tipos ---
-interface ItemInventario {
-  id: string;
-  codigo: string;
-  descripcion: string;
-  unidad: string;
-  stockActual: number;
-  stockMinimo: number;
-  montoUnitario: number;
-  ubicacion: string;
-  organizationId: string;
-  projectId?: string;
-}
+// Mock Data
+const INVENTARIO_MOCK = [
+  { id: 'MAT-001', nombre: 'Cemento Polpaico Especial 25kg', familia: 'Obra Gruesa', unidad: 'Saco', stock: 1200, minimo: 500 },
+  { id: 'MAT-002', nombre: 'Hormigón H30 90/20/06', familia: 'Hormigones', unidad: 'm3', stock: 45, minimo: 50 },
+  { id: 'MAT-003', nombre: 'Acero A630S 12mm', familia: 'Fierro', unidad: 'kg', stock: 8500, minimo: 4000 },
+  { id: 'MAT-004', nombre: 'Pino Bruto 2x2"', familia: 'Maderas', unidad: 'c/u', stock: 150, minimo: 300 },
+  { id: 'MAT-005', nombre: 'Clavo Corriente 3"', familia: 'Ferretería', unidad: 'kg', stock: 80, minimo: 100 },
+  { id: 'MAT-006', nombre: 'Alambre Cocido #18', familia: 'Ferretería', unidad: 'kg', stock: 450, minimo: 200 },
+];
 
-interface MovimientoBodega {
-  tipo: "ENTRADA" | "SALIDA";
-  itemId: string;
-  cantidad: number;
-  proveedor?: string;
-  destinatario?: string;
-  observacion?: string;
-  organizationId: string;
-  projectId: string;
-  _ts: FieldValue;
-}
-
-// --- Helpers ---
-const formatCLP = (val: number) =>
-  new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(val);
-
-// --- Componente Principal ---
 export default function BodegaCentralPage() {
-  const { user, sesion } = useAuth();
-  
-  const [items, setItems] = useState<ItemInventario[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [busqueda, setBusqueda] = useState("");
+  const [searchTerm, setSearchTerm] = useState('');
+  const [tab, setTab] = useState<'inventario' | 'ingresos' | 'egresos'>('inventario');
 
-  const [modalItemOpen, setModalItemOpen] = useState(false);
-  const [modalMovOpen, setModalMovOpen] = useState(false);
-
-  const [formItem, setFormItem] = useState<Partial<ItemInventario>>({
-    codigo: "", descripcion: "", unidad: "un", stockActual: 0, stockMinimo: 0, montoUnitario: 0, ubicacion: ""
-  });
-  
-  const [formMov, setFormMov] = useState<Partial<MovimientoBodega>>({
-    tipo: "ENTRADA", itemId: "", cantidad: 0, proveedor: "", destinatario: "", observacion: ""
-  });
-  
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const isGuest = user?.isAnonymous || (user?.uid?.startsWith("demo-") ?? false);
-
-  const fetchData = async () => {
-    if (isGuest || !sesion?.organizationId) {
-      setLoading(false);
-      return;
-    }
-    try {
-      setLoading(true);
-      const q = query(
-        collection(db, "activos_inventario"),
-        where("organizationId", "==", sesion.organizationId),
-        where("projectId", "==", "BODEGA_CENTRAL")
-      );
-      const snap = await getDocs(q);
-      const data: ItemInventario[] = snap.docs.map(d => ({ id: d.id, ...d.data() } as ItemInventario));
-      setItems(data);
-    } catch (e) {
-      console.error(e);
-      toast.error("Error al cargar inventario");
-    } finally {
-      setLoading(false);
-    }
+  const getStockStatus = (stock: number, minimo: number) => {
+    if (stock <= 0) return { label: 'Sin Stock', variant: 'red' as const };
+    if (stock <= minimo) return { label: 'Bajo Mínimo', variant: 'orange' as const };
+    return { label: 'Stock Óptimo', variant: 'green' as const };
   };
 
-  useEffect(() => {
-    void fetchData();
-  }, [sesion?.organizationId, isGuest]);
-
-  const itemsFiltrados = useMemo(() => {
-    if (!busqueda) return items;
-    const term = busqueda.toLowerCase();
-    return items.filter(
-      (it) => it.descripcion.toLowerCase().includes(term) || it.codigo.toLowerCase().includes(term)
-    );
-  }, [items, busqueda]);
-
-  const kpis = useMemo(() => {
-    const totalItems = items.length;
-    const valorTotal = items.reduce((acc, it) => acc + (it.montoUnitario * it.stockActual), 0);
-    const bajoMinimo = items.filter(it => it.stockActual < it.stockMinimo).length;
-    return { totalItems, valorTotal, bajoMinimo };
-  }, [items]);
-
-  const handleCreateItem = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!sesion?.organizationId) return;
-    setIsSubmitting(true);
-    try {
-      const docData = {
-        ...formItem,
-        organizationId: sesion.organizationId,
-        projectId: "BODEGA_CENTRAL"
-      };
-      await addDoc(collection(db, "activos_inventario"), docData);
-      toast.success("Item creado con éxito");
-      setModalItemOpen(false);
-      setFormItem({ codigo: "", descripcion: "", unidad: "un", stockActual: 0, stockMinimo: 0, montoUnitario: 0, ubicacion: "" });
-      fetchData();
-    } catch (err) {
-      toast.error("Error al crear item");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleCreateMovimiento = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!sesion?.organizationId || !formMov.itemId) return;
-    setIsSubmitting(true);
-    try {
-      const targetItem = items.find(it => it.id === formMov.itemId);
-      if (!targetItem) throw new Error("Item no encontrado");
-
-      const factor = formMov.tipo === "ENTRADA" ? 1 : -1;
-      const amount = Number(formMov.cantidad) * factor;
-
-      if (formMov.tipo === "SALIDA" && targetItem.stockActual < Number(formMov.cantidad)) {
-        toast.error("Stock insuficiente para la salida");
-        setIsSubmitting(false);
-        return;
-      }
-
-      await addDoc(collection(db, "bodega_movimientos"), {
-        ...formMov,
-        cantidad: Number(formMov.cantidad),
-        organizationId: sesion.organizationId,
-        projectId: "BODEGA_CENTRAL",
-        _ts: serverTimestamp()
-      });
-
-      await updateDoc(doc(db, "activos_inventario", targetItem.id), {
-        stockActual: targetItem.stockActual + amount
-      });
-
-      toast.success("Movimiento registrado con éxito");
-      setModalMovOpen(false);
-      setFormMov({ tipo: "ENTRADA", itemId: "", cantidad: 0, proveedor: "", destinatario: "", observacion: "" });
-      fetchData();
-    } catch (err) {
-      toast.error("Error al registrar movimiento");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const inputStyle: React.CSSProperties = {
-    width: "100%", padding: "8px 12px", background: "var(--bg-base)",
-    border: "1px solid var(--border-default)", borderRadius: 6,
-    color: "var(--text-primary)", fontSize: 13, outline: "none"
-  };
-
-  const labelStyle: React.CSSProperties = {
-    display: "block", marginBottom: 6, fontSize: 11, fontWeight: 600,
-    color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.04em"
-  };
-
-  if (loading) {
-    return (
-      <div style={{ padding: 32, display: "flex", justifyContent: "center" }}>
-        <p style={{ color: "var(--text-muted)", fontSize: 14 }}>Cargando inventario...</p>
-      </div>
-    );
-  }
+  const bajoStockCount = INVENTARIO_MOCK.filter(i => i.stock <= i.minimo).length;
 
   return (
-    <div style={{ padding: "32px 24px", minHeight: "100vh", background: "var(--bg-base)" }}>
-      <Toaster position="top-right" />
-      
+    <div className="p-8 pb-24 space-y-8 min-h-screen">
       {/* Header */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 32 }}>
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 style={{ fontSize: 24, fontWeight: 700, color: "var(--text-primary)", margin: 0, display: "flex", alignItems: "center", gap: 10 }}>
-            <Box size={24} /> Bodega Central
-          </h1>
-          <p style={{ color: "var(--text-secondary)", fontSize: 14, margin: "4px 0 0" }}>Control de stock global y valorización</p>
+          <div className="flex items-center gap-3 mb-2">
+            <div className="w-10 h-10 rounded-xl bg-orange-500/10 border border-orange-500/20 flex items-center justify-center">
+              <Package className="text-orange-500" size={20} />
+            </div>
+            <h1 className="text-2xl font-bold text-white tracking-tight">Bodega Central</h1>
+          </div>
+          <p className="text-sm text-zinc-400 pl-14">
+            Inventario en tiempo real, ingresos con Guía de Despacho y egresos de consumo.
+          </p>
         </div>
-        <div style={{ display: "flex", gap: 12 }}>
-          <button 
-            onClick={() => setModalItemOpen(true)}
-            style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 16px", background: "var(--bg-surface)", border: "1px solid var(--border-default)", color: "var(--text-primary)", borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: "pointer" }}
-          >
-            <Plus size={16} /> Nuevo Item
+        
+        <div className="flex items-center gap-3">
+          <button className="flex items-center gap-2 px-4 py-2 bg-zinc-900 border border-zinc-800 text-zinc-300 text-sm font-bold rounded-xl hover:bg-zinc-800 transition-colors">
+            <Download size={16} /> Kardex
           </button>
-          <button 
-            onClick={() => setModalMovOpen(true)}
-            style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 16px", background: "var(--primary)", border: "none", color: "#fff", borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: "pointer" }}
-          >
-            <ArrowUpRight size={16} /> Registrar Movimiento
+          <button className="flex items-center gap-2 px-5 py-2 bg-orange-600 text-white text-sm font-bold rounded-xl hover:bg-orange-500 transition-colors shadow-lg shadow-orange-900/20">
+            <Plus size={16} /> Registrar Movimiento
           </button>
         </div>
       </div>
 
       {/* KPIs */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: 16, marginBottom: 24 }}>
-        <div style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", borderRadius: 12, padding: 20 }}>
-          <p style={{ margin: 0, fontSize: 11, fontWeight: 600, color: "var(--text-muted)", textTransform: "uppercase" }}>Total Ítems</p>
-          <p style={{ margin: "4px 0 0", fontSize: 24, fontWeight: 700, color: "var(--text-primary)" }}>{kpis.totalItems}</p>
-        </div>
-        <div style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", borderRadius: 12, padding: 20 }}>
-          <p style={{ margin: 0, fontSize: 11, fontWeight: 600, color: "var(--text-muted)", textTransform: "uppercase" }}>Valor Inventario</p>
-          <p style={{ margin: "4px 0 0", fontSize: 24, fontWeight: 700, color: "var(--text-primary)" }}>{formatCLP(kpis.valorTotal)}</p>
-        </div>
-        <div style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", borderRadius: 12, padding: 20, borderLeft: kpis.bajoMinimo > 0 ? "4px solid var(--status-error)" : "1px solid var(--border-subtle)" }}>
-          <p style={{ margin: 0, fontSize: 11, fontWeight: 600, color: "var(--text-muted)", textTransform: "uppercase" }}>Ítems Bajo Mínimo</p>
-          <p style={{ margin: "4px 0 0", fontSize: 24, fontWeight: 700, color: kpis.bajoMinimo > 0 ? "var(--status-error)" : "var(--text-primary)" }}>{kpis.bajoMinimo}</p>
-        </div>
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <TelemetryCard label="Total Ítems" value={INVENTARIO_MOCK.length.toString()} icon={Box} color="navy" />
+        <TelemetryCard label="Alertas de Quiebre" value={bajoStockCount.toString()} icon={AlertTriangle} color="red" />
+        <TelemetryCard label="Ingresos (Hoy)" value="4" icon={ArrowDownToLine} color="cyan" />
+        <TelemetryCard label="Vales Consumo (Hoy)" value="12" icon={ArrowUpFromLine} color="orange" />
       </div>
 
-      {/* Búsqueda y Tabla */}
-      <div style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", borderRadius: 12, overflow: "hidden" }}>
-        <div style={{ padding: 16, borderBottom: "1px solid var(--border-subtle)", display: "flex", alignItems: "center", gap: 12 }}>
-          <Search size={16} color="var(--text-muted)" />
-          <input 
-            type="text" 
-            placeholder="Buscar por código o descripción..." 
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            style={{ flex: 1, border: "none", background: "transparent", color: "var(--text-primary)", fontSize: 14, outline: "none" }}
-          />
-        </div>
+      <div className="flex items-center gap-2 border-b border-zinc-800 pb-px">
+        <button 
+          onClick={() => setTab('inventario')}
+          className={`px-6 py-3 text-sm font-bold border-b-2 transition-colors ${tab === 'inventario' ? 'border-orange-500 text-white' : 'border-transparent text-zinc-500 hover:text-zinc-300'}`}
+        >
+          Inventario Actual
+        </button>
+        <button 
+          onClick={() => setTab('ingresos')}
+          className={`px-6 py-3 text-sm font-bold border-b-2 transition-colors ${tab === 'ingresos' ? 'border-orange-500 text-white' : 'border-transparent text-zinc-500 hover:text-zinc-300'}`}
+        >
+          Historial Ingresos
+        </button>
+        <button 
+          onClick={() => setTab('egresos')}
+          className={`px-6 py-3 text-sm font-bold border-b-2 transition-colors ${tab === 'egresos' ? 'border-orange-500 text-white' : 'border-transparent text-zinc-500 hover:text-zinc-300'}`}
+        >
+          Vales de Consumo
+        </button>
+      </div>
 
-        <div style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-            <thead>
-              <tr style={{ background: "var(--bg-elevated)", borderBottom: "1px solid var(--border-default)" }}>
-                {["Código", "Descripción", "Unidad", "Stock", "Mínimo", "Ubicación", "Estado"].map((h) => (
-                  <th key={h} style={{ padding: "12px 16px", fontSize: 11, fontWeight: 600, color: "var(--text-muted)", textTransform: "uppercase" }}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {itemsFiltrados.length === 0 ? (
-                <tr>
-                  <td colSpan={7} style={{ padding: 32, textAlign: "center", color: "var(--text-muted)", fontSize: 13 }}>No hay registros para mostrar.</td>
+      {/* Main Data Table */}
+      {tab === 'inventario' && (
+        <EngineeringCard title="Catálogo de Materiales" variant="orange">
+          <div className="p-4 border-b border-zinc-800 flex flex-col sm:flex-row gap-4 items-center justify-between bg-zinc-950/50">
+            <div className="w-full sm:w-96">
+              <InputGroup>
+                <div className="pl-3 pr-2 flex items-center text-zinc-500"><Search size={16} /></div>
+                <InputGroupInput 
+                  placeholder="Buscar material o SKU..." 
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="bg-transparent border-none focus:ring-0 text-sm"
+                />
+              </InputGroup>
+            </div>
+            <div className="flex gap-2 w-full sm:w-auto">
+              <button className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-zinc-900 border border-zinc-800 text-zinc-400 text-sm font-bold rounded-lg hover:text-white transition-colors">
+                <Filter size={16} /> Familia
+              </button>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-zinc-900/50 border-b border-zinc-800 text-[10px] uppercase tracking-widest text-zinc-500 font-bold">
+                  <th className="p-4 whitespace-nowrap">Código</th>
+                  <th className="p-4 whitespace-nowrap">Descripción</th>
+                  <th className="p-4 whitespace-nowrap">Familia</th>
+                  <th className="p-4 whitespace-nowrap">Unidad</th>
+                  <th className="p-4 whitespace-nowrap text-right">Stock Actual</th>
+                  <th className="p-4 whitespace-nowrap text-right">Mínimo</th>
+                  <th className="p-4 whitespace-nowrap">Estado</th>
                 </tr>
-              ) : (
-                itemsFiltrados.map((it) => {
-                  const critico = it.stockActual === 0;
-                  const bajo = it.stockActual > 0 && it.stockActual <= it.stockMinimo;
-                  const ok = it.stockActual > it.stockMinimo;
+              </thead>
+              <tbody className="divide-y divide-zinc-800/50 text-sm text-zinc-300">
+                {INVENTARIO_MOCK.map((item, i) => {
+                  const status = getStockStatus(item.stock, item.minimo);
                   return (
-                    <tr key={it.id} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
-                      <td style={{ padding: "12px 16px", fontSize: 13, color: "var(--text-primary)", fontFamily: "monospace" }}>{it.codigo}</td>
-                      <td style={{ padding: "12px 16px", fontSize: 13, color: "var(--text-primary)", fontWeight: 500 }}>{it.descripcion}</td>
-                      <td style={{ padding: "12px 16px", fontSize: 13, color: "var(--text-secondary)" }}>{it.unidad}</td>
-                      <td style={{ padding: "12px 16px", fontSize: 13, fontWeight: 600, color: critico ? "var(--status-error)" : "var(--text-primary)" }}>{it.stockActual}</td>
-                      <td style={{ padding: "12px 16px", fontSize: 13, color: "var(--text-secondary)" }}>{it.stockMinimo}</td>
-                      <td style={{ padding: "12px 16px", fontSize: 13, color: "var(--text-secondary)" }}>{it.ubicacion || "—"}</td>
-                      <td style={{ padding: "12px 16px" }}>
-                        {critico ? (
-                          <span style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 8px", background: "rgba(220,38,38,0.1)", color: "var(--status-error)", fontSize: 11, borderRadius: 4, fontWeight: 600 }}><AlertTriangle size={12} /> CRÍTICO</span>
-                        ) : bajo ? (
-                          <span style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 8px", background: "rgba(234,179,8,0.1)", color: "var(--status-warning)", fontSize: 11, borderRadius: 4, fontWeight: 600 }}><AlertCircle size={12} /> BAJO MÍN</span>
-                        ) : (
-                          <span style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 8px", background: "rgba(22,163,74,0.1)", color: "var(--status-success)", fontSize: 11, borderRadius: 4, fontWeight: 600 }}><CheckCircle2 size={12} /> OK</span>
-                        )}
+                    <motion.tr 
+                      key={item.id} 
+                      initial={{ opacity: 0, y: 5 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: i * 0.05 }}
+                      className="hover:bg-zinc-800/20 transition-colors cursor-pointer"
+                    >
+                      <td className="p-4 font-mono font-bold text-zinc-500">{item.id}</td>
+                      <td className="p-4 font-semibold text-white">{item.nombre}</td>
+                      <td className="p-4 text-zinc-400">{item.familia}</td>
+                      <td className="p-4 text-zinc-500">{item.unidad}</td>
+                      <td className={`p-4 text-right font-mono font-bold ${item.stock <= item.minimo ? 'text-orange-400' : 'text-white'}`}>
+                        {item.stock.toLocaleString('es-CL')}
                       </td>
-                    </tr>
+                      <td className="p-4 text-right text-zinc-500 font-mono">
+                        {item.minimo.toLocaleString('es-CL')}
+                      </td>
+                      <td className="p-4">
+                        <StatusBadge status={status.label} variant={status.variant} />
+                      </td>
+                    </motion.tr>
                   );
-                })
-              )}
-            </tbody>
-          </table>
+                })}
+              </tbody>
+            </table>
+          </div>
+        </EngineeringCard>
+      )}
+
+      {tab !== 'inventario' && (
+        <div className="p-12 text-center border border-dashed border-zinc-800 rounded-2xl bg-zinc-950">
+          <AlertTriangle className="mx-auto text-zinc-600 mb-4" size={32} />
+          <h3 className="text-zinc-300 font-bold">Vista en construcción</h3>
+          <p className="text-zinc-500 text-sm mt-2">La tabla de historial estará disponible pronto.</p>
         </div>
-      </div>
-
-      {/* Modal: Nuevo Item */}
-      <AnimatePresence>
-        {modalItemOpen && (
-          <div style={{ position: "fixed", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100 }}>
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setModalItemOpen(false)} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.6)", backdropFilter: "blur(2px)" }} />
-            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} style={{ position: "relative", width: 500, background: "var(--bg-surface)", borderRadius: 12, padding: 24, boxShadow: "0 10px 40px rgba(0,0,0,0.3)" }}>
-              <h2 style={{ margin: "0 0 20px 0", fontSize: 18, color: "var(--text-primary)" }}>Nuevo Ítem de Inventario</h2>
-              <form onSubmit={handleCreateItem} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-                  <div><label style={labelStyle}>Código</label><input required style={inputStyle} value={formItem.codigo} onChange={e => setFormItem({...formItem, codigo: e.target.value})} /></div>
-                  <div><label style={labelStyle}>Unidad (ej. un, m3, kg)</label><input required style={inputStyle} value={formItem.unidad} onChange={e => setFormItem({...formItem, unidad: e.target.value})} /></div>
-                </div>
-                <div><label style={labelStyle}>Descripción</label><input required style={inputStyle} value={formItem.descripcion} onChange={e => setFormItem({...formItem, descripcion: e.target.value})} /></div>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-                  <div><label style={labelStyle}>Stock Inicial</label><input required type="number" min="0" style={inputStyle} value={formItem.stockActual} onChange={e => setFormItem({...formItem, stockActual: Number(e.target.value)})} /></div>
-                  <div><label style={labelStyle}>Stock Mínimo</label><input required type="number" min="0" style={inputStyle} value={formItem.stockMinimo} onChange={e => setFormItem({...formItem, stockMinimo: Number(e.target.value)})} /></div>
-                </div>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-                  <div><label style={labelStyle}>Valor Unitario ($)</label><input required type="number" min="0" style={inputStyle} value={formItem.montoUnitario} onChange={e => setFormItem({...formItem, montoUnitario: Number(e.target.value)})} /></div>
-                  <div><label style={labelStyle}>Ubicación (Pasillo/Estante)</label><input style={inputStyle} value={formItem.ubicacion} onChange={e => setFormItem({...formItem, ubicacion: e.target.value})} /></div>
-                </div>
-                <div style={{ display: "flex", justifyContent: "flex-end", gap: 12, marginTop: 8 }}>
-                  <button type="button" onClick={() => setModalItemOpen(false)} style={{ padding: "8px 16px", background: "transparent", border: "1px solid var(--border-default)", color: "var(--text-secondary)", borderRadius: 6, cursor: "pointer", fontSize: 13 }}>Cancelar</button>
-                  <button type="submit" disabled={isSubmitting} style={{ padding: "8px 16px", background: "var(--primary)", border: "none", color: "#fff", borderRadius: 6, cursor: isSubmitting ? "not-allowed" : "pointer", fontSize: 13, fontWeight: 600 }}>{isSubmitting ? "Guardando..." : "Crear Ítem"}</button>
-                </div>
-              </form>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* Modal: Nuevo Movimiento */}
-      <AnimatePresence>
-        {modalMovOpen && (
-          <div style={{ position: "fixed", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100 }}>
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setModalMovOpen(false)} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.6)", backdropFilter: "blur(2px)" }} />
-            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} style={{ position: "relative", width: 450, background: "var(--bg-surface)", borderRadius: 12, padding: 24, boxShadow: "0 10px 40px rgba(0,0,0,0.3)" }}>
-              <h2 style={{ margin: "0 0 20px 0", fontSize: 18, color: "var(--text-primary)" }}>Registrar Movimiento</h2>
-              <form onSubmit={handleCreateMovimiento} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                <div>
-                  <label style={labelStyle}>Tipo de Movimiento</label>
-                  <select required style={inputStyle} value={formMov.tipo} onChange={e => setFormMov({...formMov, tipo: e.target.value as "ENTRADA"|"SALIDA"})}>
-                    <option value="ENTRADA">Entrada (+)</option>
-                    <option value="SALIDA">Salida (-)</option>
-                  </select>
-                </div>
-                <div>
-                  <label style={labelStyle}>Seleccionar Ítem</label>
-                  <select required style={inputStyle} value={formMov.itemId} onChange={e => setFormMov({...formMov, itemId: e.target.value})}>
-                    <option value="">Seleccione...</option>
-                    {items.map(it => <option key={it.id} value={it.id}>{it.codigo} - {it.descripcion} (Disp: {it.stockActual})</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label style={labelStyle}>Cantidad</label>
-                  <input required type="number" min="0.01" step="0.01" style={inputStyle} value={formMov.cantidad} onChange={e => setFormMov({...formMov, cantidad: Number(e.target.value)})} />
-                </div>
-                {formMov.tipo === "ENTRADA" && (
-                  <div><label style={labelStyle}>Proveedor (Opcional)</label><input style={inputStyle} value={formMov.proveedor} onChange={e => setFormMov({...formMov, proveedor: e.target.value})} /></div>
-                )}
-                {formMov.tipo === "SALIDA" && (
-                  <div><label style={labelStyle}>Destinatario (Opcional)</label><input style={inputStyle} value={formMov.destinatario} onChange={e => setFormMov({...formMov, destinatario: e.target.value})} /></div>
-                )}
-                <div><label style={labelStyle}>Observación</label><textarea style={{...inputStyle, resize: "none"}} rows={2} value={formMov.observacion} onChange={e => setFormMov({...formMov, observacion: e.target.value})} /></div>
-                
-                <div style={{ display: "flex", justifyContent: "flex-end", gap: 12, marginTop: 8 }}>
-                  <button type="button" onClick={() => setModalMovOpen(false)} style={{ padding: "8px 16px", background: "transparent", border: "1px solid var(--border-default)", color: "var(--text-secondary)", borderRadius: 6, cursor: "pointer", fontSize: 13 }}>Cancelar</button>
-                  <button type="submit" disabled={isSubmitting} style={{ padding: "8px 16px", background: "var(--primary)", border: "none", color: "#fff", borderRadius: 6, cursor: isSubmitting ? "not-allowed" : "pointer", fontSize: 13, fontWeight: 600 }}>{isSubmitting ? "Guardando..." : "Confirmar"}</button>
-                </div>
-              </form>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
+      )}
     </div>
   );
 }

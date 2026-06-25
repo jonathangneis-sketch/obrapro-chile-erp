@@ -1,251 +1,136 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { useAuth } from "@/contexts/AuthContext";
-import { collection, query, where, getDocs, addDoc, serverTimestamp } from "firebase/firestore";
-import { db } from "@/lib/firebase";
-import { Plus, Search, Truck, Phone, Mail, Star, Building } from "lucide-react";
+import React, { useState } from 'react';
+import { Building2, Search, Filter, Plus, Star, StarHalf, Phone, Mail, MapPin } from 'lucide-react';
+import { EngineeringCard, StatusBadge, TelemetryCard } from '@/components/kernel/BaseElements';
+import { InputGroup, InputGroupInput } from '@/components/ui/input-group';
+import { motion } from 'framer-motion';
 
-interface Proveedor {
-  id: string;
-  razonSocial: string;
-  rut: string;
-  giro: string;
-  email: string;
-  telefono: string;
-  evaluacion: "Aprobado" | "Condicional" | "Rechazado";
-  organizationId: string;
-}
+// Mock Data
+const PROVEEDORES_MOCK = [
+  { id: 'PROV-001', rut: '76.123.456-K', nombre: 'Sodimac S.A.', rubro: 'Materiales Construcción', rating: 4.5, estado: 'Activo', region: 'RM' },
+  { id: 'PROV-002', rut: '96.987.654-3', nombre: 'Hormigones Cruz', rubro: 'Hormigón', rating: 4.8, estado: 'Activo', region: 'V' },
+  { id: 'PROV-003', rut: '77.555.222-1', nombre: 'Gerdau AZA', rubro: 'Fierro y Acero', rating: 4.2, estado: 'Activo', region: 'RM' },
+  { id: 'PROV-004', rut: '76.888.999-0', nombre: 'Pinturas Tricolor', rubro: 'Terminaciones', rating: 3.5, estado: 'Observado', region: 'VIII' },
+  { id: 'PROV-005', rut: '75.111.333-2', nombre: 'Constructora Fallida', rubro: 'General', rating: 1.2, estado: 'Bloqueado', region: 'RM' },
+];
 
 export default function ProveedoresPage() {
-  const { user, sesion } = useAuth();
-  const [items, setItems] = useState<Proveedor[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
-  
-  const [showForm, setShowForm] = useState(false);
-  const [saving, setSaving] = useState(false);
-  
-  const [formData, setFormData] = useState<Partial<Proveedor>>({
-    razonSocial: "",
-    rut: "",
-    giro: "",
-    email: "",
-    telefono: "",
-    evaluacion: "Aprobado"
-  });
+  const [searchTerm, setSearchTerm] = useState('');
 
-  useEffect(() => {
-    const isGuest = user?.isAnonymous || user?.uid?.startsWith('demo-');
-    if (isGuest || !sesion?.organizationId) { setLoading(false); return; }
-    
-    const fetchData = async () => {
-      try {
-        const orgId = sesion.organizationId;
-        const q = query(collection(db, "abastecimiento_proveedores"), where("organizationId", "==", orgId));
-        const snap = await getDocs(q);
-        const docs = snap.docs.map(d => ({ id: d.id, ...d.data() } as Proveedor));
-        docs.sort((a, b) => a.razonSocial.localeCompare(b.razonSocial));
-        setItems(docs);
-      } catch (error) {
-        console.error("Error fetching proveedores", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    void fetchData();
-  }, [user, sesion]);
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+  const renderStars = (rating: number) => {
+    const stars = [];
+    for (let i = 1; i <= 5; i++) {
+      if (rating >= i) stars.push(<Star key={i} size={14} className="text-yellow-500 fill-yellow-500" />);
+      else if (rating >= i - 0.5) stars.push(<StarHalf key={i} size={14} className="text-yellow-500 fill-yellow-500" />);
+      else stars.push(<Star key={i} size={14} className="text-zinc-600" />);
+    }
+    return <div className="flex gap-0.5">{stars}</div>;
   };
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!sesion?.organizationId) return;
-
-    setSaving(true);
-    try {
-      const docRef = await addDoc(collection(db, "abastecimiento_proveedores"), {
-        ...formData,
-        organizationId: sesion.organizationId,
-        creadoEn: serverTimestamp()
-      });
-      setItems([{ id: docRef.id, ...formData, organizationId: sesion.organizationId } as Proveedor, ...items].sort((a,b) => a.razonSocial.localeCompare(b.razonSocial)));
-      setShowForm(false);
-      setFormData({
-        razonSocial: "", rut: "", giro: "", email: "", telefono: "", evaluacion: "Aprobado"
-      });
-    } catch (error) {
-      console.error("Error guardando proveedor", error);
-    } finally {
-      setSaving(false);
+  const getEstadoVariant = (estado: string) => {
+    switch (estado) {
+      case 'Activo': return 'green';
+      case 'Observado': return 'orange';
+      case 'Bloqueado': return 'red';
+      default: return 'neutral';
     }
   };
 
-  const filteredItems = items.filter(it => it.razonSocial.toLowerCase().includes(search.toLowerCase()) || it.rut.includes(search));
-
-  const inputStyle = {
-    width: "100%", padding: "8px 12px", background: "var(--bg-base)",
-    border: "1px solid var(--border-default)", borderRadius: "6px",
-    color: "var(--text-primary)", fontSize: "13px", outline: "none"
-  };
-
-  const labelStyle = {
-    display: "block", marginBottom: "6px", fontSize: "11px", fontWeight: 600,
-    color: "var(--text-secondary)", textTransform: "uppercase" as const, letterSpacing: "0.05em"
-  };
-
-  if (loading) {
-    return (
-      <div style={{ padding: "24px", background: "var(--bg-base)", minHeight: "100vh", display: "flex", justifyContent: "center", alignItems: "center" }}>
-        <p style={{ color: "var(--text-muted)", fontSize: "14px" }}>Cargando directorio de proveedores...</p>
-      </div>
-    );
-  }
-
   return (
-    <div style={{ padding: "24px", background: "var(--bg-base)", minHeight: "100vh" }}>
-      <div style={{ marginBottom: "24px", display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
+    <div className="p-8 pb-24 space-y-8 min-h-screen">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 style={{ fontFamily: "Sora, sans-serif", fontSize: "24px", fontWeight: 600, color: "var(--text-primary)", margin: 0 }}>
-            Directorio de Proveedores
-          </h1>
-          <p style={{ color: "var(--text-secondary)", fontSize: "13px", marginTop: "4px", marginBottom: "16px" }}>
-            Base de datos de proveedores de materiales, servicios y maquinarias.
-          </p>
-          
-          <div style={{ position: "relative", width: "300px" }}>
-            <Search size={14} color="var(--text-muted)" style={{ position: "absolute", left: "10px", top: "10px" }} />
-            <input 
-              type="text" 
-              placeholder="Buscar por Razón Social o RUT..." 
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              style={{...inputStyle, paddingLeft: "32px"}}
-            />
+          <div className="flex items-center gap-3 mb-2">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
+              <Building2 className="text-emerald-500" size={20} />
+            </div>
+            <h1 className="text-2xl font-bold text-white tracking-tight">Proveedores</h1>
           </div>
+          <p className="text-sm text-zinc-400 pl-14">
+            Gestión centralizada de proveedores, contratos y evaluación de desempeño.
+          </p>
         </div>
-
-        <button 
-          onClick={() => setShowForm(!showForm)}
-          style={{ 
-            display: "flex", alignItems: "center", gap: "8px", background: "var(--primary)", 
-            color: "#ffffff", border: "none", borderRadius: "6px", padding: "8px 16px",
-            fontSize: "13px", fontWeight: 600, cursor: "pointer", height: "36px"
-          }}
-        >
-          <Plus size={16} />
-          Nuevo Proveedor
-        </button>
+        
+        <div className="flex items-center gap-3">
+          <button className="flex items-center gap-2 px-5 py-2 bg-emerald-600 text-white text-sm font-bold rounded-xl hover:bg-emerald-500 transition-colors shadow-lg shadow-emerald-900/20">
+            <Plus size={16} /> Nuevo Proveedor
+          </button>
+        </div>
       </div>
 
-      {showForm && (
-        <form onSubmit={handleSave} style={{ 
-          background: "var(--bg-surface)", border: "1px solid var(--border-default)",
-          borderRadius: "12px", padding: "24px", marginBottom: "24px"
-        }}>
-          <h2 style={{ fontSize: "16px", fontWeight: 600, color: "var(--text-primary)", margin: "0 0 20px 0" }}>Registrar Proveedor</h2>
-          
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "20px", marginBottom: "20px" }}>
-            <div style={{ gridColumn: "span 2" }}>
-              <label style={labelStyle}>Razón Social</label>
-              <input type="text" name="razonSocial" value={formData.razonSocial} onChange={handleChange} style={inputStyle} required />
-            </div>
-            <div>
-              <label style={labelStyle}>RUT</label>
-              <input type="text" name="rut" value={formData.rut} onChange={handleChange} style={inputStyle} required placeholder="76.000.000-K" />
-            </div>
-            <div>
-              <label style={labelStyle}>Giro Principal</label>
-              <input type="text" name="giro" value={formData.giro} onChange={handleChange} style={inputStyle} required />
-            </div>
-          </div>
-          
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "20px", marginBottom: "20px" }}>
-            <div>
-              <label style={labelStyle}>Correo Electrónico (Ventas)</label>
-              <input type="email" name="email" value={formData.email} onChange={handleChange} style={inputStyle} required />
-            </div>
-            <div>
-              <label style={labelStyle}>Teléfono Comercial</label>
-              <input type="tel" name="telefono" value={formData.telefono} onChange={handleChange} style={inputStyle} required />
-            </div>
-            <div>
-              <label style={labelStyle}>Evaluación de Calidad ISO</label>
-              <select name="evaluacion" value={formData.evaluacion} onChange={handleChange} style={inputStyle} required>
-                <option value="Aprobado">Aprobado / Confiable</option>
-                <option value="Condicional">Condicional (En Observación)</option>
-                <option value="Rechazado">Rechazado / Bloqueado</option>
-              </select>
-            </div>
-          </div>
+      {/* KPIs */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <TelemetryCard label="Proveedores Activos" value="84" icon={Building2} color="cyan" />
+        <TelemetryCard label="Promedio Desempeño" value="4.2" icon={Star} color="orange" />
+      </div>
 
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: "12px" }}>
-            <button type="button" onClick={() => setShowForm(false)} style={{ background: "transparent", color: "var(--text-secondary)", border: "1px solid var(--border-default)", borderRadius: "6px", padding: "8px 16px", fontSize: "13px", fontWeight: 600, cursor: "pointer" }}>Cancelar</button>
-            <button type="submit" disabled={saving} style={{ background: "var(--primary)", color: "#ffffff", border: "none", borderRadius: "6px", padding: "8px 16px", fontSize: "13px", fontWeight: 600, cursor: saving ? "not-allowed" : "pointer", opacity: saving ? 0.7 : 1 }}>{saving ? "Guardando..." : "Crear Proveedor"}</button>
+      {/* Main Data Table */}
+      <EngineeringCard title="Directorio de Proveedores" variant="cyan">
+        <div className="p-4 border-b border-zinc-800 flex flex-col sm:flex-row gap-4 items-center justify-between bg-zinc-950/50">
+          <div className="w-full sm:w-96">
+            <InputGroup>
+              <div className="pl-3 pr-2 flex items-center text-zinc-500"><Search size={16} /></div>
+              <InputGroupInput 
+                placeholder="Buscar por RUT, Razón Social o Rubro..." 
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="bg-transparent border-none focus:ring-0 text-sm"
+              />
+            </InputGroup>
           </div>
-        </form>
-      )}
-
-      {filteredItems.length === 0 && !showForm ? (
-        <div style={{ padding: "64px", textAlign: "center", background: "var(--bg-surface)", border: `1px dashed var(--border-default)`, borderRadius: "12px" }}>
-          <Truck size={32} color="var(--text-muted)" style={{ margin: "0 auto 12px" }} />
-          <p style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}>No hay proveedores registrados en la base de datos.</p>
+          <div className="flex gap-2 w-full sm:w-auto">
+            <button className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-zinc-900 border border-zinc-800 text-zinc-400 text-sm font-bold rounded-lg hover:text-white transition-colors">
+              <Filter size={16} /> Rubro
+            </button>
+          </div>
         </div>
-      ) : (
-        items.length > 0 && (
-          <div style={{ background: "var(--bg-surface)", borderRadius: "12px", border: "1px solid var(--border-subtle)", overflow: "hidden" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse" }}>
-              <thead>
-                <tr style={{ background: "#0F172A" }}>
-                  {["Proveedor & RUT", "Giro", "Contacto", "Evaluación ISO"].map(h => (
-                    <th key={h} style={{
-                      padding: "10px 14px", textAlign: "left",
-                      fontSize: "9.5px", fontWeight: 900, color: "#64748B",
-                      textTransform: "uppercase", letterSpacing: "0.08em"
-                    }}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {filteredItems.map((item, i) => (
-                  <tr key={item.id} style={{
-                    borderTop: "1px solid var(--border-subtle)",
-                    background: i % 2 === 0 ? "#FAFBFC" : "#ffffff",
-                    opacity: item.evaluacion === "Rechazado" ? 0.6 : 1
-                  }}>
-                    <td style={{ padding: "10px 14px" }}>
-                      <div style={{ display: "flex", alignItems: "flex-start", gap: "8px" }}>
-                        <Building size={14} color="var(--primary)" style={{ marginTop: "2px" }} />
-                        <div>
-                          <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>{item.razonSocial}</div>
-                          <div style={{ fontSize: "11px", color: "var(--text-secondary)", fontFamily: "monospace" }}>{item.rut}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td style={{ padding: "10px 14px", fontSize: "12px", color: "var(--text-secondary)" }}>
-                      {item.giro}
-                    </td>
-                    <td style={{ padding: "10px 14px" }}>
-                      <div style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "12px", color: "var(--text-primary)" }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}><Mail size={12} color="var(--text-muted)" /> {item.email}</div>
-                        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}><Phone size={12} color="var(--text-muted)" /> {item.telefono}</div>
-                      </div>
-                    </td>
-                    <td style={{ padding: "10px 14px" }}>
-                      {item.evaluacion === "Aprobado" && <span style={{ padding: "4px 8px", background: "rgba(46, 204, 113, 0.1)", color: "#2ecc71", borderRadius: "4px", fontSize: "10px", fontWeight: 700, textTransform: "uppercase" }}><Star size={10} style={{ display: "inline", marginBottom: "-2px" }}/> Aprobado</span>}
-                      {item.evaluacion === "Condicional" && <span style={{ padding: "4px 8px", background: "rgba(243, 156, 18, 0.1)", color: "#f39c12", borderRadius: "4px", fontSize: "10px", fontWeight: 700, textTransform: "uppercase" }}>Condicional</span>}
-                      {item.evaluacion === "Rechazado" && <span style={{ padding: "4px 8px", background: "rgba(231, 76, 60, 0.1)", color: "#e74c3c", borderRadius: "4px", fontSize: "10px", fontWeight: 700, textTransform: "uppercase" }}>Bloqueado</span>}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )
-      )}
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-zinc-900/50 border-b border-zinc-800 text-[10px] uppercase tracking-widest text-zinc-500 font-bold">
+                <th className="p-4 whitespace-nowrap">RUT</th>
+                <th className="p-4 whitespace-nowrap">Razón Social</th>
+                <th className="p-4 whitespace-nowrap">Rubro Principal</th>
+                <th className="p-4 whitespace-nowrap">Región</th>
+                <th className="p-4 whitespace-nowrap">Evaluación</th>
+                <th className="p-4 whitespace-nowrap">Estado</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-800/50 text-sm text-zinc-300">
+              {PROVEEDORES_MOCK.map((prov, i) => (
+                <motion.tr 
+                  key={prov.id} 
+                  initial={{ opacity: 0, y: 5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.05 }}
+                  className="hover:bg-zinc-800/20 transition-colors cursor-pointer"
+                >
+                  <td className="p-4 font-mono font-bold text-zinc-500">{prov.rut}</td>
+                  <td className="p-4 font-semibold text-white flex items-center gap-2">
+                    {prov.nombre}
+                  </td>
+                  <td className="p-4 text-zinc-400">{prov.rubro}</td>
+                  <td className="p-4 text-zinc-500 flex items-center gap-1">
+                    <MapPin size={14} /> {prov.region}
+                  </td>
+                  <td className="p-4">
+                    <div className="flex items-center gap-2">
+                      {renderStars(prov.rating)}
+                      <span className="text-[10px] font-mono text-zinc-500">{prov.rating.toFixed(1)}</span>
+                    </div>
+                  </td>
+                  <td className="p-4">
+                    <StatusBadge status={prov.estado} variant={getEstadoVariant(prov.estado)} />
+                  </td>
+                </motion.tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </EngineeringCard>
     </div>
   );
 }
