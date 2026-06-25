@@ -896,7 +896,7 @@ export const APUS_BIBLIOTECA_2026: APUSeed[] = [
     recursos: [
       { codigo: "MAT-P2X4T2", descripcion: "Pino 2×4 esqueleto (1.7ml/m²)",  unidad: "ml", cantidad: 1.7,  precio_clp: MAT.PINO_SECO_2X4, tipo: "MAT" },
       { codigo: "MAT-OSB11T", descripcion: "OSB 11mm 2 caras (traslape 5%)",  unidad: "m2", cantidad: 2.1,  precio_clp: MAT.OSB_11MM, tipo: "MAT" },
-      { codigo: "MAT-CLV",    descripcion: "Clavos 2.5" + tornillos MDF",    unidad: "kg", cantidad: 0.15, precio_clp: 1_200, tipo: "MAT" },
+      { codigo: "MAT-CLV",    descripcion: "Clavos 2.5\" + tornillos MDF",    unidad: "kg", cantidad: 0.15, precio_clp: 1_200, tipo: "MAT" },
       { codigo: "MO-CARP-TB", descripcion: "Maestro carpintero + ayudante",   unidad: "hh", cantidad: 0.9,  precio_clp: (MO.CARPINTERO + MO.AYUDANTE) / 8, tipo: "MO" },
     ],
   },
@@ -968,7 +968,7 @@ export const APUS_BIBLIOTECA_2026: APUSeed[] = [
       { codigo: "MAT-LVM",    descripcion: "Lavamanos vitrificado 50×40cm",    unidad: "un", cantidad: 1, precio_clp: MAT.LAVAMANOS_50X40, tipo: "MAT" },
       { codigo: "MAT-GRIF",   descripcion: "Grifería monocomando con desagüe", unidad: "un", cantidad: 1, precio_clp: MAT.GRIFERIA_MONO, tipo: "MAT" },
       { codigo: "MAT-SIF-L",  descripcion: "Sifón PVC botella + desagüe",     unidad: "un", cantidad: 1, precio_clp: MAT.SIFON_110MM * 0.5, tipo: "MAT" },
-      { codigo: "MAT-LLP-L",  descripcion: "Llaves paso 1/2" (par caliente/fría)", unidad: "par", cantidad: 1, precio_clp: MAT.LLAVE_PASO_20MM * 2, tipo: "MAT" },
+      { codigo: "MAT-LLP-L",  descripcion: "Llaves paso 1/2\" (par caliente/fría)", unidad: "par", cantidad: 1, precio_clp: MAT.LLAVE_PASO_20MM * 2, tipo: "MAT" },
       { codigo: "MO-GASF-LVM", descripcion: "Maestro gasfíter instalación lavamanos", unidad: "hh", cantidad: 2, precio_clp: MO.GASFITER / 8, tipo: "MO" },
     ],
   },
@@ -1007,7 +1007,7 @@ export const APUS_BIBLIOTECA_2026: APUSeed[] = [
     recursos: [
       { codigo: "MAT-CALF",   descripcion: "Calefont mural 12L/min gas natural", unidad: "un", cantidad: 1, precio_clp: MAT.CALEFONT_MURAL_12L, tipo: "MAT" },
       { codigo: "MAT-TUBO-E", descripcion: "Tubo evacuación humos inox 80mm (2m)", unidad: "m", cantidad: 2, precio_clp: 6_500, tipo: "MAT" },
-      { codigo: "MAT-FLEX-G", descripcion: "Flexible gas 60cm 1/2"",             unidad: "un", cantidad: 1, precio_clp: 8_500, tipo: "MAT" },
+      { codigo: "MAT-FLEX-G", descripcion: "Flexible gas 60cm 1/2\"",             unidad: "un", cantidad: 1, precio_clp: 8_500, tipo: "MAT" },
       { codigo: "MO-GASF-CF", descripcion: "Maestro gasfíter instalación calefont", unidad: "hh", cantidad: 4, precio_clp: MO.GASFITER / 8, tipo: "MO" },
     ],
   },
@@ -1029,8 +1029,8 @@ export const APUS_BIBLIOTECA_2026: APUSeed[] = [
     precio_unitario_clp: 580_000, fuente: "ObraPro Biblioteca Nacional 2026",
     recursos: [
       { codigo: "MAT-SPLIT",   descripcion: "Mini split 9000 BTU inverter (evap+cond)", unidad: "un", cantidad: 1, precio_clp: MAT.SPLIT_9000BTU, tipo: "MAT" },
-      { codigo: "MAT-CU14",    descripcion: "Tubo cobre 1/4" frigorígena (5m)",        unidad: "m",  cantidad: 5, precio_clp: MAT.TUBO_COBRE_6MM, tipo: "MAT" },
-      { codigo: "MAT-CU38",    descripcion: "Tubo cobre 3/8" frigorígena (5m)",        unidad: "m",  cantidad: 5, precio_clp: MAT.TUBO_COBRE_9MM, tipo: "MAT" },
+      { codigo: "MAT-CU14",    descripcion: "Tubo cobre 1/4\" frigorígena (5m)",        unidad: "m",  cantidad: 5, precio_clp: MAT.TUBO_COBRE_6MM, tipo: "MAT" },
+      { codigo: "MAT-CU38",    descripcion: "Tubo cobre 3/8\" frigorígena (5m)",        unidad: "m",  cantidad: 5, precio_clp: MAT.TUBO_COBRE_9MM, tipo: "MAT" },
       { codigo: "MAT-CAB-SP",  descripcion: "Cable control 5×1.5mm² (5m)",              unidad: "m",  cantidad: 5, precio_clp: 1_800, tipo: "MAT" },
       { codigo: "MO-MECL-01",  descripcion: "Mecánico climatización + electricista",    unidad: "hh", cantidad: 6, precio_clp: (MO.MECANICO_CLIMA + MO.ELECTRICISTA) / 8, tipo: "MO" },
     ],
@@ -1114,4 +1114,4 @@ export const APUS_BIBLIOTECA_2026: APUSeed[] = [
 // Capítulo 4 Obras Complementarias:  8 partidas
 // Fuente precios: CYPE Chile 2026 + MINVU Resolución 12R/Mar-2026 + Obrahub Jun-2026
 // Rendimientos: ChileCubica.com (estructura) actualizados a 2026
-// Próxima revisión: Diciembre 2026 (CCI INE)
+// Próxima revisión: Diciembre 2026 (CCI 
