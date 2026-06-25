@@ -650,4 +650,10 @@ export default function Sidebar() {
           "h-[calc(100vh-24px)] my-3 ml-3 rounded-3xl overflow-hidden",
           "backdrop-blur-2xl shadow-[0_8px_30px_rgba(0,0,0,0.08)]"
         )}
-        style={{ background: "var(--bg-surface)", border: "1px solid var(--border-de
+        style={{ background: "var(--bg-surface)", border: "1px solid var(--border-default)" }}
+      >
+        <SidebarContent onClose={() => setMobileOpen(false)} />
+      </aside>
+    </>
+  );
+}
