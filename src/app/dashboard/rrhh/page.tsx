@@ -3,68 +3,59 @@
 import React from "react";
 import Link from "next/link";
 import {
-  ScrollText, FileText, AlertTriangle, GitMerge, LineChart,
-  TrendingUp, CheckCircle, Clock, ArrowRight, HardHat, ClipboardList,
+  Users, FileText, DollarSign, ShieldCheck, Calendar, ScrollText, BookOpen, ClipboardCheck, UserCheck,
+  ArrowRight, CheckCircle,
 } from "lucide-react";
 
 const MODULES = [
   {
-    href: "/dashboard/control-obra/parte-diario",
-    icon: ClipboardList,
-    color: "#10B981",
-    bg: "rgba(16,185,129,0.08)",
-    title: "Parte Diario",
-    desc: "Registro diario de dotación, equipos, avance de actividades, incidentes y condición climática.",
-    kpi: "Trazabilidad completa de faena",
+    href: "/dashboard/rrhh/trabajadores", icon: Users, color: "#6366F1", bg: "rgba(99,102,241,0.08)",
+    title: "Trabajadores", desc: "Ficha de personal: RUT, cargo, contrato, AFP, Isapre, Mutual y EPP.", kpi: "Padrón activo",
   },
   {
-    href: "/dashboard/control-obra/libro-obras",
-    icon: ScrollText,
-    color: "#2D6BE4",
-    bg: "rgba(45,107,228,0.08)",
-    title: "Libro de Obras",
-    desc: "Registro oficial de faenas, inspecciones ITO y comunicaciones de la obra.",
-    kpi: "Herramienta legal obligatoria (LGUC Art. 144)",
+    href: "/dashboard/rrhh/contratos", icon: FileText, color: "#3B82F6", bg: "rgba(59,130,246,0.08)",
+    title: "Contratos", desc: "Generación, firma y carga al portal de la Dirección del Trabajo (DT).", kpi: "Ley 20.123 + CT",
   },
   {
-    href: "/dashboard/control-obra/rdi",
-    icon: FileText,
-    color: "#3B82F6",
-    bg: "rgba(59,130,246,0.08)",
-    title: "RDI",
-    desc: "Resolución de Diseño e Instrucciones — solicitudes formales de aclaración al proyectista.",
-    kpi: "Trazabilidad total de cambios",
+    href: "/dashboard/rrhh/liquidaciones", icon: DollarSign, color: "#10B981", bg: "rgba(16,185,129,0.08)",
+    title: "Liquidaciones", desc: "Cálculo de sueldo líquido con descuentos AFP, salud, mutual y carga de familia.", kpi: "Conforme CT Art. 54",
   },
   {
-    href: "/dashboard/control-obra/ncr",
-    icon: AlertTriangle,
-    color: "#F59E0B",
-    bg: "rgba(245,158,11,0.08)",
-    title: "No Conformidades (NCR)",
-    desc: "Registro y seguimiento de defectos de calidad con cierre de ciclo y reincidencias.",
-    kpi: "Control de calidad ISO 9001",
+    href: "/dashboard/rrhh/previred-mutual", icon: ShieldCheck, color: "#F59E0B", bg: "rgba(245,158,11,0.08)",
+    title: "Previred y Mutual", desc: "Generación de archivo de pago de cotizaciones previsionales y accidentes del trabajo.", kpi: "Plazo 10° día hábil",
   },
   {
-    href: "/dashboard/control-obra/interferencias",
-    icon: GitMerge,
-    color: "#8B5CF6",
-    bg: "rgba(139,92,246,0.08)",
-    title: "Interferencias BIM",
-    desc: "Detección y gestión de clashes entre especialidades exportados desde el modelo BIM.",
-    kpi: "Reduce cambios de obra en un 40%",
+    href: "/dashboard/rrhh/vacaciones", icon: Calendar, color: "#8B5CF6", bg: "rgba(139,92,246,0.08)",
+    title: "Vacaciones", desc: "Control de feriado legal (15 días hábiles) y vacaciones proporcionales.", kpi: "CT Art. 67",
   },
   {
-    href: "/dashboard/control-obra/curva-avance",
-    icon: LineChart,
-    color: "#10B981",
-    bg: "rgba(16,185,129,0.08)",
-    title: "Curva de Avance",
-    desc: "Valor Ganado (EV) vs. Planificado (PV) — visualización del desempeño de obra en el tiempo.",
-    kpi: "Índice CPI y SPI en tiempo real",
+    href: "/dashboard/rrhh/finiquitos", icon: ScrollText, color: "#EF4444", bg: "rgba(239,68,68,0.08)",
+    title: "Finiquitos", desc: "Cálculo automático de indemnización según causal (159, 160, 161 CT) y feriado pendiente.", kpi: "Ratificación INSR",
   },
+  {
+    href: "/dashboard/rrhh/sence", icon: BookOpen, color: "#14B8A6", bg: "rgba(20,184,166,0.08)",
+    title: "SENCE", desc: "Registro de capacitaciones con código SENCE y gestión de franquicia tributaria.", kpi: "Franquicia 1% remuneraciones",
+  },
+  {
+    href: "/dashboard/rrhh/asistencia-global", icon: ClipboardCheck, color: "#64748B", bg: "rgba(100,116,139,0.08)",
+    title: "Asistencia Global", desc: "Control de asistencia mensual por proyecto con códigos P/F/L/V/S.", kpi: "Registro Código del Trabajo",
+  },
+  {
+    href: "/dashboard/rrhh/asistencia", icon: UserCheck, color: "#2D6BE4", bg: "rgba(45,107,228,0.08)",
+    title: "Asistencia Cuadrilla", desc: "Control diario de terreno: entrada, salida y horas extras por faena.", kpi: "Integración parte diario",
+  },
+
 ];
 
-export default function ControlObraPage() {
+const STATS = [
+  { label: "Trabajadores activos", value: "—", icon: UserCheck, color: "#6366F1" },
+  { label: "Contratos vigentes", value: "—", icon: FileText, color: "#3B82F6" },
+  { label: "Pendientes Previred", value: "—", icon: ShieldCheck, color: "#F59E0B" },
+  { label: "Solicitudes vacaciones", value: "—", icon: Calendar, color: "#10B981" },
+
+];
+
+export default function RrhhPage() {
   return (
     <div style={{ padding: "28px 32px", background: "var(--bg-base)", minHeight: "100vh" }}>
       {/* Header */}
@@ -72,31 +63,26 @@ export default function ControlObraPage() {
         <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "6px" }}>
           <div style={{
             width: "36px", height: "36px", borderRadius: "10px",
-            background: "linear-gradient(135deg, #2D6BE4, #1A4FC4)",
+            background: "linear-gradient(135deg, #6366F1, #4338CA)",
             display: "flex", alignItems: "center", justifyContent: "center",
           }}>
-            <HardHat size={18} color="#fff" />
+            <Users size={18} color="#fff" />
           </div>
           <h1 style={{
             fontFamily: "Sora, sans-serif", fontSize: "22px", fontWeight: 800,
             color: "var(--text-primary)", margin: 0, letterSpacing: "-0.03em",
           }}>
-            Control de Obra
+            Capital Humano
           </h1>
         </div>
         <p style={{ color: "var(--text-secondary)", fontSize: "13px", margin: "0 0 0 48px", lineHeight: 1.5 }}>
-          Centro de registro técnico-legal de la obra. Trazabilidad completa desde el Libro hasta la Curva de Avance.
+          Gestión de personas, contratos y remuneraciones. Cumplimiento laboral chileno (Código del Trabajo, Previred, DT).
         </p>
       </div>
 
-      {/* Stats row */}
+      {/* Stats */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "16px", marginBottom: "32px" }}>
-        {[
-          { label: "RDI Abiertas", value: "—", icon: FileText, color: "#3B82F6" },
-          { label: "NCR Pendientes", value: "—", icon: AlertTriangle, color: "#F59E0B" },
-          { label: "Interferencias", value: "—", icon: GitMerge, color: "#8B5CF6" },
-          { label: "Avance Global", value: "—", icon: TrendingUp, color: "#10B981" },
-        ].map(s => (
+        {STATS.map(s => (
           <div key={s.label} style={{
             background: "var(--bg-surface)", border: "1px solid var(--border-subtle)",
             borderRadius: "12px", padding: "16px 20px",
@@ -116,16 +102,16 @@ export default function ControlObraPage() {
         ))}
       </div>
 
-      {/* Module cards */}
+      {/* Cards */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: "20px" }}>
         {MODULES.map(m => (
           <Link key={m.href} href={m.href} style={{ textDecoration: "none" }}>
-            <div style={{
-              background: "var(--bg-surface)", border: "1px solid var(--border-subtle)",
-              borderRadius: "14px", padding: "22px 24px",
-              transition: "box-shadow 0.15s, border-color 0.15s",
-              cursor: "pointer",
-            }}
+            <div
+              style={{
+                background: "var(--bg-surface)", border: "1px solid var(--border-subtle)",
+                borderRadius: "14px", padding: "22px 24px",
+                transition: "box-shadow 0.15s, border-color 0.15s", cursor: "pointer",
+              }}
               onMouseEnter={e => {
                 (e.currentTarget as HTMLDivElement).style.boxShadow = "0 4px 24px rgba(0,0,0,0.08)";
                 (e.currentTarget as HTMLDivElement).style.borderColor = m.color + "60";
@@ -165,7 +151,7 @@ export default function ControlObraPage() {
         ))}
       </div>
 
-      {/* Info footer */}
+      {/* Footer */}
       <div style={{
         marginTop: "36px", padding: "16px 20px",
         background: "rgba(45,107,228,0.05)", border: "1px solid rgba(45,107,228,0.15)",
@@ -173,7 +159,7 @@ export default function ControlObraPage() {
       }}>
         <CheckCircle size={15} color="#2D6BE4" style={{ flexShrink: 0, marginTop: "1px" }} />
         <p style={{ fontSize: "12px", color: "var(--text-secondary)", lineHeight: 1.6, margin: 0 }}>
-          <strong style={{ color: "var(--text-primary)" }}>Control de Obra</strong> es el módulo dor de ObraPro. A diferencia de un ERP genérico, aquí se gestiona la trazabilidad técnica-legal de la obra activa — desde el Libro oficial hasta el valor ganado. Está pensado para el <strong style={{ color: "var(--text-primary)" }}>Jefe de Terreno, ITO y Gerente de Proyecto</strong>.
+          Capital Humano integra la gestión de personas con el parte diario de obra — las horas registradas en terreno se consolidan automáticamente en las liquidaciones mensuales.
         </p>
       </div>
     </div>
