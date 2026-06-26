@@ -782,10 +782,4 @@ export default function ProveedoresPage() {
               </div>
             </>
           )}
-        </SheetContent>
-      </Sheet>
-
-      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-    </div>
-  );
-}
+      
