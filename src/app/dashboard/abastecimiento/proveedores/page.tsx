@@ -1,136 +1,791 @@
-"use client";
+'use client';
 
 import React, { useState } from 'react';
-import { Building2, Search, Filter, Plus, Star, StarHalf, Phone, Mail, MapPin } from 'lucide-react';
-import { EngineeringCard, StatusBadge, TelemetryCard } from '@/components/kernel/BaseElements';
-import { InputGroup, InputGroupInput } from '@/components/ui/input-group';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Building2, Search, Plus, Star, Phone, Mail,
+  MapPin, ChevronDown, Loader2, AlertCircle, PackageSearch,
+} from 'lucide-react';
+import { z } from 'zod';
+import { EngineeringCard } from '@/components/kernel/BaseElements';
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
+} from '@/components/ui/dialog';
+import {
+  Sheet, SheetContent, SheetHeader, SheetTitle,
+} from '@/components/ui/sheet';
+import { useProveedores } from '@/hooks/useProveedores';
+import {
+  validarRUT, formatearRUT,
+} from '@/lib/services/abastecimientoService';
+import type {
+  Proveedor, EspecialidadProveedor, EstadoProveedor,
+} from '@/types/abastecimiento';
+import { ESPECIALIDAD_LABELS } from '@/types/abastecimiento';
 
-// Mock Data
-const PROVEEDORES_MOCK = [
-  { id: 'PROV-001', rut: '76.123.456-K', nombre: 'Sodimac S.A.', rubro: 'Materiales Construcción', rating: 4.5, estado: 'Activo', region: 'RM' },
-  { id: 'PROV-002', rut: '96.987.654-3', nombre: 'Hormigones Cruz', rubro: 'Hormigón', rating: 4.8, estado: 'Activo', region: 'V' },
-  { id: 'PROV-003', rut: '77.555.222-1', nombre: 'Gerdau AZA', rubro: 'Fierro y Acero', rating: 4.2, estado: 'Activo', region: 'RM' },
-  { id: 'PROV-004', rut: '76.888.999-0', nombre: 'Pinturas Tricolor', rubro: 'Terminaciones', rating: 3.5, estado: 'Observado', region: 'VIII' },
-  { id: 'PROV-005', rut: '75.111.333-2', nombre: 'Constructora Fallida', rubro: 'General', rating: 1.2, estado: 'Bloqueado', region: 'RM' },
-];
+// ── Schema Zod ────────────────────────────────────────────────────────────────
+
+const schema = z.object({
+  razonSocial:      z.string().min(3, 'Mínimo 3 caracteres'),
+  rut:              z.string().refine(validarRUT, 'RUT inválido'),
+  giro:             z.string().min(3, 'Ingresa el giro'),
+  especialidades:   z.array(z.string()).min(1, 'Elige al menos una'),
+  condicionesPago:  z.string().min(1, 'Selecciona condición de pago'),
+  contactoNombre:   z.string().min(2, 'Nombre requerido'),
+  contactoEmail:    z.string().email('Email inválido'),
+  contactoTelefono: z.string().optional(),
+  direccionComuna:  z.string().optional(),
+});
+type FormData = z.infer<typeof schema>;
+type FormErrors = Partial<Record<keyof FormData, string>>;
+
+const emptyForm = (): FormData => ({
+  razonSocial: '',
+  rut: '',
+  giro: '',
+  especialidades: [],
+  condicionesPago: '',
+  contactoNombre: '',
+  contactoEmail: '',
+  contactoTelefono: '',
+  direccionComuna: '',
+});
+
+// ── Estrellas ─────────────────────────────────────────────────────────────────
+
+function Estrellas({
+  value,
+  max = 5,
+  interactive = false,
+  onRate,
+}: {
+  value: number;
+  max?: number;
+  interactive?: boolean;
+  onRate?: (v: number) => void;
+}) {
+  const [hover, setHover] = useState(0);
+  return (
+    <div style={{ display: 'flex', gap: 2 }}>
+      {Array.from({ length: max }).map((_, i) => {
+        const filled = (interactive ? hover || value : value) > i;
+        return (
+          <Star
+            key={i}
+            size={14}
+            fill={filled ? '#f59e0b' : 'none'}
+            color={filled ? '#f59e0b' : 'var(--border-default)'}
+            style={{ cursor: interactive ? 'pointer' : 'default' }}
+            onMouseEnter={() => interactive && setHover(i + 1)}
+            onMouseLeave={() => interactive && setHover(0)}
+            onClick={() => interactive && onRate?.(i + 1)}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+const ESTADO_COLOR: Record<EstadoProveedor, string> = {
+  activo: '#16a34a',
+  inactivo: 'var(--text-muted)',
+  bloqueado: '#dc2626',
+};
+const ESTADO_LABEL: Record<EstadoProveedor, string> = {
+  activo: 'Activo',
+  inactivo: 'Inactivo',
+  bloqueado: 'Bloqueado',
+};
+const especialidades = Object.keys(ESPECIALIDAD_LABELS) as EspecialidadProveedor[];
+
+// ── Estilos compartidos ───────────────────────────────────────────────────────
+
+const inputSt: React.CSSProperties = {
+  width: '100%',
+  padding: '8px 10px',
+  background: 'var(--bg-elevated)',
+  border: '1px solid var(--border-default)',
+  borderRadius: 7,
+  color: 'var(--text-primary)',
+  fontSize: 13,
+  outline: 'none',
+};
+const labelSt: React.CSSProperties = {
+  fontSize: 11,
+  fontWeight: 600,
+  color: 'var(--text-secondary)',
+};
+const btnPrimSt: React.CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 6,
+  padding: '8px 14px',
+  borderRadius: 8,
+  border: 'none',
+  background: 'var(--primary)',
+  color: '#fff',
+  fontSize: 13,
+  fontWeight: 600,
+  cursor: 'pointer',
+};
+const btnSecSt: React.CSSProperties = {
+  padding: '8px 14px',
+  borderRadius: 8,
+  fontSize: 13,
+  cursor: 'pointer',
+  background: 'var(--bg-elevated)',
+  border: '1px solid var(--border-default)',
+  color: 'var(--text-secondary)',
+};
+
+// ── Subcomponentes ────────────────────────────────────────────────────────────
+
+function Field({
+  label,
+  children,
+  error,
+}: {
+  label: string;
+  children: React.ReactNode;
+  error?: string;
+}) {
+  return (
+    <div>
+      <label style={labelSt}>{label}</label>
+      <div style={{ marginTop: 4 }}>{children}</div>
+      {error && (
+        <p style={{ color: '#dc2626', fontSize: 11, marginTop: 3 }}>{error}</p>
+      )}
+    </div>
+  );
+}
+
+function InfoRow({
+  icon,
+  label,
+  value,
+  mono,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  mono?: boolean;
+}) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+      <span style={{ color: 'var(--text-muted)', marginTop: 1 }}>{icon}</span>
+      <div>
+        <p style={{ fontSize: 10, color: 'var(--text-muted)', margin: '0 0 1px' }}>
+          {label}
+        </p>
+        <p
+          style={{
+            fontSize: 13,
+            color: 'var(--text-primary)',
+            margin: 0,
+            fontFamily: mono ? 'var(--font-mono)' : undefined,
+          }}
+        >
+          {value}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ── Página principal ──────────────────────────────────────────────────────────
 
 export default function ProveedoresPage() {
-  const [searchTerm, setSearchTerm] = useState('');
+  const {
+    proveedores,
+    loading,
+    error,
+    filtros,
+    setFiltros,
+    crear,
+    evaluar,
+    eliminar,
+  } = useProveedores();
 
-  const renderStars = (rating: number) => {
-    const stars = [];
-    for (let i = 1; i <= 5; i++) {
-      if (rating >= i) stars.push(<Star key={i} size={14} className="text-yellow-500 fill-yellow-500" />);
-      else if (rating >= i - 0.5) stars.push(<StarHalf key={i} size={14} className="text-yellow-500 fill-yellow-500" />);
-      else stars.push(<Star key={i} size={14} className="text-zinc-600" />);
-    }
-    return <div className="flex gap-0.5">{stars}</div>;
+  const [modalOpen, setModalOpen] = useState(false);
+  const [detalle,   setDetalle]   = useState<Proveedor | null>(null);
+  const [saving,    setSaving]    = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [form,      setForm]      = useState<FormData>(emptyForm());
+  const [errors,    setErrors]    = useState<FormErrors>({});
+
+  const set = (field: keyof FormData, value: unknown) =>
+    setForm(f => ({ ...f, [field]: value }));
+
+  const validate = (): boolean => {
+    const result = schema.safeParse(form);
+    if (result.success) { setErrors({}); return true; }
+    const errs: FormErrors = {};
+    result.error.issues.forEach(issue => {
+      const key = issue.path[0] as keyof FormData;
+      if (!errs[key]) errs[key] = issue.message;
+    });
+    setErrors(errs);
+    return false;
   };
 
-  const getEstadoVariant = (estado: string) => {
-    switch (estado) {
-      case 'Activo': return 'green';
-      case 'Observado': return 'orange';
-      case 'Bloqueado': return 'red';
-      default: return 'neutral';
+  const onSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!validate()) return;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await crear({
+        razonSocial:     form.razonSocial,
+        rut:             formatearRUT(form.rut),
+        giro:            form.giro,
+        especialidades:  form.especialidades as EspecialidadProveedor[],
+        condicionesPago: form.condicionesPago,
+        estado:          'activo',
+        contacto: {
+          nombre:   form.contactoNombre,
+          email:    form.contactoEmail,
+          telefono: form.contactoTelefono ?? '',
+        },
+        direccion: {
+          calle:  '',
+          comuna: form.direccionComuna ?? '',
+          region: '',
+        },
+      });
+      setModalOpen(false);
+      setForm(emptyForm());
+      setErrors({});
+    } catch (e) {
+      setSaveError((e as Error).message);
+    } finally {
+      setSaving(false);
     }
+  };
+
+  const closeModal = () => {
+    setModalOpen(false);
+    setForm(emptyForm());
+    setErrors({});
   };
 
   return (
-    <div className="p-8 pb-24 space-y-8 min-h-screen">
+    <div style={{ padding: 24, minHeight: '100vh', background: 'var(--bg-base)' }}>
+
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
-              <Building2 className="text-emerald-500" size={20} />
-            </div>
-            <h1 className="text-2xl font-bold text-white tracking-tight">Proveedores</h1>
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        marginBottom: 24,
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <Building2 size={22} style={{ color: 'var(--primary)' }} />
+          <div>
+            <h1 style={{
+              fontSize: 18,
+              fontWeight: 700,
+              color: 'var(--text-primary)',
+              fontFamily: 'var(--font-display)',
+              margin: 0,
+            }}>
+              Proveedores
+            </h1>
+            <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>
+              {proveedores.length} registrado
+              {proveedores.length !== 1 ? 's' : ''}
+            </p>
           </div>
-          <p className="text-sm text-zinc-400 pl-14">
-            Gestión centralizada de proveedores, contratos y evaluación de desempeño.
-          </p>
         </div>
-        
-        <div className="flex items-center gap-3">
-          <button className="flex items-center gap-2 px-5 py-2 bg-emerald-600 text-white text-sm font-bold rounded-xl hover:bg-emerald-500 transition-colors shadow-lg shadow-emerald-900/20">
-            <Plus size={16} /> Nuevo Proveedor
+        <button onClick={() => setModalOpen(true)} style={btnPrimSt}>
+          <Plus size={14} /> Nuevo Proveedor
+        </button>
+      </div>
+
+      {/* Filtros */}
+      <div style={{
+        display: 'flex',
+        gap: 10,
+        marginBottom: 20,
+        flexWrap: 'wrap',
+      }}>
+        <div style={{ position: 'relative', flex: 1, minWidth: 220 }}>
+          <Search
+            size={14}
+            style={{
+              position: 'absolute',
+              left: 10,
+              top: '50%',
+              transform: 'translateY(-50%)',
+              color: 'var(--text-muted)',
+            }}
+          />
+          <input
+            value={filtros.search}
+            onChange={e => setFiltros({ search: e.target.value })}
+            placeholder="Buscar por RUT, Razón Social o Rubro…"
+            style={{
+              ...inputSt,
+              paddingLeft: 32,
+              width: '100%',
+              boxSizing: 'border-box',
+            }}
+          />
+        </div>
+        <select
+          value={filtros.especialidad}
+          onChange={e =>
+            setFiltros({
+              especialidad: e.target.value as EspecialidadProveedor | '',
+            })
+          }
+          style={inputSt}
+        >
+          <option value="">Todas las especialidades</option>
+          {especialidades.map(e => (
+            <option key={e} value={e}>{ESPECIALIDAD_LABELS[e]}</option>
+          ))}
+        </select>
+        <select
+          value={filtros.estado}
+          onChange={e =>
+            setFiltros({ estado: e.target.value as EstadoProveedor | '' })
+          }
+          style={inputSt}
+        >
+          <option value="">Todos los estados</option>
+          {(['activo', 'inactivo', 'bloqueado'] as EstadoProveedor[]).map(s => (
+            <option key={s} value={s}>{ESTADO_LABEL[s]}</option>
+          ))}
+        </select>
+      </div>
+
+      {/* Error global */}
+      {error && (
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+          padding: 12,
+          background: '#fef2f250',
+          border: '1px solid #dc262630',
+          borderRadius: 8,
+          color: '#dc2626',
+          marginBottom: 16,
+        }}>
+          <AlertCircle size={14} /> {error}
+        </div>
+      )}
+
+      {/* Lista */}
+      {loading ? (
+        <div style={{ display: 'flex', justifyContent: 'center', padding: 60 }}>
+          <Loader2
+            size={24}
+            style={{ color: 'var(--primary)', animation: 'spin 1s linear infinite' }}
+          />
+        </div>
+      ) : proveedores.length === 0 ? (
+        <div style={{ textAlign: 'center', padding: '60px 20px' }}>
+          <PackageSearch
+            size={40}
+            style={{ color: 'var(--text-muted)', margin: '0 auto 12px', display: 'block' }}
+          />
+          <p style={{ color: 'var(--text-muted)', fontSize: 14, margin: '0 0 16px' }}>
+            No hay proveedores registrados
+          </p>
+          <button onClick={() => setModalOpen(true)} style={btnPrimSt}>
+            Agregar el primero
           </button>
         </div>
-      </div>
+      ) : (
+        <AnimatePresence>
+          {proveedores.map((prov, i) => (
+            <motion.div
+              key={prov.id}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15, delay: i * 0.025 }}
+              style={{ marginBottom: 8 }}
+            >
+              <EngineeringCard
+                onClick={() => setDetalle(prov)}
+                style={{ cursor: 'pointer', padding: '14px 18px' }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
 
-      {/* KPIs */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <TelemetryCard label="Proveedores Activos" value="84" icon={Building2} color="cyan" />
-        <TelemetryCard label="Promedio Desempeño" value="4.2" icon={Star} color="orange" />
-      </div>
+                  {/* Ícono */}
+                  <div style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 8,
+                    background: 'var(--bg-elevated)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}>
+                    <Building2 size={16} style={{ color: 'var(--primary)' }} />
+                  </div>
 
-      {/* Main Data Table */}
-      <EngineeringCard title="Directorio de Proveedores" variant="cyan">
-        <div className="p-4 border-b border-zinc-800 flex flex-col sm:flex-row gap-4 items-center justify-between bg-zinc-950/50">
-          <div className="w-full sm:w-96">
-            <InputGroup>
-              <div className="pl-3 pr-2 flex items-center text-zinc-500"><Search size={16} /></div>
-              <InputGroupInput 
-                placeholder="Buscar por RUT, Razón Social o Rubro..." 
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="bg-transparent border-none focus:ring-0 text-sm"
-              />
-            </InputGroup>
-          </div>
-          <div className="flex gap-2 w-full sm:w-auto">
-            <button className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-zinc-900 border border-zinc-800 text-zinc-400 text-sm font-bold rounded-lg hover:text-white transition-colors">
-              <Filter size={16} /> Rubro
-            </button>
-          </div>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-zinc-900/50 border-b border-zinc-800 text-[10px] uppercase tracking-widest text-zinc-500 font-bold">
-                <th className="p-4 whitespace-nowrap">RUT</th>
-                <th className="p-4 whitespace-nowrap">Razón Social</th>
-                <th className="p-4 whitespace-nowrap">Rubro Principal</th>
-                <th className="p-4 whitespace-nowrap">Región</th>
-                <th className="p-4 whitespace-nowrap">Evaluación</th>
-                <th className="p-4 whitespace-nowrap">Estado</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-800/50 text-sm text-zinc-300">
-              {PROVEEDORES_MOCK.map((prov, i) => (
-                <motion.tr 
-                  key={prov.id} 
-                  initial={{ opacity: 0, y: 5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.05 }}
-                  className="hover:bg-zinc-800/20 transition-colors cursor-pointer"
-                >
-                  <td className="p-4 font-mono font-bold text-zinc-500">{prov.rut}</td>
-                  <td className="p-4 font-semibold text-white flex items-center gap-2">
-                    {prov.nombre}
-                  </td>
-                  <td className="p-4 text-zinc-400">{prov.rubro}</td>
-                  <td className="p-4 text-zinc-500 flex items-center gap-1">
-                    <MapPin size={14} /> {prov.region}
-                  </td>
-                  <td className="p-4">
-                    <div className="flex items-center gap-2">
-                      {renderStars(prov.rating)}
-                      <span className="text-[10px] font-mono text-zinc-500">{prov.rating.toFixed(1)}</span>
+                  {/* Nombre + RUT */}
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{
+                      fontSize: 13,
+                      fontWeight: 600,
+                      color: 'var(--text-primary)',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}>
+                      {prov.razonSocial}
                     </div>
-                  </td>
-                  <td className="p-4">
-                    <StatusBadge status={prov.estado} variant={getEstadoVariant(prov.estado)} />
-                  </td>
-                </motion.tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </EngineeringCard>
+                    <div style={{
+                      fontSize: 11,
+                      color: 'var(--text-muted)',
+                      fontFamily: 'var(--font-mono)',
+                    }}>
+                      {prov.rut}
+                    </div>
+                  </div>
+
+                  {/* Especialidades */}
+                  <div style={{
+                    display: 'flex',
+                    gap: 4,
+                    flexWrap: 'wrap',
+                    flex: 1,
+                    justifyContent: 'center',
+                  }}>
+                    {prov.especialidades.slice(0, 2).map(esp => (
+                      <span
+                        key={esp}
+                        style={{
+                          fontSize: 10,
+                          padding: '2px 7px',
+                          borderRadius: 99,
+                          background: 'var(--bg-elevated)',
+                          color: 'var(--text-secondary)',
+                          fontWeight: 500,
+                        }}
+                      >
+                        {ESPECIALIDAD_LABELS[esp]}
+                      </span>
+                    ))}
+                    {prov.especialidades.length > 2 && (
+                      <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+                        +{prov.especialidades.length - 2}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Evaluación */}
+                  <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                    <Estrellas value={prov.evaluacion} />
+                    <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>
+                      {prov.evaluacion > 0 ? `${prov.evaluacion}/5` : 'Sin calificar'}
+                    </div>
+                  </div>
+
+                  {/* Estado */}
+                  <span style={{
+                    fontSize: 11,
+                    fontWeight: 600,
+                    padding: '3px 8px',
+                    borderRadius: 99,
+                    flexShrink: 0,
+                    background: `${ESTADO_COLOR[prov.estado]}18`,
+                    color: ESTADO_COLOR[prov.estado],
+                    border: `1px solid ${ESTADO_COLOR[prov.estado]}30`,
+                  }}>
+                    {ESTADO_LABEL[prov.estado]}
+                  </span>
+                </div>
+              </EngineeringCard>
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      )}
+
+      {/* Modal nuevo proveedor */}
+      <Dialog open={modalOpen} onOpenChange={open => !open && closeModal()}>
+        <DialogContent style={{
+          background: 'var(--bg-surface)',
+          maxWidth: 540,
+          maxHeight: '90vh',
+          overflowY: 'auto',
+        }}>
+          <DialogHeader>
+            <DialogTitle style={{ color: 'var(--text-primary)' }}>
+              Nuevo Proveedor
+            </DialogTitle>
+          </DialogHeader>
+          <form
+            onSubmit={onSubmit}
+            style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
+          >
+            <Field label="Razón Social *" error={errors.razonSocial}>
+              <input
+                value={form.razonSocial}
+                onChange={e => set('razonSocial', e.target.value)}
+                placeholder="Empresa S.A."
+                style={inputSt}
+              />
+            </Field>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <Field label="RUT *" error={errors.rut}>
+                <input
+                  value={form.rut}
+                  onChange={e => set('rut', e.target.value)}
+                  onBlur={e => {
+                    if (e.target.value) set('rut', formatearRUT(e.target.value));
+                  }}
+                  placeholder="12.345.678-9"
+                  style={inputSt}
+                />
+              </Field>
+              <Field label="Giro *" error={errors.giro}>
+                <input
+                  value={form.giro}
+                  onChange={e => set('giro', e.target.value)}
+                  placeholder="Comercio al por mayor"
+                  style={inputSt}
+                />
+              </Field>
+            </div>
+
+            {/* Especialidades */}
+            <div>
+              <label style={labelSt}>Especialidades *</label>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+                {especialidades.map(esp => {
+                  const sel = form.especialidades.includes(esp);
+                  return (
+                    <button
+                      key={esp}
+                      type="button"
+                      onClick={() =>
+                        set(
+                          'especialidades',
+                          sel
+                            ? form.especialidades.filter(x => x !== esp)
+                            : [...form.especialidades, esp],
+                        )
+                      }
+                      style={{
+                        padding: '4px 10px',
+                        borderRadius: 99,
+                        fontSize: 11,
+                        fontWeight: 500,
+                        cursor: 'pointer',
+                        border: `1px solid ${sel ? 'var(--primary)' : 'var(--border-default)'}`,
+                        background: sel ? 'var(--primary)' : 'var(--bg-elevated)',
+                        color: sel ? '#fff' : 'var(--text-secondary)',
+                      }}
+                    >
+                      {ESPECIALIDAD_LABELS[esp]}
+                    </button>
+                  );
+                })}
+              </div>
+              {errors.especialidades && (
+                <p style={{ color: '#dc2626', fontSize: 11, marginTop: 4 }}>
+                  {errors.especialidades}
+                </p>
+              )}
+            </div>
+
+            <Field label="Condiciones de Pago *" error={errors.condicionesPago}>
+              <select
+                value={form.condicionesPago}
+                onChange={e => set('condicionesPago', e.target.value)}
+                style={inputSt}
+              >
+                <option value="">Seleccionar…</option>
+                {['contado', '30 días', '60 días', '90 días'].map(v => (
+                  <option key={v} value={v}>{v}</option>
+                ))}
+              </select>
+            </Field>
+
+            {/* Contacto */}
+            <div style={{
+              paddingTop: 10,
+              borderTop: '1px solid var(--border-subtle)',
+            }}>
+              <p style={{ ...labelSt, marginBottom: 10 }}>Contacto</p>
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gap: 12,
+              }}>
+                <Field label="Nombre *" error={errors.contactoNombre}>
+                  <input
+                    value={form.contactoNombre}
+                    onChange={e => set('contactoNombre', e.target.value)}
+                    placeholder="Juan Pérez"
+                    style={inputSt}
+                  />
+                </Field>
+                <Field label="Email *" error={errors.contactoEmail}>
+                  <input
+                    type="email"
+                    value={form.contactoEmail}
+                    onChange={e => set('contactoEmail', e.target.value)}
+                    placeholder="juan@empresa.cl"
+                    style={inputSt}
+                  />
+                </Field>
+                <Field label="Teléfono">
+                  <input
+                    value={form.contactoTelefono}
+                    onChange={e => set('contactoTelefono', e.target.value)}
+                    placeholder="+56 9 1234 5678"
+                    style={inputSt}
+                  />
+                </Field>
+                <Field label="Comuna">
+                  <input
+                    value={form.direccionComuna}
+                    onChange={e => set('direccionComuna', e.target.value)}
+                    placeholder="Santiago"
+                    style={inputSt}
+                  />
+                </Field>
+              </div>
+            </div>
+
+            {saveError && (
+              <p style={{ color: '#dc2626', fontSize: 12 }}>{saveError}</p>
+            )}
+
+            <DialogFooter>
+              <button type="button" onClick={closeModal} style={btnSecSt}>
+                Cancelar
+              </button>
+              <button type="submit" disabled={saving} style={btnPrimSt}>
+                {saving
+                  ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} />
+                  : <Plus size={14} />
+                }
+                {saving ? 'Guardando…' : 'Crear Proveedor'}
+              </button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Panel detalle */}
+      <Sheet open={!!detalle} onOpenChange={open => !open && setDetalle(null)}>
+        <SheetContent style={{
+          background: 'var(--bg-surface)',
+          width: 380,
+          borderLeft: '1px solid var(--border-default)',
+        }}>
+          {detalle && (
+            <>
+              <SheetHeader>
+                <SheetTitle style={{ color: 'var(--text-primary)', fontSize: 15 }}>
+                  {detalle.razonSocial}
+                </SheetTitle>
+              </SheetHeader>
+              <div style={{
+                marginTop: 20,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 14,
+              }}>
+                <InfoRow
+                  icon={<Building2 size={13} />}
+                  label="RUT"
+                  value={detalle.rut}
+                  mono
+                />
+                <InfoRow
+                  icon={<ChevronDown size={13} />}
+                  label="Giro"
+                  value={detalle.giro}
+                />
+                <InfoRow
+                  icon={<Phone size={13} />}
+                  label="Teléfono"
+                  value={detalle.contacto.telefono || '—'}
+                />
+                <InfoRow
+                  icon={<Mail size={13} />}
+                  label="Email"
+                  value={detalle.contacto.email}
+                />
+                <InfoRow
+                  icon={<MapPin size={13} />}
+                  label="Comuna"
+                  value={detalle.direccion.comuna || '—'}
+                />
+                <InfoRow
+                  icon={<Star size={13} />}
+                  label="Pago"
+                  value={detalle.condicionesPago}
+                />
+
+                {/* Evaluación */}
+                <div style={{ paddingTop: 14, borderTop: '1px solid var(--border-subtle)' }}>
+                  <p style={labelSt}>
+                    Calificación ({detalle.nEvaluaciones}{' '}
+                    reseña{detalle.nEvaluaciones !== 1 ? 's' : ''})
+                  </p>
+                  <div style={{ marginTop: 8 }}>
+                    <Estrellas
+                      value={detalle.evaluacion}
+                      interactive
+                      onRate={async r => {
+                        await evaluar(detalle.id, r);
+                        setDetalle(p =>
+                          p
+                            ? {
+                                ...p,
+                                evaluacion: Math.round(
+                                  ((p.evaluacion * p.nEvaluaciones + r) /
+                                    (p.nEvaluaciones + 1)) * 10,
+                                ) / 10,
+                                nEvaluaciones: p.nEvaluaciones + 1,
+                              }
+                            : null,
+                        );
+                      }}
+                    />
+                    <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
+                      Click para calificar
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  onClick={async () => {
+                    await eliminar(detalle.id);
+                    setDetalle(null);
+                  }}
+                  style={{
+                    marginTop: 20,
+                    padding: '8px 14px',
+                    borderRadius: 8,
+                    border: '1px solid #dc2626',
+                    background: 'transparent',
+                    color: '#dc2626',
+                    fontSize: 12,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Bloquear proveedor
+                </button>
+              </div>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
+
+      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 }

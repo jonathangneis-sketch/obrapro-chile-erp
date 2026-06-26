@@ -1,0 +1,233 @@
+/**
+ * ObraPro Chile — Repositorio: Abastecimiento
+ * Colecciones:
+ *   organizations/{orgId}/proveedores/{proveedorId}
+ *   organizations/{orgId}/ordenes_compra/{ocId}
+ *   organizations/{orgId}/contadores/oc  → { ultimo: number }
+ */
+
+import {
+  collection, doc, getDoc, getDocs, addDoc, updateDoc, setDoc,
+  query, where, orderBy, serverTimestamp, runTransaction, Timestamp,
+} from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import type {
+  Proveedor, ProveedorInput,
+  OrdenCompra, OrdenCompraInput,
+  EstadoProveedor, EspecialidadProveedor, EstadoOC,
+} from '@/types/abastecimiento';
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function toDate(v: unknown): Date {
+  if (v instanceof Timestamp) return v.toDate();
+  if (v instanceof Date) return v;
+  return new Date(v as string);
+}
+
+function proveedorFromDoc(id: string, data: Record<string, unknown>): Proveedor {
+  return {
+    id,
+    organizationId:   data.organizationId as string,
+    razonSocial:      data.razonSocial as string,
+    rut:              data.rut as string,
+    giro:             data.giro as string,
+    especialidades:   (data.especialidades as EspecialidadProveedor[]) ?? [],
+    contacto:         (data.contacto as Proveedor['contacto']) ?? { nombre: '', telefono: '', email: '' },
+    direccion:        (data.direccion as Proveedor['direccion']) ?? { calle: '', comuna: '', region: '' },
+    condicionesPago:  (data.condicionesPago as string) ?? '',
+    evaluacion:       (data.evaluacion as number) ?? 0,
+    nEvaluaciones:    (data.nEvaluaciones as number) ?? 0,
+    estado:           (data.estado as EstadoProveedor) ?? 'activo',
+    creadoEn:         toDate(data.creadoEn),
+    actualizadoEn:    toDate(data.actualizadoEn),
+  };
+}
+
+function ocFromDoc(id: string, data: Record<string, unknown>): OrdenCompra {
+  return {
+    id,
+    organizationId:        data.organizationId as string,
+    proyectoId:            data.proyectoId as string,
+    proveedorId:           data.proveedorId as string,
+    proveedorNombre:       data.proveedorNombre as string,
+    numero:                data.numero as string,
+    estado:                data.estado as EstadoOC,
+    items:                 (data.items as OrdenCompra['items']) ?? [],
+    subtotal:              (data.subtotal as number) ?? 0,
+    iva:                   (data.iva as number) ?? 0,
+    total:                 (data.total as number) ?? 0,
+    moneda:                (data.moneda as OrdenCompra['moneda']) ?? 'CLP',
+    condicionesPago:       (data.condicionesPago as string) ?? '',
+    fechaEntregaEsperada:  data.fechaEntregaEsperada ? toDate(data.fechaEntregaEsperada) : null,
+    observaciones:         (data.observaciones as string) ?? '',
+    aprobadoPor:           (data.aprobadoPor as string | null) ?? null,
+    creadoPor:             data.creadoPor as string,
+    creadoEn:              toDate(data.creadoEn),
+    actualizadoEn:         toDate(data.actualizadoEn),
+  };
+}
+
+// ── Proveedores ───────────────────────────────────────────────────────────────
+
+export interface FiltrosProveedor {
+  search?: string;
+  estado?: EstadoProveedor;
+  especialidad?: EspecialidadProveedor;
+}
+
+export async function getProveedores(
+  orgId: string,
+  filtros: FiltrosProveedor = {}
+): Promise<Proveedor[]> {
+  const ref = collection(db, 'organizations', orgId, 'proveedores');
+  const constraints = [orderBy('razonSocial')];
+  if (filtros.estado) constraints.push(where('estado', '==', filtros.estado) as never);
+  if (filtros.especialidad) constraints.push(where('especialidades', 'array-contains', filtros.especialidad) as never);
+
+  const snap = await getDocs(query(ref, ...constraints));
+  let result = snap.docs.map(d => proveedorFromDoc(d.id, d.data() as Record<string, unknown>));
+
+  // Filtro de texto en cliente (Firestore no soporta full-text)
+  if (filtros.search) {
+    const q = filtros.search.toLowerCase();
+    result = result.filter(p =>
+      p.razonSocial.toLowerCase().includes(q) ||
+      p.rut.replace(/[.\-]/g, '').includes(q.replace(/[.\-]/g, '')) ||
+      p.giro.toLowerCase().includes(q)
+    );
+  }
+  return result;
+}
+
+export async function getProveedor(orgId: string, proveedorId: string): Promise<Proveedor | null> {
+  const snap = await getDoc(doc(db, 'organizations', orgId, 'proveedores', proveedorId));
+  return snap.exists() ? proveedorFromDoc(snap.id, snap.data() as Record<string, unknown>) : null;
+}
+
+export async function createProveedor(orgId: string, data: ProveedorInput): Promise<string> {
+  const ref = await addDoc(collection(db, 'organizations', orgId, 'proveedores'), {
+    ...data,
+    organizationId: orgId,
+    evaluacion: 0,
+    nEvaluaciones: 0,
+    estado: data.estado ?? 'activo',
+    creadoEn: serverTimestamp(),
+    actualizadoEn: serverTimestamp(),
+  });
+  return ref.id;
+}
+
+export async function updateProveedor(
+  orgId: string,
+  proveedorId: string,
+  data: Partial<Proveedor>
+): Promise<void> {
+  const { id: _id, organizationId: _org, creadoEn: _c, ...rest } = data;
+  void _id; void _org; void _c;
+  await updateDoc(doc(db, 'organizations', orgId, 'proveedores', proveedorId), {
+    ...rest,
+    actualizadoEn: serverTimestamp(),
+  });
+}
+
+/** Soft delete: marca como bloqueado en lugar de eliminar */
+export async function deleteProveedor(orgId: string, proveedorId: string): Promise<void> {
+  await updateDoc(doc(db, 'organizations', orgId, 'proveedores', proveedorId), {
+    estado: 'bloqueado',
+    actualizadoEn: serverTimestamp(),
+  });
+}
+
+/** Agrega una evaluación (1-5) y recalcula el promedio */
+export async function evaluarProveedor(
+  orgId: string,
+  proveedorId: string,
+  rating: number
+): Promise<void> {
+  const provRef = doc(db, 'organizations', orgId, 'proveedores', proveedorId);
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(provRef);
+    if (!snap.exists()) throw new Error('Proveedor no encontrado');
+    const { evaluacion, nEvaluaciones } = snap.data() as { evaluacion: number; nEvaluaciones: number };
+    const total = evaluacion * nEvaluaciones + rating;
+    const n = nEvaluaciones + 1;
+    tx.update(provRef, {
+      evaluacion: Math.round((total / n) * 10) / 10,
+      nEvaluaciones: n,
+      actualizadoEn: serverTimestamp(),
+    });
+  });
+}
+
+// ── Órdenes de Compra ─────────────────────────────────────────────────────────
+
+export interface FiltrosOC {
+  estado?: EstadoOC;
+  proveedorId?: string;
+  proyectoId?: string;
+}
+
+export async function getOrdenesCompra(orgId: string, filtros: FiltrosOC = {}): Promise<OrdenCompra[]> {
+  const ref = collection(db, 'organizations', orgId, 'ordenes_compra');
+  const constraints = [orderBy('creadoEn', 'desc')];
+  if (filtros.estado)      constraints.push(where('estado', '==', filtros.estado) as never);
+  if (filtros.proveedorId) constraints.push(where('proveedorId', '==', filtros.proveedorId) as never);
+  if (filtros.proyectoId)  constraints.push(where('proyectoId', '==', filtros.proyectoId) as never);
+
+  const snap = await getDocs(query(ref, ...constraints));
+  return snap.docs.map(d => ocFromDoc(d.id, d.data() as Record<string, unknown>));
+}
+
+export async function getOrdenCompra(orgId: string, ocId: string): Promise<OrdenCompra | null> {
+  const snap = await getDoc(doc(db, 'organizations', orgId, 'ordenes_compra', ocId));
+  return snap.exists() ? ocFromDoc(snap.id, snap.data() as Record<string, unknown>) : null;
+}
+
+/** Genera número correlativo OC-YYYY-NNNN usando transacción atómica */
+async function generarNumeroOC(orgId: string): Promise<string> {
+  const contadorRef = doc(db, 'organizations', orgId, 'contadores', 'oc');
+  const year = new Date().getFullYear();
+  let numero = 1;
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(contadorRef);
+    if (snap.exists()) {
+      const data = snap.data() as { ultimo: number; year?: number };
+      // Reset correlativo si cambió el año
+      numero = data.year === year ? data.ultimo + 1 : 1;
+    }
+    tx.set(contadorRef, { ultimo: numero, year }, { merge: true });
+  });
+  return `OC-${year}-${String(numero).padStart(4, '0')}`;
+}
+
+export async function createOrdenCompra(
+  orgId: string,
+  uid: string,
+  data: OrdenCompraInput
+): Promise<string> {
+  const numero = await generarNumeroOC(orgId);
+  const ref = await addDoc(collection(db, 'organizations', orgId, 'ordenes_compra'), {
+    ...data,
+    organizationId: orgId,
+    numero,
+    aprobadoPor: null,
+    creadoPor: uid,
+    creadoEn: serverTimestamp(),
+    actualizadoEn: serverTimestamp(),
+  });
+  return ref.id;
+}
+
+export async function updateOrdenCompra(
+  orgId: string,
+  ocId: string,
+  data: Partial<OrdenCompra>
+): Promise<void> {
+  const { id: _id, organizationId: _org, numero: _n, creadoEn: _c, creadoPor: _cp, ...rest } = data;
+  void _id; void _org; void _n; void _c; void _cp;
+  await updateDoc(doc(db, 'organizations', orgId, 'ordenes_compra', ocId), {
+    ...rest,
+    actualizadoEn: serverTimestamp(),
+  });
+}

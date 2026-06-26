@@ -1,145 +1,868 @@
-"use client";
+'use client';
 
 import React, { useState } from 'react';
-import { ShoppingCart, Search, Filter, Plus, FileText, CheckCircle2, Clock, AlertTriangle, ChevronRight, Download } from 'lucide-react';
-import { EngineeringCard, StatusBadge, TelemetryCard } from '@/components/kernel/BaseElements';
-import { InputGroup, InputGroupInput } from '@/components/ui/input-group';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  ShoppingCart,
+  Search,
+  Plus,
+  FileText,
+  CheckCircle2,
+  Loader2,
+  AlertCircle,
+  Trash2,
+  ChevronRight,
+  Printer,
+} from 'lucide-react';
+import { EngineeringCard } from '@/components/kernel/BaseElements';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { useOrdenesCompra } from '@/hooks/useOrdenesCompra';
+import { useProveedores } from '@/hooks/useProveedores';
+import { usePermissions } from '@/hooks/usePermissions';
+import { formatearMonto } from '@/lib/services/abastecimientoService';
+import { printOC } from '@/lib/utils/ocPrint';
+import type {
+  OrdenCompra,
+  EstadoOC,
+  ItemOC,
+  MonedaOC,
+} from '@/types/abastecimiento';
+import { ESTADO_OC_LABELS, ESTADO_OC_COLOR } from '@/types/abastecimiento';
 
-// Mock Data
-const OCS_MOCK = [
-  { id: 'OC-2026-001', proveedor: 'Sodimac S.A.', fecha: '2026-06-20', total: 1250000, estado: 'Borrador', rcepcion: 0 },
-  { id: 'OC-2026-002', proveedor: 'Construmart', fecha: '2026-06-21', total: 3400000, estado: 'Emitida', rcepcion: 0 },
-  { id: 'OC-2026-003', proveedor: 'Hormigones Cruz', fecha: '2026-06-22', total: 8900000, estado: 'Recepción Parcial', rcepcion: 40 },
-  { id: 'OC-2026-004', proveedor: 'Gerdau AZA', fecha: '2026-06-15', total: 14500000, estado: 'Recepcionada', rcepcion: 100 },
-  { id: 'OC-2026-005', proveedor: 'ElecChile', fecha: '2026-06-18', total: 850000, estado: 'Facturada', rcepcion: 100 },
-];
+// ── Tipos del wizard ──────────────────────────────────────────────────────────
+
+interface WizardData {
+  proveedorId: string;
+  proveedorNombre: string;
+  proyectoId: string;
+  moneda: MonedaOC;
+  condicionesPago: string;
+  fechaEntregaEsperada: string;
+  observaciones: string;
+  items: Omit<ItemOC, 'id'>[];
+}
+
+const emptyWizard = (): WizardData => ({
+  proveedorId: '',
+  proveedorNombre: '',
+  proyectoId: '',
+  moneda: 'CLP',
+  condicionesPago: 'contado',
+  fechaEntregaEsperada: '',
+  observaciones: '',
+  items: [],
+});
+
+// ── Estilos compartidos ───────────────────────────────────────────────────────
+
+const inputSt: React.CSSProperties = {
+  width: '100%',
+  padding: '8px 10px',
+  background: 'var(--bg-elevated)',
+  border: '1px solid var(--border-default)',
+  borderRadius: 7,
+  color: 'var(--text-primary)',
+  fontSize: 13,
+  outline: 'none',
+};
+const labelSt: React.CSSProperties = {
+  fontSize: 11,
+  fontWeight: 600,
+  color: 'var(--text-secondary)',
+};
+const btnPrimSt: React.CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 6,
+  padding: '8px 14px',
+  borderRadius: 8,
+  border: 'none',
+  background: 'var(--primary)',
+  color: '#fff',
+  fontSize: 13,
+  fontWeight: 600,
+  cursor: 'pointer',
+};
+const btnSecSt: React.CSSProperties = {
+  padding: '8px 14px',
+  borderRadius: 8,
+  fontSize: 13,
+  cursor: 'pointer',
+  background: 'var(--bg-elevated)',
+  border: '1px solid var(--border-default)',
+  color: 'var(--text-secondary)',
+};
+
+// ── Subcomponentes ────────────────────────────────────────────────────────────
+
+function Field({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div>
+      <label style={labelSt}>{label}</label>
+      <div style={{ marginTop: 4 }}>{children}</div>
+    </div>
+  );
+}
+
+function SummaryRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div style={{
+      display: 'flex',
+      justifyContent: 'space-between',
+      padding: '4px 0',
+      borderBottom: '1px solid var(--border-subtle)',
+    }}>
+      <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{label}</span>
+      <span style={{ fontSize: 12, color: 'var(--text-primary)', fontWeight: 500 }}>
+        {value}
+      </span>
+    </div>
+  );
+}
+
+// ── Página principal ──────────────────────────────────────────────────────────
 
 export default function OrdenesCompraPage() {
-  const [searchTerm, setSearchTerm] = useState('');
+  const {
+    ordenes,
+    loading,
+    error,
+    crear,
+    actualizarEstado,
+    calcularTotales,
+    calcularItem,
+    transicionesDisponibles,
+  } = useOrdenesCompra();
 
-  const getStatusVariant = (status: string) => {
-    switch (status) {
-      case 'Borrador': return 'neutral';
-      case 'Emitida': return 'cyan';
-      case 'Recepción Parcial': return 'orange';
-      case 'Recepcionada': return 'navy';
-      case 'Facturada': return 'green';
-      default: return 'neutral';
+  const { proveedores } = useProveedores();
+  const { getRole } = usePermissions();
+  void getRole();
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [step,      setStep]      = useState(1);
+  const [wizard,    setWizard]    = useState<WizardData>(emptyWizard());
+  const [saving,    setSaving]    = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [search,    setSearch]    = useState('');
+
+  // ── KPIs ──────────────────────────────────────────────────────────────────
+  const mesActual = new Date().getMonth();
+  const ocMes = ordenes.filter(
+    o => new Date(o.creadoEn).getMonth() === mesActual,
+  );
+  const montoComprometido = ordenes
+    .filter(o => !['recibida_total', 'anulada'].includes(o.estado))
+    .reduce((s, o) => s + o.total, 0);
+  const pendientes = ordenes.filter(
+    o => o.estado === 'pendiente_aprobacion',
+  ).length;
+  const recibidas = ordenes.filter(
+    o => o.estado === 'recibida_total',
+  ).length;
+
+  // ── Filtro ────────────────────────────────────────────────────────────────
+  const filtradas = ordenes.filter(
+    o =>
+      !search ||
+      o.numero.toLowerCase().includes(search.toLowerCase()) ||
+      o.proveedorNombre.toLowerCase().includes(search.toLowerCase()),
+  );
+
+  // ── Wizard helpers ────────────────────────────────────────────────────────
+  const addItem = () =>
+    setWizard(w => ({
+      ...w,
+      items: [
+        ...w.items,
+        {
+          descripcion: '',
+          unidad: 'un',
+          cantidad: 1,
+          precioUnitario: 0,
+          descuento: 0,
+          total: 0,
+        },
+      ],
+    }));
+
+  const updateItem = (
+    idx: number,
+    field: keyof Omit<ItemOC, 'id'>,
+    value: string | number,
+  ) => {
+    setWizard(w => {
+      const items = [...w.items];
+      const item = { ...items[idx], [field]: value };
+      item.total = calcularItem(
+        Number(item.cantidad),
+        Number(item.precioUnitario),
+        Number(item.descuento),
+      );
+      items[idx] = item;
+      return { ...w, items };
+    });
+  };
+
+  const removeItem = (idx: number) =>
+    setWizard(w => ({ ...w, items: w.items.filter((_, i) => i !== idx) }));
+
+  const totales = calcularTotales(
+    wizard.items.map((it, i) => ({ ...it, id: String(i) })),
+  );
+
+  const submitOC = async () => {
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await crear({
+        proveedorId:          wizard.proveedorId,
+        proveedorNombre:      wizard.proveedorNombre,
+        proyectoId:           wizard.proyectoId,
+        estado:               'pendiente_aprobacion' as EstadoOC,
+        items:                wizard.items.map((it, i) => ({ ...it, id: String(i + 1) })),
+        moneda:               wizard.moneda,
+        condicionesPago:      wizard.condicionesPago,
+        fechaEntregaEsperada: wizard.fechaEntregaEsperada
+          ? new Date(wizard.fechaEntregaEsperada)
+          : null,
+        observaciones: wizard.observaciones,
+      });
+      setModalOpen(false);
+      setWizard(emptyWizard());
+      setStep(1);
+    } catch (e) {
+      setSaveError((e as Error).message);
+    } finally {
+      setSaving(false);
     }
   };
 
+  const closeModal = () => {
+    setModalOpen(false);
+    setWizard(emptyWizard());
+    setStep(1);
+    setSaveError(null);
+  };
+
+  const thStyle: React.CSSProperties = {
+    padding: '6px 8px',
+    textAlign: 'left',
+    color: 'var(--text-muted)',
+    fontWeight: 600,
+    borderBottom: '1px solid var(--border-default)',
+    whiteSpace: 'nowrap',
+    fontSize: 11,
+  };
+
   return (
-    <div className="p-8 pb-24 space-y-8 min-h-screen">
+    <div style={{ padding: 24, minHeight: '100vh', background: 'var(--bg-base)' }}>
+
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center">
-              <ShoppingCart className="text-blue-500" size={20} />
-            </div>
-            <h1 className="text-2xl font-bold text-white tracking-tight">Órdenes de Compra</h1>
-          </div>
-          <p className="text-sm text-zinc-400 pl-14">
-            Emisión, seguimiento y recepción de adquisiciones centralizadas.
-          </p>
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        marginBottom: 24,
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <ShoppingCart size={22} style={{ color: 'var(--primary)' }} />
+          <h1 style={{
+            fontSize: 18,
+            fontWeight: 700,
+            color: 'var(--text-primary)',
+            fontFamily: 'var(--font-display)',
+            margin: 0,
+          }}>
+            Órdenes de Compra
+          </h1>
         </div>
-        
-        <div className="flex items-center gap-3">
-          <button className="flex items-center gap-2 px-4 py-2 bg-zinc-900 border border-zinc-800 text-zinc-300 text-sm font-bold rounded-xl hover:bg-zinc-800 transition-colors">
-            <Download size={16} /> Exportar Excel
-          </button>
-          <button className="flex items-center gap-2 px-5 py-2 bg-blue-600 text-white text-sm font-bold rounded-xl hover:bg-blue-500 transition-colors shadow-lg shadow-blue-900/20">
-            <Plus size={16} /> Nueva Orden (OC)
-          </button>
-        </div>
+        <button onClick={() => setModalOpen(true)} style={btnPrimSt}>
+          <Plus size={14} /> Nueva OC
+        </button>
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <TelemetryCard label="OCs Activas" value="14" icon={Clock} color="cyan" />
-        <TelemetryCard label="Pendiente Recepción" value="$24.5M" icon={AlertTriangle} color="orange" />
-        <TelemetryCard label="Recepcionado (Mes)" value="$82.1M" icon={CheckCircle2} color="navy" />
-        <TelemetryCard label="Total Facturado" value="$145M" icon={FileText} color="navy" />
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+        gap: 12,
+        marginBottom: 24,
+      }}>
+        {[
+          { label: 'OC este mes',           value: String(ocMes.length),                unit: 'órdenes' },
+          { label: 'Comprometido',           value: formatearMonto(montoComprometido),   unit: '' },
+          { label: 'Pendientes aprobación',  value: String(pendientes),                  unit: 'OC' },
+          { label: 'Recibidas total',        value: String(recibidas),                   unit: 'OC' },
+        ].map(kpi => (
+          <div
+            key={kpi.label}
+            style={{
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--border-default)',
+              borderRadius: 12,
+              padding: '16px 18px',
+            }}
+          >
+            <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: '0 0 6px', fontWeight: 600 }}>
+              {kpi.label}
+            </p>
+            <p style={{
+              fontSize: 22,
+              fontWeight: 700,
+              color: 'var(--text-primary)',
+              fontFamily: 'var(--font-mono)',
+              margin: 0,
+            }}>
+              {kpi.value}
+            </p>
+            {kpi.unit && (
+              <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: '2px 0 0' }}>
+                {kpi.unit}
+              </p>
+            )}
+          </div>
+        ))}
       </div>
 
-      {/* Main Data Table */}
-      <EngineeringCard title="Registro Maestro de OCs" variant="navy">
-        <div className="p-4 border-b border-zinc-800 flex flex-col sm:flex-row gap-4 items-center justify-between bg-zinc-950/50">
-          <div className="w-full sm:w-96">
-            <InputGroup>
-              <div className="pl-3 pr-2 flex items-center text-zinc-500"><Search size={16} /></div>
-              <InputGroupInput 
-                placeholder="Buscar por ID, proveedor o proyecto..." 
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="bg-transparent border-none focus:ring-0 text-sm"
-              />
-            </InputGroup>
-          </div>
-          <div className="flex gap-2 w-full sm:w-auto">
-            <button className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-zinc-900 border border-zinc-800 text-zinc-400 text-sm font-bold rounded-lg hover:text-white transition-colors">
-              <Filter size={16} /> Estado
-            </button>
-            <button className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-zinc-900 border border-zinc-800 text-zinc-400 text-sm font-bold rounded-lg hover:text-white transition-colors">
-              <Filter size={16} /> Fecha
-            </button>
-          </div>
-        </div>
+      {/* Búsqueda */}
+      <div style={{ position: 'relative', marginBottom: 16, maxWidth: 400 }}>
+        <Search
+          size={14}
+          style={{
+            position: 'absolute',
+            left: 10,
+            top: '50%',
+            transform: 'translateY(-50%)',
+            color: 'var(--text-muted)',
+          }}
+        />
+        <input
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          placeholder="Buscar por N° OC o proveedor…"
+          style={{ ...inputSt, paddingLeft: 32, width: '100%', boxSizing: 'border-box' }}
+        />
+      </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-zinc-900/50 border-b border-zinc-800 text-[10px] uppercase tracking-widest text-zinc-500 font-bold">
-                <th className="p-4 whitespace-nowrap">ID OC</th>
-                <th className="p-4 whitespace-nowrap">Fecha Emisión</th>
-                <th className="p-4 whitespace-nowrap">Proveedor</th>
-                <th className="p-4 whitespace-nowrap">Monto Total</th>
-                <th className="p-4 whitespace-nowrap">Estado</th>
-                <th className="p-4 whitespace-nowrap">Recepción</th>
-                <th className="p-4 whitespace-nowrap text-right">Acciones</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-800/50 text-sm text-zinc-300">
-              {OCS_MOCK.map((oc, i) => (
-                <motion.tr 
-                  key={oc.id} 
-                  initial={{ opacity: 0, y: 5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.05 }}
-                  className="hover:bg-zinc-800/20 transition-colors group cursor-pointer"
-                >
-                  <td className="p-4 font-mono font-bold text-white">{oc.id}</td>
-                  <td className="p-4 text-zinc-400 font-mono">{oc.fecha}</td>
-                  <td className="p-4 font-semibold text-zinc-200">{oc.proveedor}</td>
-                  <td className="p-4 font-mono text-white">
-                    ${oc.total.toLocaleString('es-CL')}
-                  </td>
-                  <td className="p-4">
-                    <StatusBadge status={oc.estado} variant={getStatusVariant(oc.estado)} />
-                  </td>
-                  <td className="p-4">
-                    <div className="flex items-center gap-2">
-                      <div className="w-24 h-1.5 bg-zinc-800 rounded-full overflow-hidden">
-                        <div 
-                          className={`h-full rounded-full ${oc.rcepcion === 100 ? 'bg-green-500' : 'bg-blue-500'}`} 
-                          style={{ width: `${oc.rcepcion}%` }} 
-                        />
-                      </div>
-                      <span className="text-[10px] font-mono text-zinc-500">{oc.rcepcion}%</span>
-                    </div>
-                  </td>
-                  <td className="p-4 text-right">
-                    <button className="text-zinc-500 group-hover:text-blue-400 transition-colors p-2 hover:bg-blue-500/10 rounded-lg">
-                      <ChevronRight size={18} />
-                    </button>
-                  </td>
-                </motion.tr>
-              ))}
-            </tbody>
-          </table>
+      {/* Error */}
+      {error && (
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+          padding: 12,
+          background: '#fef2f250',
+          borderRadius: 8,
+          color: '#dc2626',
+          marginBottom: 16,
+        }}>
+          <AlertCircle size={14} /> {error}
         </div>
-      </EngineeringCard>
+      )}
+
+      {/* Lista de OC */}
+      {loading ? (
+        <div style={{ display: 'flex', justifyContent: 'center', padding: 60 }}>
+          <Loader2
+            size={24}
+            style={{ color: 'var(--primary)', animation: 'spin 1s linear infinite' }}
+          />
+        </div>
+      ) : filtradas.length === 0 ? (
+        <div style={{ textAlign: 'center', padding: '60px 20px' }}>
+          <FileText
+            size={40}
+            style={{ color: 'var(--text-muted)', margin: '0 auto 12px', display: 'block' }}
+          />
+          <p style={{ color: 'var(--text-muted)', fontSize: 14, margin: 0 }}>
+            No hay órdenes de compra
+          </p>
+        </div>
+      ) : (
+        <AnimatePresence>
+          {filtradas.map((oc, i) => (
+            <motion.div
+              key={oc.id}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15, delay: i * 0.02 }}
+              style={{ marginBottom: 8 }}
+            >
+              <EngineeringCard style={{ padding: '12px 18px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+
+                  {/* Número OC */}
+                  <div style={{
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    color: 'var(--primary)',
+                    flexShrink: 0,
+                    minWidth: 110,
+                  }}>
+                    {oc.numero}
+                  </div>
+
+                  {/* Proveedor + fecha */}
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{
+                      fontSize: 13,
+                      fontWeight: 600,
+                      color: 'var(--text-primary)',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}>
+                      {oc.proveedorNombre}
+                    </div>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                      {new Date(oc.creadoEn).toLocaleDateString('es-CL')}
+                    </div>
+                  </div>
+
+                  {/* Total */}
+                  <div style={{
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: 13,
+                    fontWeight: 700,
+                    color: 'var(--text-primary)',
+                    flexShrink: 0,
+                  }}>
+                    {formatearMonto(oc.total, oc.moneda)}
+                  </div>
+
+                  {/* Estado */}
+                  <span style={{
+                    fontSize: 11,
+                    fontWeight: 600,
+                    padding: '3px 8px',
+                    borderRadius: 99,
+                    flexShrink: 0,
+                    background: ESTADO_OC_COLOR[oc.estado] + '18',
+                    color: ESTADO_OC_COLOR[oc.estado],
+                    border: '1px solid ' + ESTADO_OC_COLOR[oc.estado] + '30',
+                  }}>
+                    {ESTADO_OC_LABELS[oc.estado]}
+                  </span>
+
+                  {/* Acciones */}
+                  <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                    {transicionesDisponibles(oc).slice(0, 2).map(t => (
+                      <button
+                        key={t}
+                        onClick={() => actualizarEstado(oc.id, t)}
+                        style={{
+                          padding: '4px 8px',
+                          borderRadius: 6,
+                          fontSize: 10,
+                          cursor: 'pointer',
+                          border: '1px solid var(--border-default)',
+                          background: 'var(--bg-elevated)',
+                          color: 'var(--text-secondary)',
+                          fontWeight: 600,
+                        }}
+                      >
+                        {ESTADO_OC_LABELS[t]}
+                      </button>
+                    ))}
+                    <button
+                      onClick={() => printOC(oc)}
+                      title="Imprimir OC"
+                      style={{
+                        padding: '4px 7px',
+                        borderRadius: 6,
+                        border: '1px solid var(--border-default)',
+                        background: 'var(--bg-elevated)',
+                        color: 'var(--text-muted)',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <Printer size={12} />
+                    </button>
+                  </div>
+                </div>
+              </EngineeringCard>
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      )}
+
+      {/* ── Modal wizard ── */}
+      <Dialog
+        open={modalOpen}
+        onOpenChange={open => !open && closeModal()}
+      >
+        <DialogContent style={{
+          background: 'var(--bg-surface)',
+          maxWidth: 620,
+          maxHeight: '92vh',
+          overflowY: 'auto',
+        }}>
+          <DialogHeader>
+            <DialogTitle style={{ color: 'var(--text-primary)' }}>
+              Nueva Orden de Compra — Paso {step} de 4
+            </DialogTitle>
+          </DialogHeader>
+
+          {/* Paso 1: Proveedor + configuración */}
+          {step === 1 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <Field label="Proveedor *">
+                <select
+                  value={wizard.proveedorId}
+                  onChange={e => {
+                    const prov = proveedores.find(p => p.id === e.target.value);
+                    setWizard(w => ({
+                      ...w,
+                      proveedorId: e.target.value,
+                      proveedorNombre: prov?.razonSocial ?? '',
+                    }));
+                  }}
+                  style={inputSt}
+                >
+                  <option value="">Seleccionar proveedor…</option>
+                  {proveedores
+                    .filter(p => p.estado === 'activo')
+                    .map(p => (
+                      <option key={p.id} value={p.id}>{p.razonSocial}</option>
+                    ))
+                  }
+                </select>
+              </Field>
+              <Field label="ID Proyecto (opcional)">
+                <input
+                  value={wizard.proyectoId}
+                  onChange={e => setWizard(w => ({ ...w, proyectoId: e.target.value }))}
+                  placeholder="proyecto-id o código"
+                  style={inputSt}
+                />
+              </Field>
+              <Field label="Moneda">
+                <select
+                  value={wizard.moneda}
+                  onChange={e =>
+                    setWizard(w => ({ ...w, moneda: e.target.value as MonedaOC }))
+                  }
+                  style={inputSt}
+                >
+                  <option value="CLP">CLP (Peso Chileno)</option>
+                  <option value="USD">USD (Dólar)</option>
+                  <option value="UF">UF</option>
+                </select>
+              </Field>
+            </div>
+          )}
+
+          {/* Paso 2: Ítems */}
+          {step === 2 && (
+            <div>
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                  <thead>
+                    <tr>
+                      {['Descripción', 'Unidad', 'Cantidad', 'P. Unitario', 'Desc. %', 'Total'].map(h => (
+                        <th key={h} style={thStyle}>{h}</th>
+                      ))}
+                      <th style={thStyle} />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {wizard.items.map((item, idx) => (
+                      <tr key={idx}>
+                        <td style={{ padding: '4px' }}>
+                          <input
+                            value={item.descripcion}
+                            onChange={e => updateItem(idx, 'descripcion', e.target.value)}
+                            placeholder="Descripción"
+                            style={{ ...inputSt, minWidth: 140 }}
+                          />
+                        </td>
+                        <td style={{ padding: '4px' }}>
+                          <input
+                            value={item.unidad}
+                            onChange={e => updateItem(idx, 'unidad', e.target.value)}
+                            style={{ ...inputSt, width: 50 }}
+                          />
+                        </td>
+                        <td style={{ padding: '4px' }}>
+                          <input
+                            type="number"
+                            min={0}
+                            value={item.cantidad}
+                            onChange={e => updateItem(idx, 'cantidad', Number(e.target.value))}
+                            style={{ ...inputSt, width: 70 }}
+                          />
+                        </td>
+                        <td style={{ padding: '4px' }}>
+                          <input
+                            type="number"
+                            min={0}
+                            value={item.precioUnitario}
+                            onChange={e =>
+                              updateItem(idx, 'precioUnitario', Number(e.target.value))
+                            }
+                            style={{ ...inputSt, width: 100 }}
+                          />
+                        </td>
+                        <td style={{ padding: '4px' }}>
+                          <input
+                            type="number"
+                            min={0}
+                            max={100}
+                            value={item.descuento}
+                            onChange={e =>
+                              updateItem(idx, 'descuento', Number(e.target.value))
+                            }
+                            style={{ ...inputSt, width: 55 }}
+                          />
+                        </td>
+                        <td style={{
+                          padding: '4px 8px',
+                          fontFamily: 'var(--font-mono)',
+                          fontSize: 12,
+                          color: 'var(--text-primary)',
+                          whiteSpace: 'nowrap',
+                        }}>
+                          {formatearMonto(item.total, wizard.moneda)}
+                        </td>
+                        <td>
+                          <button
+                            onClick={() => removeItem(idx)}
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              cursor: 'pointer',
+                              color: 'var(--text-muted)',
+                              padding: 4,
+                            }}
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <button
+                onClick={addItem}
+                style={{
+                  marginTop: 10,
+                  ...btnSecSt,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontSize: 12,
+                }}
+              >
+                <Plus size={12} /> Agregar ítem
+              </button>
+
+              {/* Totales en tiempo real */}
+              <div style={{
+                marginTop: 16,
+                padding: '12px 16px',
+                background: 'var(--bg-elevated)',
+                borderRadius: 8,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 6,
+                alignItems: 'flex-end',
+              }}>
+                {[
+                  { label: 'Subtotal', value: formatearMonto(totales.subtotal, wizard.moneda) },
+                  { label: 'IVA 19%', value: formatearMonto(totales.iva, wizard.moneda) },
+                ].map(row => (
+                  <div key={row.label} style={{ display: 'flex', gap: 32 }}>
+                    <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                      {row.label}
+                    </span>
+                    <span style={{
+                      fontFamily: 'var(--font-mono)',
+                      fontSize: 13,
+                      color: 'var(--text-primary)',
+                    }}>
+                      {row.value}
+                    </span>
+                  </div>
+                ))}
+                <div style={{
+                  display: 'flex',
+                  gap: 32,
+                  borderTop: '1px solid var(--border-default)',
+                  paddingTop: 6,
+                }}>
+                  <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
+                    TOTAL
+                  </span>
+                  <span style={{
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: 15,
+                    fontWeight: 700,
+                    color: 'var(--primary)',
+                  }}>
+                    {formatearMonto(totales.total, wizard.moneda)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Paso 3: Condiciones */}
+          {step === 3 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <Field label="Condiciones de Pago">
+                <select
+                  value={wizard.condicionesPago}
+                  onChange={e =>
+                    setWizard(w => ({ ...w, condicionesPago: e.target.value }))
+                  }
+                  style={inputSt}
+                >
+                  {['contado', '30 días', '60 días', '90 días'].map(v => (
+                    <option key={v} value={v}>{v}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Fecha de Entrega Esperada">
+                <input
+                  type="date"
+                  value={wizard.fechaEntregaEsperada}
+                  onChange={e =>
+                    setWizard(w => ({ ...w, fechaEntregaEsperada: e.target.value }))
+                  }
+                  style={inputSt}
+                />
+              </Field>
+              <Field label="Observaciones">
+                <textarea
+                  value={wizard.observaciones}
+                  onChange={e =>
+                    setWizard(w => ({ ...w, observaciones: e.target.value }))
+                  }
+                  rows={4}
+                  placeholder="Instrucciones especiales, dirección de entrega, etc."
+                  style={{ ...inputSt, resize: 'vertical' }}
+                />
+              </Field>
+            </div>
+          )}
+
+          {/* Paso 4: Resumen */}
+          {step === 4 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div style={{
+                padding: '14px 16px',
+                background: 'var(--bg-elevated)',
+                borderRadius: 8,
+              }}>
+                <p style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 8 }}>
+                  RESUMEN
+                </p>
+                <SummaryRow label="Proveedor" value={wizard.proveedorNombre || '—'} />
+                <SummaryRow label="Ítems" value={`${wizard.items.length} líneas`} />
+                <SummaryRow label="Moneda" value={wizard.moneda} />
+                <SummaryRow label="Pago" value={wizard.condicionesPago} />
+                {wizard.fechaEntregaEsperada && (
+                  <SummaryRow
+                    label="Entrega"
+                    value={new Date(wizard.fechaEntregaEsperada)
+                      .toLocaleDateString('es-CL')}
+                  />
+                )}
+              </div>
+
+              <div style={{
+                padding: '12px 16px',
+                background: 'var(--bg-elevated)',
+                borderRadius: 8,
+                display: 'flex',
+                justifyContent: 'space-between',
+              }}>
+                <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>
+                  TOTAL
+                </span>
+                <span style={{
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: 16,
+                  fontWeight: 700,
+                  color: 'var(--primary)',
+                }}>
+                  {formatearMonto(totales.total, wizard.moneda)}
+                </span>
+              </div>
+
+              <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                La OC se creará en estado{' '}
+                <strong>Pendiente aprobación</strong>.
+              </p>
+
+              {saveError && (
+                <p style={{ color: '#dc2626', fontSize: 12 }}>
+                  <AlertCircle
+                    size={12}
+                    style={{ display: 'inline', marginRight: 4 }}
+                  />
+                  {saveError}
+                </p>
+              )}
+            </div>
+          )}
+
+          <DialogFooter style={{ marginTop: 20 }}>
+            {step > 1 && (
+              <button onClick={() => setStep(s => s - 1)} style={btnSecSt}>
+                Atrás
+                          </button>
+            )}
+            {step < 4 ? (
+              <button
+                onClick={() => setStep(s => s + 1)}
+                disabled={step === 1 && !wizard.proveedorId}
+                style={btnPrimSt}
+              >
+                Siguiente <ChevronRight size={14} />
+              </button>
+            ) : (
+              <button
+                onClick={submitOC}
+                disabled={saving || wizard.items.length === 0}
+                style={btnPrimSt}
+              >
+                {saving
+                  ? (
+                    <Loader2
+                      size={14}
+                      style={{ animation: 'spin 1s linear infinite' }}
+                    />
+                  ) : (
+                    <CheckCircle2 size={14} />
+                  )
+                }
+                {saving ? 'Guardando…' : 'Crear OC'}
+              </button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 }
