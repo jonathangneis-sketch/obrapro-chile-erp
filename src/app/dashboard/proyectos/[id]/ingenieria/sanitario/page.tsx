@@ -18,8 +18,7 @@ import {
 import MemoriaPreview from "@/components/ui/MemoriaPreview";
 import { exportarMemoriaDOCX } from "@/lib/export/exportDOCX";
 import { motion, AnimatePresence } from "framer-motion";
-import { jsPDF } from "jspdf";
-import autoTable, { HookData } from "jspdf-autotable";
+import { exportMemoriaPDF } from "@/lib/pdf/memoriaTemplate";
 import { cn } from "@/lib/utils";
 import { useProyectoActivo } from "@/hooks/useProyectoActivo";
 import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
@@ -254,59 +253,31 @@ export default function SanitarioPage() {
   const generatePDF = async () => {
     setIsExporting(true);
     try {
-      const doc = new jsPDF({ format: "letter" });
-      let pageNum = 1;
-      let yPos = 40;
-      const renderHeader = (pNum: number) => {
-        doc.setFillColor(240, 253, 250); doc.rect(0, 0, 216, 25, "F");
-        doc.setFont("Helvetica", "bold"); doc.setFontSize(8); doc.setTextColor(71, 85, 105);
-        doc.text(`CÓDIGO: ${docState.metadatos.codigoDocumento}`, 14, 12);
-        doc.text(`REV: ${docState.metadatos.revision}`, 14, 18);
-        doc.setFontSize(10); doc.setTextColor(13, 148, 136);
-        doc.text("MEMORIA EXPLICATIVA — INSTALACIONES SANITARIAS RIDAA", 108, 15, { align: "center" });
-        doc.setFontSize(8); doc.setTextColor(71, 85, 105);
-        doc.text(`FECHA: ${docState.metadatos.fechaEmision}`, 202, 12, { align: "right" });
-        doc.text(`PÁGINA: ${pNum}`, 202, 18, { align: "right" });
-        doc.setDrawColor(13, 148, 136); doc.setLineWidth(0.5); doc.line(14, 25, 202, 25);
-      };
-      const checkBreak = (space: number) => {
-        if (yPos + space > 260) { doc.addPage(); pageNum++; renderHeader(pageNum); yPos = 35; }
-      };
-      renderHeader(pageNum);
-      doc.setFont("Helvetica", "bold"); doc.setFontSize(14); doc.setTextColor(15, 23, 42);
-      doc.text("A. ANTECEDENTES DEL PROYECTO", 14, yPos); yPos += 8;
-      doc.setFont("Helvetica", "normal"); doc.setFontSize(10);
-      doc.text(`Obra: ${docState.proyecto.nombre}`, 14, yPos); yPos += 6;
-      doc.text(`Mandante: ${docState.proyecto.mandante}`, 14, yPos); yPos += 6;
-      doc.text(`Dirección: ${docState.proyecto.direccionCalle}, ${docState.proyecto.comuna}, ${docState.proyecto.region}`, 14, yPos); yPos += 12;
-      checkBreak(30);
-      doc.setFont("Helvetica", "bold"); doc.setFontSize(14);
-      doc.text("B. ÍNDICE DE LA MEMORIA", 14, yPos); yPos += 8;
-      doc.setFont("Helvetica", "normal"); doc.setFontSize(10);
-      indexadoDinamico.forEach(cap => { checkBreak(8); doc.text(`${cap.orden}. ${cap.titulo}`, 14, yPos); yPos += 6; });
-      yPos += 8;
-      indexadoDinamico.forEach(cap => {
-        checkBreak(20);
-        doc.setFont("Helvetica", "bold"); doc.setFontSize(12);
-        doc.text(`${cap.orden}. ${cap.titulo}`, 14, yPos); yPos += 6;
-        doc.setFont("Helvetica", "normal"); doc.setFontSize(10);
-        doc.splitTextToSize(cap.contenido, 188).forEach((line: string) => { checkBreak(8); doc.text(line, 14, yPos); yPos += 5; });
-        yPos += 8;
+      await exportMemoriaPDF({
+        tituloDocumento: "MEMORIA EXPLICATIVA — INST. SANITARIAS",
+        normativa: "RIDAA / NCh 2485",
+        especialidadBadge: "SANITARIO",
+        color: [13, 148, 136],
+        codigoDocumento: docState.metadatos.codigoDocumento,
+        revision: docState.metadatos.revision,
+        fechaEmision: docState.metadatos.fechaEmision,
+        calculista: docState.metadatos.calculista,
+        rutCalculista: docState.metadatos.rutCalculista,
+        registroSEREMI: docState.metadatos.registroSEREMI,
+        receptorITO: docState.metadatos.receptorITO,
+        nombreProyecto: docState.proyecto.nombre,
+        mandante: docState.proyecto.mandante,
+        direccion: `${docState.proyecto.direccionCalle}, ${docState.proyecto.comuna}, ${docState.proyecto.region}`,
+        kpis: [
+          { label: "Caudal QMP", value: `${totales.qmp.toFixed(2)} L/s`, sub: "Hunter NCh 2485" },
+          { label: "Total UEH", value: `${totales.totalUEH}`, sub: "Unidades equiv. hidráulica" },
+          { label: "Diám. Arranque", value: `DN ${dArranque}`, sub: `v = ${velArranque.toFixed(2)} m/s` },
+          { label: "Presión Red", value: `${presionEntrada} mca`, sub: cumplePresion ? "≥ 10 mca ✓" : "< 10 mca ✗", ok: cumplePresion },
+        ],
+        capitulos: indexadoDinamico.map(c => ({ orden: c.orden, titulo: c.titulo, contenido: c.contenido })),
+        computos: docState.computos,
+        filename: `Memoria_Sanitaria_RIDAA_${docState.metadatos.codigoDocumento}.pdf`,
       });
-      checkBreak(40);
-      doc.setFont("Helvetica", "bold"); doc.setFontSize(14);
-      doc.text("D. CUADRO DE CÓMPUTOS MÉTRICOS", 14, yPos); yPos += 6;
-      autoTable(doc, {
-        startY: yPos,
-        head: [["Ítem", "Descripción", "Unidad", "Cant.", "P. Unitario ($)", "Total ($)"]],
-        body: docState.computos.map(c => [c.item, c.descripcion, c.unidad, c.cantidad.toString(), c.precioUnitarioCLP.toLocaleString("es-CL"), (c.cantidad * c.precioUnitarioCLP).toLocaleString("es-CL")]),
-        theme: "grid",
-        headStyles: { fillColor: [13, 148, 136], textColor: 255, fontStyle: "bold", fontSize: 8 },
-        bodyStyles: { fontSize: 8 },
-        margin: { left: 14, right: 14 },
-        didDrawPage: (data: HookData) => { if (data.cursor) yPos = data.cursor.y + 10; },
-      });
-      doc.save(`Memoria_Sanitaria_RIDAA_${docState.metadatos.codigoDocumento}.pdf`);
     } catch (err) { console.error(err); } finally { setIsExporting(false); }
   };
 
@@ -996,7 +967,6 @@ export default function SanitarioPage() {
 
       </div>{/* fin px-4 */}
 
-      </div>{/* end calculo content */}
         </motion.div>
       )}
 

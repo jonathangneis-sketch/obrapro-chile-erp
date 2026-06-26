@@ -16,8 +16,7 @@ import { cn } from "@/lib/utils";
 import MemoriaPreview from "@/components/ui/MemoriaPreview";
 import { exportarMemoriaDOCX } from "@/lib/export/exportDOCX";
 import { motion, AnimatePresence } from "framer-motion";
-import { jsPDF } from "jspdf";
-import autoTable, { HookData } from "jspdf-autotable";
+import { exportMemoriaPDF } from "@/lib/pdf/memoriaTemplate";
 import { useProyectoActivo } from "@/hooks/useProyectoActivo";
 import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
 import { useProGate } from "@/hooks/useProGate";
@@ -146,7 +145,7 @@ const GAS_DEFAULT_MEMORIA: MemoriaGasState = {
   computos: [
     { id: "gcm1", item: "1.1", descripcion: "Tubería Cobre Tipo L 15mm (Gas)", unidad: "m", cantidad: 20, precioUnitarioCLP: 8500 },
     { id: "gcm2", item: "1.2", descripcion: "Tubería Cobre Tipo L 22mm Alimentador", unidad: "m", cantidad: 10, precioUnitarioCLP: 14000 },
-    { id: "gcm3", item: "2.1", descripcion: "Llave de Paso Esférica 1/2" (Gas)", unidad: "N°", cantidad: 4, precioUnitarioCLP: 12000 },
+    { id: "gcm3", item: "2.1", descripcion: 'Llave de Paso Esférica 1/2" (Gas)', unidad: "N°", cantidad: 4, precioUnitarioCLP: 12000 },
     { id: "gcm4", item: "2.2", descripcion: "Instalación Medidor + Regulador de Presión", unidad: "Gl", cantidad: 1, precioUnitarioCLP: 85000 },
   ],
 };
@@ -195,47 +194,31 @@ export default function GasPage() {
   const generateGasPDF = async () => {
     setIsExportingGas(true);
     try {
-      const doc = new jsPDF({ format: "letter" });
-      let pn = 1; let yPos = 40;
-      const rh = (n: number) => {
-        doc.setFillColor(255, 247, 237); doc.rect(0, 0, 216, 25, "F");
-        doc.setFont("Helvetica", "bold"); doc.setFontSize(8); doc.setTextColor(71, 85, 105);
-        doc.text(`CÓDIGO: ${gasDoc.metadatos.codigoDocumento}`, 14, 12);
-        doc.text(`REV: ${gasDoc.metadatos.revision}`, 14, 18);
-        doc.setFontSize(10); doc.setTextColor(249, 115, 22);
-        doc.text("MEMORIA EXPLICATIVA — INSTALACIONES DE GAS DS N°66", 108, 15, { align: "center" });
-        doc.setFontSize(8); doc.setTextColor(71, 85, 105);
-        doc.text(`FECHA: ${gasDoc.metadatos.fechaEmision}`, 202, 12, { align: "right" });
-        doc.text(`PÁGINA: ${n}`, 202, 18, { align: "right" });
-        doc.setDrawColor(249, 115, 22); doc.setLineWidth(0.5); doc.line(14, 25, 202, 25);
-      };
-      const cb = (sp: number) => { if (yPos + sp > 260) { doc.addPage(); pn++; rh(pn); yPos = 35; } };
-      rh(pn);
-      doc.setFont("Helvetica", "bold"); doc.setFontSize(14); doc.setTextColor(15, 23, 42);
-      doc.text("A. ANTECEDENTES DEL PROYECTO", 14, yPos); yPos += 8;
-      doc.setFont("Helvetica", "normal"); doc.setFontSize(10);
-      doc.text(`Obra: ${gasDoc.proyecto.nombre}`, 14, yPos); yPos += 6;
-      doc.text(`Mandante: ${gasDoc.proyecto.mandante}`, 14, yPos); yPos += 6;
-      doc.text(`Dirección: ${gasDoc.proyecto.direccionCalle}, ${gasDoc.proyecto.comuna}, ${gasDoc.proyecto.region}`, 14, yPos); yPos += 12;
-      gasDocIndexado.forEach(cap => {
-        cb(20); doc.setFont("Helvetica", "bold"); doc.setFontSize(12);
-        doc.text(`${cap.orden}. ${cap.titulo}`, 14, yPos); yPos += 6;
-        doc.setFont("Helvetica", "normal"); doc.setFontSize(10);
-        doc.splitTextToSize(cap.contenido, 188).forEach((l: string) => { cb(8); doc.text(l, 14, yPos); yPos += 5; });
-        yPos += 8;
+      await exportMemoriaPDF({
+        tituloDocumento: "MEMORIA EXPLICATIVA — INST. DE GAS",
+        normativa: "DS N°66 SEC / RIDAA",
+        especialidadBadge: "GAS DOMICILIARIO",
+        color: [249, 115, 22],
+        codigoDocumento: gasDoc.metadatos.codigoDocumento,
+        revision: gasDoc.metadatos.revision,
+        fechaEmision: gasDoc.metadatos.fechaEmision,
+        calculista: gasDoc.metadatos.calculista,
+        rutCalculista: gasDoc.metadatos.rutCalculista,
+        registroSEREMI: gasDoc.metadatos.registroSEREMI,
+        receptorITO: gasDoc.metadatos.receptorITO,
+        nombreProyecto: gasDoc.proyecto.nombre,
+        mandante: gasDoc.proyecto.mandante,
+        direccion: `${gasDoc.proyecto.direccionCalle}, ${gasDoc.proyecto.comuna}, ${gasDoc.proyecto.region}`,
+        kpis: [
+          { label: "Tipo de Gas", value: gasType, sub: "GN / GLP" },
+          { label: "Caudal Total", value: `${caudalTotalM3h.toFixed(3)} m³/h`, sub: "DS N°66 Art. 5" },
+          { label: "Medidor", value: medidorDN, sub: "Capacidad nominal" },
+          { label: "Aparatos", value: `${aparatos.length}`, sub: `ΔP = ${deltaPDnMinimoMbar.toFixed(2)} mbar` },
+        ],
+        capitulos: gasDocIndexado.map(c => ({ orden: c.orden, titulo: c.titulo, contenido: c.contenido })),
+        computos: gasDoc.computos,
+        filename: `Memoria_Gas_DS66_${gasDoc.metadatos.codigoDocumento}.pdf`,
       });
-      cb(40); doc.setFont("Helvetica", "bold"); doc.setFontSize(14);
-      doc.text("D. CÓMPUTOS MÉTRICOS", 14, yPos); yPos += 6;
-      autoTable(doc, {
-        startY: yPos,
-        head: [["Ítem", "Descripción", "Unidad", "Cant.", "P. Unitario ($)", "Total ($)"]],
-        body: gasDoc.computos.map(c => [c.item, c.descripcion, c.unidad, c.cantidad.toString(), c.precioUnitarioCLP.toLocaleString("es-CL"), (c.cantidad * c.precioUnitarioCLP).toLocaleString("es-CL")]),
-        theme: "grid",
-        headStyles: { fillColor: [249, 115, 22], textColor: 255, fontStyle: "bold", fontSize: 8 },
-        bodyStyles: { fontSize: 8 }, margin: { left: 14, right: 14 },
-        didDrawPage: (d: HookData) => { if (d.cursor) yPos = d.cursor.y + 10; },
-      });
-      doc.save(`Memoria_Gas_DS66_${gasDoc.metadatos.codigoDocumento}.pdf`);
     } catch (e) { console.error(e); } finally { setIsExportingGas(false); }
   };
 
@@ -959,8 +942,6 @@ export default function GasPage() {
 
       </div>{/* fin px-4 */}
 
-
-      </div>
         </motion.div>
       )}
       {gasTab === "memoria" && (

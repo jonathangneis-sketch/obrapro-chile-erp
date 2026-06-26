@@ -13,8 +13,7 @@ import {
   Navigation, BookOpen, Calculator, Plus, Trash2, CheckCircle2, Info,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { jsPDF } from "jspdf";
-import autoTable, { HookData } from "jspdf-autotable";
+import { exportMemoriaPDF } from "@/lib/pdf/memoriaTemplate";
 import { motion, AnimatePresence } from "framer-motion";
 import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
 import { useProGate } from "@/hooks/useProGate";
@@ -192,47 +191,31 @@ export default function EstructuralPage() {
   const generatePDF = async () => {
     setIsExporting(true);
     try {
-      const doc = new jsPDF({ format: "letter" });
-      let pn = 1; let y = 40;
-      const rh = (n: number) => {
-        doc.setFillColor(241, 245, 249); doc.rect(0, 0, 216, 25, "F");
-        doc.setFont("Helvetica", "bold"); doc.setFontSize(8); doc.setTextColor(71, 85, 105);
-        doc.text(`CÓDIGO: ${estrucDoc.metadatos.codigoDocumento}`, 14, 12);
-        doc.text(`REV: ${estrucDoc.metadatos.revision}`, 14, 18);
-        doc.setFontSize(10); doc.setTextColor(51, 65, 85);
-        doc.text("MEMORIA DE CÁLCULO ESTRUCTURAL — NCh 433 / NCh 430", 108, 15, { align: "center" });
-        doc.setFontSize(8); doc.setTextColor(71, 85, 105);
-        doc.text(`FECHA: ${estrucDoc.metadatos.fechaEmision}`, 202, 12, { align: "right" });
-        doc.text(`PÁGINA: ${n}`, 202, 18, { align: "right" });
-        doc.setDrawColor(51, 65, 85); doc.setLineWidth(0.5); doc.line(14, 25, 202, 25);
-      };
-      const cb = (sp: number) => { if (y + sp > 260) { doc.addPage(); pn++; rh(pn); y = 35; } };
-      rh(pn);
-      doc.setFont("Helvetica", "bold"); doc.setFontSize(14); doc.setTextColor(15, 23, 42);
-      doc.text("A. ANTECEDENTES DEL PROYECTO", 14, y); y += 8;
-      doc.setFont("Helvetica", "normal"); doc.setFontSize(10);
-      doc.text(`Obra: ${estrucDoc.proyecto.nombre}`, 14, y); y += 6;
-      doc.text(`Mandante: ${estrucDoc.proyecto.mandante}`, 14, y); y += 6;
-      doc.text(`Dirección: ${estrucDoc.proyecto.direccionCalle}, ${estrucDoc.proyecto.comuna}, ${estrucDoc.proyecto.region}`, 14, y); y += 12;
-      estrucIndexado.forEach(cap => {
-        cb(20); doc.setFont("Helvetica", "bold"); doc.setFontSize(12); doc.setTextColor(15, 23, 42);
-        doc.text(`${cap.orden}. ${cap.titulo}`, 14, y); y += 6;
-        doc.setFont("Helvetica", "normal"); doc.setFontSize(10);
-        doc.splitTextToSize(cap.contenido, 188).forEach((l: string) => { cb(8); doc.text(l, 14, y); y += 5; });
-        y += 8;
+      await exportMemoriaPDF({
+        tituloDocumento: "MEMORIA DE CÁLCULO ESTRUCTURAL",
+        normativa: "NCh 433:2009 / NCh 430:2008",
+        especialidadBadge: "ESTRUCTURAL",
+        color: [51, 65, 85],
+        codigoDocumento: estrucDoc.metadatos.codigoDocumento,
+        revision: estrucDoc.metadatos.revision,
+        fechaEmision: estrucDoc.metadatos.fechaEmision,
+        calculista: estrucDoc.metadatos.calculista,
+        rutCalculista: estrucDoc.metadatos.rutCalculista,
+        registroSEREMI: estrucDoc.metadatos.registroSEREMI,
+        receptorITO: estrucDoc.metadatos.receptorITO,
+        nombreProyecto: estrucDoc.proyecto.nombre,
+        mandante: estrucDoc.proyecto.mandante,
+        direccion: `${estrucDoc.proyecto.direccionCalle}, ${estrucDoc.proyecto.comuna}, ${estrucDoc.proyecto.region}`,
+        kpis: [
+          { label: "Sa(T) Espectral", value: `${sismo.Sa}g`, sub: "Aceleración de diseño" },
+          { label: "Cortante Basal Q", value: `${parseFloat(sismo.Q).toLocaleString()} kN`, sub: `Cd = ${sismo.Cd}` },
+          { label: "As Requerido", value: `${viga.As} cm²`, sub: viga.msg, ok: viga.ok },
+          { label: "Zona Sísmica", value: `Zona ${calc.zona}`, sub: `Suelo tipo ${calc.tipoSuelo}` },
+        ],
+        capitulos: estrucIndexado.map(c => ({ orden: c.orden, titulo: c.titulo, contenido: c.contenido })),
+        computos: estrucDoc.computos,
+        filename: `Memoria_Estructural_NCh433_${estrucDoc.metadatos.codigoDocumento}.pdf`,
       });
-      cb(40); doc.setFont("Helvetica", "bold"); doc.setFontSize(14);
-      doc.text("D. CÓMPUTOS MÉTRICOS", 14, y); y += 6;
-      autoTable(doc, {
-        startY: y,
-        head: [["Ítem", "Descripción", "Unidad", "Cant.", "P. Unitario ($)", "Total ($)"]],
-        body: estrucDoc.computos.map(c => [c.item, c.descripcion, c.unidad, c.cantidad.toString(), c.precioUnitarioCLP.toLocaleString("es-CL"), (c.cantidad * c.precioUnitarioCLP).toLocaleString("es-CL")]),
-        theme: "grid",
-        headStyles: { fillColor: [51, 65, 85], textColor: 255, fontStyle: "bold", fontSize: 8 },
-        bodyStyles: { fontSize: 8 }, margin: { left: 14, right: 14 },
-        didDrawPage: (d: HookData) => { if (d.cursor) y = d.cursor.y + 10; },
-      });
-      doc.save(`Memoria_Estructural_NCh433_${estrucDoc.metadatos.codigoDocumento}.pdf`);
     } catch (e) { console.error(e); } finally { setIsExporting(false); }
   };
 

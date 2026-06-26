@@ -15,8 +15,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { jsPDF } from "jspdf";
-import autoTable, { HookData } from "jspdf-autotable";
+import { exportMemoriaPDF } from "@/lib/pdf/memoriaTemplate";
 import { motion, AnimatePresence } from "framer-motion";
 import MemoriaTermica from "@/components/engineering/thermal/MemoriaTermica";
 import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
@@ -153,49 +152,33 @@ export default function TermicoPage() {
   const generatePDF = async () => {
     setIsExporting(true);
     try {
-      const doc = new jsPDF({ format: "letter" });
-      let pn = 1; let y = 40;
-      const rh = (n: number) => {
-        doc.setFillColor(254, 242, 242); doc.rect(0, 0, 216, 25, "F");
-        doc.setFont("Helvetica", "bold"); doc.setFontSize(8); doc.setTextColor(71, 85, 105);
-        doc.text(`CÓDIGO: ${termDoc.metadatos.codigoDocumento}`, 14, 12);
-        doc.text(`REV: ${termDoc.metadatos.revision}`, 14, 18);
-        doc.setFontSize(10); doc.setTextColor(220, 38, 38);
-        doc.text("MEMORIA EXPLICATIVA TÉRMICA — NCh 853 / OGUC / MINVU", 108, 15, { align: "center" });
-        doc.setFontSize(8); doc.setTextColor(71, 85, 105);
-        doc.text(`FECHA: ${termDoc.metadatos.fechaEmision}`, 202, 12, { align: "right" });
-        doc.text(`PÁGINA: ${n}`, 202, 18, { align: "right" });
-        doc.setDrawColor(220, 38, 38); doc.setLineWidth(0.5); doc.line(14, 25, 202, 25);
-      };
-      const cb = (sp: number) => { if (y + sp > 260) { doc.addPage(); pn++; rh(pn); y = 35; } };
-      rh(pn);
-      doc.setFont("Helvetica", "bold"); doc.setFontSize(14); doc.setTextColor(15, 23, 42);
-      doc.text("A. ANTECEDENTES DEL PROYECTO", 14, y); y += 8;
-      doc.setFont("Helvetica", "normal"); doc.setFontSize(10);
-      doc.text(`Obra: ${termDoc.proyecto.nombre}`, 14, y); y += 6;
-      doc.text(`Mandante: ${termDoc.proyecto.mandante}`, 14, y); y += 6;
-      doc.text(`Dirección: ${termDoc.proyecto.direccionCalle}, ${termDoc.proyecto.comuna}, ${termDoc.proyecto.region}`, 14, y); y += 6;
-      doc.setFont("Helvetica", "bold");
-      doc.text(`Zona Térmica OGUC: ${termDoc.proyecto.zonaOGUC}`, 14, y); y += 12;
-      termIndexado.forEach(cap => {
-        cb(20); doc.setFont("Helvetica", "bold"); doc.setFontSize(12);
-        doc.text(`${cap.orden}. ${cap.titulo}`, 14, y); y += 6;
-        doc.setFont("Helvetica", "normal"); doc.setFontSize(10);
-        doc.splitTextToSize(cap.contenido, 188).forEach((l: string) => { cb(8); doc.text(l, 14, y); y += 5; });
-        y += 8;
+      const thermalState = useThermalStore.getState();
+      await exportMemoriaPDF({
+        tituloDocumento: "MEMORIA EXPLICATIVA TÉRMICA",
+        normativa: "NCh 853 / OGUC Art. 4.1.10",
+        especialidadBadge: "ACONDICIONAMIENTO TÉRMICO",
+        color: [220, 38, 38],
+        codigoDocumento: termDoc.metadatos.codigoDocumento,
+        revision: termDoc.metadatos.revision,
+        fechaEmision: termDoc.metadatos.fechaEmision,
+        calculista: termDoc.metadatos.calculista,
+        rutCalculista: termDoc.metadatos.rutCalculista,
+        registroSEREMI: termDoc.metadatos.registroSEREMI,
+        receptorITO: termDoc.metadatos.receptorITO,
+        nombreProyecto: termDoc.proyecto.nombre,
+        mandante: termDoc.proyecto.mandante,
+        direccion: `${termDoc.proyecto.direccionCalle}, ${termDoc.proyecto.comuna}, ${termDoc.proyecto.region}`,
+        datosExtra: [{ label: "Zona Térmica OGUC", value: termDoc.proyecto.zonaOGUC }],
+        kpis: [
+          { label: "Zona OGUC", value: termDoc.proyecto.zonaOGUC, sub: "Reglamento MINVU" },
+          { label: "Zona Térmica NCh 853", value: thermalState.zonaTermica ?? estado.zonaTermica, sub: "A – F según latitud" },
+          { label: "PDA Aplica", value: thermalState.isPDA ? "SÍ" : "NO", sub: "Plan descontaminación" },
+          { label: "Elementos", value: `${thermalState.elementos?.length ?? 0}`, sub: "Capas definidas" },
+        ],
+        capitulos: termIndexado.map(c => ({ orden: c.orden, titulo: c.titulo, contenido: c.contenido })),
+        computos: termDoc.computos,
+        filename: `Memoria_Termica_NCh853_${termDoc.metadatos.codigoDocumento}.pdf`,
       });
-      cb(40); doc.setFont("Helvetica", "bold"); doc.setFontSize(14);
-      doc.text("D. CÓMPUTOS MÉTRICOS", 14, y); y += 6;
-      autoTable(doc, {
-        startY: y,
-        head: [["Ítem", "Descripción", "Unidad", "Cant.", "P. Unitario ($)", "Total ($)"]],
-        body: termDoc.computos.map(c => [c.item, c.descripcion, c.unidad, c.cantidad.toString(), c.precioUnitarioCLP.toLocaleString("es-CL"), (c.cantidad * c.precioUnitarioCLP).toLocaleString("es-CL")]),
-        theme: "grid",
-        headStyles: { fillColor: [220, 38, 38], textColor: 255, fontStyle: "bold", fontSize: 8 },
-        bodyStyles: { fontSize: 8 }, margin: { left: 14, right: 14 },
-        didDrawPage: (d: HookData) => { if (d.cursor) y = d.cursor.y + 10; },
-      });
-      doc.save(`Memoria_Termica_NCh853_${termDoc.metadatos.codigoDocumento}.pdf`);
     } catch (e) { console.error(e); } finally { setIsExporting(false); }
   };
 
