@@ -2,45 +2,38 @@ import { PuntoTopografico, MovimientoTierras } from '../domain/topografia/types'
 
 export class TopografiaEngine {
   /**
-   * Calcula el área de un polígono cerrado 2D (Norte, Este) usando la fórmula de Gauss (Shoelace).
+   * Calcula el área y perímetro de un polígono cerrado 2D (Norte, Este) usando la fórmula de Gauss (Shoelace).
    */
-  static calcularAreaSuperficie(puntos: PuntoTopografico[]): number {
-    if (puntos.length < 3) return 0;
-
-    let area = 0;
-    const n = puntos.length;
-
-    for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n;
-      area += (puntos[i].este * puntos[j].norte) - (puntos[j].este * puntos[i].norte);
+  static calcularPoligono(puntos: PuntoTopografico[]): { area: number; perimetro: number } {
+    if (!puntos || puntos.length < 3) {
+      throw new Error("Se requieren al menos 3 puntos para calcular un polígono.");
     }
 
-    return Math.abs(area) / 2;
-  }
-
-  /**
-   * Calcula el perímetro 2D del polígono.
-   */
-  static calcularPerimetro(puntos: PuntoTopografico[]): number {
-    if (puntos.length < 2) return 0;
-
+    let area = 0;
     let perimetro = 0;
     const n = puntos.length;
 
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
+      // Área (Shoelace)
+      area += (puntos[i].este * puntos[j].norte) - (puntos[j].este * puntos[i].norte);
+      
+      // Perímetro
       const dx = puntos[j].este - puntos[i].este;
       const dy = puntos[j].norte - puntos[i].norte;
       perimetro += Math.sqrt(dx * dx + dy * dy);
     }
 
-    return perimetro;
+    return {
+      area: Math.abs(area) / 2,
+      perimetro
+    };
   }
 
   /**
    * Simulación simplificada de movimiento de tierras comparando terreno natural con una cota rasante.
    */
-  static simularMovimientoTierras(puntos: PuntoTopografico[], areaM2: number, cotaRasante: number, esponjamientoPct = 20): MovimientoTierras {
+  static calcularMovimientoTierras(puntos: PuntoTopografico[], areaM2: number, cotaRasante: number, esponjamientoPct = 25): MovimientoTierras {
     if (puntos.length === 0 || areaM2 <= 0) {
       return {
         volumenCorteM3: 0,
