@@ -10,12 +10,14 @@ import { toast, Toaster } from "sonner";
 
 const PLAN_ICON: Record<Plan, React.ReactNode> = {
   free: <Zap size={20} />,
+  estudio: <Crown size={20} />,
   pro: <Crown size={20} />,
   enterprise: <Building2 size={20} />,
 };
 
 const PLAN_COLOR: Record<Plan, string> = {
   free: "#64748B",
+  estudio: "#0EA5E9",
   pro: "#2D6BE4",
   enterprise: "#7C3AED",
 };

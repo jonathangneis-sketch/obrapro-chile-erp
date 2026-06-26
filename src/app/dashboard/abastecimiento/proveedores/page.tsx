@@ -409,9 +409,9 @@ export default function ProveedoresPage() {
               transition={{ duration: 0.15, delay: i * 0.025 }}
               style={{ marginBottom: 8 }}
             >
-              <EngineeringCard
+              <div
                 onClick={() => setDetalle(prov)}
-                style={{ cursor: 'pointer', padding: '14px 18px' }}
+                style={{ background: "var(--bg-card, #ffffff)", border: "1px solid var(--border-default)", borderRadius: 16, cursor: 'pointer', padding: '14px 18px', boxShadow: "0 1px 4px rgba(27,54,93,0.06)" }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
 
@@ -502,7 +502,7 @@ export default function ProveedoresPage() {
                     {ESTADO_LABEL[prov.estado]}
                   </span>
                 </div>
-              </EngineeringCard>
+              </div>
             </motion.div>
           ))}
         </AnimatePresence>
@@ -678,7 +678,7 @@ export default function ProveedoresPage() {
       </Dialog>
 
       {/* Panel detalle */}
-      <Sheet open={!!detalle} onOpenChange={open => !open && setDetalle(null)}>
+      <Sheet open={!!detalle} onOpenChange={(open: boolean) => !open && setDetalle(null)}>
         <SheetContent style={{
           background: 'var(--bg-surface)',
           width: 380,

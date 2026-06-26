@@ -1,4 +1,4 @@
-export type Plan = 'free' | 'pro' | 'enterprise';
+export type Plan = 'free' | 'estudio' | 'pro' | 'enterprise';
 export type EstadoSuscripcion = 'active' | 'trialing' | 'past_due' | 'cancelled';
 
 export interface Suscripcion {
@@ -33,6 +33,7 @@ export interface PlanLimits {
 
 export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
   free:       { maxProyectos: 1,        ia: false, pdfExport: false },
+  estudio:    { maxProyectos: 5,        ia: false, pdfExport: true },
   pro:        { maxProyectos: Infinity, ia: true,  pdfExport: true },
   enterprise: { maxProyectos: Infinity, ia: true,  pdfExport: true },
 };
@@ -53,6 +54,18 @@ export const PLANES: PlanConfig[] = [
       'Herramientas de cálculo básicas',
       'Normativa de referencia',
       'Sin IA ni exportación PDF',
+    ],
+  },
+  {
+    id: 'estudio',
+    nombre: 'Estudio',
+    precioCLP: 19990,
+    descripcion: 'Para estudios técnicos SpA o EIRL pequeñas',
+    features: [
+      'Hasta 5 proyectos activos',
+      'APU encadenado',
+      'Exportación PDF ilimitada',
+      'Gestión documental CDE',
     ],
   },
   {

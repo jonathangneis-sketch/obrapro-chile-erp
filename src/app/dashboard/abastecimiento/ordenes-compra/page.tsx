@@ -401,7 +401,7 @@ export default function OrdenesCompraPage() {
               transition={{ duration: 0.15, delay: i * 0.02 }}
               style={{ marginBottom: 8 }}
             >
-              <EngineeringCard style={{ padding: '12px 18px' }}>
+              <div style={{ background: "var(--bg-card, #ffffff)", border: "1px solid var(--border-default)", borderRadius: 16, padding: '12px 18px', boxShadow: "0 1px 4px rgba(27,54,93,0.06)" }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
 
                   {/* Número OC */}
@@ -496,7 +496,7 @@ export default function OrdenesCompraPage() {
                     </button>
                   </div>
                 </div>
-              </EngineeringCard>
+              </div>
             </motion.div>
           ))}
         </AnimatePresence>

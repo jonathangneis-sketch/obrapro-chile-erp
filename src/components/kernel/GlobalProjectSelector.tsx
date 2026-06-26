@@ -93,27 +93,27 @@ export function GlobalProjectSelector({ onCloseSidebar }: { onCloseSidebar?: () 
       const parts = pathname.split("/");
       // parts = ["", "dashboard", "proyectos", "oldId", "resto", ...]
       if (parts.length >= 4) {
-        const postfix = "/" + parts.slice(4).join("/"); // ej: "/presupuesto" o "/especialidades/..." o "/"
+        const postfix = "/" + parts.slice(4).join("/"); // ej: "/presupuesto" o "/ingenieria/..." o "/"
         const rawPostfix = postfix === "/" ? "" : postfix;
 
-        const staticRoutes = [
+        const commonPaths = [
           "",
           "/presupuesto",
-          "/especialidades/agua-alcantarillado",
-          "/especialidades/cubicacion",
-          "/especialidades/electrico",
-          "/especialidades/electrico/memoria",
-          "/especialidades/estructural",
-          "/especialidades/gas",
-          "/especialidades/gas/memoria",
-          "/especialidades/mecanica-suelos",
-          "/especialidades/sanitario",
-          "/especialidades/sanitario/memoria",
-          "/especialidades/termico",
-          "/especialidades/termico/memoria"
+          "/ingenieria/agua-alcantarillado",
+          "/ingenieria/cubicacion",
+          "/ingenieria/electrico",
+          "/ingenieria/electrico/memoria",
+          "/ingenieria/estructural",
+          "/ingenieria/gas",
+          "/ingenieria/gas/memoria",
+          "/ingenieria/mecanica-suelos",
+          "/ingenieria/sanitario",
+          "/ingenieria/sanitario/memoria",
+          "/ingenieria/termico",
+          "/ingenieria/termico/memoria"
         ];
 
-        if (staticRoutes.includes(rawPostfix)) {
+        if (commonPaths.includes(rawPostfix)) {
           router.push(`/dashboard/proyectos/${project.id}${rawPostfix}`);
         } else {
           // IDs dinámicos profundos -> volver al home del proyecto
