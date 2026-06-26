@@ -216,7 +216,10 @@ service cloud.firestore {
       allow read:   if (isEmpresaMember() && (resource == null || myEmpresa(resource.data)))
                     || subcontratoCanAccessProject(proyectoId);
       allow create: if false;
-      allow update: if isEmpresaMember() && myEmpresa(resource.data);
+      allow update: if isEmpresaMember() && myEmpresa(resource.data)
+                    // Previene transferencia de tenancy: el empresaId no puede cambiar
+                    && (!request.resource.data.keys().hasAny(['empresaId'])
+                        || request.resource.data.empresaId == resource.data.empresaId);
       allow delete: if false;
 
       // herramientas/** — estados de ingeniería y cálculos guardados.
