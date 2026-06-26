@@ -71,4 +71,8 @@
     "firebase-admin": "^14.0.0",
     "firebase-tools": "^15.19.1",
     "playwright": "^1.60.0",
-    "tailwindcss"
+    "tailwindcss": "^4",
+    "typescript": "^5",
+    "vitest": "^1.6.0"
+  }
+}

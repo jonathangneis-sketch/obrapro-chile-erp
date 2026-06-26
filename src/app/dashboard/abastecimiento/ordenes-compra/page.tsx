@@ -859,4 +859,10 @@ export default function OrdenesCompraPage() {
               </button>
             )}
           </DialogFooter>
-        </DialogCon
+        </DialogContent>
+      </Dialog>
+
+      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+    </div>
+  );
+}
