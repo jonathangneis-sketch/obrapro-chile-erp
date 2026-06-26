@@ -197,6 +197,7 @@ const PROJECT_GROUPS: ProjectGroup[] = [
     icon: HardHat,
     sub: [
       { name: "Parte Diario",       icon: ClipboardList,  href: (id) => `/dashboard/proyectos/${id}/ejecucion/parte-diario` },
+      { name: "Bodega / Materiales", icon: Package,        href: (id) => `/dashboard/proyectos/${id}/bodega` },
       { name: "RRHH / Cuadrillas",  icon: Users,          href: (id) => `/dashboard/proyectos/${id}/ejecucion/rrhh` },
       { name: "Asistencia",         icon: UserCheck,      href: (id) => `/dashboard/proyectos/${id}/ejecucion/rrhh/asistencia` },
       { name: "Subcontratos",       icon: ShieldCheck,    href: (id) => `/dashboard/proyectos/${id}/ejecucion/subcontratos` },
