@@ -10,7 +10,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkRateLimit, rateLimitHeaders } from '@/lib/security/rateLimit';
 import { sanitizeNumber } from '@/lib/security/sanitize';
-import { getClientIP, hasValidSession, unauthorizedResponse, rateLimitedResponse, badRequestResponse } from '@/lib/security/apiAuth';
+import { getClientIP, rateLimitedResponse, badRequestResponse } from '@/lib/security/apiAuth';
+import { verifyRequestAuth } from '@/lib/auth/apiAuth';
 
 const WEATHER_LIMIT = { windowMs: 10 * 60_000, max: 20 };
 
@@ -45,7 +46,8 @@ export interface WeatherResult {
 }
 
 export async function GET(req: NextRequest) {
-  if (!hasValidSession(req)) return unauthorizedResponse();
+  const authResult = await verifyRequestAuth(req);
+  if (authResult.error !== null) return authResult.error;
 
   const ip = getClientIP(req);
   const rl = checkRateLimit(`weather:${ip}`, WEATHER_LIMIT);

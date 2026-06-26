@@ -11,7 +11,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkRateLimit, rateLimitHeaders, EXPORT_RATE_LIMIT } from '@/lib/security/rateLimit';
 import { sanitizeRUT, sanitizeString, sanitizeNumber } from '@/lib/security/sanitize';
-import { getClientIP, hasValidSession, unauthorizedResponse, rateLimitedResponse, badRequestResponse } from '@/lib/security/apiAuth';
+import { getClientIP, rateLimitedResponse, badRequestResponse } from '@/lib/security/apiAuth';
+import { verifyRequestAuth } from '@/lib/auth/apiAuth';
 
 // Códigos de AFP vigentes en Chile (2024)
 const AFP_CODES: Record<string, string> = {
@@ -138,7 +139,8 @@ function generarLineaTrabajador(t: Trabajador, periodo: string): string {
 }
 
 export async function POST(req: NextRequest) {
-  if (!hasValidSession(req)) return unauthorizedResponse();
+  const authResult = await verifyRequestAuth(req);
+  if (authResult.error !== null) return authResult.error;
 
   const ip = getClientIP(req);
   const rl = checkRateLimit(`previred:${ip}`, EXPORT_RATE_LIMIT);

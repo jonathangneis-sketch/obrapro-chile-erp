@@ -11,19 +11,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkRateLimit, rateLimitHeaders, GEOCODE_RATE_LIMIT } from '@/lib/security/rateLimit';
 import { sanitizeString } from '@/lib/security/sanitize';
-import {
-  getClientIP,
-  hasValidSession,
-  unauthorizedResponse,
-  rateLimitedResponse,
-  badRequestResponse,
-} from '@/lib/security/apiAuth';
+import { getClientIP, rateLimitedResponse, badRequestResponse } from '@/lib/security/apiAuth';
+import { verifyRequestAuth } from '@/lib/auth/apiAuth';
 
 export async function GET(req: NextRequest) {
-  // 1. Autenticación — requiere sesión activa
-  if (!hasValidSession(req)) {
-    return unauthorizedResponse();
-  }
+  // 1. Verificación criptográfica JWT
+  const authResult = await verifyRequestAuth(req);
+  if (authResult.error !== null) return authResult.error;
 
   // 2. Rate limiting por IP
   const ip = getClientIP(req);

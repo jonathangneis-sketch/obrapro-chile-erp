@@ -9,13 +9,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkRateLimit, rateLimitHeaders, API_RATE_LIMIT } from '@/lib/security/rateLimit';
 import { sanitizeString, sanitizeRUT, sanitizePhone, sanitizeEmail, sanitizeNumber, sanitizeFirestoreValue, sanitizeOrgId } from '@/lib/security/sanitize';
-import { getClientIP, hasValidSession, unauthorizedResponse, rateLimitedResponse, badRequestResponse } from '@/lib/security/apiAuth';
+import { getClientIP, rateLimitedResponse, badRequestResponse } from '@/lib/security/apiAuth';
+import { verifyRequestAuth } from '@/lib/auth/apiAuth';
 import { db } from '@/lib/firebase';
 import { collection, addDoc, getDocs, query, where, orderBy, limit, serverTimestamp } from 'firebase/firestore';
 
 // ── GET /api/memoria ─────────────────────────────────────────────────────────
 export async function GET(req: NextRequest) {
-  if (!hasValidSession(req)) return unauthorizedResponse();
+  const authResult = await verifyRequestAuth(req);
+  if (authResult.error !== null) return authResult.error;
 
   const ip = getClientIP(req);
   const rl = checkRateLimit(`memoria-get:${ip}`, API_RATE_LIMIT);
@@ -42,7 +44,8 @@ export async function GET(req: NextRequest) {
 
 // ── POST /api/memoria ────────────────────────────────────────────────────────
 export async function POST(req: NextRequest) {
-  if (!hasValidSession(req)) return unauthorizedResponse();
+  const authResult = await verifyRequestAuth(req);
+  if (authResult.error !== null) return authResult.error;
 
   const ip = getClientIP(req);
   const rl = checkRateLimit(`memoria-post:${ip}`, API_RATE_LIMIT);

@@ -20,10 +20,9 @@ import {
 } from 'firebase/firestore';
 import { checkRateLimit, rateLimitHeaders } from '@/lib/security/rateLimit';
 import { sanitizeString, sanitizeFirestoreValue } from '@/lib/security/sanitize';
-import {
-  getClientIP, hasValidSession,
-  unauthorizedResponse, rateLimitedResponse, badRequestResponse,
-} from '@/lib/security/apiAuth';
+import { getClientIP, rateLimitedResponse, badRequestResponse } from '@/lib/security/apiAuth';
+// 🔐 Verificación criptográfica real del JWT de Firebase (reemplaza hasValidSession)
+import { verifyRequestAuth } from '@/lib/auth/apiAuth';
 
 const COPILOTO_RATE_LIMIT = { windowMs: 60 * 60_000, max: 60 }; // 60 req/hora
 
@@ -407,7 +406,9 @@ async function* streamGemini(
 export const maxDuration = 30; // Vercel streaming timeout
 
 export async function POST(req: NextRequest) {
-  if (!hasValidSession(req)) return unauthorizedResponse();
+  // 🔐 Verificación criptográfica JWT (Google JWKS) — no cookie-presence check
+  const authResult = await verifyRequestAuth(req);
+  if (authResult.error !== null) return authResult.error;
 
   const ip = getClientIP(req);
   const rl = checkRateLimit(`copiloto:${ip}`, COPILOTO_RATE_LIMIT);

@@ -7,6 +7,7 @@
  */
 
 import { useState, useCallback } from "react";
+import { auth } from "@/lib/firebase";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   CheckCircle2, XCircle, Settings, Zap, FileText, Cloud,
@@ -249,7 +250,10 @@ function ConfigModal({ integ, onClose, onSave }: {
   const handleTest = async () => {
     if (integ.id === "openweather") {
       try {
-        const res = await fetch(`/api/integraciones/openweather?lat=-33.4569&lng=-70.6483`);
+        const idToken = await auth.currentUser?.getIdToken();
+        const res = await fetch(`/api/integraciones/openweather?lat=-33.4569&lng=-70.6483`, {
+          headers: idToken ? { Authorization: `Bearer ${idToken}` } : {},
+        });
         if (res.ok) {
           const d = await res.json() as { condicion?: string; temperatura?: number };
           setTestResult(`✅ ${d.condicion}, ${d.temperatura}°C en Santiago`);

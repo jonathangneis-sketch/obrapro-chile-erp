@@ -4,6 +4,7 @@
  */
 
 import { useState, useCallback, useRef } from 'react';
+import { auth } from '@/lib/firebase';
 
 export interface WeatherData {
   condicion: string;
@@ -52,9 +53,13 @@ export function useWeather() {
     setState((s) => ({ ...s, loading: true, error: null }));
 
     try {
+      const idToken = await auth.currentUser?.getIdToken();
       const res = await fetch(
         `/api/integraciones/openweather?lat=${lat}&lng=${lng}`,
-        { signal: abortRef.current.signal }
+        {
+          signal: abortRef.current.signal,
+          headers: idToken ? { Authorization: `Bearer ${idToken}` } : {},
+        }
       );
 
       if (!res.ok) {

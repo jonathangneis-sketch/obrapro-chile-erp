@@ -6,6 +6,7 @@
 'use client';
 
 import { useState, useCallback, useRef } from 'react';
+import { auth } from '@/lib/firebase';
 
 export interface ChatMessage {
   id: string;
@@ -83,9 +84,15 @@ export function useProjectAI({ proyectoId, orgId }: UseProjectAIOptions) {
     abortRef.current = ctrl;
 
     try {
+      // 🔐 Firebase ID Token — validación criptográfica real en el servidor
+      const idToken = await auth.currentUser?.getIdToken();
+
       const res = await fetch('/api/copiloto', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
+        },
         body: JSON.stringify({ proyectoId, orgId, message: text, action }),
         signal: ctrl.signal,
       });

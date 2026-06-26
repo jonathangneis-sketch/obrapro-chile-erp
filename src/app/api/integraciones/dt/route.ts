@@ -8,7 +8,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkRateLimit, rateLimitHeaders, EXPORT_RATE_LIMIT } from '@/lib/security/rateLimit';
 import { sanitizeString, sanitizeRUT, sanitizeNumber } from '@/lib/security/sanitize';
-import { getClientIP, hasValidSession, unauthorizedResponse, rateLimitedResponse, badRequestResponse } from '@/lib/security/apiAuth';
+import { getClientIP, rateLimitedResponse, badRequestResponse } from '@/lib/security/apiAuth';
+import { verifyRequestAuth } from '@/lib/auth/apiAuth';
 
 interface ContratoData {
   tipo: 'contrato' | 'finiquito';
@@ -62,7 +63,8 @@ function generarXMLContrato(d: ContratoData): string {
 }
 
 export async function POST(req: NextRequest) {
-  if (!hasValidSession(req)) return unauthorizedResponse();
+  const authResult = await verifyRequestAuth(req);
+  if (authResult.error !== null) return authResult.error;
   const ip = getClientIP(req);
   const rl = checkRateLimit(`dt:${ip}`, EXPORT_RATE_LIMIT);
   if (!rl.allowed) return rateLimitedResponse(Math.ceil(rl.resetIn / 1000));
