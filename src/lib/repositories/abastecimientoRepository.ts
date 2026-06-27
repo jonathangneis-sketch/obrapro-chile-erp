@@ -80,7 +80,7 @@ export async function getProveedores(
   orgId: string,
   filtros: FiltrosProveedor = {}
 ): Promise<Proveedor[]> {
-  const ref = collection(db, 'organizations', orgId, 'proveedores');
+  const ref = collection(db, 'organizaciones', orgId, 'proveedores');
   const constraints = [orderBy('razonSocial')];
   if (filtros.estado) constraints.push(where('estado', '==', filtros.estado) as never);
   if (filtros.especialidad) constraints.push(where('especialidades', 'array-contains', filtros.especialidad) as never);
@@ -101,12 +101,12 @@ export async function getProveedores(
 }
 
 export async function getProveedor(orgId: string, proveedorId: string): Promise<Proveedor | null> {
-  const snap = await getDoc(doc(db, 'organizations', orgId, 'proveedores', proveedorId));
+  const snap = await getDoc(doc(db, 'organizaciones', orgId, 'proveedores', proveedorId));
   return snap.exists() ? proveedorFromDoc(snap.id, snap.data() as Record<string, unknown>) : null;
 }
 
 export async function createProveedor(orgId: string, data: ProveedorInput): Promise<string> {
-  const ref = await addDoc(collection(db, 'organizations', orgId, 'proveedores'), {
+  const ref = await addDoc(collection(db, 'organizaciones', orgId, 'proveedores'), {
     ...data,
     organizationId: orgId,
     evaluacion: 0,
@@ -125,7 +125,7 @@ export async function updateProveedor(
 ): Promise<void> {
   const { id: _id, organizationId: _org, creadoEn: _c, ...rest } = data;
   void _id; void _org; void _c;
-  await updateDoc(doc(db, 'organizations', orgId, 'proveedores', proveedorId), {
+  await updateDoc(doc(db, 'organizaciones', orgId, 'proveedores', proveedorId), {
     ...rest,
     actualizadoEn: serverTimestamp(),
   });
@@ -133,7 +133,7 @@ export async function updateProveedor(
 
 /** Soft delete: marca como bloqueado en lugar de eliminar */
 export async function deleteProveedor(orgId: string, proveedorId: string): Promise<void> {
-  await updateDoc(doc(db, 'organizations', orgId, 'proveedores', proveedorId), {
+  await updateDoc(doc(db, 'organizaciones', orgId, 'proveedores', proveedorId), {
     estado: 'bloqueado',
     actualizadoEn: serverTimestamp(),
   });
@@ -145,7 +145,7 @@ export async function evaluarProveedor(
   proveedorId: string,
   rating: number
 ): Promise<void> {
-  const provRef = doc(db, 'organizations', orgId, 'proveedores', proveedorId);
+  const provRef = doc(db, 'organizaciones', orgId, 'proveedores', proveedorId);
   await runTransaction(db, async (tx) => {
     const snap = await tx.get(provRef);
     if (!snap.exists()) throw new Error('Proveedor no encontrado');
@@ -169,7 +169,7 @@ export interface FiltrosOC {
 }
 
 export async function getOrdenesCompra(orgId: string, filtros: FiltrosOC = {}): Promise<OrdenCompra[]> {
-  const ref = collection(db, 'organizations', orgId, 'ordenes_compra');
+  const ref = collection(db, 'organizaciones', orgId, 'ordenes_compra');
   const constraints = [orderBy('creadoEn', 'desc')];
   if (filtros.estado)      constraints.push(where('estado', '==', filtros.estado) as never);
   if (filtros.proveedorId) constraints.push(where('proveedorId', '==', filtros.proveedorId) as never);
@@ -180,13 +180,13 @@ export async function getOrdenesCompra(orgId: string, filtros: FiltrosOC = {}): 
 }
 
 export async function getOrdenCompra(orgId: string, ocId: string): Promise<OrdenCompra | null> {
-  const snap = await getDoc(doc(db, 'organizations', orgId, 'ordenes_compra', ocId));
+  const snap = await getDoc(doc(db, 'organizaciones', orgId, 'ordenes_compra', ocId));
   return snap.exists() ? ocFromDoc(snap.id, snap.data() as Record<string, unknown>) : null;
 }
 
 /** Genera número correlativo OC-YYYY-NNNN usando transacción atómica */
 async function generarNumeroOC(orgId: string): Promise<string> {
-  const contadorRef = doc(db, 'organizations', orgId, 'contadores', 'oc');
+  const contadorRef = doc(db, 'organizaciones', orgId, 'contadores', 'oc');
   const year = new Date().getFullYear();
   let numero = 1;
   await runTransaction(db, async (tx) => {
@@ -207,7 +207,7 @@ export async function createOrdenCompra(
   data: OrdenCompraInput
 ): Promise<string> {
   const numero = await generarNumeroOC(orgId);
-  const ref = await addDoc(collection(db, 'organizations', orgId, 'ordenes_compra'), {
+  const ref = await addDoc(collection(db, 'organizaciones', orgId, 'ordenes_compra'), {
     ...data,
     organizationId: orgId,
     numero,
@@ -226,7 +226,7 @@ export async function updateOrdenCompra(
 ): Promise<void> {
   const { id: _id, organizationId: _org, numero: _n, creadoEn: _c, creadoPor: _cp, ...rest } = data;
   void _id; void _org; void _n; void _c; void _cp;
-  await updateDoc(doc(db, 'organizations', orgId, 'ordenes_compra', ocId), {
+  await updateDoc(doc(db, 'organizaciones', orgId, 'ordenes_compra', ocId), {
     ...rest,
     actualizadoEn: serverTimestamp(),
   });

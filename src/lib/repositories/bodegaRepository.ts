@@ -1,0 +1,347 @@
+/**
+ * ObraPro Chile — Repositorio: Bodega
+ * Colecciones Firestore:
+ *   proyectos/{proyectoId}/bodega/{itemId}
+ *   proyectos/{proyectoId}/movimientosBodega/{movId}
+ *
+ * Invariantes:
+ *  - stockActual siempre se modifica con FieldValue.increment (atómico)
+ *  - Todo cambio de stock genera un MovimientoBodega en el mismo writeBatch
+ *  - stockActual nunca baja de 0 (validado antes del batch)
+ */
+
+import {
+  collection, doc, getDoc, getDocs, addDoc, updateDoc,
+  query, where, orderBy, limit as fsLimit,
+  onSnapshot, serverTimestamp, writeBatch, FieldValue,
+  type Unsubscribe, type Timestamp,
+} from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import type {
+  ItemBodega, ItemBodegaInput,
+  MovimientoBodega, TipoMovimiento,
+  RecepcionOC,
+} from "@/types/bodega";
+
+// ── Paths ─────────────────────────────────────────────────────────────────────
+
+const bodegaCol   = (pid: string) => collection(db, "proyectos", pid, "bodega");
+const bodegaDoc   = (pid: string, iid: string) => doc(db, "proyectos", pid, "bodega", iid);
+const movCol      = (pid: string) => collection(db, "proyectos", pid, "movimientosBodega");
+const movDoc      = (pid: string, mid: string) => doc(db, "proyectos", pid, "movimientosBodega", mid);
+
+// ── Mappers ───────────────────────────────────────────────────────────────────
+
+function itemFromDoc(id: string, d: Record<string, unknown>): ItemBodega {
+  return {
+    id,
+    proyectoId:        d.proyectoId         as string,
+    nombre:            d.nombre             as string,
+    descripcion:       d.descripcion        as string | undefined,
+    unidad:            d.unidad             as string,
+    stockActual:       Number(d.stockActual ?? 0),
+    stockCritico:      Number(d.stockCritico ?? 0),
+    precioUnitarioRef: Number(d.precioUnitarioRef ?? 0),
+    ocReferencia:      d.ocReferencia       as string | undefined,
+    partidasVinculadas:(d.partidasVinculadas as string[]) ?? [],
+    categoria:         d.categoria          as string | undefined,
+    creadoEn:          d.creadoEn           as Timestamp,
+    actualizadoEn:     d.actualizadoEn      as Timestamp,
+  };
+}
+
+function movFromDoc(id: string, d: Record<string, unknown>): MovimientoBodega {
+  return {
+    id,
+    proyectoId:        d.proyectoId         as string,
+    itemId:            d.itemId             as string,
+    itemNombre:        d.itemNombre         as string,
+    tipo:              d.tipo               as TipoMovimiento,
+    cantidad:          Number(d.cantidad),
+    stockAnterior:     Number(d.stockAnterior),
+    stockResultante:   Number(d.stockResultante),
+    ocId:              d.ocId              as string | undefined,
+    ocNumero:          d.ocNumero          as string | undefined,
+    responsableUid:    d.responsableUid    as string,
+    responsableNombre: d.responsableNombre as string,
+    observacion:       d.observacion       as string | undefined,
+    fecha:             d.fecha             as Timestamp,
+  };
+}
+
+// ── Items de Inventario ───────────────────────────────────────────────────────
+
+export async function getItemsBodega(proyectoId: string): Promise<ItemBodega[]> {
+  const snap = await getDocs(query(bodegaCol(proyectoId), orderBy("nombre")));
+  return snap.docs.map(d => itemFromDoc(d.id, d.data() as Record<string, unknown>));
+}
+
+export function subscribeItemsBodega(
+  proyectoId: string,
+  cb: (items: ItemBodega[]) => void,
+): Unsubscribe {
+  return onSnapshot(
+    query(bodegaCol(proyectoId), orderBy("nombre")),
+    snap => cb(snap.docs.map(d => itemFromDoc(d.id, d.data() as Record<string, unknown>))),
+  );
+}
+
+export async function crearItemBodega(
+  proyectoId: string,
+  input: ItemBodegaInput,
+): Promise<string> {
+  const ref = await addDoc(bodegaCol(proyectoId), {
+    ...input,
+    proyectoId,
+    stockActual: 0,
+    creadoEn:     serverTimestamp(),
+    actualizadoEn: serverTimestamp(),
+  });
+  return ref.id;
+}
+
+export async function actualizarItemBodega(
+  proyectoId: string,
+  itemId: string,
+  patch: Partial<Pick<ItemBodega, "nombre" | "unidad" | "stockCritico" | "precioUnitarioRef" | "categoria" | "descripcion">>,
+): Promise<void> {
+  await updateDoc(bodegaDoc(proyectoId, itemId), { ...patch, actualizadoEn: serverTimestamp() });
+}
+
+// ── Movimientos ───────────────────────────────────────────────────────────────
+
+export async function getMovimientos(
+  proyectoId: string,
+  itemId?: string,
+  n = 50,
+): Promise<MovimientoBodega[]> {
+  const constraints = itemId
+    ? [where("itemId", "==", itemId), orderBy("fecha", "desc"), fsLimit(n)]
+    : [orderBy("fecha", "desc"), fsLimit(n)];
+  const snap = await getDocs(query(movCol(proyectoId), ...constraints));
+  return snap.docs.map(d => movFromDoc(d.id, d.data() as Record<string, unknown>));
+}
+
+export function subscribeMovimientos(
+  proyectoId: string,
+  cb: (movs: MovimientoBodega[]) => void,
+  n = 100,
+): Unsubscribe {
+  return onSnapshot(
+    query(movCol(proyectoId), orderBy("fecha", "desc"), fsLimit(n)),
+    snap => cb(snap.docs.map(d => movFromDoc(d.id, d.data() as Record<string, unknown>))),
+  );
+}
+
+// ── Operaciones de Stock (writeBatch — atómicas) ──────────────────────────────
+
+interface MovimientoInput {
+  tipo: TipoMovimiento;
+  cantidad: number;             // positivo
+  itemId: string;
+  itemNombre: string;
+  stockAnterior: number;
+  responsableUid: string;
+  responsableNombre: string;
+  ocId?: string;
+  ocNumero?: string;
+  observacion?: string;
+}
+
+async function ejecutarMovimientoStock(
+  proyectoId: string,
+  mov: MovimientoInput,
+): Promise<void> {
+  const delta = mov.tipo === "SALIDA" ? -mov.cantidad : mov.cantidad;
+  const stockResultante = mov.stockAnterior + delta;
+
+  if (mov.tipo === "SALIDA" && stockResultante < 0) {
+    throw new Error(`Stock insuficiente: stock actual ${mov.stockAnterior} ${mov.cantidad > mov.stockAnterior ? `< ${mov.cantidad} solicitado` : ""}`);
+  }
+
+  const batch = writeBatch(db);
+
+  // 1. Actualizar stock del ítem
+  batch.update(bodegaDoc(proyectoId, mov.itemId), {
+    stockActual:      FieldValue.increment(delta),
+    actualizadoEn:    serverTimestamp(),
+    ...(mov.ocId ? { ocReferencia: mov.ocId } : {}),
+    ...(mov.tipo === "ENTRADA" && mov.ocId ? { precioUnitarioRef: mov.cantidad } : {}),
+  });
+
+  // 2. Crear movimiento de auditoría
+  batch.set(doc(movCol(proyectoId)), {
+    proyectoId,
+    itemId:           mov.itemId,
+    itemNombre:       mov.itemNombre,
+    tipo:             mov.tipo,
+    cantidad:         mov.cantidad,
+    stockAnterior:    mov.stockAnterior,
+    stockResultante,
+    ocId:             mov.ocId ?? null,
+    ocNumero:         mov.ocNumero ?? null,
+    responsableUid:   mov.responsableUid,
+    responsableNombre: mov.responsableNombre,
+    observacion:      mov.observacion ?? null,
+    fecha:            serverTimestamp(),
+  });
+
+  await batch.commit();
+}
+
+export async function registrarEntrada(
+  proyectoId: string,
+  itemId: string,
+  cantidad: number,
+  responsableUid: string,
+  responsableNombre: string,
+  opts?: { ocId?: string; ocNumero?: string; observacion?: string },
+): Promise<void> {
+  const snap = await getDoc(bodegaDoc(proyectoId, itemId));
+  if (!snap.exists()) throw new Error("Ítem de bodega no encontrado");
+  const item = itemFromDoc(snap.id, snap.data() as Record<string, unknown>);
+
+  await ejecutarMovimientoStock(proyectoId, {
+    tipo: "ENTRADA",
+    cantidad,
+    itemId,
+    itemNombre:       item.nombre,
+    stockAnterior:    item.stockActual,
+    responsableUid,
+    responsableNombre,
+    ...opts,
+  });
+}
+
+export async function registrarSalida(
+  proyectoId: string,
+  itemId: string,
+  cantidad: number,
+  responsableUid: string,
+  responsableNombre: string,
+  observacion?: string,
+): Promise<void> {
+  const snap = await getDoc(bodegaDoc(proyectoId, itemId));
+  if (!snap.exists()) throw new Error("Ítem de bodega no encontrado");
+  const item = itemFromDoc(snap.id, snap.data() as Record<string, unknown>);
+
+  await ejecutarMovimientoStock(proyectoId, {
+    tipo: "SALIDA",
+    cantidad,
+    itemId,
+    itemNombre:       item.nombre,
+    stockAnterior:    item.stockActual,
+    responsableUid,
+    responsableNombre,
+    observacion,
+  });
+}
+
+export async function registrarAjuste(
+  proyectoId: string,
+  itemId: string,
+  nuevoStock: number,
+  responsableUid: string,
+  responsableNombre: string,
+  observacion?: string,
+): Promise<void> {
+  const snap = await getDoc(bodegaDoc(proyectoId, itemId));
+  if (!snap.exists()) throw new Error("Ítem de bodega no encontrado");
+  const item = itemFromDoc(snap.id, snap.data() as Record<string, unknown>);
+  const delta = nuevoStock - item.stockActual;
+  const tipo: TipoMovimiento = delta >= 0 ? "ENTRADA" : "SALIDA";
+
+  await ejecutarMovimientoStock(proyectoId, {
+    tipo,
+    cantidad: Math.abs(delta),
+    itemId,
+    itemNombre:       item.nombre,
+    stockAnterior:    item.stockActual,
+    responsableUid,
+    responsableNombre,
+    observacion:      observacion ?? `Ajuste de inventario → ${nuevoStock}`,
+  });
+}
+
+// ── Recepción de OC (batch multi-ítem) ───────────────────────────────────────
+
+export async function procesarRecepcionOC(
+  proyectoId: string,
+  recepcion: Omit<RecepcionOC, "fechaRecepcion">,
+  ocDocRef: { organizationId: string },
+): Promise<void> {
+  const { ocId, ocNumero, items, observacion, responsableUid, responsableNombre } = recepcion;
+  const batch = writeBatch(db);
+
+  // Para cada ítem recibido: actualizar stock + crear movimiento
+  for (const itemRec of items) {
+    if (itemRec.cantidadRecibida <= 0) continue;
+
+    // Buscar si ya existe un ítem de bodega con ese nombre/descripción
+    // (por simplicidad buscamos por descripcion === nombre del ítem OC)
+    const q = query(
+      bodegaCol(proyectoId),
+      where("nombre", "==", itemRec.descripcion),
+    );
+    const existing = await getDocs(q);
+
+    let itemRef: ReturnType<typeof doc>;
+    let stockAnterior = 0;
+
+    if (!existing.empty) {
+      const existingDoc = existing.docs[0];
+      itemRef = bodegaDoc(proyectoId, existingDoc.id);
+      stockAnterior = Number(existingDoc.data().stockActual ?? 0);
+    } else {
+      // Auto-crear el ítem en bodega
+      itemRef = doc(bodegaCol(proyectoId));
+      batch.set(itemRef, {
+        proyectoId,
+        nombre:            itemRec.descripcion,
+        unidad:            itemRec.unidad,
+        stockActual:       0,
+        stockCritico:      0,
+        precioUnitarioRef: 0,
+        ocReferencia:      ocId,
+        partidasVinculadas: [],
+        creadoEn:          serverTimestamp(),
+        actualizadoEn:     serverTimestamp(),
+      });
+    }
+
+    const stockResultante = stockAnterior + itemRec.cantidadRecibida;
+
+    // Actualizar stock con increment
+    batch.update(itemRef, {
+      stockActual:      FieldValue.increment(itemRec.cantidadRecibida),
+      ocReferencia:     ocId,
+      actualizadoEn:    serverTimestamp(),
+    });
+
+    // Movimiento de auditoría
+    batch.set(doc(movCol(proyectoId)), {
+      proyectoId,
+      itemId:           itemRef.id,
+      itemNombre:       itemRec.descripcion,
+      tipo:             "ENTRADA" as TipoMovimiento,
+      cantidad:         itemRec.cantidadRecibida,
+      stockAnterior,
+      stockResultante,
+      ocId,
+      ocNumero,
+      responsableUid,
+      responsableNombre,
+      observacion:      observacion ?? `Recepción OC ${ocNumero}`,
+      fecha:            serverTimestamp(),
+    });
+  }
+
+  // Marcar OC como RECEPCIONADA
+  const ocRef = doc(db, "organizaciones", ocDocRef.organizationId, "ordenes_compra", ocId);
+  batch.update(ocRef, {
+    estado:        "RECEPCIONADA",
+    actualizadoEn: serverTimestamp(),
+  });
+
+  await batch.commit();
+}
