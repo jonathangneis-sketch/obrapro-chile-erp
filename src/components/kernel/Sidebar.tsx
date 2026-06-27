@@ -165,8 +165,7 @@ const PROJECT_GROUPS: ProjectGroup[] = [
     icon: Layers,
     sub: [
       { name: "Eléctrico",        icon: Zap,          href: (id) => `/dashboard/proyectos/${id}/ingenieria/electrico` },
-      { name: "Diagrama Unifilar", icon: Zap,        href: (id)  => `/dashboard/proyectos/${id}/ingenieria/electrico/memoria` },
-      { name: "Sanitario",        icon: Droplets,    href: (id)  => `/dashboard/proyectos/${id}/ingenieria/sanitario` },
+      { name: "Sanitario",        icon: Droplets,    href: (id) => `/dashboard/proyectos/${id}/ingenieria/sanitario` },
       { name: "Gas",             icon: Flame,        href: (id)  => `/dashboard/proyectos/${id}/ingenieria/gas` },
       { name: "Térmico",         icon: Thermometer,  href: (id)  => `/dashboard/proyectos/${id}/ingenieria/termico` },
       { name: "Estructura",      icon: FlaskConical, href: (id)  => `/dashboard/proyectos/${id}/ingenieria/estructural` },
@@ -662,3 +661,4 @@ export default function Sidebar() {
     </>
   );
 }
+                                                                                                                                  
