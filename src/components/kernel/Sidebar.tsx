@@ -189,7 +189,7 @@ const PROJECT_GROUPS: ProjectGroup[] = [
     id: "programacion",
     name: "Programación Gantt",
     icon: Calendar,
-    href: (id) => `/dashboard/proyectos/${id}/ejecucion/programacion`,
+    href: (id) => `/dashboard/proyectos/${id}/programacion`,
   },
   {
     id: "ejecucion",
@@ -209,7 +209,7 @@ const PROJECT_GROUPS: ProjectGroup[] = [
     icon: Receipt,
     sub: [
       { name: "Control de Gastos",  icon: Package,        href: (id) => `/dashboard/proyectos/${id}/finanzas/gastos` },
-      { name: "Estados de Pago",    icon: FileText,       href: (id) => `/dashboard/proyectos/${id}/finanzas/estados-pago` },
+      { name: "Estados de Pago",    icon: FileText,       href: (id) => `/dashboard/proyectos/${id}/finanzas/edp` },
       { name: "Aprobaciones Pago",  icon: CheckCircle,    href: (id) => `/dashboard/proyectos/${id}/finanzas/aprobaciones` },
       { name: "F29 Tributario",     icon: BarChart3,      href: (id) => `/dashboard/proyectos/${id}/finanzas/f29` },
     ],
