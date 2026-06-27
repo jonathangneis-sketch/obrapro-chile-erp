@@ -4,55 +4,60 @@ import React from 'react';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { useFinanzasDashboard } from '@/hooks/useFinanzasDashboard';
 import { useAuth } from '@/contexts/AuthContext';
-import { useRiesgosKPIs } from '@/hooks/useRiesgosKPIs';
 import { motion } from 'framer-motion';
 import {
   FolderKanban, DollarSign, TrendingUp, AlertTriangle,
-  Building2, ArrowRight, Plus, ArrowUpRight, ShoppingCart,
-  Users, CalendarDays, HardHat, Cpu, FileText, Loader2,
-  ShieldAlert, ClipboardX,
+  Building2, ArrowRight, Plus, Zap, Droplets, Flame, Thermometer,
+  Cpu, HardHat, Users, CalendarDays, Loader2, ArrowUpRight,
 } from 'lucide-react';
 import Link from 'next/link';
+import { cn } from '@/lib/utils';
+import { useRiesgosKPIs } from '@/hooks/useRiesgosKPIs';
 
-const fmt  = (n: number) =>
+const fmt = (n: number) =>
   new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(n);
+
 const fmtM = (n: number) => {
   if (n >= 1_000_000_000) return `$${(n / 1_000_000_000).toFixed(1)}B`;
-  if (n >= 1_000_000)     return `$${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(1)}M`;
   return fmt(n);
 };
 
-// ── KPI Bento ────────────────────────────────────────────────────────────────
+// ── Sub-componentes (Flowrix Style + Dark/Light Support) ──────────────────────
 
-function KPIBento({ label, value, sub, color, icon: Icon }: {
+function KPIBento({
+  label, value, sub, color, icon: Icon, span = 1,
+}: {
   label: string; value: string | number; sub: string;
-  color: string; icon: React.ElementType;
+  color: string; icon: React.ElementType; span?: number;
 }) {
   return (
-    <div style={{
-      position: 'relative', background: 'var(--bg-surface)',
-      border: '1px solid var(--border-default)', borderRadius: '24px',
-      padding: '24px', display: 'flex', flexDirection: 'column',
-      justifyContent: 'space-between', gap: '16px', overflow: 'hidden',
-    }}>
-      <div style={{
-        position: 'absolute', top: '-40px', right: '-40px',
-        width: '128px', height: '128px', borderRadius: '50%',
-        background: color, opacity: 0.08, filter: 'blur(50px)', pointerEvents: 'none',
-      }} />
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.12em' }}>
+    <div 
+      className="relative bg-white/60 dark:bg-white/5 backdrop-blur-2xl border border-gray-200 dark:border-white/10 rounded-[2rem] p-6 flex flex-col justify-between gap-4 overflow-hidden group hover:border-gray-300 dark:hover:border-white/20 transition-colors shadow-lg"
+      style={{ gridColumn: `span ${span}` }}
+    >
+      {/* Glow sutil en el fondo */}
+      <div 
+        className="absolute -top-10 -right-10 w-32 h-32 rounded-full blur-[50px] opacity-[0.08] dark:opacity-20 pointer-events-none transition-opacity group-hover:opacity-20 dark:group-hover:opacity-40"
+        style={{ background: color }} 
+      />
+
+      <div className="flex items-center justify-between z-10">
+        <span className="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
           {label}
         </span>
-        <div style={{ width: '36px', height: '36px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: `${color}20` }}>
-          <Icon size={16} color={color} />
+        <div 
+          className="w-10 h-10 rounded-full flex items-center justify-center"
+          style={{ background: `color-mix(in srgb, ${color} 15%, transparent)` }}
+        >
+          <Icon size={18} color={color} />
         </div>
       </div>
-      <div>
-        <div style={{ fontSize: '32px', fontWeight: 900, color: 'var(--text-primary)', fontFamily: 'var(--font-jetbrains, monospace)', letterSpacing: '-0.03em', lineHeight: 1.1 }}>
+      <div className="z-10 mt-2">
+        <div className="text-4xl font-black text-black dark:text-white font-mono tracking-tighter leading-tight transition-colors">
           {value}
         </div>
-        <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '6px', fontWeight: 500 }}>
+        <div className="text-[12px] font-medium text-gray-500 dark:text-gray-400 mt-2 flex items-center gap-1 transition-colors">
           {sub}
         </div>
       </div>
@@ -60,30 +65,28 @@ function KPIBento({ label, value, sub, color, icon: Icon }: {
   );
 }
 
-// ── Quick Action ──────────────────────────────────────────────────────────────
-
-function QuickAction({ label, sub, href, icon: Icon, color }: {
+function QuickActionPill({
+  label, sub, href, icon: Icon, color,
+}: {
   label: string; sub: string; href: string; icon: React.ElementType; color: string;
 }) {
+  // Accesos rápidos de alto contraste (Blanco en dark mode, Oscuro en light mode)
   return (
-    <Link href={href} style={{ textDecoration: 'none', display: 'block' }}>
-      <div style={{
-        background: 'var(--bg-elevated)', borderRadius: '18px',
-        padding: '14px 16px', display: 'flex', alignItems: 'center', gap: '14px',
-        border: '1px solid var(--border-subtle)', transition: 'border-color 0.15s',
-        cursor: 'pointer',
-      }}
-        onMouseEnter={e => (e.currentTarget as HTMLDivElement).style.borderColor = color + '50'}
-        onMouseLeave={e => (e.currentTarget as HTMLDivElement).style.borderColor = 'var(--border-subtle)'}
-      >
-        <div style={{ width: '42px', height: '42px', borderRadius: '12px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: `${color}18` }}>
-          <Icon size={20} color={color} />
+    <Link href={href} className="no-underline block">
+      <div className="bg-black dark:bg-white rounded-[1.5rem] p-4 flex items-center gap-4 cursor-pointer hover:scale-[1.02] transition-transform shadow-[0_12px_48px_rgba(0,0,0,0.1)]">
+        <div 
+          className="w-12 h-12 rounded-[14px] flex items-center justify-center flex-shrink-0"
+          style={{ background: `color-mix(in srgb, ${color} 15%, transparent)` }}
+        >
+          <Icon size={22} color={color} />
         </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.2 }}>{label}</div>
-          <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '2px' }}>{sub}</div>
+        <div className="flex-1 min-w-0">
+          <div className="text-[15px] font-extrabold text-white dark:text-black leading-tight truncate transition-colors">{label}</div>
+          <div className="text-[12px] font-medium text-gray-400 dark:text-gray-500 mt-0.5 truncate transition-colors">{sub}</div>
         </div>
-        <ArrowRight size={14} color="var(--text-muted)" />
+        <div className="w-8 h-8 rounded-full border border-gray-800 dark:border-gray-200 flex items-center justify-center text-white dark:text-black transition-colors">
+          <ArrowRight size={14} />
+        </div>
       </div>
     </Link>
   );
@@ -93,16 +96,29 @@ function QuickAction({ label, sub, href, icon: Icon, color }: {
 
 export default function DashboardPage() {
   const { user, sesion, loading: authLoading } = useAuth();
-  const { proyectosActivos, proyectosEnEstudio, presupuestoTotal, avancePromedio, topProyectos, alertasPlazos, loading } = useDashboardData();
-  const { ingresosRealesMes, pendienteCobro, facturasVencidasCount, loading: loadingFinanzas } = useFinanzasDashboard();
+  const {
+    proyectosActivos,
+    proyectosEnEstudio,
+    presupuestoTotal,
+    avancePromedio,
+    topProyectos,
+    alertasPlazos,
+    loading,
+  } = useDashboardData();
+  const {
+    ingresosRealesMes,
+    pendienteCobro,
+    facturasVencidasCount,
+    loading: loadingFinanzas,
+  } = useFinanzasDashboard();
   const { rdiAbiertas, ncrPendientes } = useRiesgosKPIs();
 
   const fecha = new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
 
   if (loading || authLoading || loadingFinanzas) {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '60vh' }}>
-        <Loader2 size={28} color="var(--text-muted)" style={{ animation: 'spin 1s linear infinite' }} />
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <Loader2 size={32} className="text-gray-500 animate-spin" />
       </div>
     );
   }
@@ -110,30 +126,24 @@ export default function DashboardPage() {
   if (!sesion?.organizationId) {
     const isGuest = user?.isAnonymous || user?.uid?.startsWith('demo-');
     return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '70vh', padding: '24px' }}>
-        <div style={{
-          background: 'var(--bg-surface)', border: '1px solid var(--border-default)',
-          padding: '48px', maxWidth: '420px', textAlign: 'center',
-          display: 'flex', flexDirection: 'column', alignItems: 'center',
-          borderRadius: '32px',
-        }}>
-          <div style={{ width: '72px', height: '72px', borderRadius: '20px', background: 'rgba(255,107,43,0.1)', border: '1px solid rgba(255,107,43,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '28px' }}>
-            <Building2 size={32} color="var(--accent)" />
+      <div className="flex items-center justify-center min-h-[70vh] p-6">
+        <div className="bg-white/60 dark:bg-white/5 backdrop-blur-xl border border-gray-200 dark:border-white/10 p-12 max-w-md text-center flex flex-col items-center rounded-[2.5rem] shadow-xl">
+          <div className="w-20 h-20 rounded-[2rem] bg-[#FF6B00]/10 border border-[#FF6B00]/20 flex items-center justify-center mb-8">
+            <Building2 size={36} color="#FF6B00" />
           </div>
-          <h1 style={{ fontSize: '24px', fontWeight: 900, color: 'var(--text-primary)', marginBottom: '12px', letterSpacing: '-0.02em' }}>
-            {isGuest ? 'Modo Demo' : 'Configura tu empresa'}
+          <h1 className="text-3xl font-black text-black dark:text-white mb-4 tracking-tight transition-colors">
+            {isGuest ? 'Explorando en Modo Demo' : 'Configura tu empresa'}
           </h1>
-          <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '28px' }}>
+          <p className="text-[15px] text-gray-500 dark:text-gray-400 leading-relaxed mb-8 transition-colors">
             {isGuest
-              ? 'Estás usando ObraPro sin cuenta. Crea tu cuenta para guardar proyectos y acceder al ERP completo.'
-              : 'Tu cuenta no tiene empresa asociada. Crea tu primer proyecto para comenzar.'}
+              ? 'Estás usando ObraPro sin una cuenta. Crea tu cuenta para guardar proyectos y acceder al ERP completo.'
+              : 'Tu cuenta no tiene empresa asociada. Completa el onboarding para gestionar tus proyectos.'}
           </p>
-          <Link href="/dashboard/proyectos/nuevo" style={{
-            display: 'inline-flex', alignItems: 'center', gap: '8px',
-            padding: '12px 28px', background: 'var(--accent)', color: '#fff',
-            borderRadius: '999px', fontWeight: 700, fontSize: '13px', textDecoration: 'none',
-          }}>
-            Crear primer proyecto <ArrowRight size={16} />
+          <Link 
+            href="/dashboard/proyectos/nuevo" 
+            className="inline-flex items-center gap-2 px-8 py-4 bg-[#FF6B00] text-white rounded-full font-bold text-sm hover:scale-105 transition-transform shadow-lg"
+          >
+            Crear primer proyecto <ArrowRight size={18} />
           </Link>
         </div>
       </div>
@@ -143,59 +153,54 @@ export default function DashboardPage() {
   const nombreUsuario = user?.displayName?.split(' ')[0] || 'Operador';
 
   return (
-    <div style={{ padding: '40px 48px', maxWidth: '1600px', margin: '0 auto', paddingBottom: '80px' }}>
+    <div className="px-6 py-12 md:px-12 max-w-[1600px] mx-auto pb-32">
 
-      {/* ── Header ──────────────────────────────────────────────────────── */}
-      <motion.div initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
-        style={{ marginBottom: '48px', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: '20px' }}>
+      <motion.div
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, ease: "easeOut" }}
+        className="mb-14 flex items-end justify-between flex-wrap gap-6"
+      >
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-            <div style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#10b981', boxShadow: '0 0 8px #10b981' }} />
-            <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.18em' }}>
+          <div className="flex items-center gap-2 mb-4">
+            <div className="w-2 h-2 rounded-full bg-[#00FF00] animate-pulse shadow-[0_0_8px_#00FF00]" />
+            <div className="text-[11px] font-bold text-gray-500 dark:text-gray-300 uppercase tracking-[0.2em] transition-colors">
               Centro Operacional Conectado
-            </span>
+            </div>
           </div>
-          <h1 style={{ fontSize: 'clamp(36px,5vw,64px)', fontWeight: 900, color: 'var(--text-primary)', letterSpacing: '-0.03em', lineHeight: 1.05, margin: 0 }}>
-            Buenos días,{' '}
-            <span style={{ fontStyle: 'italic', fontWeight: 400, color: 'var(--accent)', fontFamily: 'Georgia, serif' }}>{nombreUsuario}</span>
+          <h1 className="text-5xl md:text-[5rem] font-black text-black dark:text-white tracking-tighter leading-[1.05] transition-colors">
+            Buenos días, <br className="hidden md:block" />
+            <span className="font-[Georgia] italic font-normal text-[#FF6B00]">{nombreUsuario}</span>
           </h1>
-          <p style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '16px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.16em' }}>
-            {fecha}
-          </p>
+          <p className="text-[14px] text-gray-500 dark:text-gray-400 mt-5 font-medium uppercase tracking-widest transition-colors">{fecha}</p>
         </div>
-        <Link href="/dashboard/proyectos/nuevo" style={{
-          display: 'inline-flex', alignItems: 'center', gap: '8px',
-          padding: '12px 22px', background: 'var(--primary)', color: '#fff',
-          borderRadius: '999px', fontWeight: 700, fontSize: '13px', textDecoration: 'none',
-          boxShadow: '0 4px 16px rgba(45,107,228,0.3)',
-        }}>
-          <Plus size={16} /> Nuevo Proyecto
-        </Link>
+        <div className="flex items-center gap-3">
+          <Link 
+            href="/dashboard/proyectos/nuevo" 
+            className="inline-flex items-center gap-2 px-6 py-3 bg-black dark:bg-white text-white dark:text-black rounded-full font-extrabold text-[13px] hover:bg-gray-800 dark:hover:bg-gray-200 transition-colors shadow-xl"
+          >
+            <Plus size={16} /> Nuevo Proyecto
+          </Link>
+        </div>
       </motion.div>
 
-      {/* ── Alerta DOM ──────────────────────────────────────────────────── */}
       {alertasPlazos.length > 0 && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-          style={{
-            marginBottom: '32px', background: 'rgba(255,107,43,0.08)',
-            border: '1px solid rgba(255,107,43,0.28)', borderRadius: '20px',
-            padding: '20px 24px', display: 'flex', alignItems: 'flex-start', gap: '16px',
-          }}>
-          <div style={{ width: '40px', height: '40px', borderRadius: '12px', background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <AlertTriangle size={20} color="#fff" />
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          className="mb-10 bg-[#FF6B00]/10 border border-[#FF6B00]/30 rounded-[2rem] p-6 flex items-start gap-4 backdrop-blur-xl"
+        >
+          <div className="w-12 h-12 rounded-[1.2rem] bg-[#FF6B00] flex items-center justify-center flex-shrink-0 shadow-[0_0_20px_rgba(255,107,0,0.4)]">
+            <AlertTriangle size={24} color="#fff" />
           </div>
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--accent)', marginBottom: '8px' }}>
+            <div className="text-[15px] font-extrabold text-[#FF6B00] mb-2">
               Plazos DOM próximos (Ley 21.718)
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            <div className="flex flex-wrap gap-2">
               {alertasPlazos.map((a, i) => (
-                <Link key={i} href={`/dashboard/proyectos/${a.proyectoId}`} style={{
-                  fontSize: '12px', fontWeight: 700, color: 'var(--accent)',
-                  background: 'rgba(255,107,43,0.1)', padding: '4px 12px',
-                  borderRadius: '999px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px',
-                }}>
-                  {a.nombre} — {a.diasRestantes}d <ArrowUpRight size={12} />
+                <Link key={i} href={`/dashboard/proyectos/${a.proyectoId}`} className="text-[13px] text-[#FF6B00] font-bold bg-[#FF6B00]/10 px-4 py-1.5 rounded-full hover:bg-[#FF6B00]/20 transition-colors">
+                  {a.nombre} — {a.diasRestantes}d restantes <ArrowUpRight size={14} className="inline mb-0.5" />
                 </Link>
               ))}
             </div>
@@ -203,122 +208,115 @@ export default function DashboardPage() {
         </motion.div>
       )}
 
-      {/* ── Grid Principal ───────────────────────────────────────────────── */}
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.15 }}
-        style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 380px', gap: '20px', alignItems: 'start' }}>
-
-        {/* ── Columna izquierda x3 ── */}
-        <div style={{ gridColumn: '1 / 4', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-
-          {/* KPI Row */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
-            <KPIBento label="Portafolio" value={fmtM(presupuestoTotal)} sub="Presupuesto activos" color="#059669" icon={DollarSign} />
-            <KPIBento label="Proyectos Activos" value={proyectosActivos} sub={`${proyectosEnEstudio} en estudio`} color="var(--primary)" icon={FolderKanban} />
-            <KPIBento label="Avance Promedio" value={`${avancePromedio.toFixed(1)}%`} sub="Curva S global" color="#8b5cf6" icon={TrendingUp} />
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.2, ease: "easeOut" }}
+        className="grid grid-cols-1 md:grid-cols-12 gap-6 mb-12"
+      >
+        {/* BLOQUE IZQUIERDO */}
+        <div className="col-span-1 md:col-span-8 flex flex-col gap-6">
+          
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+            <KPIBento label="Presupuesto Portafolio" value={fmtM(presupuestoTotal)} sub="Activos" color="#059669" icon={DollarSign} />
+            <KPIBento label="Proyectos Activos" value={proyectosActivos} sub={`${proyectosEnEstudio} en estudio`} color="#3B82F6" icon={FolderKanban} />
+            <KPIBento label="Avance Promedio" value={`${avancePromedio.toFixed(1)}%`} sub="Curva S Global" color="#8B5CF6" icon={TrendingUp} />
           </div>
 
-          {/* CxC + Riesgos Row */}
-          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '16px' }}>
-
-            {/* CxC */}
-            <div style={{
-              background: 'var(--bg-surface)', border: '1px solid var(--border-default)',
-              borderRadius: '24px', padding: '28px', position: 'relative', overflow: 'hidden',
-            }}>
-              <div style={{ position: 'absolute', top: 0, right: 0, width: '200px', height: '200px', background: 'var(--accent)', opacity: 0.06, filter: 'blur(60px)', borderRadius: '50%', pointerEvents: 'none' }} />
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', position: 'relative' }}>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+            <div className="col-span-1 sm:col-span-2 bg-gradient-to-br from-gray-50 dark:from-white/10 to-transparent backdrop-blur-2xl border border-gray-200 dark:border-white/10 rounded-[2.5rem] p-8 flex flex-col justify-between shadow-xl relative overflow-hidden group transition-colors">
+              <div className="absolute top-0 right-0 w-64 h-64 bg-[#FF6B00]/10 blur-[80px] rounded-full pointer-events-none transition-opacity group-hover:opacity-100 opacity-50" />
+              
+              <div className="flex justify-between items-start relative z-10">
                 <div>
-                  <div style={{ fontSize: '10px', fontWeight: 800, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.14em', marginBottom: '8px' }}>
+                  <div className="text-[12px] font-black text-[#FF6B00] uppercase tracking-[0.15em] mb-2">
                     Cuentas por Cobrar
                   </div>
-                  <div style={{ fontSize: '40px', fontWeight: 900, color: 'var(--text-primary)', fontFamily: 'var(--font-jetbrains, monospace)', letterSpacing: '-0.03em', lineHeight: 1.1 }}>
+                  <div className="text-5xl font-black text-black dark:text-white font-mono tracking-tighter transition-colors">
                     {fmtM(pendienteCobro)}
                   </div>
                 </div>
-                <Link href="/dashboard/finanzas/cxc" style={{
-                  width: '48px', height: '48px', borderRadius: '14px', background: 'var(--accent)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none',
-                  boxShadow: '0 0 24px rgba(255,107,43,0.35)',
-                }}>
-                  <ArrowUpRight size={22} color="#fff" />
-                </Link>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginTop: '28px', position: 'relative' }}>
-                <div style={{ background: 'var(--bg-elevated)', padding: '16px', borderRadius: '16px', border: '1px solid var(--border-subtle)' }}>
-                  <div style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 600, marginBottom: '4px' }}>Facturas (Mes)</div>
-                  <div style={{ fontSize: '18px', fontWeight: 900, color: 'var(--text-primary)', fontFamily: 'monospace' }}>{fmtM(ingresosRealesMes)}</div>
+                <div className="w-14 h-14 rounded-2xl bg-[#FF6B00] flex items-center justify-center shadow-[0_0_30px_rgba(255,107,0,0.4)]">
+                  <TrendingUp size={28} color="#fff" />
                 </div>
-                <div style={{
-                  padding: '16px', borderRadius: '16px', border: '1px solid',
-                  background: facturasVencidasCount > 0 ? 'rgba(239,68,68,0.08)' : 'var(--bg-elevated)',
-                  borderColor: facturasVencidasCount > 0 ? 'rgba(239,68,68,0.25)' : 'var(--border-subtle)',
-                }}>
-                  <div style={{ fontSize: '10px', fontWeight: 600, marginBottom: '4px', color: facturasVencidasCount > 0 ? '#ef4444' : 'var(--text-muted)' }}>
-                    {facturasVencidasCount > 0 ? 'Vencidas !' : 'Vencimientos'}
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-4 mt-10 relative z-10">
+                <div className="flex-1 bg-white/80 dark:bg-black/40 p-5 rounded-3xl border border-gray-200 dark:border-white/5 backdrop-blur-md transition-colors">
+                  <div className="text-[12px] text-gray-500 dark:text-gray-400 font-medium mb-1">Facturas Emitidas (Mes)</div>
+                  <div className="text-xl font-black text-black dark:text-white font-mono transition-colors">{fmtM(ingresosRealesMes)}</div>
+                </div>
+                <div className={cn(
+                  "flex-1 p-5 rounded-3xl border backdrop-blur-md transition-colors",
+                  facturasVencidasCount > 0 
+                    ? "bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-500/20" 
+                    : "bg-white/80 dark:bg-black/40 border-gray-200 dark:border-white/5"
+                )}>
+                  <div className={cn("text-[12px] font-medium mb-1 transition-colors", facturasVencidasCount > 0 ? "text-red-500 dark:text-red-400" : "text-gray-500 dark:text-gray-400")}>
+                    {facturasVencidasCount > 0 ? '¡Facturas Vencidas!' : 'Vencimientos'}
                   </div>
-                  <div style={{ fontSize: '18px', fontWeight: 900, fontFamily: 'monospace', color: facturasVencidasCount > 0 ? '#ef4444' : 'var(--text-primary)' }}>
-                    {facturasVencidasCount}
+                  <div className={cn("text-xl font-black font-mono flex items-center gap-2 transition-colors", facturasVencidasCount > 0 ? "text-red-600 dark:text-red-400" : "text-black dark:text-white")}>
+                    {facturasVencidasCount} <ArrowRight size={16} />
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Riesgos — sin links hasta que existan las rutas */}
-            <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-default)', borderRadius: '24px', padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.12em' }}>
+            <div className="bg-white/60 dark:bg-white/5 backdrop-blur-2xl border border-gray-200 dark:border-white/10 rounded-[2.5rem] p-6 flex flex-col gap-4 justify-center shadow-lg transition-colors">
+              <div className="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest px-2 transition-colors">
                 Control de Riesgos
               </div>
-              {[
-                { label: 'RDI Abiertas', value: rdiAbiertas, icon: ShieldAlert, alertColor: '#ef4444' },
-                { label: 'NCR Pendientes', value: ncrPendientes, icon: ClipboardX, alertColor: '#f59e0b' },
-              ].map(r => {
-                const hasAlert = r.value > 0;
-                return (
-                  <div key={r.label} style={{
-                    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                    padding: '14px 16px', background: 'var(--bg-elevated)',
-                    border: '1px solid', borderColor: hasAlert ? `${r.alertColor}30` : 'var(--border-subtle)',
-                    borderRadius: '14px',
-                  }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <div style={{ width: '7px', height: '7px', borderRadius: '50%', background: hasAlert ? r.alertColor : '#10b981', boxShadow: hasAlert ? `0 0 6px ${r.alertColor}` : 'none' }} />
-                      <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>{r.label}</span>
-                    </div>
-                    <span style={{ fontSize: '16px', fontWeight: 900, fontFamily: 'monospace', color: hasAlert ? r.alertColor : 'var(--text-primary)' }}>
-                      {r.value}
-                    </span>
+              
+              <Link href="/dashboard/control-obra/rdi" className="no-underline block">
+                <div className="flex items-center justify-between p-4 bg-white dark:bg-black/40 rounded-3xl border border-gray-100 dark:border-white/5 hover:border-gray-300 dark:hover:border-white/20 transition-colors shadow-sm">
+                  <div className="flex items-center gap-3">
+                    <div className={cn("w-2.5 h-2.5 rounded-full shadow-sm", rdiAbiertas > 0 ? "bg-red-500 shadow-red-500/50" : "bg-emerald-500 shadow-emerald-500/50")} />
+                    <span className="text-[14px] font-bold text-black dark:text-white transition-colors">RDI Abiertas</span>
                   </div>
-                );
-              })}
-              <div style={{ fontSize: '10px', color: 'var(--text-muted)', textAlign: 'center', marginTop: '4px' }}>
-                Módulo de control en desarrollo
-              </div>
+                  <span className={cn("text-[16px] font-black font-mono", rdiAbiertas > 0 ? "text-red-500 dark:text-red-400" : "text-black dark:text-white")}>
+                    {rdiAbiertas}
+                  </span>
+                </div>
+              </Link>
+
+              <Link href="/dashboard/control-obra/ncr" className="no-underline block">
+                <div className="flex items-center justify-between p-4 bg-white dark:bg-black/40 rounded-3xl border border-gray-100 dark:border-white/5 hover:border-gray-300 dark:hover:border-white/20 transition-colors shadow-sm">
+                  <div className="flex items-center gap-3">
+                    <div className={cn("w-2.5 h-2.5 rounded-full shadow-sm", ncrPendientes > 0 ? "bg-amber-500 shadow-amber-500/50" : "bg-emerald-500 shadow-emerald-500/50")} />
+                    <span className="text-[14px] font-bold text-black dark:text-white transition-colors">NCR Pendientes</span>
+                  </div>
+                  <span className={cn("text-[16px] font-black font-mono", ncrPendientes > 0 ? "text-amber-500" : "text-black dark:text-white")}>
+                    {ncrPendientes}
+                  </span>
+                </div>
+              </Link>
             </div>
           </div>
 
-          {/* Módulos Globales */}
-          <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-default)', borderRadius: '24px', padding: '24px' }}>
-            <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.12em', marginBottom: '16px' }}>
-              Módulos del Sistema
+          <div className="bg-white/60 dark:bg-white/5 backdrop-blur-2xl border border-gray-200 dark:border-white/10 rounded-[2.5rem] p-8 shadow-lg transition-colors">
+             <div className="text-[12px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-6 transition-colors">
+              Motores Normativos
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               {[
-                { label: 'Abastecimiento', sub: 'OC y Proveedores', href: '/dashboard/abastecimiento/ordenes-compra', color: '#f97316' },
-                { label: 'Licitaciones',   sub: 'CDE y Propuestas',  href: '/dashboard/licitacion',               color: 'var(--primary)' },
-                { label: 'Finanzas',       sub: 'CxC / CxP / Flujo', href: '/dashboard/finanzas/cxc',             color: '#10b981' },
-                { label: 'RRHH',           sub: 'Trabajadores',       href: '/dashboard/rrhh/trabajadores',        color: '#8b5cf6' },
-              ].map(m => (
-                <Link key={m.href} href={m.href} style={{ textDecoration: 'none' }}>
-                  <div style={{
-                    background: 'var(--bg-elevated)', borderRadius: '16px', padding: '16px',
-                    border: '1px solid var(--border-subtle)', textAlign: 'center',
-                    transition: 'border-color 0.15s, transform 0.15s',
-                  }}
-                    onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.borderColor = m.color; (e.currentTarget as HTMLDivElement).style.transform = 'translateY(-2px)'; }}
-                    onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.borderColor = 'var(--border-subtle)'; (e.currentTarget as HTMLDivElement).style.transform = 'none'; }}
-                  >
-                    <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '3px' }}>{m.label}</div>
-                    <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>{m.sub}</div>
+                { label: 'Eléctrico', sub: 'RIC N°4', href: '/dashboard/herramientas/electrico', icon: Zap, color: '#F59E0B' },
+                { label: 'Sanitario', sub: 'NCh 2485', href: '/dashboard/herramientas/sanitario', icon: Droplets, color: '#3B82F6' },
+                { label: 'Gas', sub: 'DS 66 SEC', href: '/dashboard/herramientas/gas', icon: Flame, color: '#FF6B00' },
+                { label: 'Térmico', sub: 'OGUC 4.1.10', href: '/dashboard/herramientas/termico', icon: Thermometer, color: '#8B5CF6' },
+              ].map(t => (
+                <Link key={t.href} href={t.href} className="no-underline block group">
+                  <div className="bg-white dark:bg-black/30 rounded-[1.5rem] p-5 flex flex-col items-center text-center gap-3 border border-gray-100 dark:border-white/5 transition-all duration-300 group-hover:-translate-y-1 group-hover:bg-gray-50 dark:group-hover:bg-white/10 shadow-sm"
+                       style={{ borderColor: `color-mix(in srgb, ${t.color} 0%, transparent)` }}>
+                    <div 
+                      className="w-14 h-14 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-110"
+                      style={{ background: `color-mix(in srgb, ${t.color} 15%, transparent)` }}
+                    >
+                      <t.icon size={24} color={t.color} />
+                    </div>
+                    <div>
+                      <div className="text-[14px] font-extrabold text-black dark:text-white group-hover:text-[var(--hover-color)] transition-colors" style={{ '--hover-color': t.color } as React.CSSProperties}>{t.label}</div>
+                      <div className="text-[11px] font-medium text-gray-500 dark:text-gray-400 mt-1 transition-colors">{t.sub}</div>
+                    </div>
                   </div>
                 </Link>
               ))}
@@ -326,73 +324,61 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* ── Columna Derecha ── */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-
-          {/* Flujos de Trabajo */}
-          <div>
-            <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.12em', marginBottom: '12px', padding: '0 4px' }}>
+        {/* BLOQUE DERECHO */}
+        <div className="col-span-1 md:col-span-4 flex flex-col gap-6">
+          
+          <div className="flex flex-col gap-3">
+            <div className="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-2 px-2 transition-colors">
               Flujos de Trabajo
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <QuickAction label="Control de Asistencia"  sub="Registro de trabajadores"  href="/dashboard/rrhh/trabajadores"    icon={Users}       color="var(--accent)" />
-              <QuickAction label="Programación de Obra"   sub="Gantt y ruta crítica"       href="/dashboard/programacion"        icon={CalendarDays} color="var(--accent)" />
-              <QuickAction label="Análisis de Precios"    sub="Selecciona un proyecto"     href="/dashboard/proyectos"           icon={HardHat}      color="var(--accent)" />
-              <QuickAction label="Copiloto IA"            sub="Selecciona un proyecto"     href="/dashboard/proyectos"           icon={Cpu}          color="#8b5cf6" />
-              <QuickAction label="Licitaciones / CDE"     sub="Documentos y propuestas"    href="/dashboard/licitacion"          icon={FileText}     color="var(--primary)" />
-              <QuickAction label="Órdenes de Compra"      sub="Abastecimiento"             href="/dashboard/abastecimiento/ordenes-compra" icon={ShoppingCart} color="#f97316" />
-            </div>
+            <QuickActionPill label="Control de Asistencia" sub="Registrar trabajadores" href="/dashboard/rrhh/trabajadores" icon={Users} color="#FF6B00" />
+            <QuickActionPill label="Programación de Obra" sub="Gantt y ruta crítica" href="/dashboard/programacion" icon={CalendarDays} color="#FF6B00" />
+            <QuickActionPill label="Análisis de Precios" sub="APU y Costos" href="/dashboard/apus" icon={HardHat} color="#FF6B00" />
+            <QuickActionPill label="IA ObraPro Copiloto" sub="Análisis normativo" href="/dashboard/ia" icon={Cpu} color="#7C3AED" />
           </div>
 
-          {/* Obras Activas */}
-          <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-default)', borderRadius: '24px', padding: '24px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
-              <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.12em' }}>
+          <div className="bg-white/60 dark:bg-white/5 backdrop-blur-2xl border border-gray-200 dark:border-white/10 rounded-[2.5rem] p-6 flex-1 flex flex-col mt-4 shadow-lg transition-colors">
+            <div className="flex items-center justify-between mb-6 px-2">
+              <div className="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest transition-colors">
                 Obras Activas
               </div>
-              <Link href="/dashboard/proyectos" style={{
-                fontSize: '10px', fontWeight: 800, color: 'var(--accent)',
-                background: 'rgba(255,107,43,0.1)', padding: '4px 12px',
-                borderRadius: '999px', textDecoration: 'none',
-              }}>
+              <Link 
+                href="/dashboard/proyectos" 
+                className="text-[11px] font-extrabold text-[#FF6B00] bg-[#FF6B00]/10 px-4 py-1.5 rounded-full hover:bg-[#FF6B00]/20 transition-colors"
+              >
                 Ver todas
               </Link>
             </div>
 
             {topProyectos.length === 0 ? (
-              <div style={{ textAlign: 'center', opacity: 0.5, padding: '24px' }}>
-                <Building2 size={32} color="var(--text-secondary)" style={{ marginBottom: '12px' }} />
-                <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>Sin proyectos activos</div>
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '6px' }}>Crea uno para ver el progreso aquí.</div>
+              <div className="flex-1 flex flex-col items-center justify-center text-center opacity-50 p-6">
+                <Building2 size={36} className="mb-4 text-black dark:text-white" />
+                <div className="text-[14px] font-bold text-black dark:text-white transition-colors">Sin proyectos activos</div>
+                <div className="text-[12px] text-gray-500 dark:text-gray-400 mt-2 transition-colors">Crea uno para ver el progreso aquí.</div>
               </div>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                {topProyectos.slice(0, 4).map(p => (
-                  <Link key={p.id} href={`/dashboard/proyectos/${p.id}/resumen`} style={{ textDecoration: 'none', display: 'block' }}>
-                    <div style={{
-                      padding: '16px', background: 'var(--bg-elevated)', borderRadius: '16px',
-                      border: '1px solid var(--border-subtle)', transition: 'border-color 0.15s',
-                    }}
-                      onMouseEnter={e => (e.currentTarget as HTMLDivElement).style.borderColor = 'var(--border-default)'}
-                      onMouseLeave={e => (e.currentTarget as HTMLDivElement).style.borderColor = 'var(--border-subtle)'}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
-                        <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.3, maxWidth: '85%' }}>
+              <div className="flex flex-col gap-3">
+                {topProyectos.slice(0, 4).map((p, i) => (
+                  <Link key={p.id} href={`/dashboard/proyectos/${p.id}/resumen`} className="no-underline block group">
+                    <div className="p-5 bg-white dark:bg-black/40 rounded-3xl border border-gray-100 dark:border-white/5 group-hover:border-gray-300 dark:group-hover:border-white/20 transition-all shadow-sm">
+                      <div className="flex justify-between items-start mb-4">
+                        <div className="text-[14px] font-bold text-black dark:text-white truncate max-w-[80%] transition-colors">
                           {p.nombre}
                         </div>
-                        <ArrowUpRight size={14} color="var(--text-muted)" style={{ flexShrink: 0, marginTop: '2px' }} />
+                        <div className="w-8 h-8 rounded-full bg-gray-100 dark:bg-white/5 flex items-center justify-center text-black dark:text-white group-hover:bg-[#FF6B00] group-hover:text-white dark:group-hover:text-black transition-colors">
+                          <ArrowUpRight size={14} />
+                        </div>
                       </div>
                       <div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: 'var(--text-muted)', marginBottom: '6px', fontWeight: 600 }}>
-                          <span>AVANCE</span>
-                          <span style={{ color: 'var(--text-primary)', fontFamily: 'monospace', fontWeight: 900 }}>{p.avance.toFixed(0)}%</span>
+                        <div className="flex justify-between text-[11px] text-gray-500 dark:text-gray-400 mb-2 transition-colors">
+                          <span className="font-bold uppercase tracking-widest">Avance</span>
+                          <span className="font-black text-black dark:text-white font-mono transition-colors">{p.avance.toFixed(0)}%</span>
                         </div>
-                        <div style={{ width: '100%', height: '4px', background: 'var(--border-subtle)', borderRadius: '999px', overflow: 'hidden' }}>
-                          <div style={{
-                            height: '100%', background: 'var(--accent)',
-                            borderRadius: '999px', width: `${Math.min(p.avance, 100)}%`,
-                            boxShadow: '0 0 8px var(--accent)',
-                          }} />
+                        <div className="w-full h-1.5 bg-gray-200 dark:bg-white/10 rounded-full overflow-hidden">
+                          <div 
+                            className="h-full bg-[#FF6B00] rounded-full shadow-[0_0_10px_#FF6B00] transition-all duration-1000" 
+                            style={{ width: `${Math.min(p.avance, 100)}%` }} 
+                          />
                         </div>
                       </div>
                     </div>
@@ -401,8 +387,10 @@ export default function DashboardPage() {
               </div>
             )}
           </div>
+
         </div>
       </motion.div>
+
     </div>
   );
 }
