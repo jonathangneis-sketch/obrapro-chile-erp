@@ -290,9 +290,22 @@ function LiquidacionesInner() {
       {/* Cabecera */}
       <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}
         style={{ marginBottom: 20, display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-        <div>
-          <h1 style={{ fontFamily: "var(--font-display)", fontSize: 22, fontWeight: 700, color: "var(--text-primary)", margin: 0 }}>Liquidaciones de Sueldo</h1>
-          <p style={{ color: "var(--text-muted)", fontSize: 12, marginTop: 4 }}>CT Arts. 41–68 · AFP {(TASA_AFP * 100).toFixed(2)}% · Salud 7% · Seg. Cesantía 0.6% · Ley 16.744</p>
+        <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+          <div style={{
+              width: "48px", height: "48px", borderRadius: "16px",
+              background: "rgba(16,185,129,0.1)", border: "1px solid rgba(16,185,129,0.2)",
+              display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
+          }}>
+            <FileText size={22} color="#10b981" />
+          </div>
+          <div>
+            <h1 style={{ fontSize: "30px", fontWeight: 900, color: "var(--text-primary)", letterSpacing: "-0.03em", margin: 0 }}>
+              Liquidaciones de Sueldo
+            </h1>
+            <p style={{ color: "var(--text-secondary)", fontSize: "13px", margin: "4px 0 0 0" }}>
+              Cálculo y archivo de liquidaciones · Normativa laboral chilena
+            </p>
+          </div>
         </div>
         <button onClick={() => { setShowModal(true); setForm(emptyForm); }}
           style={{ display: "flex", alignItems: "center", gap: 7, background: "var(--primary)", color: "#fff", border: "none", borderRadius: 8, padding: "9px 16px", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
@@ -334,8 +347,10 @@ function LiquidacionesInner() {
             <tbody>
               {filtered.map((item, i) => (
                 <motion.tr key={item.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.03 }}
-                  style={{ borderTop: "1px solid var(--border-subtle)" }}>
-                  <td style={{ padding: "10px 14px" }}>
+                  style={{ borderBottom: "1px solid var(--border-subtle)", background: "transparent", transition: "background 0.1s" }}
+                  onMouseEnter={e => (e.currentTarget as HTMLTableRowElement).style.background = "var(--bg-elevated)"}
+                  onMouseLeave={e => (e.currentTarget as HTMLTableRowElement).style.background = "transparent"}>
+                  <td style={{ padding: "14px 16px" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                       <div style={{ width: 28, height: 28, borderRadius: "50%", background: "var(--primary-muted)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                         <User size={13} color="var(--primary)" />
@@ -343,17 +358,17 @@ function LiquidacionesInner() {
                       <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>{item.trabajadorNombre}</span>
                     </div>
                   </td>
-                  <td style={{ padding: "10px 14px", fontSize: 12, color: "var(--text-secondary)", fontFamily: "var(--font-mono)" }}>{item.rut}</td>
-                  <td style={{ padding: "10px 14px" }}>
+                  <td style={{ padding: "14px 16px", fontSize: 12, color: "var(--text-secondary)", fontFamily: "var(--font-mono)" }}>{item.rut}</td>
+                  <td style={{ padding: "14px 16px" }}>
                     <span style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12, color: "var(--text-primary)", fontWeight: 600 }}>
                       <Calendar size={11} color="var(--text-muted)" />{item.periodo}
                     </span>
                   </td>
-                  <td style={{ padding: "10px 14px", fontSize: 12, color: "var(--text-secondary)", fontFamily: "var(--font-mono)" }}>{fmt(item.totalHaberes)}</td>
-                  <td style={{ padding: "10px 14px", fontSize: 12, color: "var(--status-error)", fontFamily: "var(--font-mono)" }}>−{fmt(item.totalDescuentos)}</td>
-                  <td style={{ padding: "10px 14px", fontSize: 13, fontWeight: 700, color: "var(--status-success)", fontFamily: "var(--font-mono)" }}>{fmt(item.liquido)}</td>
-                  <td style={{ padding: "10px 14px" }}><EstadoBadge estado={item.estado} /></td>
-                  <td style={{ padding: "10px 14px" }}>
+                  <td style={{ padding: "14px 16px", fontSize: 12, color: "var(--text-secondary)", fontFamily: "var(--font-mono)" }}>{fmt(item.totalHaberes)}</td>
+                  <td style={{ padding: "14px 16px", fontSize: 12, color: "var(--status-error)", fontFamily: "var(--font-mono)" }}>−{fmt(item.totalDescuentos)}</td>
+                  <td style={{ padding: "14px 16px", fontSize: 13, fontWeight: 700, color: "var(--status-success)", fontFamily: "var(--font-mono)" }}>{fmt(item.liquido)}</td>
+                  <td style={{ padding: "14px 16px" }}><EstadoBadge estado={item.estado} /></td>
+                  <td style={{ padding: "14px 16px" }}>
                     <button onClick={() => requirePro(() => handleExport(item), "pdfExport")} disabled={exporting === item.id}
                       style={{ display: "flex", alignItems: "center", gap: 5, background: "var(--bg-base)", border: "1px solid var(--border-default)", borderRadius: 6, padding: "5px 10px", fontSize: 11, fontWeight: 600, color: "var(--text-secondary)", cursor: "pointer" }}>
                       <Download size={11} />{exporting === item.id ? "…" : "PDF"}

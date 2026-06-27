@@ -167,22 +167,31 @@ export default function PreviredMutualPage() {
 
   if (loading) {
     return (
-      <div style={{ padding: "24px", background: "var(--bg-base)", minHeight: "100vh", display: "flex", justifyContent: "center", alignItems: "center" }}>
+      <div style={{ minHeight: "100vh", display: "flex", justifyContent: "center", alignItems: "center" }}>
         <p style={{ color: "var(--text-muted)", fontSize: "14px" }}>Calculando obligaciones previsionales...</p>
       </div>
     );
   }
 
   return (
-    <div style={{ padding: "24px", background: "var(--bg-base)", minHeight: "100vh" }}>
-      <div style={{ marginBottom: "24px", display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
-        <div>
-          <h1 style={{ fontFamily: "Sora, sans-serif", fontSize: "24px", fontWeight: 600, color: "var(--text-primary)", margin: 0 }}>
-            Previred y Mutual
-          </h1>
-          <p style={{ color: "var(--text-secondary)", fontSize: "13px", marginTop: "4px" }}>
-            Cálculo de imposiciones y descarga de planillas formato Previred.
-          </p>
+    <div style={{ padding: "40px 48px 80px", minHeight: "100vh" }}>
+      <div style={{ marginBottom: "40px", display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "20px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+          <div style={{
+              width: "48px", height: "48px", borderRadius: "16px",
+              background: "rgba(139,92,246,0.1)", border: "1px solid rgba(139,92,246,0.2)",
+              display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
+          }}>
+            <ShieldCheck size={22} color="#8b5cf6" />
+          </div>
+          <div>
+            <h1 style={{ fontSize: "30px", fontWeight: 900, color: "var(--text-primary)", letterSpacing: "-0.03em", margin: 0 }}>
+              Previred y Mutual
+            </h1>
+            <p style={{ color: "var(--text-secondary)", fontSize: "13px", margin: "4px 0 0 0" }}>
+              Cotizaciones AFP/ISAPRE · Acreditación F30-1 · Ley 20.123
+            </p>
+          </div>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
@@ -201,7 +210,7 @@ export default function PreviredMutualPage() {
             style={{ 
               display: "flex", alignItems: "center", gap: "8px", background: "var(--primary)", 
               color: "#ffffff", border: "none", borderRadius: "6px", padding: "8px 16px",
-              fontSize: "13px", fontWeight: 600, cursor: detalles.length > 0 ? "pointer" : "not-allowed", height: "36px",
+              fontSize: "13px", fontWeight: 600, cursor: detalles.length > 0 ? "pointer" : "not-allowed",
               opacity: detalles.length > 0 ? 1 : 0.6
             }}
           >
@@ -316,7 +325,11 @@ export default function PreviredMutualPage() {
                 </thead>
                 <tbody>
                   {detalles.map((t) => (
-                    <tr key={t.id} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
+                    <tr key={t.id}
+              style={{ borderBottom: "1px solid var(--border-subtle)", background: "transparent", transition: "background 0.1s" }}
+              onMouseEnter={e => (e.currentTarget as HTMLTableRowElement).style.background = "var(--bg-elevated)"}
+              onMouseLeave={e => (e.currentTarget as HTMLTableRowElement).style.background = "transparent"}
+            >
                       <td style={{ padding: "12px 16px", fontSize: "13px", color: "var(--text-primary)", fontWeight: 500, whiteSpace: "nowrap" }}>{t.nombre} {t.apellidoPat}</td>
                       <td style={{ padding: "12px 16px", fontSize: "13px", color: "var(--text-secondary)", fontFamily: "monospace" }}>{t.rut}</td>
                       <td style={{ padding: "12px 16px", fontSize: "13px", color: "var(--text-primary)", fontWeight: 600 }}>{t.dias}</td>

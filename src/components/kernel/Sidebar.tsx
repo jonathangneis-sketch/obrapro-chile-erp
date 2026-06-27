@@ -146,7 +146,7 @@ const MAIN_NAV: NavItem[] = [
     name: "IA ObraPro",
     icon: Sparkles,
     permission: "ia",
-    href: "/dashboard/proyectos",  // IA vive por proyecto
+    href: "/dashboard/ia",
     badge: "beta"
   },
 ];
@@ -165,7 +165,8 @@ const PROJECT_GROUPS: ProjectGroup[] = [
     icon: Layers,
     sub: [
       { name: "Eléctrico",        icon: Zap,          href: (id) => `/dashboard/proyectos/${id}/ingenieria/electrico` },
-      { name: "Sanitario",        icon: Droplets,    href: (id) => `/dashboard/proyectos/${id}/ingenieria/sanitario` },
+      { name: "Diagrama Unifilar", icon: Zap,        href: (id)  => `/dashboard/proyectos/${id}/ingenieria/electrico/memoria` },
+      { name: "Sanitario",        icon: Droplets,    href: (id)  => `/dashboard/proyectos/${id}/ingenieria/sanitario` },
       { name: "Gas",             icon: Flame,        href: (id)  => `/dashboard/proyectos/${id}/ingenieria/gas` },
       { name: "Térmico",         icon: Thermometer,  href: (id)  => `/dashboard/proyectos/${id}/ingenieria/termico` },
       { name: "Estructura",      icon: FlaskConical, href: (id)  => `/dashboard/proyectos/${id}/ingenieria/estructural` },
@@ -188,7 +189,7 @@ const PROJECT_GROUPS: ProjectGroup[] = [
     id: "programacion",
     name: "Programación Gantt",
     icon: Calendar,
-    href: (id) => `/dashboard/proyectos/${id}/programacion`,
+    href: (id) => `/dashboard/proyectos/${id}/ejecucion/programacion`,
   },
   {
     id: "ejecucion",
@@ -196,7 +197,6 @@ const PROJECT_GROUPS: ProjectGroup[] = [
     icon: HardHat,
     sub: [
       { name: "Parte Diario",       icon: ClipboardList,  href: (id) => `/dashboard/proyectos/${id}/ejecucion/parte-diario` },
-      { name: "Bodega / Materiales", icon: Package,        href: (id) => `/dashboard/proyectos/${id}/bodega` },
       { name: "RRHH / Cuadrillas",  icon: Users,          href: (id) => `/dashboard/proyectos/${id}/ejecucion/rrhh` },
       { name: "Asistencia",         icon: UserCheck,      href: (id) => `/dashboard/proyectos/${id}/ejecucion/rrhh/asistencia` },
       { name: "Subcontratos",       icon: ShieldCheck,    href: (id) => `/dashboard/proyectos/${id}/ejecucion/subcontratos` },
@@ -208,7 +208,7 @@ const PROJECT_GROUPS: ProjectGroup[] = [
     icon: Receipt,
     sub: [
       { name: "Control de Gastos",  icon: Package,        href: (id) => `/dashboard/proyectos/${id}/finanzas/gastos` },
-      { name: "Estados de Pago",    icon: FileText,       href: (id) => `/dashboard/proyectos/${id}/finanzas/edp` },
+      { name: "Estados de Pago",    icon: FileText,       href: (id) => `/dashboard/proyectos/${id}/finanzas/estados-pago` },
       { name: "Aprobaciones Pago",  icon: CheckCircle,    href: (id) => `/dashboard/proyectos/${id}/finanzas/aprobaciones` },
       { name: "F29 Tributario",     icon: BarChart3,      href: (id) => `/dashboard/proyectos/${id}/finanzas/f29` },
     ],
@@ -427,6 +427,16 @@ function MainNav({ onClose }: { onClose?: () => void }) {
               onMouseLeave={e => { e.currentTarget.style.color = "var(--text-muted)"; e.currentTarget.style.background = "transparent"; }}
             >
               <Palette size={14} />
+            </button>
+            <button
+              onClick={() => signOut?.()}
+              title="Cerrar sesión"
+              className="p-1 rounded-md transition-colors"
+              style={{ color: "var(--text-muted)" }}
+              onMouseEnter={e => { e.currentTarget.style.color = "var(--text-primary)"; e.currentTarget.style.background = "var(--bg-base)"; }}
+              onMouseLeave={e => { e.currentTarget.style.color = "var(--text-muted)"; e.currentTarget.style.background = "transparent"; }}
+            >
+              <LogOut size={14} />
             </button>
           </div>
         </div>

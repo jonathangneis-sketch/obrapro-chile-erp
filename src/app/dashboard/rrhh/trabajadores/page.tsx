@@ -341,13 +341,22 @@ export default function TrabajadoresPage() {
         transition={{ duration: 0.2 }}
         style={{ marginBottom: 20, display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}
       >
-        <div>
-          <h1 style={{ fontFamily: "var(--font-display)", fontSize: 22, fontWeight: 700, color: "var(--text-primary)", margin: 0 }}>
-            Nómina de Trabajadores
-          </h1>
-          <p style={{ color: "var(--text-muted)", fontSize: 12, marginTop: 4, marginBottom: 0 }}>
-            Administración central del capital humano, contratos y previsión.
-          </p>
+        <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+          <div style={{
+              width: "48px", height: "48px", borderRadius: "16px",
+              background: "rgba(45,107,228,0.1)", border: "1px solid rgba(45,107,228,0.2)",
+              display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
+          }}>
+            <Users size={22} color="var(--primary)" />
+          </div>
+          <div>
+            <h1 style={{ fontSize: "30px", fontWeight: 900, color: "var(--text-primary)", letterSpacing: "-0.03em", margin: 0 }}>
+              Capital Humano
+            </h1>
+            <p style={{ color: "var(--text-secondary)", fontSize: "13px", margin: "4px 0 0 0" }}>
+              Registro de trabajadores · Contratos · RUT validado · Ley 21.220
+            </p>
+          </div>
         </div>
         <button
           onClick={() => { setShowModal(true); setForm(emptyForm); setRutError(null); }}
@@ -470,7 +479,7 @@ export default function TrabajadoresPage() {
                   }}
                 >
                   {/* Nombre */}
-                  <td style={{ padding: "10px 14px" }}>
+                  <td style={{ padding: "14px 16px" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                       <div style={{
                         width: 30, height: 30, borderRadius: "50%",
@@ -488,16 +497,16 @@ export default function TrabajadoresPage() {
                     </div>
                   </td>
                   {/* RUT */}
-                  <td style={{ padding: "10px 14px", fontSize: 12, color: "var(--text-secondary)", fontFamily: "var(--font-mono)", whiteSpace: "nowrap" }}>
+                  <td style={{ padding: "14px 16px", fontSize: 12, color: "var(--text-secondary)", fontFamily: "var(--font-mono)", whiteSpace: "nowrap" }}>
                     {item.rut}
                   </td>
                   {/* Cargo / Especialidad */}
-                  <td style={{ padding: "10px 14px" }}>
+                  <td style={{ padding: "14px 16px" }}>
                     <div style={{ fontSize: 12.5, fontWeight: 600, color: "var(--text-primary)" }}>{item.cargo}</div>
                     <div style={{ fontSize: 10.5, color: "var(--text-muted)", marginTop: 2 }}>{item.especialidad}</div>
                   </td>
                   {/* Proyecto */}
-                  <td style={{ padding: "10px 14px" }}>
+                  <td style={{ padding: "14px 16px" }}>
                     {item.proyectoActual ? (
                       <span style={{ fontSize: 11, color: "var(--primary)", fontWeight: 600, display: "flex", alignItems: "center", gap: 4 }}>
                         <Building size={11} />{item.proyectoActual}
@@ -507,25 +516,25 @@ export default function TrabajadoresPage() {
                     )}
                   </td>
                   {/* Contrato & sueldo */}
-                  <td style={{ padding: "10px 14px" }}>
+                  <td style={{ padding: "14px 16px" }}>
                     <div style={{ fontSize: 10, color: "var(--text-muted)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}>{item.contrato}</div>
                     <div style={{ fontSize: 13, color: "var(--text-primary)", fontWeight: 700, fontFamily: "var(--font-mono)", marginTop: 2 }}>
                       {formatCLP(item.sueldo_base)}
                     </div>
                   </td>
                   {/* Previsión */}
-                  <td style={{ padding: "10px 14px" }}>
+                  <td style={{ padding: "14px 16px" }}>
                     <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
                       <span style={{ fontSize: 10, padding: "2px 6px", background: "var(--bg-base)", border: "1px solid var(--border-subtle)", borderRadius: 4, color: "var(--text-secondary)", width: "fit-content" }}>AFP {item.afp}</span>
                       <span style={{ fontSize: 10, padding: "2px 6px", background: "var(--bg-base)", border: "1px solid var(--border-subtle)", borderRadius: 4, color: "var(--text-secondary)", width: "fit-content" }}>{item.isapre}</span>
                     </div>
                   </td>
                   {/* Estado */}
-                  <td style={{ padding: "10px 14px" }}>
+                  <td style={{ padding: "14px 16px" }}>
                     <EstadoBadge estado={item.estado} />
                   </td>
                   {/* Acciones */}
-                  <td style={{ padding: "10px 14px" }}>
+                  <td style={{ padding: "14px 16px" }}>
                     <button
                       onClick={() => router.push(`/dashboard/rrhh/liquidaciones?id=${item.id}`)}
                       style={{

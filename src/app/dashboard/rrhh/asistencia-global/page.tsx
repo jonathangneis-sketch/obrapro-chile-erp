@@ -138,43 +138,30 @@ export default function AsistenciaGlobalPage() {
 
   if (loading) {
     return (
-      <div style={{ padding: "24px", background: "var(--bg-base)", minHeight: "100vh", display: "flex", justifyContent: "center", alignItems: "center" }}>
+      <div style={{ minHeight: "100vh", display: "flex", justifyContent: "center", alignItems: "center" }}>
         <p style={{ color: "var(--text-muted)", fontSize: "14px" }}>Cargando libro de asistencia...</p>
       </div>
     );
   }
 
   return (
-    <div style={{ padding: "24px", background: "var(--bg-base)", minHeight: "100vh" }}>
-      <div style={{ marginBottom: "24px", display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
-        <div>
-          <h1 style={{ fontFamily: "Sora, sans-serif", fontSize: "24px", fontWeight: 600, color: "var(--text-primary)", margin: 0 }}>
-            Asistencia Global (Libro Remuneraciones)
-          </h1>
-          <p style={{ color: "var(--text-secondary)", fontSize: "13px", marginTop: "4px", marginBottom: "16px" }}>
-            Control diario de firmas, entradas, salidas y horas extras.
-          </p>
-          
-          <div style={{ display: "flex", gap: "12px" }}>
-            <div style={{ position: "relative", width: "250px" }}>
-              <Search size={14} color="var(--text-muted)" style={{ position: "absolute", left: "10px", top: "10px" }} />
-              <input 
-                type="text" 
-                placeholder="Buscar trabajador o RUT..." 
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                style={{...inputStyle, paddingLeft: "32px"}}
-              />
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", background: "var(--bg-surface)", border: "1px solid var(--border-default)", borderRadius: "6px", padding: "0 12px" }}>
-              <Calendar size={14} color="var(--text-muted)" />
-              <input 
-                type="date" 
-                value={filtroFecha}
-                onChange={(e) => setFiltroFecha(e.target.value)}
-                style={{ background: "transparent", border: "none", outline: "none", color: "var(--text-primary)", fontSize: "13px", padding: "8px 0", cursor: "pointer" }}
-              />
-            </div>
+    <div style={{ padding: "40px 48px 80px", minHeight: "100vh" }}>
+      <div style={{ marginBottom: "40px", display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "20px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+          <div style={{
+              width: "48px", height: "48px", borderRadius: "16px",
+              background: "rgba(45,107,228,0.1)", border: "1px solid rgba(45,107,228,0.2)",
+              display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
+          }}>
+            <ClipboardList size={22} color="var(--primary)" />
+          </div>
+          <div>
+            <h1 style={{ fontSize: "30px", fontWeight: 900, color: "var(--text-primary)", letterSpacing: "-0.03em", margin: 0 }}>
+              Asistencia Global
+            </h1>
+            <p style={{ color: "var(--text-secondary)", fontSize: "13px", margin: "4px 0 0 0" }}>
+              Control de marcaje y jornada laboral por trabajador
+            </p>
           </div>
         </div>
 
@@ -182,8 +169,8 @@ export default function AsistenciaGlobalPage() {
           onClick={() => setShowForm(!showForm)}
           style={{ 
             display: "flex", alignItems: "center", gap: "8px", background: "var(--primary)", 
-            color: "#ffffff", border: "none", borderRadius: "6px", padding: "8px 16px",
-            fontSize: "13px", fontWeight: 600, cursor: "pointer", height: "36px"
+            color: "#ffffff", border: "none", borderRadius: "999px", padding: "10px 22px",
+            fontSize: "13px", fontWeight: 700, cursor: "pointer", boxShadow: "0 4px 16px rgba(45,107,228,0.3)"
           }}
         >
           <Plus size={16} />
@@ -194,7 +181,7 @@ export default function AsistenciaGlobalPage() {
       {showForm && (
         <form onSubmit={handleSave} style={{ 
           background: "var(--bg-surface)", border: "1px solid var(--border-default)",
-          borderRadius: "12px", padding: "24px", marginBottom: "24px"
+          borderRadius: "20px", padding: "28px", marginBottom: "28px"
         }}>
           <h2 style={{ fontSize: "16px", fontWeight: 600, color: "var(--text-primary)", margin: "0 0 20px 0" }}>Registro Manual en Libro</h2>
           
@@ -230,8 +217,8 @@ export default function AsistenciaGlobalPage() {
           </div>
 
           <div style={{ display: "flex", justifyContent: "flex-end", gap: "12px" }}>
-            <button type="button" onClick={() => setShowForm(false)} style={{ background: "transparent", color: "var(--text-secondary)", border: "1px solid var(--border-default)", borderRadius: "6px", padding: "8px 16px", fontSize: "13px", fontWeight: 600, cursor: "pointer" }}>Cancelar</button>
-            <button type="submit" disabled={saving || !formData.trabajadorId} style={{ background: "var(--primary)", color: "#ffffff", border: "none", borderRadius: "6px", padding: "8px 16px", fontSize: "13px", fontWeight: 600, cursor: (saving || !formData.trabajadorId) ? "not-allowed" : "pointer", opacity: (saving || !formData.trabajadorId) ? 0.7 : 1 }}>{saving ? "Guardando..." : "Ingresar Firma"}</button>
+            <button type="button" onClick={() => setShowForm(false)} style={{ background: "transparent", color: "var(--text-secondary)", border: "1px solid var(--border-default)", borderRadius: "999px", padding: "9px 18px", fontSize: "13px", fontWeight: 700, cursor: "pointer" }}>Cancelar</button>
+            <button type="submit" disabled={saving || !formData.trabajadorId} style={{ background: "var(--primary)", color: "#ffffff", border: "none", borderRadius: "999px", padding: "9px 18px", fontSize: "13px", fontWeight: 700, cursor: (saving || !formData.trabajadorId) ? "not-allowed" : "pointer", opacity: (saving || !formData.trabajadorId) ? 0.7 : 1 }}>{saving ? "Guardando..." : "Ingresar Firma"}</button>
           </div>
         </form>
       )}
@@ -245,14 +232,14 @@ export default function AsistenciaGlobalPage() {
         </div>
       ) : (
         items.length > 0 && (
-          <div style={{ background: "var(--bg-surface)", borderRadius: "12px", border: "1px solid var(--border-subtle)", overflow: "hidden" }}>
+          <div style={{ background: "var(--bg-surface)", borderRadius: "20px", border: "1px solid var(--border-default)", overflow: "hidden" }}>
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
               <thead>
-                <tr style={{ background: "#0F172A" }}>
+                <tr style={{ background: "var(--bg-elevated)", borderBottom: "1px solid var(--border-default)" }}>
                   {["Trabajador", "Fecha", "Entrada - Salida", "Horas Extras", "Proyecto"].map(h => (
                     <th key={h} style={{
-                      padding: "10px 14px", textAlign: "left",
-                      fontSize: "9.5px", fontWeight: 900, color: "#64748B",
+                      padding: "12px 16px", textAlign: "left",
+                      fontSize: "10px", fontWeight: 900, color: "var(--text-muted)",
                       textTransform: "uppercase", letterSpacing: "0.08em"
                     }}>{h}</th>
                   ))}
@@ -261,10 +248,12 @@ export default function AsistenciaGlobalPage() {
               <tbody>
                 {filteredItems.map((item, i) => (
                   <tr key={item.id} style={{
-                    borderTop: "1px solid var(--border-subtle)",
-                    background: i % 2 === 0 ? "#FAFBFC" : "#ffffff"
-                  }}>
-                    <td style={{ padding: "10px 14px" }}>
+                    borderBottom: "1px solid var(--border-subtle)", background: "transparent", transition: "background 0.1s"
+                  }}
+                  onMouseEnter={e => (e.currentTarget as HTMLTableRowElement).style.background = "var(--bg-elevated)"}
+                  onMouseLeave={e => (e.currentTarget as HTMLTableRowElement).style.background = "transparent"}
+                >
+                    <td style={{ padding: "14px 16px" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                         <User size={14} color="var(--primary)" />
                         <div>
@@ -273,26 +262,26 @@ export default function AsistenciaGlobalPage() {
                         </div>
                       </div>
                     </td>
-                    <td style={{ padding: "10px 14px", fontSize: "12px", color: "var(--text-secondary)" }}>
+                    <td style={{ padding: "14px 16px", fontSize: "12px", color: "var(--text-secondary)" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                         <Calendar size={12} color="var(--text-muted)" /> {new Date(item.fecha).toLocaleDateString('es-CL')}
                       </div>
                     </td>
-                    <td style={{ padding: "10px 14px" }}>
+                    <td style={{ padding: "14px 16px" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "var(--text-primary)", fontWeight: 600 }}>
-                        <Clock size={12} color="#3498db" /> {item.horaEntrada} <span style={{ color: "var(--text-muted)", fontWeight: 400 }}>→</span> {item.horaSalida}
+                        <Clock size={12} color="var(--primary)" /> {item.horaEntrada} <span style={{ color: "var(--text-muted)", fontWeight: 400 }}>→</span> {item.horaSalida}
                       </div>
                     </td>
-                    <td style={{ padding: "10px 14px" }}>
+                    <td style={{ padding: "14px 16px" }}>
                       {item.horasExtras > 0 ? (
-                        <span style={{ padding: "4px 8px", background: "rgba(46, 204, 113, 0.1)", color: "#2ecc71", borderRadius: "4px", fontSize: "11px", fontWeight: 700 }}>
+                        <span style={{ padding: "4px 8px", background: "rgba(46, 204, 113, 0.1)", color: "#10b981", borderRadius: "4px", fontSize: "11px", fontWeight: 700 }}>
                           +{item.horasExtras} Hrs
                         </span>
                       ) : (
                         <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>Sin Extras</span>
                       )}
                     </td>
-                    <td style={{ padding: "10px 14px", fontSize: "12px", color: "var(--text-primary)" }}>
+                    <td style={{ padding: "14px 16px", fontSize: "12px", color: "var(--text-primary)" }}>
                       {item.proyectoActual}
                     </td>
                   </tr>
