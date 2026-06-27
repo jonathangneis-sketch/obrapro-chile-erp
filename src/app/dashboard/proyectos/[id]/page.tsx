@@ -185,13 +185,13 @@ export default function ProyectoDetalle() {
 
   // ── Cálculo avance por especialidad ────────────────────────────────────────
   const ESPECIALIDADES_CONFIG = [
-    { name: "Eléctrico",       icon: Zap,       color: "#2D6BE4", path: `/dashboard/proyectos/${id}/especialidades/electrico` },
-    { name: "Sanitario",       icon: Droplets,  color: "#0EA5E9", path: `/dashboard/proyectos/${id}/especialidades/sanitario` },
-    { name: "Gas",             icon: Flame,     color: "#D97706", path: `/dashboard/proyectos/${id}/especialidades/gas` },
-    { name: "Térmico",         icon: Thermometer, color: "#16A34A", path: `/dashboard/proyectos/${id}/especialidades/termico` },
-    { name: "Mecánica de Suelo", icon: Mountain, color: "#8B5CF6", path: `/dashboard/proyectos/${id}/especialidades/mecanica-suelos` },
-    { name: "Estructural",     icon: BarChart3, color: "#EC4899", path: `/dashboard/proyectos/${id}/especialidades/estructural` },
-  ] as const;
+    { name: "Eléctrico",         icon: Zap,         color: "#F59E0B", path: `/dashboard/proyectos/${id}/ingenieria/electrico`   },
+    { name: "Sanitario",         icon: Droplets,    color: "#0EA5E9", path: `/dashboard/proyectos/${id}/ingenieria/sanitario`   },
+    { name: "Gas",               icon: Flame,       color: "#F97316", path: `/dashboard/proyectos/${id}/ingenieria/gas`         },
+    { name: "Térmico",           icon: Thermometer, color: "#8B5CF6", path: `/dashboard/proyectos/${id}/ingenieria/termico`     },
+    { name: "Estructural",       icon: BarChart3,   color: "#64748B", path: `/dashboard/proyectos/${id}/ingenieria/estructural` },
+    { name: "Mecánica de Suelo", icon: Mountain,    color: "#8B5CF6", path: ""                                                   },
+  ];
 
   // Timeline ficticio de actividades recientes basado en hitos del proyecto
   const timeline = [
@@ -436,7 +436,7 @@ export default function ProyectoDetalle() {
                     return (
                       <button
                         key={esp.name}
-                        onClick={() => { if (activa) router.push(esp.path); }}
+                        onClick={() => { if (activa && esp.path) router.push(esp.path); }}
                         className="p-4 rounded-xl border text-left transition-all hover:scale-[1.02] active:scale-[0.98]"
                         style={{
                           background: activa ? "rgba(255,255,255,0.92)" : "#F8FAFC",
@@ -612,12 +612,12 @@ export default function ProyectoDetalle() {
           {activeTab === "especialidades" && (
             <motion.div key="especialidades" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {[
-                { name: "Eléctrico", desc: "Cuadro Cargas (RIC)", icon: Zap, path: `/dashboard/herramientas/electrico`, esp: "Eléctrico" },
-                { name: "Sanitario", desc: "Agua Potable (RIDAA)", icon: Droplets, path: `/dashboard/herramientas/sanitario`, esp: "Sanitario" },
-                { name: "Gas", desc: "Instalación (DS N°66)", icon: Flame, path: `/dashboard/herramientas/gas`, esp: "Gas" },
-                { name: "Térmico", desc: "Envolvente (NCh 853)", icon: Thermometer, path: `/dashboard/herramientas/termico`, esp: "Térmico" },
-                { name: "Mecánica Suelos", desc: "Capacidad Portante", icon: Mountain, path: `#`, esp: "Mecánica de Suelo", isPlaceholder: true },
-                { name: "Estructural", desc: "Diseño NCh 433", icon: BarChart3, path: `#`, esp: "Estructural", isPlaceholder: true },
+                { name: "Eléctrico",   desc: "Cuadro Cargas (RIC)",   icon: Zap,         path: `/dashboard/proyectos/${id}/ingenieria/electrico`,   esp: "Eléctrico",         isPlaceholder: false },
+                { name: "Sanitario",   desc: "Agua Potable (RIDAA)",  icon: Droplets,    path: `/dashboard/proyectos/${id}/ingenieria/sanitario`,   esp: "Sanitario",         isPlaceholder: false },
+                { name: "Gas",         desc: "Instalación (DS N°66)", icon: Flame,       path: `/dashboard/proyectos/${id}/ingenieria/gas`,         esp: "Gas",               isPlaceholder: false },
+                { name: "Térmico",     desc: "Envolvente (NCh 853)",  icon: Thermometer, path: `/dashboard/proyectos/${id}/ingenieria/termico`,     esp: "Térmico",           isPlaceholder: false },
+                { name: "Estructural", desc: "Diseño NCh 433",        icon: BarChart3,   path: `/dashboard/proyectos/${id}/ingenieria/estructural`, esp: "Estructural",       isPlaceholder: false },
+                { name: "Mec. Suelos", desc: "Capacidad Portante",    icon: Mountain,    path: `#`,                                                 esp: "Mecánica de Suelo", isPlaceholder: true  },
               ].map((espMod, idx) => {
                 const isLinked = projectData.especialidades.includes(espMod.esp);
                 return (
