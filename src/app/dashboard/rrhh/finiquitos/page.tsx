@@ -165,39 +165,30 @@ export default function FiniquitosPage() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: "100vh", display: "flex", justifyContent: "center", alignItems: "center" }}>
+      <div style={{ padding: "24px", background: "var(--bg-base)", minHeight: "100vh", display: "flex", justifyContent: "center", alignItems: "center" }}>
         <p style={{ color: "var(--text-muted)", fontSize: "14px" }}>Cargando finiquitos...</p>
       </div>
     );
   }
 
   return (
-    <div style={{ padding: "40px 48px 80px", minHeight: "100vh" }}>
-      <div style={{ marginBottom: "40px", display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "20px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-          <div style={{
-              width: "48px", height: "48px", borderRadius: "16px",
-              background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.2)",
-              display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
-          }}>
-            <FileMinus size={22} color="#ef4444" />
-          </div>
-          <div>
-            <h1 style={{ fontSize: "30px", fontWeight: 900, color: "var(--text-primary)", letterSpacing: "-0.03em", margin: 0 }}>
-              Finiquitos
-            </h1>
-            <p style={{ color: "var(--text-secondary)", fontSize: "13px", margin: "4px 0 0 0" }}>
-              Término de contratos · Cálculo de indemnizaciones
-            </p>
-          </div>
+    <div style={{ padding: "24px", background: "var(--bg-base)", minHeight: "100vh" }}>
+      <div style={{ marginBottom: "24px", display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
+        <div>
+          <h1 style={{ fontFamily: "Sora, sans-serif", fontSize: "24px", fontWeight: 600, color: "var(--text-primary)", margin: 0 }}>
+            Finiquitos y Desvinculaciones
+          </h1>
+          <p style={{ color: "var(--text-secondary)", fontSize: "13px", marginTop: "4px" }}>
+            Generación de finiquitos y cálculo de indemnizaciones y feriado legal.
+          </p>
         </div>
 
         <button 
           onClick={() => setShowForm(!showForm)}
           style={{ 
             display: "flex", alignItems: "center", gap: "8px", background: "var(--primary)", 
-            color: "#ffffff", border: "none", borderRadius: "999px", padding: "10px 22px",
-            fontSize: "13px", fontWeight: 700, cursor: "pointer", boxShadow: "0 4px 16px rgba(45,107,228,0.3)"
+            color: "#ffffff", border: "none", borderRadius: "6px", padding: "8px 16px",
+            fontSize: "13px", fontWeight: 600, cursor: "pointer", height: "36px"
           }}
         >
           <Plus size={16} />
@@ -208,10 +199,10 @@ export default function FiniquitosPage() {
       {showForm && (
         <form onSubmit={handleSave} style={{ 
           background: "var(--bg-surface)", border: "1px solid var(--border-default)",
-          borderRadius: "20px", padding: "28px", marginBottom: "28px"
+          borderRadius: "12px", padding: "24px", marginBottom: "24px"
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "20px" }}>
-            <AlertTriangle size={20} color="#ef4444" />
+            <AlertTriangle size={20} color="#e74c3c" />
             <h2 style={{ fontSize: "16px", fontWeight: 600, color: "var(--text-primary)", margin: 0 }}>Proceso de Desvinculación</h2>
           </div>
           
@@ -261,13 +252,13 @@ export default function FiniquitosPage() {
             </div>
             <div style={{ marginTop: "16px", padding: "16px", background: "var(--bg-surface)", border: "1px solid var(--border-default)", borderRadius: "6px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span style={{ fontSize: "14px", fontWeight: 700, color: "var(--text-primary)" }}>Monto Total a Pagar en Finiquito:</span>
-              <span style={{ fontSize: "20px", fontWeight: 800, color: "#ef4444" }}>{formatCLP(indemnizacionMesAviso + indemnizacionAnos + feriadoProporcional)}</span>
+              <span style={{ fontSize: "20px", fontWeight: 800, color: "#e74c3c" }}>{formatCLP(indemnizacionMesAviso + indemnizacionAnos + feriadoProporcional)}</span>
             </div>
           </div>
 
           <div style={{ display: "flex", justifyContent: "flex-end", gap: "12px" }}>
-            <button type="button" onClick={() => setShowForm(false)} style={{ background: "transparent", color: "var(--text-secondary)", border: "1px solid var(--border-default)", borderRadius: "999px", padding: "9px 18px", fontSize: "13px", fontWeight: 700, cursor: "pointer" }}>Cancelar</button>
-            <button type="submit" disabled={saving || !formData.trabajadorId} style={{ background: "#ef4444", color: "#ffffff", border: "none", borderRadius: "999px", padding: "9px 18px", fontSize: "13px", fontWeight: 700, cursor: (saving || !formData.trabajadorId) ? "not-allowed" : "pointer", opacity: (saving || !formData.trabajadorId) ? 0.7 : 1 }}>{saving ? "Procesando..." : "Emitir Finiquito"}</button>
+            <button type="button" onClick={() => setShowForm(false)} style={{ background: "transparent", color: "var(--text-secondary)", border: "1px solid var(--border-default)", borderRadius: "6px", padding: "8px 16px", fontSize: "13px", fontWeight: 600, cursor: "pointer" }}>Cancelar</button>
+            <button type="submit" disabled={saving || !formData.trabajadorId} style={{ background: "#e74c3c", color: "#ffffff", border: "none", borderRadius: "6px", padding: "8px 16px", fontSize: "13px", fontWeight: 600, cursor: (saving || !formData.trabajadorId) ? "not-allowed" : "pointer", opacity: (saving || !formData.trabajadorId) ? 0.7 : 1 }}>{saving ? "Procesando..." : "Emitir Finiquito"}</button>
           </div>
         </form>
       )}
@@ -279,14 +270,14 @@ export default function FiniquitosPage() {
         </div>
       ) : (
         items.length > 0 && (
-          <div style={{ background: "var(--bg-surface)", borderRadius: "20px", border: "1px solid var(--border-default)", overflow: "hidden" }}>
+          <div style={{ background: "var(--bg-surface)", borderRadius: "12px", border: "1px solid var(--border-subtle)", overflow: "hidden" }}>
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
               <thead>
-                <tr style={{ background: "var(--bg-elevated)", borderBottom: "1px solid var(--border-default)" }}>
+                <tr style={{ background: "#0F172A" }}>
                   {["Trabajador", "Causal Legal", "Fecha Finiquito", "Monto Total", "Estado"].map(h => (
                     <th key={h} style={{
-                      padding: "12px 16px", textAlign: "left",
-                      fontSize: "10px", fontWeight: 900, color: "var(--text-muted)",
+                      padding: "10px 14px", textAlign: "left",
+                      fontSize: "9.5px", fontWeight: 900, color: "#64748B",
                       textTransform: "uppercase", letterSpacing: "0.08em"
                     }}>{h}</th>
                   ))}
@@ -295,12 +286,10 @@ export default function FiniquitosPage() {
               <tbody>
                 {items.map((item, i) => (
                   <tr key={item.id} style={{
-                    borderBottom: "1px solid var(--border-subtle)", background: "transparent", transition: "background 0.1s"
-                  }}
-                  onMouseEnter={e => (e.currentTarget as HTMLTableRowElement).style.background = "var(--bg-elevated)"}
-                  onMouseLeave={e => (e.currentTarget as HTMLTableRowElement).style.background = "transparent"}
-                >
-                    <td style={{ padding: "14px 16px" }}>
+                    borderTop: "1px solid var(--border-subtle)",
+                    background: i % 2 === 0 ? "#FAFBFC" : "#ffffff"
+                  }}>
+                    <td style={{ padding: "10px 14px" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                         <User size={14} color="var(--text-muted)" />
                         <div>
@@ -309,19 +298,19 @@ export default function FiniquitosPage() {
                         </div>
                       </div>
                     </td>
-                    <td style={{ padding: "14px 16px", fontSize: "11px", color: "var(--text-primary)", fontWeight: 500 }}>
+                    <td style={{ padding: "10px 14px", fontSize: "11px", color: "var(--text-primary)", fontWeight: 500 }}>
                       {item.causal}
                     </td>
-                    <td style={{ padding: "14px 16px", fontSize: "12px", color: "var(--text-secondary)" }}>
+                    <td style={{ padding: "10px 14px", fontSize: "12px", color: "var(--text-secondary)" }}>
                       {new Date(item.fechaFiniquito).toLocaleDateString('es-CL')}
                     </td>
-                    <td style={{ padding: "14px 16px", fontSize: "13px", color: "var(--text-primary)", fontWeight: 700 }}>
+                    <td style={{ padding: "10px 14px", fontSize: "13px", color: "var(--text-primary)", fontWeight: 700 }}>
                       {formatCLP(item.montoTotal)}
                     </td>
-                    <td style={{ padding: "14px 16px" }}>
-                      {item.estado === "Generado" && <span style={{ padding: "4px 8px", background: "rgba(243, 156, 18, 0.1)", color: "#f59e0b", borderRadius: "4px", fontSize: "10px", fontWeight: 700, textTransform: "uppercase" }}>Por Firmar</span>}
-                      {item.estado === "Firmado" && <span style={{ padding: "4px 8px", background: "rgba(52, 152, 219, 0.1)", color: "var(--primary)", borderRadius: "4px", fontSize: "10px", fontWeight: 700, textTransform: "uppercase" }}>Firmado (Notaría)</span>}
-                      {item.estado === "Pagado" && <span style={{ padding: "4px 8px", background: "rgba(46, 204, 113, 0.1)", color: "#10b981", borderRadius: "4px", fontSize: "10px", fontWeight: 700, textTransform: "uppercase" }}>Pagado</span>}
+                    <td style={{ padding: "10px 14px" }}>
+                      {item.estado === "Generado" && <span style={{ padding: "4px 8px", background: "rgba(243, 156, 18, 0.1)", color: "#f39c12", borderRadius: "4px", fontSize: "10px", fontWeight: 700, textTransform: "uppercase" }}>Por Firmar</span>}
+                      {item.estado === "Firmado" && <span style={{ padding: "4px 8px", background: "rgba(52, 152, 219, 0.1)", color: "#3498db", borderRadius: "4px", fontSize: "10px", fontWeight: 700, textTransform: "uppercase" }}>Firmado (Notaría)</span>}
+                      {item.estado === "Pagado" && <span style={{ padding: "4px 8px", background: "rgba(46, 204, 113, 0.1)", color: "#2ecc71", borderRadius: "4px", fontSize: "10px", fontWeight: 700, textTransform: "uppercase" }}>Pagado</span>}
                     </td>
                   </tr>
                 ))}

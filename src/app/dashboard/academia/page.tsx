@@ -99,7 +99,7 @@ function ChatCard({
   };
 
   return (
-    <div className="flex flex-col p-5" style={{ ...glass, height: "400px" }}>
+    <div className="relative flex flex-col p-6 rounded-[2rem] bg-white dark:bg-[#0B0F17] border border-slate-200 dark:border-white/[0.05] shadow-xl shadow-slate-200/50 dark:shadow-none overflow-hidden transition-all duration-500 hover:-translate-y-1 h-[400px]">
       {/* Header */}
       <div className="flex items-center gap-3 mb-3 flex-shrink-0">
         <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
@@ -107,8 +107,8 @@ function ChatCard({
           <Icon size={16} color={color} />
         </div>
         <div>
-          <h3 className="text-[13px] font-bold leading-none" style={{ color: "#1E3A5F" }}>{title}</h3>
-          <p className="text-[10px] mt-0.5" style={{ color: "#94A3B8" }}>{subtitle}</p>
+          <h3 className="text-[13px] font-bold leading-none text-slate-900 dark:text-white">{title}</h3>
+          <p className="text-[10px] mt-0.5 text-slate-500 dark:text-slate-400">{subtitle}</p>
         </div>
       </div>
 
@@ -138,9 +138,9 @@ function ChatCard({
             ))}
             {loading && (
               <div className="flex justify-start">
-                <div className="px-3 py-2 rounded-xl flex items-center gap-2" style={{ background: "#F1F5F9" }}>
+                <div className="px-3 py-2 rounded-xl flex items-center gap-2 bg-slate-100 dark:bg-white/[0.05]">
                   <Loader2 size={12} className="animate-spin" style={{ color }} />
-                  <span className="text-[10px]" style={{ color: "#94A3B8" }}>Procesando...</span>
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400">Procesando...</span>
                 </div>
               </div>
             )}
@@ -151,13 +151,13 @@ function ChatCard({
 
       {/* Input */}
       <div className="flex items-center gap-2 px-3 py-2 rounded-xl flex-shrink-0"
-        style={{ background: "#F8FAFC", border: "1px solid #E2E8F0" }}>
+        className="bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/[0.05]">
         <input type="text" value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && send(input)}
           placeholder="Escribe tu consulta..."
           className="flex-1 bg-transparent text-[12px] outline-none"
-          style={{ color: "#374151" }} />
+          className="text-slate-700 dark:text-slate-300" />
         <button onClick={() => send(input)} disabled={loading || !input.trim()}
           className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 transition-opacity disabled:opacity-40"
           style={{ background: color }}>
@@ -176,22 +176,22 @@ function ComingSoonCard({ title, subtitle, icon: Icon, color, description }: {
   title: string; subtitle: string; icon: React.ElementType; color: string; description: string;
 }) {
   return (
-    <div className="flex flex-col p-5" style={glass}>
+    <div className="flex flex-col p-5 relative flex flex-col p-6 rounded-[2rem] bg-white dark:bg-[#0B0F17] border border-slate-200 dark:border-white/[0.05] shadow-xl shadow-slate-200/50 dark:shadow-none overflow-hidden transition-all duration-500 hover:-translate-y-1">
       <div className="flex items-center gap-3 mb-4">
         <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
           style={{ background: `${color}15`, border: `1px solid ${color}30` }}>
           <Icon size={16} color={color} />
         </div>
         <div>
-          <h3 className="text-[13px] font-bold leading-none" style={{ color: "#1E3A5F" }}>{title}</h3>
-          <p className="text-[10px] mt-0.5" style={{ color: "#94A3B8" }}>{subtitle}</p>
+          <h3 className="text-[13px] font-bold leading-none text-slate-900 dark:text-white">{title}</h3>
+          <p className="text-[10px] mt-0.5 text-slate-500 dark:text-slate-400">{subtitle}</p>
         </div>
         <span className="ml-auto text-[9px] font-bold px-2 py-1 rounded-full flex-shrink-0"
-          style={{ background: "#F1F5F9", color: "#94A3B8", border: "1px solid #E2E8F0" }}>
+          className="bg-slate-100 dark:bg-white/[0.03] text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-white/[0.05]">
           Próximamente
         </span>
       </div>
-      <p className="text-[12px] leading-relaxed" style={{ color: "#64748B" }}>{description}</p>
+      <p className="text-[12px] leading-relaxed text-slate-600 dark:text-slate-400">{description}</p>
     </div>
   );
 }
@@ -228,15 +228,15 @@ function CorrectorCard() {
   };
 
   return (
-    <div className="flex flex-col p-5" style={glass}>
+    <div className="flex flex-col p-5 relative flex flex-col p-6 rounded-[2rem] bg-white dark:bg-[#0B0F17] border border-slate-200 dark:border-white/[0.05] shadow-xl shadow-slate-200/50 dark:shadow-none overflow-hidden transition-all duration-500 hover:-translate-y-1">
       <div className="flex items-center gap-3 mb-4">
         <div className="w-9 h-9 rounded-xl flex items-center justify-center"
           style={{ background: "#7C3AED15", border: "1px solid #7C3AED30" }}>
           <BookOpen size={16} color="#7C3AED" />
         </div>
         <div>
-          <h3 className="text-[13px] font-bold" style={{ color: "#1E3A5F" }}>Corrector Académico</h3>
-          <p className="text-[10px]" style={{ color: "#94A3B8" }}>Revisa informes y memorias técnicas</p>
+          <h3 className="text-[13px] font-bold text-slate-900 dark:text-white">Corrector Académico</h3>
+          <p className="text-[10px] text-slate-500 dark:text-slate-400">Revisa informes y memorias técnicas</p>
         </div>
       </div>
 
@@ -278,15 +278,15 @@ function MemoriasCard() {
       : null;
 
   return (
-    <div className="flex flex-col p-5" style={glass}>
+    <div className="flex flex-col p-5 relative flex flex-col p-6 rounded-[2rem] bg-white dark:bg-[#0B0F17] border border-slate-200 dark:border-white/[0.05] shadow-xl shadow-slate-200/50 dark:shadow-none overflow-hidden transition-all duration-500 hover:-translate-y-1">
       <div className="flex items-center gap-3 mb-4">
         <div className="w-9 h-9 rounded-xl flex items-center justify-center"
           style={{ background: "#2D6BE415", border: "1px solid #2D6BE430" }}>
           <FileText size={16} color="#2D6BE4" />
         </div>
         <div>
-          <h3 className="text-[13px] font-bold" style={{ color: "#1E3A5F" }}>Generador de Memorias</h3>
-          <p className="text-[10px]" style={{ color: "#94A3B8" }}>Genera memorias técnicas desde el proyecto</p>
+          <h3 className="text-[13px] font-bold text-slate-900 dark:text-white">Generador de Memorias</h3>
+          <p className="text-[10px] text-slate-500 dark:text-slate-400">Genera memorias técnicas desde el proyecto</p>
         </div>
       </div>
 
@@ -296,8 +296,8 @@ function MemoriasCard() {
             style={{ background: "#EEF4FF", border: "1px solid #BFDBFE" }}>
             <div className="w-2 h-2 rounded-full bg-green-400 flex-shrink-0" />
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold truncate" style={{ color: "#1E3A5F" }}>{activeProject.nombre}</p>
-              <p className="text-[9px]" style={{ color: "#64748B" }}>{activeProject.direccion || "Sin dirección"}</p>
+              <p className="text-[11px] font-semibold truncate text-slate-900 dark:text-white">{activeProject.nombre}</p>
+              <p className="text-[9px] text-slate-600 dark:text-slate-400">{activeProject.direccion || "Sin dirección"}</p>
             </div>
           </div>
           <a href={`/dashboard/proyectos/${activeProject.id}/especialidades/electrico`}
@@ -308,7 +308,7 @@ function MemoriasCard() {
         </>
       ) : (
         <>
-          <p className="text-[12px] mb-4" style={{ color: "#64748B" }}>
+          <p className="text-[12px] mb-4 text-slate-600 dark:text-slate-400">
             Selecciona un proyecto activo en el Sidebar para generar memorias técnicas desde las especialidades calculadas.
           </p>
           <a href="/dashboard/proyectos"
@@ -360,50 +360,35 @@ function BibliotecaCard() {
 
 export default function AcademiaIAPage() {
   return (
-    <div className="flex flex-col min-h-full">
-
-      {/* Page header */}
-      <div className="flex items-center gap-4 px-6 py-5 flex-shrink-0 sticky top-0 z-10"
-        style={{ background: "rgba(255,255,255,0.97)", backdropFilter: "blur(12px)", borderBottom: "1px solid #E2E8F0" }}>
-        <div className="w-10 h-10 rounded-xl flex items-center justify-center"
-          style={{ background: "linear-gradient(135deg, #7C3AED, #4F46E5)" }}>
-          <Bot size={20} color="white" />
-        </div>
-        <div>
-          <h1 className="text-[18px] font-bold leading-none" style={{ color: "#1E3A5F" }}>Academia IA</h1>
-          <p className="text-[11px] mt-0.5" style={{ color: "#9CA3AF" }}>Tu asistente inteligente de ingeniería y construcción</p>
-        </div>
-        <div className="ml-auto flex items-center gap-2">
-          <span className="text-[10px] font-semibold px-3 py-1.5 rounded-full"
-            style={{ background: "#EEF4FF", color: "#2D6BE4", border: "1px solid #BFDBFE" }}>
-            Motor Groq · Llama 3 8B
+    <div className="relative min-h-screen p-6 md:p-12 lg:p-16 max-w-7xl mx-auto overflow-hidden">
+      {/* Header */}
+      <div className="relative z-10 mb-12 flex flex-col gap-4">
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="w-2 h-2 rounded-full bg-fuchsia-500 shadow-[0_0_10px_rgba(217,70,239,0.8)]" />
+          <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-[0.2em]">
+            Hub de Operaciones
           </span>
-          {/* FASE 1: badge de laboratorio beta */}
-          <span className="text-[10px] font-black px-3 py-1.5 rounded-full"
-            style={{ background: "#FEF3C7", color: "#92400E", border: "1px solid #FDE68A" }}>
+          <span className="ml-2 text-[10px] font-black px-3 py-1.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-500 border border-amber-500/20">
             ⚠ Laboratorio Beta
           </span>
+          <span className="text-[10px] font-semibold px-3 py-1.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-500 border border-blue-500/20">
+            Motor Groq · Llama 3 8B
+          </span>
         </div>
-      </div>
-
-      {/* FASE 1: Disclaimer banner — riesgo reputacional de IA en dominio técnico */}
-      <div className="mx-6 mt-4 px-4 py-3 rounded-xl flex items-start gap-3"
-        style={{ background: "#FEF3C7", border: "1px solid #FDE68A" }}>
-        <AlertTriangle size={14} className="flex-shrink-0 mt-0.5" style={{ color: "#92400E" }} />
-        <p className="text-[11px] leading-relaxed" style={{ color: "#92400E" }}>
-          <strong>Laboratorio Beta — Uso no vinculante.</strong>{" "}
-          Las respuestas de IA son orientativas y no reemplazan el cálculo normativo verificado.
-          No uses estas respuestas directamente en presupuestos, memorias técnicas o expedientes de permisos.
-          Valida siempre contra las normativas oficiales (RIC, DS N°66, NCh, OGUC).
+        <h1 className="text-4xl md:text-6xl font-black text-slate-900 dark:text-white tracking-tighter leading-none">
+          Academia <span className="text-fuchsia-500 italic font-serif font-normal">IA</span>
+        </h1>
+        <p className="text-sm md:text-base text-slate-500 dark:text-slate-400 max-w-2xl leading-relaxed mt-2">
+          Tu asistente inteligente de ingeniería y construcción. Las respuestas de IA son orientativas y no reemplazan el cálculo normativo verificado. Valida siempre contra las normativas oficiales (RIC, DS N°66, NCh, OGUC).
         </p>
       </div>
 
       {/* Content */}
-      <div className="p-6 space-y-5">
+      <div className="relative z-10 space-y-12">
 
         {/* Fila 1 — Chats especializados */}
         <div>
-          <p className="text-[10px] font-black uppercase tracking-widest mb-3" style={{ color: "#94A3B8" }}>
+          <p className="text-[10px] font-black uppercase tracking-widest mb-3 text-slate-500 dark:text-slate-400">
             Asistentes Especializados
           </p>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
@@ -448,7 +433,7 @@ export default function AcademiaIAPage() {
 
         {/* Fila 2 — Herramientas de documentos */}
         <div>
-          <p className="text-[10px] font-black uppercase tracking-widest mb-3" style={{ color: "#94A3B8" }}>
+          <p className="text-[10px] font-black uppercase tracking-widest mb-3 text-slate-500 dark:text-slate-400">
             Generación de Documentos
           </p>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
@@ -466,7 +451,7 @@ export default function AcademiaIAPage() {
 
         {/* Fila 3 — Análisis e inteligencia */}
         <div>
-          <p className="text-[10px] font-black uppercase tracking-widest mb-3" style={{ color: "#94A3B8" }}>
+          <p className="text-[10px] font-black uppercase tracking-widest mb-3 text-slate-500 dark:text-slate-400">
             Análisis Inteligente
           </p>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
