@@ -2,8 +2,14 @@
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import {
-  ChevronDown, LogOut, User, Building2, Plus,
-  Check, Loader2, Settings,
+  ChevronDown,
+  LogOut,
+  User,
+  Building2,
+  Plus,
+  Check,
+  Loader2,
+  Settings,
 } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
@@ -16,11 +22,18 @@ import CrearEmpresaModal from "@/components/kernel/CrearEmpresaModal";
 /** Color determinístico basado en el ID del workspace */
 function colorDeOrg(id: string): string {
   const colores = [
-    "#2D6BE4", "#7C3AED", "#0891B2", "#059669",
-    "#D97706", "#DC2626", "#DB2777", "#4F46E5",
+    "#2D6BE4",
+    "#7C3AED",
+    "#0891B2",
+    "#059669",
+    "#D97706",
+    "#DC2626",
+    "#DB2777",
+    "#4F46E5",
   ];
   let hash = 0;
-  for (let i = 0; i < id.length; i++) hash = id.charCodeAt(i) + ((hash << 5) - hash);
+  for (let i = 0; i < id.length; i++)
+    hash = id.charCodeAt(i) + ((hash << 5) - hash);
   return colores[Math.abs(hash) % colores.length];
 }
 
@@ -39,20 +52,34 @@ interface WorkspaceAvatarProps {
   fontSize?: number;
 }
 
-function WorkspaceAvatar({ org, size = 28, fontSize = 11 }: WorkspaceAvatarProps) {
+function WorkspaceAvatar({
+  org,
+  size = 28,
+  fontSize = 11,
+}: WorkspaceAvatarProps) {
   const color = colorDeOrg(org.id);
-  const icon = org.tipo === "personal" ? (
-    <User size={size * 0.5} color="#fff" strokeWidth={2.5} />
-  ) : (
-    <span style={{ fontSize, fontWeight: 800, color: "#fff", letterSpacing: "-0.02em" }}>
-      {iniciales(org.nombre)}
-    </span>
-  );
+  const icon =
+    org.tipo === "personal" ? (
+      <User size={size * 0.5} color="#fff" strokeWidth={2.5} />
+    ) : (
+      <span
+        style={{
+          fontSize,
+          fontWeight: 800,
+          color: "#fff",
+          letterSpacing: "-0.02em",
+        }}
+      >
+        {iniciales(org.nombre)}
+      </span>
+    );
 
   return (
     <div
       style={{
-        width: size, height: size, borderRadius: size * 0.3,
+        width: size,
+        height: size,
+        borderRadius: size * 0.3,
         background: `linear-gradient(140deg, ${color}dd, ${color})`,
         boxShadow: `0 2px 6px ${color}44`,
       }}
@@ -77,18 +104,16 @@ function WorkspaceItem({ org, activo, cargando, onClick }: WorkspaceItemProps) {
       disabled={cargando}
       className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl border-none text-left transition-colors duration-200 ${
         cargando ? "cursor-not-allowed" : "cursor-pointer"
-      } ${
-        activo
-          ? "bg-[#FF6B00]/10"
-          : "hover:bg-white/5 bg-transparent"
-      }`}
+      } ${activo ? "bg-[#FF6B00]/10" : "hover:bg-[var(--bg-surface)]/5 bg-transparent"}`}
     >
       <WorkspaceAvatar org={org} />
       <div className="flex-1 overflow-hidden">
-        <div className={`text-[12.5px] truncate ${activo ? "font-bold text-[#FF6B00]" : "font-semibold text-gray-200"}`}>
+        <div
+          className={`text-[12.5px] truncate ${activo ? "font-bold text-[#FF6B00]" : "font-semibold text-[var(--text-secondary)]"}`}
+        >
           {org.nombre}
         </div>
-        <div className="text-[10px] text-gray-500 font-medium flex items-center gap-1.5 mt-0.5">
+        <div className="text-[10px] text-[var(--text-secondary)] font-medium flex items-center gap-1.5 mt-0.5">
           {org.tipo === "personal" ? (
             <span className="bg-[#FF6B00]/20 text-[#FF6B00] px-1.5 py-[1px] rounded-[4px] text-[9px] font-bold">
               PERSONAL
@@ -98,10 +123,12 @@ function WorkspaceItem({ org, activo, cargando, onClick }: WorkspaceItemProps) {
               EMPRESA
             </span>
           )}
-          {org.rut && <span className="text-gray-600">{org.rut}</span>}
+          {org.rut && <span className="text-[var(--text-secondary)]">{org.rut}</span>}
         </div>
       </div>
-      {activo && <Check size={14} className="text-[#FF6B00]" strokeWidth={2.5} />}
+      {activo && (
+        <Check size={14} className="text-[#FF6B00]" strokeWidth={2.5} />
+      )}
     </button>
   );
 }
@@ -110,7 +137,13 @@ function WorkspaceItem({ org, activo, cargando, onClick }: WorkspaceItemProps) {
 
 export default function WorkspaceSwitcher() {
   const { user, signOut } = useAuth();
-  const { workspaces, workspaceActivo, cargando, switchWorkspace, crearEmpresa } = useWorkspace();
+  const {
+    workspaces,
+    workspaceActivo,
+    cargando,
+    switchWorkspace,
+    crearEmpresa,
+  } = useWorkspace();
   const [abierto, setAbierto] = useState(false);
   const [modalEmpresa, setModalEmpresa] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -134,18 +167,25 @@ export default function WorkspaceSwitcher() {
     return () => window.removeEventListener("keydown", handler);
   }, []);
 
-  const handleSwitch = useCallback(async (orgId: string) => {
-    setAbierto(false);
-    await switchWorkspace(orgId);
-  }, [switchWorkspace]);
+  const handleSwitch = useCallback(
+    async (orgId: string) => {
+      setAbierto(false);
+      await switchWorkspace(orgId);
+    },
+    [switchWorkspace],
+  );
 
-  const handleCrearEmpresa = useCallback(async (datos: Parameters<typeof crearEmpresa>[0]) => {
-    setModalEmpresa(false);
-    await crearEmpresa(datos);
-  }, [crearEmpresa]);
+  const handleCrearEmpresa = useCallback(
+    async (datos: Parameters<typeof crearEmpresa>[0]) => {
+      setModalEmpresa(false);
+      await crearEmpresa(datos);
+    },
+    [crearEmpresa],
+  );
 
-  const nombreUsuario = user?.displayName || (user?.isAnonymous ? "Invitado" : "Usuario");
-  const emailUsuario  = user?.email || "Modo Demo";
+  const nombreUsuario =
+    user?.displayName || (user?.isAnonymous ? "Invitado" : "Usuario");
+  const emailUsuario = user?.email || "Modo Demo";
 
   return (
     <>
@@ -153,37 +193,42 @@ export default function WorkspaceSwitcher() {
         {/* ── Trigger ──────────────────────────────────────────────────────── */}
         <button
           id="workspace-switcher-btn"
-          onClick={() => setAbierto(p => !p)}
+          onClick={() => setAbierto((p) => !p)}
           className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl cursor-pointer text-left transition-all duration-200 border ${
-            abierto ? "bg-white/10 border-white/10" : "bg-transparent border-transparent hover:bg-white/5"
+            abierto
+              ? "bg-[var(--bg-surface)]/10 border-white/10"
+              : "bg-transparent border-transparent hover:bg-[var(--bg-surface)]/5"
           }`}
         >
           {/* Avatar del workspace activo */}
           {workspaceActivo ? (
             <WorkspaceAvatar org={workspaceActivo} size={30} fontSize={12} />
           ) : (
-            <div className="w-[30px] h-[30px] rounded-[9px] bg-white/10 flex items-center justify-center flex-shrink-0">
-              <User size={15} className="text-gray-400" />
+            <div className="w-[30px] h-[30px] rounded-[9px] bg-[var(--bg-surface)]/10 flex items-center justify-center flex-shrink-0">
+              <User size={15} className="text-[var(--text-muted)]" />
             </div>
           )}
 
           {/* Nombre + rol */}
           <div className="flex-1 overflow-hidden">
-            <div className="text-[12px] font-bold text-gray-200 truncate">
+            <div className="text-[12px] font-bold text-[var(--text-secondary)] truncate">
               {workspaceActivo?.nombre ?? nombreUsuario}
             </div>
-            <div className="text-[10px] text-gray-500 truncate">
+            <div className="text-[10px] text-[var(--text-secondary)] truncate">
               {emailUsuario}
             </div>
           </div>
 
           {/* Chevron + loader */}
           {cargando ? (
-            <Loader2 size={14} className="text-gray-500 animate-spin flex-shrink-0" />
+            <Loader2
+              size={14}
+              className="text-[var(--text-secondary)] animate-spin flex-shrink-0"
+            />
           ) : (
             <ChevronDown
               size={14}
-              className={`text-gray-500 flex-shrink-0 transition-transform duration-200 ${abierto ? "rotate-180" : "rotate-0"}`}
+              className={`text-[var(--text-secondary)] flex-shrink-0 transition-transform duration-200 ${abierto ? "rotate-180" : "rotate-0"}`}
             />
           )}
         </button>
@@ -200,21 +245,22 @@ export default function WorkspaceSwitcher() {
           >
             {/* Cabecera */}
             <div className="px-3 py-2.5 border-b border-white/5">
-              <div className="text-[9px] font-extrabold text-gray-500 uppercase tracking-[0.12em]">
+              <div className="text-[9px] font-extrabold text-[var(--text-secondary)] uppercase tracking-[0.12em]">
                 Mis espacios de trabajo
               </div>
             </div>
 
             {/* Lista de workspaces */}
             <div className="p-1.5 max-h-[260px] overflow-y-auto scrollbar-none">
-              {workspaces.map(org => (
+              {workspaces.map((org) => (
                 <WorkspaceItem
                   key={org.id}
                   org={org}
                   activo={org.id === workspaceActivo?.id}
                   cargando={cargando}
                   onClick={() => {
-                    if (org.id !== workspaceActivo?.id) void handleSwitch(org.id);
+                    if (org.id !== workspaceActivo?.id)
+                      void handleSwitch(org.id);
                     else setAbierto(false);
                   }}
                 />
@@ -226,8 +272,11 @@ export default function WorkspaceSwitcher() {
               {/* Crear empresa */}
               <button
                 id="btn-crear-empresa"
-                onClick={() => { setAbierto(false); setModalEmpresa(true); }}
-                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[9px] border border-dashed border-white/20 bg-transparent text-gray-400 text-[12px] font-semibold transition-all duration-200 mb-0.5 hover:bg-white/5 hover:border-[#FF6B00]/50 hover:text-[#FF6B00]"
+                onClick={() => {
+                  setAbierto(false);
+                  setModalEmpresa(true);
+                }}
+                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[9px] border border-dashed border-white/20 bg-transparent text-[var(--text-muted)] text-[12px] font-semibold transition-all duration-200 mb-0.5 hover:bg-[var(--bg-surface)]/5 hover:border-[#FF6B00]/50 hover:text-[#FF6B00]"
               >
                 <Plus size={14} />
                 <span>Crear workspace de empresa</span>
@@ -240,7 +289,7 @@ export default function WorkspaceSwitcher() {
                   onClick={() => setAbierto(false)}
                   className="block group"
                 >
-                  <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-[9px] text-gray-400 text-[11.5px] font-medium cursor-pointer transition-all duration-200 hover:bg-white/5 hover:text-gray-200">
+                  <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-[9px] text-[var(--text-muted)] text-[11.5px] font-medium cursor-pointer transition-all duration-200 hover:bg-[var(--bg-surface)]/5 hover:text-[var(--text-secondary)]">
                     <Settings size={13} />
                     <span>Configurar empresa</span>
                   </div>
@@ -253,8 +302,11 @@ export default function WorkspaceSwitcher() {
               {/* Cerrar sesión */}
               <button
                 id="btn-cerrar-sesion"
-                onClick={() => { setAbierto(false); void signOut(); }}
-                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[9px] border-none bg-transparent text-gray-400 text-[11.5px] font-medium transition-all duration-200 hover:bg-red-500/10 hover:text-red-400"
+                onClick={() => {
+                  setAbierto(false);
+                  void signOut();
+                }}
+                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[9px] border-none bg-transparent text-[var(--text-muted)] text-[11.5px] font-medium transition-all duration-200 hover:bg-red-500/10 hover:text-red-400"
               >
                 <LogOut size={13} />
                 <span>Cerrar sesión</span>

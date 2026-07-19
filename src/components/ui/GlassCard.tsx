@@ -33,8 +33,8 @@ export function GlassCard({
   const widthClass = device.mobile
     ? "max-w-full"
     : device.tablet
-    ? `max-w-[${maxWidthTablet}]`
-    : `max-w-[${maxWidth}]`;
+      ? `max-w-[${maxWidthTablet}]`
+      : `max-w-[${maxWidth}]`;
 
   // Glassmorphism adaptativo: menos blur en mobile para mejor rendimiento
   const glassClass = device.mobile

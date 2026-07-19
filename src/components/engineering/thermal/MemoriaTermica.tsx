@@ -10,14 +10,30 @@ import React, { useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Thermometer, Plus, Trash2, ChevronUp, ChevronDown, CheckCircle2,
-  AlertTriangle, FileDown, RotateCcw, Layers, FlipHorizontal2,
-  Sun, Building2, Maximize2,
+  Thermometer,
+  Plus,
+  Trash2,
+  ChevronUp,
+  ChevronDown,
+  CheckCircle2,
+  AlertTriangle,
+  FileDown,
+  RotateCcw,
+  Layers,
+  FlipHorizontal2,
+  Sun,
+  Building2,
+  Maximize2,
 } from "lucide-react";
 import { useThermalStore } from "@/hooks/useThermalStore";
 import type {
-  ZonaTermicaLetra, TipoElemento, TipoSolucion, OrientacionFachada,
-  ElementoTermico, CapaHomogenea, SeccionHeterogenea,
+  ZonaTermicaLetra,
+  TipoElemento,
+  TipoSolucion,
+  OrientacionFachada,
+  ElementoTermico,
+  CapaHomogenea,
+  SeccionHeterogenea,
 } from "@/lib/domain/thermal/types";
 import { zonasTermicas } from "@/lib/data/thermalData";
 import { conductividadMateriales } from "@/lib/data/thermalData";
@@ -26,13 +42,25 @@ import { ThermalMemoGenerator } from "@/lib/services/pdf/generators/ThermalMemoG
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 const TIPO_LABELS: Record<TipoElemento, string> = {
-  MURO: 'Muro', TECHO: 'Techo', PISO: 'Piso Ventilado', VENTANA: 'Ventana',
+  MURO: "Muro",
+  TECHO: "Techo",
+  PISO: "Piso Ventilado",
+  VENTANA: "Ventana",
 };
-const TIPO_ICONS: Record<TipoElemento, React.ComponentType<{ size?: number; className?: string }>> = {
-  MURO: Building2, TECHO: Layers, PISO: Maximize2, VENTANA: Sun,
+const TIPO_ICONS: Record<
+  TipoElemento,
+  React.ComponentType<{ size?: number; className?: string }>
+> = {
+  MURO: Building2,
+  TECHO: Layers,
+  PISO: Maximize2,
+  VENTANA: Sun,
 };
 const ORIENTACION_LABELS: Record<OrientacionFachada, string> = {
-  NORTE: 'Norte', SUR: 'Sur', ORIENTE_PONIENTE: 'Oriente/Poniente', GLOBAL: 'Global',
+  NORTE: "Norte",
+  SUR: "Sur",
+  ORIENTE_PONIENTE: "Oriente/Poniente",
+  GLOBAL: "Global",
 };
 
 // ── Componente raíz ───────────────────────────────────────────────────────────
@@ -40,30 +68,47 @@ const ORIENTACION_LABELS: Record<OrientacionFachada, string> = {
 export default function MemoriaTermica({ projectId }: { projectId?: string }) {
   const router = useRouter();
   const {
-    comuna, zonaTermica, isPDA, elementos, resultado,
-    setComuna, setZonaManual, setIsPDA,
-    addElemento, removeElemento, updateElemento,
-    addCapa, removeCapa, updateCapa, moveCapa,
-    addSeccion, removeSeccion, updateSeccion,
-    calcular, reset,
+    comuna,
+    zonaTermica,
+    isPDA,
+    elementos,
+    resultado,
+    setComuna,
+    setZonaManual,
+    setIsPDA,
+    addElemento,
+    removeElemento,
+    updateElemento,
+    addCapa,
+    removeCapa,
+    updateCapa,
+    moveCapa,
+    addSeccion,
+    removeSeccion,
+    updateSeccion,
+    calcular,
+    reset,
   } = useThermalStore();
 
   const comunasList = useMemo(
-    () => [...new Set(zonasTermicas.map(z => z.comuna))].sort(),
+    () => [...new Set(zonasTermicas.map((z) => z.comuna))].sort(),
     [],
   );
 
-  const ZONAS_LETRAS = ['A','B','C','D','E','F','G','H','I'] as const;
+  const ZONAS_LETRAS = ["A", "B", "C", "D", "E", "F", "G", "H", "I"] as const;
 
   const exportPDF = useCallback(() => {
-    if (!resultado) { alert('Ejecuta el cálculo primero.'); return; }
+    if (!resultado) {
+      alert("Ejecuta el cálculo primero.");
+      return;
+    }
     const gen = new ThermalMemoGenerator();
     const doc = gen.generate({
-      projectName: projectId ? `Proyecto ${projectId}` : 'Estudio Térmico',
-      clientName: 'Mandante',
-      profesional: 'Profesional ObraPro',
+      projectName: projectId ? `Proyecto ${projectId}` : "Estudio Térmico",
+      clientName: "Mandante",
+      profesional: "Profesional ObraPro",
       location: { address: comuna },
-      date: new Date().toLocaleDateString('es-CL'),
+      date: new Date().toLocaleDateString("es-CL"),
       resultado,
       projectId,
     });
@@ -71,40 +116,99 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
   }, [resultado, zonaTermica, comuna, projectId]);
 
   return (
-    <div style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', minHeight: '100vh', padding: '20px' }}>
-
+    <div
+      style={{
+        background: "var(--bg-base)",
+        color: "var(--text-primary)",
+        minHeight: "100vh",
+        padding: "20px",
+      }}
+    >
       {/* ── Header ── */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
-        <Thermometer size={22} style={{ color: 'var(--primary)' }} />
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 12,
+          marginBottom: 20,
+        }}
+      >
+        <Thermometer size={22} style={{ color: "var(--primary)" }} />
         <div>
-          <h1 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>Memoria Térmica</h1>
-          <p style={{ fontSize: 11, color: 'var(--text-secondary)', margin: 0 }}>NCh 853 · Res. Exenta MINVU N°1636/2019</p>
+          <h1 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>
+            Memoria Térmica
+          </h1>
+          <p
+            style={{ fontSize: 11, color: "var(--text-secondary)", margin: 0 }}
+          >
+            NCh 853 · Res. Exenta MINVU N°1636/2019
+          </p>
         </div>
-        <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
+        <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
           <button
             onClick={calcular}
-            style={{ background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: 6, padding: '7px 16px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
+            style={{
+              background: "var(--primary)",
+              color: "#fff",
+              border: "none",
+              borderRadius: 6,
+              padding: "7px 16px",
+              fontSize: 12,
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
           >
             Calcular
           </button>
           <button
             onClick={exportPDF}
-            style={{ background: 'var(--bg-elevated)', color: 'var(--text-primary)', border: '1px solid var(--border-default)', borderRadius: 6, padding: '7px 12px', fontSize: 12, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}
+            style={{
+              background: "var(--bg-elevated)",
+              color: "var(--text-primary)",
+              border: "1px solid var(--border-default)",
+              borderRadius: 6,
+              padding: "7px 12px",
+              fontSize: 12,
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: 4,
+            }}
           >
             <FileDown size={13} /> PDF
           </button>
           <button
             onClick={reset}
             title="Reiniciar"
-            style={{ background: 'var(--bg-elevated)', color: 'var(--text-muted)', border: '1px solid var(--border-default)', borderRadius: 6, padding: '7px 10px', cursor: 'pointer' }}
+            style={{
+              background: "var(--bg-elevated)",
+              color: "var(--text-muted)",
+              border: "1px solid var(--border-default)",
+              borderRadius: 6,
+              padding: "7px 10px",
+              cursor: "pointer",
+            }}
           >
             <RotateCcw size={13} />
           </button>
           {projectId && (
             <button
-              onClick={() => router.push(`/dashboard/proyectos/${projectId}/herramientas/apu`)}
+              onClick={() =>
+                router.push(
+                  `/dashboard/proyectos/${projectId}/herramientas/apu`,
+                )
+              }
               title="Ir al APU del proyecto para costear los materiales de la envolvente"
-              style={{ background: 'var(--bg-elevated)', color: 'var(--primary)', border: '1px solid var(--primary)', borderRadius: 6, padding: '7px 12px', fontSize: 11, cursor: 'pointer', fontWeight: 700 }}
+              style={{
+                background: "var(--bg-elevated)",
+                color: "var(--primary)",
+                border: "1px solid var(--primary)",
+                borderRadius: 6,
+                padding: "7px 12px",
+                fontSize: 11,
+                cursor: "pointer",
+                fontWeight: 700,
+              }}
             >
               → APU
             </button>
@@ -133,25 +237,55 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             style={{
-              border: `1px solid ${resultado.isValid ? '#16a34a' : '#dc2626'}`,
-              borderRadius: 8, padding: '12px 16px', marginBottom: 16,
-              background: resultado.isValid ? 'rgba(22,163,74,0.07)' : 'rgba(220,38,38,0.07)',
-              display: 'flex', alignItems: 'center', gap: 10,
+              border: `1px solid ${resultado.isValid ? "#16a34a" : "#dc2626"}`,
+              borderRadius: 8,
+              padding: "12px 16px",
+              marginBottom: 16,
+              background: resultado.isValid
+                ? "rgba(22,163,74,0.07)"
+                : "rgba(220,38,38,0.07)",
+              display: "flex",
+              alignItems: "center",
+              gap: 10,
             }}
           >
-            {resultado.isValid
-              ? <CheckCircle2 size={18} style={{ color: '#16a34a', flexShrink: 0 }} />
-              : <AlertTriangle size={18} style={{ color: '#dc2626', flexShrink: 0 }} />
-            }
+            {resultado.isValid ? (
+              <CheckCircle2
+                size={18}
+                style={{ color: "#16a34a", flexShrink: 0 }}
+              />
+            ) : (
+              <AlertTriangle
+                size={18}
+                style={{ color: "#dc2626", flexShrink: 0 }}
+              />
+            )}
             <div>
               <div style={{ fontSize: 13, fontWeight: 700 }}>
-                {resultado.isValid ? 'CUMPLE Res. 1636' : 'OBSERVACIONES TÉCNICAS'}
-                <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 400, color: 'var(--text-secondary)' }}>
-                  Zona {resultado.zonaTermica}{resultado.isPDA ? ' (PDA)' : ''} — {resultado.elementosResultados.filter(r => r.cumple).length}/{resultado.elementosResultados.length} elementos OK
+                {resultado.isValid
+                  ? "CUMPLE Res. 1636"
+                  : "OBSERVACIONES TÉCNICAS"}
+                <span
+                  style={{
+                    marginLeft: 8,
+                    fontSize: 11,
+                    fontWeight: 400,
+                    color: "var(--text-secondary)",
+                  }}
+                >
+                  Zona {resultado.zonaTermica}
+                  {resultado.isPDA ? " (PDA)" : ""} —{" "}
+                  {resultado.elementosResultados.filter((r) => r.cumple).length}
+                  /{resultado.elementosResultados.length} elementos OK
                 </span>
               </div>
               {resultado.warnings.map((w, i) => (
-                <div key={i} style={{ fontSize: 10, color: '#dc2626', marginTop: 2 }}>• {w}</div>
+                <div
+                  key={i}
+                  style={{ fontSize: 10, color: "#dc2626", marginTop: 2 }}
+                >
+                  • {w}
+                </div>
               ))}
             </div>
           </motion.div>
@@ -159,9 +293,18 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
       </AnimatePresence>
 
       {/* ── Lista de elementos ── */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 16 }}>
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: 12,
+          marginBottom: 16,
+        }}
+      >
         {elementos.map((el) => {
-          const elResult = resultado?.elementosResultados.find(r => r.elemento.id === el.id);
+          const elResult = resultado?.elementosResultados.find(
+            (r) => r.elemento.id === el.id,
+          );
           return (
             <ElementoCard
               key={el.id}
@@ -195,8 +338,14 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
 // ── Sub-componente: Configuración de zona ─────────────────────────────────────
 
 function ConfigZona({
-  comunasList, comuna, zonaTermica, isPDA, ZONAS_LETRAS,
-  setComuna, setZonaManual, setIsPDA,
+  comunasList,
+  comuna,
+  zonaTermica,
+  isPDA,
+  ZONAS_LETRAS,
+  setComuna,
+  setZonaManual,
+  setIsPDA,
 }: {
   comunasList: string[];
   comuna: string;
@@ -208,43 +357,111 @@ function ConfigZona({
   setIsPDA: (v: boolean) => void;
 }) {
   return (
-    <div style={{
-      background: 'var(--bg-surface)', border: '1px solid var(--border-default)',
-      borderRadius: 8, padding: '12px 16px', marginBottom: 16,
-      display: 'flex', gap: 20, flexWrap: 'wrap', alignItems: 'flex-end',
-    }}>
+    <div
+      style={{
+        background: "var(--bg-surface)",
+        border: "1px solid var(--border-default)",
+        borderRadius: 8,
+        padding: "12px 16px",
+        marginBottom: 16,
+        display: "flex",
+        gap: 20,
+        flexWrap: "wrap",
+        alignItems: "flex-end",
+      }}
+    >
       <div>
-        <label style={{ fontSize: 10, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>COMUNA</label>
+        <label
+          style={{
+            fontSize: 10,
+            color: "var(--text-muted)",
+            display: "block",
+            marginBottom: 4,
+          }}
+        >
+          COMUNA
+        </label>
         <select
           value={comuna}
-          onChange={e => setComuna(e.target.value)}
-          style={{ background: 'var(--bg-elevated)', color: 'var(--text-primary)', border: '1px solid var(--border-default)', borderRadius: 5, padding: '5px 8px', fontSize: 12, minWidth: 180 }}
+          onChange={(e) => setComuna(e.target.value)}
+          style={{
+            background: "var(--bg-elevated)",
+            color: "var(--text-primary)",
+            border: "1px solid var(--border-default)",
+            borderRadius: 5,
+            padding: "5px 8px",
+            fontSize: 12,
+            minWidth: 180,
+          }}
         >
-          {comunasList.map(c => <option key={c} value={c}>{c}</option>)}
+          {comunasList.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
           <option value="">— Otra —</option>
         </select>
       </div>
       <div>
-        <label style={{ fontSize: 10, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>ZONA TÉRMICA (Res. 1636)</label>
+        <label
+          style={{
+            fontSize: 10,
+            color: "var(--text-muted)",
+            display: "block",
+            marginBottom: 4,
+          }}
+        >
+          ZONA TÉRMICA (Res. 1636)
+        </label>
         <select
           value={zonaTermica}
-          onChange={e => setZonaManual(e.target.value as never)}
-          style={{ background: 'var(--bg-elevated)', color: 'var(--text-primary)', border: '1px solid var(--border-default)', borderRadius: 5, padding: '5px 8px', fontSize: 12, width: 80 }}
+          onChange={(e) => setZonaManual(e.target.value as never)}
+          style={{
+            background: "var(--bg-elevated)",
+            color: "var(--text-primary)",
+            border: "1px solid var(--border-default)",
+            borderRadius: 5,
+            padding: "5px 8px",
+            fontSize: 12,
+            width: 80,
+          }}
         >
-          {ZONAS_LETRAS.map(z => <option key={z} value={z}>Zona {z}</option>)}
+          {ZONAS_LETRAS.map((z) => (
+            <option key={z} value={z}>
+              Zona {z}
+            </option>
+          ))}
         </select>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, paddingBottom: 2 }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 6,
+          paddingBottom: 2,
+        }}
+      >
         <input
           type="checkbox"
           id="pda-check"
           checked={isPDA}
-          onChange={e => setIsPDA(e.target.checked)}
+          onChange={(e) => setIsPDA(e.target.checked)}
           style={{ width: 14, height: 14 }}
         />
-        <label htmlFor="pda-check" style={{ fontSize: 12, color: 'var(--text-primary)', cursor: 'pointer' }}>
+        <label
+          htmlFor="pda-check"
+          style={{
+            fontSize: 12,
+            color: "var(--text-primary)",
+            cursor: "pointer",
+          }}
+        >
           Aplica PDA
-          <span style={{ fontSize: 10, color: 'var(--text-muted)', marginLeft: 4 }}>(Plan Descontam. Atmosférica)</span>
+          <span
+            style={{ fontSize: 10, color: "var(--text-muted)", marginLeft: 4 }}
+          >
+            (Plan Descontam. Atmosférica)
+          </span>
         </label>
       </div>
     </div>
@@ -255,99 +472,187 @@ function ConfigZona({
 
 interface ElementoCardProps {
   el: ElementoTermico;
-  resultado?: { rtM2KW: number; uCalculadoWm2K: number; uExigidoWm2K: number; eficienciaPct: number; cumple: boolean; warnings: string[] };
-  onUpdate: (patch: Partial<Omit<ElementoTermico, 'id'>>) => void;
+  resultado?: {
+    rtM2KW: number;
+    uCalculadoWm2K: number;
+    uExigidoWm2K: number;
+    eficienciaPct: number;
+    cumple: boolean;
+    warnings: string[];
+  };
+  onUpdate: (patch: Partial<Omit<ElementoTermico, "id">>) => void;
   onRemove: () => void;
   onAddCapa: () => void;
   onRemoveCapa: (capaId: string) => void;
   onUpdateCapa: (capaId: string, patch: Partial<CapaHomogenea>) => void;
-  onMoveCapa: (capaId: string, dir: 'UP' | 'DOWN') => void;
+  onMoveCapa: (capaId: string, dir: "UP" | "DOWN") => void;
   onAddSeccion: () => void;
   onRemoveSeccion: (sid: string) => void;
   onUpdateSeccion: (sid: string, patch: Partial<SeccionHeterogenea>) => void;
 }
 
 function ElementoCard({
-  el, resultado, onUpdate, onRemove,
-  onAddCapa, onRemoveCapa, onUpdateCapa, onMoveCapa,
-  onAddSeccion, onRemoveSeccion, onUpdateSeccion,
+  el,
+  resultado,
+  onUpdate,
+  onRemove,
+  onAddCapa,
+  onRemoveCapa,
+  onUpdateCapa,
+  onMoveCapa,
+  onAddSeccion,
+  onRemoveSeccion,
+  onUpdateSeccion,
 }: ElementoCardProps) {
   const Icon = TIPO_ICONS[el.tipo];
   const borderColor = resultado
-    ? resultado.cumple ? '#16a34a' : '#dc2626'
-    : 'var(--border-default)';
+    ? resultado.cumple
+      ? "#16a34a"
+      : "#dc2626"
+    : "var(--border-default)";
 
   return (
-    <div style={{
-      background: 'var(--bg-surface)', border: `1px solid ${borderColor}`,
-      borderRadius: 8, overflow: 'hidden',
-    }}>
+    <div
+      style={{
+        background: "var(--bg-surface)",
+        border: `1px solid ${borderColor}`,
+        borderRadius: 8,
+        overflow: "hidden",
+      }}
+    >
       {/* Header del elemento */}
-      <div style={{
-        display: 'flex', alignItems: 'center', gap: 10,
-        padding: '10px 14px', background: 'var(--bg-elevated)', borderBottom: '1px solid var(--border-subtle)',
-      }}>
-        <span style={{ color: 'var(--primary)', flexShrink: 0, display: 'flex' }}><Icon size={15} /></span>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 10,
+          padding: "10px 14px",
+          background: "var(--bg-elevated)",
+          borderBottom: "1px solid var(--border-subtle)",
+        }}
+      >
+        <span
+          style={{ color: "var(--primary)", flexShrink: 0, display: "flex" }}
+        >
+          <Icon size={15} />
+        </span>
         <input
           value={el.nombre}
-          onChange={e => onUpdate({ nombre: e.target.value })}
+          onChange={(e) => onUpdate({ nombre: e.target.value })}
           style={{
-            flex: 1, background: 'transparent', border: 'none', outline: 'none',
-            fontSize: 13, fontWeight: 600, color: 'var(--text-primary)',
+            flex: 1,
+            background: "transparent",
+            border: "none",
+            outline: "none",
+            fontSize: 13,
+            fontWeight: 600,
+            color: "var(--text-primary)",
           }}
           placeholder="Nombre del elemento..."
         />
 
         {/* Métricas inline cuando hay resultado */}
         {resultado && resultado.uCalculadoWm2K > 0 && (
-          <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-            <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
-              U = <strong style={{ fontFamily: 'monospace' }}>{resultado.uCalculadoWm2K.toFixed(3)}</strong>
-              <span style={{ color: 'var(--text-muted)' }}> / {resultado.uExigidoWm2K.toFixed(3)} W/m²K</span>
+          <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+            <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>
+              U ={" "}
+              <strong style={{ fontFamily: "monospace" }}>
+                {resultado.uCalculadoWm2K.toFixed(3)}
+              </strong>
+              <span style={{ color: "var(--text-muted)" }}>
+                {" "}
+                / {resultado.uExigidoWm2K.toFixed(3)} W/m²K
+              </span>
             </span>
-            <span style={{
-              fontSize: 11, fontWeight: 700, padding: '2px 7px', borderRadius: 4,
-              background: resultado.cumple ? 'rgba(22,163,74,0.12)' : 'rgba(220,38,38,0.12)',
-              color: resultado.cumple ? '#16a34a' : '#dc2626',
-            }}>
-              {resultado.eficienciaPct.toFixed(0)}%{resultado.cumple ? ' ✓' : ' ✗'}
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 700,
+                padding: "2px 7px",
+                borderRadius: 4,
+                background: resultado.cumple
+                  ? "rgba(22,163,74,0.12)"
+                  : "rgba(220,38,38,0.12)",
+                color: resultado.cumple ? "#16a34a" : "#dc2626",
+              }}
+            >
+              {resultado.eficienciaPct.toFixed(0)}%
+              {resultado.cumple ? " ✓" : " ✗"}
             </span>
           </div>
         )}
 
         {/* Controles */}
-        <div style={{ display: 'flex', gap: 4 }}>
+        <div style={{ display: "flex", gap: 4 }}>
           <select
             value={el.tipo}
-            onChange={e => onUpdate({ tipo: e.target.value as TipoElemento })}
-            style={{ background: 'var(--bg-surface)', color: 'var(--text-secondary)', border: '1px solid var(--border-subtle)', borderRadius: 4, padding: '3px 6px', fontSize: 10 }}
+            onChange={(e) => onUpdate({ tipo: e.target.value as TipoElemento })}
+            style={{
+              background: "var(--bg-surface)",
+              color: "var(--text-secondary)",
+              border: "1px solid var(--border-subtle)",
+              borderRadius: 4,
+              padding: "3px 6px",
+              fontSize: 10,
+            }}
           >
-            {(Object.keys(TIPO_LABELS) as TipoElemento[]).map(t => (
-              <option key={t} value={t}>{TIPO_LABELS[t]}</option>
+            {(Object.keys(TIPO_LABELS) as TipoElemento[]).map((t) => (
+              <option key={t} value={t}>
+                {TIPO_LABELS[t]}
+              </option>
             ))}
           </select>
-          {(el.tipo === 'MURO' || el.tipo === 'VENTANA') && (
+          {(el.tipo === "MURO" || el.tipo === "VENTANA") && (
             <select
-              value={el.orientacion ?? 'NORTE'}
-              onChange={e => onUpdate({ orientacion: e.target.value as OrientacionFachada })}
-              style={{ background: 'var(--bg-surface)', color: 'var(--text-secondary)', border: '1px solid var(--border-subtle)', borderRadius: 4, padding: '3px 6px', fontSize: 10 }}
+              value={el.orientacion ?? "NORTE"}
+              onChange={(e) =>
+                onUpdate({ orientacion: e.target.value as OrientacionFachada })
+              }
+              style={{
+                background: "var(--bg-surface)",
+                color: "var(--text-secondary)",
+                border: "1px solid var(--border-subtle)",
+                borderRadius: 4,
+                padding: "3px 6px",
+                fontSize: 10,
+              }}
             >
-              {(Object.keys(ORIENTACION_LABELS) as OrientacionFachada[]).map(o => (
-                <option key={o} value={o}>{ORIENTACION_LABELS[o]}</option>
-              ))}
+              {(Object.keys(ORIENTACION_LABELS) as OrientacionFachada[]).map(
+                (o) => (
+                  <option key={o} value={o}>
+                    {ORIENTACION_LABELS[o]}
+                  </option>
+                ),
+              )}
             </select>
           )}
           <select
             value={el.solucion}
-            onChange={e => onUpdate({ solucion: e.target.value as TipoSolucion })}
-            style={{ background: 'var(--bg-surface)', color: 'var(--text-secondary)', border: '1px solid var(--border-subtle)', borderRadius: 4, padding: '3px 6px', fontSize: 10 }}
+            onChange={(e) =>
+              onUpdate({ solucion: e.target.value as TipoSolucion })
+            }
+            style={{
+              background: "var(--bg-surface)",
+              color: "var(--text-secondary)",
+              border: "1px solid var(--border-subtle)",
+              borderRadius: 4,
+              padding: "3px 6px",
+              fontSize: 10,
+            }}
           >
             <option value="HOMOGENEA">Homogéneo</option>
             <option value="HETEROGENEA">Heterogéneo</option>
           </select>
           <button
             onClick={onRemove}
-            style={{ background: 'rgba(220,38,38,0.08)', color: '#dc2626', border: 'none', borderRadius: 4, padding: '3px 7px', cursor: 'pointer' }}
+            style={{
+              background: "rgba(220,38,38,0.08)",
+              color: "#dc2626",
+              border: "none",
+              borderRadius: 4,
+              padding: "3px 7px",
+              cursor: "pointer",
+            }}
           >
             <Trash2 size={12} />
           </button>
@@ -355,37 +660,99 @@ function ElementoCard({
       </div>
 
       {/* Cuerpo: superficie + capas/secciones */}
-      <div style={{ padding: '12px 14px' }}>
+      <div style={{ padding: "12px 14px" }}>
         {/* Superficie */}
-        <div style={{ display: 'flex', gap: 16, marginBottom: 10, alignItems: 'center' }}>
+        <div
+          style={{
+            display: "flex",
+            gap: 16,
+            marginBottom: 10,
+            alignItems: "center",
+          }}
+        >
           <div>
-            <label style={{ fontSize: 9, color: 'var(--text-muted)', display: 'block', marginBottom: 2 }}>SUPERFICIE (m²)</label>
+            <label
+              style={{
+                fontSize: 9,
+                color: "var(--text-muted)",
+                display: "block",
+                marginBottom: 2,
+              }}
+            >
+              SUPERFICIE (m²)
+            </label>
             <input
-              type="number" min={0} step={0.5}
+              type="number"
+              min={0}
+              step={0.5}
               value={el.superficieM2}
-              onChange={e => onUpdate({ superficieM2: parseFloat(e.target.value) || 0 })}
-              style={{ width: 80, background: 'var(--bg-elevated)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)', borderRadius: 4, padding: '4px 6px', fontSize: 12, fontFamily: 'monospace' }}
+              onChange={(e) =>
+                onUpdate({ superficieM2: parseFloat(e.target.value) || 0 })
+              }
+              style={{
+                width: 80,
+                background: "var(--bg-elevated)",
+                color: "var(--text-primary)",
+                border: "1px solid var(--border-subtle)",
+                borderRadius: 4,
+                padding: "4px 6px",
+                fontSize: 12,
+                fontFamily: "monospace",
+              }}
             />
           </div>
 
           {/* U ventana directa */}
-          {el.tipo === 'VENTANA' && (
+          {el.tipo === "VENTANA" && (
             <div>
-              <label style={{ fontSize: 9, color: 'var(--text-muted)', display: 'block', marginBottom: 2 }}>U VENTANA (W/m²K)</label>
+              <label
+                style={{
+                  fontSize: 9,
+                  color: "var(--text-muted)",
+                  display: "block",
+                  marginBottom: 2,
+                }}
+              >
+                U VENTANA (W/m²K)
+              </label>
               <input
-                type="number" min={0} step={0.1}
-                value={el.uVentanaDirectaWm2K ?? ''}
-                onChange={e => onUpdate({ uVentanaDirectaWm2K: parseFloat(e.target.value) || undefined })}
-                style={{ width: 90, background: 'var(--bg-elevated)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)', borderRadius: 4, padding: '4px 6px', fontSize: 12, fontFamily: 'monospace' }}
+                type="number"
+                min={0}
+                step={0.1}
+                value={el.uVentanaDirectaWm2K ?? ""}
+                onChange={(e) =>
+                  onUpdate({
+                    uVentanaDirectaWm2K:
+                      parseFloat(e.target.value) || undefined,
+                  })
+                }
+                style={{
+                  width: 90,
+                  background: "var(--bg-elevated)",
+                  color: "var(--text-primary)",
+                  border: "1px solid var(--border-subtle)",
+                  borderRadius: 4,
+                  padding: "4px 6px",
+                  fontSize: 12,
+                  fontFamily: "monospace",
+                }}
                 placeholder="2.70"
               />
-              <span style={{ fontSize: 9, color: 'var(--text-muted)', marginLeft: 4 }}>ej: VS=5.8 / DVH=2.7 / DVH Low-E=1.9</span>
+              <span
+                style={{
+                  fontSize: 9,
+                  color: "var(--text-muted)",
+                  marginLeft: 4,
+                }}
+              >
+                ej: VS=5.8 / DVH=2.7 / DVH Low-E=1.9
+              </span>
             </div>
           )}
         </div>
 
         {/* Capas homogéneas */}
-        {el.solucion === 'HOMOGENEA' && el.tipo !== 'VENTANA' && (
+        {el.solucion === "HOMOGENEA" && el.tipo !== "VENTANA" && (
           <CapasTable
             capas={el.capas ?? []}
             onAdd={onAddCapa}
@@ -396,7 +763,7 @@ function ElementoCard({
         )}
 
         {/* Secciones heterogéneas */}
-        {el.solucion === 'HETEROGENEA' && el.tipo !== 'VENTANA' && (
+        {el.solucion === "HETEROGENEA" && el.tipo !== "VENTANA" && (
           <SeccionesTable
             secciones={el.secciones ?? []}
             onAdd={onAddSeccion}
@@ -409,8 +776,20 @@ function ElementoCard({
         {resultado && resultado.warnings.length > 0 && (
           <div style={{ marginTop: 8 }}>
             {resultado.warnings.map((w, i) => (
-              <div key={i} style={{ fontSize: 9.5, color: '#dc2626', display: 'flex', gap: 4, marginBottom: 2 }}>
-                <AlertTriangle size={10} style={{ flexShrink: 0, marginTop: 1 }} />
+              <div
+                key={i}
+                style={{
+                  fontSize: 9.5,
+                  color: "#dc2626",
+                  display: "flex",
+                  gap: 4,
+                  marginBottom: 2,
+                }}
+              >
+                <AlertTriangle
+                  size={10}
+                  style={{ flexShrink: 0, marginTop: 1 }}
+                />
                 {w}
               </div>
             ))}
@@ -424,83 +803,242 @@ function ElementoCard({
 // ── Sub-componente: Tabla de capas (homogéneo) ────────────────────────────────
 
 function CapasTable({
-  capas, onAdd, onRemove, onUpdate, onMove,
+  capas,
+  onAdd,
+  onRemove,
+  onUpdate,
+  onMove,
 }: {
   capas: CapaHomogenea[];
   onAdd: () => void;
   onRemove: (id: string) => void;
   onUpdate: (id: string, patch: Partial<CapaHomogenea>) => void;
-  onMove: (id: string, dir: 'UP' | 'DOWN') => void;
+  onMove: (id: string, dir: "UP" | "DOWN") => void;
 }) {
   const mats = useMemo(() => conductividadMateriales, []);
 
   return (
     <div>
-      <div style={{ fontSize: 9, color: 'var(--text-muted)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+      <div
+        style={{
+          fontSize: 9,
+          color: "var(--text-muted)",
+          marginBottom: 6,
+          textTransform: "uppercase",
+          letterSpacing: "0.05em",
+        }}
+      >
         Capas en serie (exterior → interior)
       </div>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}>
+      <table
+        style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}
+      >
         <thead>
-          <tr style={{ background: 'var(--bg-elevated)' }}>
-            <th style={{ padding: '4px 6px', textAlign: 'left', fontSize: 9, color: 'var(--text-muted)', fontWeight: 600 }}>#</th>
-            <th style={{ padding: '4px 6px', textAlign: 'left', fontSize: 9, color: 'var(--text-muted)', fontWeight: 600, width: '40%' }}>MATERIAL</th>
-            <th style={{ padding: '4px 6px', textAlign: 'right', fontSize: 9, color: 'var(--text-muted)', fontWeight: 600 }}>e (m)</th>
-            <th style={{ padding: '4px 6px', textAlign: 'right', fontSize: 9, color: 'var(--text-muted)', fontWeight: 600 }}>λ (W/mK)</th>
-            <th style={{ padding: '4px 6px', textAlign: 'right', fontSize: 9, color: 'var(--text-muted)', fontWeight: 600 }}>R (m²K/W)</th>
-            <th style={{ padding: '4px 6px', width: 60 }} />
+          <tr style={{ background: "var(--bg-elevated)" }}>
+            <th
+              style={{
+                padding: "4px 6px",
+                textAlign: "left",
+                fontSize: 9,
+                color: "var(--text-muted)",
+                fontWeight: 600,
+              }}
+            >
+              #
+            </th>
+            <th
+              style={{
+                padding: "4px 6px",
+                textAlign: "left",
+                fontSize: 9,
+                color: "var(--text-muted)",
+                fontWeight: 600,
+                width: "40%",
+              }}
+            >
+              MATERIAL
+            </th>
+            <th
+              style={{
+                padding: "4px 6px",
+                textAlign: "right",
+                fontSize: 9,
+                color: "var(--text-muted)",
+                fontWeight: 600,
+              }}
+            >
+              e (m)
+            </th>
+            <th
+              style={{
+                padding: "4px 6px",
+                textAlign: "right",
+                fontSize: 9,
+                color: "var(--text-muted)",
+                fontWeight: 600,
+              }}
+            >
+              λ (W/mK)
+            </th>
+            <th
+              style={{
+                padding: "4px 6px",
+                textAlign: "right",
+                fontSize: 9,
+                color: "var(--text-muted)",
+                fontWeight: 600,
+              }}
+            >
+              R (m²K/W)
+            </th>
+            <th style={{ padding: "4px 6px", width: 60 }} />
           </tr>
         </thead>
         <tbody>
           {capas.map((c, i) => {
-            const R = c.lambdaWmK > 0 && c.espesormM > 0 ? c.espesormM / c.lambdaWmK : 0;
+            const R =
+              c.lambdaWmK > 0 && c.espesormM > 0
+                ? c.espesormM / c.lambdaWmK
+                : 0;
             return (
-              <tr key={c.id} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
-                <td style={{ padding: '4px 6px', color: 'var(--text-muted)', fontFamily: 'monospace' }}>{i + 1}</td>
-                <td style={{ padding: '4px 6px' }}>
-                  <div style={{ display: 'flex', gap: 4 }}>
+              <tr
+                key={c.id}
+                style={{ borderBottom: "1px solid var(--border-subtle)" }}
+              >
+                <td
+                  style={{
+                    padding: "4px 6px",
+                    color: "var(--text-muted)",
+                    fontFamily: "monospace",
+                  }}
+                >
+                  {i + 1}
+                </td>
+                <td style={{ padding: "4px 6px" }}>
+                  <div style={{ display: "flex", gap: 4 }}>
                     <input
                       value={c.nombre}
-                      onChange={e => onUpdate(c.id, { nombre: e.target.value })}
-                      style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', fontSize: 11, color: 'var(--text-primary)' }}
+                      onChange={(e) =>
+                        onUpdate(c.id, { nombre: e.target.value })
+                      }
+                      style={{
+                        flex: 1,
+                        background: "transparent",
+                        border: "none",
+                        outline: "none",
+                        fontSize: 11,
+                        color: "var(--text-primary)",
+                      }}
                       placeholder="Material..."
                     />
                     <select
-                      onChange={e => {
-                        const mat = mats.find(m => m.nombre === e.target.value);
-                        if (mat) onUpdate(c.id, { nombre: mat.nombre, lambdaWmK: mat.lambdaWmK });
+                      onChange={(e) => {
+                        const mat = mats.find(
+                          (m) => m.nombre === e.target.value,
+                        );
+                        if (mat)
+                          onUpdate(c.id, {
+                            nombre: mat.nombre,
+                            lambdaWmK: mat.lambdaWmK,
+                          });
                       }}
                       value=""
-                      style={{ background: 'var(--bg-elevated)', color: 'var(--text-muted)', border: '1px solid var(--border-subtle)', borderRadius: 3, padding: '2px 4px', fontSize: 9 }}
+                      style={{
+                        background: "var(--bg-elevated)",
+                        color: "var(--text-muted)",
+                        border: "1px solid var(--border-subtle)",
+                        borderRadius: 3,
+                        padding: "2px 4px",
+                        fontSize: 9,
+                      }}
                     >
-                      <option value="" disabled>Catálogo</option>
-                      {mats.map(m => <option key={m.nombre} value={m.nombre}>{m.nombre} (λ={m.lambdaWmK})</option>)}
+                      <option value="" disabled>
+                        Catálogo
+                      </option>
+                      {mats.map((m) => (
+                        <option key={m.nombre} value={m.nombre}>
+                          {m.nombre} (λ={m.lambdaWmK})
+                        </option>
+                      ))}
                     </select>
                   </div>
                 </td>
-                <td style={{ padding: '4px 6px' }}>
+                <td style={{ padding: "4px 6px" }}>
                   <input
-                    type="number" min={0} step={0.001}
+                    type="number"
+                    min={0}
+                    step={0.001}
                     value={c.espesormM}
-                    onChange={e => onUpdate(c.id, { espesormM: parseFloat(e.target.value) || 0 })}
-                    style={{ width: 64, background: 'var(--bg-elevated)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)', borderRadius: 3, padding: '3px 5px', fontSize: 11, fontFamily: 'monospace', textAlign: 'right' }}
+                    onChange={(e) =>
+                      onUpdate(c.id, {
+                        espesormM: parseFloat(e.target.value) || 0,
+                      })
+                    }
+                    style={{
+                      width: 64,
+                      background: "var(--bg-elevated)",
+                      color: "var(--text-primary)",
+                      border: "1px solid var(--border-subtle)",
+                      borderRadius: 3,
+                      padding: "3px 5px",
+                      fontSize: 11,
+                      fontFamily: "monospace",
+                      textAlign: "right",
+                    }}
                   />
                 </td>
-                <td style={{ padding: '4px 6px' }}>
+                <td style={{ padding: "4px 6px" }}>
                   <input
-                    type="number" min={0} step={0.001}
+                    type="number"
+                    min={0}
+                    step={0.001}
                     value={c.lambdaWmK}
-                    onChange={e => onUpdate(c.id, { lambdaWmK: parseFloat(e.target.value) || 0 })}
-                    style={{ width: 68, background: 'var(--bg-elevated)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)', borderRadius: 3, padding: '3px 5px', fontSize: 11, fontFamily: 'monospace', textAlign: 'right' }}
+                    onChange={(e) =>
+                      onUpdate(c.id, {
+                        lambdaWmK: parseFloat(e.target.value) || 0,
+                      })
+                    }
+                    style={{
+                      width: 68,
+                      background: "var(--bg-elevated)",
+                      color: "var(--text-primary)",
+                      border: "1px solid var(--border-subtle)",
+                      borderRadius: 3,
+                      padding: "3px 5px",
+                      fontSize: 11,
+                      fontFamily: "monospace",
+                      textAlign: "right",
+                    }}
                   />
                 </td>
-                <td style={{ padding: '4px 6px', textAlign: 'right', fontFamily: 'monospace', fontSize: 11, color: 'var(--text-secondary)' }}>
-                  {R > 0 ? R.toFixed(3) : '—'}
+                <td
+                  style={{
+                    padding: "4px 6px",
+                    textAlign: "right",
+                    fontFamily: "monospace",
+                    fontSize: 11,
+                    color: "var(--text-secondary)",
+                  }}
+                >
+                  {R > 0 ? R.toFixed(3) : "—"}
                 </td>
-                <td style={{ padding: '4px 6px' }}>
-                  <div style={{ display: 'flex', gap: 2 }}>
-                    <button onClick={() => onMove(c.id, 'UP')} style={btnSmall}><ChevronUp size={10} /></button>
-                    <button onClick={() => onMove(c.id, 'DOWN')} style={btnSmall}><ChevronDown size={10} /></button>
-                    <button onClick={() => onRemove(c.id)} style={{ ...btnSmall, color: '#dc2626' }}><Trash2 size={10} /></button>
+                <td style={{ padding: "4px 6px" }}>
+                  <div style={{ display: "flex", gap: 2 }}>
+                    <button onClick={() => onMove(c.id, "UP")} style={btnSmall}>
+                      <ChevronUp size={10} />
+                    </button>
+                    <button
+                      onClick={() => onMove(c.id, "DOWN")}
+                      style={btnSmall}
+                    >
+                      <ChevronDown size={10} />
+                    </button>
+                    <button
+                      onClick={() => onRemove(c.id)}
+                      style={{ ...btnSmall, color: "#dc2626" }}
+                    >
+                      <Trash2 size={10} />
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -518,7 +1056,10 @@ function CapasTable({
 // ── Sub-componente: Tabla de secciones (heterogéneo) ─────────────────────────
 
 function SeccionesTable({
-  secciones, onAdd, onRemove, onUpdate,
+  secciones,
+  onAdd,
+  onRemove,
+  onUpdate,
 }: {
   secciones: SeccionHeterogenea[];
   onAdd: () => void;
@@ -530,78 +1071,242 @@ function SeccionesTable({
 
   return (
     <div>
-      <div style={{ fontSize: 9, color: 'var(--text-muted)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', gap: 8 }}>
+      <div
+        style={{
+          fontSize: 9,
+          color: "var(--text-muted)",
+          marginBottom: 6,
+          textTransform: "uppercase",
+          letterSpacing: "0.05em",
+          display: "flex",
+          gap: 8,
+        }}
+      >
         <FlipHorizontal2 size={11} /> Secciones en paralelo
-        <span style={{ color: Math.abs(sumaFracciones - 1) < 0.01 ? '#16a34a' : '#dc2626', fontWeight: 700 }}>
+        <span
+          style={{
+            color: Math.abs(sumaFracciones - 1) < 0.01 ? "#16a34a" : "#dc2626",
+            fontWeight: 700,
+          }}
+        >
           Σ fracciones = {(sumaFracciones * 100).toFixed(0)}%
-          {Math.abs(sumaFracciones - 1) > 0.01 && ' ⚠ debe ser 100%'}
+          {Math.abs(sumaFracciones - 1) > 0.01 && " ⚠ debe ser 100%"}
         </span>
       </div>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}>
+      <table
+        style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}
+      >
         <thead>
-          <tr style={{ background: 'var(--bg-elevated)' }}>
-            <th style={{ padding: '4px 6px', textAlign: 'left', fontSize: 9, color: 'var(--text-muted)', fontWeight: 600, width: '35%' }}>SECCIÓN</th>
-            <th style={{ padding: '4px 6px', textAlign: 'right', fontSize: 9, color: 'var(--text-muted)', fontWeight: 600 }}>Fracción (%)</th>
-            <th style={{ padding: '4px 6px', textAlign: 'right', fontSize: 9, color: 'var(--text-muted)', fontWeight: 600 }}>e (m)</th>
-            <th style={{ padding: '4px 6px', textAlign: 'right', fontSize: 9, color: 'var(--text-muted)', fontWeight: 600 }}>λ (W/mK)</th>
-            <th style={{ padding: '4px 6px', textAlign: 'right', fontSize: 9, color: 'var(--text-muted)', fontWeight: 600 }}>U_sec</th>
-            <th style={{ padding: '4px 6px', width: 32 }} />
+          <tr style={{ background: "var(--bg-elevated)" }}>
+            <th
+              style={{
+                padding: "4px 6px",
+                textAlign: "left",
+                fontSize: 9,
+                color: "var(--text-muted)",
+                fontWeight: 600,
+                width: "35%",
+              }}
+            >
+              SECCIÓN
+            </th>
+            <th
+              style={{
+                padding: "4px 6px",
+                textAlign: "right",
+                fontSize: 9,
+                color: "var(--text-muted)",
+                fontWeight: 600,
+              }}
+            >
+              Fracción (%)
+            </th>
+            <th
+              style={{
+                padding: "4px 6px",
+                textAlign: "right",
+                fontSize: 9,
+                color: "var(--text-muted)",
+                fontWeight: 600,
+              }}
+            >
+              e (m)
+            </th>
+            <th
+              style={{
+                padding: "4px 6px",
+                textAlign: "right",
+                fontSize: 9,
+                color: "var(--text-muted)",
+                fontWeight: 600,
+              }}
+            >
+              λ (W/mK)
+            </th>
+            <th
+              style={{
+                padding: "4px 6px",
+                textAlign: "right",
+                fontSize: 9,
+                color: "var(--text-muted)",
+                fontWeight: 600,
+              }}
+            >
+              U_sec
+            </th>
+            <th style={{ padding: "4px 6px", width: 32 }} />
           </tr>
         </thead>
         <tbody>
           {secciones.map((s) => {
-            const uSec = s.lambdaWmK > 0 && s.espesormM > 0 ? 1 / (0.13 + s.espesormM / s.lambdaWmK + 0.04) : 0;
+            const uSec =
+              s.lambdaWmK > 0 && s.espesormM > 0
+                ? 1 / (0.13 + s.espesormM / s.lambdaWmK + 0.04)
+                : 0;
             return (
-              <tr key={s.id} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
-                <td style={{ padding: '4px 6px' }}>
-                  <div style={{ display: 'flex', gap: 4 }}>
+              <tr
+                key={s.id}
+                style={{ borderBottom: "1px solid var(--border-subtle)" }}
+              >
+                <td style={{ padding: "4px 6px" }}>
+                  <div style={{ display: "flex", gap: 4 }}>
                     <input
                       value={s.nombre}
-                      onChange={e => onUpdate(s.id, { nombre: e.target.value })}
-                      style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', fontSize: 11, color: 'var(--text-primary)' }}
+                      onChange={(e) =>
+                        onUpdate(s.id, { nombre: e.target.value })
+                      }
+                      style={{
+                        flex: 1,
+                        background: "transparent",
+                        border: "none",
+                        outline: "none",
+                        fontSize: 11,
+                        color: "var(--text-primary)",
+                      }}
                     />
                     <select
-                      onChange={e => {
-                        const mat = mats.find(m => m.nombre === e.target.value);
-                        if (mat) onUpdate(s.id, { nombre: mat.nombre, lambdaWmK: mat.lambdaWmK });
+                      onChange={(e) => {
+                        const mat = mats.find(
+                          (m) => m.nombre === e.target.value,
+                        );
+                        if (mat)
+                          onUpdate(s.id, {
+                            nombre: mat.nombre,
+                            lambdaWmK: mat.lambdaWmK,
+                          });
                       }}
                       value=""
-                      style={{ background: 'var(--bg-elevated)', color: 'var(--text-muted)', border: '1px solid var(--border-subtle)', borderRadius: 3, padding: '2px 4px', fontSize: 9 }}
+                      style={{
+                        background: "var(--bg-elevated)",
+                        color: "var(--text-muted)",
+                        border: "1px solid var(--border-subtle)",
+                        borderRadius: 3,
+                        padding: "2px 4px",
+                        fontSize: 9,
+                      }}
                     >
-                      <option value="" disabled>Catálogo</option>
-                      {mats.map(m => <option key={m.nombre} value={m.nombre}>{m.nombre}</option>)}
+                      <option value="" disabled>
+                        Catálogo
+                      </option>
+                      {mats.map((m) => (
+                        <option key={m.nombre} value={m.nombre}>
+                          {m.nombre}
+                        </option>
+                      ))}
                     </select>
                   </div>
                 </td>
-                <td style={{ padding: '4px 6px' }}>
+                <td style={{ padding: "4px 6px" }}>
                   <input
-                    type="number" min={0} max={100} step={1}
+                    type="number"
+                    min={0}
+                    max={100}
+                    step={1}
                     value={Math.round(s.fraccion * 100)}
-                    onChange={e => onUpdate(s.id, { fraccion: (parseFloat(e.target.value) || 0) / 100 })}
-                    style={{ width: 56, background: 'var(--bg-elevated)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)', borderRadius: 3, padding: '3px 5px', fontSize: 11, fontFamily: 'monospace', textAlign: 'right' }}
+                    onChange={(e) =>
+                      onUpdate(s.id, {
+                        fraccion: (parseFloat(e.target.value) || 0) / 100,
+                      })
+                    }
+                    style={{
+                      width: 56,
+                      background: "var(--bg-elevated)",
+                      color: "var(--text-primary)",
+                      border: "1px solid var(--border-subtle)",
+                      borderRadius: 3,
+                      padding: "3px 5px",
+                      fontSize: 11,
+                      fontFamily: "monospace",
+                      textAlign: "right",
+                    }}
                   />
                 </td>
-                <td style={{ padding: '4px 6px' }}>
+                <td style={{ padding: "4px 6px" }}>
                   <input
-                    type="number" min={0} step={0.001}
+                    type="number"
+                    min={0}
+                    step={0.001}
                     value={s.espesormM}
-                    onChange={e => onUpdate(s.id, { espesormM: parseFloat(e.target.value) || 0 })}
-                    style={{ width: 64, background: 'var(--bg-elevated)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)', borderRadius: 3, padding: '3px 5px', fontSize: 11, fontFamily: 'monospace', textAlign: 'right' }}
+                    onChange={(e) =>
+                      onUpdate(s.id, {
+                        espesormM: parseFloat(e.target.value) || 0,
+                      })
+                    }
+                    style={{
+                      width: 64,
+                      background: "var(--bg-elevated)",
+                      color: "var(--text-primary)",
+                      border: "1px solid var(--border-subtle)",
+                      borderRadius: 3,
+                      padding: "3px 5px",
+                      fontSize: 11,
+                      fontFamily: "monospace",
+                      textAlign: "right",
+                    }}
                   />
                 </td>
-                <td style={{ padding: '4px 6px' }}>
+                <td style={{ padding: "4px 6px" }}>
                   <input
-                    type="number" min={0} step={0.001}
+                    type="number"
+                    min={0}
+                    step={0.001}
                     value={s.lambdaWmK}
-                    onChange={e => onUpdate(s.id, { lambdaWmK: parseFloat(e.target.value) || 0 })}
-                    style={{ width: 68, background: 'var(--bg-elevated)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)', borderRadius: 3, padding: '3px 5px', fontSize: 11, fontFamily: 'monospace', textAlign: 'right' }}
+                    onChange={(e) =>
+                      onUpdate(s.id, {
+                        lambdaWmK: parseFloat(e.target.value) || 0,
+                      })
+                    }
+                    style={{
+                      width: 68,
+                      background: "var(--bg-elevated)",
+                      color: "var(--text-primary)",
+                      border: "1px solid var(--border-subtle)",
+                      borderRadius: 3,
+                      padding: "3px 5px",
+                      fontSize: 11,
+                      fontFamily: "monospace",
+                      textAlign: "right",
+                    }}
                   />
                 </td>
-                <td style={{ padding: '4px 6px', textAlign: 'right', fontFamily: 'monospace', fontSize: 11, color: 'var(--text-secondary)' }}>
-                  {uSec > 0 ? uSec.toFixed(3) : '—'}
+                <td
+                  style={{
+                    padding: "4px 6px",
+                    textAlign: "right",
+                    fontFamily: "monospace",
+                    fontSize: 11,
+                    color: "var(--text-secondary)",
+                  }}
+                >
+                  {uSec > 0 ? uSec.toFixed(3) : "—"}
                 </td>
-                <td style={{ padding: '4px 6px' }}>
-                  <button onClick={() => onRemove(s.id)} style={{ ...btnSmall, color: '#dc2626' }}><Trash2 size={10} /></button>
+                <td style={{ padding: "4px 6px" }}>
+                  <button
+                    onClick={() => onRemove(s.id)}
+                    style={{ ...btnSmall, color: "#dc2626" }}
+                  >
+                    <Trash2 size={10} />
+                  </button>
                 </td>
               </tr>
             );
@@ -617,21 +1322,33 @@ function SeccionesTable({
 
 // ── Sub-componente: Agregar elemento ─────────────────────────────────────────
 
-function AgregarElemento({ onAdd }: { onAdd: (tipo: TipoElemento, solucion: TipoSolucion) => void }) {
+function AgregarElemento({
+  onAdd,
+}: {
+  onAdd: (tipo: TipoElemento, solucion: TipoSolucion) => void;
+}) {
   return (
-    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20 }}>
-      {(Object.keys(TIPO_LABELS) as TipoElemento[]).map(tipo => {
+    <div
+      style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 20 }}
+    >
+      {(Object.keys(TIPO_LABELS) as TipoElemento[]).map((tipo) => {
         const Icon = TIPO_ICONS[tipo];
         return (
           <button
             key={tipo}
-            onClick={() => onAdd(tipo, 'HOMOGENEA')}
+            onClick={() => onAdd(tipo, "HOMOGENEA")}
             style={{
-              background: 'var(--bg-elevated)', color: 'var(--text-secondary)',
-              border: '1px dashed var(--border-default)', borderRadius: 6,
-              padding: '8px 14px', fontSize: 11, cursor: 'pointer',
-              display: 'flex', alignItems: 'center', gap: 5,
-              transition: 'border-color 0.15s',
+              background: "var(--bg-elevated)",
+              color: "var(--text-secondary)",
+              border: "1px dashed var(--border-default)",
+              borderRadius: 6,
+              padding: "8px 14px",
+              fontSize: 11,
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: 5,
+              transition: "border-color 0.15s",
             }}
           >
             <Plus size={12} /> <Icon size={12} /> {TIPO_LABELS[tipo]}
@@ -644,35 +1361,174 @@ function AgregarElemento({ onAdd }: { onAdd: (tipo: TipoElemento, solucion: Tipo
 
 // ── Sub-componente: Tabla vidriado ────────────────────────────────────────────
 
-function TablaVidriazo({ vidriazos }: { vidriazos: Array<{ orientacion: OrientacionFachada; superficieMuroM2: number; superficieVentanasM2: number; porcentajeReal: number; porcentajeMaximoPct: number; uVentanaPromedio: number; uVentanaMaximaZona: number; cumplePorcentaje: boolean; cumpleU: boolean; cumple: boolean; warnings: string[] }> }) {
+function TablaVidriazo({
+  vidriazos,
+}: {
+  vidriazos: Array<{
+    orientacion: OrientacionFachada;
+    superficieMuroM2: number;
+    superficieVentanasM2: number;
+    porcentajeReal: number;
+    porcentajeMaximoPct: number;
+    uVentanaPromedio: number;
+    uVentanaMaximaZona: number;
+    cumplePorcentaje: boolean;
+    cumpleU: boolean;
+    cumple: boolean;
+    warnings: string[];
+  }>;
+}) {
   return (
-    <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-default)', borderRadius: 8, padding: '12px 16px', marginTop: 8 }}>
-      <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 10, display: 'flex', alignItems: 'center', gap: 6 }}>
-        <Sun size={14} style={{ color: 'var(--accent)' }} />
+    <div
+      style={{
+        background: "var(--bg-surface)",
+        border: "1px solid var(--border-default)",
+        borderRadius: 8,
+        padding: "12px 16px",
+        marginTop: 8,
+      }}
+    >
+      <div
+        style={{
+          fontSize: 12,
+          fontWeight: 600,
+          marginBottom: 10,
+          display: "flex",
+          alignItems: "center",
+          gap: 6,
+        }}
+      >
+        <Sun size={14} style={{ color: "var(--accent)" }} />
         Superficie Vidriada — Res. 1636
       </div>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}>
+      <table
+        style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}
+      >
         <thead>
-          <tr style={{ background: 'var(--bg-elevated)' }}>
-            {['Fachada','A_muro (m²)','A_vent (m²)','% Real','% Máx','¿%OK?','U_prom','U_max','¿U_OK?','Estado'].map(h => (
-              <th key={h} style={{ padding: '5px 7px', fontSize: 9, color: 'var(--text-muted)', fontWeight: 600, textAlign: 'right', whiteSpace: 'nowrap' }}>{h}</th>
+          <tr style={{ background: "var(--bg-elevated)" }}>
+            {[
+              "Fachada",
+              "A_muro (m²)",
+              "A_vent (m²)",
+              "% Real",
+              "% Máx",
+              "¿%OK?",
+              "U_prom",
+              "U_max",
+              "¿U_OK?",
+              "Estado",
+            ].map((h) => (
+              <th
+                key={h}
+                style={{
+                  padding: "5px 7px",
+                  fontSize: 9,
+                  color: "var(--text-muted)",
+                  fontWeight: 600,
+                  textAlign: "right",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {h}
+              </th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {vidriazos.map(v => (
-            <tr key={v.orientacion} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
-              <td style={{ padding: '5px 7px', fontSize: 11 }}>{ORIENTACION_LABELS[v.orientacion]}</td>
-              <td style={{ padding: '5px 7px', textAlign: 'right', fontFamily: 'monospace' }}>{v.superficieMuroM2.toFixed(1)}</td>
-              <td style={{ padding: '5px 7px', textAlign: 'right', fontFamily: 'monospace' }}>{v.superficieVentanasM2.toFixed(1)}</td>
-              <td style={{ padding: '5px 7px', textAlign: 'right', fontFamily: 'monospace' }}>{v.porcentajeReal.toFixed(1)}%</td>
-              <td style={{ padding: '5px 7px', textAlign: 'right', fontFamily: 'monospace' }}>{v.porcentajeMaximoPct}%</td>
-              <td style={{ padding: '5px 7px', textAlign: 'right', fontWeight: 700, color: v.cumplePorcentaje ? '#16a34a' : '#dc2626' }}>{v.cumplePorcentaje ? 'SÍ' : 'NO'}</td>
-              <td style={{ padding: '5px 7px', textAlign: 'right', fontFamily: 'monospace' }}>{v.superficieVentanasM2 > 0 ? v.uVentanaPromedio.toFixed(2) : '—'}</td>
-              <td style={{ padding: '5px 7px', textAlign: 'right', fontFamily: 'monospace' }}>{v.uVentanaMaximaZona.toFixed(2)}</td>
-              <td style={{ padding: '5px 7px', textAlign: 'right', fontWeight: 700, color: v.cumpleU ? '#16a34a' : '#dc2626' }}>{v.cumpleU ? 'SÍ' : 'NO'}</td>
-              <td style={{ padding: '5px 7px', textAlign: 'right', fontWeight: 700, color: v.cumple ? '#16a34a' : '#dc2626', fontSize: 10 }}>
-                {v.cumple ? 'CUMPLE' : 'NO CUMPLE'}
+          {vidriazos.map((v) => (
+            <tr
+              key={v.orientacion}
+              style={{ borderBottom: "1px solid var(--border-subtle)" }}
+            >
+              <td style={{ padding: "5px 7px", fontSize: 11 }}>
+                {ORIENTACION_LABELS[v.orientacion]}
+              </td>
+              <td
+                style={{
+                  padding: "5px 7px",
+                  textAlign: "right",
+                  fontFamily: "monospace",
+                }}
+              >
+                {v.superficieMuroM2.toFixed(1)}
+              </td>
+              <td
+                style={{
+                  padding: "5px 7px",
+                  textAlign: "right",
+                  fontFamily: "monospace",
+                }}
+              >
+                {v.superficieVentanasM2.toFixed(1)}
+              </td>
+              <td
+                style={{
+                  padding: "5px 7px",
+                  textAlign: "right",
+                  fontFamily: "monospace",
+                }}
+              >
+                {v.porcentajeReal.toFixed(1)}%
+              </td>
+              <td
+                style={{
+                  padding: "5px 7px",
+                  textAlign: "right",
+                  fontFamily: "monospace",
+                }}
+              >
+                {v.porcentajeMaximoPct}%
+              </td>
+              <td
+                style={{
+                  padding: "5px 7px",
+                  textAlign: "right",
+                  fontWeight: 700,
+                  color: v.cumplePorcentaje ? "#16a34a" : "#dc2626",
+                }}
+              >
+                {v.cumplePorcentaje ? "SÍ" : "NO"}
+              </td>
+              <td
+                style={{
+                  padding: "5px 7px",
+                  textAlign: "right",
+                  fontFamily: "monospace",
+                }}
+              >
+                {v.superficieVentanasM2 > 0
+                  ? v.uVentanaPromedio.toFixed(2)
+                  : "—"}
+              </td>
+              <td
+                style={{
+                  padding: "5px 7px",
+                  textAlign: "right",
+                  fontFamily: "monospace",
+                }}
+              >
+                {v.uVentanaMaximaZona.toFixed(2)}
+              </td>
+              <td
+                style={{
+                  padding: "5px 7px",
+                  textAlign: "right",
+                  fontWeight: 700,
+                  color: v.cumpleU ? "#16a34a" : "#dc2626",
+                }}
+              >
+                {v.cumpleU ? "SÍ" : "NO"}
+              </td>
+              <td
+                style={{
+                  padding: "5px 7px",
+                  textAlign: "right",
+                  fontWeight: 700,
+                  color: v.cumple ? "#16a34a" : "#dc2626",
+                  fontSize: 10,
+                }}
+              >
+                {v.cumple ? "CUMPLE" : "NO CUMPLE"}
               </td>
             </tr>
           ))}
@@ -685,23 +1541,26 @@ function TablaVidriazo({ vidriazos }: { vidriazos: Array<{ orientacion: Orientac
 // ── Estilos compartidos ────────────────────────────────────────────────────────
 
 const btnSmall: React.CSSProperties = {
-  background: 'var(--bg-elevated)',
-  color: 'var(--text-muted)',
-  border: '1px solid var(--border-subtle)',
+  background: "var(--bg-elevated)",
+  color: "var(--text-muted)",
+  border: "1px solid var(--border-subtle)",
   borderRadius: 3,
-  padding: '2px 5px',
-  cursor: 'pointer',
-  display: 'flex', alignItems: 'center',
+  padding: "2px 5px",
+  cursor: "pointer",
+  display: "flex",
+  alignItems: "center",
 };
 
 const addRowBtn: React.CSSProperties = {
   marginTop: 6,
-  background: 'transparent',
-  color: 'var(--primary)',
-  border: '1px dashed var(--border-default)',
+  background: "transparent",
+  color: "var(--primary)",
+  border: "1px dashed var(--border-default)",
   borderRadius: 4,
-  padding: '4px 10px',
+  padding: "4px 10px",
   fontSize: 11,
-  cursor: 'pointer',
-  display: 'flex', alignItems: 'center', gap: 4,
+  cursor: "pointer",
+  display: "flex",
+  alignItems: "center",
+  gap: 4,
 };

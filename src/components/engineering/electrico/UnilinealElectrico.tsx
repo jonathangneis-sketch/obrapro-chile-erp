@@ -1,7 +1,10 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import type { TableroAuditResult, RICCircuitComputed } from "@/lib/engines/electric";
+import type {
+  TableroAuditResult,
+  RICCircuitComputed,
+} from "@/lib/engines/electric";
 import { Download, RefreshCw } from "lucide-react";
 
 interface UnilinealElectricoProps {
@@ -9,7 +12,10 @@ interface UnilinealElectricoProps {
   onImageGenerated?: (uri: string) => void;
 }
 
-export const UnilinealElectrico: React.FC<UnilinealElectricoProps> = ({ rawAudit, onImageGenerated }) => {
+export const UnilinealElectrico: React.FC<UnilinealElectricoProps> = ({
+  rawAudit,
+  onImageGenerated,
+}) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isGenerating, setIsGenerating] = useState(false);
 
@@ -24,7 +30,7 @@ export const UnilinealElectrico: React.FC<UnilinealElectricoProps> = ({ rawAudit
     // Configuración del canvas para alta resolución
     const dpi = window.devicePixelRatio || 2;
     const width = 1200;
-    
+
     // Altura dinámica: Depende de la cantidad de circuitos
     const circuits = rawAudit.computedTablero.circuits;
     const height = Math.max(600, 300 + circuits.length * 60);
@@ -36,14 +42,22 @@ export const UnilinealElectrico: React.FC<UnilinealElectricoProps> = ({ rawAudit
 
     // Leer variables CSS del tema
     const styles = window.getComputedStyle(document.documentElement);
-    const colorBg = styles.getPropertyValue('--color-hud-bg').trim() || "#0F172A";
-    const colorGrid = styles.getPropertyValue('--color-hud-grid').trim() || "#1E293B";
-    const colorPrimary = styles.getPropertyValue('--color-hud-primary').trim() || "#38BDF8";
-    const colorText = styles.getPropertyValue('--color-hud-text').trim() || "#e2e8f0";
-    const colorTextMuted = styles.getPropertyValue('--color-hud-text-muted').trim() || "#64748B";
-    const colorWarning = styles.getPropertyValue('--color-hud-warning').trim() || "#fcd34d";
-    const colorDanger = styles.getPropertyValue('--color-hud-danger').trim() || "#ef4444";
-    const colorAccent = styles.getPropertyValue('--color-hud-accent').trim() || "#a78bfa";
+    const colorBg =
+      styles.getPropertyValue("--color-hud-bg").trim() || "#0F172A";
+    const colorGrid =
+      styles.getPropertyValue("--color-hud-grid").trim() || "#1E293B";
+    const colorPrimary =
+      styles.getPropertyValue("--color-hud-primary").trim() || "#38BDF8";
+    const colorText =
+      styles.getPropertyValue("--color-hud-text").trim() || "#e2e8f0";
+    const colorTextMuted =
+      styles.getPropertyValue("--color-hud-text-muted").trim() || "#64748B";
+    const colorWarning =
+      styles.getPropertyValue("--color-hud-warning").trim() || "#fcd34d";
+    const colorDanger =
+      styles.getPropertyValue("--color-hud-danger").trim() || "#ef4444";
+    const colorAccent =
+      styles.getPropertyValue("--color-hud-accent").trim() || "#a78bfa";
 
     ctx.scale(dpi, dpi);
     ctx.clearRect(0, 0, width, height);
@@ -56,10 +70,16 @@ export const UnilinealElectrico: React.FC<UnilinealElectricoProps> = ({ rawAudit
     ctx.strokeStyle = colorGrid;
     ctx.lineWidth = 1;
     for (let x = 0; x < width; x += 40) {
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, height);
+      ctx.stroke();
     }
     for (let y = 0; y < height; y += 40) {
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(width, y);
+      ctx.stroke();
     }
 
     // Estilos principales
@@ -68,14 +88,29 @@ export const UnilinealElectrico: React.FC<UnilinealElectricoProps> = ({ rawAudit
     ctx.fillStyle = colorText; // Texto principal
 
     // Helper de texto
-    const drawText = (text: string, x: number, y: number, size = 12, bold = false, color = colorText, align: CanvasTextAlign = "left") => {
+    const drawText = (
+      text: string,
+      x: number,
+      y: number,
+      size = 12,
+      bold = false,
+      color = colorText,
+      align: CanvasTextAlign = "left",
+    ) => {
       ctx.font = `${bold ? "bold " : ""}${size}px 'Share Tech Mono', monospace`;
       ctx.fillStyle = color;
       ctx.textAlign = align;
       ctx.fillText(text, x, y);
     };
 
-    const drawLine = (x1: number, y1: number, x2: number, y2: number, color = colorPrimary, width = 2) => {
+    const drawLine = (
+      x1: number,
+      y1: number,
+      x2: number,
+      y2: number,
+      color = colorPrimary,
+      width = 2,
+    ) => {
       ctx.beginPath();
       ctx.strokeStyle = color;
       ctx.lineWidth = width;
@@ -99,8 +134,24 @@ export const UnilinealElectrico: React.FC<UnilinealElectricoProps> = ({ rawAudit
     ctx.lineWidth = 2;
     ctx.stroke();
     drawText("M", startX, startY + 25, 18, true, colorWarning, "center");
-    drawText(`Empalme ${rawAudit.computedTablero.tipoEmpalme}`, startX + 30, startY + 15, 12, false, colorTextMuted, "left");
-    drawText(`${rawAudit.potenciaDemandadaWatts.toFixed(0)} W`, startX + 30, startY + 30, 12, true, colorWarning, "left");
+    drawText(
+      `Empalme ${rawAudit.computedTablero.tipoEmpalme}`,
+      startX + 30,
+      startY + 15,
+      12,
+      false,
+      colorTextMuted,
+      "left",
+    );
+    drawText(
+      `${rawAudit.potenciaDemandadaWatts.toFixed(0)} W`,
+      startX + 30,
+      startY + 30,
+      12,
+      true,
+      colorWarning,
+      "left",
+    );
 
     // Linea hacia el Disyuntor General
     drawLine(startX, startY + 40, startX, startY + 100);
@@ -108,11 +159,41 @@ export const UnilinealElectrico: React.FC<UnilinealElectricoProps> = ({ rawAudit
     // Disyuntor General (Rectángulo + X)
     ctx.strokeStyle = colorPrimary;
     ctx.strokeRect(startX - 15, startY + 100, 30, 40);
-    drawLine(startX - 15, startY + 100, startX + 15, startY + 140, colorPrimary, 1);
-    drawLine(startX + 15, startY + 100, startX - 15, startY + 140, colorPrimary, 1);
-    
-    drawText("DISYUNTOR GENERAL", startX + 40, startY + 115, 12, true, colorText, "left");
-    drawText(`Termomagnético Curva C - ${rawAudit.computedTablero.phases}x${rawAudit.computedTablero.disyuntorGeneralAmp}A`, startX + 40, startY + 130, 12, false, colorPrimary, "left");
+    drawLine(
+      startX - 15,
+      startY + 100,
+      startX + 15,
+      startY + 140,
+      colorPrimary,
+      1,
+    );
+    drawLine(
+      startX + 15,
+      startY + 100,
+      startX - 15,
+      startY + 140,
+      colorPrimary,
+      1,
+    );
+
+    drawText(
+      "DISYUNTOR GENERAL",
+      startX + 40,
+      startY + 115,
+      12,
+      true,
+      colorText,
+      "left",
+    );
+    drawText(
+      `Termomagnético Curva C - ${rawAudit.computedTablero.phases}x${rawAudit.computedTablero.disyuntorGeneralAmp}A`,
+      startX + 40,
+      startY + 130,
+      12,
+      false,
+      colorPrimary,
+      "left",
+    );
 
     // Linea hacia la barra principal
     drawLine(startX, startY + 140, startX, startY + 200);
@@ -121,7 +202,15 @@ export const UnilinealElectrico: React.FC<UnilinealElectricoProps> = ({ rawAudit
     const barraXEnd = width - 100;
     drawLine(startX, startY + 200, barraXEnd, startY + 200, colorDanger, 4);
 
-    drawText("BARRAS DE DISTRIBUCIÓN TABLERO GENERAL", startX + 10, startY + 190, 14, true, colorDanger, "left");
+    drawText(
+      "BARRAS DE DISTRIBUCIÓN TABLERO GENERAL",
+      startX + 10,
+      startY + 190,
+      14,
+      true,
+      colorDanger,
+      "left",
+    );
 
     // Agrupación por Diferenciales
     const diferenciales = rawAudit.computedTablero.diferenciales || [];
@@ -134,16 +223,41 @@ export const UnilinealElectrico: React.FC<UnilinealElectricoProps> = ({ rawAudit
       // Dibujar Diferencial (Rectángulo con óvalo o 'RCD')
       ctx.strokeRect(currentX - 20, startY + 250, 40, 30);
       drawText("RCD", currentX, startY + 270, 12, true, colorAccent, "center");
-      
-      drawText(`Diferencial ${dif.id}`, currentX + 30, startY + 260, 12, true, colorAccent, "left");
-      drawText(`${dif.capacidadAmp}A / ${dif.sensibilidadMa}mA`, currentX + 30, startY + 275, 12, false, colorText, "left");
+
+      drawText(
+        `Diferencial ${dif.id}`,
+        currentX + 30,
+        startY + 260,
+        12,
+        true,
+        colorAccent,
+        "left",
+      );
+      drawText(
+        `${dif.capacidadAmp}A / ${dif.sensibilidadMa}mA`,
+        currentX + 30,
+        startY + 275,
+        12,
+        false,
+        colorText,
+        "left",
+      );
 
       // Barra secundaria del diferencial
-      const circsInDif = circuits.filter(c => c.idDiferencialAsociado === dif.id);
+      const circsInDif = circuits.filter(
+        (c) => c.idDiferencialAsociado === dif.id,
+      );
       const difBarraW = Math.max(100, circsInDif.length * 80);
-      
+
       drawLine(currentX, startY + 280, currentX, startY + 310);
-      drawLine(currentX, startY + 310, currentX + difBarraW, startY + 310, colorAccent, 3);
+      drawLine(
+        currentX,
+        startY + 310,
+        currentX + difBarraW,
+        startY + 310,
+        colorAccent,
+        3,
+      );
 
       let cX = currentX + 20;
 
@@ -154,15 +268,63 @@ export const UnilinealElectrico: React.FC<UnilinealElectricoProps> = ({ rawAudit
         // Disyuntor Circuito
         ctx.strokeRect(cX - 15, startY + 350, 30, 40);
         drawLine(cX - 15, startY + 350, cX + 15, startY + 390, colorPrimary, 1);
-        
-        drawText(`Circuito ${circ.id}`, cX, startY + 410, 10, true, colorText, "center");
-        drawText(`${circ.phases}x${circ.disyuntorAmp}A`, cX, startY + 425, 12, true, colorPrimary, "center");
-        drawText(circ.name.slice(0,15), cX, startY + 440, 10, false, colorTextMuted, "center");
+
+        drawText(
+          `Circuito ${circ.id}`,
+          cX,
+          startY + 410,
+          10,
+          true,
+          colorText,
+          "center",
+        );
+        drawText(
+          `${circ.phases}x${circ.disyuntorAmp}A`,
+          cX,
+          startY + 425,
+          12,
+          true,
+          colorPrimary,
+          "center",
+        );
+        drawText(
+          circ.name.slice(0, 15),
+          cX,
+          startY + 440,
+          10,
+          false,
+          colorTextMuted,
+          "center",
+        );
 
         // Datos del conductor
-        drawText(`${circ.sectionMm2}mm²`, cX, startY + 460, 10, false, colorWarning, "center");
-        drawText(`${circ.canalizacionId.replace('_',' ')}`, cX, startY + 475, 10, false, colorTextMuted, "center");
-        drawText(`${circ.powerWatts}W`, cX, startY + 490, 10, true, colorDanger, "center");
+        drawText(
+          `${circ.sectionMm2}mm²`,
+          cX,
+          startY + 460,
+          10,
+          false,
+          colorWarning,
+          "center",
+        );
+        drawText(
+          `${circ.canalizacionId.replace("_", " ")}`,
+          cX,
+          startY + 475,
+          10,
+          false,
+          colorTextMuted,
+          "center",
+        );
+        drawText(
+          `${circ.powerWatts}W`,
+          cX,
+          startY + 490,
+          10,
+          true,
+          colorDanger,
+          "center",
+        );
 
         cX += 80;
       });
@@ -171,7 +333,7 @@ export const UnilinealElectrico: React.FC<UnilinealElectricoProps> = ({ rawAudit
     });
 
     // Circuitos sin diferencial (ej. si hubo error o por config específica)
-    const circsSinDif = circuits.filter(c => !c.idDiferencialAsociado);
+    const circsSinDif = circuits.filter((c) => !c.idDiferencialAsociado);
     if (circsSinDif.length > 0) {
       let cX = currentX;
       circsSinDif.forEach((circ) => {
@@ -180,14 +342,54 @@ export const UnilinealElectrico: React.FC<UnilinealElectricoProps> = ({ rawAudit
         // Disyuntor Circuito
         ctx.strokeRect(cX - 15, startY + 350, 30, 40);
         drawLine(cX - 15, startY + 350, cX + 15, startY + 390, colorPrimary, 1);
-        
-        drawText(`Circuito ${circ.id}`, cX, startY + 410, 10, true, colorText, "center");
-        drawText(`${circ.phases}x${circ.disyuntorAmp}A`, cX, startY + 425, 12, true, colorPrimary, "center");
-        drawText(circ.name.slice(0,15), cX, startY + 440, 10, false, colorTextMuted, "center");
+
+        drawText(
+          `Circuito ${circ.id}`,
+          cX,
+          startY + 410,
+          10,
+          true,
+          colorText,
+          "center",
+        );
+        drawText(
+          `${circ.phases}x${circ.disyuntorAmp}A`,
+          cX,
+          startY + 425,
+          12,
+          true,
+          colorPrimary,
+          "center",
+        );
+        drawText(
+          circ.name.slice(0, 15),
+          cX,
+          startY + 440,
+          10,
+          false,
+          colorTextMuted,
+          "center",
+        );
 
         // Datos del conductor
-        drawText(`${circ.sectionMm2}mm²`, cX, startY + 460, 10, false, colorWarning, "center");
-        drawText(`${circ.powerWatts}W`, cX, startY + 490, 10, true, colorDanger, "center");
+        drawText(
+          `${circ.sectionMm2}mm²`,
+          cX,
+          startY + 460,
+          10,
+          false,
+          colorWarning,
+          "center",
+        );
+        drawText(
+          `${circ.powerWatts}W`,
+          cX,
+          startY + 490,
+          10,
+          true,
+          colorDanger,
+          "center",
+        );
 
         cX += 80;
       });
@@ -197,11 +399,42 @@ export const UnilinealElectrico: React.FC<UnilinealElectricoProps> = ({ rawAudit
     ctx.strokeStyle = colorPrimary;
     ctx.lineWidth = 2;
     ctx.strokeRect(width - 320, height - 120, 300, 100);
-    drawText("DIAGRAMA UNILINEAL TABLERO GENERAL", width - 310, height - 95, 14, true, colorText, "left");
-    drawText(`Proyecto: Instalación Eléctrica SEC`, width - 310, height - 75, 12, false, colorTextMuted, "left");
-    drawText(`P_Instalada: ${rawAudit.potenciaTotalWatts} W`, width - 310, height - 55, 12, false, colorTextMuted, "left");
-    drawText(`Generado Automáticamente por ObraPro`, width - 310, height - 35, 10, false, colorPrimary, "left");
-
+    drawText(
+      "DIAGRAMA UNILINEAL TABLERO GENERAL",
+      width - 310,
+      height - 95,
+      14,
+      true,
+      colorText,
+      "left",
+    );
+    drawText(
+      `Proyecto: Instalación Eléctrica SEC`,
+      width - 310,
+      height - 75,
+      12,
+      false,
+      colorTextMuted,
+      "left",
+    );
+    drawText(
+      `P_Instalada: ${rawAudit.potenciaTotalWatts} W`,
+      width - 310,
+      height - 55,
+      12,
+      false,
+      colorTextMuted,
+      "left",
+    );
+    drawText(
+      `Generado Automáticamente por ObraPro`,
+      width - 310,
+      height - 35,
+      10,
+      false,
+      colorPrimary,
+      "left",
+    );
 
     // Exportar Data URI
     setTimeout(() => {
@@ -209,14 +442,13 @@ export const UnilinealElectrico: React.FC<UnilinealElectricoProps> = ({ rawAudit
       if (onImageGenerated) onImageGenerated(dataUri);
       setIsGenerating(false);
     }, 100);
-
   }, [rawAudit, onImageGenerated]);
 
   const handleDownload = () => {
     if (canvasRef.current) {
-      const link = document.createElement('a');
-      link.download = 'Diagrama_Unilineal_ObraPro.jpg';
-      link.href = canvasRef.current.toDataURL('image/jpeg', 1.0);
+      const link = document.createElement("a");
+      link.download = "Diagrama_Unilineal_ObraPro.jpg";
+      link.href = canvasRef.current.toDataURL("image/jpeg", 1.0);
       link.click();
     }
   };
@@ -224,23 +456,31 @@ export const UnilinealElectrico: React.FC<UnilinealElectricoProps> = ({ rawAudit
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between px-2">
-        <h3 className="text-xs font-black text-slate-700 uppercase tracking-wide flex items-center gap-2">
-          <RefreshCw size={14} className={isGenerating ? "animate-spin text-blue-500" : "text-slate-400"} />
+        <h3 className="text-xs font-black text-[var(--text-primary)] uppercase tracking-wide flex items-center gap-2">
+          <RefreshCw
+            size={14}
+            className={
+              isGenerating ? "animate-spin text-blue-500" : "text-[var(--text-muted)]"
+            }
+          />
           Diagrama Unilineal (Vista Previa SEC)
         </h3>
         <button
           onClick={handleDownload}
-          className="flex items-center gap-2 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-[10px] font-bold uppercase transition-all"
+          className="flex items-center gap-2 px-3 py-1.5 bg-[var(--bg-elevated)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] rounded-lg text-[10px] font-bold uppercase transition-all"
         >
           <Download size={12} /> Descargar HD
         </button>
       </div>
-      
-      <div className="w-full overflow-x-auto rounded-xl border border-slate-200 bg-slate-50 shadow-inner p-4">
-        <canvas 
-          ref={canvasRef} 
+
+      <div className="w-full overflow-x-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-base)] shadow-inner p-4">
+        <canvas
+          ref={canvasRef}
           className="max-w-none rounded-lg shadow-sm border"
-          style={{ backgroundColor: "var(--color-hud-bg)", borderColor: "var(--color-hud-grid)" }}
+          style={{
+            backgroundColor: "var(--color-hud-bg)",
+            borderColor: "var(--color-hud-grid)",
+          }}
         />
       </div>
     </div>

@@ -1,23 +1,40 @@
 import { NextResponse } from "next/server";
 import { ResourceService } from "@/lib/services/ResourceService";
-import { verifyRequestAuth, denyIfReadOnly, withOrganizationId } from "@/lib/auth/apiAuth";
-import { checkRateLimit, getClientIp, RATE_LIMIT_CONFIGS } from "@/lib/infrastructure/rateLimiter";
+import {
+  verifyRequestAuth,
+  denyIfReadOnly,
+  withOrganizationId,
+} from "@/lib/auth/apiAuth";
+import {
+  checkRateLimit,
+  getClientIp,
+  RATE_LIMIT_CONFIGS,
+} from "@/lib/infrastructure/rateLimiter";
 import { orgPersonalId } from "@/types/organizacion";
 import type { Resource } from "@/types/apu";
 
 const resourceService = new ResourceService();
 
 /** Payload aceptado del cliente para crear un recurso — nunca incluye id/organizationId/codigo/activo. */
-type NuevoRecursoPayload = Omit<Resource, "id" | "organizationId" | "codigo" | "activo">;
+type NuevoRecursoPayload = Omit<
+  Resource,
+  "id" | "organizationId" | "codigo" | "activo"
+>;
 
 export async function GET(req: Request) {
   const auth = await verifyRequestAuth(req);
   if (auth.error !== null) return auth.error;
 
   const ip = getClientIp(req);
-  const rl = await checkRateLimit(`resources:${auth.uid}:${ip}`, RATE_LIMIT_CONFIGS.DEFAULT);
+  const rl = await checkRateLimit(
+    `resources:${auth.uid}:${ip}`,
+    RATE_LIMIT_CONFIGS.DEFAULT,
+  );
   if (!rl.allowed) {
-    return NextResponse.json({ error: "Demasiadas solicitudes." }, { status: 429 });
+    return NextResponse.json(
+      { error: "Demasiadas solicitudes." },
+      { status: 429 },
+    );
   }
 
   // organizationId real desde el claim (un invitado tiene org ≠ org_{uid}); fallback legacy.
@@ -25,17 +42,19 @@ export async function GET(req: Request) {
 
   try {
     const url = new URL(req.url);
-    const status = url.searchParams.get("status") === "inactive" ? "inactive" : "active";
+    const status =
+      url.searchParams.get("status") === "inactive" ? "inactive" : "active";
 
-    const resources: Resource[] = status === "inactive"
-      ? await resourceService.listInactiveResources(organizationId)
-      : await resourceService.listActiveResources(organizationId);
+    const resources: Resource[] =
+      status === "inactive"
+        ? await resourceService.listInactiveResources(organizationId)
+        : await resourceService.listActiveResources(organizationId);
 
     return NextResponse.json(resources);
   } catch (error: unknown) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Error interno" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -48,9 +67,15 @@ export async function POST(req: Request) {
   if (forbidden) return forbidden;
 
   const ip = getClientIp(req);
-  const rl = await checkRateLimit(`resources:${auth.uid}:${ip}`, RATE_LIMIT_CONFIGS.DEFAULT);
+  const rl = await checkRateLimit(
+    `resources:${auth.uid}:${ip}`,
+    RATE_LIMIT_CONFIGS.DEFAULT,
+  );
   if (!rl.allowed) {
-    return NextResponse.json({ error: "Demasiadas solicitudes." }, { status: 429 });
+    return NextResponse.json(
+      { error: "Demasiadas solicitudes." },
+      { status: 429 },
+    );
   }
 
   // organizationId real desde el claim — nunca se confía en el campo enviado por el cliente.
@@ -65,7 +90,7 @@ export async function POST(req: Request) {
     // ResourceService/ResourceRepository leen `organizationId` (quedaba undefined).
     const resourceData = withOrganizationId(
       { ...body, id: crypto.randomUUID() },
-      organizationId
+      organizationId,
     );
 
     const newResource = await resourceService.createResource(resourceData);
@@ -73,7 +98,7 @@ export async function POST(req: Request) {
   } catch (error: unknown) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Error interno" },
-      { status: 400 }
+      { status: 400 },
     );
   }
 }

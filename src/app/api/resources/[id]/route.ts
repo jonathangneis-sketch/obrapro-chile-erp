@@ -1,19 +1,33 @@
 import { NextResponse } from "next/server";
 import { ResourceService } from "@/lib/services/ResourceService";
 import { verifyRequestAuth, denyIfReadOnly } from "@/lib/auth/apiAuth";
-import { checkRateLimit, getClientIp, RATE_LIMIT_CONFIGS } from "@/lib/infrastructure/rateLimiter";
+import {
+  checkRateLimit,
+  getClientIp,
+  RATE_LIMIT_CONFIGS,
+} from "@/lib/infrastructure/rateLimiter";
 import { orgPersonalId } from "@/types/organizacion";
 
 const resourceService = new ResourceService();
 
-export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function PUT(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
   const auth = await verifyRequestAuth(req);
   if (auth.error !== null) return auth.error;
   const forbidden = denyIfReadOnly(auth.role);
   if (forbidden) return forbidden;
   const ip = getClientIp(req);
-  const rl = await checkRateLimit(`resources:${auth.uid}:${ip}`, RATE_LIMIT_CONFIGS.DEFAULT);
-  if (!rl.allowed) return NextResponse.json({ error: "Demasiadas solicitudes." }, { status: 429 });
+  const rl = await checkRateLimit(
+    `resources:${auth.uid}:${ip}`,
+    RATE_LIMIT_CONFIGS.DEFAULT,
+  );
+  if (!rl.allowed)
+    return NextResponse.json(
+      { error: "Demasiadas solicitudes." },
+      { status: 429 },
+    );
   // Tenant real desde el claim (un invitado tiene org ≠ org_{uid}); fallback legacy.
   const organizationId = auth.organizationId ?? orgPersonalId(auth.uid);
 
@@ -24,7 +38,10 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     // Validación extra: asegurarse de que el recurso pertenece al tenant
     const existing = await resourceService.getResource(organizationId, id);
     if (!existing || existing.organizationId !== organizationId) {
-      return NextResponse.json({ error: "Recurso no encontrado o no autorizado." }, { status: 404 });
+      return NextResponse.json(
+        { error: "Recurso no encontrado o no autorizado." },
+        { status: 404 },
+      );
     }
 
     if (body.action === "activate") {

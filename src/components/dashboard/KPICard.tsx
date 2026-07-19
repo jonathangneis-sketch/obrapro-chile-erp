@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 
 interface KPICardProps {
   title: string;
@@ -16,30 +16,38 @@ interface KPICardProps {
 
 export function KPICard({ title, value, subtitle, trend, icon }: KPICardProps) {
   return (
-    <Card className="bg-zinc-900 border-zinc-800">
+    <Card className="bg-[var(--bg-surface)] border-[var(--border-default)]">
       <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-sm font-medium text-zinc-400">
+        <CardTitle className="text-sm font-medium text-[var(--text-secondary)] dark:text-[var(--text-muted)]">
           {title}
         </CardTitle>
-        {icon && <div className="text-zinc-500">{icon}</div>}
+        {icon && <div className="text-[var(--text-secondary)]">{icon}</div>}
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-bold text-zinc-100">{value}</div>
-        
-        {subtitle && (
-          <p className="text-xs text-zinc-500 mt-1">{subtitle}</p>
-        )}
-        
+        <div className="text-2xl font-bold text-[var(--text-primary)] dark:text-zinc-100">
+          {value}
+        </div>
+
+        {subtitle && <p className="text-xs text-[var(--text-secondary)] mt-1">{subtitle}</p>}
+
         {trend && (
           <div className="flex items-center mt-2 text-xs">
             {trend.isPositive ? (
               <TrendingUp className="w-3 h-3 text-green-500 mr-1" />
             ) : trend.value === 0 ? (
-              <Minus className="w-3 h-3 text-zinc-500 mr-1" />
+              <Minus className="w-3 h-3 text-[var(--text-secondary)] mr-1" />
             ) : (
               <TrendingDown className="w-3 h-3 text-red-500 mr-1" />
             )}
-            <span className={trend.isPositive ? 'text-green-500' : trend.value === 0 ? 'text-zinc-500' : 'text-red-500'}>
+            <span
+              className={
+                trend.isPositive
+                  ? "text-green-500"
+                  : trend.value === 0
+                    ? "text-[var(--text-secondary)]"
+                    : "text-red-500"
+              }
+            >
               {Math.abs(trend.value)}% vs mes anterior
             </span>
           </div>

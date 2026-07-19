@@ -1,20 +1,32 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { adminAuth, adminDb } from '@/lib/firebaseAdmin';
+import { NextRequest, NextResponse } from "next/server";
+import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import type { RolObrasPro } from "@/types/core";
+
+const ROLES_PERMITIDOS: RolObrasPro[] = [
+  "ADMIN",
+  "GERENTE_PROYECTO",
+  "JEFE_TERRENO",
+  "PRESUPUESTADOR",
+  "RRHH",
+  "CONTADOR",
+  "BODEGUERO",
+  "ITO",
+  "CLIENTE",
+  "SUBCONTRATISTA",
+];
+
+/** Roles que pueden invitar a otros miembros */
+const ROLES_PUEDEN_INVITAR: RolObrasPro[] = ["SUPER_ADMIN", "ADMIN"];
 
 /**
  * GET /api/org/invitations
- *
- * Lista las invitaciones PENDIENTES de la organización del usuario. La colección
- * `invitaciones` es read:false desde el cliente (anti-enumeración de tokens), así
- * que la lectura ocurre server-side tras verificar membresía. Nunca devuelve el
- * `token` de cada invitación.
- *
- * Auth: header `Authorization: Bearer <idToken>`.
+ * Lista invitaciones pendientes de la organización del usuario.
+ * Auth: header `Authorization: Bearer <idToken>`
  */
 export async function GET(request: NextRequest) {
-  const authHeader = request.headers.get('Authorization') ?? '';
-  if (!authHeader.startsWith('Bearer ')) {
-    return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
+  const authHeader = request.headers.get("Authorization") ?? "";
+  if (!authHeader.startsWith("Bearer ")) {
+    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
   const idToken = authHeader.slice(7);
 
@@ -25,37 +37,45 @@ export async function GET(request: NextRequest) {
     uid = decoded.uid;
     organizationId = decoded.organizationId as string | undefined;
   } catch {
-    return NextResponse.json({ error: 'Token inválido' }, { status: 401 });
+    return NextResponse.json({ error: "Token inválido" }, { status: 401 });
   }
 
   if (!organizationId) {
-    return NextResponse.json({ error: 'Sin organización activa' }, { status: 403 });
+    return NextResponse.json(
+      { error: "Sin organización activa" },
+      { status: 403 },
+    );
   }
 
-  // Defensa en profundidad: confirmar que el uid es miembro de la org.
-  const orgSnap = await adminDb().collection('organizaciones').doc(organizationId).get();
+  const orgSnap = await adminDb()
+    .collection("organizaciones")
+    .doc(organizationId)
+    .get();
   if (!orgSnap.exists) {
-    return NextResponse.json({ error: 'Organización no encontrada' }, { status: 404 });
+    return NextResponse.json(
+      { error: "Organización no encontrada" },
+      { status: 404 },
+    );
   }
   const members = (orgSnap.data()?.members ?? {}) as Record<string, string>;
   if (!members[uid]) {
-    return NextResponse.json({ error: 'No autorizado' }, { status: 403 });
+    return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   }
 
   const snap = await adminDb()
-    .collection('invitaciones')
-    .where('organizationId', '==', organizationId)
-    .where('estado', '==', 'pendiente')
+    .collection("invitaciones")
+    .where("organizationId", "==", organizationId)
+    .where("estado", "==", "pendiente")
     .get();
 
   const invitaciones = snap.docs.map((d) => {
     const v = d.data();
     return {
       id: d.id,
-      email: (v.email as string) ?? '',
-      rol: (v.rol as string) ?? 'editor',
+      email: (v.email as string) ?? "",
+      rol: (v.rol as string) ?? "ADMIN",
       expiresAt: (v.expiresAt as string | undefined) ?? null,
-      // token NUNCA se expone.
+      // token NUNCA se expone al cliente
     };
   });
 
@@ -64,65 +84,130 @@ export async function GET(request: NextRequest) {
 
 /**
  * POST /api/org/invitations
- *
  * Genera una nueva invitación para la organización.
- * Body: { rol: "editor" | "lector" | "owner", email?: string }
+ * Body: { rol: RolObrasPro, email?: string }
+ * Auth: header `Authorization: Bearer <idToken>`
  */
 export async function POST(request: NextRequest) {
-  const authHeader = request.headers.get('Authorization') ?? '';
-  if (!authHeader.startsWith('Bearer ')) {
-    return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
+  const authHeader = request.headers.get("Authorization") ?? "";
+  if (!authHeader.startsWith("Bearer ")) {
+    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
   const idToken = authHeader.slice(7);
 
   let uid: string;
   let organizationId: string | undefined;
+  let callerRole: string | undefined;
   try {
     const decoded = await adminAuth().verifyIdToken(idToken);
     uid = decoded.uid;
     organizationId = decoded.organizationId as string | undefined;
+    callerRole = decoded.role as string | undefined;
   } catch {
-    return NextResponse.json({ error: 'Token inválido' }, { status: 401 });
+    return NextResponse.json({ error: "Token inválido" }, { status: 401 });
   }
 
   if (!organizationId) {
-    return NextResponse.json({ error: 'Sin organización activa' }, { status: 403 });
+    return NextResponse.json(
+      { error: "Sin organización activa" },
+      { status: 403 },
+    );
   }
 
-  // Defensa en profundidad: confirmar que el uid es owner o editor
-  const orgSnap = await adminDb().collection('organizaciones').doc(organizationId).get();
-  if (!orgSnap.exists) {
-    return NextResponse.json({ error: 'Organización no encontrada' }, { status: 404 });
-  }
-  const members = (orgSnap.data()?.members ?? {}) as Record<string, string>;
-  const userRole = members[uid];
-  if (userRole !== 'owner' && userRole !== 'editor') {
-    return NextResponse.json({ error: 'Permisos insuficientes' }, { status: 403 });
+  // Solo SUPER_ADMIN y ADMIN pueden invitar
+  if (
+    !callerRole ||
+    !ROLES_PUEDEN_INVITAR.includes(callerRole as RolObrasPro)
+  ) {
+    // Fallback: verificar en DB en caso de que el claim no esté actualizado
+    const orgSnap = await adminDb()
+      .collection("organizaciones")
+      .doc(organizationId)
+      .get();
+    if (!orgSnap.exists) {
+      return NextResponse.json(
+        { error: "Organización no encontrada" },
+        { status: 404 },
+      );
+    }
+    const userDoc = await adminDb().collection("users").doc(uid).get();
+    const dbRole = userDoc.data()?.role as string | undefined;
+    if (!dbRole || !ROLES_PUEDEN_INVITAR.includes(dbRole as RolObrasPro)) {
+      return NextResponse.json(
+        { error: "Permisos insuficientes para invitar miembros" },
+        { status: 403 },
+      );
+    }
   }
 
   try {
-    const body = await request.json();
-    const { rol = 'editor', email = '' } = body;
+    const body = (await request.json()) as { rol?: string; email?: string };
+    const { rol = "GERENTE_PROYECTO", email = "" } = body;
 
-    // Generar un token único y seguro
-    const token = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
-    
-    const docRef = await adminDb().collection('invitaciones').add({
+    // Validar que el rol sea uno de los roles permitidos para invitar
+    if (!ROLES_PERMITIDOS.includes(rol as RolObrasPro)) {
+      return NextResponse.json(
+        {
+          error: `Rol inválido. Valores aceptados: ${ROLES_PERMITIDOS.join(", ")}`,
+        },
+        { status: 400 },
+      );
+    }
+
+    // Token criptográficamente seguro
+    const arr = new Uint8Array(24);
+    crypto.getRandomValues(arr);
+    const token = Array.from(arr)
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+    const expiresAtIso = new Date(
+      Date.now() + 7 * 24 * 60 * 60 * 1000,
+    ).toISOString();
+
+    const docRef = await adminDb().collection("invitaciones").add({
       organizationId,
       createdBy: uid,
       rol,
       email,
-      token, // Este es el secreto
-      estado: 'pendiente',
+      token,
+      estado: "pendiente",
       createdAt: new Date().toISOString(),
-      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(), // Expira en 7 días
+      expiresAt: expiresAtIso,
     });
 
-    const inviteUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/invite?token=${token}`;
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+    const inviteUrl = `${baseUrl}/unirse?token=${token}`;
 
-    return NextResponse.json({ id: docRef.id, inviteUrl, rol, email });
+    let emailSent = false;
+    if (email) {
+      const { sendEmailInvitacion } =
+        await import("@/lib/services/email/invitacion");
+
+      // Obtener el nombre de la organización para el correo
+      const orgDoc = await adminDb()
+        .collection("organizaciones")
+        .doc(organizationId)
+        .get();
+      const organizacionNombre = orgDoc.data()?.nombre || "la organización";
+
+      const res = await sendEmailInvitacion({
+        destinatario: email,
+        organizacionNombre,
+        link: inviteUrl,
+        expiresAt: expiresAtIso,
+      });
+      emailSent = res.ok;
+    }
+
+    return NextResponse.json({
+      id: docRef.id,
+      inviteUrl,
+      rol,
+      email,
+      emailSent,
+    });
   } catch (error) {
     console.error("Error creando invitación:", error);
-    return NextResponse.json({ error: 'Error interno' }, { status: 500 });
+    return NextResponse.json({ error: "Error interno" }, { status: 500 });
   }
 }

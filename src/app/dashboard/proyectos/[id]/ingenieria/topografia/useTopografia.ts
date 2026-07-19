@@ -1,22 +1,30 @@
-import { useState, useMemo, useCallback } from 'react';
-import { PuntoTopografico, MovimientoTierras } from '@/lib/domain/topografia/types';
-import { TopografiaEngine } from '@/lib/engines/topografiaEngine';
+import { useState, useMemo, useCallback } from "react";
+import {
+  PuntoTopografico,
+  MovimientoTierras,
+} from "@/lib/domain/topografia/types";
+import { TopografiaEngine } from "@/lib/engines/topografiaEngine";
 
 export function useTopografia() {
   const [puntos, setPuntos] = useState<PuntoTopografico[]>([]);
   const [cotaRasante, setCotaRasante] = useState<number>(0);
   const [esponjamientoPct, setEsponjamientoPct] = useState<number>(25);
 
-  const agregarPunto = useCallback((punto: Omit<PuntoTopografico, 'id'>) => {
-    setPuntos(prev => [...prev, { ...punto, id: crypto.randomUUID() }]);
+  const agregarPunto = useCallback((punto: Omit<PuntoTopografico, "id">) => {
+    setPuntos((prev) => [...prev, { ...punto, id: crypto.randomUUID() }]);
   }, []);
 
-  const actualizarPunto = useCallback((id: string, updates: Partial<PuntoTopografico>) => {
-    setPuntos(prev => prev.map(p => p.id === id ? { ...p, ...updates } : p));
-  }, []);
+  const actualizarPunto = useCallback(
+    (id: string, updates: Partial<PuntoTopografico>) => {
+      setPuntos((prev) =>
+        prev.map((p) => (p.id === id ? { ...p, ...updates } : p)),
+      );
+    },
+    [],
+  );
 
   const eliminarPunto = useCallback((id: string) => {
-    setPuntos(prev => prev.filter(p => p.id !== id));
+    setPuntos((prev) => prev.filter((p) => p.id !== id));
   }, []);
 
   const limpiarPuntos = useCallback(() => {
@@ -42,7 +50,7 @@ export function useTopografia() {
       puntos,
       resultadosPoligono.area,
       cotaRasante,
-      esponjamientoPct
+      esponjamientoPct,
     );
   }, [puntos, resultadosPoligono.area, cotaRasante, esponjamientoPct]);
 
@@ -58,6 +66,6 @@ export function useTopografia() {
     limpiarPuntos,
     importarPuntos,
     resultadosPoligono,
-    resultadosMovimiento
+    resultadosMovimiento,
   };
 }

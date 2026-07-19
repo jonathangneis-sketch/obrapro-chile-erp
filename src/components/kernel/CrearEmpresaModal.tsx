@@ -1,7 +1,14 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { X, Building2, FileText, Briefcase, Loader2, CheckCircle } from "lucide-react";
+import {
+  X,
+  Building2,
+  FileText,
+  Briefcase,
+  Loader2,
+  CheckCircle,
+} from "lucide-react";
 import type { EmpresaDatos } from "@/types/organizacion";
 
 interface CrearEmpresaModalProps {
@@ -20,7 +27,11 @@ function formatearRut(valor: string): string {
   return `${formateado}-${dv}`;
 }
 
-export default function CrearEmpresaModal({ open, onClose, onCreate }: CrearEmpresaModalProps) {
+export default function CrearEmpresaModal({
+  open,
+  onClose,
+  onCreate,
+}: CrearEmpresaModalProps) {
   const [nombre, setNombre] = useState("");
   const [rut, setRut] = useState("");
   const [razonSocial, setRazonSocial] = useState("");
@@ -116,7 +127,8 @@ export default function CrearEmpresaModal({ open, onClose, onCreate }: CrearEmpr
             maxWidth: "440px",
             background: "#fff",
             borderRadius: "18px",
-            boxShadow: "0 24px 64px rgba(15,23,42,0.18), 0 4px 16px rgba(15,23,42,0.08)",
+            boxShadow:
+              "0 24px 64px rgba(15,23,42,0.18), 0 4px 16px rgba(15,23,42,0.08)",
             overflow: "hidden",
             animation: "slideUp 0.2s cubic-bezier(0.34,1.56,0.64,1)",
           }}
@@ -132,14 +144,36 @@ export default function CrearEmpresaModal({ open, onClose, onCreate }: CrearEmpr
             }}
           >
             <div>
-              <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "4px" }}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "10px",
+                  marginBottom: "4px",
+                }}
+              >
                 <Building2 size={20} color="#fff" />
-                <span style={{ fontSize: "16px", fontWeight: 800, color: "#fff", letterSpacing: "-0.02em" }}>
+                <span
+                  style={{
+                    fontSize: "16px",
+                    fontWeight: 800,
+                    color: "#fff",
+                    letterSpacing: "-0.02em",
+                  }}
+                >
                   Nuevo Workspace de Empresa
                 </span>
               </div>
-              <p style={{ fontSize: "11.5px", color: "rgba(255,255,255,0.7)", margin: 0, lineHeight: 1.4 }}>
-                El RUT es opcional. Puedes agregar tu empresa sin tener una sociedad constituida.
+              <p
+                style={{
+                  fontSize: "11.5px",
+                  color: "rgba(255,255,255,0.7)",
+                  margin: 0,
+                  lineHeight: 1.4,
+                }}
+              >
+                El RUT es opcional. Puedes agregar tu empresa sin tener una
+                sociedad constituida.
               </p>
             </div>
             <button
@@ -162,17 +196,23 @@ export default function CrearEmpresaModal({ open, onClose, onCreate }: CrearEmpr
           {/* Body */}
           <form onSubmit={handleSubmit} style={{ padding: "24px" }}>
             {exito ? (
-              <div style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: "12px",
-                padding: "20px 0",
-                color: "#16A34A",
-              }}>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  gap: "12px",
+                  padding: "20px 0",
+                  color: "#16A34A",
+                }}
+              >
                 <CheckCircle size={40} />
-                <span style={{ fontSize: "14px", fontWeight: 700 }}>¡Workspace creado!</span>
-                <span style={{ fontSize: "12px", color: "#6B7280" }}>Cambiando al nuevo espacio...</span>
+                <span style={{ fontSize: "14px", fontWeight: 700 }}>
+                  ¡Workspace creado!
+                </span>
+                <span style={{ fontSize: "12px", color: "#6B7280" }}>
+                  Cambiando al nuevo espacio...
+                </span>
               </div>
             ) : (
               <>
@@ -183,7 +223,7 @@ export default function CrearEmpresaModal({ open, onClose, onCreate }: CrearEmpr
                   label="Nombre del workspace *"
                   placeholder="Ej: Constructora Alfa, Ingeniería Beta..."
                   value={nombre}
-                  onChange={e => setNombre(e.target.value)}
+                  onChange={(e) => setNombre(e.target.value)}
                   icon={<Briefcase size={14} color="#94A3B8" />}
                 />
 
@@ -204,7 +244,7 @@ export default function CrearEmpresaModal({ open, onClose, onCreate }: CrearEmpr
                   label="Razón social (opcional)"
                   placeholder="Ej: Constructora Alfa SpA"
                   value={razonSocial}
-                  onChange={e => setRazonSocial(e.target.value)}
+                  onChange={(e) => setRazonSocial(e.target.value)}
                   icon={<Building2 size={14} color="#94A3B8" />}
                 />
 
@@ -214,27 +254,31 @@ export default function CrearEmpresaModal({ open, onClose, onCreate }: CrearEmpr
                   label="Giro / Rubro (opcional)"
                   placeholder="Ej: Construcción de edificios"
                   value={giro}
-                  onChange={e => setGiro(e.target.value)}
+                  onChange={(e) => setGiro(e.target.value)}
                   icon={<FileText size={14} color="#94A3B8" />}
                   marginBottom="0"
                 />
 
                 {error && (
-                  <div style={{
-                    marginTop: "12px",
-                    padding: "8px 12px",
-                    borderRadius: "8px",
-                    background: "#FEF2F2",
-                    color: "#DC2626",
-                    fontSize: "12px",
-                    fontWeight: 500,
-                  }}>
+                  <div
+                    style={{
+                      marginTop: "12px",
+                      padding: "8px 12px",
+                      borderRadius: "8px",
+                      background: "#FEF2F2",
+                      color: "#DC2626",
+                      fontSize: "12px",
+                      fontWeight: 500,
+                    }}
+                  >
                     {error}
                   </div>
                 )}
 
                 {/* Acciones */}
-                <div style={{ display: "flex", gap: "10px", marginTop: "20px" }}>
+                <div
+                  style={{ display: "flex", gap: "10px", marginTop: "20px" }}
+                >
                   <button
                     type="button"
                     onClick={onClose}
@@ -274,7 +318,13 @@ export default function CrearEmpresaModal({ open, onClose, onCreate }: CrearEmpr
                     }}
                   >
                     {enviando ? (
-                      <><Loader2 size={14} style={{ animation: "spin 1s linear infinite" }} /> Creando...</>
+                      <>
+                        <Loader2
+                          size={14}
+                          style={{ animation: "spin 1s linear infinite" }}
+                        />{" "}
+                        Creando...
+                      </>
                     ) : (
                       "Crear workspace"
                     )}
@@ -308,20 +358,44 @@ interface InputFieldProps {
 }
 
 const InputField = React.forwardRef<HTMLInputElement, InputFieldProps>(
-  ({ id, label, placeholder, value, onChange, icon, hint, marginBottom = "14px" }, ref) => (
+  (
+    {
+      id,
+      label,
+      placeholder,
+      value,
+      onChange,
+      icon,
+      hint,
+      marginBottom = "14px",
+    },
+    ref,
+  ) => (
     <div style={{ marginBottom }}>
       <label
         htmlFor={id}
-        style={{ display: "block", fontSize: "11.5px", fontWeight: 700, color: "#374151", marginBottom: "5px", letterSpacing: "0.01em" }}
+        style={{
+          display: "block",
+          fontSize: "11.5px",
+          fontWeight: 700,
+          color: "#374151",
+          marginBottom: "5px",
+          letterSpacing: "0.01em",
+        }}
       >
         {label}
       </label>
       <div style={{ position: "relative" }}>
         {icon && (
-          <div style={{
-            position: "absolute", left: "10px", top: "50%", transform: "translateY(-50%)",
-            pointerEvents: "none",
-          }}>
+          <div
+            style={{
+              position: "absolute",
+              left: "10px",
+              top: "50%",
+              transform: "translateY(-50%)",
+              pointerEvents: "none",
+            }}
+          >
             {icon}
           </div>
         )}
@@ -343,14 +417,16 @@ const InputField = React.forwardRef<HTMLInputElement, InputFieldProps>(
             boxSizing: "border-box",
             transition: "border-color 0.15s",
           }}
-          onFocus={e => (e.target.style.borderColor = "#2D6BE4")}
-          onBlur={e => (e.target.style.borderColor = "#E2E8F0")}
+          onFocus={(e) => (e.target.style.borderColor = "#2D6BE4")}
+          onBlur={(e) => (e.target.style.borderColor = "#E2E8F0")}
         />
       </div>
       {hint && (
-        <p style={{ margin: "4px 0 0", fontSize: "11px", color: "#94A3B8" }}>{hint}</p>
+        <p style={{ margin: "4px 0 0", fontSize: "11px", color: "#94A3B8" }}>
+          {hint}
+        </p>
       )}
     </div>
-  )
+  ),
 );
 InputField.displayName = "InputField";

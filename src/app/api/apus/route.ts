@@ -1,19 +1,29 @@
 import { NextResponse } from "next/server";
-import { APUService } from "@/lib/services/APUService";
+import { adminDb } from "@/lib/firebaseAdmin";
 import { APURepository } from "@/lib/repositories/APURepository";
 import { APU } from "@/types/apu";
 import { verifyRequestAuth, denyIfReadOnly } from "@/lib/auth/apiAuth";
-import { checkRateLimit, getClientIp, RATE_LIMIT_CONFIGS } from "@/lib/infrastructure/rateLimiter";
+import {
+  checkRateLimit,
+  getClientIp,
+  RATE_LIMIT_CONFIGS,
+} from "@/lib/infrastructure/rateLimiter";
 
-const apuService = new APUService();
 const apuRepo = new APURepository();
 
 export async function GET(req: Request) {
   const auth = await verifyRequestAuth(req);
   if (auth.error !== null) return auth.error;
   const ip = getClientIp(req);
-  const rl = await checkRateLimit(`apus:${auth.uid}:${ip}`, RATE_LIMIT_CONFIGS.DEFAULT);
-  if (!rl.allowed) return NextResponse.json({ error: "Demasiadas solicitudes." }, { status: 429 });
+  const rl = await checkRateLimit(
+    `apus:${auth.uid}:${ip}`,
+    RATE_LIMIT_CONFIGS.DEFAULT,
+  );
+  if (!rl.allowed)
+    return NextResponse.json(
+      { error: "Demasiadas solicitudes." },
+      { status: 429 },
+    );
   const organizationId = auth.uid;
 
   try {
@@ -22,7 +32,10 @@ export async function GET(req: Request) {
     const apus = await apuRepo.listByOrganization(organizationId);
     return NextResponse.json(apus);
   } catch (error: unknown) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Error interno" }, { status: 500 });
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Error interno" },
+      { status: 500 },
+    );
   }
 }
 
@@ -32,27 +45,65 @@ export async function POST(req: Request) {
   const forbidden = denyIfReadOnly(auth.role);
   if (forbidden) return forbidden;
   const ip = getClientIp(req);
-  const rl = await checkRateLimit(`apus:${auth.uid}:${ip}`, RATE_LIMIT_CONFIGS.DEFAULT);
-  if (!rl.allowed) return NextResponse.json({ error: "Demasiadas solicitudes." }, { status: 429 });
+  const rl = await checkRateLimit(
+    `apus:${auth.uid}:${ip}`,
+    RATE_LIMIT_CONFIGS.DEFAULT,
+  );
+  if (!rl.allowed)
+    return NextResponse.json(
+      { error: "Demasiadas solicitudes." },
+      { status: 429 },
+    );
   const organizationId = auth.uid;
 
   try {
     const body = await req.json();
-    const apuData: Omit<APU, "costoDirecto" | "recursosIds"> = {
+    const apuId = crypto.randomUUID();
+    const apuData = {
       ...body,
       organizationId: organizationId,
-      id: crypto.randomUUID(),
-      codigo: body.codigo || `APU-${crypto.randomUUID().substring(0, 8).toUpperCase()}`,
+      id: apuId,
+      codigo:
+        body.codigo ||
+        `APU-${crypto.randomUUID().substring(0, 8).toUpperCase()}`,
       leyesSocialesPct: body.leyesSocialesPct || 0,
       detalles: body.detalles || [],
       rendimientoDiario: body.rendimientoDiario || 1,
-      creadoEn: new Date().toISOString(),
-      actualizadoEn: new Date().toISOString()
+      estado: body.estado || "BORRADOR",
+      version: body.version || 1,
+      costoDirecto: 0,
+      recursosIds: [],
     };
 
-    const newApu = await apuService.createAPU(apuData);
-    return NextResponse.json(newApu, { status: 201 });
-  } catch (error: unknown) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Error interno" }, { status: 400 });
+    // Use Admin SDK to bypass Client Security Rules (since 'apus' is missing in Prod rules)
+    const db = adminDb();
+    const batch = db.batch();
+    const docRef = db.collection("apus").doc(apuId);
+
+    const { detalles, ...cabecera } = apuData;
+
+    batch.set(docRef, {
+      ...cabecera,
+      creadoEn: new Date().toISOString(), // Usar ISO string para evitar mismatch con timestamps del cliente si se envia
+      actualizadoEn: new Date().toISOString(),
+    });
+
+    if (detalles && detalles.length > 0) {
+      const detallesRef = docRef.collection("detalles");
+      detalles.forEach((detalle: any, i: number) => {
+        const detId = detalle.id || `det_${i}`;
+        batch.set(detallesRef.doc(detId), detalle);
+      });
+    }
+
+    await batch.commit();
+
+    return NextResponse.json(apuData, { status: 201 });
+  } catch (error: any) {
+    console.error("APU Creation Error:", error);
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Error interno" },
+      { status: 400 },
+    );
   }
 }

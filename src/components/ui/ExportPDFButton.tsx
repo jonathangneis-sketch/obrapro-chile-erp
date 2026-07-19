@@ -13,18 +13,18 @@ interface ExportPDFButtonProps {
   className?: string;
 }
 
-export function ExportPDFButton({ 
-  targetElementId, 
-  filename = "Documento_CONSTRUX.pdf", 
+export function ExportPDFButton({
+  targetElementId,
+  filename = "Documento_CONSTRUX.pdf",
   label = "Exportar PDF",
-  className 
+  className,
 }: ExportPDFButtonProps) {
   const [isExporting, setIsExporting] = useState(false);
 
   const handleExport = async () => {
     setIsExporting(true);
     const toastId = toast.loading("Generando documento corporativo...");
-    
+
     try {
       await GeneratorService.exportElementToPDF(targetElementId, filename, {
         orientation: "portrait",
@@ -44,8 +44,8 @@ export function ExportPDFButton({
       onClick={handleExport}
       disabled={isExporting}
       className={cn(
-        "pdf-exclude flex items-center gap-2 bg-white dark:bg-[#1A1D24] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 hover:border-[#C8973A] transition-colors px-4 py-2 rounded-xl font-bold text-sm shadow-sm disabled:opacity-50",
-        className
+        "pdf-exclude flex items-center gap-2 bg-[var(--bg-surface)] dark:bg-[#1A1D24] text-[var(--text-primary)] border border-[var(--border-subtle)] dark:border-white/10 hover:bg-[var(--bg-base)] dark:hover:bg-[var(--bg-surface)]/5 hover:border-[#C8973A] transition-colors px-4 py-2 rounded-xl font-bold text-sm shadow-sm disabled:opacity-50",
+        className,
       )}
     >
       {isExporting ? (

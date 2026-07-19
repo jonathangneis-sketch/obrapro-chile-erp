@@ -5,7 +5,16 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { CRMRepository } from "@/lib/repositories/CRMRepo";
 import { OportunidadComercial, EtapaPipeline } from "@/types/crm";
-import { Plus, GripVertical, Building, DollarSign, Calendar, Target, X, TrendingUp } from "lucide-react";
+import {
+  Plus,
+  GripVertical,
+  Building,
+  DollarSign,
+  Calendar,
+  Target,
+  X,
+  TrendingUp,
+} from "lucide-react";
 
 const ETAPAS: EtapaPipeline[] = [
   "lead",
@@ -16,13 +25,58 @@ const ETAPAS: EtapaPipeline[] = [
   "perdido",
 ];
 
-const ETAPA_META: Record<EtapaPipeline, { label: string; color: string; bg: string }> = {
-  lead:                { label: "Lead Inicial",        color: "#3B82F6", bg: "rgba(59,130,246,0.08)"  },
-  contacto:            { label: "Contacto",            color: "#FF6B2B", bg: "rgba(255,107,43,0.08)"  },
-  presupuesto_enviado: { label: "Presupuesto Enviado", color: "#F59E0B", bg: "rgba(245,158,11,0.08)"  },
-  negociacion:         { label: "Negociación",         color: "#8B5CF6", bg: "rgba(139,92,246,0.08)"  },
-  contrato_firmado:    { label: "Contrato Firmado",    color: "#10B981", bg: "rgba(16,185,129,0.08)"  },
-  perdido:             { label: "Perdido",             color: "#EF4444", bg: "rgba(239,68,68,0.08)"   },
+const ETAPA_META: Record<
+  EtapaPipeline,
+  { label: string; color: string; bgClass: string; borderClass: string; textClass: string; badgeBg: string }
+> = {
+  lead: {
+    label: "Lead Inicial",
+    color: "#3B82F6",
+    bgClass: "bg-blue-500/5",
+    borderClass: "border-blue-500/20",
+    textClass: "text-blue-500",
+    badgeBg: "rgba(59,130,246,0.1)",
+  },
+  contacto: {
+    label: "Contacto",
+    color: "#FF6B2B",
+    bgClass: "bg-orange-500/5",
+    borderClass: "border-orange-500/20",
+    textClass: "text-orange-500",
+    badgeBg: "rgba(255,107,43,0.1)",
+  },
+  presupuesto_enviado: {
+    label: "Presupuesto Enviado",
+    color: "#F59E0B",
+    bgClass: "bg-amber-500/5",
+    borderClass: "border-amber-500/20",
+    textClass: "text-amber-500",
+    badgeBg: "rgba(245,158,11,0.1)",
+  },
+  negociacion: {
+    label: "Negociación",
+    color: "#8B5CF6",
+    bgClass: "bg-purple-500/5",
+    borderClass: "border-purple-500/20",
+    textClass: "text-purple-500",
+    badgeBg: "rgba(139,92,246,0.1)",
+  },
+  contrato_firmado: {
+    label: "Contrato Firmado",
+    color: "#10B981",
+    bgClass: "bg-emerald-500/5",
+    borderClass: "border-emerald-500/20",
+    textClass: "text-emerald-500",
+    badgeBg: "rgba(16,185,129,0.1)",
+  },
+  perdido: { 
+    label: "Perdido", 
+    color: "#EF4444", 
+    bgClass: "bg-red-500/5",
+    borderClass: "border-red-500/20",
+    textClass: "text-red-500",
+    badgeBg: "rgba(239,68,68,0.1)" 
+  },
 };
 
 interface FormState {
@@ -47,19 +101,15 @@ const emptyForm = (): FormState => ({
   fechaEstimadaCierre: "",
 });
 
-const inputSty: React.CSSProperties = {
-  width: "100%", padding: "8px 12px", background: "var(--bg-base)",
-  border: "1px solid var(--border-default)", borderRadius: "6px",
-  color: "var(--text-primary)", fontSize: "13px", outline: "none", boxSizing: "border-box",
-};
-
-const labelSty: React.CSSProperties = {
-  display: "block", marginBottom: "6px", fontSize: "11px", fontWeight: 600,
-  color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.05em",
-};
+const inputClasses = "w-full px-4 py-3 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all";
+const labelClasses = "block mb-2 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider";
 
 const formatCLP = (val: number) =>
-  val.toLocaleString("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
+  val.toLocaleString("es-CL", {
+    style: "currency",
+    currency: "CLP",
+    maximumFractionDigits: 0,
+  });
 
 export default function CRMPipelinePage() {
   const { user, sesion } = useAuth();
@@ -72,11 +122,17 @@ export default function CRMPipelinePage() {
 
   useEffect(() => {
     const isGuest = user?.isAnonymous || user?.uid?.startsWith("demo-");
-    if (isGuest || !sesion?.organizationId) { setLoading(false); return; }
+
+    if (isGuest || !sesion?.organizationId) {
+      setLoading(false);
+      return;
+    }
 
     const fetchData = async () => {
       try {
-        const data = await CRMRepository.getOportunidades(sesion.organizationId);
+        const data = await CRMRepository.getOportunidades(
+          sesion.organizationId,
+        );
         setItems(data);
       } catch (error: unknown) {
         console.error("Error cargando pipeline", error);
@@ -87,9 +143,13 @@ export default function CRMPipelinePage() {
     void fetchData();
   }, [user, sesion]);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+    >,
+  ) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -113,7 +173,7 @@ export default function CRMPipelinePage() {
         actualizadoEn: now,
       };
       await CRMRepository.saveOportunidad(sesion.organizationId, nueva);
-      setItems(prev => [...prev, nueva]);
+      setItems((prev) => [...prev, nueva]);
       setShowForm(false);
       setFormData(emptyForm());
     } catch (error: unknown) {
@@ -128,7 +188,10 @@ export default function CRMPipelinePage() {
     e.dataTransfer.effectAllowed = "move";
   };
 
-  const handleDragOver = (e: React.DragEvent<HTMLDivElement>, etapa: EtapaPipeline) => {
+  const handleDragOver = (
+    e: React.DragEvent<HTMLDivElement>,
+    etapa: EtapaPipeline,
+  ) => {
     e.preventDefault();
     e.dataTransfer.dropEffect = "move";
     setDragOver(etapa);
@@ -136,54 +199,65 @@ export default function CRMPipelinePage() {
 
   const handleDragLeave = () => setDragOver(null);
 
-  const handleDrop = async (e: React.DragEvent<HTMLDivElement>, nuevaEtapa: EtapaPipeline) => {
+  const handleDrop = async (
+    e: React.DragEvent<HTMLDivElement>,
+    nuevaEtapa: EtapaPipeline,
+  ) => {
     e.preventDefault();
     setDragOver(null);
     const id = e.dataTransfer.getData("opId");
     if (!id || !sesion?.organizationId) return;
-    const current = items.find(it => it.id === id);
+    const current = items.find((it) => it.id === id);
     if (!current || current.etapaActual === nuevaEtapa) return;
 
-    const updated: OportunidadComercial = { ...current, etapaActual: nuevaEtapa, actualizadoEn: Date.now() };
-    setItems(prev => prev.map(it => it.id === id ? updated : it));
+    const updated: OportunidadComercial = {
+      ...current,
+      etapaActual: nuevaEtapa,
+      actualizadoEn: Date.now(),
+    };
+    setItems((prev) => prev.map((it) => (it.id === id ? updated : it)));
 
     try {
       await CRMRepository.saveOportunidad(sesion.organizationId, updated);
     } catch (error: unknown) {
       console.error("Error moviendo oportunidad", error);
-      setItems(prev => prev.map(it => it.id === id ? current : it));
+      setItems((prev) => prev.map((it) => (it.id === id ? current : it)));
     }
   };
 
   if (loading) {
     return (
-      <div style={{ padding: "24px", background: "var(--bg-base)", minHeight: "100vh", display: "flex", justifyContent: "center", alignItems: "center" }}>
-        <p style={{ color: "var(--text-muted)", fontSize: "14px" }}>Cargando pipeline...</p>
+      <div className="flex items-center justify-center min-h-screen p-10 bg-transparent">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-8 h-8 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
+          <p className="text-[14px] text-[var(--text-muted)] font-medium">Cargando pipeline...</p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div style={{ padding: "24px", background: "var(--bg-base)", minHeight: "100vh" }}>
+    <div className="p-8 md:p-10 lg:p-12 min-h-screen flex flex-col">
       {/* Header */}
-      <div style={{ marginBottom: "24px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-10 gap-4">
         <div>
-          <h1 style={{ fontFamily: "Sora, sans-serif", fontSize: "24px", fontWeight: 600, color: "var(--text-primary)", margin: 0 }}>
-            Pipeline Comercial
-          </h1>
-          <p style={{ color: "var(--text-secondary)", fontSize: "13px", marginTop: "4px" }}>
+          <div className="flex items-center gap-3 mb-2">
+            <div className="w-10 h-10 rounded-xl bg-[var(--primary)]/10 flex items-center justify-center">
+              <Target size={20} className="text-[var(--primary)]" />
+            </div>
+            <h1 className="font-sora text-3xl font-black text-[var(--text-primary)] tracking-tight">
+              Pipeline Comercial
+            </h1>
+          </div>
+          <p className="text-[14px] text-[var(--text-secondary)] font-medium max-w-xl">
             Gestión de prospectos y licitaciones con Drag &amp; Drop — ObraPro Chile
           </p>
         </div>
         <motion.button
           whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.97 }}
+          whileTap={{ scale: 0.98 }}
           onClick={() => setShowForm(true)}
-          style={{
-            display: "flex", alignItems: "center", gap: "8px", background: "var(--primary)",
-            color: "#ffffff", border: "none", borderRadius: "6px", padding: "8px 16px",
-            fontSize: "13px", fontWeight: 600, cursor: "pointer",
-          }}
+          className="flex items-center gap-2 px-6 py-3 bg-[var(--primary)] text-white rounded-full font-bold text-[13px] shadow-lg shadow-[var(--primary)]/20 transition-all"
         >
           <Plus size={16} />
           Nueva Oportunidad
@@ -194,70 +268,149 @@ export default function CRMPipelinePage() {
       <AnimatePresence>
         {showForm && (
           <motion.div
-            initial={{ opacity: 0, y: -12 }}
+            initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            style={{
-              background: "var(--bg-surface)", border: "1px solid var(--border-default)",
-              borderRadius: "12px", padding: "24px", marginBottom: "24px", position: "relative",
-            }}
+            exit={{ opacity: 0, y: -20 }}
+            className="bg-[var(--bg-surface)] border border-[var(--border-default)]/40 rounded-[2rem] p-8 shadow-2xl shadow-black/5 mb-10 relative overflow-hidden"
           >
+            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[var(--primary)] to-[var(--accent)]" />
+            
             <button
-              onClick={() => { setShowForm(false); setFormData(emptyForm()); }}
-              style={{ position: "absolute", top: "16px", right: "16px", background: "transparent", border: "none", cursor: "pointer", color: "var(--text-muted)" }}
+              onClick={() => {
+                setShowForm(false);
+                setFormData(emptyForm());
+              }}
+              className="absolute top-6 right-6 p-2 rounded-full hover:bg-[var(--bg-base)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
             >
-              <X size={18} />
+              <X size={20} />
             </button>
 
-            <h2 style={{ fontSize: "16px", fontWeight: 600, color: "var(--text-primary)", margin: "0 0 20px 0" }}>
+            <h2 className="text-xl font-bold text-[var(--text-primary)] mb-8 flex items-center gap-2">
               Registrar Oportunidad Comercial
             </h2>
 
             <form onSubmit={handleSave}>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px", marginBottom: "16px" }}>
-                <div style={{ gridColumn: "1 / -1" }}>
-                  <label style={labelSty}>Nombre del Proyecto / Licitación</label>
-                  <input type="text" name="nombreProyecto" value={formData.nombreProyecto} onChange={handleChange} style={inputSty} required placeholder="ej. Construcción Galpón Industrial Las Condes" />
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                <div className="md:col-span-2 lg:col-span-3">
+                  <label className={labelClasses}>Nombre del Proyecto / Licitación</label>
+                  <input
+                    type="text"
+                    name="nombreProyecto"
+                    value={formData.nombreProyecto}
+                    onChange={handleChange}
+                    className={inputClasses}
+                    required
+                    placeholder="ej. Construcción Galpón Industrial Las Condes"
+                  />
                 </div>
                 <div>
-                  <label style={labelSty}>Razón Social Cliente</label>
-                  <input type="text" name="clienteRazonSocial" value={formData.clienteRazonSocial} onChange={handleChange} style={inputSty} required />
+                  <label className={labelClasses}>Razón Social Cliente</label>
+                  <input
+                    type="text"
+                    name="clienteRazonSocial"
+                    value={formData.clienteRazonSocial}
+                    onChange={handleChange}
+                    className={inputClasses}
+                    required
+                    placeholder="Constructora ABC SpA"
+                  />
                 </div>
                 <div>
-                  <label style={labelSty}>RUT Cliente</label>
-                  <input type="text" name="rutCliente" value={formData.rutCliente} onChange={handleChange} style={inputSty} required placeholder="ej. 76.123.456-7" />
+                  <label className={labelClasses}>RUT Cliente</label>
+                  <input
+                    type="text"
+                    name="rutCliente"
+                    value={formData.rutCliente}
+                    onChange={handleChange}
+                    className={inputClasses}
+                    required
+                    placeholder="76.123.456-7"
+                  />
                 </div>
                 <div>
-                  <label style={labelSty}>Monto Estimado Neto (CLP)</label>
-                  <input type="number" name="montoEstimadoNeto" value={formData.montoEstimadoNeto} onChange={handleChange} style={inputSty} required min="0" />
+                  <label className={labelClasses}>Monto Estimado Neto (CLP)</label>
+                  <div className="relative">
+                    <DollarSign size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+                    <input
+                      type="number"
+                      name="montoEstimadoNeto"
+                      value={formData.montoEstimadoNeto}
+                      onChange={handleChange}
+                      className={`${inputClasses} pl-10`}
+                      required
+                      min="0"
+                    />
+                  </div>
                 </div>
                 <div>
-                  <label style={labelSty}>Probabilidad Éxito (%)</label>
-                  <input type="number" name="probabilidadExito" value={formData.probabilidadExito} onChange={handleChange} style={inputSty} required min="0" max="100" />
+                  <label className={labelClasses}>Probabilidad Éxito (%)</label>
+                  <input
+                    type="number"
+                    name="probabilidadExito"
+                    value={formData.probabilidadExito}
+                    onChange={handleChange}
+                    className={inputClasses}
+                    required
+                    min="0"
+                    max="100"
+                  />
                 </div>
                 <div>
-                  <label style={labelSty}>Etapa Inicial</label>
-                  <select name="etapaActual" value={formData.etapaActual} onChange={handleChange} style={inputSty}>
-                    {ETAPAS.map(e => (
-                      <option key={e} value={e}>{ETAPA_META[e].label}</option>
+                  <label className={labelClasses}>Etapa Inicial</label>
+                  <select
+                    name="etapaActual"
+                    value={formData.etapaActual}
+                    onChange={handleChange}
+                    className={inputClasses}
+                  >
+                    {ETAPAS.map((e) => (
+                      <option key={e} value={e}>
+                        {ETAPA_META[e].label}
+                      </option>
                     ))}
                   </select>
                 </div>
                 <div>
-                  <label style={labelSty}>Fecha Estimada Cierre</label>
-                  <input type="date" name="fechaEstimadaCierre" value={formData.fechaEstimadaCierre} onChange={handleChange} style={inputSty} required />
+                  <label className={labelClasses}>Fecha Estimada Cierre</label>
+                  <input
+                    type="date"
+                    name="fechaEstimadaCierre"
+                    value={formData.fechaEstimadaCierre}
+                    onChange={handleChange}
+                    className={inputClasses}
+                    required
+                  />
                 </div>
-                <div style={{ gridColumn: "1 / -1" }}>
-                  <label style={labelSty}>Descripción (opcional)</label>
-                  <textarea name="descripcion" value={formData.descripcion} onChange={handleChange} style={{ ...inputSty, resize: "vertical", minHeight: "56px" }} />
+                <div className="md:col-span-2 lg:col-span-3">
+                  <label className={labelClasses}>Descripción (opcional)</label>
+                  <textarea
+                    name="descripcion"
+                    value={formData.descripcion}
+                    onChange={handleChange}
+                    className={`${inputClasses} resize-y min-h-[100px]`}
+                    placeholder="Detalles adicionales sobre la licitación, contactos clave..."
+                  />
                 </div>
               </div>
 
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "12px" }}>
-                <button type="button" onClick={() => { setShowForm(false); setFormData(emptyForm()); }} style={{ background: "transparent", color: "var(--text-secondary)", border: "1px solid var(--border-default)", borderRadius: "6px", padding: "8px 16px", fontSize: "13px", fontWeight: 600, cursor: "pointer" }}>
+              <div className="flex justify-end gap-4 pt-6 border-t border-[var(--border-subtle)]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowForm(false);
+                    setFormData(emptyForm());
+                  }}
+                  className="px-6 py-3 rounded-full font-bold text-[13px] text-[var(--text-secondary)] hover:bg-[var(--bg-base)] transition-colors border border-[var(--border-default)]"
+                >
                   Cancelar
                 </button>
-                <button type="submit" disabled={saving} style={{ background: "var(--primary)", color: "#ffffff", border: "none", borderRadius: "6px", padding: "8px 16px", fontSize: "13px", fontWeight: 600, cursor: saving ? "not-allowed" : "pointer", opacity: saving ? 0.7 : 1 }}>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className={`px-8 py-3 rounded-full font-bold text-[13px] text-white bg-[var(--primary)] shadow-lg shadow-[var(--primary)]/20 transition-all ${
+                    saving ? "opacity-70 cursor-not-allowed" : "hover:-translate-y-0.5"
+                  }`}
+                >
                   {saving ? "Guardando..." : "Guardar Oportunidad"}
                 </button>
               </div>
@@ -267,11 +420,14 @@ export default function CRMPipelinePage() {
       </AnimatePresence>
 
       {/* Kanban board */}
-      <div style={{ display: "flex", gap: "14px", overflowX: "auto", paddingBottom: "16px", alignItems: "flex-start", minHeight: "60vh" }}>
+      <div className="flex gap-6 overflow-x-auto pb-8 items-start flex-1 w-full snap-x">
         {ETAPAS.map((etapa) => {
           const meta = ETAPA_META[etapa];
-          const colItems = items.filter(it => it.etapaActual === etapa);
-          const totalValor = colItems.reduce((acc, it) => acc + it.montoEstimadoNeto, 0);
+          const colItems = items.filter((it) => it.etapaActual === etapa);
+          const totalValor = colItems.reduce(
+            (acc, it) => acc + it.montoEstimadoNeto,
+            0,
+          );
           const isOver = dragOver === etapa;
 
           return (
@@ -280,80 +436,85 @@ export default function CRMPipelinePage() {
               onDragOver={(e) => handleDragOver(e, etapa)}
               onDragLeave={handleDragLeave}
               onDrop={(e) => handleDrop(e, etapa)}
-              style={{
-                flex: "0 0 272px",
-                background: isOver ? meta.bg : "var(--bg-surface)",
-                border: `1px solid ${isOver ? meta.color : "var(--border-subtle)"}`,
-                borderRadius: "8px",
-                padding: "12px",
-                display: "flex",
-                flexDirection: "column",
-                gap: "10px",
-                transition: "border-color 0.15s, background 0.15s",
-              }}
+              className={`flex-none w-[320px] snap-center rounded-[1.5rem] p-4 flex flex-col gap-4 border transition-all duration-200 ${
+                isOver ? `${meta.bgClass} ${meta.borderClass}` : "bg-[var(--bg-surface)] border-[var(--border-subtle)] shadow-sm"
+              }`}
             >
               {/* Column header */}
-              <div style={{ paddingBottom: "8px", borderBottom: `2px solid ${meta.color}` }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <h3 style={{ fontSize: "11px", fontWeight: 700, color: meta.color, margin: 0, textTransform: "uppercase", letterSpacing: "0.06em" }}>
-                    {meta.label}
-                  </h3>
-                  <span style={{ background: meta.bg, color: meta.color, border: `1px solid ${meta.color}40`, borderRadius: "10px", padding: "1px 7px", fontSize: "10px", fontWeight: 700 }}>
+              <div className="pb-3 flex flex-col gap-2 border-b border-[var(--border-subtle)]">
+                <div className="flex justify-between items-center">
+                  <div className="flex items-center gap-2">
+                    <div className={`w-2 h-2 rounded-full`} style={{ backgroundColor: meta.color }} />
+                    <h3 className={`text-[12px] font-black uppercase tracking-widest ${meta.textClass}`}>
+                      {meta.label}
+                    </h3>
+                  </div>
+                  <span
+                    className="px-2.5 py-0.5 rounded-full text-[11px] font-black"
+                    style={{ background: meta.badgeBg, color: meta.color }}
+                  >
                     {colItems.length}
                   </span>
                 </div>
                 {totalValor > 0 && (
-                  <span style={{ fontSize: "10px", color: "var(--text-secondary)", fontWeight: 500 }}>
+                  <span className="text-[12px] font-mono font-semibold text-[var(--text-secondary)]">
                     {formatCLP(totalValor)}
                   </span>
                 )}
               </div>
 
               {/* Cards */}
-              <div style={{ display: "flex", flexDirection: "column", gap: "8px", minHeight: "120px" }}>
+              <div className="flex flex-col gap-3 min-h-[150px]">
                 <AnimatePresence>
-                  {colItems.map(item => (
+                  {colItems.map((item) => (
                     <motion.div
                       key={item.id}
                       layout
-                      initial={{ opacity: 0, scale: 0.96 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.94 }}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.95 }}
                       draggable
-                      onDragStart={(e) => handleDragStart(e as unknown as React.DragEvent<HTMLDivElement>, item.id)}
-                      style={{
-                        background: "var(--bg-base)",
-                        border: "1px solid var(--border-subtle)",
-                        borderRadius: "6px",
-                        padding: "12px",
-                        cursor: "grab",
-                        position: "relative",
-                        userSelect: "none",
-                      }}
-                      whileHover={{ boxShadow: "0 4px 12px rgba(0,0,0,0.07)" }}
+                      onDragStart={(e) =>
+                        handleDragStart(
+                          e as unknown as React.DragEvent<HTMLDivElement>,
+                          item.id,
+                        )
+                      }
+                      className="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-2xl p-5 cursor-grab relative hover:shadow-xl hover:shadow-[var(--shadow-color,rgba(0,0,0,0.05))] hover:border-[var(--border-default)] transition-all group"
                     >
-                      <GripVertical size={13} color="var(--text-muted)" style={{ position: "absolute", right: "8px", top: "10px" }} />
+                      <GripVertical
+                        size={14}
+                        className="absolute right-4 top-5 text-[var(--text-muted)] opacity-0 group-hover:opacity-100 transition-opacity"
+                      />
 
-                      <h4 style={{ fontSize: "12px", fontWeight: 600, color: "var(--text-primary)", margin: "0 0 8px 0", paddingRight: "20px", lineHeight: 1.3 }}>
+                      <h4 className="text-[14px] font-bold text-[var(--text-primary)] mb-4 pr-6 leading-tight">
                         {item.nombreProyecto}
                       </h4>
 
-                      <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: "5px", fontSize: "11px", color: "var(--text-secondary)" }}>
-                          <Building size={11} color="var(--primary)" />
-                          <span>{item.clienteRazonSocial}</span>
-                        </div>
-                        <div style={{ display: "flex", alignItems: "center", gap: "5px", fontSize: "11px", color: "var(--text-secondary)" }}>
-                          <DollarSign size={11} color="#10B981" />
-                          <strong style={{ color: "var(--text-primary)", fontFamily: "monospace" }}>{formatCLP(item.montoEstimadoNeto)}</strong>
-                        </div>
-                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "4px" }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "10px", color: "var(--text-muted)" }}>
-                            <Calendar size={10} />
-                            {new Date(item.fechaEstimadaCierre).toLocaleDateString("es-CL")}
+                      <div className="flex flex-col gap-2.5">
+                        <div className="flex items-center gap-2.5 text-[12px] text-[var(--text-secondary)] font-medium">
+                          <div className="w-6 h-6 rounded-lg bg-[var(--primary)]/10 flex items-center justify-center">
+                            <Building size={12} className="text-[var(--primary)]" />
                           </div>
-                          <div style={{ display: "flex", alignItems: "center", gap: "3px", fontSize: "10px", fontWeight: 700, padding: "2px 6px", background: "rgba(255,107,43,0.1)", color: "var(--accent)", borderRadius: "4px" }}>
-                            <Target size={9} /> {item.probabilidadExito}%
+                          <span className="truncate">{item.clienteRazonSocial}</span>
+                        </div>
+                        <div className="flex items-center gap-2.5 text-[12px] text-[var(--text-secondary)] font-medium">
+                          <div className="w-6 h-6 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+                            <DollarSign size={12} className="text-emerald-500" />
+                          </div>
+                          <strong className="text-[var(--text-primary)] font-mono tracking-tight">
+                            {formatCLP(item.montoEstimadoNeto)}
+                          </strong>
+                        </div>
+                        <div className="flex items-center justify-between mt-2 pt-3 border-t border-[var(--border-subtle)]/50">
+                          <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
+                            <Calendar size={12} />
+                            {new Date(
+                              item.fechaEstimadaCierre,
+                            ).toLocaleDateString("es-CL", { day: 'numeric', month: 'short' })}
+                          </div>
+                          <div className="flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-md bg-[var(--accent)]/10 text-[var(--accent)]">
+                            <Target size={11} /> {item.probabilidadExito}%
                           </div>
                         </div>
                       </div>
@@ -362,9 +523,11 @@ export default function CRMPipelinePage() {
                 </AnimatePresence>
 
                 {colItems.length === 0 && (
-                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "80px", border: "1px dashed var(--border-subtle)", borderRadius: "6px", gap: "6px" }}>
-                    <TrendingUp size={16} color="var(--text-muted)" />
-                    <span style={{ fontSize: "10px", color: "var(--text-muted)" }}>Arrastra aquí</span>
+                  <div className="flex flex-col items-center justify-center h-24 border-2 border-dashed border-[var(--border-subtle)] rounded-2xl gap-2 bg-[var(--bg-base)]/50 opacity-50">
+                    <TrendingUp size={18} className="text-[var(--text-muted)]" />
+                    <span className="text-[11px] font-medium text-[var(--text-muted)] uppercase tracking-wider">
+                      Soltar aquí
+                    </span>
                   </div>
                 )}
               </div>

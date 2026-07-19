@@ -1,54 +1,70 @@
-'use client';
+"use client";
 
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
-  Building2, Search, Plus, Star, Phone, Mail,
-  MapPin, ChevronDown, Loader2, AlertCircle, PackageSearch,
-} from 'lucide-react';
-import { z } from 'zod';
-import { EngineeringCard } from '@/components/kernel/BaseElements';
+  Building2,
+  Search,
+  Plus,
+  Star,
+  Phone,
+  Mail,
+  MapPin,
+  ChevronDown,
+  Loader2,
+  AlertCircle,
+  PackageSearch,
+} from "lucide-react";
+import { z } from "zod";
+import { EngineeringCard } from "@/components/kernel/BaseElements";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
-} from '@/components/ui/dialog';
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import {
-  Sheet, SheetContent, SheetHeader, SheetTitle,
-} from '@/components/ui/sheet';
-import { useProveedores } from '@/hooks/useProveedores';
-import {
-  validarRUT, formatearRUT,
-} from '@/lib/services/abastecimientoService';
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { useProveedores } from "@/hooks/useProveedores";
+import { validarRUT, formatearRUT } from "@/lib/services/abastecimientoService";
 import type {
-  Proveedor, EspecialidadProveedor, EstadoProveedor,
-} from '@/types/abastecimiento';
-import { ESPECIALIDAD_LABELS } from '@/types/abastecimiento';
+  Proveedor,
+  EspecialidadProveedor,
+  EstadoProveedor,
+} from "@/types/abastecimiento";
+import { ESPECIALIDAD_LABELS } from "@/types/abastecimiento";
 
 // ── Schema Zod ────────────────────────────────────────────────────────────────
 
 const schema = z.object({
-  razonSocial:      z.string().min(3, 'Mínimo 3 caracteres'),
-  rut:              z.string().refine(validarRUT, 'RUT inválido'),
-  giro:             z.string().min(3, 'Ingresa el giro'),
-  especialidades:   z.array(z.string()).min(1, 'Elige al menos una'),
-  condicionesPago:  z.string().min(1, 'Selecciona condición de pago'),
-  contactoNombre:   z.string().min(2, 'Nombre requerido'),
-  contactoEmail:    z.string().email('Email inválido'),
+  razonSocial: z.string().min(3, "Mínimo 3 caracteres"),
+  rut: z.string().refine(validarRUT, "RUT inválido"),
+  giro: z.string().min(3, "Ingresa el giro"),
+  especialidades: z.array(z.string()).min(1, "Elige al menos una"),
+  condicionesPago: z.string().min(1, "Selecciona condición de pago"),
+  contactoNombre: z.string().min(2, "Nombre requerido"),
+  contactoEmail: z.string().email("Email inválido"),
   contactoTelefono: z.string().optional(),
-  direccionComuna:  z.string().optional(),
+  direccionComuna: z.string().optional(),
 });
 type FormData = z.infer<typeof schema>;
 type FormErrors = Partial<Record<keyof FormData, string>>;
 
 const emptyForm = (): FormData => ({
-  razonSocial: '',
-  rut: '',
-  giro: '',
+  razonSocial: "",
+  rut: "",
+  giro: "",
   especialidades: [],
-  condicionesPago: '',
-  contactoNombre: '',
-  contactoEmail: '',
-  contactoTelefono: '',
-  direccionComuna: '',
+  condicionesPago: "",
+  contactoNombre: "",
+  contactoEmail: "",
+  contactoTelefono: "",
+  direccionComuna: "",
 });
 
 // ── Estrellas ─────────────────────────────────────────────────────────────────
@@ -66,16 +82,16 @@ function Estrellas({
 }) {
   const [hover, setHover] = useState(0);
   return (
-    <div style={{ display: 'flex', gap: 2 }}>
+    <div style={{ display: "flex", gap: 2 }}>
       {Array.from({ length: max }).map((_, i) => {
         const filled = (interactive ? hover || value : value) > i;
         return (
           <Star
             key={i}
             size={14}
-            fill={filled ? '#f59e0b' : 'none'}
-            color={filled ? '#f59e0b' : 'var(--border-default)'}
-            style={{ cursor: interactive ? 'pointer' : 'default' }}
+            fill={filled ? "#f59e0b" : "none"}
+            color={filled ? "#f59e0b" : "var(--border-default)"}
+            style={{ cursor: interactive ? "pointer" : "default" }}
             onMouseEnter={() => interactive && setHover(i + 1)}
             onMouseLeave={() => interactive && setHover(0)}
             onClick={() => interactive && onRate?.(i + 1)}
@@ -87,55 +103,57 @@ function Estrellas({
 }
 
 const ESTADO_COLOR: Record<EstadoProveedor, string> = {
-  activo: '#16a34a',
-  inactivo: 'var(--text-muted)',
-  bloqueado: '#dc2626',
+  activo: "#16a34a",
+  inactivo: "var(--text-muted)",
+  bloqueado: "#dc2626",
 };
 const ESTADO_LABEL: Record<EstadoProveedor, string> = {
-  activo: 'Activo',
-  inactivo: 'Inactivo',
-  bloqueado: 'Bloqueado',
+  activo: "Activo",
+  inactivo: "Inactivo",
+  bloqueado: "Bloqueado",
 };
-const especialidades = Object.keys(ESPECIALIDAD_LABELS) as EspecialidadProveedor[];
+const especialidades = Object.keys(
+  ESPECIALIDAD_LABELS,
+) as EspecialidadProveedor[];
 
 // ── Estilos compartidos ───────────────────────────────────────────────────────
 
 const inputSt: React.CSSProperties = {
-  width: '100%',
-  padding: '8px 10px',
-  background: 'var(--bg-elevated)',
-  border: '1px solid var(--border-default)',
+  width: "100%",
+  padding: "8px 10px",
+  background: "var(--bg-elevated)",
+  border: "1px solid var(--border-default)",
   borderRadius: 7,
-  color: 'var(--text-primary)',
+  color: "var(--text-primary)",
   fontSize: 13,
-  outline: 'none',
+  outline: "none",
 };
 const labelSt: React.CSSProperties = {
   fontSize: 11,
   fontWeight: 600,
-  color: 'var(--text-secondary)',
+  color: "var(--text-secondary)",
 };
 const btnPrimSt: React.CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
+  display: "inline-flex",
+  alignItems: "center",
   gap: 6,
-  padding: '8px 14px',
+  padding: "8px 14px",
   borderRadius: 8,
-  border: 'none',
-  background: 'var(--primary)',
-  color: '#fff',
+  border: "none",
+  background: "var(--primary)",
+  color: "#fff",
   fontSize: 13,
   fontWeight: 600,
-  cursor: 'pointer',
+  cursor: "pointer",
 };
 const btnSecSt: React.CSSProperties = {
-  padding: '8px 14px',
+  padding: "8px 14px",
   borderRadius: 8,
   fontSize: 13,
-  cursor: 'pointer',
-  background: 'var(--bg-elevated)',
-  border: '1px solid var(--border-default)',
-  color: 'var(--text-secondary)',
+  cursor: "pointer",
+  background: "var(--bg-elevated)",
+  border: "1px solid var(--border-default)",
+  color: "var(--text-secondary)",
 };
 
 // ── Subcomponentes ────────────────────────────────────────────────────────────
@@ -154,7 +172,7 @@ function Field({
       <label style={labelSt}>{label}</label>
       <div style={{ marginTop: 4 }}>{children}</div>
       {error && (
-        <p style={{ color: '#dc2626', fontSize: 11, marginTop: 3 }}>{error}</p>
+        <p style={{ color: "#dc2626", fontSize: 11, marginTop: 3 }}>{error}</p>
       )}
     </div>
   );
@@ -172,18 +190,24 @@ function InfoRow({
   mono?: boolean;
 }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-      <span style={{ color: 'var(--text-muted)', marginTop: 1 }}>{icon}</span>
+    <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
+      <span style={{ color: "var(--text-muted)", marginTop: 1 }}>{icon}</span>
       <div>
-        <p style={{ fontSize: 10, color: 'var(--text-muted)', margin: '0 0 1px' }}>
+        <p
+          style={{
+            fontSize: 10,
+            color: "var(--text-muted)",
+            margin: "0 0 1px",
+          }}
+        >
           {label}
         </p>
         <p
           style={{
             fontSize: 13,
-            color: 'var(--text-primary)',
+            color: "var(--text-primary)",
             margin: 0,
-            fontFamily: mono ? 'var(--font-mono)' : undefined,
+            fontFamily: mono ? "var(--font-mono)" : undefined,
           }}
         >
           {value}
@@ -208,20 +232,23 @@ export default function ProveedoresPage() {
   } = useProveedores();
 
   const [modalOpen, setModalOpen] = useState(false);
-  const [detalle,   setDetalle]   = useState<Proveedor | null>(null);
-  const [saving,    setSaving]    = useState(false);
+  const [detalle, setDetalle] = useState<Proveedor | null>(null);
+  const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [form,      setForm]      = useState<FormData>(emptyForm());
-  const [errors,    setErrors]    = useState<FormErrors>({});
+  const [form, setForm] = useState<FormData>(emptyForm());
+  const [errors, setErrors] = useState<FormErrors>({});
 
   const set = (field: keyof FormData, value: unknown) =>
-    setForm(f => ({ ...f, [field]: value }));
+    setForm((f) => ({ ...f, [field]: value }));
 
   const validate = (): boolean => {
     const result = schema.safeParse(form);
-    if (result.success) { setErrors({}); return true; }
+    if (result.success) {
+      setErrors({});
+      return true;
+    }
     const errs: FormErrors = {};
-    result.error.issues.forEach(issue => {
+    result.error.issues.forEach((issue) => {
       const key = issue.path[0] as keyof FormData;
       if (!errs[key]) errs[key] = issue.message;
     });
@@ -236,21 +263,21 @@ export default function ProveedoresPage() {
     setSaveError(null);
     try {
       await crear({
-        razonSocial:     form.razonSocial,
-        rut:             formatearRUT(form.rut),
-        giro:            form.giro,
-        especialidades:  form.especialidades as EspecialidadProveedor[],
+        razonSocial: form.razonSocial,
+        rut: formatearRUT(form.rut),
+        giro: form.giro,
+        especialidades: form.especialidades as EspecialidadProveedor[],
         condicionesPago: form.condicionesPago,
-        estado:          'activo',
+        estado: "activo",
         contacto: {
-          nombre:   form.contactoNombre,
-          email:    form.contactoEmail,
-          telefono: form.contactoTelefono ?? '',
+          nombre: form.contactoNombre,
+          email: form.contactoEmail,
+          telefono: form.contactoTelefono ?? "",
         },
         direccion: {
-          calle:  '',
-          comuna: form.direccionComuna ?? '',
-          region: '',
+          calle: "",
+          comuna: form.direccionComuna ?? "",
+          region: "",
         },
       });
       setModalOpen(false);
@@ -270,30 +297,33 @@ export default function ProveedoresPage() {
   };
 
   return (
-    <div style={{ padding: 24, minHeight: '100vh', background: 'var(--bg-base)' }}>
-
+    <div style={{ padding: 24, minHeight: "100vh", background: "transparent" }}>
       {/* Header */}
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        marginBottom: 24,
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <Building2 size={22} style={{ color: 'var(--primary)' }} />
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          marginBottom: 24,
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <Building2 size={22} style={{ color: "var(--primary)" }} />
           <div>
-            <h1 style={{
-              fontSize: 18,
-              fontWeight: 700,
-              color: 'var(--text-primary)',
-              fontFamily: 'var(--font-display)',
-              margin: 0,
-            }}>
+            <h1
+              style={{
+                fontSize: 18,
+                fontWeight: 700,
+                color: "var(--text-primary)",
+                fontFamily: "var(--font-display)",
+                margin: 0,
+              }}
+            >
               Proveedores
             </h1>
-            <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>
+            <p style={{ fontSize: 12, color: "var(--text-muted)", margin: 0 }}>
               {proveedores.length} registrado
-              {proveedores.length !== 1 ? 's' : ''}
+              {proveedores.length !== 1 ? "s" : ""}
             </p>
           </div>
         </div>
@@ -303,95 +333,118 @@ export default function ProveedoresPage() {
       </div>
 
       {/* Filtros */}
-      <div style={{
-        display: 'flex',
-        gap: 10,
-        marginBottom: 20,
-        flexWrap: 'wrap',
-      }}>
-        <div style={{ position: 'relative', flex: 1, minWidth: 220 }}>
+      <div
+        style={{
+          display: "flex",
+          gap: 10,
+          marginBottom: 20,
+          flexWrap: "wrap",
+        }}
+      >
+        <div style={{ position: "relative", flex: 1, minWidth: 220 }}>
           <Search
             size={14}
             style={{
-              position: 'absolute',
+              position: "absolute",
               left: 10,
-              top: '50%',
-              transform: 'translateY(-50%)',
-              color: 'var(--text-muted)',
+              top: "50%",
+              transform: "translateY(-50%)",
+              color: "var(--text-muted)",
             }}
           />
           <input
             value={filtros.search}
-            onChange={e => setFiltros({ search: e.target.value })}
+            onChange={(e) => setFiltros({ search: e.target.value })}
             placeholder="Buscar por RUT, Razón Social o Rubro…"
             style={{
               ...inputSt,
               paddingLeft: 32,
-              width: '100%',
-              boxSizing: 'border-box',
+              width: "100%",
+              boxSizing: "border-box",
             }}
           />
         </div>
         <select
           value={filtros.especialidad}
-          onChange={e =>
+          onChange={(e) =>
             setFiltros({
-              especialidad: e.target.value as EspecialidadProveedor | '',
+              especialidad: e.target.value as EspecialidadProveedor | "",
             })
           }
           style={inputSt}
         >
           <option value="">Todas las especialidades</option>
-          {especialidades.map(e => (
-            <option key={e} value={e}>{ESPECIALIDAD_LABELS[e]}</option>
+          {especialidades.map((e) => (
+            <option key={e} value={e}>
+              {ESPECIALIDAD_LABELS[e]}
+            </option>
           ))}
         </select>
         <select
           value={filtros.estado}
-          onChange={e =>
-            setFiltros({ estado: e.target.value as EstadoProveedor | '' })
+          onChange={(e) =>
+            setFiltros({ estado: e.target.value as EstadoProveedor | "" })
           }
           style={inputSt}
         >
           <option value="">Todos los estados</option>
-          {(['activo', 'inactivo', 'bloqueado'] as EstadoProveedor[]).map(s => (
-            <option key={s} value={s}>{ESTADO_LABEL[s]}</option>
-          ))}
+          {(["activo", "inactivo", "bloqueado"] as EstadoProveedor[]).map(
+            (s) => (
+              <option key={s} value={s}>
+                {ESTADO_LABEL[s]}
+              </option>
+            ),
+          )}
         </select>
       </div>
 
       {/* Error global */}
       {error && (
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          padding: 12,
-          background: '#fef2f250',
-          border: '1px solid #dc262630',
-          borderRadius: 8,
-          color: '#dc2626',
-          marginBottom: 16,
-        }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            padding: 12,
+            background: "#fef2f250",
+            border: "1px solid #dc262630",
+            borderRadius: 8,
+            color: "#dc2626",
+            marginBottom: 16,
+          }}
+        >
           <AlertCircle size={14} /> {error}
         </div>
       )}
 
       {/* Lista */}
       {loading ? (
-        <div style={{ display: 'flex', justifyContent: 'center', padding: 60 }}>
+        <div style={{ display: "flex", justifyContent: "center", padding: 60 }}>
           <Loader2
             size={24}
-            style={{ color: 'var(--primary)', animation: 'spin 1s linear infinite' }}
+            style={{
+              color: "var(--primary)",
+              animation: "spin 1s linear infinite",
+            }}
           />
         </div>
       ) : proveedores.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '60px 20px' }}>
+        <div style={{ textAlign: "center", padding: "60px 20px" }}>
           <PackageSearch
             size={40}
-            style={{ color: 'var(--text-muted)', margin: '0 auto 12px', display: 'block' }}
+            style={{
+              color: "var(--text-muted)",
+              margin: "0 auto 12px",
+              display: "block",
+            }}
           />
-          <p style={{ color: 'var(--text-muted)', fontSize: 14, margin: '0 0 16px' }}>
+          <p
+            style={{
+              color: "var(--text-muted)",
+              fontSize: 14,
+              margin: "0 0 16px",
+            }}
+          >
             No hay proveedores registrados
           </p>
           <button onClick={() => setModalOpen(true)} style={btnPrimSt}>
@@ -411,62 +464,76 @@ export default function ProveedoresPage() {
             >
               <div
                 onClick={() => setDetalle(prov)}
-                style={{ background: "var(--bg-card, #ffffff)", border: "1px solid var(--border-default)", borderRadius: 16, cursor: 'pointer', padding: '14px 18px', boxShadow: "0 1px 4px rgba(27,54,93,0.06)" }}
+                style={{
+                  background: "var(--bg-card, #ffffff)",
+                  border: "1px solid var(--border-default)",
+                  borderRadius: 16,
+                  cursor: "pointer",
+                  padding: "14px 18px",
+                  boxShadow: "0 1px 4px rgba(27,54,93,0.06)",
+                }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-
+                <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
                   {/* Ícono */}
-                  <div style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: 8,
-                    background: 'var(--bg-elevated)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}>
-                    <Building2 size={16} style={{ color: 'var(--primary)' }} />
+                  <div
+                    style={{
+                      width: 36,
+                      height: 36,
+                      borderRadius: 8,
+                      background: "var(--bg-elevated)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <Building2 size={16} style={{ color: "var(--primary)" }} />
                   </div>
 
                   {/* Nombre + RUT */}
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{
-                      fontSize: 13,
-                      fontWeight: 600,
-                      color: 'var(--text-primary)',
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                    }}>
+                    <div
+                      style={{
+                        fontSize: 13,
+                        fontWeight: 600,
+                        color: "var(--text-primary)",
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                      }}
+                    >
                       {prov.razonSocial}
                     </div>
-                    <div style={{
-                      fontSize: 11,
-                      color: 'var(--text-muted)',
-                      fontFamily: 'var(--font-mono)',
-                    }}>
+                    <div
+                      style={{
+                        fontSize: 11,
+                        color: "var(--text-muted)",
+                        fontFamily: "var(--font-mono)",
+                      }}
+                    >
                       {prov.rut}
                     </div>
                   </div>
 
                   {/* Especialidades */}
-                  <div style={{
-                    display: 'flex',
-                    gap: 4,
-                    flexWrap: 'wrap',
-                    flex: 1,
-                    justifyContent: 'center',
-                  }}>
-                    {prov.especialidades.slice(0, 2).map(esp => (
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: 4,
+                      flexWrap: "wrap",
+                      flex: 1,
+                      justifyContent: "center",
+                    }}
+                  >
+                    {prov.especialidades.slice(0, 2).map((esp) => (
                       <span
                         key={esp}
                         style={{
                           fontSize: 10,
-                          padding: '2px 7px',
+                          padding: "2px 7px",
                           borderRadius: 99,
-                          background: 'var(--bg-elevated)',
-                          color: 'var(--text-secondary)',
+                          background: "var(--bg-elevated)",
+                          color: "var(--text-secondary)",
                           fontWeight: 500,
                         }}
                       >
@@ -474,31 +541,43 @@ export default function ProveedoresPage() {
                       </span>
                     ))}
                     {prov.especialidades.length > 2 && (
-                      <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+                      <span
+                        style={{ fontSize: 10, color: "var(--text-muted)" }}
+                      >
                         +{prov.especialidades.length - 2}
                       </span>
                     )}
                   </div>
 
                   {/* Evaluación */}
-                  <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                  <div style={{ textAlign: "right", flexShrink: 0 }}>
                     <Estrellas value={prov.evaluacion} />
-                    <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>
-                      {prov.evaluacion > 0 ? `${prov.evaluacion}/5` : 'Sin calificar'}
+                    <div
+                      style={{
+                        fontSize: 10,
+                        color: "var(--text-muted)",
+                        marginTop: 2,
+                      }}
+                    >
+                      {prov.evaluacion > 0
+                        ? `${prov.evaluacion}/5`
+                        : "Sin calificar"}
                     </div>
                   </div>
 
                   {/* Estado */}
-                  <span style={{
-                    fontSize: 11,
-                    fontWeight: 600,
-                    padding: '3px 8px',
-                    borderRadius: 99,
-                    flexShrink: 0,
-                    background: `${ESTADO_COLOR[prov.estado]}18`,
-                    color: ESTADO_COLOR[prov.estado],
-                    border: `1px solid ${ESTADO_COLOR[prov.estado]}30`,
-                  }}>
+                  <span
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 600,
+                      padding: "3px 8px",
+                      borderRadius: 99,
+                      flexShrink: 0,
+                      background: `${ESTADO_COLOR[prov.estado]}18`,
+                      color: ESTADO_COLOR[prov.estado],
+                      border: `1px solid ${ESTADO_COLOR[prov.estado]}30`,
+                    }}
+                  >
                     {ESTADO_LABEL[prov.estado]}
                   </span>
                 </div>
@@ -509,38 +588,47 @@ export default function ProveedoresPage() {
       )}
 
       {/* Modal nuevo proveedor */}
-      <Dialog open={modalOpen} onOpenChange={open => !open && closeModal()}>
-        <DialogContent style={{
-          background: 'var(--bg-surface)',
-          maxWidth: 540,
-          maxHeight: '90vh',
-          overflowY: 'auto',
-        }}>
+      <Dialog open={modalOpen} onOpenChange={(open) => !open && closeModal()}>
+        <DialogContent
+          style={{
+            background: "var(--bg-surface)",
+            maxWidth: 540,
+            maxHeight: "90vh",
+            overflowY: "auto",
+          }}
+        >
           <DialogHeader>
-            <DialogTitle style={{ color: 'var(--text-primary)' }}>
+            <DialogTitle style={{ color: "var(--text-primary)" }}>
               Nuevo Proveedor
             </DialogTitle>
           </DialogHeader>
           <form
             onSubmit={onSubmit}
-            style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
+            style={{ display: "flex", flexDirection: "column", gap: 14 }}
           >
             <Field label="Razón Social *" error={errors.razonSocial}>
               <input
                 value={form.razonSocial}
-                onChange={e => set('razonSocial', e.target.value)}
+                onChange={(e) => set("razonSocial", e.target.value)}
                 placeholder="Empresa S.A."
                 style={inputSt}
               />
             </Field>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                gap: 12,
+              }}
+            >
               <Field label="RUT *" error={errors.rut}>
                 <input
                   value={form.rut}
-                  onChange={e => set('rut', e.target.value)}
-                  onBlur={e => {
-                    if (e.target.value) set('rut', formatearRUT(e.target.value));
+                  onChange={(e) => set("rut", e.target.value)}
+                  onBlur={(e) => {
+                    if (e.target.value)
+                      set("rut", formatearRUT(e.target.value));
                   }}
                   placeholder="12.345.678-9"
                   style={inputSt}
@@ -549,7 +637,7 @@ export default function ProveedoresPage() {
               <Field label="Giro *" error={errors.giro}>
                 <input
                   value={form.giro}
-                  onChange={e => set('giro', e.target.value)}
+                  onChange={(e) => set("giro", e.target.value)}
                   placeholder="Comercio al por mayor"
                   style={inputSt}
                 />
@@ -559,8 +647,15 @@ export default function ProveedoresPage() {
             {/* Especialidades */}
             <div>
               <label style={labelSt}>Especialidades *</label>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
-                {especialidades.map(esp => {
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: 6,
+                  marginTop: 6,
+                }}
+              >
+                {especialidades.map((esp) => {
                   const sel = form.especialidades.includes(esp);
                   return (
                     <button
@@ -568,21 +663,23 @@ export default function ProveedoresPage() {
                       type="button"
                       onClick={() =>
                         set(
-                          'especialidades',
+                          "especialidades",
                           sel
-                            ? form.especialidades.filter(x => x !== esp)
+                            ? form.especialidades.filter((x) => x !== esp)
                             : [...form.especialidades, esp],
                         )
                       }
                       style={{
-                        padding: '4px 10px',
+                        padding: "4px 10px",
                         borderRadius: 99,
                         fontSize: 11,
                         fontWeight: 500,
-                        cursor: 'pointer',
-                        border: `1px solid ${sel ? 'var(--primary)' : 'var(--border-default)'}`,
-                        background: sel ? 'var(--primary)' : 'var(--bg-elevated)',
-                        color: sel ? '#fff' : 'var(--text-secondary)',
+                        cursor: "pointer",
+                        border: `1px solid ${sel ? "var(--primary)" : "var(--border-default)"}`,
+                        background: sel
+                          ? "var(--primary)"
+                          : "var(--bg-elevated)",
+                        color: sel ? "#fff" : "var(--text-secondary)",
                       }}
                     >
                       {ESPECIALIDAD_LABELS[esp]}
@@ -591,7 +688,7 @@ export default function ProveedoresPage() {
                 })}
               </div>
               {errors.especialidades && (
-                <p style={{ color: '#dc2626', fontSize: 11, marginTop: 4 }}>
+                <p style={{ color: "#dc2626", fontSize: 11, marginTop: 4 }}>
                   {errors.especialidades}
                 </p>
               )}
@@ -600,31 +697,37 @@ export default function ProveedoresPage() {
             <Field label="Condiciones de Pago *" error={errors.condicionesPago}>
               <select
                 value={form.condicionesPago}
-                onChange={e => set('condicionesPago', e.target.value)}
+                onChange={(e) => set("condicionesPago", e.target.value)}
                 style={inputSt}
               >
                 <option value="">Seleccionar…</option>
-                {['contado', '30 días', '60 días', '90 días'].map(v => (
-                  <option key={v} value={v}>{v}</option>
+                {["contado", "30 días", "60 días", "90 días"].map((v) => (
+                  <option key={v} value={v}>
+                    {v}
+                  </option>
                 ))}
               </select>
             </Field>
 
             {/* Contacto */}
-            <div style={{
-              paddingTop: 10,
-              borderTop: '1px solid var(--border-subtle)',
-            }}>
+            <div
+              style={{
+                paddingTop: 10,
+                borderTop: "1px solid var(--border-subtle)",
+              }}
+            >
               <p style={{ ...labelSt, marginBottom: 10 }}>Contacto</p>
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
-                gap: 12,
-              }}>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr",
+                  gap: 12,
+                }}
+              >
                 <Field label="Nombre *" error={errors.contactoNombre}>
                   <input
                     value={form.contactoNombre}
-                    onChange={e => set('contactoNombre', e.target.value)}
+                    onChange={(e) => set("contactoNombre", e.target.value)}
                     placeholder="Juan Pérez"
                     style={inputSt}
                   />
@@ -633,7 +736,7 @@ export default function ProveedoresPage() {
                   <input
                     type="email"
                     value={form.contactoEmail}
-                    onChange={e => set('contactoEmail', e.target.value)}
+                    onChange={(e) => set("contactoEmail", e.target.value)}
                     placeholder="juan@empresa.cl"
                     style={inputSt}
                   />
@@ -641,7 +744,7 @@ export default function ProveedoresPage() {
                 <Field label="Teléfono">
                   <input
                     value={form.contactoTelefono}
-                    onChange={e => set('contactoTelefono', e.target.value)}
+                    onChange={(e) => set("contactoTelefono", e.target.value)}
                     placeholder="+56 9 1234 5678"
                     style={inputSt}
                   />
@@ -649,7 +752,7 @@ export default function ProveedoresPage() {
                 <Field label="Comuna">
                   <input
                     value={form.direccionComuna}
-                    onChange={e => set('direccionComuna', e.target.value)}
+                    onChange={(e) => set("direccionComuna", e.target.value)}
                     placeholder="Santiago"
                     style={inputSt}
                   />
@@ -658,7 +761,7 @@ export default function ProveedoresPage() {
             </div>
 
             {saveError && (
-              <p style={{ color: '#dc2626', fontSize: 12 }}>{saveError}</p>
+              <p style={{ color: "#dc2626", fontSize: 12 }}>{saveError}</p>
             )}
 
             <DialogFooter>
@@ -666,11 +769,15 @@ export default function ProveedoresPage() {
                 Cancelar
               </button>
               <button type="submit" disabled={saving} style={btnPrimSt}>
-                {saving
-                  ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} />
-                  : <Plus size={14} />
-                }
-                {saving ? 'Guardando…' : 'Crear Proveedor'}
+                {saving ? (
+                  <Loader2
+                    size={14}
+                    style={{ animation: "spin 1s linear infinite" }}
+                  />
+                ) : (
+                  <Plus size={14} />
+                )}
+                {saving ? "Guardando…" : "Crear Proveedor"}
               </button>
             </DialogFooter>
           </form>
@@ -678,25 +785,34 @@ export default function ProveedoresPage() {
       </Dialog>
 
       {/* Panel detalle */}
-      <Sheet open={!!detalle} onOpenChange={(open: boolean) => !open && setDetalle(null)}>
-        <SheetContent style={{
-          background: 'var(--bg-surface)',
-          width: 380,
-          borderLeft: '1px solid var(--border-default)',
-        }}>
+      <Sheet
+        open={!!detalle}
+        onOpenChange={(open: boolean) => !open && setDetalle(null)}
+      >
+        <SheetContent
+          style={{
+            background: "var(--bg-surface)",
+            width: 380,
+            borderLeft: "1px solid var(--border-default)",
+          }}
+        >
           {detalle && (
             <>
               <SheetHeader>
-                <SheetTitle style={{ color: 'var(--text-primary)', fontSize: 15 }}>
+                <SheetTitle
+                  style={{ color: "var(--text-primary)", fontSize: 15 }}
+                >
                   {detalle.razonSocial}
                 </SheetTitle>
               </SheetHeader>
-              <div style={{
-                marginTop: 20,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 14,
-              }}>
+              <div
+                style={{
+                  marginTop: 20,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 14,
+                }}
+              >
                 <InfoRow
                   icon={<Building2 size={13} />}
                   label="RUT"
@@ -711,7 +827,7 @@ export default function ProveedoresPage() {
                 <InfoRow
                   icon={<Phone size={13} />}
                   label="Teléfono"
-                  value={detalle.contacto.telefono || '—'}
+                  value={detalle.contacto.telefono || "—"}
                 />
                 <InfoRow
                   icon={<Mail size={13} />}
@@ -721,7 +837,7 @@ export default function ProveedoresPage() {
                 <InfoRow
                   icon={<MapPin size={13} />}
                   label="Comuna"
-                  value={detalle.direccion.comuna || '—'}
+                  value={detalle.direccion.comuna || "—"}
                 />
                 <InfoRow
                   icon={<Star size={13} />}
@@ -730,32 +846,45 @@ export default function ProveedoresPage() {
                 />
 
                 {/* Evaluación */}
-                <div style={{ paddingTop: 14, borderTop: '1px solid var(--border-subtle)' }}>
+                <div
+                  style={{
+                    paddingTop: 14,
+                    borderTop: "1px solid var(--border-subtle)",
+                  }}
+                >
                   <p style={labelSt}>
-                    Calificación ({detalle.nEvaluaciones}{' '}
-                    reseña{detalle.nEvaluaciones !== 1 ? 's' : ''})
+                    Calificación ({detalle.nEvaluaciones} reseña
+                    {detalle.nEvaluaciones !== 1 ? "s" : ""})
                   </p>
                   <div style={{ marginTop: 8 }}>
                     <Estrellas
                       value={detalle.evaluacion}
                       interactive
-                      onRate={async r => {
+                      onRate={async (r) => {
                         await evaluar(detalle.id, r);
-                        setDetalle(p =>
+                        setDetalle((p) =>
                           p
                             ? {
                                 ...p,
-                                evaluacion: Math.round(
-                                  ((p.evaluacion * p.nEvaluaciones + r) /
-                                    (p.nEvaluaciones + 1)) * 10,
-                                ) / 10,
+                                evaluacion:
+                                  Math.round(
+                                    ((p.evaluacion * p.nEvaluaciones + r) /
+                                      (p.nEvaluaciones + 1)) *
+                                      10,
+                                  ) / 10,
                                 nEvaluaciones: p.nEvaluaciones + 1,
                               }
                             : null,
                         );
                       }}
                     />
-                    <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
+                    <p
+                      style={{
+                        fontSize: 11,
+                        color: "var(--text-muted)",
+                        marginTop: 4,
+                      }}
+                    >
                       Click para calificar
                     </p>
                   </div>
@@ -768,13 +897,13 @@ export default function ProveedoresPage() {
                   }}
                   style={{
                     marginTop: 20,
-                    padding: '8px 14px',
+                    padding: "8px 14px",
                     borderRadius: 8,
-                    border: '1px solid #dc2626',
-                    background: 'transparent',
-                    color: '#dc2626',
+                    border: "1px solid #dc2626",
+                    background: "transparent",
+                    color: "#dc2626",
                     fontSize: 12,
-                    cursor: 'pointer',
+                    cursor: "pointer",
                   }}
                 >
                   Bloquear proveedor
@@ -782,4 +911,10 @@ export default function ProveedoresPage() {
               </div>
             </>
           )}
-      
+        </SheetContent>
+      </Sheet>
+
+      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+    </div>
+  );
+}

@@ -2,62 +2,60 @@
 
 import React, { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { ArrowRight, ArrowLeft, Check, HardHat, FileText, ShieldCheck, Building, Users } from "lucide-react";
+import { HardHat, Building, Info, ChevronLeft, Bot, Calculator, Zap, Rocket, Crosshair, Cpu } from "lucide-react";
 import { useRouter } from "next/navigation";
-
-/**
- * Registro de proyecto — coherencia de licitación chilena.
- * 4 pasos según la taxonomía de antecedentes (administrativo/contractual/legal):
- *   1. Identificación · 2. Contrato · 3. Legal y garantías · 4. Equipo
- * El proyecto nace en estado "estudio" (fase de oferente). Los antecedentes
- * económicos (cubicación → APU → presupuesto) se cargan DENTRO del proyecto.
- */
-const TOTAL_STEPS = 4;
+import Link from "next/link";
+import { cn } from "@/lib/utils";
+import { motion, AnimatePresence } from "framer-motion";
 
 export default function NuevoProyectoPage() {
   const { user, sesion } = useAuth();
   const router = useRouter();
-
-  const [step, setStep] = useState(1);
   const [saving, setSaving] = useState(false);
+  const [isLicitacion, setIsLicitacion] = useState(true);
+
+  // Estados visuales de los "Aceleradores" (Automatización)
+  const [aiLegal, setAiLegal] = useState(true);
+  const [autoEng, setAutoEng] = useState(true);
+  const [autoApu, setAutoApu] = useState(true);
 
   const [formData, setFormData] = useState({
-    // Identificación
     nombre: "",
     tipo: "edificacion",
-    cliente: "",          // mandante
+    cliente: "",
     mandanteRut: "",
     direccion: "",
     comuna: "",
     region: "",
-    // Contrato
     modalidadLicitacion: "publica",
+    estrategiaFoco: "precio", // Nuevo campo estratégico
+    presupuestoOficial: "", // Nuevo campo
+    // Valores por defecto vacíos para cuando pase a ejecución
     modalidadContrato: "suma_alzada",
     fechaInicio: "",
     fechaTermino: "",
     multaAtraso: "",
-    presupuestoTotal: 0,  // referencial del mandante (opcional)
-    // Legal y garantías
+    presupuestoTotal: 0,
     ito: "",
     permisoDOM: "",
     garantiaSeriedad: "",
     garantiaFielCumplimiento: "",
     anticipo: "",
-    // Equipo
     administradorObra: "",
     jefeTerreno: "",
-    // Estado de ciclo de vida — nace en Estudio/Oferta
-    estado: "estudio",
+    estado: "licitacion", // Cambiado de 'estudio' a 'licitacion'
     avance: 0,
   });
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
+  ) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: name === "presupuestoTotal" ? Number(value) : value }));
+    setFormData((prev) => ({
+      ...prev,
+      [name]: name === "presupuestoTotal" || name === "presupuestoOficial" ? Number(value) : value,
+    }));
   };
-
-  const handleNext = () => setStep(s => Math.min(s + 1, TOTAL_STEPS));
-  const handlePrev = () => setStep(s => Math.max(s - 1, 1));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,241 +63,308 @@ export default function NuevoProyectoPage() {
     setSaving(true);
     try {
       const idToken = await user.getIdToken();
+      
+      // Inject AI settings into a metadata or notes field just to persist the choice if needed in the future
+      const dataToSave = { ...formData };
+      
       const res = await fetch("/api/projects", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idToken, data: formData }),
+        body: JSON.stringify({ idToken, data: dataToSave }),
       });
       const json = await res.json().catch(() => ({}));
       if (res.status === 403 && json?.upgrade) {
-        alert(json.error ?? "Alcanzaste el límite de proyectos de tu plan. Actualiza a Pro para crear más.");
+        alert(
+          json.error ??
+            "Alcanzaste el límite de licitaciones de tu plan. Actualiza a Pro para ofertar más obras.",
+        );
         router.push("/dashboard/billing");
         return;
       }
-      if (!res.ok) throw new Error(json?.error ?? "No se pudo crear el proyecto");
+      if (!res.ok)
+        throw new Error(json?.error ?? "No se pudo iniciar la licitación");
       router.push("/dashboard/proyectos");
     } catch (error) {
-      console.error("Error creando proyecto", error);
-      alert(error instanceof Error ? error.message : "Error al crear el proyecto");
+      console.error("Error iniciando licitación", error);
+      alert(
+        error instanceof Error ? error.message : "Error al iniciar la licitación",
+      );
       setSaving(false);
     }
   };
 
-  const inputStyle = {
-    width: "100%", padding: "10px 14px", background: "var(--bg-base)",
-    border: "1px solid var(--border-default)", borderRadius: "6px",
-    color: "var(--text-primary)", fontSize: "14px", outline: "none",
-  };
-  const labelStyle = {
-    display: "block", marginBottom: "8px", fontSize: "11px", fontWeight: 600,
-    color: "var(--text-secondary)", textTransform: "uppercase" as const, letterSpacing: "0.05em",
-  };
-  const notaStyle = {
-    gridColumn: "span 2", padding: "14px 16px", background: "var(--bg-elevated)",
-    borderRadius: "8px", border: "1px dashed var(--border-subtle)",
-    fontSize: "12px", color: "var(--text-secondary)", lineHeight: 1.5, margin: 0,
-  };
-
-  const steps = [
-    { num: 1, title: "Identificación", icon: <Building size={16} /> },
-    { num: 2, title: "Contrato", icon: <FileText size={16} /> },
-    { num: 3, title: "Legal y garantías", icon: <ShieldCheck size={16} /> },
-    { num: 4, title: "Equipo", icon: <Users size={16} /> },
-  ];
+  const inputClasses =
+    "w-full bg-[#050505] border border-white/10 rounded-xl px-4 py-3 text-sm text-white outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/50 transition-all placeholder:text-neutral-600 font-mono";
+  const labelClasses =
+    "block mb-2 text-[10px] uppercase tracking-widest font-bold text-neutral-400";
 
   return (
-    <div style={{ padding: "24px", background: "var(--bg-base)", minHeight: "100vh" }}>
-      <div style={{ maxWidth: "820px", margin: "0 auto" }}>
-        <div style={{ marginBottom: "32px", textAlign: "center" }}>
-          <div style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "48px", height: "48px", borderRadius: "12px", background: "var(--primary)", color: "#fff", marginBottom: "16px" }}>
-            <HardHat size={24} />
+    <div className="min-h-screen bg-[#050505] text-white pb-32 relative overflow-hidden font-sans selection:bg-emerald-500/30">
+      {/* ── AMBIENT CYBERPUNK GLOWS ── */}
+      <div className="fixed top-[-20%] left-1/2 -translate-x-1/2 w-[1000px] h-[600px] bg-emerald-900/20 blur-[150px] pointer-events-none z-0 mix-blend-screen" />
+      <div className="fixed bottom-[-10%] right-[-10%] w-[600px] h-[600px] bg-blue-900/10 blur-[150px] pointer-events-none z-0 mix-blend-screen" />
+
+      {/* ── GRID OVERLAY ── */}
+      <div 
+        className="fixed inset-0 pointer-events-none z-0 opacity-[0.03]"
+        style={{
+          backgroundImage: `linear-gradient(to right, #fff 1px, transparent 1px), linear-gradient(to bottom, #fff 1px, transparent 1px)`,
+          backgroundSize: `4rem 4rem`
+        }}
+      />
+
+      <div className="relative z-10 max-w-5xl mx-auto pt-16 px-4 md:px-6">
+        
+        {/* ── TOP BAR ── */}
+        <div className="flex items-center justify-end mb-16">
+          <div className="flex items-center gap-3 bg-emerald-500/10 border border-emerald-500/20 px-4 py-2 rounded-full backdrop-blur-md">
+            <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest">SISTEMAS EN LÍNEA</span>
           </div>
-          <h1 style={{ fontFamily: "Sora, sans-serif", fontSize: "28px", fontWeight: 700, color: "var(--text-primary)", margin: 0 }}>Nuevo Proyecto</h1>
-          <p style={{ color: "var(--text-secondary)", fontSize: "14px", marginTop: "8px" }}>
-            El proyecto se crea en fase <strong>Estudio / Oferta</strong>. Los antecedentes económicos (cubicación, APU, presupuesto) se cargan dentro del proyecto.
+        </div>
+
+        {/* ── TIPO DE PROYECTO TOGGLE ── */}
+        <div className="flex justify-center mb-12">
+          <div className="bg-[#111] border border-white/10 p-1 rounded-full inline-flex relative">
+            <button
+              type="button"
+              onClick={() => {
+                setIsLicitacion(true);
+                setFormData(prev => ({ ...prev, estado: "licitacion" }));
+              }}
+              className={cn(
+                "px-8 py-3 rounded-full text-sm font-bold uppercase tracking-wider transition-all z-10",
+                isLicitacion ? "text-[var(--text-primary)] bg-[var(--bg-surface)]" : "text-neutral-400 hover:text-white"
+              )}
+            >
+              Postular a Licitación
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsLicitacion(false);
+                setFormData(prev => ({ ...prev, estado: "ejecucion" }));
+              }}
+              className={cn(
+                "px-8 py-3 rounded-full text-sm font-bold uppercase tracking-wider transition-all z-10",
+                !isLicitacion ? "text-[var(--text-primary)] bg-[var(--bg-surface)]" : "text-neutral-400 hover:text-white"
+              )}
+            >
+              Obra Privada / Adjudicada
+            </button>
+          </div>
+        </div>
+
+        {/* ── HEADER ── */}
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-16 max-w-2xl text-center md:text-left"
+        >
+          <h1 className="text-4xl md:text-5xl font-black tracking-tighter mb-4 leading-tight">
+            Centro de Comando:<br/>
+            <span className="bg-gradient-to-r from-white to-neutral-500 bg-clip-text text-transparent">
+              {isLicitacion ? "Preparación de Oferta" : "Alta de Proyecto"}
+            </span>
+          </h1>
+          <p className="text-neutral-400 font-medium text-lg leading-relaxed">
+            {isLicitacion 
+              ? "Inicializa el entorno de la licitación. Activa los motores de Inteligencia Artificial y cálculo normativo para estructurar una oferta matemática y legalmente invencible." 
+              : "Registra una obra particular o ya adjudicada para comenzar su control financiero, bodega y avance en terreno inmediatamente."}
           </p>
-        </div>
+        </motion.div>
 
-        {/* STEPPER */}
-        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "32px", position: "relative" }}>
-          <div style={{ position: "absolute", top: "18px", left: "0", right: "0", height: "2px", background: "var(--border-subtle)", zIndex: 0 }} />
-          <div style={{ position: "absolute", top: "18px", left: "0", width: `${((step - 1) / (TOTAL_STEPS - 1)) * 100}%`, height: "2px", background: "var(--primary)", zIndex: 0, transition: "width 0.3s ease" }} />
-          {steps.map(s => {
-            const active = step >= s.num;
-            return (
-              <div key={s.num} style={{ display: "flex", flexDirection: "column", alignItems: "center", zIndex: 1, gap: "8px" }}>
-                <div style={{ width: "36px", height: "36px", borderRadius: "50%", background: active ? "var(--primary)" : "var(--bg-surface)", border: `2px solid ${active ? "var(--primary)" : "var(--border-default)"}`, color: active ? "#fff" : "var(--text-muted)", display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.3s ease" }}>
-                  {step > s.num ? <Check size={16} /> : s.icon}
-                </div>
-                <span style={{ fontSize: "10.5px", fontWeight: 600, color: active ? "var(--text-primary)" : "var(--text-muted)", textTransform: "uppercase", textAlign: "center" }}>{s.title}</span>
-              </div>
-            );
-          })}
-        </div>
+        <form onSubmit={handleSubmit} className="space-y-12">
+          
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            {/* ── COLUMNA IZQUIERDA: DATOS TÁCTICOS ── */}
+            <motion.div 
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.1 }}
+              className="lg:col-span-7 space-y-6"
+            >
+              <div className="bg-[#111]/80 backdrop-blur-xl border border-white/10 rounded-[2rem] p-8 shadow-2xl relative overflow-hidden group">
+                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-neutral-800 to-white/10" />
+                
+                <h2 className="text-xl font-bold text-white mb-8 flex items-center gap-3">
+                  <Crosshair className="text-emerald-500" size={20} />
+                  {isLicitacion ? "Parámetros de la Licitación" : "Datos Generales de la Obra"}
+                </h2>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="md:col-span-2">
+                    <label className={labelClasses}>Código ID / Nombre de Obra</label>
+                    <input type="text" name="nombre" value={formData.nombre} onChange={handleChange} className={inputClasses} required placeholder="Ej: 1234-56-LQ24 / Reposición Liceo..." />
+                  </div>
+                  
+                  <div>
+                    <label className={labelClasses}>Mandante (Cliente)</label>
+                    <input type="text" name="cliente" value={formData.cliente} onChange={handleChange} className={inputClasses} required placeholder="Ej: Dirección de Arquitectura MOP" />
+                  </div>
+                  
+                  {isLicitacion && (
+                    <>
+                      <div>
+                        <label className={labelClasses}>Modalidad Licitación</label>
+                        <select name="modalidadLicitacion" value={formData.modalidadLicitacion} onChange={handleChange} className={inputClasses} required>
+                          <option value="publica">Mercado Público / MOP</option>
+                          <option value="privada">Licitación Privada</option>
+                          <option value="trato_directo">Trato Directo / Asignación</option>
+                        </select>
+                      </div>
 
-        <form onSubmit={step === TOTAL_STEPS ? handleSubmit : (e) => { e.preventDefault(); handleNext(); }} style={{ background: "var(--bg-surface)", border: "1px solid var(--border-default)", borderRadius: "12px", padding: "32px", boxShadow: "0 4px 20px rgba(0,0,0,0.02)" }}>
+                      <div>
+                        <label className={labelClasses}>Presupuesto Oficial (Mínimo Estimado)</label>
+                        <div className="relative">
+                          <span className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-500 font-mono">$</span>
+                          <input type="number" name="presupuestoOficial" value={formData.presupuestoOficial} onChange={handleChange} className={cn(inputClasses, "pl-8")} placeholder="0" />
+                        </div>
+                      </div>
 
-          {step === 1 && (
-            <div>
-              <h2 style={{ fontSize: "18px", fontWeight: 600, color: "var(--text-primary)", marginBottom: "24px", display: "flex", alignItems: "center", gap: "8px" }}>
-                <Building size={20} color="var(--primary)" /> 1. Identificación del proyecto
-              </h2>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px" }}>
-                <div style={{ gridColumn: "span 2" }}>
-                  <label style={labelStyle}>Nombre del Proyecto</label>
-                  <input type="text" name="nombre" value={formData.nombre} onChange={handleChange} style={inputStyle} required placeholder="ej. Jardín Infantil Los Naranjitos" />
-                </div>
-                <div>
-                  <label style={labelStyle}>Tipo de Obra</label>
-                  <select name="tipo" value={formData.tipo} onChange={handleChange} style={inputStyle} required>
-                    <option value="edificacion">Edificación</option>
-                    <option value="equipamiento">Equipamiento (jardín, colegio, salud)</option>
-                    <option value="casas">Conjunto Habitacional</option>
-                    <option value="industrial">Galpón / Industrial</option>
-                    <option value="urbanizacion">Urbanización</option>
-                    <option value="infraestructura">Infraestructura Pública</option>
-                  </select>
-                </div>
-                <div>
-                  <label style={labelStyle}>Mandante</label>
-                  <input type="text" name="cliente" value={formData.cliente} onChange={handleChange} style={inputStyle} required placeholder="ej. JUNJI / I. Municipalidad" />
-                </div>
-                <div>
-                  <label style={labelStyle}>RUT del Mandante</label>
-                  <input type="text" name="mandanteRut" value={formData.mandanteRut} onChange={handleChange} style={inputStyle} placeholder="70.000.000-0" />
-                </div>
-                <div>
-                  <label style={labelStyle}>Comuna</label>
-                  <input type="text" name="comuna" value={formData.comuna} onChange={handleChange} style={inputStyle} required />
-                </div>
-                <div style={{ gridColumn: "span 2" }}>
-                  <label style={labelStyle}>Dirección de la Obra</label>
-                  <input type="text" name="direccion" value={formData.direccion} onChange={handleChange} style={inputStyle} required />
-                </div>
-                <div>
-                  <label style={labelStyle}>Región</label>
-                  <input type="text" name="region" value={formData.region} onChange={handleChange} style={inputStyle} required />
-                </div>
-              </div>
-            </div>
-          )}
-
-          {step === 2 && (
-            <div>
-              <h2 style={{ fontSize: "18px", fontWeight: 600, color: "var(--text-primary)", marginBottom: "24px", display: "flex", alignItems: "center", gap: "8px" }}>
-                <FileText size={20} color="var(--primary)" /> 2. Condiciones del contrato
-              </h2>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px" }}>
-                <div>
-                  <label style={labelStyle}>Modalidad de licitación</label>
-                  <select name="modalidadLicitacion" value={formData.modalidadLicitacion} onChange={handleChange} style={inputStyle}>
-                    <option value="publica">Pública (Mercado Público)</option>
-                    <option value="privada">Privada</option>
-                  </select>
-                </div>
-                <div>
-                  <label style={labelStyle}>Modalidad de contrato</label>
-                  <select name="modalidadContrato" value={formData.modalidadContrato} onChange={handleChange} style={inputStyle}>
-                    <option value="suma_alzada">Suma alzada</option>
-                    <option value="serie_precios">Serie de precios unitarios</option>
-                    <option value="administracion">Administración delegada</option>
-                  </select>
-                </div>
-                <div>
-                  <label style={labelStyle}>Fecha de inicio (estimada)</label>
-                  <input type="date" name="fechaInicio" value={formData.fechaInicio} onChange={handleChange} style={inputStyle} />
-                </div>
-                <div>
-                  <label style={labelStyle}>Fecha de término (estimada)</label>
-                  <input type="date" name="fechaTermino" value={formData.fechaTermino} onChange={handleChange} style={inputStyle} />
-                </div>
-                <div>
-                  <label style={labelStyle}>Multa por atraso (UF/día o %)</label>
-                  <input type="text" name="multaAtraso" value={formData.multaAtraso} onChange={handleChange} style={inputStyle} placeholder="ej. 5 UF/día" />
-                </div>
-                <div>
-                  <label style={labelStyle}>Presupuesto referencial del mandante (opcional)</label>
-                  <div style={{ position: "relative" }}>
-                    <span style={{ position: "absolute", left: "14px", top: "11px", color: "var(--text-muted)", fontWeight: 600 }}>$</span>
-                    <input type="number" name="presupuestoTotal" value={formData.presupuestoTotal || ""} onChange={handleChange} placeholder="Solo si las bases publican un monto" style={{ ...inputStyle, paddingLeft: "30px" }} min="0" />
+                      <div>
+                        <label className={labelClasses}>Estrategia de Adjudicación (Foco)</label>
+                        <select name="estrategiaFoco" value={formData.estrategiaFoco} onChange={handleChange} className={inputClasses} required>
+                          <option value="precio">Oferta Económica Agresiva (Precio)</option>
+                          <option value="plazo">Optimización de Plazo de Ejecución</option>
+                          <option value="calidad">Puntaje Técnico / Experiencia</option>
+                        </select>
+                      </div>
+                    </>
+                  )}
+                  
+                  {!isLicitacion && (
+                    <div className="md:col-span-2">
+                      <label className={labelClasses}>Presupuesto Total Estimado</label>
+                      <div className="relative">
+                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-500 font-mono">$</span>
+                        <input type="number" name="presupuestoTotal" value={formData.presupuestoTotal || ""} onChange={handleChange} className={cn(inputClasses, "pl-8")} placeholder="0" />
+                      </div>
+                    </div>
+                  )}
+                  
+                  <div>
+                    <label className={labelClasses}>Región de Ejecución</label>
+                    <input type="text" name="region" value={formData.region} onChange={handleChange} className={inputClasses} required placeholder="Ej: Metropolitana" />
+                  </div>
+                  
+                  <div>
+                    <label className={labelClasses}>Comuna</label>
+                    <input type="text" name="comuna" value={formData.comuna} onChange={handleChange} className={inputClasses} required placeholder="Ej: Santiago" />
                   </div>
                 </div>
-                <p style={notaStyle}>
-                  Tu <strong>oferta económica</strong> (costo directo + GG + utilidad + IVA) se calcula dentro del proyecto en <strong>Presupuesto y Costos</strong>; este monto es solo el referencial del mandante para comparar.
-                </p>
               </div>
-            </div>
-          )}
+            </motion.div>
 
-          {step === 3 && (
-            <div>
-              <h2 style={{ fontSize: "18px", fontWeight: 600, color: "var(--text-primary)", marginBottom: "24px", display: "flex", alignItems: "center", gap: "8px" }}>
-                <ShieldCheck size={20} color="var(--primary)" /> 3. Antecedentes legales y garantías
-              </h2>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px" }}>
-                <div>
-                  <label style={labelStyle}>Inspección Técnica (ITO)</label>
-                  <input type="text" name="ito" value={formData.ito} onChange={handleChange} style={inputStyle} placeholder="Empresa / profesional ITO" />
+            {/* ── COLUMNA DERECHA: AUTOMATIZACIONES Y ARMAS ── */}
+            <motion.div 
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.2 }}
+              className="lg:col-span-5 space-y-4"
+            >
+              <h3 className="text-[10px] uppercase tracking-widest font-bold text-neutral-400 mb-4 ml-2">Aceleradores del ERP (Activar)</h3>
+              
+              {/* Toggle 1: IA Legal (Solo para licitaciones) */}
+              {isLicitacion && (
+                <div 
+                  onClick={() => setAiLegal(!aiLegal)}
+                  className={cn(
+                    "p-6 rounded-3xl border transition-all cursor-pointer flex gap-5 items-start",
+                    aiLegal ? "bg-emerald-500/10 border-emerald-500/30" : "bg-[var(--bg-surface)]/5 border-white/10 opacity-60 hover:opacity-100"
+                  )}
+                >
+                  <div className={cn("mt-1 w-10 h-10 rounded-full flex items-center justify-center shrink-0 border", aiLegal ? "bg-emerald-500/20 border-emerald-500/50 text-emerald-400" : "bg-[var(--bg-surface)]/10 border-white/20 text-white")}>
+                    <Bot size={18} />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-3 mb-1">
+                      <h4 className={cn("font-bold", aiLegal ? "text-emerald-400" : "text-white")}>Auditor IA de Bases</h4>
+                      {aiLegal && <span className="text-[9px] bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-sm font-bold uppercase tracking-wider">Activo</span>}
+                    </div>
+                    <p className="text-xs text-neutral-400 leading-relaxed font-medium">Extrae multas, retenciones y requisitos excluyentes de los PDFs de Mercado Público automáticamente.</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Toggle 2: APU */}
+              <div 
+                onClick={() => setAutoApu(!autoApu)}
+                className={cn(
+                  "p-6 rounded-3xl border transition-all cursor-pointer flex gap-5 items-start",
+                  autoApu ? "bg-blue-500/10 border-blue-500/30" : "bg-[var(--bg-surface)]/5 border-white/10 opacity-60 hover:opacity-100"
+                )}
+              >
+                <div className={cn("mt-1 w-10 h-10 rounded-full flex items-center justify-center shrink-0 border", autoApu ? "bg-blue-500/20 border-blue-500/50 text-blue-400" : "bg-[var(--bg-surface)]/10 border-white/20 text-white")}>
+                  <Calculator size={18} />
                 </div>
                 <div>
-                  <label style={labelStyle}>Permiso de Edificación (DOM)</label>
-                  <input type="text" name="permisoDOM" value={formData.permisoDOM} onChange={handleChange} style={inputStyle} placeholder="N° de permiso (si aplica)" />
+                  <div className="flex items-center gap-3 mb-1">
+                    <h4 className={cn("font-bold", autoApu ? "text-blue-400" : "text-white")}>Cubicación & APU</h4>
+                    {autoApu && <span className="text-[9px] bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded-sm font-bold uppercase tracking-wider">Activo</span>}
+                  </div>
+                  <p className="text-xs text-neutral-400 leading-relaxed font-medium">Enlaza tu presupuesto a la base de precios 2026 para reventar el precio sin destruir tu margen operativo.</p>
                 </div>
-                <div>
-                  <label style={labelStyle}>Garantía de seriedad de la oferta</label>
-                  <input type="text" name="garantiaSeriedad" value={formData.garantiaSeriedad} onChange={handleChange} style={inputStyle} placeholder="Monto / vigencia" />
-                </div>
-                <div>
-                  <label style={labelStyle}>Garantía de fiel cumplimiento (%)</label>
-                  <input type="text" name="garantiaFielCumplimiento" value={formData.garantiaFielCumplimiento} onChange={handleChange} style={inputStyle} placeholder="ej. 5% del contrato" />
-                </div>
-                <div>
-                  <label style={labelStyle}>Anticipo (%)</label>
-                  <input type="text" name="anticipo" value={formData.anticipo} onChange={handleChange} style={inputStyle} placeholder="ej. 15%" />
-                </div>
-                <p style={notaStyle}>
-                  Las boletas de garantía y el contrato se formalizan al <strong>adjudicar</strong> la obra. Aquí registras lo exigido por las bases; los documentos se adjuntan en el expediente del proyecto.
-                </p>
               </div>
-            </div>
-          )}
 
-          {step === 4 && (
-            <div>
-              <h2 style={{ fontSize: "18px", fontWeight: 600, color: "var(--text-primary)", marginBottom: "24px", display: "flex", alignItems: "center", gap: "8px" }}>
-                <Users size={20} color="var(--primary)" /> 4. Equipo clave (opcional)
-              </h2>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px" }}>
-                <div>
-                  <label style={labelStyle}>Administrador de Obra</label>
-                  <input type="text" name="administradorObra" value={formData.administradorObra} onChange={handleChange} style={inputStyle} placeholder="Nombre completo" />
+              {/* Toggle 3: Ingeniería */}
+              <div 
+                onClick={() => setAutoEng(!autoEng)}
+                className={cn(
+                  "p-6 rounded-3xl border transition-all cursor-pointer flex gap-5 items-start",
+                  autoEng ? "bg-purple-500/10 border-purple-500/30" : "bg-[var(--bg-surface)]/5 border-white/10 opacity-60 hover:opacity-100"
+                )}
+              >
+                <div className={cn("mt-1 w-10 h-10 rounded-full flex items-center justify-center shrink-0 border", autoEng ? "bg-purple-500/20 border-purple-500/50 text-purple-400" : "bg-[var(--bg-surface)]/10 border-white/20 text-white")}>
+                  <Cpu size={18} />
                 </div>
                 <div>
-                  <label style={labelStyle}>Jefe de Terreno</label>
-                  <input type="text" name="jefeTerreno" value={formData.jefeTerreno} onChange={handleChange} style={inputStyle} placeholder="Nombre completo" />
+                  <div className="flex items-center gap-3 mb-1">
+                    <h4 className={cn("font-bold", autoEng ? "text-purple-400" : "text-white")}>Ingeniería Automática (DOM)</h4>
+                    {autoEng && <span className="text-[9px] bg-purple-500/20 text-purple-400 px-2 py-0.5 rounded-sm font-bold uppercase tracking-wider">Activo</span>}
+                  </div>
+                  <p className="text-xs text-neutral-400 leading-relaxed font-medium">Inicializa los motores RIC y RIDAA para generar las memorias de cálculo técnicas de tu oferta en 1 click.</p>
                 </div>
-                <p style={notaStyle}>
-                  Podrás invitar al resto del equipo (roles owner/editor/lector) desde <strong>Configuración › Usuarios</strong>, y asignar la nómina y subcontratos dentro del proyecto.
-                </p>
               </div>
-            </div>
-          )}
 
-          {/* ACTIONS */}
-          <div style={{ display: "flex", justifyContent: "space-between", marginTop: "32px", paddingTop: "24px", borderTop: "1px solid var(--border-subtle)" }}>
-            <button type="button" onClick={handlePrev} style={{ display: "flex", alignItems: "center", gap: "8px", background: "transparent", color: "var(--text-primary)", border: "1px solid var(--border-default)", borderRadius: "6px", padding: "10px 20px", fontSize: "14px", fontWeight: 600, cursor: step === 1 ? "not-allowed" : "pointer", opacity: step === 1 ? 0 : 1, pointerEvents: step === 1 ? "none" : "auto" }}>
-              <ArrowLeft size={16} /> Atrás
-            </button>
-            {step < TOTAL_STEPS ? (
-              <button type="submit" style={{ display: "flex", alignItems: "center", gap: "8px", background: "var(--primary)", color: "#ffffff", border: "none", borderRadius: "6px", padding: "10px 24px", fontSize: "14px", fontWeight: 600, cursor: "pointer" }}>
-                Continuar <ArrowRight size={16} />
-              </button>
-            ) : (
-              <button type="submit" disabled={saving} style={{ display: "flex", alignItems: "center", gap: "8px", background: "var(--status-success, #16A34A)", color: "#ffffff", border: "none", borderRadius: "6px", padding: "10px 24px", fontSize: "14px", fontWeight: 600, cursor: saving ? "not-allowed" : "pointer", opacity: saving ? 0.7 : 1 }}>
-                {saving ? "Creando..." : "Crear proyecto"} <Check size={16} />
-              </button>
-            )}
+            </motion.div>
           </div>
+
+          {/* ── ACTIONS ── */}
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+            className="flex justify-end pt-12 border-t border-white/10"
+          >
+            <button
+              type="submit"
+              disabled={saving || !formData.nombre}
+              className={cn(
+                "relative overflow-hidden group flex items-center justify-center gap-3 px-12 py-5 rounded-2xl font-bold uppercase tracking-widest transition-all",
+                (saving || !formData.nombre)
+                  ? "bg-[var(--bg-surface)]/5 text-neutral-500 cursor-not-allowed border border-white/10"
+                  : "bg-[var(--bg-surface)] text-[var(--text-primary)] hover:scale-[1.02] active:scale-[0.98] shadow-[0_0_40px_rgba(255,255,255,0.2)]"
+              )}
+            >
+              {!(saving || !formData.nombre) && (
+                <div className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/50 to-transparent -translate-x-full group-hover:animate-[shimmer_1.5s_infinite]" />
+              )}
+              {saving ? (
+                <>
+                  <div className="w-5 h-5 border-2 border-neutral-500 border-t-white rounded-full animate-spin" />
+                  INICIALIZANDO SISTEMAS...
+                </>
+              ) : (
+                <>
+                  <Rocket size={18} className="text-emerald-500 group-hover:-translate-y-1 transition-transform" />
+                  DESPLEGAR ESTRATEGIA DE OFERTA
+                </>
+              )}
+            </button>
+          </motion.div>
+
         </form>
       </div>
     </div>

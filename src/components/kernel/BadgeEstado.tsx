@@ -13,7 +13,10 @@ interface BadgeEstadoProps {
   estado: EstadoBadge;
 }
 
-const BADGE_STYLES: Record<EstadoBadge, { bg: string; color: string; label: string }> = {
+const BADGE_STYLES: Record<
+  EstadoBadge,
+  { bg: string; color: string; label: string }
+> = {
   beta: {
     bg: "#DBEAFE",
     color: "#2563EB",

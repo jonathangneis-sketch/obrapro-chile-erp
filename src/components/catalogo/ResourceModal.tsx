@@ -3,13 +3,7 @@
 import { useState, useEffect } from "react";
 import { Resource, ResourceCategory } from "@/types/apu";
 import { X, Save, AlertCircle } from "lucide-react";
-import { auth } from '@/lib/firebase';
-
-async function getAuthToken(): Promise<string> {
-  const user = auth.currentUser;
-  if (!user) return "";
-  return user.getIdToken();
-}
+import { useAuthToken } from "@/hooks/useAuthToken";
 
 interface ResourceModalProps {
   isOpen: boolean;
@@ -18,7 +12,13 @@ interface ResourceModalProps {
   onSaved: () => void;
 }
 
-export default function ResourceModal({ isOpen, onClose, resource, onSaved }: ResourceModalProps) {
+export default function ResourceModal({
+  isOpen,
+  onClose,
+  resource,
+  onSaved,
+}: ResourceModalProps) {
+  const getAuthToken = useAuthToken();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -56,17 +56,22 @@ export default function ResourceModal({ isOpen, onClose, resource, onSaved }: Re
       precioBase: Number(precioBase),
       moneda: "CLP",
       proveedor,
-      observaciones
+      observaciones,
     };
 
     try {
-      const endpoint = isEditing ? `/api/resources/${resource.id}` : `/api/resources`;
+      const endpoint = isEditing
+        ? `/api/resources/${resource.id}`
+        : `/api/resources`;
       const method = isEditing ? "PUT" : "POST";
 
       const res = await fetch(endpoint, {
         method,
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${await getAuthToken()}` },
-        body: JSON.stringify(payload)
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${await getAuthToken()}`,
+        },
+        body: JSON.stringify(payload),
       });
 
       if (res.ok) {
@@ -84,33 +89,53 @@ export default function ResourceModal({ isOpen, onClose, resource, onSaved }: Re
 
   if (!isOpen) return null;
 
-  const inputCls = "w-full px-3 py-2 rounded-lg text-sm focus:outline-none transition-all";
+  const inputCls =
+    "w-full px-3 py-2 rounded-lg text-sm focus:outline-none transition-all";
   const inputStyle = {
     background: "var(--bg-surface)",
     border: "1px solid var(--border-default)",
     color: "var(--text-primary)",
   };
-  const labelStyle = { color: "var(--text-secondary)", fontSize: "0.8125rem", fontWeight: 500 };
+  const labelStyle = {
+    color: "var(--text-secondary)",
+    fontSize: "0.8125rem",
+    fontWeight: 500,
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
       <div
         className="rounded-xl shadow-2xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-200"
-        style={{ background: "var(--bg-surface)", border: "1px solid var(--border-default)" }}
+        style={{
+          background: "var(--bg-surface)",
+          border: "1px solid var(--border-default)",
+        }}
       >
         <div
           className="flex justify-between items-center p-5"
-          style={{ borderBottom: "1px solid var(--border-subtle)", background: "var(--bg-elevated)" }}
+          style={{
+            borderBottom: "1px solid var(--border-subtle)",
+            background: "var(--bg-elevated)",
+          }}
         >
-          <h2 className="text-xl font-semibold" style={{ color: "var(--text-primary)" }}>
-            {isEditing ? `Editar Recurso (${resource.codigo})` : "Nuevo Recurso Maestro"}
+          <h2
+            className="text-xl font-semibold"
+            style={{ color: "var(--text-primary)" }}
+          >
+            {isEditing
+              ? `Editar Recurso (${resource.codigo})`
+              : "Nuevo Recurso Maestro"}
           </h2>
           <button
             onClick={onClose}
             className="p-1 rounded-full transition-colors"
             style={{ color: "var(--text-muted)" }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = "var(--bg-base)")}
-            onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+            onMouseEnter={(e) =>
+              (e.currentTarget.style.background = "var(--bg-base)")
+            }
+            onMouseLeave={(e) =>
+              (e.currentTarget.style.background = "transparent")
+            }
           >
             <X className="w-5 h-5" />
           </button>
@@ -119,7 +144,11 @@ export default function ResourceModal({ isOpen, onClose, resource, onSaved }: Re
         {error && (
           <div
             className="p-4 mx-5 mt-5 text-sm rounded-lg flex gap-2"
-            style={{ background: "rgba(239,68,68,0.08)", color: "#dc2626", border: "1px solid rgba(239,68,68,0.2)" }}
+            style={{
+              background: "rgba(239,68,68,0.08)",
+              color: "#dc2626",
+              border: "1px solid rgba(239,68,68,0.2)",
+            }}
           >
             <AlertCircle className="w-5 h-5 shrink-0" />
             <p>{error}</p>
@@ -128,7 +157,9 @@ export default function ResourceModal({ isOpen, onClose, resource, onSaved }: Re
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           <div>
-            <label className="block mb-1" style={labelStyle}>Descripción</label>
+            <label className="block mb-1" style={labelStyle}>
+              Descripción
+            </label>
             <input
               required
               type="text"
@@ -142,10 +173,14 @@ export default function ResourceModal({ isOpen, onClose, resource, onSaved }: Re
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block mb-1" style={labelStyle}>Categoría</label>
+              <label className="block mb-1" style={labelStyle}>
+                Categoría
+              </label>
               <select
                 value={categoria}
-                onChange={(e) => setCategoria(e.target.value as ResourceCategory)}
+                onChange={(e) =>
+                  setCategoria(e.target.value as ResourceCategory)
+                }
                 className={inputCls}
                 style={inputStyle}
               >
@@ -156,7 +191,9 @@ export default function ResourceModal({ isOpen, onClose, resource, onSaved }: Re
               </select>
             </div>
             <div>
-              <label className="block mb-1" style={labelStyle}>Unidad</label>
+              <label className="block mb-1" style={labelStyle}>
+                Unidad
+              </label>
               <input
                 required
                 type="text"
@@ -171,7 +208,9 @@ export default function ResourceModal({ isOpen, onClose, resource, onSaved }: Re
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block mb-1" style={labelStyle}>Precio Base (CLP)</label>
+              <label className="block mb-1" style={labelStyle}>
+                Precio Base (CLP)
+              </label>
               <input
                 required
                 type="number"
@@ -185,7 +224,9 @@ export default function ResourceModal({ isOpen, onClose, resource, onSaved }: Re
               />
             </div>
             <div>
-              <label className="block mb-1" style={labelStyle}>Proveedor (Opcional)</label>
+              <label className="block mb-1" style={labelStyle}>
+                Proveedor (Opcional)
+              </label>
               <input
                 type="text"
                 placeholder="Ej: Melon, Sodimac"
@@ -198,7 +239,9 @@ export default function ResourceModal({ isOpen, onClose, resource, onSaved }: Re
           </div>
 
           <div>
-            <label className="block mb-1" style={labelStyle}>Observaciones</label>
+            <label className="block mb-1" style={labelStyle}>
+              Observaciones
+            </label>
             <textarea
               rows={2}
               placeholder="Notas internas..."
@@ -218,8 +261,12 @@ export default function ResourceModal({ isOpen, onClose, resource, onSaved }: Re
               onClick={onClose}
               className="px-4 py-2 text-sm font-medium rounded-lg transition-colors"
               style={{ color: "var(--text-secondary)" }}
-              onMouseEnter={(e) => (e.currentTarget.style.background = "var(--bg-elevated)")}
-              onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+              onMouseEnter={(e) =>
+                (e.currentTarget.style.background = "var(--bg-elevated)")
+              }
+              onMouseLeave={(e) =>
+                (e.currentTarget.style.background = "transparent")
+              }
             >
               Cancelar
             </button>

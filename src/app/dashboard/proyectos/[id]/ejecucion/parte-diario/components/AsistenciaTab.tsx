@@ -2,85 +2,98 @@
 
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { CheckCircle2, XCircle, FileText, Search, ChevronDown } from "lucide-react";
-
-// ── Tipos ────────────────────────────────────────────────────────────────────
-export type EstadoAsistencia = "presente" | "ausente" | "licencia";
-
-export interface Trabajador {
-  id:       string;
-  nombre:   string;
-  cargo:    string;
-  rut:      string;
-  estado:   EstadoAsistencia;
-}
-
-// ── Mock data ─────────────────────────────────────────────────────────────────
-const MOCK_TRABAJADORES: Trabajador[] = [
-  { id: "t1",  nombre: "Carlos Fuentes",    cargo: "Maestro Primera",   rut: "12.345.678-9", estado: "presente" },
-  { id: "t2",  nombre: "Rodrigo Soto",      cargo: "Maestro Segunda",   rut: "13.456.789-0", estado: "presente" },
-  { id: "t3",  nombre: "Pedro Araya",       cargo: "Oficial",           rut: "14.567.890-1", estado: "ausente"  },
-  { id: "t4",  nombre: "Jorge Méndez",      cargo: "Ayudante",          rut: "15.678.901-2", estado: "presente" },
-  { id: "t5",  nombre: "Andrés López",      cargo: "Maestro Primera",   rut: "16.789.012-3", estado: "licencia" },
-  { id: "t6",  nombre: "Felipe Riquelme",   cargo: "Gásfiter",          rut: "17.890.123-4", estado: "presente" },
-  { id: "t7",  nombre: "Marco Contreras",   cargo: "Electricista",      rut: "18.901.234-5", estado: "presente" },
-  { id: "t8",  nombre: "Luis Herrera",      cargo: "Operador Maquinaria", rut: "19.012.345-6", estado: "ausente" },
-  { id: "t9",  nombre: "Diego Castillo",    cargo: "Ayudante",          rut: "20.123.456-7", estado: "presente" },
-  { id: "t10", nombre: "Sebastián Vera",    cargo: "Maestro Segunda",   rut: "21.234.567-8", estado: "presente" },
-  { id: "t11", nombre: "Gonzalo Pizarro",   cargo: "Oficial",           rut: "22.345.678-9", estado: "presente" },
-  { id: "t12", nombre: "Ignacio Rojas",     cargo: "Guardia",           rut: "23.456.789-0", estado: "presente" },
-];
+import { FileText, Search, ChevronDown } from "lucide-react";
+import { useParteDiarioStore, EstadoAsistencia } from "../store";
 
 // ── Config estados ─────────────────────────────────────────────────────────────
-const ESTADOS: { id: EstadoAsistencia; label: string; color: string; bg: string; border: string }[] = [
-  { id: "presente", label: "P",    color: "#16A34A", bg: "rgba(22,163,74,0.12)",  border: "rgba(22,163,74,0.35)" },
-  { id: "ausente",  label: "A",    color: "#DC2626", bg: "rgba(220,38,38,0.10)",  border: "rgba(220,38,38,0.35)" },
-  { id: "licencia", label: "L",    color: "#D97706", bg: "rgba(217,119,6,0.10)",  border: "rgba(217,119,6,0.35)" },
+const ESTADOS: {
+  id: EstadoAsistencia;
+  label: string;
+  color: string;
+  bg: string;
+  border: string;
+}[] = [
+  {
+    id: "presente",
+    label: "P",
+    color: "#16A34A",
+    bg: "rgba(22,163,74,0.12)",
+    border: "rgba(22,163,74,0.35)",
+  },
+  {
+    id: "ausente",
+    label: "A",
+    color: "#DC2626",
+    bg: "rgba(220,38,38,0.10)",
+    border: "rgba(220,38,38,0.35)",
+  },
+  {
+    id: "licencia",
+    label: "L",
+    color: "#D97706",
+    bg: "rgba(217,119,6,0.10)",
+    border: "rgba(217,119,6,0.35)",
+  },
 ];
 
 const LABEL_FULL: Record<EstadoAsistencia, string> = {
   presente: "Presente",
-  ausente:  "Ausente",
+  ausente: "Ausente",
   licencia: "Licencia",
 };
 
 // ── Componente ────────────────────────────────────────────────────────────────
 export function AsistenciaTab() {
-  const [trabajadores, setTrabajadores] = useState<Trabajador[]>(MOCK_TRABAJADORES);
+  const { trabajadores, setEstadoTrabajador, marcarTodosPresente } =
+    useParteDiarioStore();
   const [busqueda, setBusqueda] = useState("");
   const [expandido, setExpandido] = useState<string | null>(null);
 
-  const setEstado = (id: string, estado: EstadoAsistencia) =>
-    setTrabajadores(prev => prev.map(t => t.id === id ? { ...t, estado } : t));
-
   const totales = {
-    presente: trabajadores.filter(t => t.estado === "presente").length,
-    ausente:  trabajadores.filter(t => t.estado === "ausente").length,
-    licencia: trabajadores.filter(t => t.estado === "licencia").length,
+    presente: trabajadores.filter((t) => t.estado === "presente").length,
+    ausente: trabajadores.filter((t) => t.estado === "ausente").length,
+    licencia: trabajadores.filter((t) => t.estado === "licencia").length,
   };
 
   const filtrados = busqueda
-    ? trabajadores.filter(t => t.nombre.toLowerCase().includes(busqueda.toLowerCase()) || t.cargo.toLowerCase().includes(busqueda.toLowerCase()))
+    ? trabajadores.filter(
+        (t) =>
+          t.nombre.toLowerCase().includes(busqueda.toLowerCase()) ||
+          t.cargo.toLowerCase().includes(busqueda.toLowerCase()),
+      )
     : trabajadores;
-
-  // Marcar todos presente
-  const marcarTodosPresente = () =>
-    setTrabajadores(prev => prev.map(t => ({ ...t, estado: "presente" })));
 
   return (
     <div className="space-y-3">
       {/* ── Resumen ── */}
       <div className="grid grid-cols-3 gap-2">
-        {ESTADOS.map(e => (
+        {ESTADOS.map((e) => (
           <div
             key={e.id}
             className="rounded-2xl p-3 flex flex-col items-center"
             style={{ background: e.bg, border: `1px solid ${e.border}` }}
           >
-            <span style={{ fontSize: "26px", fontWeight: 900, color: e.color, fontFamily: "var(--font-jetbrains)", lineHeight: 1 }}>
+            <span
+              style={{
+                fontSize: "26px",
+                fontWeight: 900,
+                color: e.color,
+                fontFamily: "var(--font-jetbrains)",
+                lineHeight: 1,
+              }}
+            >
               {totales[e.id]}
             </span>
-            <span style={{ fontSize: "10px", color: e.color, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", marginTop: "2px" }}>
+            <span
+              style={{
+                fontSize: "10px",
+                color: e.color,
+                fontWeight: 700,
+                textTransform: "uppercase",
+                letterSpacing: "0.08em",
+                marginTop: "2px",
+              }}
+            >
               {LABEL_FULL[e.id]}
             </span>
           </div>
@@ -89,28 +102,46 @@ export function AsistenciaTab() {
 
       {/* ── Acciones rápidas ── */}
       <div className="flex gap-2">
-        {/* Buscador */}
-        <div className="flex-1 flex items-center gap-2 rounded-xl px-3" style={{ background: "var(--bg-surface)", border: "1px solid var(--border-default)", minHeight: "44px" }}>
-          <Search size={14} style={{ color: "var(--text-muted)", flexShrink: 0 }} />
+        <div
+          className="flex-1 flex items-center gap-2 rounded-xl px-3"
+          style={{
+            background: "var(--bg-surface)",
+            border: "1px solid var(--border-default)",
+            minHeight: "44px",
+          }}
+        >
+          <Search
+            size={14}
+            style={{ color: "var(--text-muted)", flexShrink: 0 }}
+          />
           <input
             type="search"
             placeholder="Buscar trabajador..."
             value={busqueda}
-            onChange={e => setBusqueda(e.target.value)}
+            onChange={(e) => setBusqueda(e.target.value)}
             style={{
-              flex: 1, background: "transparent", border: "none", outline: "none",
-              fontSize: "14px", color: "var(--text-primary)",
+              flex: 1,
+              background: "transparent",
+              border: "none",
+              outline: "none",
+              fontSize: "14px",
+              color: "var(--text-primary)",
             }}
           />
         </div>
-        {/* Marcar todos */}
         <button
           onClick={marcarTodosPresente}
           style={{
-            minHeight: "44px", padding: "0 14px", borderRadius: "12px",
-            background: "rgba(22,163,74,0.10)", border: "1px solid rgba(22,163,74,0.3)",
-            color: "#16A34A", fontSize: "12px", fontWeight: 700,
-            cursor: "pointer", whiteSpace: "nowrap",
+            minHeight: "44px",
+            padding: "0 14px",
+            borderRadius: "12px",
+            background: "rgba(22,163,74,0.10)",
+            border: "1px solid rgba(22,163,74,0.3)",
+            color: "#16A34A",
+            fontSize: "12px",
+            fontWeight: 700,
+            cursor: "pointer",
+            whiteSpace: "nowrap",
             WebkitTapHighlightColor: "transparent",
           }}
         >
@@ -121,57 +152,85 @@ export function AsistenciaTab() {
       {/* ── Lista de trabajadores ── */}
       <div className="space-y-2">
         {filtrados.map((t) => {
-          const estadoConf = ESTADOS.find(e => e.id === t.estado)!;
-          const abierto    = expandido === t.id;
+          const estadoConf = ESTADOS.find((e) => e.id === t.estado)!;
+          const abierto = expandido === t.id;
 
           return (
             <motion.div
               key={t.id}
               layout
               className="rounded-2xl overflow-hidden"
-              style={{ background: "var(--bg-surface)", border: `1px solid var(--border-default)` }}
+              style={{
+                background: "var(--bg-surface)",
+                border: `1px solid var(--border-default)`,
+              }}
             >
-              {/* Fila principal — touch target ≥52px */}
               <div
                 className="flex items-center gap-3 px-4"
                 style={{ minHeight: "60px" }}
               >
-                {/* Avatar inicial */}
                 <div
                   className="flex items-center justify-center rounded-full flex-shrink-0"
                   style={{
-                    width: "40px", height: "40px",
+                    width: "40px",
+                    height: "40px",
                     background: estadoConf.bg,
                     border: `2px solid ${estadoConf.border}`,
-                    fontSize: "14px", fontWeight: 900, color: estadoConf.color,
+                    fontSize: "14px",
+                    fontWeight: 900,
+                    color: estadoConf.color,
                   }}
                 >
-                  {t.nombre.split(" ").map(n => n[0]).join("").slice(0, 2)}
+                  {t.nombre
+                    .split(" ")
+                    .map((n) => n[0])
+                    .join("")
+                    .slice(0, 2)}
                 </div>
 
-                {/* Info */}
                 <div className="flex-1 min-w-0">
-                  <p style={{ fontSize: "14px", fontWeight: 700, color: "var(--text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  <p
+                    style={{
+                      fontSize: "14px",
+                      fontWeight: 700,
+                      color: "var(--text-primary)",
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
                     {t.nombre}
                   </p>
-                  <p style={{ fontSize: "11px", color: "var(--text-muted)" }}>{t.cargo}</p>
+                  <p style={{ fontSize: "11px", color: "var(--text-muted)" }}>
+                    {t.cargo}
+                  </p>
                 </div>
 
-                {/* Toggle buttons de estado */}
                 <div className="flex gap-1.5 items-center">
-                  {ESTADOS.map(e => (
+                  {ESTADOS.map((e) => (
                     <motion.button
                       key={e.id}
                       whileTap={{ scale: 0.88 }}
-                      onClick={() => setEstado(t.id, e.id)}
+                      onClick={() => setEstadoTrabajador(t.id, e.id)}
                       aria-label={LABEL_FULL[e.id]}
                       style={{
-                        width: "40px", height: "40px", borderRadius: "10px",
-                        border: t.estado === e.id ? `2px solid ${e.border}` : "2px solid transparent",
-                        background: t.estado === e.id ? e.bg : "var(--bg-elevated)",
-                        color: t.estado === e.id ? e.color : "var(--text-muted)",
-                        fontSize: "13px", fontWeight: 900,
-                        cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
+                        width: "40px",
+                        height: "40px",
+                        borderRadius: "10px",
+                        border:
+                          t.estado === e.id
+                            ? `2px solid ${e.border}`
+                            : "2px solid transparent",
+                        background:
+                          t.estado === e.id ? e.bg : "var(--bg-elevated)",
+                        color:
+                          t.estado === e.id ? e.color : "var(--text-muted)",
+                        fontSize: "13px",
+                        fontWeight: 900,
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
                         transition: "all 0.15s ease",
                         WebkitTapHighlightColor: "transparent",
                       }}
@@ -181,16 +240,26 @@ export function AsistenciaTab() {
                   ))}
                 </div>
 
-                {/* Expander */}
                 <button
                   onClick={() => setExpandido(abierto ? null : t.id)}
-                  style={{ background: "none", border: "none", cursor: "pointer", padding: "8px", color: "var(--text-muted)" }}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    cursor: "pointer",
+                    padding: "8px",
+                    color: "var(--text-muted)",
+                  }}
                 >
-                  <ChevronDown size={16} style={{ transform: abierto ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.2s" }} />
+                  <ChevronDown
+                    size={16}
+                    style={{
+                      transform: abierto ? "rotate(180deg)" : "rotate(0deg)",
+                      transition: "transform 0.2s",
+                    }}
+                  />
                 </button>
               </div>
 
-              {/* Panel expandido */}
               <AnimatePresence initial={false}>
                 {abierto && (
                   <motion.div
@@ -206,19 +275,58 @@ export function AsistenciaTab() {
                     >
                       <div className="flex items-center justify-between pt-3">
                         <div>
-                          <p style={{ fontSize: "11px", color: "var(--text-muted)" }}>RUT</p>
-                          <p style={{ fontSize: "13px", fontWeight: 700, color: "var(--text-primary)", fontFamily: "var(--font-jetbrains)" }}>{t.rut}</p>
+                          <p
+                            style={{
+                              fontSize: "11px",
+                              color: "var(--text-muted)",
+                            }}
+                          >
+                            RUT
+                          </p>
+                          <p
+                            style={{
+                              fontSize: "13px",
+                              fontWeight: 700,
+                              color: "var(--text-primary)",
+                              fontFamily: "var(--font-jetbrains)",
+                            }}
+                          >
+                            {t.rut}
+                          </p>
                         </div>
                         <div>
-                          <p style={{ fontSize: "11px", color: "var(--text-muted)" }}>Estado</p>
-                          <p style={{ fontSize: "13px", fontWeight: 700, color: estadoConf.color }}>{LABEL_FULL[t.estado]}</p>
+                          <p
+                            style={{
+                              fontSize: "11px",
+                              color: "var(--text-muted)",
+                            }}
+                          >
+                            Estado
+                          </p>
+                          <p
+                            style={{
+                              fontSize: "13px",
+                              fontWeight: 700,
+                              color: estadoConf.color,
+                            }}
+                          >
+                            {LABEL_FULL[t.estado]}
+                          </p>
                         </div>
                         <button
                           style={{
-                            minHeight: "36px", padding: "0 12px", borderRadius: "10px",
-                            background: "var(--bg-elevated)", border: "1px solid var(--border-default)",
-                            fontSize: "11px", fontWeight: 700, color: "var(--text-secondary)",
-                            cursor: "pointer", display: "flex", alignItems: "center", gap: "4px",
+                            minHeight: "36px",
+                            padding: "0 12px",
+                            borderRadius: "10px",
+                            background: "var(--bg-elevated)",
+                            border: "1px solid var(--border-default)",
+                            fontSize: "11px",
+                            fontWeight: 700,
+                            color: "var(--text-secondary)",
+                            cursor: "pointer",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "4px",
                           }}
                         >
                           <FileText size={12} /> Nota
@@ -233,8 +341,14 @@ export function AsistenciaTab() {
         })}
       </div>
 
-      {/* Leyenda */}
-      <p style={{ fontSize: "10px", color: "var(--text-muted)", textAlign: "center", paddingBottom: "8px" }}>
+      <p
+        style={{
+          fontSize: "10px",
+          color: "var(--text-muted)",
+          textAlign: "center",
+          paddingBottom: "8px",
+        }}
+      >
         P = Presente · A = Ausente · L = Licencia médica
       </p>
     </div>

@@ -10,22 +10,86 @@ import { usePermissions } from "@/hooks/usePermissions";
 import WorkspaceSwitcher from "@/components/kernel/WorkspaceSwitcher";
 import ThemeSelector from "@/components/kernel/ThemeSelector";
 import {
-  Home, FolderOpen, BarChart3, DollarSign, Users, ShieldCheck, Sparkles,
-  ChevronDown, ChevronLeft, Plus, LogOut, Menu, X, Palette,
-  FileText, TrendingUp, Package, Zap, Droplets, Flame, Thermometer,
-  Activity, ClipboardCheck, BookOpen, Calendar, HardHat,
-  AlertTriangle, GitMerge, LineChart, Wrench, MapPin, Building2,
-  ClipboardList, Layers, FlaskConical, Cpu, ScrollText, LayoutDashboard,
-  Receipt, PieChart, FileSpreadsheet, Calculator, List, UserCheck,
-  CheckCircle, Hash, FileCog, CreditCard, Briefcase, Truck,
-  Bot
+  Home,
+  FolderOpen,
+  BarChart3,
+  DollarSign,
+  Users,
+  ShieldCheck,
+  Sparkles,
+  ChevronDown,
+  ChevronLeft,
+  Plus,
+  LogOut,
+  Menu,
+  X,
+  Palette,
+  FileText,
+  TrendingUp,
+  Package,
+  Zap,
+  Droplets,
+  Flame,
+  Thermometer,
+  Activity,
+  ClipboardCheck,
+  BookOpen,
+  Calendar,
+  HardHat,
+  AlertTriangle,
+  GitMerge,
+  LineChart,
+  Wrench,
+  MapPin,
+  Building2,
+  ClipboardList,
+  Layers,
+  FlaskConical,
+  Cpu,
+  ScrollText,
+  LayoutDashboard,
+  Receipt,
+  PieChart,
+  FileSpreadsheet,
+  Calculator,
+  List,
+  UserCheck,
+  CheckCircle,
+  Hash,
+  FileCog,
+  CreditCard,
+  Briefcase,
+  Truck,
+  Bot,
+  ShieldAlert,
+  GraduationCap,
+  Gavel,
 } from "lucide-react";
 
 // ── Tipos ──────────────────────────────────────────────────────────────────
-type SubItem   = { name: string; href: string; icon: React.ElementType; badge?: "beta" | "pronto" };
-type NavItem   = { id: string; name: string; icon: React.ElementType; href?: string; permission?: string; sub?: SubItem[]; badge?: "beta" | "pronto" };
+type SubItem = {
+  name: string;
+  href: string;
+  icon: React.ElementType;
+  badge?: "beta" | "pronto";
+};
+type NavItem = {
+  id: string;
+  name: string;
+  icon: React.ElementType;
+  href?: string;
+  permission?: string;
+  sub?: SubItem[];
+  badge?: "beta" | "pronto";
+  isSection?: boolean;
+};
 
-type ProjectSub  = { name: string; icon: React.ElementType; href: (id: string) => string; badge?: "beta" | "pronto" };
+type ProjectSub = {
+  name: string;
+  icon: React.ElementType;
+  href: (id: string) => string;
+  badge?: "beta" | "pronto";
+};
 type ProjectGroup = {
   id: string;
   name: string;
@@ -43,103 +107,96 @@ const MAIN_NAV: NavItem[] = [
     icon: Home,
     href: "/dashboard",
   },
+
+  {
+    id: "sec_ejecucion",
+    name: "Ejecución & Control",
+    icon: Layers,
+    isSection: true,
+  },
   {
     id: "projects",
     name: "Proyectos",
     icon: FolderOpen,
     permission: "proyectos",
-    sub: [
-      { name: "Mis Proyectos",  href: "/dashboard/proyectos",       icon: FolderOpen },
-      { name: "Nuevo Proyecto", href: "/dashboard/proyectos/nuevo", icon: Plus },
-    ],
-  },
-  /*
-  {
-    id: "comercial",
-    name: "Comercial / Clientes",
-    icon: Briefcase,
-    permission: "finanzas",
-    sub: [
-      { name: "Pipeline",  href: "/dashboard/crm/pipeline",  icon: Activity },
-      { name: "Clientes",  href: "/dashboard/crm/clientes",  icon: Users },
-      { name: "Contratos", href: "/dashboard/crm/contratos", icon: FileText },
-    ],
+    href: "/dashboard/proyectos",
   },
   {
-    id: "control_obra",
-    name: "Control de Obra",
-    icon: ClipboardList,
-    permission: "control_obra",
-    sub: [
-      { name: "Parte Diario",          href: "/dashboard/control-obra/parte-diario",      icon: ClipboardList },
-      { name: "Libro de Obras",       href: "/dashboard/control-obra/libro-obras",       icon: ScrollText },
-      { name: "RDI",                  href: "/dashboard/control-obra/rdi",               icon: FileText },
-      { name: "No Conformidades",     href: "/dashboard/control-obra/ncr",               icon: AlertTriangle },
-      { name: "Interferencias BIM",   href: "/dashboard/control-obra/interferencias",    icon: GitMerge },
-      { name: "Curva de Avance",      href: "/dashboard/control-obra/curva-avance",      icon: LineChart },
-    ],
+    id: "catalogo",
+    name: "Catálogo de Recursos",
+    icon: Package,
+    permission: "proyectos",
+    href: "/dashboard/catalogo",
   },
-  */
+  {
+    id: "apus",
+    name: "Catálogo de APU",
+    icon: GitMerge,
+    permission: "proyectos",
+    href: "/dashboard/apus",
+  },
   {
     id: "abastecimiento",
-    name: "Abastecimiento y Activos",
+    name: "Abastecimiento",
     icon: Truck,
     permission: "control_obra",
-    sub: [
-      { name: "Bodega Central",    href: "/dashboard/abastecimiento/bodega-central", icon: Package },
-      { name: "Órdenes de Compra", href: "/dashboard/abastecimiento/ordenes-compra", icon: ClipboardCheck },
-      { name: "Proveedores",       href: "/dashboard/abastecimiento/proveedores",    icon: Users },
-      { name: "Subcontratos",      href: "/dashboard/abastecimiento/subcontratos",   icon: Layers },
-      /*
-      { name: "Inventario",        href: "/dashboard/activos/inventario",            icon: Layers },
-      { name: "Maquinaria",        href: "/dashboard/activos/maquinaria",            icon: Wrench },
-      { name: "Mantenciones",      href: "/dashboard/activos/mantenciones",          icon: ClipboardCheck },
-      */
-    ],
+    href: "/dashboard/abastecimiento",
+  },
+  {
+    id: "activos",
+    name: "Activos y Maquinaria",
+    icon: HardHat,
+    permission: "activos",
+    href: "/dashboard/activos",
+  },
+
+  {
+    id: "sec_admin",
+    name: "Administración & Finanzas",
+    icon: Layers,
+    isSection: true,
   },
   {
     id: "finanzas",
     name: "Finanzas",
     icon: DollarSign,
     permission: "finanzas",
-    sub: [
-      { name: "Tesorería",          href: "/dashboard/finanzas/tesoreria",   icon: DollarSign },
-      { name: "Cuentas por Cobrar", href: "/dashboard/finanzas/cxc",         icon: TrendingUp },
-      { name: "Cuentas por Pagar",  href: "/dashboard/finanzas/cxp",         icon: FileText },
-      { name: "Flujo de Caja",      href: "/dashboard/finanzas/flujo-caja",  icon: Activity },
-      { name: "Facturación",        href: "/dashboard/finanzas/facturacion",  icon: Receipt },
-      { name: "Presupuestos",       href: "/dashboard/finanzas/presupuestos", icon: PieChart },
-      { name: "Tributario / F29",   href: "/dashboard/finanzas/tributario",  icon: BarChart3 },
-    ],
+    href: "/dashboard/finanzas",
+  },
+  {
+    id: "crm",
+    name: "CRM",
+    icon: Briefcase,
+    permission: "crm",
+    href: "/dashboard/crm",
+  },
+  {
+    id: "licitacion",
+    name: "Licitaciones",
+    icon: Gavel,
+    permission: "crm",
+    href: "/dashboard/licitacion",
   },
   {
     id: "rrhh",
     name: "Capital Humano",
     icon: Users,
     permission: "rrhh",
-    sub: [
-      { name: "Trabajadores",      href: "/dashboard/rrhh/trabajadores",       icon: Users },
-      { name: "Contratos",         href: "/dashboard/rrhh/contratos",          icon: FileText },
-      { name: "Liquidaciones",     href: "/dashboard/rrhh/liquidaciones",      icon: DollarSign },
-      { name: "Previred y Mutual", href: "/dashboard/rrhh/previred-mutual",    icon: ShieldCheck },
-      { name: "Vacaciones",        href: "/dashboard/rrhh/vacaciones",         icon: Calendar },
-      { name: "Finiquitos",        href: "/dashboard/rrhh/finiquitos",         icon: ScrollText },
-      { name: "SENCE",             href: "/dashboard/rrhh/sence",              icon: BookOpen },
-      { name: "Asistencia Global", href: "/dashboard/rrhh/asistencia-global",  icon: ClipboardCheck },
-      { name: "Asistencia Cuadrilla", href: "/dashboard/rrhh/asistencia",      icon: UserCheck },
-    ],
+    href: "/dashboard/rrhh",
   },
   {
     id: "legal",
     name: "Gestión Legal",
     icon: ShieldCheck,
     permission: "legal",
-    sub: [
-      { name: "Permisos DOM", href: "/dashboard/legal/permisos-dom", icon: FileText },
-      { name: "Expediente",   href: "/dashboard/legal/expediente",   icon: FolderOpen },
-      { name: "Recepciones",  href: "/dashboard/legal/recepciones",  icon: ClipboardCheck },
-      { name: "ITO",          href: "/dashboard/legal/ito",          icon: HardHat },
-    ],
+    href: "/dashboard/legal",
+  },
+
+  {
+    id: "sec_data",
+    name: "Estrategia & Tecnología",
+    icon: Layers,
+    isSection: true,
   },
   {
     id: "ia",
@@ -147,12 +204,38 @@ const MAIN_NAV: NavItem[] = [
     icon: Sparkles,
     permission: "ia",
     href: "/dashboard/ia",
-    badge: "beta"
+    badge: "pronto",
+  },
+  {
+    id: "reportes",
+    name: "Reportes",
+    icon: PieChart,
+    href: "/dashboard/reportes",
+  },
+  {
+    id: "biblioteca",
+    name: "Biblioteca Técnica",
+    icon: BookOpen,
+    href: "/dashboard/biblioteca",
+  },
+  {
+    id: "normativa-tecnica",
+    name: "Normativa Técnica",
+    icon: ScrollText,
+    permission: "proyectos",
+    href: "/dashboard/normativas",
+  },
+  {
+    id: "academia",
+    name: "Academia",
+    icon: GraduationCap,
+    href: "/dashboard/academia",
   },
 ];
 
 // ── Navegación por proyecto — ciclo de vida constructivo ──────────────────
 const PROJECT_GROUPS: ProjectGroup[] = [
+  // ── SECCIÓN: CONCEPCIÓN Y DISEÑO ──
   {
     id: "resumen",
     name: "Resumen del Proyecto",
@@ -160,81 +243,74 @@ const PROJECT_GROUPS: ProjectGroup[] = [
     href: (id) => `/dashboard/proyectos/${id}/resumen`,
   },
   {
-    id: "ingenieria",
-    name: "Ingeniería",
-    icon: Layers,
-    sub: [
-      { name: "Eléctrico",        icon: Zap,          href: (id) => `/dashboard/proyectos/${id}/ingenieria/electrico` },
-      { name: "Diagrama Unifilar", icon: Zap,        href: (id)  => `/dashboard/proyectos/${id}/ingenieria/electrico/memoria` },
-      { name: "Sanitario",        icon: Droplets,    href: (id)  => `/dashboard/proyectos/${id}/ingenieria/sanitario` },
-      { name: "Gas",             icon: Flame,        href: (id)  => `/dashboard/proyectos/${id}/ingenieria/gas` },
-      { name: "Térmico",         icon: Thermometer,  href: (id)  => `/dashboard/proyectos/${id}/ingenieria/termico` },
-      { name: "Estructura",      icon: FlaskConical, href: (id)  => `/dashboard/proyectos/${id}/ingenieria/estructural` },
-      { name: "Mecánica Suelos", icon: Cpu,          href: (id)  => `/dashboard/proyectos/${id}/ingenieria/mecanica-suelos` },
-      { name: "Cubicaciones",    icon: Layers,       href: (id) => `/dashboard/proyectos/${id}/ingenieria/cubicacion` },
-      { name: "Topografía",      icon: MapPin,       href: (id) => `/dashboard/proyectos/${id}/ingenieria/topografia`, badge: "pronto" },
-    ],
+    id: "documentacion",
+    name: "Documentación Legal",
+    icon: FolderOpen,
+    href: (id) => `/dashboard/proyectos/${id}/documentacion`,
   },
+  {
+    id: "ingenieria",
+    name: "Ingeniería Base",
+    icon: Layers,
+    href: (id) => `/dashboard/proyectos/${id}/ingenieria`,
+  },
+
+  // ── SECCIÓN: PLANIFICACIÓN ECONÓMICA ──
   {
     id: "costos",
     name: "Presupuesto y Costos",
     icon: Hash,
-    sub: [
-      { name: "APU",            icon: Calculator,   href: (id) => `/dashboard/proyectos/${id}/presupuesto/apu` },
-      { name: "Itemizado",      icon: List,         href: (id) => `/dashboard/proyectos/${id}/presupuesto/itemizado` },
-      { name: "Presupuesto",    icon: PieChart,     href: (id) => `/dashboard/proyectos/${id}/presupuesto` },
-    ],
+    href: (id) => `/dashboard/proyectos/${id}/presupuesto`,
   },
   {
     id: "programacion",
     name: "Programación Gantt",
     icon: Calendar,
-    href: (id) => `/dashboard/proyectos/${id}/ejecucion/programacion`,
+    href: (id) => `/dashboard/proyectos/${id}/programacion`,
   },
+
+  // ── SECCIÓN: EJECUCIÓN EN TERRENO ──
   {
     id: "ejecucion",
     name: "Ejecución / Terreno",
     icon: HardHat,
-    sub: [
-      { name: "Parte Diario",       icon: ClipboardList,  href: (id) => `/dashboard/proyectos/${id}/ejecucion/parte-diario` },
-      { name: "RRHH / Cuadrillas",  icon: Users,          href: (id) => `/dashboard/proyectos/${id}/ejecucion/rrhh` },
-      { name: "Asistencia",         icon: UserCheck,      href: (id) => `/dashboard/proyectos/${id}/ejecucion/rrhh/asistencia` },
-      { name: "Subcontratos",       icon: ShieldCheck,    href: (id) => `/dashboard/proyectos/${id}/ejecucion/subcontratos` },
-    ],
-  },
-  {
-    id: "finanzas",
-    name: "Finanzas del Proyecto",
-    icon: Receipt,
-    sub: [
-      { name: "Control de Gastos",  icon: Package,        href: (id) => `/dashboard/proyectos/${id}/finanzas/gastos` },
-      { name: "Estados de Pago",    icon: FileText,       href: (id) => `/dashboard/proyectos/${id}/finanzas/estados-pago` },
-      { name: "Aprobaciones Pago",  icon: CheckCircle,    href: (id) => `/dashboard/proyectos/${id}/finanzas/aprobaciones` },
-      { name: "F29 Tributario",     icon: BarChart3,      href: (id) => `/dashboard/proyectos/${id}/finanzas/f29` },
-    ],
-  },
-  {
-    id: "documentacion",
-    name: "Documentación",
-    icon: FolderOpen,
-    sub: [
-      { name: "Expediente DOM",  icon: FileCog,      href: (id) => `/dashboard/proyectos/${id}/ejecucion/expediente-dom` },
-      { name: "Permisos",        icon: ShieldCheck,  href: (id) => `/dashboard/proyectos/${id}/permisos` },
-    ],
+    href: (id) => `/dashboard/proyectos/${id}/ejecucion`,
   },
   {
     id: "calidad",
-    name: "Calidad",
-    icon: ClipboardCheck,
+    name: "Calidad y SSOMA",
+    icon: ShieldCheck,
     href: (id) => `/dashboard/proyectos/${id}/calidad`,
-    badge: "beta",
   },
   {
-    id: "ia_proyecto",
+    id: "sso",
+    name: "Prevención SSO",
+    icon: ShieldAlert,
+    href: (id) => `/dashboard/proyectos/${id}/sso`,
+  },
+  {
+    id: "bodega",
+    name: "Bodega y Pañol",
+    icon: Package,
+    href: (id) => `/dashboard/proyectos/${id}/bodega`,
+    badge: "pronto",
+  },
+
+  // ── SECCIÓN: CONTROL FINANCIERO ──
+  {
+    id: "finanzas",
+    name: "Control Financiero",
+    icon: Receipt,
+    href: (id) => `/dashboard/proyectos/${id}/finanzas`,
+  },
+
+  // ── SECCIÓN: SOPORTE E IA ──
+  {
+    id: "soporte",
     name: "IA del Proyecto",
     icon: Sparkles,
     href: (id) => `/dashboard/proyectos/${id}/ia`,
-    badge: "beta",
+    badge: "pronto",
   },
 ];
 
@@ -242,12 +318,14 @@ const PROJECT_GROUPS: ProjectGroup[] = [
 function Badge({ tipo }: { tipo: "beta" | "pronto" }) {
   const isBeta = tipo === "beta";
   return (
-    <span className={cn(
-      "text-[8px] font-extrabold px-[5px] py-[1.5px] rounded-[4px] tracking-wider uppercase flex-shrink-0",
-      isBeta 
-        ? "bg-[#FF6B00]/10 text-[#FF6B00]" 
-        : "bg-[var(--bg-elevated)] text-[var(--text-muted)]"
-    )}>
+    <span
+      className={cn(
+        "text-[8px] font-extrabold px-[5px] py-[1.5px] rounded-[4px] tracking-wider uppercase flex-shrink-0",
+        isBeta
+          ? "bg-[#FF6B00]/10 text-[#FF6B00]"
+          : "bg-[var(--bg-elevated)] text-[var(--text-muted)]",
+      )}
+    >
       {isBeta ? "BETA" : "PRONTO"}
     </span>
   );
@@ -256,14 +334,29 @@ function Badge({ tipo }: { tipo: "beta" | "pronto" }) {
 // ── Logo ObraPro ───────────────────────────────────────────────────────────
 function LogoObraPro({ onClose }: { onClose?: () => void }) {
   return (
-    <div className="flex items-center justify-between px-5 py-6" style={{ borderBottom: "1px solid var(--border-subtle)" }}>
+    <div
+      className="flex items-center justify-between px-5 py-6"
+      style={{ borderBottom: "1px solid var(--border-subtle)" }}
+    >
       <div className="flex items-center gap-3">
-        <div className="flex items-center justify-center w-8 h-8 rounded-[10px] bg-gradient-to-br from-[#FF8A00] to-[#E55A00] shadow-md shadow-[#FF6B00]/20 flex-shrink-0">
-          <svg width="18" height="18" viewBox="0 0 48 48" fill="none" className="text-white">
+        <div className="relative flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF6B00] to-[#E65100] shadow-[0_8px_16px_rgba(255,107,0,0.3)] flex-shrink-0">
+          <div className="absolute inset-0 rounded-xl ring-1 ring-white/30" />
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 48 48"
+            fill="none"
+            className="text-white relative z-10"
+          >
             <path d="M12 40V22L20 14V40H12Z" fill="currentColor" />
             <path d="M22 40V10L30 18V40H22Z" fill="currentColor" />
             <path d="M32 40V24L38 30V40H32Z" fill="currentColor" />
-            <path d="M6 40H42" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+            <path
+              d="M6 40H42"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            />
           </svg>
         </div>
         <div>
@@ -277,9 +370,17 @@ function LogoObraPro({ onClose }: { onClose?: () => void }) {
         </div>
       </div>
       {onClose && (
-        <button onClick={onClose} className="p-1 transition-colors" style={{ color: "var(--text-muted)" }}
-          onMouseEnter={e => (e.currentTarget.style.color = "var(--text-primary)")}
-          onMouseLeave={e => (e.currentTarget.style.color = "var(--text-muted)")}>
+        <button
+          onClick={onClose}
+          className="p-1 transition-colors"
+          style={{ color: "var(--text-muted)" }}
+          onMouseEnter={(e) =>
+            (e.currentTarget.style.color = "var(--text-primary)")
+          }
+          onMouseLeave={(e) =>
+            (e.currentTarget.style.color = "var(--text-muted)")
+          }
+        >
           <X size={16} />
         </button>
       )}
@@ -295,56 +396,108 @@ function MainNav({ onClose }: { onClose?: () => void }) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [showTheme, setShowTheme] = useState(false);
   const toggle = (id: string) =>
-    setExpanded(p => {
+    setExpanded((p) => {
       const next = { ...p, [id]: !p[id] };
-      try { localStorage.setItem("obrapro_sidebar_expanded", JSON.stringify(next)); } catch { /* no-op */ }
+      try {
+        localStorage.setItem("obrapro_sidebar_expanded", JSON.stringify(next));
+      } catch {
+        /* no-op */
+      }
       return next;
     });
 
   const isActive = (href?: string) => {
     if (!href) return false;
-    return href === "/dashboard" ? pathname === href : !!pathname?.startsWith(href);
+    return href === "/dashboard"
+      ? pathname === href
+      : !!pathname?.startsWith(href);
   };
   const isSubActive = (href: string) =>
-    href === "/dashboard/proyectos" ? pathname === href : !!pathname?.startsWith(href);
+    href === "/dashboard/proyectos"
+      ? pathname === href
+      : !!pathname?.startsWith(href);
 
   useEffect(() => {
     let restored: Record<string, boolean> = {};
     try {
       const saved = localStorage.getItem("obrapro_sidebar_expanded");
       if (saved) restored = JSON.parse(saved) as Record<string, boolean>;
-    } catch { /* no-op */ }
-    const activeGroup = MAIN_NAV.find(it => it.sub?.some(s => isSubActive(s.href)));
+    } catch {
+      /* no-op */
+    }
+    const activeGroup = MAIN_NAV.find((it) =>
+      it.sub?.some((s) => isSubActive(s.href)),
+    );
     if (activeGroup) restored[activeGroup.id] = true;
     setExpanded(restored);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
-  const visibleNav = MAIN_NAV.filter(item => !item.permission || canAccess(item.permission));
+  const visibleNav = MAIN_NAV.filter(
+    (item) => !item.permission || canAccess(item.permission),
+  );
 
   return (
-    <div className="flex flex-col h-full backdrop-blur-2xl" style={{ background: "var(--bg-surface)" }}>
+    <div
+      className="flex flex-col h-full bg-transparent"
+      style={{ borderRight: "1px solid var(--border-subtle)" }}
+    >
       <ThemeSelector isOpen={showTheme} onClose={() => setShowTheme(false)} />
       <LogoObraPro onClose={onClose} />
 
-      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1 scrollbar-none">
-        {visibleNav.map(item => {
-          const hasSub = !!(item.sub?.length);
+      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+        {visibleNav.map((item) => {
+          if (item.isSection) {
+            return (
+              <div
+                key={item.id}
+                className="mt-8 mb-4 px-4 flex items-center gap-3"
+              >
+                <span className="text-[10px] font-bold font-sora uppercase tracking-[0.25em] text-[var(--text-muted)] opacity-70">
+                  {item.name}
+                </span>
+                <div className="flex-1 h-px bg-gradient-to-r from-[var(--border-strong)] to-transparent opacity-20" />
+              </div>
+            );
+          }
+
+          const hasSub = !!item.sub?.length;
           const active = isActive(item.href);
           const isExp = expanded[item.id] ?? false;
-          const groupActive = !!item.sub?.some(s => isSubActive(s.href));
+          const groupActive = !!item.sub?.some((s) => isSubActive(s.href));
 
           if (!hasSub && item.href) {
             return (
-              <Link key={item.id} href={item.href} onClick={onClose} className="block group">
-                <div className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 rounded-[12px] text-[13px] transition-all duration-200",
-                  active 
-                    ? "bg-[#FF6B00]/10 text-[#FF6B00] font-bold" 
-                    : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
-                )}>
-                  <item.icon size={16} className={cn("flex-shrink-0 transition-colors", active ? "text-[#FF6B00]" : "text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]")} strokeWidth={active ? 2.5 : 2} />
-                  <span className="flex-1">{item.name}</span>
+              <Link
+                key={item.id}
+                href={item.href}
+                onClick={onClose}
+                className="block group mb-1.5"
+              >
+                <div
+                  className={cn(
+                    "relative flex items-center gap-3.5 px-4 py-3 rounded-2xl text-[13px] transition-all duration-300 overflow-hidden",
+                    active
+                      ? "text-[var(--text-primary)] font-bold bg-gradient-to-r from-[var(--primary-muted)] to-transparent shadow-[0_4px_20px_var(--primary-glow)] border border-[var(--primary-muted)]"
+                      : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] border border-transparent hover:border-[var(--border-subtle)]",
+                  )}
+                >
+                  {active && (
+                    <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1.5 h-[50%] bg-[var(--primary)] rounded-r-full shadow-[0_0_12px_var(--primary-glow)]" />
+                  )}
+                  <item.icon
+                    size={18}
+                    className={cn(
+                      "flex-shrink-0 transition-all duration-300 relative z-10",
+                      active
+                        ? "text-[var(--primary)]"
+                        : "text-[var(--text-muted)] group-hover:text-[var(--primary)]",
+                    )}
+                    strokeWidth={active ? 2.5 : 2}
+                  />
+                  <span className="flex-1 relative z-10 tracking-wide font-sora text-[12.5px]">
+                    {item.name}
+                  </span>
                   {item.badge && <Badge tipo={item.badge} />}
                 </div>
               </Link>
@@ -356,31 +509,68 @@ function MainNav({ onClose }: { onClose?: () => void }) {
               <button
                 onClick={() => toggle(item.id)}
                 className={cn(
-                  "w-full flex items-center gap-3 px-3 py-2.5 rounded-[12px] cursor-pointer transition-all duration-200 group",
-                  groupActive 
-                    ? "text-[#FF6B00] bg-[#FF6B00]/5 font-bold" 
-                    : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
+                  "w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl cursor-pointer transition-all duration-300 group",
+                  groupActive
+                    ? "text-[var(--text-primary)] bg-[var(--primary-muted)] font-bold shadow-sm"
+                    : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]",
                 )}
               >
-                <item.icon size={16} className={cn("flex-shrink-0 transition-colors", groupActive ? "text-[#FF6B00]" : "text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]")} strokeWidth={groupActive ? 2.5 : 2} />
-                <span className="flex-1 text-[13px] text-left">{item.name}</span>
-                <ChevronDown size={14} className={cn("flex-shrink-0 transition-transform duration-200", isExp ? "rotate-180 text-[var(--text-secondary)]" : "text-[var(--text-muted)]")} />
+                <item.icon
+                  size={18}
+                  className={cn(
+                    "flex-shrink-0 transition-colors",
+                    groupActive
+                      ? "text-[var(--primary)]"
+                      : "text-[var(--text-muted)] group-hover:text-[var(--primary)]",
+                  )}
+                  strokeWidth={groupActive ? 2.5 : 2}
+                />
+                <span className="flex-1 text-[12.5px] text-left font-sora tracking-wide">
+                  {item.name}
+                </span>
+                <ChevronDown
+                  size={14}
+                  className={cn(
+                    "flex-shrink-0 transition-transform duration-300",
+                    isExp
+                      ? "rotate-180 text-[var(--text-secondary)]"
+                      : "text-[var(--text-muted)]",
+                  )}
+                />
               </button>
 
               {isExp && (
-                <div className="ml-[22px] pl-3 border-l-2 border-[var(--border-subtle)] mt-1 mb-2 space-y-0.5">
-                  {item.sub!.map(sub => {
+                <div className="ml-[26px] pl-4 border-l-2 border-[var(--border-subtle)] mt-2 mb-3 space-y-1">
+                  {item.sub!.map((sub) => {
                     const sa = isSubActive(sub.href);
                     return (
-                      <Link key={sub.href} href={sub.href} onClick={onClose} className="block group">
-                        <div className={cn(
-                          "flex items-center gap-2.5 px-3 py-2 rounded-lg text-[12px] transition-all duration-200",
-                          sa
-                            ? "bg-[var(--bg-elevated)] text-[#FF6B00] font-bold"
-                            : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
-                        )}>
-                          <sub.icon size={14} className={cn("flex-shrink-0 transition-colors", sa ? "text-[#FF6B00]" : "text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]")} strokeWidth={sa ? 2.5 : 2} />
-                          <span className="flex-1">{sub.name}</span>
+                      <Link
+                        key={sub.href}
+                        href={sub.href}
+                        onClick={onClose}
+                        className="block group"
+                      >
+                        <div
+                          className={cn(
+                            "flex items-center gap-3 px-3 py-2.5 rounded-xl text-[12px] transition-all duration-300",
+                            sa
+                              ? "bg-[var(--primary-muted)] text-[var(--primary)] font-bold shadow-sm border border-[var(--primary-muted)]"
+                              : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] border border-transparent",
+                          )}
+                        >
+                          <sub.icon
+                            size={15}
+                            className={cn(
+                              "flex-shrink-0 transition-colors",
+                              sa
+                                ? "text-[var(--primary)]"
+                                : "text-[var(--text-muted)] group-hover:text-[var(--primary)]",
+                            )}
+                            strokeWidth={sa ? 2.5 : 2}
+                          />
+                          <span className="flex-1 tracking-wide">
+                            {sub.name}
+                          </span>
                           {sub.badge && <Badge tipo={sub.badge} />}
                         </div>
                       </Link>
@@ -392,17 +582,54 @@ function MainNav({ onClose }: { onClose?: () => void }) {
           );
         })}
 
-        <div className="mt-4 pt-4 space-y-0.5" style={{ borderTop: "1px solid var(--border-subtle)" }}>
+        <div
+          className="mt-6 pt-6 space-y-1"
+          style={{ borderTop: "1px solid var(--border-subtle)" }}
+        >
           {[
-            { name: "Empresa",        href: "/dashboard/empresa/perfil",             icon: Building2 },
-            { name: "Suscripción",    href: "/dashboard/billing",                    icon: CreditCard },
-            { name: "Equipo",         href: "/dashboard/configuracion/equipo",       icon: Users },
-            { name: "Integraciones",  href: "/dashboard/configuracion/integraciones", icon: Zap },
-            { name: "Roles y RBAC",   href: "/dashboard/configuracion/roles-rbac",   icon: ShieldCheck },
-          ].map(item => (
-            <Link key={item.href} href={item.href} onClick={onClose} className="block group">
-              <div className="flex items-center gap-3 px-3 py-2 rounded-[10px] text-[var(--text-secondary)] text-[12px] font-medium transition-colors hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]">
-                <item.icon size={14} className="flex-shrink-0 text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]" strokeWidth={2} />
+            {
+              name: "Empresa",
+              href: "/dashboard/empresa/perfil",
+              icon: Building2,
+            },
+            {
+              name: "Suscripción",
+              href: "/dashboard/billing",
+              icon: CreditCard,
+            },
+            {
+              name: "Configuración",
+              href: "/dashboard/configuracion",
+              icon: FileCog,
+            },
+            {
+              name: "Equipo",
+              href: "/dashboard/configuracion/equipo",
+              icon: Users,
+            },
+            {
+              name: "Integraciones",
+              href: "/dashboard/configuracion/integraciones",
+              icon: Zap,
+            },
+            {
+              name: "Roles y RBAC",
+              href: "/dashboard/configuracion/roles-rbac",
+              icon: ShieldCheck,
+            },
+          ].map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={onClose}
+              className="block group mb-1"
+            >
+              <div className="flex items-center gap-3.5 px-4 py-2.5 rounded-[14px] text-[var(--text-secondary)] text-[12px] font-medium font-sora tracking-wide transition-all duration-300 hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] border border-transparent hover:border-[var(--border-subtle)]">
+                <item.icon
+                  size={16}
+                  className="flex-shrink-0 text-[var(--text-muted)] group-hover:text-[var(--text-primary)]"
+                  strokeWidth={2}
+                />
                 <span>{item.name}</span>
               </div>
             </Link>
@@ -411,32 +638,49 @@ function MainNav({ onClose }: { onClose?: () => void }) {
       </nav>
 
       {/* Footer: Workspace Switcher */}
-      <div className="p-4" style={{ borderTop: "1px solid var(--border-subtle)", background: "var(--bg-elevated)" }}>
+      <div
+        className="p-4"
+        style={{
+          borderTop: "1px solid var(--border-subtle)",
+          background: "transparent",
+        }}
+      >
         <WorkspaceSwitcher />
-        <div className="flex items-center justify-between mt-3">
-          <div className="text-[10px] font-semibold uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>
+        <div className="flex items-center justify-between mt-4 px-1">
+          <div
+            className="text-[9px] font-bold font-sora uppercase tracking-[0.15em]"
+            style={{ color: "var(--text-muted)" }}
+          >
             ObraPro Chile v1.0 © 2026
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-2">
             <button
               onClick={() => setShowTheme(true)}
               title="Cambiar tema"
-              className="p-1 rounded-md transition-colors"
+              className="p-1.5 rounded-lg transition-all duration-300 hover:bg-[var(--bg-subtle)] hover:shadow-sm"
               style={{ color: "var(--text-muted)" }}
-              onMouseEnter={e => { e.currentTarget.style.color = "var(--text-primary)"; e.currentTarget.style.background = "var(--bg-base)"; }}
-              onMouseLeave={e => { e.currentTarget.style.color = "var(--text-muted)"; e.currentTarget.style.background = "transparent"; }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.color = "var(--text-primary)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.color = "var(--text-muted)";
+              }}
             >
-              <Palette size={14} />
+              <Palette size={15} />
             </button>
             <button
               onClick={() => signOut?.()}
               title="Cerrar sesión"
-              className="p-1 rounded-md transition-colors"
+              className="p-1.5 rounded-lg transition-all duration-300 hover:bg-[var(--bg-subtle)] hover:shadow-sm"
               style={{ color: "var(--text-muted)" }}
-              onMouseEnter={e => { e.currentTarget.style.color = "var(--text-primary)"; e.currentTarget.style.background = "var(--bg-base)"; }}
-              onMouseLeave={e => { e.currentTarget.style.color = "var(--text-muted)"; e.currentTarget.style.background = "transparent"; }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.color = "var(--text-primary)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.color = "var(--text-muted)";
+              }}
             >
-              <LogOut size={14} />
+              <LogOut size={15} />
             </button>
           </div>
         </div>
@@ -446,41 +690,56 @@ function MainNav({ onClose }: { onClose?: () => void }) {
 }
 
 // ── ProjectNav ─────────────────────────────────────────────────────────────
-function ProjectNav({ projectId, projectName, onClose }: { projectId: string; projectName: string; onClose?: () => void }) {
+function ProjectNav({
+  projectId,
+  projectName,
+  onClose,
+}: {
+  projectId: string;
+  projectName: string;
+  onClose?: () => void;
+}) {
   const pathname = usePathname();
 
   const autoExpand = (): Record<string, boolean> => {
     const result: Record<string, boolean> = {};
     for (const group of PROJECT_GROUPS) {
       if (!group.sub) continue;
-      const anyActive = group.sub.some(s => pathname?.startsWith(s.href(projectId)));
+      const anyActive = group.sub.some((s) =>
+        pathname?.startsWith(s.href(projectId)),
+      );
       if (anyActive) result[group.id] = true;
     }
     return result;
   };
 
   const [expanded, setExpanded] = useState<Record<string, boolean>>(autoExpand);
-  const toggle = (id: string) => setExpanded(p => ({ ...p, [id]: !p[id] }));
+  const toggle = (id: string) => setExpanded((p) => ({ ...p, [id]: !p[id] }));
 
   const isActive = (href: string) => !!pathname?.startsWith(href);
 
-  const SECTION_LABELS: Partial<Record<string, string>> = {
-    ingenieria:    "Ingeniería",
-    costos:        "Planificación Económica",
-    ejecucion:     "Ejecución",
-    finanzas:      "Finanzas",
-    documentacion: "Documentación",
-  };
-
-  let lastSection = "";
-
   return (
-    <div className="flex flex-col h-full backdrop-blur-2xl" style={{ background: "var(--bg-surface)" }}>
+    <div
+      className="flex flex-col h-full bg-transparent"
+      style={{ borderRight: "1px solid var(--border-subtle)" }}
+    >
       {/* Header — volver */}
-      <div className="relative" style={{ borderBottom: "1px solid var(--border-subtle)" }}>
-        <Link href="/dashboard/proyectos" className="block px-4 pt-4 pb-2 group">
-          <div className="flex items-center gap-2 text-[12px] font-semibold transition-colors" style={{ color: "var(--text-secondary)" }}>
-            <ChevronLeft size={14} className="group-hover:-translate-x-0.5 transition-transform" />
+      <div
+        className="relative"
+        style={{ borderBottom: "1px solid var(--border-subtle)" }}
+      >
+        <Link
+          href="/dashboard/proyectos"
+          className="block px-4 pt-4 pb-2 group"
+        >
+          <div
+            className="flex items-center gap-2 text-[12px] font-semibold transition-colors"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            <ChevronLeft
+              size={14}
+              className="group-hover:-translate-x-0.5 transition-transform"
+            />
             Todos los proyectos
           </div>
         </Link>
@@ -488,7 +747,10 @@ function ProjectNav({ projectId, projectName, onClose }: { projectId: string; pr
           <div className="text-[9px] font-extrabold text-[#FF6B00] uppercase tracking-widest mb-1 opacity-90">
             Proyecto activo
           </div>
-          <div className="text-[14px] font-bold tracking-tight leading-snug" style={{ color: "var(--text-primary)" }}>
+          <div
+            className="text-[14px] font-bold tracking-tight leading-snug"
+            style={{ color: "var(--text-primary)" }}
+          >
             {projectName || "Cargando..."}
           </div>
         </div>
@@ -497,83 +759,131 @@ function ProjectNav({ projectId, projectName, onClose }: { projectId: string; pr
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1 scrollbar-none">
         {(() => {
           const elements: React.ReactNode[] = [];
-          let prevHadSectionLabel = false;
 
           for (const group of PROJECT_GROUPS) {
-            const sectionLabel = SECTION_LABELS[group.id];
-
-            if (sectionLabel && sectionLabel !== lastSection) {
-              lastSection = sectionLabel;
-              elements.push(
-                <div key={`sec-${group.id}`} className={cn(
-                  "text-[9px] font-extrabold text-[var(--text-muted)] uppercase tracking-[0.15em] px-3 pb-1.5 pt-4",
-                  !prevHadSectionLabel && "mt-1 border-t border-[var(--border-subtle)]"
-                )}>
-                  {sectionLabel}
-                </div>
-              );
-              prevHadSectionLabel = true;
-            } else if (!sectionLabel) {
-              prevHadSectionLabel = false;
-            }
-
             if (!group.sub) {
               const href = group.href!(projectId);
               const active = isActive(href);
               elements.push(
-                <Link key={group.id} href={href} onClick={onClose} className="block group">
-                  <div className={cn(
-                    "flex items-center gap-3 px-3 py-2.5 rounded-[12px] transition-all duration-200",
-                    active
-                      ? "bg-[#FF6B00]/10 text-[#FF6B00] font-bold"
-                      : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
-                  )}>
-                    <group.icon size={16} className={cn("flex-shrink-0 transition-colors", active ? "text-[#FF6B00]" : "text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]")} strokeWidth={active ? 2.5 : 2} />
-                    <span className="flex-1 text-[13px]">{group.name}</span>
+                <Link
+                  key={group.id}
+                  href={href}
+                  onClick={onClose}
+                  className="block group mb-1.5"
+                >
+                  <div
+                    className={cn(
+                      "relative flex items-center gap-3.5 px-4 py-3 rounded-2xl text-[13px] transition-all duration-300 overflow-hidden",
+                      active
+                        ? "text-[var(--text-primary)] font-bold bg-gradient-to-r from-[var(--primary-muted)] to-transparent shadow-[0_4px_20px_var(--primary-glow)] border border-[var(--primary-muted)]"
+                        : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] border border-transparent hover:border-[var(--border-subtle)]",
+                    )}
+                  >
+                    {active && (
+                      <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1.5 h-[50%] bg-[var(--primary)] rounded-r-full shadow-[0_0_12px_var(--primary-glow)]" />
+                    )}
+                    <group.icon
+                      size={18}
+                      className={cn(
+                        "flex-shrink-0 transition-all duration-300 relative z-10",
+                        active
+                          ? "text-[var(--primary)]"
+                          : "text-[var(--text-muted)] group-hover:text-[var(--primary)]",
+                      )}
+                      strokeWidth={active ? 2.5 : 2}
+                    />
+                    <span className="flex-1 relative z-10 tracking-wide font-sora text-[12.5px]">
+                      {group.name}
+                    </span>
                     {group.badge && <Badge tipo={group.badge} />}
                   </div>
-                </Link>
+                </Link>,
               );
               continue;
             }
 
             const isExp = expanded[group.id] ?? false;
-            const anySubActive = group.sub.some(s => {
-              try { return isActive(s.href(projectId)); } catch { return false; }
+            const anySubActive = group.sub.some((s) => {
+              try {
+                return isActive(s.href(projectId));
+              } catch {
+                return false;
+              }
             });
 
             elements.push(
-              <div key={group.id} className="mb-1">
+              <div key={group.id} className="mb-1.5">
                 <button
                   onClick={() => toggle(group.id)}
                   className={cn(
-                    "w-full flex items-center gap-3 px-3 py-2.5 rounded-[12px] cursor-pointer transition-all duration-200 group",
+                    "w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl cursor-pointer transition-all duration-300 group",
                     anySubActive
-                      ? "bg-[var(--bg-elevated)] text-[#FF6B00] font-bold"
-                      : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
+                      ? "text-[var(--text-primary)] bg-[var(--primary-muted)] font-bold shadow-sm"
+                      : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]",
                   )}
                 >
-                  <group.icon size={16} className={cn("flex-shrink-0 transition-colors", anySubActive ? "text-[#FF6B00]" : "text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]")} strokeWidth={anySubActive ? 2.5 : 2} />
-                  <span className="flex-1 text-[13px] text-left">{group.name}</span>
-                  <ChevronDown size={14} className={cn("flex-shrink-0 transition-transform duration-200", isExp ? "rotate-180 text-[var(--text-secondary)]" : "text-[var(--text-muted)]")} />
+                  <group.icon
+                    size={18}
+                    className={cn(
+                      "flex-shrink-0 transition-colors",
+                      anySubActive
+                        ? "text-[var(--primary)]"
+                        : "text-[var(--text-muted)] group-hover:text-[var(--primary)]",
+                    )}
+                    strokeWidth={anySubActive ? 2.5 : 2}
+                  />
+                  <span className="flex-1 text-[12.5px] text-left font-sora tracking-wide">
+                    {group.name}
+                  </span>
+                  <ChevronDown
+                    size={14}
+                    className={cn(
+                      "flex-shrink-0 transition-transform duration-300",
+                      isExp
+                        ? "rotate-180 text-[var(--text-secondary)]"
+                        : "text-[var(--text-muted)]",
+                    )}
+                  />
                 </button>
 
                 {isExp && (
-                  <div className="ml-[22px] pl-3 border-l-2 border-[var(--border-subtle)] mt-1 mb-2 space-y-0.5">
-                    {group.sub.map(sub => {
+                  <div className="ml-[26px] pl-4 border-l-2 border-[var(--border-subtle)] mt-2 mb-3 space-y-1">
+                    {group.sub.map((sub) => {
                       let subHref = "";
-                      try { subHref = sub.href(projectId); } catch { subHref = "#"; }
+                      try {
+                        subHref = sub.href(projectId);
+                      } catch {
+                        subHref = "#";
+                      }
                       const sa = isActive(subHref);
                       return (
-                        <Link key={sub.name} href={subHref} onClick={onClose} className="block group">
-                          <div className={cn(
-                            "flex items-center gap-2.5 px-3 py-2 rounded-lg text-[12px] transition-all duration-200",
-                            sa
-                              ? "bg-[#FF6B00]/10 text-[#FF6B00] font-bold"
-                              : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
-                          )}>
-                            <sub.icon size={14} className={cn("flex-shrink-0 transition-colors", sa ? "text-[#FF6B00]" : "text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]")} strokeWidth={sa ? 2.5 : 2} />
-                            <span className="flex-1">{sub.name}</span>
+                        <Link
+                          key={sub.name}
+                          href={subHref}
+                          onClick={onClose}
+                          className="block group"
+                        >
+                          <div
+                            className={cn(
+                              "flex items-center gap-3 px-3 py-2.5 rounded-xl text-[12px] transition-all duration-300",
+                              sa
+                                ? "bg-[var(--primary-muted)] text-[var(--primary)] font-bold shadow-sm border border-[var(--primary-muted)]"
+                                : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] border border-transparent",
+                            )}
+                          >
+                            <sub.icon
+                              size={15}
+                              className={cn(
+                                "flex-shrink-0 transition-colors",
+                                sa
+                                  ? "text-[var(--primary)]"
+                                  : "text-[var(--text-muted)] group-hover:text-[var(--primary)]",
+                              )}
+                              strokeWidth={sa ? 2.5 : 2}
+                            />
+                            <span className="flex-1 tracking-wide">
+                              {sub.name}
+                            </span>
                             {sub.badge && <Badge tipo={sub.badge} />}
                           </div>
                         </Link>
@@ -581,7 +891,7 @@ function ProjectNav({ projectId, projectName, onClose }: { projectId: string; pr
                     })}
                   </div>
                 )}
-              </div>
+              </div>,
             );
           }
 
@@ -589,8 +899,19 @@ function ProjectNav({ projectId, projectName, onClose }: { projectId: string; pr
         })()}
       </nav>
 
-      <div className="p-4" style={{ borderTop: "1px solid var(--border-subtle)", background: "var(--bg-elevated)" }}>
-        <div className="text-[10px] font-semibold uppercase tracking-widest text-center" style={{ color: "var(--text-muted)" }}>ObraPro Chile v1.0</div>
+      <div
+        className="p-4"
+        style={{
+          borderTop: "1px solid var(--border-subtle)",
+          background: "var(--bg-elevated)",
+        }}
+      >
+        <div
+          className="text-[10px] font-semibold uppercase tracking-widest text-center"
+          style={{ color: "var(--text-muted)" }}
+        >
+          ObraPro Chile v1.0
+        </div>
       </div>
     </div>
   );
@@ -603,7 +924,16 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
 
   const projectIdMatch = pathname?.match(/\/proyectos\/([^/]+)/);
   const currentProjectId = projectIdMatch?.[1];
-  const isInsideProject = !!currentProjectId && currentProjectId !== "nuevo";
+  const excludedIds = [
+    "nuevo",
+    "portafolio",
+    "cierre",
+    "estudio",
+    "historico",
+    "mapa",
+  ];
+  const isInsideProject =
+    !!currentProjectId && !excludedIds.includes(currentProjectId);
 
   if (isInsideProject) {
     return (
@@ -627,9 +957,17 @@ export default function Sidebar() {
       <button
         onClick={() => setMobileOpen(true)}
         className="lg:hidden fixed top-4 left-4 z-[60] p-2.5 rounded-xl shadow-[0_4px_12px_rgba(0,0,0,0.1)] backdrop-blur-md transition-colors"
-        style={{ background: "var(--bg-surface)", border: "1px solid var(--border-default)", color: "var(--text-secondary)" }}
-        onMouseEnter={e => (e.currentTarget.style.color = "var(--text-primary)")}
-        onMouseLeave={e => (e.currentTarget.style.color = "var(--text-secondary)")}
+        style={{
+          background: "var(--bg-surface)",
+          border: "1px solid var(--border-default)",
+          color: "var(--text-secondary)",
+        }}
+        onMouseEnter={(e) =>
+          (e.currentTarget.style.color = "var(--text-primary)")
+        }
+        onMouseLeave={(e) =>
+          (e.currentTarget.style.color = "var(--text-secondary)")
+        }
       >
         <Menu size={18} />
       </button>
@@ -641,20 +979,19 @@ export default function Sidebar() {
         />
       )}
 
-      {/* Aquí hacemos el panel flotante y redondeado */}
       <aside
         className={cn(
           "flex flex-col flex-shrink-0",
           "fixed inset-y-0 left-0 z-[80]",
           "lg:static lg:z-auto",
-          "transition-transform duration-300 ease-out",
+          "transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]",
           mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
           "w-[270px]",
-          // Estilos de "tarjeta flotante"
-          "h-[calc(100vh-24px)] my-3 ml-3 rounded-3xl overflow-hidden",
-          "backdrop-blur-2xl shadow-[0_8px_30px_rgba(0,0,0,0.08)]"
+          "h-[calc(100vh-24px)] my-3 ml-3 rounded-[2rem] overflow-hidden",
+          "backdrop-blur-[40px] shadow-[0_24px_64px_rgba(0,0,0,0.12)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.4)]",
+          "ring-1 ring-black/5 dark:ring-white/10",
         )}
-        style={{ background: "var(--bg-surface)", border: "1px solid var(--border-default)" }}
+        style={{ background: "var(--bg-surface)" }}
       >
         <SidebarContent onClose={() => setMobileOpen(false)} />
       </aside>

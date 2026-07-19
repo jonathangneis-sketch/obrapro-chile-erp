@@ -256,7 +256,7 @@ function PanelMecanicaSuelos() {
   }, [atterberg, proctor]);
 
   const fieldCls =
-    "w-full bg-white border border-slate-200 rounded-2xl py-4 px-5 text-sm font-black text-engineering-navy outline-none focus:border-engineering-navy/40 focus:ring-2 focus:ring-engineering-navy/10 transition-all shadow-inner tabular-nums";
+    "w-full bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl py-4 px-5 text-sm font-black text-engineering-navy outline-none focus:border-engineering-navy/40 focus:ring-2 focus:ring-engineering-navy/10 transition-all shadow-inner tabular-nums";
 
   return (
     <div className="space-y-10">
@@ -280,9 +280,9 @@ function PanelMecanicaSuelos() {
                   placeholder="Ej: 42.5"
                   className={fieldCls}
                 />
-                <span className="absolute right-5 top-1/2 -translate-y-1/2 text-[9px] font-black text-slate-300 uppercase">%</span>
+                <span className="absolute right-5 top-1/2 -translate-y-1/2 text-[9px] font-black text-[var(--text-muted)] uppercase">%</span>
               </div>
-              <p className="text-[8px] font-bold text-slate-300 uppercase tracking-widest mt-2">
+              <p className="text-[8px] font-bold text-[var(--text-muted)] uppercase tracking-widest mt-2">
                 Ensayo Copa de Casagrande — ASTM D4318
               </p>
             </HUDFrame>
@@ -298,9 +298,9 @@ function PanelMecanicaSuelos() {
                   placeholder="Ej: 18.3"
                   className={fieldCls}
                 />
-                <span className="absolute right-5 top-1/2 -translate-y-1/2 text-[9px] font-black text-slate-300 uppercase">%</span>
+                <span className="absolute right-5 top-1/2 -translate-y-1/2 text-[9px] font-black text-[var(--text-muted)] uppercase">%</span>
               </div>
-              <p className="text-[8px] font-bold text-slate-300 uppercase tracking-widest mt-2">
+              <p className="text-[8px] font-bold text-[var(--text-muted)] uppercase tracking-widest mt-2">
                 Ensayo de Rodado Manual — ASTM D4318
               </p>
             </HUDFrame>
@@ -322,7 +322,7 @@ function PanelMecanicaSuelos() {
                 />
               </TechnicalGlass>
               <TechnicalGlass className="p-7 md:col-span-2">
-                <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-2">
+                <p className="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-widest mb-2">
                   Clasificación USCS (Carta de Casagrande)
                 </p>
                 <p className="text-lg font-black text-engineering-navy tracking-tight">
@@ -369,7 +369,7 @@ function PanelMecanicaSuelos() {
                     placeholder="Ej: 1.986"
                     className={fieldCls}
                   />
-                  <span className="absolute right-5 top-1/2 -translate-y-1/2 text-[9px] font-black text-slate-300 uppercase">
+                  <span className="absolute right-5 top-1/2 -translate-y-1/2 text-[9px] font-black text-[var(--text-muted)] uppercase">
                     gr/cm³
                   </span>
                 </div>
@@ -387,7 +387,7 @@ function PanelMecanicaSuelos() {
                     placeholder="Ej: 11.4"
                     className={fieldCls}
                   />
-                  <span className="absolute right-5 top-1/2 -translate-y-1/2 text-[9px] font-black text-slate-300 uppercase">%</span>
+                  <span className="absolute right-5 top-1/2 -translate-y-1/2 text-[9px] font-black text-[var(--text-muted)] uppercase">%</span>
                 </div>
               </HUDFrame>
             </div>
@@ -413,7 +413,7 @@ function PanelMecanicaSuelos() {
                     placeholder="Ej: 1.924"
                     className={fieldCls}
                   />
-                  <span className="absolute right-5 top-1/2 -translate-y-1/2 text-[9px] font-black text-slate-300 uppercase">
+                  <span className="absolute right-5 top-1/2 -translate-y-1/2 text-[9px] font-black text-[var(--text-muted)] uppercase">
                     gr/cm³
                   </span>
                 </div>
@@ -431,7 +431,7 @@ function PanelMecanicaSuelos() {
                     placeholder="Ej: 12.8"
                     className={fieldCls}
                   />
-                  <span className="absolute right-5 top-1/2 -translate-y-1/2 text-[9px] font-black text-slate-300 uppercase">%</span>
+                  <span className="absolute right-5 top-1/2 -translate-y-1/2 text-[9px] font-black text-[var(--text-muted)] uppercase">%</span>
                 </div>
               </HUDFrame>
             </div>
@@ -464,11 +464,11 @@ function PanelMecanicaSuelos() {
                   </TechnicalGlass>
                 )}
                 <TechnicalGlass className="p-7">
-                  <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-3">
+                  <p className="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-widest mb-3">
                     Umbral Mínimo Vol. 5 MOP
                   </p>
                   <p className="text-2xl font-black text-engineering-navy">95 %</p>
-                  <p className="text-[8px] font-bold text-slate-300 uppercase tracking-wide mt-1">
+                  <p className="text-[8px] font-bold text-[var(--text-muted)] uppercase tracking-wide mt-1">
                     Capas de relleno estructural
                   </p>
                 </TechnicalGlass>
@@ -477,7 +477,7 @@ function PanelMecanicaSuelos() {
               {/* Barra de compactación */}
               <HUDFrame title="Compactación vs. Límite Mínimo">
                 <div className="space-y-3 pt-2">
-                  <div className="h-4 bg-slate-100 rounded-full overflow-hidden">
+                  <div className="h-4 bg-[var(--bg-base)] rounded-full overflow-hidden">
                     <motion.div
                       initial={{ width: 0 }}
                       animate={{
@@ -493,7 +493,7 @@ function PanelMecanicaSuelos() {
                     />
                   </div>
                   <div className="flex justify-between text-[8px] font-black uppercase tracking-widest">
-                    <span className="text-slate-300">0%</span>
+                    <span className="text-[var(--text-muted)]">0%</span>
                     <span
                       className={cn(
                         derivados.cumpleCompactacion ? "text-green-600" : "text-engineering-red"
@@ -501,8 +501,8 @@ function PanelMecanicaSuelos() {
                     >
                       {derivados.compactacion.toFixed(1)}%
                     </span>
-                    <span className="text-slate-400">Límite: 95%</span>
-                    <span className="text-slate-300">105%</span>
+                    <span className="text-[var(--text-muted)]">Límite: 95%</span>
+                    <span className="text-[var(--text-muted)]">105%</span>
                   </div>
                 </div>
               </HUDFrame>
@@ -537,7 +537,7 @@ function PanelMecanicaSuelos() {
                         ? "Terreno cumple ≥ 95% — Manual de Carreteras Vol. 5"
                         : "Terreno no cumple — Requiere recompactación o estabilización"}
                     </p>
-                    <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">
+                    <p className="text-[9px] font-bold text-[var(--text-muted)] uppercase tracking-widest mt-1">
                       ASTM D1556 / NCh 1516 · Vol. 5 MOP Chile
                     </p>
                   </div>
@@ -629,13 +629,13 @@ export default function LicitacionPage() {
           <h1 className="text-3xl font-black text-engineering-navy uppercase tracking-tighter">
             Búnker de Licitaciones
           </h1>
-          <p className="text-[11px] font-black text-slate-400 uppercase tracking-[0.4em] mt-1">
+          <p className="text-[11px] font-black text-[var(--text-muted)] uppercase tracking-[0.4em] mt-1">
             Auditoría Ley 19.886 · Mercado Público Chile · Mecánica de Suelos
           </p>
         </div>
 
         {/* Tab selector */}
-        <div className="flex gap-2 bg-white p-2 rounded-[2rem] border border-slate-100 shadow-sm flex-wrap">
+        <div className="flex gap-2 bg-[var(--bg-surface)] p-2 rounded-[2rem] border border-[var(--border-subtle)] shadow-sm flex-wrap">
           {tabs.map((tab) => (
             <button
               key={tab.id}
@@ -643,8 +643,8 @@ export default function LicitacionPage() {
               className={cn(
                 "flex items-center gap-2 px-6 py-3 rounded-[1.5rem] text-[10px] font-black uppercase tracking-widest transition-all",
                 activeTab === tab.id
-                  ? "bg-engineering-navy text-white shadow-lg"
-                  : "text-slate-400 hover:text-engineering-navy hover:bg-slate-50"
+                  ? "bg-engineering-navy text-[var(--text-primary)] shadow-lg"
+                  : "text-[var(--text-muted)] hover:text-engineering-navy hover:bg-[var(--bg-base)]"
               )}
             >
               <tab.icon size={13} />
@@ -675,11 +675,11 @@ export default function LicitacionPage() {
                         <Globe className="text-engineering-red" size={24} />
                         Feed Mercado Público
                       </h3>
-                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">
+                      <p className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest mt-1">
                         Sincronizado Ley 19.886 // ChileProveedores
                       </p>
                     </div>
-                    <button className="flex items-center gap-3 px-6 py-3 bg-slate-50 border border-slate-100 rounded-xl text-[10px] font-black text-slate-400 uppercase tracking-widest hover:text-engineering-navy hover:bg-white transition-all shadow-sm">
+                    <button className="flex items-center gap-3 px-6 py-3 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest hover:text-engineering-navy hover:bg-[var(--bg-surface)] transition-all shadow-sm">
                       <History size={16} /> Historial
                     </button>
                   </div>
@@ -692,24 +692,24 @@ export default function LicitacionPage() {
                     ].map((lic) => (
                       <div
                         key={lic.id}
-                        className="p-8 bg-slate-50/50 border border-slate-100 rounded-[2.5rem] group hover:bg-white hover:border-engineering-red transition-all flex justify-between items-center shadow-inner"
+                        className="p-8 bg-[var(--bg-base)]/50 border border-[var(--border-subtle)] rounded-[2.5rem] group hover:bg-[var(--bg-surface)] hover:border-engineering-red transition-all flex justify-between items-center shadow-inner"
                       >
                         <div className="flex items-center gap-6">
-                          <div className="w-16 h-16 rounded-[1.8rem] bg-white border border-slate-100 flex items-center justify-center text-slate-200 group-hover:text-engineering-red transition-all shadow-sm">
+                          <div className="w-16 h-16 rounded-[1.8rem] bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-primary)] group-hover:text-engineering-red transition-all shadow-sm">
                             <FileSignature size={28} />
                           </div>
                           <div>
-                            <p className="text-[10px] font-black text-slate-300 mb-1 tracking-widest">{lic.id}</p>
+                            <p className="text-[10px] font-black text-[var(--text-muted)] mb-1 tracking-widest">{lic.id}</p>
                             <h4 className="text-[15px] font-black text-engineering-navy uppercase tracking-tighter group-hover:text-engineering-red transition-colors">
                               {lic.name}
                             </h4>
-                            <p className="text-[11px] font-black text-slate-400 uppercase mt-1 tracking-widest">
+                            <p className="text-[11px] font-black text-[var(--text-muted)] uppercase mt-1 tracking-widest">
                               {lic.monto} CLP
                             </p>
                           </div>
                         </div>
                         <div className="text-right">
-                          <p className="text-[10px] font-black text-slate-300 uppercase tracking-widest mb-2">Plazo Cierre</p>
+                          <p className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest mb-2">Plazo Cierre</p>
                           <StatusBadge status={lic.cierre} variant="navy" />
                         </div>
                       </div>
@@ -733,25 +733,25 @@ export default function LicitacionPage() {
                       ].map((ana, i) => (
                         <div
                           key={i}
-                          className="flex gap-5 p-6 bg-slate-50 rounded-[2rem] border border-slate-100 items-start shadow-inner group"
+                          className="flex gap-5 p-6 bg-[var(--bg-base)] rounded-[2rem] border border-[var(--border-subtle)] items-start shadow-inner group"
                         >
                           {ana.status === "alert" ? (
                             <AlertCircle className="text-engineering-red mt-1 shrink-0" size={20} />
                           ) : (
                             <ShieldCheck className="text-green-600 mt-1 shrink-0" size={20} />
                           )}
-                          <p className="text-[11px] font-bold text-slate-400 uppercase leading-relaxed tracking-tight group-hover:text-engineering-navy transition-colors">
+                          <p className="text-[11px] font-bold text-[var(--text-muted)] uppercase leading-relaxed tracking-tight group-hover:text-engineering-navy transition-colors">
                             {ana.msg}
                           </p>
                         </div>
                       ))}
                     </div>
-                    <div className="bg-slate-50 rounded-[2.5rem] border border-slate-100 p-8 flex flex-col justify-center text-center space-y-6 shadow-inner">
-                      <div className="w-16 h-16 bg-white rounded-[1.8rem] flex items-center justify-center mx-auto border border-slate-100 shadow-md">
+                    <div className="bg-[var(--bg-base)] rounded-[2.5rem] border border-[var(--border-subtle)] p-8 flex flex-col justify-center text-center space-y-6 shadow-inner">
+                      <div className="w-16 h-16 bg-[var(--bg-surface)] rounded-[1.8rem] flex items-center justify-center mx-auto border border-[var(--border-subtle)] shadow-md">
                         <Cpu className="text-engineering-red" size={28} />
                       </div>
                       <div className="space-y-1">
-                        <h4 className="text-[12px] font-black text-slate-400 uppercase tracking-widest">
+                        <h4 className="text-[12px] font-black text-[var(--text-muted)] uppercase tracking-widest">
                           Factibilidad Operativa
                         </h4>
                         <p className="text-4xl font-black text-engineering-navy tracking-tighter">84.2%</p>
@@ -764,14 +764,14 @@ export default function LicitacionPage() {
               {/* Panel lateral */}
               <div className="lg:col-span-4 space-y-8">
                 <EngineeringCard title="Chat Auditor IA" subtitle="Terminal de Inteligencia Legal" variant="navy">
-                  <div className="h-[400px] bg-slate-50 rounded-[2.5rem] border border-slate-100 mt-8 mb-6 flex flex-col p-6 shadow-inner">
+                  <div className="h-[400px] bg-[var(--bg-base)] rounded-[2.5rem] border border-[var(--border-subtle)] mt-8 mb-6 flex flex-col p-6 shadow-inner">
                     <div className="flex-1 space-y-6 overflow-y-auto">
                       <div className="flex gap-4">
-                        <div className="w-10 h-10 rounded-[1.2rem] bg-white border border-slate-100 flex items-center justify-center text-slate-300 shrink-0 shadow-sm">
+                        <div className="w-10 h-10 rounded-[1.2rem] bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)] shrink-0 shadow-sm">
                           <Bot size={20} />
                         </div>
-                        <div className="bg-white p-5 rounded-[1.8rem] rounded-tl-none border border-slate-100 shadow-sm">
-                          <p className="text-[11px] font-bold text-slate-400 uppercase leading-relaxed tracking-tight">
+                        <div className="bg-[var(--bg-surface)] p-5 rounded-[1.8rem] rounded-tl-none border border-[var(--border-subtle)] shadow-sm">
+                          <p className="text-[11px] font-bold text-[var(--text-muted)] uppercase leading-relaxed tracking-tight">
                             Protocolo Ley 19.886 activo. He detectado que la garantía de seriedad
                             podría exceder lo exigido. ¿Deseas el reporte detallado de cláusulas?
                           </p>
@@ -782,16 +782,16 @@ export default function LicitacionPage() {
                       <input
                         type="text"
                         placeholder="Consultar al auditor..."
-                        className="w-full bg-white border border-slate-200 rounded-2xl pl-6 pr-14 py-4 text-[11px] font-black text-engineering-navy outline-none focus:border-engineering-red transition-all shadow-sm"
+                        className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl pl-6 pr-14 py-4 text-[11px] font-black text-engineering-navy outline-none focus:border-engineering-red transition-all shadow-sm"
                       />
-                      <button className="absolute right-3 top-1/2 -translate-y-1/2 p-3 text-slate-200 hover:text-engineering-red transition-colors">
+                      <button className="absolute right-3 top-1/2 -translate-y-1/2 p-3 text-[var(--text-primary)] hover:text-engineering-red transition-colors">
                         <Send size={18} />
                       </button>
                     </div>
                   </div>
                   <button
                     onClick={() => handleGeneratePDF("REPORTE_AUDITORIA_19886")}
-                    className="w-full py-5 bg-engineering-navy text-white rounded-[2rem] font-black text-[11px] uppercase tracking-widest hover:bg-engineering-red transition-all shadow-lg flex items-center justify-center gap-3"
+                    className="w-full py-5 bg-engineering-navy text-[var(--text-primary)] rounded-[2rem] font-black text-[11px] uppercase tracking-widest hover:bg-engineering-red transition-all shadow-lg flex items-center justify-center gap-3"
                   >
                     <FileDown size={16} /> Exportar Reporte PDF
                   </button>
@@ -799,12 +799,12 @@ export default function LicitacionPage() {
 
                 <TechnicalGlass className="p-8">
                   <div className="flex items-center gap-4 mb-6">
-                    <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 shadow-sm">
-                      <Cpu className="text-slate-300" size={22} />
+                    <div className="p-3 bg-[var(--bg-base)] rounded-2xl border border-[var(--border-subtle)] shadow-sm">
+                      <Cpu className="text-[var(--text-muted)]" size={22} />
                     </div>
                     <div>
                       <h4 className="text-[11px] font-black text-engineering-navy uppercase tracking-widest">Telemetría de Auditoría</h4>
-                      <p className="text-[8px] font-black text-slate-300 uppercase tracking-widest mt-0.5">Motor: Online</p>
+                      <p className="text-[8px] font-black text-[var(--text-muted)] uppercase tracking-widest mt-0.5">Motor: Online</p>
                     </div>
                   </div>
                   <DataMetric label="Progreso Checklist" value={checkStats.pct} unit="%" trend={checkStats.required === 0 ? 2 : -1} />
@@ -824,7 +824,7 @@ export default function LicitacionPage() {
                       <CheckSquare size={18} className="text-engineering-red" />
                       Checklist Ley 19.886 — Mercado Público Chile
                     </h3>
-                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-1">
+                    <p className="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-widest mt-1">
                       {checkStats.checked} de {checkStats.total} ítems verificados
                       {checkStats.required > 0 && ` · ${checkStats.required} requeridos pendientes`}
                     </p>
@@ -834,7 +834,7 @@ export default function LicitacionPage() {
                     variant={checkStats.required === 0 ? "green" : "red"}
                   />
                 </div>
-                <div className="h-3 bg-slate-100 rounded-full overflow-hidden">
+                <div className="h-3 bg-[var(--bg-base)] rounded-full overflow-hidden">
                   <motion.div
                     animate={{ width: `${checkStats.pct}%` }}
                     transition={{ duration: 0.5 }}
@@ -855,11 +855,11 @@ export default function LicitacionPage() {
                 return (
                   <div key={cat} className="space-y-3">
                     <div className="flex items-center gap-4 px-2">
-                      <span className="text-[9px] font-black text-slate-400 uppercase tracking-[0.3em]">
+                      <span className="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-[0.3em]">
                         {cat}
                       </span>
-                      <div className="flex-1 h-px bg-slate-100" />
-                      <span className="text-[8px] font-black text-slate-300 uppercase tracking-widest">
+                      <div className="flex-1 h-px bg-[var(--bg-base)]" />
+                      <span className="text-[8px] font-black text-[var(--text-muted)] uppercase tracking-widest">
                         {catChecked}/{items.length}
                       </span>
                     </div>
@@ -874,8 +874,8 @@ export default function LicitacionPage() {
                           item.checked
                             ? "bg-green-50 border-green-100"
                             : item.required
-                            ? "bg-white border-slate-100 hover:border-engineering-red/20"
-                            : "bg-white border-slate-100 hover:border-slate-200"
+                            ? "bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-engineering-red/20"
+                            : "bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[var(--border-default)]"
                         )}
                       >
                         {/* Checkbox visual */}
@@ -883,16 +883,16 @@ export default function LicitacionPage() {
                           className={cn(
                             "w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border-2 transition-all duration-300",
                             item.checked
-                              ? "bg-green-500 border-green-500 text-white"
+                              ? "bg-green-500 border-green-500 text-[var(--text-primary)]"
                               : item.required
                               ? "border-engineering-red/30 bg-red-50"
-                              : "border-slate-200 bg-slate-50"
+                              : "border-[var(--border-default)] bg-[var(--bg-base)]"
                           )}
                         >
                           {item.checked ? (
                             <CheckCircle2 size={16} />
                           ) : (
-                            <FileCheck size={14} className={item.required ? "text-engineering-red" : "text-slate-300"} />
+                            <FileCheck size={14} className={item.required ? "text-engineering-red" : "text-[var(--text-muted)]"} />
                           )}
                         </div>
 
@@ -902,12 +902,12 @@ export default function LicitacionPage() {
                               "text-[11px] font-black uppercase tracking-wide leading-relaxed",
                               item.checked
                                 ? "text-green-700"
-                                : "text-slate-600 group-hover:text-engineering-navy"
+                                : "text-[var(--text-secondary)] group-hover:text-engineering-navy"
                             )}
                           >
                             {item.descripcion}
                           </p>
-                          <p className="text-[8px] font-bold text-slate-300 uppercase tracking-widest mt-1">
+                          <p className="text-[8px] font-bold text-[var(--text-muted)] uppercase tracking-widest mt-1">
                             {item.referencia}
                           </p>
                         </div>
@@ -933,7 +933,7 @@ export default function LicitacionPage() {
               {/* Botón exportar */}
               <button
                 onClick={() => handleGeneratePDF("CHECKLIST_LEY_19886")}
-                className="w-full py-5 bg-engineering-navy text-white rounded-[2rem] font-black text-[11px] uppercase tracking-widest hover:bg-engineering-red transition-all shadow-lg flex items-center justify-center gap-3"
+                className="w-full py-5 bg-engineering-navy text-[var(--text-primary)] rounded-[2rem] font-black text-[11px] uppercase tracking-widest hover:bg-engineering-red transition-all shadow-lg flex items-center justify-center gap-3"
               >
                 <FileDown size={16} /> Exportar Checklist PDF
               </button>
@@ -955,7 +955,7 @@ export default function LicitacionPage() {
                   </p>
                   <p className="text-[13px] font-black text-engineering-navy">
                     1 UTM = ${UTM_2026.valor_clp.toLocaleString("es-CL")} CLP
-                    <span className="text-[10px] text-slate-400 ml-2">· Actualizar mensualmente en portal SII</span>
+                    <span className="text-[10px] text-[var(--text-muted)] ml-2">· Actualizar mensualmente en portal SII</span>
                   </p>
                 </div>
               </div>
@@ -964,11 +964,11 @@ export default function LicitacionPage() {
               <EngineeringCard title="Umbrales Ley 19.886 — 2026" subtitle="Licitaciones Públicas Chile // DS 250/2004 // UTM Feb-2026" variant="navy" status="VIGENTE">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
                   {UMBRALES_LICITACION_2026.map((u) => (
-                    <div key={u.tipo} className="p-5 bg-slate-50 border border-slate-100 rounded-[1.5rem]">
+                    <div key={u.tipo} className="p-5 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-[1.5rem]">
                       <p className="text-[9px] font-black text-engineering-navy uppercase tracking-[0.2em] mb-1">{u.tipo}</p>
                       <p className="text-[14px] font-black text-engineering-navy">{u.rango_utm}</p>
-                      <p className="text-[10px] font-bold text-slate-400 mb-2">{u.rango_clp}</p>
-                      <p className="text-[10px] text-slate-500 leading-relaxed">{u.descripcion}</p>
+                      <p className="text-[10px] font-bold text-[var(--text-muted)] mb-2">{u.rango_clp}</p>
+                      <p className="text-[10px] text-[var(--text-secondary)] leading-relaxed">{u.descripcion}</p>
                     </div>
                   ))}
                 </div>
@@ -984,13 +984,13 @@ export default function LicitacionPage() {
                   status="CChC 2024"
                 >
                   <div className="space-y-6 mt-4">
-                    <p className="text-[11px] text-slate-500 leading-relaxed">{modelo.descripcion}</p>
+                    <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">{modelo.descripcion}</p>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="p-4 bg-green-50/60 border border-green-100 rounded-[1.5rem]">
                         <p className="text-[9px] font-black text-green-700 uppercase tracking-widest mb-2">Cuándo usar</p>
                         <ul className="space-y-1">
                           {modelo.cuando_usar.map((c, i) => (
-                            <li key={i} className="flex items-start gap-2 text-[10px] text-slate-600">
+                            <li key={i} className="flex items-start gap-2 text-[10px] text-[var(--text-secondary)]">
                               <ChevronRight size={10} className="text-green-600 shrink-0 mt-0.5" /> {c}
                             </li>
                           ))}
@@ -1000,7 +1000,7 @@ export default function LicitacionPage() {
                         <p className="text-[9px] font-black text-engineering-navy uppercase tracking-widest mb-2">Ventajas</p>
                         <ul className="space-y-1">
                           {modelo.ventajas.map((v, i) => (
-                            <li key={i} className="flex items-start gap-2 text-[10px] text-slate-600">
+                            <li key={i} className="flex items-start gap-2 text-[10px] text-[var(--text-secondary)]">
                               <CheckCircle2 size={10} className="text-engineering-navy shrink-0 mt-0.5" /> {v}
                             </li>
                           ))}
@@ -1011,14 +1011,14 @@ export default function LicitacionPage() {
                     {/* Garantías */}
                     {modelo.garantias.length > 0 && (
                       <div>
-                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-3">Garantías</p>
+                        <p className="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-widest mb-3">Garantías</p>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           {modelo.garantias.map((g, i) => (
-                            <div key={i} className="p-3 bg-white border border-slate-100 rounded-2xl shadow-sm">
+                            <div key={i} className="p-3 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl shadow-sm">
                               <p className="text-[10px] font-black text-engineering-navy">{g.tipo}</p>
-                              <p className="text-[10px] text-slate-500 mt-0.5">{g.monto_min}</p>
-                              <p className="text-[9px] text-slate-400 mt-0.5">{g.plazo}</p>
-                              <p className="text-[9px] text-blue-500 mt-0.5">{g.referencia}</p>
+                              <p className="text-[10px] text-[var(--text-secondary)] mt-0.5">{g.monto_min}</p>
+                              <p className="text-[9px] text-[var(--text-muted)] mt-0.5">{g.plazo}</p>
+                              <p className="text-[9px] text-[var(--primary)] mt-0.5">{g.referencia}</p>
                             </div>
                           ))}
                         </div>
@@ -1028,18 +1028,18 @@ export default function LicitacionPage() {
                     {/* Cláusulas */}
                     {modelo.clausulas_tipo.length > 0 && (
                       <div>
-                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-3">Cláusulas Tipo</p>
+                        <p className="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-widest mb-3">Cláusulas Tipo</p>
                         <div className="space-y-2">
                           {modelo.clausulas_tipo.map((c) => (
-                            <div key={c.numero} className="p-3 bg-slate-50 border border-slate-100 rounded-2xl">
+                            <div key={c.numero} className="p-3 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-2xl">
                               <div className="flex items-center gap-2 mb-1">
-                                <span className="text-[9px] font-black bg-engineering-navy text-white px-2 py-0.5 rounded">{c.numero}</span>
+                                <span className="text-[9px] font-black bg-engineering-navy text-[var(--text-primary)] px-2 py-0.5 rounded">{c.numero}</span>
                                 <span className="text-[10px] font-black text-engineering-navy">{c.titulo}</span>
                                 {c.referencia_legal && (
-                                  <span className="text-[8px] text-slate-400 ml-auto">{c.referencia_legal}</span>
+                                  <span className="text-[8px] text-[var(--text-muted)] ml-auto">{c.referencia_legal}</span>
                                 )}
                               </div>
-                              <p className="text-[10px] text-slate-600 leading-relaxed">{c.contenido}</p>
+                              <p className="text-[10px] text-[var(--text-secondary)] leading-relaxed">{c.contenido}</p>
                             </div>
                           ))}
                         </div>
@@ -1051,7 +1051,7 @@ export default function LicitacionPage() {
                       <div className="p-4 bg-red-50/40 border border-red-100 rounded-[1.5rem]">
                         <p className="text-[9px] font-black text-red-700 uppercase tracking-widest mb-2">Multas y Sanciones</p>
                         {modelo.multas.map((m, i) => (
-                          <div key={i} className="flex items-start gap-2 text-[10px] text-slate-600 mb-1">
+                          <div key={i} className="flex items-start gap-2 text-[10px] text-[var(--text-secondary)] mb-1">
                             <AlertCircle size={10} className="text-red-500 shrink-0 mt-0.5" />
                             <span><strong>{m.tipo}:</strong> {m.valor} — Tope máximo: {m.tope_maximo}</span>
                           </div>
@@ -1066,11 +1066,11 @@ export default function LicitacionPage() {
               <EngineeringCard title="Estado de Pago (EDP) — Estructura Estándar" subtitle="Control financiero mensual // CChC §4 · DS 250/2004 Art.60" variant="navy" status="ESTÁNDAR">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
                   {CAMPOS_EDP.map((c) => (
-                    <div key={c.orden} className="flex items-start gap-3 p-3 bg-slate-50 border border-slate-100 rounded-2xl">
-                      <span className="text-[10px] font-black bg-engineering-navy text-white w-5 h-5 rounded flex items-center justify-center shrink-0">{c.orden}</span>
+                    <div key={c.orden} className="flex items-start gap-3 p-3 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-2xl">
+                      <span className="text-[10px] font-black bg-engineering-navy text-[var(--text-primary)] w-5 h-5 rounded flex items-center justify-center shrink-0">{c.orden}</span>
                       <div>
                         <p className="text-[10px] font-black text-engineering-navy">{c.campo}</p>
-                        <p className="text-[9px] text-slate-400">{c.descripcion}</p>
+                        <p className="text-[9px] text-[var(--text-muted)]">{c.descripcion}</p>
                       </div>
                     </div>
                   ))}

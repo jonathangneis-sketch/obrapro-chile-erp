@@ -12,7 +12,10 @@ export interface DataGridColumn {
   readOnly?: boolean;
   width?: string | number;
   cellClassName?: (value: unknown, row: Record<string, unknown>) => string;
-  renderCell?: (value: unknown, row: Record<string, unknown>) => React.ReactNode;
+  renderCell?: (
+    value: unknown,
+    row: Record<string, unknown>,
+  ) => React.ReactNode;
 }
 
 interface EnterpriseDataGridProps {
@@ -66,7 +69,7 @@ export default function EnterpriseDataGrid({
   const startEdit = (
     rowIndex: number,
     colIndex: number,
-    col: DataGridColumn
+    col: DataGridColumn,
   ) => {
     if (col.readOnly) return;
     setEditingCell({ rowIndex, colIndex });
@@ -94,7 +97,10 @@ export default function EnterpriseDataGrid({
   // Row grouping
   const groupedData = useMemo(() => {
     if (!groupBy) return null;
-    const groups: Record<string, { rows: Record<string, unknown>[]; indices: number[] }> = {};
+    const groups: Record<
+      string,
+      { rows: Record<string, unknown>[]; indices: number[] }
+    > = {};
     data.forEach((row, idx) => {
       const key = String(row[groupBy] || "Sin Grupo");
       if (!groups[key]) groups[key] = { rows: [], indices: [] };
@@ -109,20 +115,19 @@ export default function EnterpriseDataGrid({
     row: Record<string, unknown>,
     originalIndex: number,
     col: DataGridColumn,
-    cIdx: number
+    cIdx: number,
   ) => {
     const isEditing =
-      editingCell?.rowIndex === originalIndex &&
-      editingCell?.colIndex === cIdx;
+      editingCell?.rowIndex === originalIndex && editingCell?.colIndex === cIdx;
 
     const tdClass = cn(
       "px-1.5 py-0.5 text-[10px] md:text-xs relative transition-all overflow-hidden",
       col.readOnly
-        ? "text-slate-400 dark:text-slate-500 cursor-default bg-slate-50/80 dark:bg-black/20"
-        : "cursor-pointer text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5",
+        ? "text-[var(--text-muted)] dark:text-[var(--text-secondary)] cursor-default bg-[var(--bg-base)]/80 dark:bg-black/20"
+        : "cursor-pointer text-[var(--text-primary)] hover:bg-[var(--bg-base)] dark:hover:bg-[var(--bg-surface)]/5",
       isEditing &&
-        "ring-2 ring-inset ring-blue-400 dark:ring-blue-500 bg-white dark:bg-slate-900 z-20",
-      col.cellClassName ? col.cellClassName(row[col.key], row) : ""
+        "ring-2 ring-inset ring-blue-400 dark:ring-blue-500 bg-[var(--bg-surface)] z-20",
+      col.cellClassName ? col.cellClassName(row[col.key], row) : "",
     );
 
     // ── EDIT MODE ───────────────────────────────────────────────────
@@ -149,7 +154,7 @@ export default function EnterpriseDataGrid({
               onKeyDown={(e) => {
                 if (e.key === "Escape") cancelEdit();
               }}
-              className="absolute inset-0 w-full h-full border-0 outline-none bg-white dark:bg-slate-950 text-[10px] font-bold text-slate-900 dark:text-slate-100 px-1.5 z-30 cursor-pointer"
+              className="absolute inset-0 w-full h-full border-0 outline-none bg-[var(--bg-surface)] dark:bg-slate-950 text-[10px] font-bold text-[var(--text-primary)] dark:text-[var(--text-primary)] px-1.5 z-30 cursor-pointer"
             >
               {col.options.map((opt) => (
                 <option key={opt} value={opt}>
@@ -183,7 +188,7 @@ export default function EnterpriseDataGrid({
               }
               if (e.key === "Escape") cancelEdit();
             }}
-            className="absolute inset-0 w-full h-full bg-white dark:bg-slate-950 border-0 outline-none px-1.5 text-[10px] font-bold text-slate-900 dark:text-slate-100"
+            className="absolute inset-0 w-full h-full bg-[var(--bg-surface)] dark:bg-slate-950 border-0 outline-none px-1.5 text-[10px] font-bold text-[var(--text-primary)] dark:text-[var(--text-primary)]"
           />
         </td>
       );
@@ -208,13 +213,20 @@ export default function EnterpriseDataGrid({
             {col.renderCell(rawVal, row)}
           </div>
         ) : (
-          <span className="block truncate font-mono text-[11px]" style={{
-              fontVariantNumeric: col.type === "number" ? "tabular-nums" : "normal",
-              fontFamily: col.type === "number" ? "var(--font-mono)" : "Inter, sans-serif",
+          <span
+            className="block truncate font-mono text-[11px]"
+            style={{
+              fontVariantNumeric:
+                col.type === "number" ? "tabular-nums" : "normal",
+              fontFamily:
+                col.type === "number"
+                  ? "var(--font-mono)"
+                  : "Inter, sans-serif",
               color: "var(--text-secondary)",
-            }}>
-              {displayVal}
-            </span>
+            }}
+          >
+            {displayVal}
+          </span>
         )}
       </td>
     );
@@ -227,16 +239,16 @@ export default function EnterpriseDataGrid({
       style={{ height: "36px", borderColor: "var(--border-subtle)" }}
       className={cn(
         "border-b group transition-colors",
-        rowClassName ? rowClassName(row) : ""
+        rowClassName ? rowClassName(row) : "",
       )}
     >
       {/* Row number */}
-      <td className="px-1.5 py-0.5 text-center text-[9px] font-black text-slate-300 dark:text-slate-600 w-6 shrink-0 select-none">
+      <td className="px-1.5 py-0.5 text-center text-[9px] font-black text-[var(--text-secondary)] w-6 shrink-0 select-none">
         {originalIndex + 1}
       </td>
 
       {columns.map((col, cIdx) =>
-        renderCellContent(row, originalIndex, col, cIdx)
+        renderCellContent(row, originalIndex, col, cIdx),
       )}
 
       {onDeleteRow && (
@@ -247,7 +259,7 @@ export default function EnterpriseDataGrid({
               onDeleteRow(originalIndex);
             }}
             title="Eliminar fila"
-            className="p-1 text-slate-300 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg transition-all opacity-0 group-hover:opacity-100"
+            className="p-1 text-[var(--text-secondary)] hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg transition-all opacity-0 group-hover:opacity-100"
           >
             <Trash2 size={13} />
           </button>
@@ -259,8 +271,8 @@ export default function EnterpriseDataGrid({
   // ── Empty state ──────────────────────────────────────────────────────────
   if (data.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-12 text-slate-400 dark:text-slate-600 text-xs font-bold uppercase tracking-widest">
-        <div className="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mb-3">
+      <div className="flex flex-col items-center justify-center py-12 text-[var(--text-muted)] text-xs font-bold uppercase tracking-widest">
+        <div className="w-10 h-10 rounded-2xl bg-[var(--bg-elevated)] flex items-center justify-center mb-3">
           <Trash2 size={16} className="opacity-40" />
         </div>
         {emptyMessage}
@@ -272,13 +284,25 @@ export default function EnterpriseDataGrid({
   const headerRow = (
     <thead>
       <tr style={{ background: "var(--bg-elevated)" }}>
-        <th className="px-1.5 py-2 text-center text-[8px] font-black uppercase tracking-widest w-6 sticky top-0 z-10" style={{ color: "var(--text-muted)", background: "var(--bg-elevated)", borderBottom: "1px solid var(--border-subtle)" }}>
+        <th
+          className="px-1.5 py-2 text-center text-[8px] font-black uppercase tracking-widest w-6 sticky top-0 z-10"
+          style={{
+            color: "var(--text-muted)",
+            background: "var(--bg-elevated)",
+            borderBottom: "1px solid var(--border-subtle)",
+          }}
+        >
           #
         </th>
         {columns.map((col) => (
           <th
             key={col.key}
-            style={{ width: col.width, color: "var(--text-muted)", background: "var(--bg-elevated)", borderBottom: "1px solid var(--border-subtle)" }}
+            style={{
+              width: col.width,
+              color: "var(--text-muted)",
+              background: "var(--bg-elevated)",
+              borderBottom: "1px solid var(--border-subtle)",
+            }}
             className="px-1.5 py-2 text-left text-[8px] font-black uppercase tracking-widest whitespace-nowrap sticky top-0 z-10"
           >
             {col.label}
@@ -290,7 +314,7 @@ export default function EnterpriseDataGrid({
           </th>
         ))}
         {onDeleteRow && (
-          <th className="px-2 py-2 w-8 text-[8px] font-black text-slate-500 uppercase tracking-widest text-center">
+          <th className="px-2 py-2 w-8 text-[8px] font-black text-[var(--text-secondary)] uppercase tracking-widest text-center">
             ✕
           </th>
         )}
@@ -301,48 +325,55 @@ export default function EnterpriseDataGrid({
   // ── Grouped render ───────────────────────────────────────────────────────
   if (groupedData) {
     return (
-      <div className={cn("relative overflow-x-auto w-full custom-scrollbar", className)}
-        style={{ WebkitOverflowScrolling: "touch" }}>
+      <div
+        className={cn(
+          "relative overflow-x-auto w-full custom-scrollbar",
+          className,
+        )}
+        style={{ WebkitOverflowScrolling: "touch" }}
+      >
         {/* Scroll shadow indicator — mobile */}
         <div className="absolute right-0 top-0 bottom-0 w-8 pointer-events-none bg-gradient-to-l from-[var(--bg-surface)] to-transparent z-20 lg:hidden" />
         <table className="table-enterprise w-full border-collapse text-left table-fixed">
           {headerRow}
           <tbody>
-            {Object.entries(groupedData).map(([groupKey, { rows, indices }]) => {
-              const isCollapsed = collapsedGroups[groupKey];
-              return (
-                <React.Fragment key={groupKey}>
-                  <tr
-                    onClick={() => toggleGroup(groupKey)}
-                    className="bg-slate-800/60 dark:bg-black/40 cursor-pointer hover:bg-slate-700/60 transition-colors"
-                  >
-                    <td
-                      colSpan={columns.length + (onDeleteRow ? 2 : 1)}
-                      className="px-3 py-1.5"
+            {Object.entries(groupedData).map(
+              ([groupKey, { rows, indices }]) => {
+                const isCollapsed = collapsedGroups[groupKey];
+                return (
+                  <React.Fragment key={groupKey}>
+                    <tr
+                      onClick={() => toggleGroup(groupKey)}
+                      className="bg-[var(--bg-surface)]/60 dark:bg-black/40 cursor-pointer hover:bg-[var(--bg-surface)]/60 transition-colors"
                     >
-                      <div className="flex items-center gap-2">
-                        {isCollapsed ? (
-                          <ChevronRight
-                            size={12}
-                            className="text-slate-400"
-                          />
-                        ) : (
-                          <ChevronDown size={12} className="text-slate-400" />
-                        )}
-                        <span className="text-[9px] font-black text-slate-300 uppercase tracking-widest">
-                          {groupKey}
-                        </span>
-                        <span className="ml-2 text-[8px] font-bold text-slate-500">
-                          {rows.length} filas
-                        </span>
-                      </div>
-                    </td>
-                  </tr>
-                  {!isCollapsed &&
-                    rows.map((row, i) => renderRow(row, indices[i]))}
-                </React.Fragment>
-              );
-            })}
+                      <td
+                        colSpan={columns.length + (onDeleteRow ? 2 : 1)}
+                        className="px-3 py-1.5"
+                      >
+                        <div className="flex items-center gap-2">
+                          {isCollapsed ? (
+                            <ChevronRight
+                              size={12}
+                              className="text-[var(--text-muted)]"
+                            />
+                          ) : (
+                            <ChevronDown size={12} className="text-[var(--text-muted)]" />
+                          )}
+                          <span className="text-[9px] font-black text-[var(--text-secondary)] uppercase tracking-widest">
+                            {groupKey}
+                          </span>
+                          <span className="ml-2 text-[8px] font-bold text-[var(--text-secondary)]">
+                            {rows.length} filas
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
+                    {!isCollapsed &&
+                      rows.map((row, i) => renderRow(row, indices[i]))}
+                  </React.Fragment>
+                );
+              },
+            )}
           </tbody>
         </table>
       </div>
@@ -351,15 +382,18 @@ export default function EnterpriseDataGrid({
 
   // ── Flat render ──────────────────────────────────────────────────────────
   return (
-    <div className={cn("relative overflow-x-auto w-full custom-scrollbar", className)}
-      style={{ WebkitOverflowScrolling: "touch" }}>
+    <div
+      className={cn(
+        "relative overflow-x-auto w-full custom-scrollbar",
+        className,
+      )}
+      style={{ WebkitOverflowScrolling: "touch" }}
+    >
       {/* Scroll shadow indicator — mobile */}
       <div className="absolute right-0 top-0 bottom-0 w-8 pointer-events-none bg-gradient-to-l from-[var(--bg-surface)] to-transparent z-20 lg:hidden" />
       <table className="table-enterprise w-full border-collapse text-left table-fixed">
         {headerRow}
-        <tbody>
-          {data.map((row, idx) => renderRow(row, idx))}
-        </tbody>
+        <tbody>{data.map((row, idx) => renderRow(row, idx))}</tbody>
       </table>
     </div>
   );

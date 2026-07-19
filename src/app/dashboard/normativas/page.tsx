@@ -111,19 +111,19 @@ export default function NormativasPage() {
 
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-10">
         <div>
-           <h1 className="text-3xl font-black text-engineering-navy uppercase tracking-tighter">Centro Normativo</h1>
-           <p className="text-[11px] font-black text-slate-400 uppercase tracking-[0.4em] mt-1">Biblioteca Técnica Institucional</p>
+           <h1 className="text-3xl font-black text-[var(--text-primary)] uppercase tracking-tighter">Normativa Técnica</h1>
+           <p className="text-[11px] font-black text-[var(--text-muted)] uppercase tracking-[0.4em] mt-1">Códigos y normas de la construcción chilena</p>
         </div>
         <div className="relative group w-full md:w-[500px]">
-           <Search className="absolute left-8 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-engineering-red transition-colors z-10" size={20} />
+           <Search className="absolute left-8 top-1/2 -translate-y-1/2 text-[var(--text-muted)] group-focus-within:text-engineering-red transition-colors z-10" size={20} />
            <input 
              type="text"
              placeholder="BUSCAR PARÁMETROS RIC, RIDDA, OGUC..."
              value={searchQuery}
              onChange={(e) => setSearchQuery(e.target.value)}
-             className="bg-white border border-slate-100 rounded-[2.5rem] py-6 pl-20 pr-10 text-[11px] font-black text-engineering-navy focus:border-engineering-red/40 outline-none transition-all w-full uppercase tracking-[0.2em] placeholder:text-slate-200 relative z-10 shadow-sm"
+             className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[2.5rem] py-6 pl-20 pr-10 text-[11px] font-black text-engineering-navy focus:border-engineering-red/40 outline-none transition-all w-full uppercase tracking-[0.2em] placeholder:text-[var(--text-primary)] relative z-10 shadow-sm"
            />
-           <div className="absolute right-6 top-1/2 -translate-y-1/2 px-4 py-1 bg-slate-50 rounded-full border border-slate-100 text-[9px] font-black text-slate-300 uppercase tracking-widest z-10">
+           <div className="absolute right-6 top-1/2 -translate-y-1/2 px-4 py-1 bg-[var(--bg-base)] rounded-full border border-[var(--border-subtle)] text-[9px] font-black text-[var(--text-muted)] uppercase tracking-widest z-10">
               Consulta Global
            </div>
         </div>
@@ -133,7 +133,7 @@ export default function NormativasPage() {
         
         {/* Technical Archive Grid */}
         <div className="lg:col-span-8 space-y-10">
-          <TechnicalGlass className="p-4 bg-white border-slate-100 shadow-sm">
+          <TechnicalGlass className="p-4 bg-[var(--bg-surface)] border-[var(--border-subtle)] shadow-sm">
             <div className="flex gap-4 overflow-x-auto pb-2 no-scrollbar">
               {categories.map(cat => (
                 <button
@@ -142,8 +142,8 @@ export default function NormativasPage() {
                   className={cn(
                     "px-10 py-5 rounded-[2rem] text-[10px] font-black uppercase tracking-[0.3em] transition-all whitespace-nowrap border",
                     activeCategory === cat 
-                      ? "bg-engineering-navy text-white border-engineering-navy shadow-lg" 
-                      : "bg-transparent text-slate-400 border-transparent hover:bg-slate-50"
+                      ? "bg-engineering-navy text-[var(--text-primary)] border-engineering-navy shadow-lg" 
+                      : "bg-transparent text-[var(--text-muted)] border-transparent hover:bg-[var(--bg-base)]"
                   )}
                 >
                   {cat}
@@ -169,11 +169,11 @@ export default function NormativasPage() {
                      status={norm.status.toUpperCase()}
                    >
                       <div className="space-y-8">
-                         <div className="relative p-8 bg-slate-50 rounded-[2rem] border border-slate-100 group overflow-hidden shadow-inner">
+                         <div className="relative p-8 bg-[var(--bg-base)] rounded-[2rem] border border-[var(--border-subtle)] group overflow-hidden shadow-inner">
                             <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-20 transition-opacity">
                                <FileBadge size={40} className="text-engineering-navy" />
                             </div>
-                            <p className="text-[12px] text-slate-500 font-bold leading-relaxed uppercase tracking-tight min-h-[50px] relative z-10">
+                            <p className="text-[12px] text-[var(--text-secondary)] font-bold leading-relaxed uppercase tracking-tight min-h-[50px] relative z-10">
                                {norm.desc}
                             </p>
                          </div>
@@ -188,16 +188,16 @@ export default function NormativasPage() {
                             <HUDFrame title="Nivel Auditoría">
                                <div className="flex items-center gap-3 py-2">
                                   <ShieldCheck size={16} className="text-green-600" />
-                                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Certificado</span>
+                                  <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest">Certificado</span>
                                </div>
                             </HUDFrame>
                          </div>
 
                          <div className="flex items-center justify-between pt-8 border-t border-slate-50">
-                            <button className="flex items-center gap-3 px-8 py-4 bg-white border border-slate-100 rounded-[1.8rem] text-[10px] font-black text-slate-400 hover:text-engineering-navy hover:border-engineering-navy/20 transition-all uppercase tracking-widest shadow-sm group">
+                            <button className="flex items-center gap-3 px-8 py-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[1.8rem] text-[10px] font-black text-[var(--text-muted)] hover:text-engineering-navy hover:border-engineering-navy/20 transition-all uppercase tracking-widest shadow-sm group">
                                <FileDown size={16} className="group-hover:translate-y-0.5 transition-transform" /> Descargar Spec
                             </button>
-                            <div className="p-3 bg-slate-50 rounded-2xl text-slate-300 border border-slate-100 cursor-pointer hover:bg-engineering-navy hover:text-white transition-all">
+                            <div className="p-3 bg-[var(--bg-base)] rounded-2xl text-[var(--text-muted)] border border-[var(--border-subtle)] cursor-pointer hover:bg-engineering-navy hover:text-[var(--text-primary)] transition-all">
                                <ExternalLink size={18} />
                             </div>
                          </div>
@@ -213,37 +213,37 @@ export default function NormativasPage() {
         <div className="lg:col-span-4 space-y-10">
           <EngineeringCard title="Auditor Forense" subtitle="Motor RAG Institucional" variant="navy" status="ACTIVO">
              <div className="mt-6 space-y-8">
-                <HUDFrame title="Sistema Mapeo Vectorial" className="bg-slate-50 p-8 shadow-inner relative overflow-hidden rounded-[2rem]">
+                <HUDFrame title="Sistema Mapeo Vectorial" className="bg-[var(--bg-base)] p-8 shadow-inner relative overflow-hidden rounded-[2rem]">
                    <div className="space-y-6 relative z-10">
                       <div className="flex justify-between items-center">
                          <div className="flex items-center gap-3">
                             <div className="w-2 h-2 rounded-full bg-engineering-red animate-pulse" />
-                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">Memoria Contexto RAG</span>
+                            <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.3em]">Memoria Contexto RAG</span>
                          </div>
                          <span className="text-[12px] font-black text-engineering-navy tracking-widest">88.4%</span>
                       </div>
-                      <div className="w-full h-2 bg-white rounded-full overflow-hidden p-0.5 shadow-sm border border-slate-100">
+                      <div className="w-full h-2 bg-[var(--bg-surface)] rounded-full overflow-hidden p-0.5 shadow-sm border border-[var(--border-subtle)]">
                          <motion.div initial={{ width: 0 }} animate={{ width: "88.4%" }} transition={{ duration: 3 }} className="h-full bg-engineering-red rounded-full" />
                       </div>
-                      <p className="text-[9px] font-black text-slate-300 uppercase tracking-widest text-center">
+                      <p className="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-widest text-center">
                          Base normativa local — última revisión Q1 2025
                       </p>
                    </div>
                 </HUDFrame>
 
-                <div className="bg-white rounded-[3rem] border border-slate-100 h-[450px] flex flex-col p-8 overflow-hidden relative shadow-sm">
+                <div className="bg-[var(--bg-surface)] rounded-[3rem] border border-[var(--border-subtle)] h-[450px] flex flex-col p-8 overflow-hidden relative shadow-sm">
                    <div className="flex-1 space-y-8 overflow-y-auto no-scrollbar">
                       <div className="flex gap-5">
-                         <div className="w-10 h-10 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-300 border border-slate-100 shrink-0 shadow-sm">
+                         <div className="w-10 h-10 rounded-2xl bg-[var(--bg-base)] flex items-center justify-center text-[var(--text-muted)] border border-[var(--border-subtle)] shrink-0 shadow-sm">
                             <MonitorCheck size={20} />
                          </div>
                          <div className="space-y-2">
-                            <div className="bg-slate-50 p-6 rounded-[2.5rem] rounded-tl-none border border-slate-100 shadow-sm">
+                            <div className="bg-[var(--bg-base)] p-6 rounded-[2.5rem] rounded-tl-none border border-[var(--border-subtle)] shadow-sm">
                                <p className="text-[12px] font-black text-engineering-navy uppercase leading-relaxed tracking-tight">
                                   Terminal de Auditoría Forense Activa. El sistema está operando bajo protocolos de validación institucional.
                                </p>
                             </div>
-                            <p className="text-[9px] font-black text-slate-300 ml-4 uppercase tracking-[0.2em]">Auth: Kernel_V6 // Status: Verificado</p>
+                            <p className="text-[9px] font-black text-[var(--text-muted)] ml-4 uppercase tracking-[0.2em]">Auth: Kernel_V6 // Status: Verificado</p>
                          </div>
                       </div>
                    </div>
@@ -252,9 +252,9 @@ export default function NormativasPage() {
                       <input 
                         type="text"
                         placeholder="CONSULTAR PARÁMETRO TÉCNICO..."
-                        className="w-full bg-slate-50 border border-slate-100 rounded-[2rem] py-5 pl-8 pr-16 text-[11px] font-black text-engineering-navy outline-none focus:border-engineering-red/40 placeholder:text-slate-200 uppercase tracking-[0.2em] shadow-inner"
+                        className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-[2rem] py-5 pl-8 pr-16 text-[11px] font-black text-engineering-navy outline-none focus:border-engineering-red/40 placeholder:text-[var(--text-primary)] uppercase tracking-[0.2em] shadow-inner"
                       />
-                      <button className="absolute right-3 top-1/2 -translate-y-1/2 p-3.5 bg-engineering-navy text-white rounded-[1.5rem] hover:bg-engineering-red transition-all shadow-md">
+                      <button className="absolute right-3 top-1/2 -translate-y-1/2 p-3.5 bg-engineering-navy text-[var(--text-primary)] rounded-[1.5rem] hover:bg-engineering-red transition-all shadow-md">
                          <Send size={22} />
                       </button>
                    </div>
@@ -262,24 +262,24 @@ export default function NormativasPage() {
              </div>
           </EngineeringCard>
 
-          <TechnicalGlass className="p-10 bg-white border-slate-100 space-y-8 shadow-sm">
+          <TechnicalGlass className="p-10 bg-[var(--bg-surface)] border-[var(--border-subtle)] space-y-8 shadow-sm">
              <div className="flex items-center justify-between pb-6 border-b border-slate-50">
                 <div className="flex items-center gap-4">
-                   <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 shadow-sm">
-                      <Database size={24} className="text-slate-300" />
+                   <div className="p-3 bg-[var(--bg-base)] rounded-2xl border border-[var(--border-subtle)] shadow-sm">
+                      <Database size={24} className="text-[var(--text-muted)]" />
                    </div>
                    <div>
                       <span className="text-[11px] font-black text-engineering-navy uppercase tracking-widest">Motor Lógico</span>
-                      <p className="text-[9px] font-black text-slate-300 uppercase tracking-[0.3em] mt-0.5">Núcleo Computacional</p>
+                      <p className="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-[0.3em] mt-0.5">Núcleo Computacional</p>
                    </div>
                 </div>
                 <StatusBadge status="OPERATIVO" variant="navy" />
              </div>
              <div className="grid grid-cols-2 gap-6">
-                <button className="group p-6 bg-slate-50 border border-slate-100 rounded-[2rem] text-[10px] font-black text-slate-400 uppercase tracking-widest hover:text-engineering-navy hover:border-engineering-navy/20 transition-all flex flex-col items-center gap-4 shadow-sm">
+                <button className="group p-6 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-[2rem] text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest hover:text-engineering-navy hover:border-engineering-navy/20 transition-all flex flex-col items-center gap-4 shadow-sm">
                    <Terminal size={24} className="group-hover:text-engineering-navy transition-colors" /> Consola
                 </button>
-                <button className="group p-6 bg-slate-50 border border-slate-100 rounded-[2rem] text-[10px] font-black text-slate-400 uppercase tracking-widest hover:text-engineering-red hover:border-engineering-red/20 transition-all flex flex-col items-center gap-4 shadow-sm">
+                <button className="group p-6 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-[2rem] text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest hover:text-engineering-red hover:border-engineering-red/20 transition-all flex flex-col items-center gap-4 shadow-sm">
                    <Scale size={24} className="group-hover:text-engineering-red transition-colors" /> RAG Legal
                 </button>
              </div>

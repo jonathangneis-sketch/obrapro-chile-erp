@@ -1,5 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { adminAuth, adminDb } from '@/lib/firebaseAdmin';
+import { NextRequest, NextResponse } from "next/server";
+import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 
 /**
  * POST /api/integraciones/erp-webhook
@@ -37,14 +37,14 @@ interface EdpPayload {
 interface WebhookConfig {
   activo: boolean;
   webhookUrl: string;
-  nombre: string;                       // "Defontana", "Nubox", etc.
-  headers?: Record<string, string>;     // Authorization, x-api-key, etc.
+  nombre: string; // "Defontana", "Nubox", etc.
+  headers?: Record<string, string>; // Authorization, x-api-key, etc.
   timeoutMs?: number;
 }
 
 interface IntegrationLog {
-  tipo: 'ERP_WEBHOOK';
-  evento: 'EDP_FACTURADO';
+  tipo: "ERP_WEBHOOK";
+  evento: "EDP_FACTURADO";
   organizationId: string;
   webhookNombre: string;
   webhookUrl: string;
@@ -61,9 +61,9 @@ async function fetchWithRetry(
   body: object,
   headers: Record<string, string>,
   maxRetries: number,
-  timeoutMs: number
+  timeoutMs: number,
 ): Promise<{ ok: boolean; status: number; error?: string; intentos: number }> {
-  let lastError = '';
+  let lastError = "";
   let lastStatus = 0;
 
   for (let i = 1; i <= maxRetries; i++) {
@@ -72,8 +72,8 @@ async function fetchWithRetry(
       const timer = setTimeout(() => controller.abort(), timeoutMs);
 
       const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...headers },
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...headers },
         body: JSON.stringify(body),
         signal: controller.signal,
       });
@@ -85,37 +85,45 @@ async function fetchWithRetry(
 
       lastError = `HTTP ${res.status}`;
     } catch (err: unknown) {
-      lastError = err instanceof Error ? err.message : 'Error de red';
+      lastError = err instanceof Error ? err.message : "Error de red";
       lastStatus = 0;
     }
 
     if (i < maxRetries) {
       // Backoff exponencial: 500ms, 1500ms, 4500ms
-      await new Promise(r => setTimeout(r, 500 * Math.pow(3, i - 1)));
+      await new Promise((r) => setTimeout(r, 500 * Math.pow(3, i - 1)));
     }
   }
 
-  return { ok: false, status: lastStatus, error: lastError, intentos: maxRetries };
+  return {
+    ok: false,
+    status: lastStatus,
+    error: lastError,
+    intentos: maxRetries,
+  };
 }
 
 export async function POST(request: NextRequest) {
   // 1. Autenticación via Firebase Admin SDK
-  const authHeader = request.headers.get('authorization') ?? '';
-  const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
-  const cookieToken = request.cookies.get('__session')?.value ?? '';
+  const authHeader = request.headers.get("authorization") ?? "";
+  const bearerToken = authHeader.startsWith("Bearer ")
+    ? authHeader.slice(7)
+    : "";
+  const cookieToken = request.cookies.get("__session")?.value ?? "";
   const idToken = bearerToken || cookieToken;
 
   let uid: string;
   let organizationId: string;
 
   try {
-    if (!idToken) throw new Error('Sin token');
+    if (!idToken) throw new Error("Sin token");
     const decoded = await adminAuth().verifyIdToken(idToken);
     uid = decoded.uid;
-    organizationId = (decoded as Record<string, unknown>).organizationId as string;
-    if (!organizationId) throw new Error('Sin organizationId en el token');
+    organizationId = (decoded as Record<string, unknown>)
+      .organizationId as string;
+    if (!organizationId) throw new Error("Sin organizationId en el token");
   } catch {
-    return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
+    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
 
   // 2. Parsear body
@@ -123,11 +131,14 @@ export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as { edp?: EdpPayload };
     if (!body.edp?.proyectoId || !body.edp?.numeroEdp) {
-      return NextResponse.json({ error: 'Payload inválido: falta proyectoId o numeroEdp' }, { status: 400 });
+      return NextResponse.json(
+        { error: "Payload inválido: falta proyectoId o numeroEdp" },
+        { status: 400 },
+      );
     }
     edp = body.edp;
   } catch {
-    return NextResponse.json({ error: 'JSON inválido' }, { status: 400 });
+    return NextResponse.json({ error: "JSON inválido" }, { status: 400 });
   }
 
   // 3. Leer configuración del webhook de la org
@@ -135,35 +146,35 @@ export async function POST(request: NextRequest) {
   try {
     const db = adminDb();
     const snap = await db
-      .collection('organizaciones')
+      .collection("organizaciones")
       .doc(organizationId)
-      .collection('config')
-      .doc('erp_webhook')
+      .collection("config")
+      .doc("erp_webhook")
       .get();
 
     if (snap.exists) config = snap.data() as WebhookConfig;
   } catch (err) {
-    console.error('[erp-webhook] Error leyendo config:', err);
+    console.error("[erp-webhook] Error leyendo config:", err);
   }
 
   if (!config?.activo || !config.webhookUrl) {
     // No hay webhook configurado — devuelve 200 para no bloquear la UI
     return NextResponse.json({
       ok: false,
-      motivo: 'No hay webhook ERP configurado para esta organización.',
-      ayuda: 'Configura el webhook en Configuración → Integraciones ERP.',
+      motivo: "No hay webhook ERP configurado para esta organización.",
+      ayuda: "Configura el webhook en Configuración → Integraciones ERP.",
     });
   }
 
   // 4. Construir payload estandarizado
   const outboundPayload = {
-    origen: 'ObraPro Chile',
-    evento: 'EDP_FACTURADO',
+    origen: "ObraPro Chile",
+    evento: "EDP_FACTURADO",
     timestamp: new Date().toISOString(),
     organizationId,
     edp: {
       ...edp,
-      monedaIso: 'CLP',
+      monedaIso: "CLP",
     },
   };
 
@@ -174,13 +185,13 @@ export async function POST(request: NextRequest) {
     outboundPayload,
     config.headers ?? {},
     3,
-    timeoutMs
+    timeoutMs,
   );
 
   // 6. Guardar log de auditoría
   const logEntry: IntegrationLog = {
-    tipo: 'ERP_WEBHOOK',
-    evento: 'EDP_FACTURADO',
+    tipo: "ERP_WEBHOOK",
+    evento: "EDP_FACTURADO",
     organizationId,
     webhookNombre: config.nombre,
     webhookUrl: config.webhookUrl,
@@ -194,10 +205,10 @@ export async function POST(request: NextRequest) {
 
   try {
     await adminDb()
-      .collection('integration_logs')
+      .collection("integration_logs")
       .add({ ...logEntry, _uid: uid });
   } catch (logErr) {
-    console.error('[erp-webhook] Error escribiendo log:', logErr);
+    console.error("[erp-webhook] Error escribiendo log:", logErr);
   }
 
   if (result.ok) {
@@ -217,6 +228,6 @@ export async function POST(request: NextRequest) {
       error: result.error,
       intentos: result.intentos,
     },
-    { status: 502 }
+    { status: 502 },
   );
 }

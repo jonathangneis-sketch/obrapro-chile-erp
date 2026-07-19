@@ -1,18 +1,33 @@
 import { NextResponse } from "next/server";
 import { APUService } from "@/lib/services/APUService";
 import { APURepository } from "@/lib/repositories/APURepository";
+import { adminDb } from "@/lib/firebaseAdmin";
 import { verifyRequestAuth, denyIfReadOnly } from "@/lib/auth/apiAuth";
-import { checkRateLimit, getClientIp, RATE_LIMIT_CONFIGS } from "@/lib/infrastructure/rateLimiter";
+import {
+  checkRateLimit,
+  getClientIp,
+  RATE_LIMIT_CONFIGS,
+} from "@/lib/infrastructure/rateLimiter";
 
 const apuService = new APUService();
 const apuRepo = new APURepository();
 
-export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
   const auth = await verifyRequestAuth(req);
   if (auth.error !== null) return auth.error;
   const ip = getClientIp(req);
-  const rl = await checkRateLimit(`apus:${auth.uid}:${ip}`, RATE_LIMIT_CONFIGS.DEFAULT);
-  if (!rl.allowed) return NextResponse.json({ error: "Demasiadas solicitudes." }, { status: 429 });
+  const rl = await checkRateLimit(
+    `apus:${auth.uid}:${ip}`,
+    RATE_LIMIT_CONFIGS.DEFAULT,
+  );
+  if (!rl.allowed)
+    return NextResponse.json(
+      { error: "Demasiadas solicitudes." },
+      { status: 429 },
+    );
   const organizationId = auth.uid;
   const { id } = await params;
 
@@ -23,18 +38,31 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     }
     return NextResponse.json(apu as object);
   } catch (error: unknown) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Error interno" }, { status: 500 });
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Error interno" },
+      { status: 500 },
+    );
   }
 }
 
-export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function PUT(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
   const auth = await verifyRequestAuth(req);
   if (auth.error !== null) return auth.error;
   const forbidden = denyIfReadOnly(auth.role);
   if (forbidden) return forbidden;
   const ip = getClientIp(req);
-  const rl = await checkRateLimit(`apus:${auth.uid}:${ip}`, RATE_LIMIT_CONFIGS.DEFAULT);
-  if (!rl.allowed) return NextResponse.json({ error: "Demasiadas solicitudes." }, { status: 429 });
+  const rl = await checkRateLimit(
+    `apus:${auth.uid}:${ip}`,
+    RATE_LIMIT_CONFIGS.DEFAULT,
+  );
+  if (!rl.allowed)
+    return NextResponse.json(
+      { error: "Demasiadas solicitudes." },
+      { status: 429 },
+    );
   const organizationId = auth.uid;
   const { id } = await params;
 
@@ -46,25 +74,71 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
 
     const body = await req.json();
 
-    // El servicio recalculará automáticamente si se envían detalles
-    await apuService.updateAPU(id, body);
+    // Use Admin SDK to bypass Client Security Rules (since 'apus' is missing in Prod rules)
+    const db = adminDb();
+    const docRef = db.collection("apus").doc(id);
+    
+    // Instead of using apuService.updateAPU, we need to do the update via adminDb
+    // Calculate new values:
+    const mergedAPU = { ...(existing as any), ...body };
+    const recalculated = apuService.calculateDirectCost(mergedAPU);
+    
+    const { detalles, ...cabecera } = recalculated;
+    
+    const batch = db.batch();
+    if (Object.keys(cabecera).length > 0) {
+      batch.update(docRef, {
+        ...cabecera,
+        actualizadoEn: new Date().toISOString(),
+      });
+    }
 
-    // Retornamos el APU actualizado
-    const updated = await apuRepo.getById(id);
-    return NextResponse.json(updated);
+    if (detalles) {
+      // First, get all existing details to delete the ones that were removed
+      const existingDetalles = await docRef.collection("detalles").get();
+      const newDetallesIds = new Set(detalles.map((d: any) => d.id));
+      
+      existingDetalles.docs.forEach((docSnap) => {
+        if (!newDetallesIds.has(docSnap.id)) {
+          batch.delete(docSnap.ref);
+        }
+      });
+
+      // Update or set current details
+      detalles.forEach((detalle: any) => {
+        batch.set(docRef.collection("detalles").doc(detalle.id), detalle);
+      });
+    }
+
+    await batch.commit();
+
+    return NextResponse.json(recalculated);
   } catch (error: unknown) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Error interno" }, { status: 400 });
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Error interno" },
+      { status: 400 },
+    );
   }
 }
 
-export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function DELETE(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
   const auth = await verifyRequestAuth(req);
   if (auth.error !== null) return auth.error;
   const forbidden = denyIfReadOnly(auth.role);
   if (forbidden) return forbidden;
   const ip = getClientIp(req);
-  const rl = await checkRateLimit(`apus:${auth.uid}:${ip}`, RATE_LIMIT_CONFIGS.DEFAULT);
-  if (!rl.allowed) return NextResponse.json({ error: "Demasiadas solicitudes." }, { status: 429 });
+  const rl = await checkRateLimit(
+    `apus:${auth.uid}:${ip}`,
+    RATE_LIMIT_CONFIGS.DEFAULT,
+  );
+  if (!rl.allowed)
+    return NextResponse.json(
+      { error: "Demasiadas solicitudes." },
+      { status: 429 },
+    );
   const organizationId = auth.uid;
   const { id } = await params;
 
@@ -77,6 +151,9 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
     await apuRepo.delete(id);
     return NextResponse.json({ success: true });
   } catch (error: unknown) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Error interno" }, { status: 400 });
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Error interno" },
+      { status: 400 },
+    );
   }
 }

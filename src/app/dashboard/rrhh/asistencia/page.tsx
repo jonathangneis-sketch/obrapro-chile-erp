@@ -23,7 +23,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   CalendarDays,
   Save,
@@ -33,13 +33,24 @@ import {
   FolderOpen,
   Clock,
   Users as UsersIcon,
+  QrCode,
+  Download,
+  Copy,
+  Zap,
+  MapPin,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProyectoActivo } from "@/hooks/useProyectoActivo";
 import { RRHHRepository } from "@/lib/repositories/RRHHRepo";
 import { HRRepository } from "@/lib/repositories/HRRepository";
+import {
+  presupuestoMaestroService,
+  Partida,
+} from "@/lib/services/presupuestoMaestroService";
+import { asistenciaRepository } from "@/lib/repositories/AsistenciaRepository";
 import type { Trabajador } from "@/types/rrhh";
 import type { EstadoAsistencia } from "@/lib/domain/hr/remuneracionesTypes";
+import { GEOCERCA_RADIO_DEFAULT } from "@/types/asistencia";
 
 const rrhhRepository = new RRHHRepository();
 const hrRepository = new HRRepository();
@@ -51,7 +62,11 @@ const hrRepository = new HRRepository();
  *  La regla legal en sí (y su calendario) está documentada en remuneracionesTypes.ts. */
 const HORAS_ORDINARIAS_DEFAULT = Math.round((42 / 5) * 10) / 10; // 8.4
 
-const ESTADO_OPCIONES: { value: EstadoAsistencia; label: string; color: string }[] = [
+const ESTADO_OPCIONES: {
+  value: EstadoAsistencia;
+  label: string;
+  color: string;
+}[] = [
   { value: "presente", label: "Presente", color: "var(--status-success)" },
   { value: "ausente", label: "Ausente", color: "var(--status-error)" },
   { value: "licencia", label: "Licencia", color: "var(--status-info)" },
@@ -59,7 +74,10 @@ const ESTADO_OPCIONES: { value: EstadoAsistencia; label: string; color: string }
 ];
 
 function colorEstado(estado: EstadoAsistencia): string {
-  return ESTADO_OPCIONES.find((o) => o.value === estado)?.color ?? "var(--text-muted)";
+  return (
+    ESTADO_OPCIONES.find((o) => o.value === estado)?.color ??
+    "var(--text-muted)"
+  );
 }
 
 function hoyISO(): string {
@@ -76,6 +94,7 @@ interface FilaAsistencia {
   horasOrdinarias: number;
   horasExtras: number;
   atrasoMinutos: number;
+  partidaId?: string; // Centro de Costo
 }
 
 function filaInicial(t: Trabajador): FilaAsistencia {
@@ -87,6 +106,7 @@ function filaInicial(t: Trabajador): FilaAsistencia {
     horasOrdinarias: HORAS_ORDINARIAS_DEFAULT,
     horasExtras: 0,
     atrasoMinutos: 0,
+    partidaId: "",
   };
 }
 
@@ -97,9 +117,16 @@ function EstadoBadge({ estado }: { estado: EstadoAsistencia }) {
   return (
     <span
       className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wider shrink-0"
-      style={{ background: `color-mix(in srgb, ${opt?.color ?? "var(--text-muted)"} 14%, transparent)`, border: `1px solid color-mix(in srgb, ${opt?.color ?? "var(--text-muted)"} 30%, transparent)`, color: opt?.color }}
+      style={{
+        background: `color-mix(in srgb, ${opt?.color ?? "var(--text-muted)"} 14%, transparent)`,
+        border: `1px solid color-mix(in srgb, ${opt?.color ?? "var(--text-muted)"} 30%, transparent)`,
+        color: opt?.color,
+      }}
     >
-      <span className="w-1.5 h-1.5 rounded-full" style={{ background: opt?.color }} />
+      <span
+        className="w-1.5 h-1.5 rounded-full"
+        style={{ background: opt?.color }}
+      />
       {opt?.label ?? estado}
     </span>
   );
@@ -113,11 +140,75 @@ export default function AsistenciaDiariaPage() {
 
   const [fecha, setFecha] = useState<string>(hoyISO());
   const [trabajadores, setTrabajadores] = useState<Trabajador[]>([]);
+  const [partidas, setPartidas] = useState<Partida[]>([]);
   const [filas, setFilas] = useState<Record<string, FilaAsistencia>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [guardadoOk, setGuardadoOk] = useState(false);
+
+  // ── QR Panel state ──────────────────────────────────────────────────────────
+  const [qrToken, setQrToken] = useState<string | null>(null);
+  const [qrLoading, setQrLoading] = useState(false);
+  const [qrLat, setQrLat] = useState(-33.4489);
+  const [qrLng, setQrLng] = useState(-70.6693);
+  const [qrRadio, setQrRadio] = useState(GEOCERCA_RADIO_DEFAULT);
+  const [qrCopiado, setQrCopiado] = useState(false);
+  const [qrExpandido, setQrExpandido] = useState(false);
+
+  const orgId = sesion?.organizationId ?? "";
+
+  const buildQRUrl = (tok: string) =>
+    typeof window !== "undefined"
+      ? `${window.location.origin}/marca-asistencia/${tok}`
+      : `/marca-asistencia/${tok}`;
+  const buildQRImg = (tok: string) =>
+    `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(buildQRUrl(tok))}&bgcolor=111827&color=e2e8f0&format=png&margin=12`;
+
+  // Cargar QR existente cuando hay proyecto activo
+  useEffect(() => {
+    if (!proyectoId || !orgId) return;
+    setQrLoading(true);
+    asistenciaRepository
+      .getQRTokenByProyecto(orgId, proyectoId)
+      .then((qr) => {
+        setQrToken(qr?.token ?? null);
+        if (qr?.geocerca) {
+          setQrLat(qr.geocerca.lat);
+          setQrLng(qr.geocerca.lng);
+          setQrRadio(qr.geocerca.radioMetros);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setQrLoading(false));
+  }, [proyectoId, orgId]);
+
+  const generarQR = async () => {
+    if (!proyectoId || !orgId) return;
+    setQrLoading(true);
+    try {
+      const qr = await asistenciaRepository.crearQRToken({
+        organizationId: orgId,
+        proyectoId,
+        proyectoNombre: proyecto?.nombre ?? proyectoId,
+        geocerca: { lat: qrLat, lng: qrLng, radioMetros: qrRadio },
+        creadoPor: user?.uid ?? "admin",
+      });
+      setQrToken(qr.token);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setQrLoading(false);
+    }
+  };
+
+  const copiarQR = () => {
+    if (!qrToken) return;
+    navigator.clipboard.writeText(buildQRUrl(qrToken)).then(() => {
+      setQrCopiado(true);
+      setTimeout(() => setQrCopiado(false), 2000);
+    });
+  };
 
   // Carga la nómina del proyecto + la asistencia ya registrada de la fecha elegida (si existe).
   useEffect(() => {
@@ -131,13 +222,16 @@ export default function AsistenciaDiariaPage() {
 
     (async () => {
       try {
-        const lista = await rrhhRepository.listTrabajadores(organizationId, proyectoId);
+        const lista = await rrhhRepository.listTrabajadores(
+          organizationId,
+          proyectoId,
+        );
         const activos = lista.filter((t) => t.estado !== "finiquitado");
         if (cancelado) return;
         setTrabajadores(activos);
 
         const existentes = await Promise.all(
-          activos.map((t) => hrRepository.getAsistencia(t.id, fecha))
+          activos.map((t) => hrRepository.getAsistencia(t.id, fecha)),
         );
         if (cancelado) return;
 
@@ -153,13 +247,18 @@ export default function AsistenciaDiariaPage() {
                 horasOrdinarias: previo.horasOrdinarias,
                 horasExtras: previo.horasExtras,
                 atrasoMinutos: previo.atrasoMinutos,
+                partidaId: previo.partidaId || "",
               }
             : filaInicial(t);
         });
         setFilas(nuevasFilas);
       } catch (err) {
-        console.error("[AsistenciaDiariaPage] Error cargando nómina/asistencia", err);
-        if (!cancelado) setError("No se pudo cargar la nómina o la asistencia de la fecha.");
+        console.error(
+          "[AsistenciaDiariaPage] Error cargando nómina/asistencia",
+          err,
+        );
+        if (!cancelado)
+          setError("No se pudo cargar la nómina o la asistencia de la fecha.");
       } finally {
         if (!cancelado) setIsLoading(false);
       }
@@ -170,21 +269,37 @@ export default function AsistenciaDiariaPage() {
     };
   }, [sesion?.organizationId, proyectoId, fecha]);
 
-  const actualizarFila = useCallback((trabajadorId: string, cambios: Partial<FilaAsistencia>) => {
-    setFilas((prev) => {
-      const actual = prev[trabajadorId];
-      if (!actual) return prev;
-      const siguiente = { ...actual, ...cambios };
-      // Si el estado deja de ser "presente", no corresponde registrar horas/atraso del día.
-      if (siguiente.estado !== "presente") {
-        siguiente.horasOrdinarias = 0;
-        siguiente.horasExtras = 0;
-        siguiente.atrasoMinutos = 0;
-      }
-      return { ...prev, [trabajadorId]: siguiente };
-    });
-    setGuardadoOk(false);
-  }, []);
+  // Carga las partidas (Centros de Costo) para imputar gastos.
+  useEffect(() => {
+    if (!proyectoId) return;
+    const unsub = presupuestoMaestroService.subscribeToPartidas(
+      proyectoId,
+      (data) => {
+        setPartidas(data);
+      },
+    );
+    return () => unsub();
+  }, [proyectoId]);
+
+  const actualizarFila = useCallback(
+    (trabajadorId: string, cambios: Partial<FilaAsistencia>) => {
+      setFilas((prev) => {
+        const actual = prev[trabajadorId];
+        if (!actual) return prev;
+        const siguiente = { ...actual, ...cambios };
+        // Si el estado deja de ser "presente", no corresponde registrar horas/atraso del día ni partida.
+        if (siguiente.estado !== "presente") {
+          siguiente.horasOrdinarias = 0;
+          siguiente.horasExtras = 0;
+          siguiente.atrasoMinutos = 0;
+          siguiente.partidaId = "";
+        }
+        return { ...prev, [trabajadorId]: siguiente };
+      });
+      setGuardadoOk(false);
+    },
+    [],
+  );
 
   const resumen = useMemo(() => {
     const valores = Object.values(filas);
@@ -198,19 +313,39 @@ export default function AsistenciaDiariaPage() {
   }, [filas]);
 
   const handleGuardar = async () => {
-    if (!user || trabajadores.length === 0) return;
+    if (!user || !proyectoId || trabajadores.length === 0) return;
     setIsSaving(true);
     setError(null);
     try {
-      const registros = Object.values(filas).map((f) => ({
-        trabajadorId: f.trabajadorId,
-        fecha,
-        horasOrdinarias: f.horasOrdinarias,
-        horasExtras: f.horasExtras,
-        atrasoMinutos: f.atrasoMinutos,
-        estado: f.estado,
-      }));
-      await hrRepository.registrarAsistenciaDiaMasivo(registros, user);
+      const registros = Object.values(filas).map((f) => {
+        const t = trabajadores.find((trab) => trab.id === f.trabajadorId);
+        return {
+          trabajadorId: f.trabajadorId,
+          fecha,
+          horasOrdinarias: f.horasOrdinarias,
+          horasExtras: f.horasExtras,
+          atrasoMinutos: f.atrasoMinutos,
+          estado: f.estado,
+          partidaId: f.estado === "presente" ? f.partidaId : undefined,
+          sueldoBase: t?.sueldoBase || 0,
+        };
+      });
+
+      // Validación: Si es presente, DEBE tener partidaId asignado
+      const faltanPartidas = registros.filter(
+        (r) => r.estado === "presente" && !r.partidaId,
+      );
+      if (faltanPartidas.length > 0) {
+        throw new Error(
+          "Trabajadores 'Presentes' deben tener un Centro de Costo / Partida asignada.",
+        );
+      }
+
+      await hrRepository.registrarAsistenciaDiaMasivo(
+        proyectoId,
+        registros,
+        user,
+      );
       setGuardadoOk(true);
     } catch (err) {
       console.error("[AsistenciaDiariaPage] Error guardando asistencia", err);
@@ -223,16 +358,36 @@ export default function AsistenciaDiariaPage() {
   // ── Sin proyecto activo ──────────────────────────────────────────────────
   if (!proyectoId) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-8" style={{ background: "var(--bg-base)" }}>
-        <div className="card-enterprise p-10 max-w-md text-center" style={{ backdropFilter: "blur(12px)" }}>
-          <FolderOpen size={32} className="mx-auto mb-4" style={{ color: "var(--text-muted)" }} />
-          <h2 className="text-base font-bold mb-2" style={{ color: "var(--text-primary)" }}>
+      <div
+        className="min-h-screen flex items-center justify-center p-8"
+        style={{ background: "transparent" }}
+      >
+        <div
+          className="card-enterprise p-10 max-w-md text-center"
+          style={{ backdropFilter: "blur(12px)" }}
+        >
+          <FolderOpen
+            size={32}
+            className="mx-auto mb-4"
+            style={{ color: "var(--text-muted)" }}
+          />
+          <h2
+            className="text-base font-bold mb-2"
+            style={{ color: "var(--text-primary)" }}
+          >
             Ningún proyecto activo
           </h2>
-          <p className="text-[12px] mb-5" style={{ color: "var(--text-secondary)" }}>
-            Selecciona un proyecto para registrar la asistencia diaria de su cuadrilla.
+          <p
+            className="text-[12px] mb-5"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            Selecciona un proyecto para registrar la asistencia diaria de su
+            cuadrilla.
           </p>
-          <Link href="/dashboard/proyectos" className="btn-primary inline-block">
+          <Link
+            href="/dashboard/proyectos"
+            className="btn-primary inline-block"
+          >
             Ir a Proyectos
           </Link>
         </div>
@@ -241,21 +396,383 @@ export default function AsistenciaDiariaPage() {
   }
 
   return (
-    <div className="min-h-screen" style={{ background: "var(--bg-base)" }}>
+    <div className="min-h-screen" style={{ background: "transparent" }}>
       <div className="max-w-[1100px] mx-auto px-6 py-8">
+        {/* ── Panel QR del Proyecto ──────────────────────────────────────── */}
+        <div
+          style={{
+            background: "var(--bg-surface)",
+            border: "1px solid var(--border-default)",
+            borderRadius: 16,
+            marginBottom: 24,
+            overflow: "hidden",
+          }}
+        >
+          {/* Header colapsable */}
+          <button
+            onClick={() => setQrExpandido((v) => !v)}
+            style={{
+              width: "100%",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              padding: "14px 20px",
+              background: "transparent",
+              border: "none",
+              cursor: "pointer",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <div
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: 10,
+                  background: "rgba(45,107,228,0.1)",
+                  border: "1px solid rgba(45,107,228,0.2)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <QrCode size={15} color="var(--primary)" />
+              </div>
+              <div style={{ textAlign: "left" }}>
+                <div
+                  style={{
+                    fontSize: 13,
+                    fontWeight: 700,
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  QR de Marcaje — {proyecto?.nombre ?? "Proyecto"}
+                </div>
+                <div style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                  {qrToken
+                    ? "QR activo — trabajadores pueden escanear para marcar"
+                    : "Sin QR generado — configura y genera uno"}
+                </div>
+              </div>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              {qrToken && (
+                <span
+                  style={{
+                    fontSize: 10,
+                    fontWeight: 700,
+                    color: "#10b981",
+                    background: "rgba(16,185,129,0.1)",
+                    border: "1px solid rgba(16,185,129,0.2)",
+                    borderRadius: 4,
+                    padding: "2px 8px",
+                  }}
+                >
+                  ACTIVO
+                </span>
+              )}
+              <span style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                {qrExpandido ? "▲ Cerrar" : "▼ Ver QR"}
+              </span>
+            </div>
+          </button>
+
+          <AnimatePresence>
+            {qrExpandido && (
+              <motion.div
+                key="qr-panel"
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                style={{
+                  overflow: "hidden",
+                  borderTop: "1px solid var(--border-default)",
+                }}
+              >
+                <div
+                  style={{
+                    padding: "20px",
+                    display: "grid",
+                    gridTemplateColumns: qrToken ? "1fr 260px" : "1fr",
+                    gap: 20,
+                  }}
+                >
+                  {/* Config */}
+                  <div>
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(3, 1fr)",
+                        gap: 12,
+                        marginBottom: 14,
+                      }}
+                    >
+                      <div>
+                        <label
+                          style={{
+                            fontSize: 10,
+                            fontWeight: 800,
+                            letterSpacing: "0.1em",
+                            textTransform: "uppercase" as const,
+                            color: "var(--text-muted)",
+                            display: "block",
+                            marginBottom: 5,
+                          }}
+                        >
+                          Radio geocerca (m)
+                        </label>
+                        <input
+                          type="number"
+                          min={50}
+                          max={5000}
+                          step={50}
+                          value={qrRadio}
+                          onChange={(e) => setQrRadio(Number(e.target.value))}
+                          style={{
+                            width: "100%",
+                            padding: "8px 10px",
+                            background: "var(--bg-base)",
+                            border: "1px solid var(--border-default)",
+                            borderRadius: 7,
+                            color: "var(--text-primary)",
+                            fontSize: 13,
+                            outline: "none",
+                          }}
+                        />
+                      </div>
+                      <div>
+                        <label
+                          style={{
+                            fontSize: 10,
+                            fontWeight: 800,
+                            letterSpacing: "0.1em",
+                            textTransform: "uppercase" as const,
+                            color: "var(--text-muted)",
+                            display: "block",
+                            marginBottom: 5,
+                          }}
+                        >
+                          Latitud
+                        </label>
+                        <input
+                          type="number"
+                          step={0.000001}
+                          value={qrLat}
+                          onChange={(e) => setQrLat(Number(e.target.value))}
+                          style={{
+                            width: "100%",
+                            padding: "8px 10px",
+                            background: "var(--bg-base)",
+                            border: "1px solid var(--border-default)",
+                            borderRadius: 7,
+                            color: "var(--text-primary)",
+                            fontSize: 13,
+                            outline: "none",
+                          }}
+                        />
+                      </div>
+                      <div>
+                        <label
+                          style={{
+                            fontSize: 10,
+                            fontWeight: 800,
+                            letterSpacing: "0.1em",
+                            textTransform: "uppercase" as const,
+                            color: "var(--text-muted)",
+                            display: "block",
+                            marginBottom: 5,
+                          }}
+                        >
+                          Longitud
+                        </label>
+                        <input
+                          type="number"
+                          step={0.000001}
+                          value={qrLng}
+                          onChange={(e) => setQrLng(Number(e.target.value))}
+                          style={{
+                            width: "100%",
+                            padding: "8px 10px",
+                            background: "var(--bg-base)",
+                            border: "1px solid var(--border-default)",
+                            borderRadius: 7,
+                            color: "var(--text-primary)",
+                            fontSize: 13,
+                            outline: "none",
+                          }}
+                        />
+                      </div>
+                    </div>
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 8,
+                        flexWrap: "wrap",
+                      }}
+                    >
+                      <button
+                        onClick={generarQR}
+                        disabled={qrLoading}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 6,
+                          padding: "9px 18px",
+                          background: "var(--primary)",
+                          color: "#fff",
+                          border: "none",
+                          borderRadius: "999px",
+                          fontSize: 12,
+                          fontWeight: 700,
+                          cursor: "pointer",
+                          boxShadow: "0 4px 12px rgba(45,107,228,0.3)",
+                        }}
+                      >
+                        {qrLoading ? (
+                          <Loader2
+                            size={13}
+                            style={{ animation: "spin 1s linear infinite" }}
+                          />
+                        ) : (
+                          <Zap size={13} />
+                        )}
+                        {qrToken ? "Regenerar QR" : "Generar QR"}
+                      </button>
+                      {qrToken && (
+                        <>
+                          <button
+                            onClick={copiarQR}
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 6,
+                              padding: "9px 14px",
+                              background: qrCopiado
+                                ? "rgba(16,185,129,0.1)"
+                                : "var(--bg-elevated)",
+                              border: `1px solid ${qrCopiado ? "rgba(16,185,129,0.3)" : "var(--border-default)"}`,
+                              borderRadius: "999px",
+                              fontSize: 12,
+                              fontWeight: 700,
+                              color: qrCopiado
+                                ? "#10b981"
+                                : "var(--text-secondary)",
+                              cursor: "pointer",
+                            }}
+                          >
+                            <Copy size={12} />
+                            {qrCopiado ? "¡Copiado!" : "Copiar URL"}
+                          </button>
+                          <a
+                            href={buildQRImg(qrToken)}
+                            download={`QR_${proyectoId}.png`}
+                            target="_blank"
+                            rel="noreferrer"
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 6,
+                              padding: "9px 14px",
+                              background: "var(--bg-elevated)",
+                              border: "1px solid var(--border-default)",
+                              borderRadius: "999px",
+                              fontSize: 12,
+                              fontWeight: 700,
+                              color: "var(--text-secondary)",
+                              textDecoration: "none",
+                            }}
+                          >
+                            <Download size={12} />
+                            Descargar PNG
+                          </a>
+                        </>
+                      )}
+                    </div>
+                    <p
+                      style={{
+                        fontSize: 11,
+                        color: "var(--text-muted)",
+                        marginTop: 12,
+                      }}
+                    >
+                      <MapPin
+                        size={11}
+                        style={{ display: "inline", marginRight: 4 }}
+                      />
+                      Trabajadores escanean el QR desde su celular → GPS
+                      validado → timestamp inmutable (Res. N°38)
+                    </p>
+                  </div>
+                  {/* QR Image */}
+                  {qrToken && (
+                    <div
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        gap: 10,
+                      }}
+                    >
+                      <div
+                        style={{
+                          padding: 12,
+                          background: "#111827",
+                          borderRadius: 12,
+                          border: "1px solid var(--border-default)",
+                        }}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={buildQRImg(qrToken)}
+                          alt="QR asistencia"
+                          width={200}
+                          height={200}
+                          style={{ display: "block", borderRadius: 6 }}
+                        />
+                      </div>
+                      <span
+                        style={{
+                          fontSize: 10,
+                          color: "var(--text-muted)",
+                          textAlign: "center",
+                        }}
+                      >
+                        Geocerca {qrRadio}m · Escanear con cámara
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
         {/* ── Header ────────────────────────────────────────────────────── */}
         <div className="flex flex-wrap items-center justify-between gap-4 mb-7">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] mb-1.5" style={{ color: "var(--text-muted)" }}>
+            <p
+              className="text-[10px] font-bold uppercase tracking-[0.18em] mb-1.5"
+              style={{ color: "var(--text-muted)" }}
+            >
               Capital Humano — Asistencia Diaria
             </p>
-            <h1 className="text-xl font-bold" style={{ color: "var(--text-primary)", fontFamily: "var(--font-sora)" }}>
+            <h1
+              className="text-xl font-bold"
+              style={{
+                color: "var(--text-primary)",
+                fontFamily: "var(--font-sora)",
+              }}
+            >
               {proyecto?.nombre ?? "Proyecto activo"}
             </h1>
           </div>
 
           <label className="flex flex-col gap-1.5">
-            <span className="text-[9.5px] font-bold uppercase tracking-wider flex items-center gap-1.5" style={{ color: "var(--text-muted)" }}>
+            <span
+              className="text-[9.5px] font-bold uppercase tracking-wider flex items-center gap-1.5"
+              style={{ color: "var(--text-muted)" }}
+            >
               <CalendarDays size={11} /> Fecha
             </span>
             <input
@@ -271,7 +788,11 @@ export default function AsistenciaDiariaPage() {
         {error && (
           <div
             className="flex items-center gap-2.5 rounded-xl px-4 py-3 mb-6 text-[12px]"
-            style={{ background: "rgba(239,68,68,0.10)", border: "1px solid rgba(239,68,68,0.25)", color: "#ef4444" }}
+            style={{
+              background: "rgba(239,68,68,0.10)",
+              border: "1px solid rgba(239,68,68,0.25)",
+              color: "#ef4444",
+            }}
           >
             <AlertTriangle size={14} /> {error}
           </div>
@@ -279,12 +800,26 @@ export default function AsistenciaDiariaPage() {
 
         {isLoading ? (
           <div className="flex items-center justify-center py-24">
-            <Loader2 size={24} className="animate-spin" style={{ color: "var(--primary)" }} />
+            <Loader2
+              size={24}
+              className="animate-spin"
+              style={{ color: "var(--primary)" }}
+            />
           </div>
         ) : trabajadores.length === 0 ? (
-          <div className="card-enterprise p-10 text-center" style={{ backdropFilter: "blur(12px)" }}>
-            <UsersIcon size={28} className="mx-auto mb-3" style={{ color: "var(--text-muted)" }} />
-            <p className="text-[13px]" style={{ color: "var(--text-secondary)" }}>
+          <div
+            className="card-enterprise p-10 text-center"
+            style={{ backdropFilter: "blur(12px)" }}
+          >
+            <UsersIcon
+              size={28}
+              className="mx-auto mb-3"
+              style={{ color: "var(--text-muted)" }}
+            />
+            <p
+              className="text-[13px]"
+              style={{ color: "var(--text-secondary)" }}
+            >
               Este proyecto no tiene trabajadores asignados todavía.
             </p>
           </div>
@@ -293,11 +828,31 @@ export default function AsistenciaDiariaPage() {
             {/* ── Resumen del día ─────────────────────────────────────────── */}
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
               {[
-                { label: "Presentes", value: resumen.presentes, color: "var(--status-success)" },
-                { label: "Ausentes", value: resumen.ausentes, color: "var(--status-error)" },
-                { label: "Licencias", value: resumen.licencias, color: "var(--status-info)" },
-                { label: "Vacaciones", value: resumen.vacaciones, color: "var(--status-warning)" },
-                { label: "Horas Extras", value: resumen.horasExtrasTotal.toFixed(1), color: "var(--accent)" },
+                {
+                  label: "Presentes",
+                  value: resumen.presentes,
+                  color: "var(--status-success)",
+                },
+                {
+                  label: "Ausentes",
+                  value: resumen.ausentes,
+                  color: "var(--status-error)",
+                },
+                {
+                  label: "Licencias",
+                  value: resumen.licencias,
+                  color: "var(--status-info)",
+                },
+                {
+                  label: "Vacaciones",
+                  value: resumen.vacaciones,
+                  color: "var(--status-warning)",
+                },
+                {
+                  label: "Horas Extras",
+                  value: resumen.horasExtrasTotal.toFixed(1),
+                  color: "var(--accent)",
+                },
               ].map((kpi, i) => (
                 <motion.div
                   key={kpi.label}
@@ -307,10 +862,16 @@ export default function AsistenciaDiariaPage() {
                   className="kpi-card p-3.5"
                   style={{ backdropFilter: "blur(12px)" }}
                 >
-                  <p className="text-[9px] font-bold uppercase tracking-[0.1em] mb-1.5" style={{ color: "var(--text-muted)" }}>
+                  <p
+                    className="text-[9px] font-bold uppercase tracking-[0.1em] mb-1.5"
+                    style={{ color: "var(--text-muted)" }}
+                  >
                     {kpi.label}
                   </p>
-                  <p className="font-mono text-lg font-semibold tabular-nums" style={{ color: kpi.color }}>
+                  <p
+                    className="font-mono text-lg font-semibold tabular-nums"
+                    style={{ color: kpi.color }}
+                  >
                     {kpi.value}
                   </p>
                 </motion.div>
@@ -318,13 +879,26 @@ export default function AsistenciaDiariaPage() {
             </div>
 
             {/* ── Listado de trabajadores ──────────────────────────────────── */}
-            <div className="card-enterprise overflow-hidden mb-6" style={{ backdropFilter: "blur(12px)" }}>
-              <div className="flex items-center justify-between px-5 py-3.5" style={{ borderBottom: "1px solid var(--border-subtle)" }}>
-                <h2 className="text-[12px] font-bold uppercase tracking-wider" style={{ color: "var(--text-primary)" }}>
-                  Cuadrilla — {trabajadores.length} trabajador{trabajadores.length !== 1 ? "es" : ""}
+            <div
+              className="card-enterprise overflow-hidden mb-6"
+              style={{ backdropFilter: "blur(12px)" }}
+            >
+              <div
+                className="flex items-center justify-between px-5 py-3.5"
+                style={{ borderBottom: "1px solid var(--border-subtle)" }}
+              >
+                <h2
+                  className="text-[12px] font-bold uppercase tracking-wider"
+                  style={{ color: "var(--text-primary)" }}
+                >
+                  Cuadrilla — {trabajadores.length} trabajador
+                  {trabajadores.length !== 1 ? "es" : ""}
                 </h2>
                 {guardadoOk && (
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-medium" style={{ color: "var(--status-success)" }}>
+                  <span
+                    className="inline-flex items-center gap-1.5 text-[11px] font-medium"
+                    style={{ color: "var(--status-success)" }}
+                  >
                     <CheckCircle2 size={12} /> Asistencia guardada
                   </span>
                 )}
@@ -337,6 +911,7 @@ export default function AsistenciaDiariaPage() {
                       <th>Trabajador</th>
                       <th>Cargo</th>
                       <th>Estado</th>
+                      <th>Centro de Costo (Partida)</th>
                       <th className="text-right">Hrs. Ordinarias</th>
                       <th className="text-right">Hrs. Extras</th>
                       <th className="text-right">Atraso (min)</th>
@@ -348,18 +923,56 @@ export default function AsistenciaDiariaPage() {
                       const esPresente = fila.estado === "presente";
                       return (
                         <tr key={t.id}>
-                          <td style={{ color: "var(--text-primary)" }}>{fila.nombre}</td>
-                          <td style={{ color: "var(--text-secondary)" }}>{fila.cargo}</td>
+                          <td style={{ color: "var(--text-primary)" }}>
+                            {fila.nombre}
+                          </td>
+                          <td style={{ color: "var(--text-secondary)" }}>
+                            {fila.cargo}
+                          </td>
                           <td>
                             <select
                               className="input-enterprise"
-                              style={{ width: 140, color: colorEstado(fila.estado), fontWeight: 600 }}
+                              style={{
+                                width: 140,
+                                color: colorEstado(fila.estado),
+                                fontWeight: 600,
+                              }}
                               value={fila.estado}
-                              onChange={(e) => actualizarFila(t.id, { estado: e.target.value as EstadoAsistencia })}
+                              onChange={(e) =>
+                                actualizarFila(t.id, {
+                                  estado: e.target.value as EstadoAsistencia,
+                                })
+                              }
                             >
                               {ESTADO_OPCIONES.map((o) => (
                                 <option key={o.value} value={o.value}>
                                   {o.label}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          <td>
+                            <select
+                              className="input-enterprise text-xs"
+                              style={{
+                                width: 180,
+                                color: esPresente
+                                  ? "var(--text-primary)"
+                                  : "var(--text-muted)",
+                                opacity: esPresente ? 1 : 0.3,
+                              }}
+                              value={fila.partidaId || ""}
+                              onChange={(e) =>
+                                actualizarFila(t.id, {
+                                  partidaId: e.target.value,
+                                })
+                              }
+                              disabled={!esPresente}
+                            >
+                              <option value="">Seleccione Partida...</option>
+                              {partidas.map((p) => (
+                                <option key={p.id} value={p.id}>
+                                  {p.codigo} - {p.descripcion}
                                 </option>
                               ))}
                             </select>
@@ -372,7 +985,11 @@ export default function AsistenciaDiariaPage() {
                               step={0.1}
                               disabled={!esPresente}
                               value={fila.horasOrdinarias}
-                              onChange={(e) => actualizarFila(t.id, { horasOrdinarias: Number(e.target.value) || 0 })}
+                              onChange={(e) =>
+                                actualizarFila(t.id, {
+                                  horasOrdinarias: Number(e.target.value) || 0,
+                                })
+                              }
                               className="bg-transparent text-right w-16 font-mono outline-none disabled:opacity-30"
                               style={{ color: "var(--text-secondary)" }}
                             />
@@ -385,9 +1002,18 @@ export default function AsistenciaDiariaPage() {
                               step={0.1}
                               disabled={!esPresente}
                               value={fila.horasExtras}
-                              onChange={(e) => actualizarFila(t.id, { horasExtras: Number(e.target.value) || 0 })}
+                              onChange={(e) =>
+                                actualizarFila(t.id, {
+                                  horasExtras: Number(e.target.value) || 0,
+                                })
+                              }
                               className="bg-transparent text-right w-16 font-mono outline-none disabled:opacity-30"
-                              style={{ color: fila.horasExtras > 0 ? "var(--accent)" : "var(--text-secondary)" }}
+                              style={{
+                                color:
+                                  fila.horasExtras > 0
+                                    ? "var(--accent)"
+                                    : "var(--text-secondary)",
+                              }}
                             />
                           </td>
                           <td className="text-right">
@@ -397,9 +1023,18 @@ export default function AsistenciaDiariaPage() {
                               step={1}
                               disabled={!esPresente}
                               value={fila.atrasoMinutos}
-                              onChange={(e) => actualizarFila(t.id, { atrasoMinutos: Number(e.target.value) || 0 })}
+                              onChange={(e) =>
+                                actualizarFila(t.id, {
+                                  atrasoMinutos: Number(e.target.value) || 0,
+                                })
+                              }
                               className="bg-transparent text-right w-16 font-mono outline-none disabled:opacity-30"
-                              style={{ color: fila.atrasoMinutos > 0 ? "var(--status-warning)" : "var(--text-secondary)" }}
+                              style={{
+                                color:
+                                  fila.atrasoMinutos > 0
+                                    ? "var(--status-warning)"
+                                    : "var(--text-secondary)",
+                              }}
                             />
                           </td>
                         </tr>
@@ -412,8 +1047,12 @@ export default function AsistenciaDiariaPage() {
 
             {/* ── Acciones ──────────────────────────────────────────────────── */}
             <div className="flex items-center justify-between gap-4">
-              <p className="text-[11px] flex items-center gap-1.5" style={{ color: "var(--text-muted)" }}>
-                <Clock size={12} /> Jornada ordinaria pre-cargada según Ley 21.561 (42h/semana vigente) — ajustable por trabajador.
+              <p
+                className="text-[11px] flex items-center gap-1.5"
+                style={{ color: "var(--text-muted)" }}
+              >
+                <Clock size={12} /> Jornada ordinaria pre-cargada según Ley
+                21.561 (42h/semana vigente) — ajustable por trabajador.
               </p>
               <button
                 type="button"
@@ -438,3 +1077,7 @@ export default function AsistenciaDiariaPage() {
     </div>
   );
 }
+
+// Animación spin para el loader del QR
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const _globalStyle = `@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`;

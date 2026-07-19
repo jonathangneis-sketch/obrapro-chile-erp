@@ -1,18 +1,13 @@
 "use client";
 
 import React, { useEffect, useState, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
-import {
-  collection,
-  query,
-  where,
-  getDocs,
-  addDoc,
-  serverTimestamp,
-} from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { Timestamp } from "firebase/firestore";
+import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
+import { Trabajador, EstadoTrabajador } from "@/types/rrhh";
 import {
   Plus,
   Search,
@@ -27,28 +22,14 @@ import {
   Clock,
 } from "lucide-react";
 
-// ─── Tipos locales (alineados con src/types/rrhh.ts) ──────────────────────────
-interface TrabajadorDoc {
-  id: string;
-  nombre: string;
-  rut: string;
-  cargo: string;
-  especialidad: string;
-  contrato: "Indefinido" | "Plazo Fijo" | "Obra o Faena";
-  sueldo_base: number;
-  fechaIngreso: string;
-  estado: "Activo" | "Inactivo" | "Licencia";
-  afp: string;
-  isapre: string;
-  proyectoActual: string;
-  organizationId: string;
-}
-
 // ─── Validación RUT chileno ────────────────────────────────────────────────────
 function calcDigitoVerificador(rutNumero: string): string {
   const digits = rutNumero.replace(/\D/g, "").split("").reverse();
   const factors = [2, 3, 4, 5, 6, 7];
-  const sum = digits.reduce((acc, d, i) => acc + parseInt(d) * factors[i % 6], 0);
+  const sum = digits.reduce(
+    (acc, d, i) => acc + parseInt(d) * factors[i % 6],
+    0,
+  );
   const rem = 11 - (sum % 11);
   if (rem === 11) return "0";
   if (rem === 10) return "K";
@@ -81,21 +62,15 @@ const formatCLP = (val: number) =>
     maximumFractionDigits: 0,
   }).format(val);
 
-const ESPECIALIDADES = [
-  "Eléctrica",
-  "Sanitaria",
-  "Gas",
-  "Térmica",
-  "Estructural",
-  "Arquitectura",
-  "Civil",
-  "Mecánica",
-  "Seguridad",
-  "Administración",
+const AFPS = [
+  "Capital",
+  "Cuprum",
+  "Habitat",
+  "PlanVital",
+  "ProVida",
+  "Modelo",
+  "Uno",
 ];
-
-const AFPS = ["Capital", "Cuprum", "Habitat", "PlanVital", "ProVida", "Modelo", "Uno"];
-const ISAPRES = ["FONASA", "Banmédica", "Colmena", "Consalud", "Cruz Blanca", "Nueva Masvida", "Vida Tres"];
 
 // ─── Estilos base ─────────────────────────────────────────────────────────────
 const inputStyle: React.CSSProperties = {
@@ -164,23 +139,62 @@ function KpiCard({
         <Icon size={18} color={color} />
       </div>
       <div>
-        <div style={{ fontSize: 22, fontWeight: 700, color: "var(--text-primary)", fontFamily: "var(--font-mono)", lineHeight: 1 }}>
+        <div
+          style={{
+            fontSize: 22,
+            fontWeight: 700,
+            color: "var(--text-primary)",
+            fontFamily: "var(--font-mono)",
+            lineHeight: 1,
+          }}
+        >
           {value}
         </div>
-        <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 3 }}>{label}</div>
+        <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 3 }}>
+          {label}
+        </div>
       </div>
     </motion.div>
   );
 }
 
 // ─── Badge estado ─────────────────────────────────────────────────────────────
-function EstadoBadge({ estado }: { estado: TrabajadorDoc["estado"] }) {
-  const map: Record<TrabajadorDoc["estado"], { bg: string; color: string; label: string }> = {
-    Activo: { bg: "rgba(22,163,74,0.1)", color: "var(--status-success)", label: "Activo" },
-    Licencia: { bg: "rgba(217,119,6,0.1)", color: "var(--status-warning)", label: "Licencia" },
-    Inactivo: { bg: "rgba(220,38,38,0.08)", color: "var(--status-error)", label: "Inactivo" },
+function EstadoBadge({ estado }: { estado: EstadoTrabajador }) {
+  const map: Record<
+    EstadoTrabajador,
+    { bg: string; color: string; label: string }
+  > = {
+    activo: {
+      bg: "rgba(22,163,74,0.1)",
+      color: "var(--status-success)",
+      label: "Activo",
+    },
+    licencia: {
+      bg: "rgba(217,119,6,0.1)",
+      color: "var(--status-warning)",
+      label: "Licencia",
+    },
+    inactivo: {
+      bg: "rgba(220,38,38,0.08)",
+      color: "var(--status-error)",
+      label: "Inactivo",
+    },
+    finiquitado: {
+      bg: "rgba(220,38,38,0.08)",
+      color: "var(--status-error)",
+      label: "Finiquitado",
+    },
+    suspendido: {
+      bg: "var(--bg-elevated)",
+      color: "var(--text-secondary)",
+      label: "Suspendido",
+    },
   };
-  const cfg = map[estado];
+  const cfg = map[estado] || {
+    bg: "transparent",
+    color: "var(--text-primary)",
+    label: estado,
+  };
   return (
     <span
       style={{
@@ -205,29 +219,32 @@ export default function TrabajadoresPage() {
   const { user, sesion } = useAuth();
   const router = useRouter();
 
-  const [items, setItems] = useState<TrabajadorDoc[]>([]);
+  const [items, setItems] = useState<Trabajador[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filtroEstado, setFiltroEstado] = useState<string>("Todos");
-  const [filtroEspec, setFiltroEspec] = useState<string>("Todas");
 
   // Modal
   const [showModal, setShowModal] = useState(false);
   const [saving, setSaving] = useState(false);
   const [rutError, setRutError] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => setMounted(true), []);
 
   const emptyForm = {
-    nombre: "",
+    nombres: "",
+    apellidos: "",
     rut: "",
-    cargo: "",
-    especialidad: "Civil",
-    contrato: "Obra o Faena" as TrabajadorDoc["contrato"],
-    sueldo_base: 550000,
-    fechaIngreso: new Date().toISOString().split("T")[0],
-    estado: "Activo" as TrabajadorDoc["estado"],
+    cargoId: "Operario",
+    tipoContrato: "por_faena" as Trabajador["tipoContrato"],
+    sueldoBase: 550000,
+    fechaIngresoStr: new Date().toISOString().split("T")[0],
+    estado: "activo" as EstadoTrabajador,
     afp: "Modelo",
-    isapre: "FONASA",
-    proyectoActual: "",
+    prevision: "fonasa" as Trabajador["prevision"],
+    mutual: "achs" as Trabajador["mutual"],
+    proyectoId: "",
   };
   const [form, setForm] = useState(emptyForm);
 
@@ -239,16 +256,13 @@ export default function TrabajadoresPage() {
       return;
     }
     try {
-      const snap = await getDocs(
-        query(
-          collection(db, "trabajadores"),
-          where("organizationId", "==", sesion.organizationId)
-        )
+      const docs = await RRHHDocumentosRepository.listTrabajadores(
+        sesion.organizationId,
       );
-      const docs = snap.docs
-        .map((d) => ({ id: d.id, ...d.data() } as TrabajadorDoc))
-        .sort((a, b) => a.nombre.localeCompare(b.nombre));
-      setItems(docs);
+      const sortedDocs = [...docs].sort((a, b) =>
+        (a.nombres || "").localeCompare(b.nombres || ""),
+      );
+      setItems(sortedDocs);
     } catch (e) {
       console.error("Error fetching trabajadores", e);
     } finally {
@@ -256,17 +270,24 @@ export default function TrabajadoresPage() {
     }
   }, [user, sesion]);
 
-  useEffect(() => { void fetchData(); }, [fetchData]);
+  useEffect(() => {
+    void fetchData();
+  }, [fetchData]);
 
   // ── Handlers ───────────────────────────────────────────────────────────────
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
+  ) => {
     const { name, value } = e.target;
     if (name === "rut") {
       setRutError(null);
       setForm((p) => ({ ...p, rut: value }));
       return;
     }
-    setForm((p) => ({ ...p, [name]: name === "sueldo_base" ? Number(value) : value }));
+    setForm((p) => ({
+      ...p,
+      [name]: name === "sueldoBase" ? Number(value) : value,
+    }));
   };
 
   const handleRutBlur = () => {
@@ -289,13 +310,46 @@ export default function TrabajadoresPage() {
     }
     setSaving(true);
     try {
-      const docRef = await addDoc(collection(db, "trabajadores"), {
-        ...form,
+      const fechaParts = form.fechaIngresoStr.split("-");
+      const d = new Date(
+        Number(fechaParts[0]),
+        Number(fechaParts[1]) - 1,
+        Number(fechaParts[2]),
+        12,
+        0,
+        0,
+      );
+
+      const nuevoDoc: Omit<Trabajador, "id" | "organizationId"> = {
+        nombres: form.nombres,
+        apellidos: form.apellidos,
+        rut: form.rut,
+        cargoId: form.cargoId,
+        tipoContrato: form.tipoContrato,
+        sueldoBase: form.sueldoBase,
+        fechaIngreso: Timestamp.fromDate(d),
+        estado: form.estado,
+        afp: form.afp,
+        prevision: form.prevision,
+        mutual: form.mutual,
+        proyectoId: form.proyectoId || undefined,
+      };
+
+      const newId = await RRHHDocumentosRepository.crearTrabajador(
+        sesion.organizationId,
+        nuevoDoc,
+      );
+
+      const nuevo: Trabajador = {
+        id: newId,
+        ...nuevoDoc,
         organizationId: sesion.organizationId,
-        creadoEn: serverTimestamp(),
-      });
-      const nuevo: TrabajadorDoc = { id: docRef.id, ...form, organizationId: sesion.organizationId };
-      setItems((prev) => [...prev, nuevo].sort((a, b) => a.nombre.localeCompare(b.nombre)));
+      };
+      setItems((prev) =>
+        [...prev, nuevo].sort((a, b) =>
+          (a.nombres || "").localeCompare(b.nombres || ""),
+        ),
+      );
       setShowModal(false);
       setForm(emptyForm);
       setRutError(null);
@@ -310,52 +364,111 @@ export default function TrabajadoresPage() {
   const filtered = items.filter((it) => {
     const q = search.toLowerCase();
     const matchSearch =
-      it.nombre.toLowerCase().includes(q) ||
+      (it.nombres + " " + it.apellidos).toLowerCase().includes(q) ||
       it.rut.includes(q) ||
-      it.cargo.toLowerCase().includes(q);
+      it.cargoId.toLowerCase().includes(q);
     const matchEstado = filtroEstado === "Todos" || it.estado === filtroEstado;
-    const matchEspec = filtroEspec === "Todas" || it.especialidad === filtroEspec;
-    return matchSearch && matchEstado && matchEspec;
+    return matchSearch && matchEstado;
   });
 
   // ── KPIs ───────────────────────────────────────────────────────────────────
-  const kpiActivos = items.filter((i) => i.estado === "Activo").length;
-  const kpiEnObra = items.filter((i) => i.proyectoActual?.trim()).length;
-  const kpiVigentes = items.filter((i) => i.estado === "Activo" || i.estado === "Licencia").length;
+  const kpiActivos = items.filter((i) => i.estado === "activo").length;
+  const kpiEnObra = items.filter((i) => i.proyectoId?.trim()).length;
+  const kpiVigentes = items.filter(
+    (i) => i.estado === "activo" || i.estado === "licencia",
+  ).length;
 
   // ── Loading ────────────────────────────────────────────────────────────────
   if (loading) {
     return (
-      <div style={{ padding: 24, background: "var(--bg-base)", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <p style={{ color: "var(--text-muted)", fontSize: 13 }}>Cargando nómina...</p>
+      <div
+        style={{
+          padding: 24,
+          background: "transparent",
+          minHeight: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <p style={{ color: "var(--text-muted)", fontSize: 13 }}>
+          Cargando nómina...
+        </p>
       </div>
     );
   }
 
   return (
-    <div style={{ padding: 24, background: "var(--bg-base)", minHeight: "100vh" }}>
+    <div style={{ padding: 24, background: "transparent", minHeight: "100vh" }}>
       {/* ── Cabecera ── */}
       <motion.div
         initial={{ opacity: 0, y: -6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2 }}
-        style={{ marginBottom: 20, display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}
+        style={{
+          marginBottom: 20,
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "flex-start",
+        }}
       >
-        <div>
-          <h1 style={{ fontFamily: "var(--font-display)", fontSize: 22, fontWeight: 700, color: "var(--text-primary)", margin: 0 }}>
-            Nómina de Trabajadores
-          </h1>
-          <p style={{ color: "var(--text-muted)", fontSize: 12, marginTop: 4, marginBottom: 0 }}>
-            Administración central del capital humano, contratos y previsión.
-          </p>
+        <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+          <div
+            style={{
+              width: "48px",
+              height: "48px",
+              borderRadius: "16px",
+              background: "rgba(45,107,228,0.1)",
+              border: "1px solid rgba(45,107,228,0.2)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              flexShrink: 0,
+            }}
+          >
+            <Users size={22} color="var(--primary)" />
+          </div>
+          <div>
+            <h1
+              style={{
+                fontSize: "30px",
+                fontWeight: 900,
+                color: "var(--text-primary)",
+                letterSpacing: "-0.03em",
+                margin: 0,
+              }}
+            >
+              Capital Humano
+            </h1>
+            <p
+              style={{
+                color: "var(--text-secondary)",
+                fontSize: "13px",
+                margin: "4px 0 0 0",
+              }}
+            >
+              Registro de trabajadores · Contratos · RUT validado · Ley 21.220
+            </p>
+          </div>
         </div>
         <button
-          onClick={() => { setShowModal(true); setForm(emptyForm); setRutError(null); }}
+          onClick={() => {
+            setShowModal(true);
+            setForm(emptyForm);
+            setRutError(null);
+          }}
           style={{
-            display: "flex", alignItems: "center", gap: 7,
-            background: "var(--primary)", color: "#fff",
-            border: "none", borderRadius: 8, padding: "9px 16px",
-            fontSize: 13, fontWeight: 700, cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+            gap: 7,
+            background: "var(--primary)",
+            color: "#fff",
+            border: "none",
+            borderRadius: 8,
+            padding: "9px 16px",
+            fontSize: 13,
+            fontWeight: 700,
+            cursor: "pointer",
           }}
         >
           <Plus size={15} />
@@ -364,10 +477,35 @@ export default function TrabajadoresPage() {
       </motion.div>
 
       {/* ── KPIs ── */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12, marginBottom: 20 }}>
-        <KpiCard label="Trabajadores activos" value={kpiActivos} icon={CheckCircle2} color="var(--status-success)" delay={0.05} />
-        <KpiCard label="Asignados en obra" value={kpiEnObra} icon={Building} color="var(--primary)" delay={0.1} />
-        <KpiCard label="Contratos vigentes" value={kpiVigentes} icon={Clock} color="var(--status-warning)" delay={0.15} />
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(3, 1fr)",
+          gap: 12,
+          marginBottom: 20,
+        }}
+      >
+        <KpiCard
+          label="Trabajadores activos"
+          value={kpiActivos}
+          icon={CheckCircle2}
+          color="var(--status-success)"
+          delay={0.05}
+        />
+        <KpiCard
+          label="Asignados en obra"
+          value={kpiEnObra}
+          icon={Building}
+          color="var(--primary)"
+          delay={0.1}
+        />
+        <KpiCard
+          label="Contratos vigentes"
+          value={kpiVigentes}
+          icon={Clock}
+          color="var(--status-warning)"
+          delay={0.15}
+        />
       </div>
 
       {/* ── Barra de filtros ── */}
@@ -379,7 +517,17 @@ export default function TrabajadoresPage() {
       >
         {/* Búsqueda */}
         <div style={{ position: "relative", flex: "1 1 260px" }}>
-          <Search size={13} color="var(--text-muted)" style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
+          <Search
+            size={13}
+            color="var(--text-muted)"
+            style={{
+              position: "absolute",
+              left: 10,
+              top: "50%",
+              transform: "translateY(-50%)",
+              pointerEvents: "none",
+            }}
+          />
           <input
             type="text"
             placeholder="Buscar por nombre, RUT o cargo…"
@@ -389,29 +537,36 @@ export default function TrabajadoresPage() {
           />
         </div>
         {/* Filtro estado */}
-        <div style={{ display: "flex", alignItems: "center", gap: 7, background: "var(--bg-surface)", border: "1px solid var(--border-default)", borderRadius: 7, padding: "0 12px" }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 7,
+            background: "var(--bg-surface)",
+            border: "1px solid var(--border-default)",
+            borderRadius: 7,
+            padding: "0 12px",
+          }}
+        >
           <Filter size={13} color="var(--text-muted)" />
           <select
             value={filtroEstado}
             onChange={(e) => setFiltroEstado(e.target.value)}
-            style={{ background: "transparent", border: "none", outline: "none", color: "var(--text-primary)", fontSize: 13, padding: "8px 0", cursor: "pointer" }}
+            style={{
+              background: "transparent",
+              border: "none",
+              outline: "none",
+              color: "var(--text-primary)",
+              fontSize: 13,
+              padding: "8px 0",
+              cursor: "pointer",
+            }}
           >
             <option value="Todos">Todos los estados</option>
-            <option value="Activo">Activo</option>
-            <option value="Licencia">Licencia</option>
-            <option value="Inactivo">Inactivo</option>
-          </select>
-        </div>
-        {/* Filtro especialidad */}
-        <div style={{ display: "flex", alignItems: "center", gap: 7, background: "var(--bg-surface)", border: "1px solid var(--border-default)", borderRadius: 7, padding: "0 12px" }}>
-          <HardHat size={13} color="var(--text-muted)" />
-          <select
-            value={filtroEspec}
-            onChange={(e) => setFiltroEspec(e.target.value)}
-            style={{ background: "transparent", border: "none", outline: "none", color: "var(--text-primary)", fontSize: 13, padding: "8px 0", cursor: "pointer" }}
-          >
-            <option value="Todas">Todas las especialidades</option>
-            {ESPECIALIDADES.map((e) => <option key={e} value={e}>{e}</option>)}
+            <option value="activo">Activo</option>
+            <option value="licencia">Licencia</option>
+            <option value="inactivo">Inactivo</option>
+            <option value="finiquitado">Finiquitado</option>
           </select>
         </div>
       </motion.div>
@@ -421,11 +576,23 @@ export default function TrabajadoresPage() {
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          style={{ padding: 56, textAlign: "center", background: "var(--bg-surface)", border: "1px dashed var(--border-default)", borderRadius: 12 }}
+          style={{
+            padding: 56,
+            textAlign: "center",
+            background: "var(--bg-surface)",
+            border: "1px dashed var(--border-default)",
+            borderRadius: 12,
+          }}
         >
-          <Users size={28} color="var(--text-muted)" style={{ margin: "0 auto 10px" }} />
+          <Users
+            size={28}
+            color="var(--text-muted)"
+            style={{ margin: "0 auto 10px" }}
+          />
           <p style={{ color: "var(--text-muted)", fontSize: 13, margin: 0 }}>
-            {items.length === 0 ? "Sin trabajadores registrados." : "No hay resultados para esta búsqueda."}
+            {items.length === 0
+              ? "Sin trabajadores registrados."
+              : "No hay resultados para esta búsqueda."}
           </p>
         </motion.div>
       ) : (
@@ -433,12 +600,26 @@ export default function TrabajadoresPage() {
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
-          style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", borderRadius: 12, overflow: "hidden" }}
+          style={{
+            background: "var(--bg-surface)",
+            border: "1px solid var(--border-subtle)",
+            borderRadius: 12,
+            overflow: "hidden",
+          }}
         >
           <table style={{ width: "100%", borderCollapse: "collapse" }}>
             <thead>
               <tr style={{ background: "var(--bg-elevated)" }}>
-                {["Trabajador", "RUT", "Cargo / Especialidad", "Proyecto", "Contrato & Sueldo", "Previsión", "Estado", ""].map((h) => (
+                {[
+                  "Trabajador",
+                  "RUT",
+                  "Cargo",
+                  "Proyecto",
+                  "Contrato & Sueldo",
+                  "Previsión",
+                  "Estado",
+                  "",
+                ].map((h) => (
                   <th
                     key={h}
                     style={{
@@ -466,264 +647,644 @@ export default function TrabajadoresPage() {
                   transition={{ delay: i * 0.03 }}
                   style={{
                     borderTop: "1px solid var(--border-subtle)",
-                    opacity: item.estado === "Inactivo" ? 0.55 : 1,
+                    opacity: ["inactivo", "finiquitado"].includes(item.estado)
+                      ? 0.55
+                      : 1,
                   }}
                 >
                   {/* Nombre */}
-                  <td style={{ padding: "10px 14px" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                      <div style={{
-                        width: 30, height: 30, borderRadius: "50%",
-                        background: "var(--primary-muted)",
-                        display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
-                      }}>
+                  <td style={{ padding: "14px 16px" }}>
+                    <div
+                      style={{ display: "flex", alignItems: "center", gap: 10 }}
+                    >
+                      <div
+                        style={{
+                          width: 30,
+                          height: 30,
+                          borderRadius: "50%",
+                          background: "var(--primary-muted)",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          flexShrink: 0,
+                        }}
+                      >
                         <HardHat size={14} color="var(--primary)" />
                       </div>
                       <div>
-                        <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>{item.nombre}</div>
-                        <div style={{ fontSize: 10.5, color: "var(--text-muted)" }}>
-                          Ingreso: {new Date(item.fechaIngreso).toLocaleDateString("es-CL")}
+                        <div
+                          style={{
+                            fontSize: 13,
+                            fontWeight: 600,
+                            color: "var(--text-primary)",
+                          }}
+                        >
+                          {item.nombres} {item.apellidos}
+                        </div>
+                        <div
+                          style={{ fontSize: 10.5, color: "var(--text-muted)" }}
+                        >
+                          Ingreso:{" "}
+                          {item.fechaIngreso
+                            ? item.fechaIngreso
+                                .toDate()
+                                .toLocaleDateString("es-CL")
+                            : "-"}
                         </div>
                       </div>
                     </div>
                   </td>
                   {/* RUT */}
-                  <td style={{ padding: "10px 14px", fontSize: 12, color: "var(--text-secondary)", fontFamily: "var(--font-mono)", whiteSpace: "nowrap" }}>
+                  <td
+                    style={{
+                      padding: "14px 16px",
+                      fontSize: 12,
+                      color: "var(--text-secondary)",
+                      fontFamily: "var(--font-mono)",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
                     {item.rut}
                   </td>
-                  {/* Cargo / Especialidad */}
-                  <td style={{ padding: "10px 14px" }}>
-                    <div style={{ fontSize: 12.5, fontWeight: 600, color: "var(--text-primary)" }}>{item.cargo}</div>
-                    <div style={{ fontSize: 10.5, color: "var(--text-muted)", marginTop: 2 }}>{item.especialidad}</div>
+                  {/* Cargo */}
+                  <td style={{ padding: "14px 16px" }}>
+                    <div
+                      style={{
+                        fontSize: 12.5,
+                        fontWeight: 600,
+                        color: "var(--text-primary)",
+                      }}
+                    >
+                      {item.cargoId}
+                    </div>
                   </td>
                   {/* Proyecto */}
-                  <td style={{ padding: "10px 14px" }}>
-                    {item.proyectoActual ? (
-                      <span style={{ fontSize: 11, color: "var(--primary)", fontWeight: 600, display: "flex", alignItems: "center", gap: 4 }}>
-                        <Building size={11} />{item.proyectoActual}
+                  <td style={{ padding: "14px 16px" }}>
+                    {item.proyectoId ? (
+                      <span
+                        style={{
+                          fontSize: 11,
+                          color: "var(--primary)",
+                          fontWeight: 600,
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 4,
+                        }}
+                      >
+                        <Building size={11} />
+                        {item.proyectoId}
                       </span>
                     ) : (
-                      <span style={{ fontSize: 11, color: "var(--text-muted)" }}>—</span>
+                      <span
+                        style={{ fontSize: 11, color: "var(--text-muted)" }}
+                      >
+                        —
+                      </span>
                     )}
                   </td>
                   {/* Contrato & sueldo */}
-                  <td style={{ padding: "10px 14px" }}>
-                    <div style={{ fontSize: 10, color: "var(--text-muted)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}>{item.contrato}</div>
-                    <div style={{ fontSize: 13, color: "var(--text-primary)", fontWeight: 700, fontFamily: "var(--font-mono)", marginTop: 2 }}>
-                      {formatCLP(item.sueldo_base)}
+                  <td style={{ padding: "14px 16px" }}>
+                    <div
+                      style={{
+                        fontSize: 10,
+                        color: "var(--text-muted)",
+                        fontWeight: 700,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.05em",
+                      }}
+                    >
+                      {item.tipoContrato.replace("_", " ")}
+                    </div>
+                    <div
+                      style={{
+                        fontSize: 13,
+                        color: "var(--text-primary)",
+                        fontWeight: 700,
+                        fontFamily: "var(--font-mono)",
+                        marginTop: 2,
+                      }}
+                    >
+                      {formatCLP(item.sueldoBase)}
                     </div>
                   </td>
                   {/* Previsión */}
-                  <td style={{ padding: "10px 14px" }}>
-                    <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-                      <span style={{ fontSize: 10, padding: "2px 6px", background: "var(--bg-base)", border: "1px solid var(--border-subtle)", borderRadius: 4, color: "var(--text-secondary)", width: "fit-content" }}>AFP {item.afp}</span>
-                      <span style={{ fontSize: 10, padding: "2px 6px", background: "var(--bg-base)", border: "1px solid var(--border-subtle)", borderRadius: 4, color: "var(--text-secondary)", width: "fit-content" }}>{item.isapre}</span>
+                  <td style={{ padding: "14px 16px" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 3,
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontSize: 10,
+                          padding: "2px 6px",
+                          background: "var(--bg-base)",
+                          border: "1px solid var(--border-subtle)",
+                          borderRadius: 4,
+                          color: "var(--text-secondary)",
+                          width: "fit-content",
+                        }}
+                      >
+                        AFP {item.afp}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: 10,
+                          padding: "2px 6px",
+                          background: "var(--bg-base)",
+                          border: "1px solid var(--border-subtle)",
+                          borderRadius: 4,
+                          color: "var(--text-secondary)",
+                          width: "fit-content",
+                          textTransform: "uppercase",
+                        }}
+                      >
+                        {item.prevision}
+                      </span>
                     </div>
                   </td>
                   {/* Estado */}
-                  <td style={{ padding: "10px 14px" }}>
+                  <td style={{ padding: "14px 16px" }}>
                     <EstadoBadge estado={item.estado} />
                   </td>
                   {/* Acciones */}
-                  <td style={{ padding: "10px 14px" }}>
-                    <button
-                      onClick={() => router.push(`/dashboard/rrhh/liquidaciones?id=${item.id}`)}
-                      style={{
-                        display: "flex", alignItems: "center", gap: 5,
-                        background: "var(--bg-base)",
-                        border: "1px solid var(--border-default)",
-                        borderRadius: 6, padding: "5px 10px",
-                        fontSize: 11, fontWeight: 600,
-                        color: "var(--text-secondary)",
-                        cursor: "pointer", whiteSpace: "nowrap",
-                      }}
-                    >
-                      <FileText size={11} />
-                      Liquidaciones
-                    </button>
+                  <td style={{ padding: "14px 16px" }}>
+                    <div style={{ display: "flex", gap: "6px" }}>
+                      <button
+                        onClick={() =>
+                          router.push(
+                            `/dashboard/rrhh/liquidaciones?id=${item.id}`,
+                          )
+                        }
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 5,
+                          background: "var(--bg-base)",
+                          border: "1px solid var(--border-default)",
+                          borderRadius: 6,
+                          padding: "5px 10px",
+                          fontSize: 11,
+                          fontWeight: 600,
+                          color: "var(--text-secondary)",
+                          cursor: "pointer",
+                          whiteSpace: "nowrap",
+                        }}
+                        title="Ver Liquidaciones"
+                      >
+                        <FileText size={11} />
+                        Liq.
+                      </button>
+                    </div>
                   </td>
                 </motion.tr>
               ))}
             </tbody>
           </table>
-          <div style={{ padding: "8px 14px", borderTop: "1px solid var(--border-subtle)", fontSize: 11, color: "var(--text-muted)" }}>
-            {filtered.length} de {items.length} trabajador{items.length !== 1 ? "es" : ""}
+          <div
+            style={{
+              padding: "8px 14px",
+              borderTop: "1px solid var(--border-subtle)",
+              fontSize: 11,
+              color: "var(--text-muted)",
+            }}
+          >
+            {filtered.length} de {items.length} trabajador
+            {items.length !== 1 ? "es" : ""}
           </div>
         </motion.div>
       )}
 
       {/* ── Modal crear trabajador ── */}
-      <AnimatePresence>
-        {showModal && (
-          <>
-            {/* Overlay */}
-            <motion.div
-              key="overlay"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setShowModal(false)}
-              style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 999 }}
-            />
-            {/* Panel */}
-            <motion.div
-              key="panel"
-              initial={{ opacity: 0, x: "100%" }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: "100%" }}
-              transition={{ type: "spring", damping: 30, stiffness: 300 }}
-              style={{
-                position: "fixed", top: 0, right: 0, bottom: 0,
-                width: 520, background: "var(--bg-surface)",
-                borderLeft: "1px solid var(--border-subtle)",
-                zIndex: 1000, display: "flex", flexDirection: "column",
-              }}
-            >
-              {/* Header modal */}
-              <div style={{ padding: "20px 24px", borderBottom: "1px solid var(--border-subtle)", display: "flex", justifyContent: "space-between", alignItems: "center", flexShrink: 0 }}>
-                <div>
-                  <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "var(--text-primary)", fontFamily: "var(--font-display)" }}>
-                    Nuevo Trabajador
-                  </h2>
-                  <p style={{ margin: "3px 0 0", fontSize: 11, color: "var(--text-muted)" }}>Ficha de ingreso — datos laborales y previsión</p>
-                </div>
-                <button onClick={() => setShowModal(false)} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--text-muted)", padding: 4 }}>
-                  <X size={18} />
-                </button>
-              </div>
-
-              {/* Body modal */}
-              <form onSubmit={handleSave} style={{ flex: 1, overflowY: "auto", padding: "20px 24px", display: "flex", flexDirection: "column", gap: 20 }}>
-
-                {/* Sección identidad */}
-                <div>
-                  <p style={{ ...labelStyle, fontSize: 9, marginBottom: 12, color: "var(--primary)" }}>● Datos personales</p>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
-                    <div style={{ gridColumn: "span 2" }}>
-                      <label style={labelStyle}>Nombre completo</label>
-                      <input name="nombre" value={form.nombre} onChange={handleChange} required placeholder="Ej. Juan Pérez González" style={inputStyle} />
-                    </div>
-                    <div>
-                      <label style={labelStyle}>RUT</label>
-                      <input
-                        name="rut" value={form.rut}
-                        onChange={handleChange}
-                        onBlur={handleRutBlur}
-                        required placeholder="12.345.678-9"
-                        style={{ ...inputStyle, borderColor: rutError ? "var(--status-error)" : undefined }}
-                      />
-                      {rutError && (
-                        <div style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 5, fontSize: 11, color: "var(--status-error)" }}>
-                          <AlertCircle size={11} />{rutError}
-                        </div>
-                      )}
-                      {!rutError && form.rut && validarRut(form.rut) && (
-                        <div style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 5, fontSize: 11, color: "var(--status-success)" }}>
-                          <CheckCircle2 size={11} />RUT válido
-                        </div>
-                      )}
-                    </div>
-                    <div>
-                      <label style={labelStyle}>Fecha de ingreso</label>
-                      <input name="fechaIngreso" type="date" value={form.fechaIngreso} onChange={handleChange} required style={inputStyle} />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Sección cargo */}
-                <div>
-                  <p style={{ ...labelStyle, fontSize: 9, marginBottom: 12, color: "var(--primary)" }}>● Cargo y especialidad</p>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
-                    <div>
-                      <label style={labelStyle}>Cargo</label>
-                      <input name="cargo" value={form.cargo} onChange={handleChange} required placeholder="Ej. Maestro Primera" style={inputStyle} />
-                    </div>
-                    <div>
-                      <label style={labelStyle}>Especialidad</label>
-                      <select name="especialidad" value={form.especialidad} onChange={handleChange} style={inputStyle}>
-                        {ESPECIALIDADES.map((e) => <option key={e} value={e}>{e}</option>)}
-                      </select>
-                    </div>
-                    <div>
-                      <label style={labelStyle}>Proyecto asignado</label>
-                      <input name="proyectoActual" value={form.proyectoActual} onChange={handleChange} placeholder="Opcional" style={inputStyle} />
-                    </div>
-                    <div>
-                      <label style={labelStyle}>Estado</label>
-                      <select name="estado" value={form.estado} onChange={handleChange} style={inputStyle}>
-                        <option value="Activo">Activo</option>
-                        <option value="Licencia">Licencia médica</option>
-                        <option value="Inactivo">Inactivo</option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Sección remuneraciones */}
-                <div>
-                  <p style={{ ...labelStyle, fontSize: 9, marginBottom: 12, color: "var(--primary)" }}>● Remuneraciones y contrato</p>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
-                    <div>
-                      <label style={labelStyle}>Tipo de contrato</label>
-                      <select name="contrato" value={form.contrato} onChange={handleChange} style={inputStyle}>
-                        <option value="Obra o Faena">Por Obra o Faena</option>
-                        <option value="Plazo Fijo">Plazo Fijo</option>
-                        <option value="Indefinido">Indefinido</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label style={labelStyle}>Sueldo base (CLP)</label>
-                      <input name="sueldo_base" type="number" value={form.sueldo_base} onChange={handleChange} required min={550000} step={10000} style={inputStyle} />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Sección previsión */}
-                <div>
-                  <p style={{ ...labelStyle, fontSize: 9, marginBottom: 12, color: "var(--primary)" }}>● Previsión social</p>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
-                    <div>
-                      <label style={labelStyle}>AFP</label>
-                      <select name="afp" value={form.afp} onChange={handleChange} style={inputStyle}>
-                        {AFPS.map((a) => <option key={a} value={a}>{a}</option>)}
-                      </select>
-                    </div>
-                    <div>
-                      <label style={labelStyle}>Sistema de salud</label>
-                      <select name="isapre" value={form.isapre} onChange={handleChange} style={inputStyle}>
-                        {ISAPRES.map((s) => <option key={s} value={s}>{s}</option>)}
-                      </select>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Footer botones */}
-                <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, paddingTop: 8, borderTop: "1px solid var(--border-subtle)", marginTop: "auto" }}>
-                  <button
-                    type="button"
-                    onClick={() => setShowModal(false)}
-                    style={{ background: "transparent", color: "var(--text-secondary)", border: "1px solid var(--border-default)", borderRadius: 8, padding: "9px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={saving || !!rutError}
+      {mounted &&
+        createPortal(
+          <AnimatePresence>
+            {showModal && (
+              <>
+                {/* Overlay */}
+                <motion.div
+                  key="overlay"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  onClick={() => setShowModal(false)}
+                  style={{
+                    position: "fixed",
+                    inset: 0,
+                    background: "rgba(0,0,0,0.5)",
+                    zIndex: 99998,
+                  }}
+                />
+                {/* Panel Central */}
+                <motion.div
+                  key="panel"
+                  initial={{ opacity: 0, x: "-50%", y: "-45%", scale: 0.95 }}
+                  animate={{ opacity: 1, x: "-50%", y: "-50%", scale: 1 }}
+                  exit={{ opacity: 0, x: "-50%", y: "-45%", scale: 0.95 }}
+                  transition={{ type: "spring", damping: 25, stiffness: 300 }}
+                  style={{
+                    position: "fixed",
+                    top: "50%",
+                    left: "50%",
+                    width: "90%",
+                    maxWidth: 600,
+                    maxHeight: "90vh",
+                    background: "var(--bg-surface)",
+                    borderRadius: 12,
+                    border: "1px solid var(--border-subtle)",
+                    boxShadow: "0 25px 50px -12px rgba(0,0,0,0.5)",
+                    zIndex: 99999,
+                    display: "flex",
+                    flexDirection: "column",
+                    overflow: "hidden",
+                  }}
+                >
+                  {/* Header modal */}
+                  <div
                     style={{
-                      background: saving || rutError ? "var(--text-muted)" : "var(--primary)",
-                      color: "#fff", border: "none", borderRadius: 8, padding: "9px 16px",
-                      fontSize: 13, fontWeight: 700,
-                      cursor: saving || rutError ? "not-allowed" : "pointer",
+                      padding: "20px 24px",
+                      borderBottom: "1px solid var(--border-subtle)",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      flexShrink: 0,
                     }}
                   >
-                    {saving ? "Guardando…" : "Registrar Trabajador"}
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </>
+                    <div>
+                      <h2
+                        style={{
+                          margin: 0,
+                          fontSize: 16,
+                          fontWeight: 700,
+                          color: "var(--text-primary)",
+                          fontFamily: "var(--font-display)",
+                        }}
+                      >
+                        Nuevo Trabajador
+                      </h2>
+                      <p
+                        style={{
+                          margin: "3px 0 0",
+                          fontSize: 11,
+                          color: "var(--text-muted)",
+                        }}
+                      >
+                        Ficha de ingreso — datos laborales y previsión
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => setShowModal(false)}
+                      style={{
+                        background: "transparent",
+                        border: "none",
+                        cursor: "pointer",
+                        color: "var(--text-muted)",
+                        padding: 4,
+                      }}
+                    >
+                      <X size={18} />
+                    </button>
+                  </div>
+
+                  {/* Body modal */}
+                  <form
+                    onSubmit={handleSave}
+                    style={{
+                      flex: 1,
+                      overflowY: "auto",
+                      padding: "20px 24px",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 20,
+                    }}
+                  >
+                    {/* Sección identidad */}
+                    <div>
+                      <p
+                        style={{
+                          ...labelStyle,
+                          fontSize: 9,
+                          marginBottom: 12,
+                          color: "var(--primary)",
+                        }}
+                      >
+                        ● Datos personales
+                      </p>
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "1fr 1fr",
+                          gap: 14,
+                        }}
+                      >
+                        <div>
+                          <label style={labelStyle}>Nombres</label>
+                          <input
+                            name="nombres"
+                            value={form.nombres}
+                            onChange={handleChange}
+                            required
+                            placeholder="Ej. Juan Andrés"
+                            style={inputStyle}
+                          />
+                        </div>
+                        <div>
+                          <label style={labelStyle}>Apellidos</label>
+                          <input
+                            name="apellidos"
+                            value={form.apellidos}
+                            onChange={handleChange}
+                            required
+                            placeholder="Ej. Pérez González"
+                            style={inputStyle}
+                          />
+                        </div>
+                        <div>
+                          <label style={labelStyle}>RUT</label>
+                          <input
+                            name="rut"
+                            value={form.rut}
+                            onChange={handleChange}
+                            onBlur={handleRutBlur}
+                            required
+                            placeholder="12.345.678-9"
+                            style={{
+                              ...inputStyle,
+                              borderColor: rutError
+                                ? "var(--status-error)"
+                                : undefined,
+                            }}
+                          />
+                          {rutError && (
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 5,
+                                marginTop: 5,
+                                fontSize: 11,
+                                color: "var(--status-error)",
+                              }}
+                            >
+                              <AlertCircle size={11} />
+                              {rutError}
+                            </div>
+                          )}
+                          {!rutError && form.rut && validarRut(form.rut) && (
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 5,
+                                marginTop: 5,
+                                fontSize: 11,
+                                color: "var(--status-success)",
+                              }}
+                            >
+                              <CheckCircle2 size={11} />
+                              RUT válido
+                            </div>
+                          )}
+                        </div>
+                        <div>
+                          <label style={labelStyle}>Fecha de ingreso</label>
+                          <input
+                            name="fechaIngresoStr"
+                            type="date"
+                            value={form.fechaIngresoStr}
+                            onChange={handleChange}
+                            required
+                            style={inputStyle}
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Sección cargo */}
+                    <div>
+                      <p
+                        style={{
+                          ...labelStyle,
+                          fontSize: 9,
+                          marginBottom: 12,
+                          color: "var(--primary)",
+                        }}
+                      >
+                        ● Cargo
+                      </p>
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "1fr 1fr",
+                          gap: 14,
+                        }}
+                      >
+                        <div>
+                          <label style={labelStyle}>Cargo</label>
+                          <input
+                            name="cargoId"
+                            value={form.cargoId}
+                            onChange={handleChange}
+                            required
+                            placeholder="Ej. Maestro Primera"
+                            style={inputStyle}
+                          />
+                        </div>
+                        <div>
+                          <label style={labelStyle}>Proyecto asignado</label>
+                          <input
+                            name="proyectoId"
+                            value={form.proyectoId}
+                            onChange={handleChange}
+                            placeholder="Opcional"
+                            style={inputStyle}
+                          />
+                        </div>
+                        <div>
+                          <label style={labelStyle}>Estado</label>
+                          <select
+                            name="estado"
+                            value={form.estado}
+                            onChange={handleChange}
+                            style={inputStyle}
+                          >
+                            <option value="activo">Activo</option>
+                            <option value="licencia">Licencia médica</option>
+                            <option value="inactivo">Inactivo</option>
+                            <option value="finiquitado">Finiquitado</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Sección remuneraciones */}
+                    <div>
+                      <p
+                        style={{
+                          ...labelStyle,
+                          fontSize: 9,
+                          marginBottom: 12,
+                          color: "var(--primary)",
+                        }}
+                      >
+                        ● Remuneraciones y contrato
+                      </p>
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "1fr 1fr",
+                          gap: 14,
+                        }}
+                      >
+                        <div>
+                          <label style={labelStyle}>Tipo de contrato</label>
+                          <select
+                            name="tipoContrato"
+                            value={form.tipoContrato}
+                            onChange={handleChange}
+                            style={inputStyle}
+                          >
+                            <option value="por_faena">Por Obra o Faena</option>
+                            <option value="plazo_fijo">Plazo Fijo</option>
+                            <option value="indefinido">Indefinido</option>
+                            <option value="subcontrato">Subcontrato</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label style={labelStyle}>Sueldo base (CLP)</label>
+                          <input
+                            name="sueldoBase"
+                            type="number"
+                            value={form.sueldoBase}
+                            onChange={handleChange}
+                            required
+                            min={550000}
+                            step={10000}
+                            style={inputStyle}
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Sección previsión */}
+                    <div>
+                      <p
+                        style={{
+                          ...labelStyle,
+                          fontSize: 9,
+                          marginBottom: 12,
+                          color: "var(--primary)",
+                        }}
+                      >
+                        ● Previsión social
+                      </p>
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "1fr 1fr",
+                          gap: 14,
+                        }}
+                      >
+                        <div>
+                          <label style={labelStyle}>AFP</label>
+                          <select
+                            name="afp"
+                            value={form.afp}
+                            onChange={handleChange}
+                            style={inputStyle}
+                          >
+                            {AFPS.map((a) => (
+                              <option key={a} value={a}>
+                                {a}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label style={labelStyle}>Sistema de salud</label>
+                          <select
+                            name="prevision"
+                            value={form.prevision}
+                            onChange={handleChange}
+                            style={inputStyle}
+                          >
+                            <option value="fonasa">FONASA</option>
+                            <option value="isapre">ISAPRE</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label style={labelStyle}>Mutual de Seguridad</label>
+                          <select
+                            name="mutual"
+                            value={form.mutual}
+                            onChange={handleChange}
+                            style={inputStyle}
+                          >
+                            <option value="achs">ACHS</option>
+                            <option value="ist">IST</option>
+                            <option value="isl">ISL</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Footer botones */}
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "flex-end",
+                        gap: 10,
+                        paddingTop: 8,
+                        borderTop: "1px solid var(--border-subtle)",
+                        marginTop: "auto",
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setShowModal(false)}
+                        style={{
+                          background: "transparent",
+                          color: "var(--text-secondary)",
+                          border: "1px solid var(--border-default)",
+                          borderRadius: 8,
+                          padding: "9px 16px",
+                          fontSize: 13,
+                          fontWeight: 600,
+                          cursor: "pointer",
+                        }}
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={saving || !!rutError}
+                        style={{
+                          background:
+                            saving || rutError
+                              ? "var(--text-muted)"
+                              : "var(--primary)",
+                          color: "#fff",
+                          border: "none",
+                          borderRadius: 8,
+                          padding: "9px 16px",
+                          fontSize: 13,
+                          fontWeight: 700,
+                          cursor:
+                            saving || rutError ? "not-allowed" : "pointer",
+                        }}
+                      >
+                        {saving ? "Guardando…" : "Registrar Trabajador"}
+                      </button>
+                    </div>
+                  </form>
+                </motion.div>
+              </>
+            )}
+          </AnimatePresence>,
+          document.body,
         )}
-      </AnimatePresence>
     </div>
   );
 }

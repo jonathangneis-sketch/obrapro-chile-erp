@@ -1,70 +1,118 @@
-import React from 'react';
-import Link from 'next/link';
-import { ArrowLeft, Scale } from 'lucide-react';
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import { ChevronLeft, ShieldCheck, AlertTriangle } from "lucide-react";
 
 export default function TerminosPage() {
   return (
-    <div className="min-h-screen bg-black text-white selection:bg-[#FF6B00] selection:text-white">
-      {/* Header */}
-      <header className="border-b border-white/10 bg-black/50 backdrop-blur-md sticky top-0 z-50">
-        <div className="max-w-4xl mx-auto px-6 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-            <Scale className="text-[#FF6B00]" size={20} />
-            <span className="font-bold text-[15px] tracking-tight">OBRA<span className="text-[#FF6B00]">PRO</span> Legal</span>
-          </Link>
-          <Link href="/login" className="flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors">
-            <ArrowLeft size={16} /> Volver
-          </Link>
-        </div>
-      </header>
+    <div className="min-h-screen bg-[var(--bg-base)] py-12 px-5">
+      <div className="max-w-3xl mx-auto">
+        <Link
+          href="/dashboard"
+          className="inline-flex items-center gap-2 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors mb-8 text-sm"
+        >
+          <ChevronLeft size={16} /> Volver a la plataforma
+        </Link>
 
-      {/* Content */}
-      <main className="max-w-3xl mx-auto px-6 py-16">
-        <div className="mb-12">
-          <h1 className="text-3xl font-bold mb-4 tracking-tight">Términos de Servicio (B2B)</h1>
-          <p className="text-gray-400 text-sm">Última actualización: Junio 2026</p>
-        </div>
-
-        <div className="space-y-8 text-gray-300 text-sm leading-relaxed">
-          <section>
-            <h2 className="text-xl font-semibold text-white mb-3">1. Naturaleza del Servicio</h2>
-            <p>
-              ObraPro es un software de planificación, gestión y cálculo (Software as a Service - SaaS) diseñado exclusivamente para empresas, contratistas y profesionales del sector de la construcción (B2B). ObraPro proporciona herramientas de cálculo normativo y seguimiento de obra como asistencia técnica.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-semibold text-white mb-3">2. Limitación de Responsabilidad</h2>
-            <div className="bg-[#FF6B00]/10 border border-[#FF6B00]/20 rounded-lg p-5 text-[#FF6B00] mb-4">
-              <strong>CLÁUSULA CRÍTICA DE EXENCIÓN:</strong> ObraPro es una herramienta de asistencia algorítmica. La responsabilidad final y legal sobre presupuestos, certificaciones SEC, cálculos estructurales, resoluciones sanitarias, firmas del Libro de Obras e información enviada a la Dirección del Trabajo recae estrictamente y de manera indelegable en el usuario profesional y/o la empresa constructora que aprueba y emite los documentos.
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl p-8 md:p-12 shadow-sm">
+          <div className="flex items-center gap-4 mb-6">
+            <div className="w-12 h-12 rounded-xl bg-blue-500/10 text-blue-600 flex items-center justify-center">
+              <ShieldCheck size={24} />
             </div>
-            <p>
-              En ningún caso ObraPro, sus fundadores o desarrolladores serán responsables por multas, paralizaciones de obra, accidentes, errores de presupuesto, o pérdidas de lucro cesante derivados del uso de la plataforma.
-            </p>
-          </section>
+            <div>
+              <h1 className="text-2xl font-bold text-[var(--text-primary)] font-display">
+                Términos de Servicio y Responsabilidad Legal
+              </h1>
+              <p className="text-[var(--text-muted)] mt-1">
+                Última actualización: Julio 2026
+              </p>
+            </div>
+          </div>
 
-          <section>
-            <h2 className="text-xl font-semibold text-white mb-3">3. Nivel de Servicio (SLA)</h2>
-            <p>
-              ObraPro se esfuerza por mantener un 99.0% de tiempo de actividad (uptime) mensual. Las interrupciones por mantenimiento programado o caídas de proveedores de infraestructura (Google Cloud Platform) son consideradas casos de fuerza mayor. ObraPro no indemnizará por indisponibilidad temporal del sistema.
-            </p>
-          </section>
+          <div className="prose prose-sm dark:prose-invert max-w-none text-[var(--text-secondary)] space-y-6">
+            <section>
+              <h2 className="text-lg font-bold text-[var(--text-primary)] mb-2">
+                1. Naturaleza del Servicio
+              </h2>
+              <p>
+                ObraPro es una plataforma de software diseñada para asistir a
+                profesionales de la ingeniería y arquitectura en la elaboración de
+                presupuestos, modelos BIM, y memorias de cálculo referenciales.{" "}
+                <strong>
+                  ObraPro NO sustituye el criterio, revisión, ni validación
+                  profesional
+                </strong>{" "}
+                exigida por las normativas vigentes en Chile (SEC, MINVU, RIDDA,
+                etc.) u otras jurisdicciones.
+              </p>
+            </section>
 
-          <section>
-            <h2 className="text-xl font-semibold text-white mb-3">4. Propiedad de la Información</h2>
-            <p>
-              Toda la información operativa (planos, itemizados, bases de datos de trabajadores) ingresada por el Cliente es propiedad exclusiva del Cliente. El Cliente otorga a ObraPro una licencia de uso estrictamente limitada a lo necesario para operar, almacenar y mostrar los datos en la plataforma, y entrenar sus módulos de asistencia por IA internos de forma anónima. En caso de no pago de la suscripción mensual, ObraPro se reserva el derecho de suspender temporalmente el acceso hasta regularizar la deuda.
-            </p>
-          </section>
+            <section className="bg-red-500/5 border border-red-500/20 rounded-xl p-5">
+              <h2 className="flex items-center gap-2 text-red-600 font-bold mb-2">
+                <AlertTriangle size={18} />
+                2. Exención de Responsabilidad de Cálculo
+              </h2>
+              <p className="text-red-900/80 dark:text-red-200/80 mb-3">
+                El software proporciona cálculos automatizados basados en las
+                fórmulas establecidas en las normativas, sin embargo,{" "}
+                <strong>
+                  el profesional proyectista, ingeniero o instalador autorizado
+                  que firma los planos y/o documentos generados es el único
+                  responsable legal y técnico
+                </strong>{" "}
+                ante los organismos competentes y propietarios.
+              </p>
+              <p className="text-red-900/80 dark:text-red-200/80">
+                ObraPro y sus desarrolladores se eximen expresamente de cualquier
+                responsabilidad civil, penal o administrativa derivada de errores,
+                omisiones, fallas estructurales, eléctricas, sanitarias o de
+                cualquier índole, que pudieran presentarse en proyectos ejecutados
+                utilizando nuestra plataforma.
+              </p>
+            </section>
 
-          <section>
-            <h2 className="text-xl font-semibold text-white mb-3">5. Jurisdicción</h2>
-            <p>
-              Este acuerdo se rige por las leyes de la República de Chile. Cualquier disputa, controversia o reclamación que surja del presente contrato se resolverá mediante arbitraje en el Centro de Arbitraje y Mediación (CAM) de Santiago.
-            </p>
-          </section>
+            <section>
+              <h2 className="text-lg font-bold text-[var(--text-primary)] mb-2">
+                3. Exactitud de la Información
+              </h2>
+              <p>
+                Aunque nos esforzamos en mantener actualizadas las bases de datos
+                normativas y catálogos de materiales, no garantizamos que la
+                información esté 100% libre de errores. Es obligación del usuario
+                verificar los resultados, secciones, caídas de tensión,
+                caudales, y cualquier otro parámetro antes de presentar su
+                proyecto.
+              </p>
+            </section>
+
+            <section>
+              <h2 className="text-lg font-bold text-[var(--text-primary)] mb-2">
+                4. Suscripciones y Pagos (Flow)
+              </h2>
+              <p>
+                Los pagos son procesados a través de la pasarela de pagos Flow
+                S.A. Al adquirir una suscripción PRO o Enterprise, usted acepta
+                los cobros recurrentes en caso de haberlos habilitado. ObraPro no
+                almacena información de tarjetas de crédito.
+              </p>
+            </section>
+
+            <section>
+              <h2 className="text-lg font-bold text-[var(--text-primary)] mb-2">
+                5. Privacidad y Datos de Proyectos
+              </h2>
+              <p>
+                Los datos ingresados en sus proyectos son almacenados de forma
+                segura y no serán compartidos con terceros sin su consentimiento.
+                ObraPro se reserva el derecho de utilizar metadatos anonimizados
+                para el entrenamiento de nuestras herramientas de IA y mejora del
+                sistema.
+              </p>
+            </section>
+          </div>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

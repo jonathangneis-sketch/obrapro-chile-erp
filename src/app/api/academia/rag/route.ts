@@ -25,6 +25,6 @@ export async function POST() {
         "Próximamente podrás consultar el RIC, RIDDA y OGUC directamente desde ObraPro.",
       code: "FEATURE_UNAVAILABLE",
     },
-    { status: 503 }
+    { status: 503 },
   );
 }

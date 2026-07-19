@@ -2,33 +2,39 @@
 
 import React, { useEffect, useState, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { collection, query, where, getDocs } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
+import type { FacturaFinanzas } from "@/lib/repositories/FinanzasRepository";
 import { motion } from "framer-motion";
 import {
-  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
 } from "recharts";
-import { AlertTriangle, CheckCircle2, TrendingUp, TrendingDown, FileText } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  TrendingUp,
+  TrendingDown,
+  FileText,
+} from "lucide-react";
 import Link from "next/link";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
-interface Factura {
-  id: string;
-  numeroFactura: string;
-  entidad: string;
-  tipo: string;
-  monto: number;
-  fechaEmision: string;
-  fechaVencimiento: string;
-  estado: "Pendiente" | "Pagada" | "Anulada";
-  organizationId: string;
-}
+// FacturaFinanzas importada desde FinanzasRepository — no redeclarar
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 const formatCLP = (val: number): string =>
-  val.toLocaleString("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
+  val.toLocaleString("es-CL", {
+    style: "currency",
+    currency: "CLP",
+    maximumFractionDigits: 0,
+  });
 
 const formatMillones = (val: number): string => {
   if (Math.abs(val) >= 1_000_000) return `$${(val / 1_000_000).toFixed(1)}M`;
@@ -95,16 +101,26 @@ interface CustomTooltipProps {
 function CustomAreaTooltip({ active, payload, label }: CustomTooltipProps) {
   if (!active || !payload?.length) return null;
   return (
-    <div style={{
-      background: "var(--bg-elevated)",
-      border: "1px solid var(--border-default)",
-      borderRadius: "8px",
-      padding: "10px 14px",
-      fontSize: "12px",
-      color: "var(--text-primary)",
-      boxShadow: "var(--shadow-card)",
-    }}>
-      <p style={{ fontWeight: 700, marginBottom: "6px", color: "var(--text-secondary)" }}>{label}</p>
+    <div
+      style={{
+        background: "var(--bg-elevated)",
+        border: "1px solid var(--border-default)",
+        borderRadius: "8px",
+        padding: "10px 14px",
+        fontSize: "12px",
+        color: "var(--text-primary)",
+        boxShadow: "var(--shadow-card)",
+      }}
+    >
+      <p
+        style={{
+          fontWeight: 700,
+          marginBottom: "6px",
+          color: "var(--text-secondary)",
+        }}
+      >
+        {label}
+      </p>
       {payload.map((p) => (
         <p key={p.name} style={{ color: p.color, margin: "2px 0" }}>
           Saldo proyectado: {formatCLP(p.value)}
@@ -118,7 +134,7 @@ function CustomAreaTooltip({ active, payload, label }: CustomTooltipProps) {
 
 function FlujoCajaModule() {
   const { user, sesion } = useAuth();
-  const [facturas, setFacturas] = useState<Factura[]>([]);
+  const [facturas, setFacturas] = useState<FacturaFinanzas[]>([]);
   const [loading, setLoading] = useState(true);
 
   // ── Fetch ──────────────────────────────────────────────────────────────────
@@ -131,12 +147,54 @@ function FlujoCajaModule() {
     }
     const fetchData = async () => {
       try {
-        const q = query(
-          collection(db, "finanzas_facturacion"),
-          where("organizationId", "==", sesion.organizationId)
-        );
-        const snap = await getDocs(q);
-        const docs = snap.docs.map(d => ({ id: d.id, ...d.data() } as Factura));
+        const [docs, trabajadores] = await Promise.all([
+          FinanzasRepository.getFacturas(sesion.organizationId),
+          FinanzasRepository.getTrabajadoresActivos(sesion.organizationId),
+        ]);
+
+        // Calcular nómina mensual
+        let totalNomina = 0;
+        trabajadores.forEach((t) => {
+          totalNomina += t.sueldo_base ?? 0;
+        });
+
+        // Inyectar nómina como facturas virtuales (egresos) para fin de este mes y fin del próximo
+        if (totalNomina > 0) {
+          const hoy = new Date();
+          const finMesActual = new Date(
+            hoy.getFullYear(),
+            hoy.getMonth() + 1,
+            0,
+          );
+          docs.push({
+            id: "nomina-virtual-1",
+            organizationId: sesion.organizationId,
+            numeroFactura: "N/A",
+            entidad: "Nómina de Trabajadores (RRHH)",
+            tipo: "Recibida",
+            monto: totalNomina * 1.25,
+            fechaEmision: hoy.toISOString().slice(0, 10),
+            fechaVencimiento: finMesActual.toISOString().slice(0, 10),
+            estado: "Pendiente",
+          });
+          const finMesProximo = new Date(
+            hoy.getFullYear(),
+            hoy.getMonth() + 2,
+            0,
+          );
+          docs.push({
+            id: "nomina-virtual-2",
+            organizationId: sesion.organizationId,
+            numeroFactura: "N/A",
+            entidad: "Nómina de Trabajadores (RRHH)",
+            tipo: "Recibida",
+            monto: totalNomina * 1.25,
+            fechaEmision: hoy.toISOString().slice(0, 10),
+            fechaVencimiento: finMesProximo.toISOString().slice(0, 10),
+            estado: "Pendiente",
+          });
+        }
+
         setFacturas(docs);
       } catch (err) {
         console.error("[FlujoCaja] Error Firestore:", err);
@@ -151,32 +209,39 @@ function FlujoCajaModule() {
   // ── Pendientes ordenadas por vencimiento ───────────────────────────────────
   const pendientesOrdenadas = useMemo(() => {
     return facturas
-      .filter(f => f.estado === "Pendiente")
-      .map(f => ({ ...f, dias: diasHasta(f.fechaVencimiento) }))
+      .filter((f) => f.estado === "Pendiente")
+      .map((f) => ({ ...f, dias: diasHasta(f.fechaVencimiento) }))
       .sort((a, b) => a.dias - b.dias);
   }, [facturas]);
 
-  const pendientesACobrar = pendientesOrdenadas.filter(f => isEmitida(f.tipo));
-  const pendientesAPagar = pendientesOrdenadas.filter(f => isRecibida(f.tipo));
+  const pendientesACobrar = pendientesOrdenadas.filter((f) =>
+    isEmitida(f.tipo),
+  );
+  const pendientesAPagar = pendientesOrdenadas.filter((f) =>
+    isRecibida(f.tipo),
+  );
 
   // Combinar y ordenar por días asc para tabla
   const tablaAlertas = useMemo(() => {
-    return [...pendientesACobrar, ...pendientesAPagar]
-      .sort((a, b) => a.dias - b.dias);
+    return [...pendientesACobrar, ...pendientesAPagar].sort(
+      (a, b) => a.dias - b.dias,
+    );
   }, [pendientesACobrar, pendientesAPagar]);
 
   // ── Resumen próximos 30 días ───────────────────────────────────────────────
-  const porCobrar30d = useMemo(() =>
-    pendientesACobrar
-      .filter(f => f.dias >= 0 && f.dias <= 30)
-      .reduce((s, f) => s + f.monto, 0),
-    [pendientesACobrar]
+  const porCobrar30d = useMemo(
+    () =>
+      pendientesACobrar
+        .filter((f) => f.dias >= 0 && f.dias <= 30)
+        .reduce((s, f) => s + f.monto, 0),
+    [pendientesACobrar],
   );
-  const porPagar30d = useMemo(() =>
-    pendientesAPagar
-      .filter(f => f.dias >= 0 && f.dias <= 30)
-      .reduce((s, f) => s + f.monto, 0),
-    [pendientesAPagar]
+  const porPagar30d = useMemo(
+    () =>
+      pendientesAPagar
+        .filter((f) => f.dias >= 0 && f.dias <= 30)
+        .reduce((s, f) => s + f.monto, 0),
+    [pendientesAPagar],
   );
 
   // ── Gráfico de saldo acumulado por semanas ─────────────────────────────────
@@ -185,22 +250,26 @@ function FlujoCajaModule() {
   const chartData = useMemo(() => {
     // Saldo inicial = total cobrado - total pagado históricamente (estado Pagada)
     const saldoInicial =
-      facturas.filter(f => isEmitida(f.tipo) && f.estado === "Pagada").reduce((s, f) => s + f.monto, 0)
-      - facturas.filter(f => isRecibida(f.tipo) && f.estado === "Pagada").reduce((s, f) => s + f.monto, 0);
+      facturas
+        .filter((f) => isEmitida(f.tipo) && f.estado === "Pagada")
+        .reduce((s, f) => s + f.monto, 0) -
+      facturas
+        .filter((f) => isRecibida(f.tipo) && f.estado === "Pagada")
+        .reduce((s, f) => s + f.monto, 0);
 
     // Construimos los datos semana a semana con saldo acumulado via reduce
     type SemanaEntry = { semana: string; Saldo: number };
     const semanasConDelta = semanas8.map(({ label, inicio, fin }) => {
       const cobros = facturas
-        .filter(f => isEmitida(f.tipo) && f.estado === "Pendiente")
-        .filter(f => {
+        .filter((f) => isEmitida(f.tipo) && f.estado === "Pendiente")
+        .filter((f) => {
           const fv = new Date(f.fechaVencimiento);
           return fv >= inicio && fv <= fin;
         })
         .reduce((s, f) => s + f.monto, 0);
       const pagos = facturas
-        .filter(f => isRecibida(f.tipo) && f.estado === "Pendiente")
-        .filter(f => {
+        .filter((f) => isRecibida(f.tipo) && f.estado === "Pendiente")
+        .filter((f) => {
           const fv = new Date(f.fechaVencimiento);
           return fv >= inicio && fv <= fin;
         })
@@ -209,111 +278,290 @@ function FlujoCajaModule() {
     });
 
     return semanasConDelta.reduce<SemanaEntry[]>((acc, { semana, delta }) => {
-      const prevSaldo = acc.length > 0 ? acc[acc.length - 1].Saldo : saldoInicial;
+      const prevSaldo =
+        acc.length > 0 ? acc[acc.length - 1].Saldo : saldoInicial;
       return [...acc, { semana, Saldo: prevSaldo + delta }];
     }, []);
   }, [facturas, semanas8]);
 
   // ── Color del saldo según tendencia ───────────────────────────────────────
   const saldoFinal = chartData[chartData.length - 1]?.Saldo ?? 0;
-  const saldoColor = saldoFinal >= 0 ? "var(--primary, #2D6BE4)" : "var(--status-error, #DC2626)";
+  const saldoColor =
+    saldoFinal >= 0
+      ? "var(--primary, #2D6BE4)"
+      : "var(--status-error, #DC2626)";
 
   // ── Loading ────────────────────────────────────────────────────────────────
   if (loading) {
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-        <div style={{ height: "32px", width: "220px", background: "var(--bg-elevated)", borderRadius: "8px" }} />
-        <div style={{ height: "220px", background: "var(--bg-elevated)", borderRadius: "12px" }} />
-        <div style={{ height: "300px", background: "var(--bg-elevated)", borderRadius: "12px" }} />
+        <div
+          style={{
+            height: "32px",
+            width: "220px",
+            background: "var(--bg-elevated)",
+            borderRadius: "8px",
+          }}
+        />
+        <div
+          style={{
+            height: "220px",
+            background: "var(--bg-elevated)",
+            borderRadius: "12px",
+          }}
+        />
+        <div
+          style={{
+            height: "300px",
+            background: "var(--bg-elevated)",
+            borderRadius: "12px",
+          }}
+        />
       </div>
     );
   }
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "28px" }}>
-
       {/* ── Header ──────────────────────────────────────────────────────── */}
-      <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
-        <h1 style={{ fontFamily: "var(--font-display, 'Sora', sans-serif)", fontSize: "22px", fontWeight: 700, color: "var(--text-primary)", margin: 0 }}>
-          Flujo de Caja
+      <motion.div
+        initial={{ opacity: 0, y: -8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2 }}
+      >
+        <h1
+          style={{
+            fontFamily: "var(--font-display, 'Sora', sans-serif)",
+            fontSize: "22px",
+            fontWeight: 700,
+            color: "var(--text-primary)",
+            margin: 0,
+          }}
+        >
+          Cerebro Financiero (Flujo de Caja)
         </h1>
-        <p style={{ fontSize: "13px", color: "var(--text-secondary)", marginTop: "4px" }}>
-          Proyección de ingresos y egresos
+        <p
+          style={{
+            fontSize: "13px",
+            color: "var(--text-secondary)",
+            marginTop: "4px",
+          }}
+        >
+          Proyección global de ingresos y egresos (Incluye Nómina de RRHH
+          proyectada)
         </p>
       </motion.div>
 
       {/* ── Resumen proyectado (2 cards) ─────────────────────────────────── */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "16px" }}>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(2, 1fr)",
+          gap: "16px",
+        }}
+      >
         {/* Por Cobrar */}
         <motion.div
-          initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, delay: 0.04 }}
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25, delay: 0.04 }}
           style={{
-            background: "var(--bg-surface)", border: "1px solid var(--border-subtle)",
-            borderRadius: "12px", padding: "24px", boxShadow: "var(--shadow-card)",
+            background: "var(--bg-surface)",
+            border: "1px solid var(--border-subtle)",
+            borderRadius: "12px",
+            padding: "24px",
+            boxShadow: "var(--shadow-card)",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px" }}>
-            <div style={{ width: "34px", height: "34px", borderRadius: "8px", background: "rgba(22,163,74,0.12)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--status-success, #16A34A)" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "10px",
+              marginBottom: "12px",
+            }}
+          >
+            <div
+              style={{
+                width: "34px",
+                height: "34px",
+                borderRadius: "8px",
+                background: "rgba(22,163,74,0.12)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                color: "var(--status-success, #16A34A)",
+              }}
+            >
               <TrendingUp size={17} />
             </div>
-            <span style={{ fontSize: "10.5px", fontWeight: 700, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+            <span
+              style={{
+                fontSize: "10.5px",
+                fontWeight: 700,
+                color: "var(--text-secondary)",
+                textTransform: "uppercase",
+                letterSpacing: "0.06em",
+              }}
+            >
               Por Cobrar (próx 30d)
             </span>
           </div>
-          <p style={{ fontFamily: "var(--font-mono, monospace)", fontSize: "26px", fontWeight: 700, color: "var(--status-success, #16A34A)", margin: 0 }}>
+          <p
+            style={{
+              fontFamily: "var(--font-mono, monospace)",
+              fontSize: "26px",
+              fontWeight: 700,
+              color: "var(--status-success, #16A34A)",
+              margin: 0,
+            }}
+          >
             {formatCLP(porCobrar30d)}
           </p>
-          <p style={{ fontSize: "11px", color: "var(--text-muted)", marginTop: "6px" }}>
-            {pendientesACobrar.filter(f => f.dias >= 0 && f.dias <= 30).length} facturas emitidas pendientes
+          <p
+            style={{
+              fontSize: "11px",
+              color: "var(--text-muted)",
+              marginTop: "6px",
+            }}
+          >
+            {
+              pendientesACobrar.filter((f) => f.dias >= 0 && f.dias <= 30)
+                .length
+            }{" "}
+            facturas emitidas pendientes
           </p>
         </motion.div>
 
         {/* Por Pagar */}
         <motion.div
-          initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, delay: 0.08 }}
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25, delay: 0.08 }}
           style={{
-            background: "var(--bg-surface)", border: "1px solid var(--border-subtle)",
-            borderRadius: "12px", padding: "24px", boxShadow: "var(--shadow-card)",
+            background: "var(--bg-surface)",
+            border: "1px solid var(--border-subtle)",
+            borderRadius: "12px",
+            padding: "24px",
+            boxShadow: "var(--shadow-card)",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px" }}>
-            <div style={{ width: "34px", height: "34px", borderRadius: "8px", background: "rgba(220,38,38,0.12)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--status-error, #DC2626)" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "10px",
+              marginBottom: "12px",
+            }}
+          >
+            <div
+              style={{
+                width: "34px",
+                height: "34px",
+                borderRadius: "8px",
+                background: "rgba(220,38,38,0.12)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                color: "var(--status-error, #DC2626)",
+              }}
+            >
               <TrendingDown size={17} />
             </div>
-            <span style={{ fontSize: "10.5px", fontWeight: 700, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+            <span
+              style={{
+                fontSize: "10.5px",
+                fontWeight: 700,
+                color: "var(--text-secondary)",
+                textTransform: "uppercase",
+                letterSpacing: "0.06em",
+              }}
+            >
               Por Pagar (próx 30d)
             </span>
           </div>
-          <p style={{ fontFamily: "var(--font-mono, monospace)", fontSize: "26px", fontWeight: 700, color: "var(--status-error, #DC2626)", margin: 0 }}>
+          <p
+            style={{
+              fontFamily: "var(--font-mono, monospace)",
+              fontSize: "26px",
+              fontWeight: 700,
+              color: "var(--status-error, #DC2626)",
+              margin: 0,
+            }}
+          >
             {formatCLP(porPagar30d)}
           </p>
-          <p style={{ fontSize: "11px", color: "var(--text-muted)", marginTop: "6px" }}>
-            {pendientesAPagar.filter(f => f.dias >= 0 && f.dias <= 30).length} facturas recibidas pendientes
+          <p
+            style={{
+              fontSize: "11px",
+              color: "var(--text-muted)",
+              marginTop: "6px",
+            }}
+          >
+            {pendientesAPagar.filter((f) => f.dias >= 0 && f.dias <= 30).length}{" "}
+            facturas recibidas pendientes
           </p>
         </motion.div>
       </div>
 
       {/* ── Tabla de alertas de vencimiento ─────────────────────────────── */}
       <motion.div
-        initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.12 }}
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, delay: 0.12 }}
         style={{
-          background: "var(--bg-surface)", border: "1px solid var(--border-subtle)",
-          borderRadius: "12px", overflow: "hidden", boxShadow: "var(--shadow-card)",
+          background: "var(--bg-surface)",
+          border: "1px solid var(--border-subtle)",
+          borderRadius: "12px",
+          overflow: "hidden",
+          boxShadow: "var(--shadow-card)",
         }}
       >
-        <div style={{ padding: "18px 24px", borderBottom: "1px solid var(--border-subtle)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <h2 style={{ fontSize: "13px", fontWeight: 700, color: "var(--text-primary)", margin: 0, textTransform: "uppercase", letterSpacing: "0.05em" }}>
+        <div
+          style={{
+            padding: "18px 24px",
+            borderBottom: "1px solid var(--border-subtle)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
+          <h2
+            style={{
+              fontSize: "13px",
+              fontWeight: 700,
+              color: "var(--text-primary)",
+              margin: 0,
+              textTransform: "uppercase",
+              letterSpacing: "0.05em",
+            }}
+          >
             Próximas semanas — vencimientos pendientes
           </h2>
           <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
-            {tablaAlertas.length} movimiento{tablaAlertas.length !== 1 ? "s" : ""} pendiente{tablaAlertas.length !== 1 ? "s" : ""}
+            {tablaAlertas.length} movimiento
+            {tablaAlertas.length !== 1 ? "s" : ""} pendiente
+            {tablaAlertas.length !== 1 ? "s" : ""}
           </span>
         </div>
 
         {tablaAlertas.length === 0 ? (
           <div style={{ padding: "48px 24px", textAlign: "center" }}>
-            <CheckCircle2 size={32} style={{ color: "var(--status-success, #16A34A)", margin: "0 auto 12px" }} />
-            <p style={{ fontSize: "14px", fontWeight: 600, color: "var(--text-secondary)", marginBottom: "6px" }}>
+            <CheckCircle2
+              size={32}
+              style={{
+                color: "var(--status-success, #16A34A)",
+                margin: "0 auto 12px",
+              }}
+            />
+            <p
+              style={{
+                fontSize: "14px",
+                fontWeight: 600,
+                color: "var(--text-secondary)",
+                marginBottom: "6px",
+              }}
+            >
               Sin vencimientos pendientes
             </p>
             <p style={{ fontSize: "12px", color: "var(--text-muted)" }}>
@@ -325,13 +573,30 @@ function FlujoCajaModule() {
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
               <thead>
                 <tr style={{ background: "var(--bg-elevated)" }}>
-                  {["Vencimiento", "Días", "Entidad", "Tipo", "Folio", "Monto"].map(h => (
-                    <th key={h} style={{
-                      padding: "10px 16px", textAlign: h === "Monto" ? "right" : "left",
-                      fontSize: "9.5px", fontWeight: 800, color: "var(--text-muted)",
-                      textTransform: "uppercase", letterSpacing: "0.08em",
-                      whiteSpace: "nowrap", borderBottom: "1px solid var(--border-subtle)",
-                    }}>{h}</th>
+                  {[
+                    "Vencimiento",
+                    "Días",
+                    "Entidad",
+                    "Tipo",
+                    "Folio",
+                    "Monto",
+                  ].map((h) => (
+                    <th
+                      key={h}
+                      style={{
+                        padding: "10px 16px",
+                        textAlign: h === "Monto" ? "right" : "left",
+                        fontSize: "9.5px",
+                        fontWeight: 800,
+                        color: "var(--text-muted)",
+                        textTransform: "uppercase",
+                        letterSpacing: "0.08em",
+                        whiteSpace: "nowrap",
+                        borderBottom: "1px solid var(--border-subtle)",
+                      }}
+                    >
+                      {h}
+                    </th>
                   ))}
                 </tr>
               </thead>
@@ -354,50 +619,119 @@ function FlujoCajaModule() {
                       : "1px solid var(--border-subtle)";
 
                   return (
-                    <tr key={f.id} style={{ background: i % 2 === 0 ? rowBackground : "var(--bg-base)", borderBottom: rowBorder }}>
+                    <tr
+                      key={f.id}
+                      style={{
+                        background:
+                          i % 2 === 0 ? rowBackground : "var(--bg-base)",
+                        borderBottom: rowBorder,
+                      }}
+                    >
                       {/* Vencimiento */}
-                      <td style={{ padding: "10px 16px", fontSize: "12px", color: "var(--text-secondary)", whiteSpace: "nowrap", fontFamily: "var(--font-mono, monospace)" }}>
-                        {new Date(f.fechaVencimiento).toLocaleDateString("es-CL")}
+                      <td
+                        style={{
+                          padding: "10px 16px",
+                          fontSize: "12px",
+                          color: "var(--text-secondary)",
+                          whiteSpace: "nowrap",
+                          fontFamily: "var(--font-mono, monospace)",
+                        }}
+                      >
+                        {new Date(f.fechaVencimiento).toLocaleDateString(
+                          "es-CL",
+                        )}
                       </td>
                       {/* Días */}
                       <td style={{ padding: "10px 16px" }}>
-                        <span style={{
-                          display: "inline-flex", alignItems: "center", gap: "4px",
-                          padding: "3px 8px", borderRadius: "4px", fontSize: "10.5px", fontWeight: 800,
-                          background: vencida ? "rgba(220,38,38,0.12)" : urgente ? "rgba(217,119,6,0.12)" : "rgba(100,116,139,0.08)",
-                          color: vencida ? "var(--status-error, #DC2626)" : urgente ? "var(--status-warning, #D97706)" : "var(--text-muted)",
-                        }}>
+                        <span
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "4px",
+                            padding: "3px 8px",
+                            borderRadius: "4px",
+                            fontSize: "10.5px",
+                            fontWeight: 800,
+                            background: vencida
+                              ? "rgba(220,38,38,0.12)"
+                              : urgente
+                                ? "rgba(217,119,6,0.12)"
+                                : "rgba(100,116,139,0.08)",
+                            color: vencida
+                              ? "var(--status-error, #DC2626)"
+                              : urgente
+                                ? "var(--status-warning, #D97706)"
+                                : "var(--text-muted)",
+                          }}
+                        >
                           {vencida && <AlertTriangle size={10} />}
-                          {vencida ? `Vencida ${Math.abs(f.dias)}d` : f.dias === 0 ? "Hoy" : `${f.dias}d`}
+                          {vencida
+                            ? `Vencida ${Math.abs(f.dias)}d`
+                            : f.dias === 0
+                              ? "Hoy"
+                              : `${f.dias}d`}
                         </span>
                       </td>
                       {/* Entidad */}
-                      <td style={{ padding: "10px 16px", fontSize: "12px", color: "var(--text-primary)", fontWeight: 600 }}>
+                      <td
+                        style={{
+                          padding: "10px 16px",
+                          fontSize: "12px",
+                          color: "var(--text-primary)",
+                          fontWeight: 600,
+                        }}
+                      >
                         {f.entidad}
                       </td>
                       {/* Tipo */}
                       <td style={{ padding: "10px 16px" }}>
-                        <span style={{
-                          display: "inline-block", padding: "3px 8px", borderRadius: "4px",
-                          fontSize: "10px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.04em",
-                          background: esIngreso ? "rgba(22,163,74,0.12)" : "rgba(220,38,38,0.12)",
-                          color: esIngreso ? "var(--status-success, #16A34A)" : "var(--status-error, #DC2626)",
-                        }}>
+                        <span
+                          style={{
+                            display: "inline-block",
+                            padding: "3px 8px",
+                            borderRadius: "4px",
+                            fontSize: "10px",
+                            fontWeight: 800,
+                            textTransform: "uppercase",
+                            letterSpacing: "0.04em",
+                            background: esIngreso
+                              ? "rgba(22,163,74,0.12)"
+                              : "rgba(220,38,38,0.12)",
+                            color: esIngreso
+                              ? "var(--status-success, #16A34A)"
+                              : "var(--status-error, #DC2626)",
+                          }}
+                        >
                           {esIngreso ? "COBRO" : "PAGO"}
                         </span>
                       </td>
                       {/* Folio */}
-                      <td style={{ padding: "10px 16px", fontSize: "11px", color: "var(--text-muted)", fontFamily: "var(--font-mono, monospace)" }}>
+                      <td
+                        style={{
+                          padding: "10px 16px",
+                          fontSize: "11px",
+                          color: "var(--text-muted)",
+                          fontFamily: "var(--font-mono, monospace)",
+                        }}
+                      >
                         {f.numeroFactura || "—"}
                       </td>
                       {/* Monto */}
-                      <td style={{
-                        padding: "10px 16px", textAlign: "right",
-                        fontSize: "13px", fontWeight: 700, fontFamily: "var(--font-mono, monospace)",
-                        color: esIngreso ? "var(--status-success, #16A34A)" : "var(--status-error, #DC2626)",
-                        whiteSpace: "nowrap",
-                      }}>
-                        {esIngreso ? "+" : "-"}{formatCLP(f.monto)}
+                      <td
+                        style={{
+                          padding: "10px 16px",
+                          textAlign: "right",
+                          fontSize: "13px",
+                          fontWeight: 700,
+                          fontFamily: "var(--font-mono, monospace)",
+                          color: esIngreso
+                            ? "var(--status-success, #16A34A)"
+                            : "var(--status-error, #DC2626)",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {esIngreso ? "+" : "-"}
+                        {formatCLP(f.monto)}
                       </td>
                     </tr>
                   );
@@ -410,38 +744,70 @@ function FlujoCajaModule() {
 
       {/* ── Gráfico de proyección semanal ────────────────────────────────── */}
       <motion.div
-        initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.2 }}
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, delay: 0.2 }}
         style={{
-          background: "var(--bg-surface)", border: "1px solid var(--border-subtle)",
-          borderRadius: "12px", padding: "24px", boxShadow: "var(--shadow-card)",
+          background: "var(--bg-surface)",
+          border: "1px solid var(--border-subtle)",
+          borderRadius: "12px",
+          padding: "24px",
+          boxShadow: "var(--shadow-card)",
         }}
       >
         <div style={{ marginBottom: "20px" }}>
-          <h2 style={{ fontSize: "13px", fontWeight: 700, color: "var(--text-primary)", margin: "0 0 4px 0", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+          <h2
+            style={{
+              fontSize: "13px",
+              fontWeight: 700,
+              color: "var(--text-primary)",
+              margin: "0 0 4px 0",
+              textTransform: "uppercase",
+              letterSpacing: "0.05em",
+            }}
+          >
             Proyección semanal — próximas 8 semanas
           </h2>
-          <p style={{ fontSize: "11px", color: "var(--text-muted)", margin: 0 }}>
-            Saldo acumulado considerando cobros y pagos proyectados por fecha de vencimiento.
+          <p
+            style={{ fontSize: "11px", color: "var(--text-muted)", margin: 0 }}
+          >
+            Saldo acumulado considerando cobros y pagos proyectados por fecha de
+            vencimiento.
           </p>
         </div>
         <ResponsiveContainer width="100%" height={240}>
-          <AreaChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <AreaChart
+            data={chartData}
+            margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+          >
             <defs>
               <linearGradient id="gradientSaldo" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="5%" stopColor={saldoColor} stopOpacity={0.18} />
                 <stop offset="95%" stopColor={saldoColor} stopOpacity={0.02} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
+            <CartesianGrid
+              strokeDasharray="3 3"
+              stroke="var(--border-subtle)"
+              vertical={false}
+            />
             <XAxis
               dataKey="semana"
-              tick={{ fontSize: 10, fill: "var(--text-secondary)", fontFamily: "var(--font-sans, Inter)" }}
+              tick={{
+                fontSize: 10,
+                fill: "var(--text-secondary)",
+                fontFamily: "var(--font-sans, Inter)",
+              }}
               axisLine={false}
               tickLine={false}
             />
             <YAxis
               tickFormatter={formatMillones}
-              tick={{ fontSize: 10, fill: "var(--text-muted)", fontFamily: "var(--font-mono, 'JetBrains Mono')" }}
+              tick={{
+                fontSize: 10,
+                fill: "var(--text-muted)",
+                fontFamily: "var(--font-mono, 'JetBrains Mono')",
+              }}
               axisLine={false}
               tickLine={false}
               width={68}
@@ -460,22 +826,48 @@ function FlujoCajaModule() {
         </ResponsiveContainer>
 
         {/* Leyenda de nota */}
-        <div style={{ marginTop: "16px", padding: "12px 16px", background: "var(--bg-base)", borderRadius: "8px", border: "1px solid var(--border-subtle)" }}>
-          <p style={{ fontSize: "11px", color: "var(--text-muted)", margin: 0, lineHeight: "1.5" }}>
-            La proyección parte del saldo actual (cobrado − pagado) y agrega/descuenta las facturas pendientes
-            según su fecha de vencimiento semana a semana. Los valores son estimados sujetos a pago efectivo.
+        <div
+          style={{
+            marginTop: "16px",
+            padding: "12px 16px",
+            background: "var(--bg-base)",
+            borderRadius: "8px",
+            border: "1px solid var(--border-subtle)",
+          }}
+        >
+          <p
+            style={{
+              fontSize: "11px",
+              color: "var(--text-muted)",
+              margin: 0,
+              lineHeight: "1.5",
+            }}
+          >
+            La proyección parte del saldo actual (cobrado − pagado) y
+            agrega/descuenta las facturas pendientes según su fecha de
+            vencimiento semana a semana. Los valores son estimados sujetos a
+            pago efectivo.
           </p>
         </div>
 
         {/* Link a facturación si no hay datos */}
         {facturas.length === 0 && (
           <div style={{ marginTop: "16px", textAlign: "center" }}>
-            <Link href="/dashboard/finanzas/facturacion" style={{
-              display: "inline-flex", alignItems: "center", gap: "6px",
-              background: "var(--primary)", color: "#ffffff",
-              padding: "8px 16px", borderRadius: "6px", fontSize: "13px", fontWeight: 600,
-              textDecoration: "none",
-            }}>
+            <Link
+              href="/dashboard/finanzas/facturacion"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                background: "var(--primary)",
+                color: "#ffffff",
+                padding: "8px 16px",
+                borderRadius: "6px",
+                fontSize: "13px",
+                fontWeight: 600,
+                textDecoration: "none",
+              }}
+            >
               <FileText size={14} />
               Registrar primera factura
             </Link>

@@ -9,6 +9,14 @@ import {
 import { AsistenciaTab } from "./components/AsistenciaTab";
 import { AvanceTab }     from "./components/AvanceTab";
 import { ClimaTab }      from "./components/ClimaTab";
+import { useParteDiarioStore, TrabajadorParteDiario, PartidaAvance, CondicionClima } from "./store";
+import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
+import { guardarParteDiario } from "@/lib/services/parteDiarioService";
+import { uploadParteDiarioFoto } from "@/lib/services/storageService";
+import { toast } from "sonner";
+import { useAuth } from "@/contexts/AuthContext";
+import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
+import { CubicacionRepository } from "@/lib/repositories/CubicacionRepository";
 
 // ── Tipos ────────────────────────────────────────────────────────────────────
 type TabId = "asistencia" | "avance" | "clima";
@@ -20,11 +28,18 @@ interface Tab {
   badge?: string;
 }
 
-// ── Mock data del proyecto (reemplazar con useProyecto() cuando se integre) ──
-const MOCK_PROYECTO = {
-  id:     "proj_A",
-  nombre: "Edificio Los Naranjitos",
-  etapa:  "Obra Gruesa",
+const projectRepo = new ProjectRepository();
+
+/** Etiqueta compacta del clima seleccionado para el KPI del header. */
+const CLIMA_KPI: Record<CondicionClima, string> = {
+  despejado: "☀️",
+  parcialmente_nublado: "⛅",
+  nublado: "☁️",
+  lluvia_leve: "🌦️",
+  lluvia_fuerte: "🌧️",
+  viento_fuerte: "💨",
+  tormenta: "⛈️",
+  neblina: "🌫️",
 };
 
 const hoy = new Date();
@@ -34,7 +49,7 @@ const fechaHoy = hoy.toLocaleDateString("es-CL", {
 
 // ── Tabs ─────────────────────────────────────────────────────────────────────
 const TABS: Tab[] = [
-  { id: "asistencia", label: "Asistencia", icon: <Users  size={18} />, badge: "12" },
+  { id: "asistencia", label: "Asistencia", icon: <Users  size={18} /> },
   { id: "avance",     label: "Avance",     icon: <TrendingUp size={18} /> },
   { id: "clima",      label: "Clima",      icon: <Cloud  size={18} /> },
 ];
@@ -57,20 +72,148 @@ export const TOUCH_BTN: React.CSSProperties = {
 };
 
 // ── Página principal ──────────────────────────────────────────────────────────
-export default function ParteDiarioPage() {
+export default function ParteDiarioPage({ params }: { params: Promise<{ id: string }> }) {
   const [tabActivo, setTabActivo] = useState<TabId>("asistencia");
   const [guardado, setGuardado] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [proyectoNombre, setProyectoNombre] = useState<string | null>(null);
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const store = useParteDiarioStore();
 
-  const handleGuardar = () => {
-    // TODO: persistir en Firestore via partesDiariosService
-    setGuardado(true);
-    setTimeout(() => setGuardado(false), 2500);
+  const { id: proyectoId } = React.use(params);
+  const { sesion } = useAuth();
+  const empresaId = sesion?.organizationId ?? "";
+
+  React.useEffect(() => {
+    if (!empresaId) return;
+    // 0. Datos del proyecto (nombre real para el header)
+    projectRepo.getById(proyectoId)
+      .then((p) => {
+        setProyectoNombre(p?.nombre ?? "Proyecto sin nombre");
+        if (p?.lat && p?.lng) {
+          setCoords({ lat: Number(p.lat), lng: Number(p.lng) });
+        }
+      })
+      .catch(() => setProyectoNombre("Proyecto"));
+
+    // 1. Trabajadores asignados al proyecto
+    RRHHDocumentosRepository.listTrabajadoresPorProyecto(empresaId, proyectoId)
+      .then((data) => {
+        const workers: TrabajadorParteDiario[] = data.map((d) => ({
+          id: d.id,
+          nombre: `${d.nombres} ${d.apellidos}`.trim() || "Sin Nombre",
+          rut: d.rut || "S/R",
+          cargo: d.cargoId || "Operario",
+          estado: "presente" // Default del día
+        }));
+        store.hidratarTrabajadores(workers);
+      })
+      .catch((err) => console.error("Error cargando trabajadores para el parte diario:", err));
+
+    // 2. Suscripción a Partidas del Proyecto
+    const unsubPartidas = CubicacionRepository.subscribePartidas(empresaId, proyectoId, (partsData) => {
+      const parts: PartidaAvance[] = partsData.map(d => {
+        return {
+          id: d.id || "",
+          nombre: d.descripcion || "Sin nombre",
+          unidad: String(d.unidad || "un"),
+          cantidadTotal: d.cantidad || 0,
+          cantidadAcumulada: d.cantidadEjecutada || 0,
+          cantidadHoy: 0,
+          especialidad: (d as any).especialidad || "Estructura"
+        };
+      });
+      store.hidratarPartidas(parts);
+    });
+
+    return () => {
+      unsubPartidas();
+    };
+  }, [empresaId, proyectoId, store]);
+
+  const handleGuardar = async () => {
+    setIsSubmitting(true);
+    try {
+      const isOnline = typeof navigator !== "undefined" && navigator.onLine;
+      let fotosUrls: string[] = [];
+
+      // Si hay conexión, subimos las fotos primero
+      if (isOnline) {
+        if (store.fotos.length > 0) {
+          toast.loading("Subiendo fotografías...");
+          // Subida concurrente de fotos
+          const uploadPromises = store.fotos.map(async (foto) => {
+            if (!foto.file) return null;
+            return uploadParteDiarioFoto(
+              empresaId,
+              proyectoId,
+              new Date().toISOString().split("T")[0],
+              foto.id,
+              foto.file
+            );
+          });
+          const results = await Promise.all(uploadPromises);
+          fotosUrls = results.filter((url) => url !== null) as string[];
+          toast.dismiss();
+        }
+      } else if (store.fotos.length > 0) {
+        // Modo Offline con fotos pendientes
+        toast.warning(
+          "Sin conexión: Las fotos no se pueden subir offline. Se guardará solo el reporte de texto/asistencia en cola."
+        );
+      }
+
+      // Preparamos payload
+      const payload = {
+        asistencia: store.trabajadores.map((t) => ({
+          trabajadorId: t.id,
+          nombre: t.nombre,
+          rut: t.rut,
+          cargo: t.cargo,
+          estado: t.estado,
+        })),
+        avance: store.partidas.map((p) => ({
+          partidaId: p.id,
+          nombre: p.nombre,
+          unidad: p.unidad,
+          cantidadHoy: p.cantidadHoy,
+        })),
+        clima: {
+          condicion: store.climaSeleccionado,
+          fotosUrls,
+          novedades: store.novedades,
+        },
+      };
+
+      toast.loading("Guardando parte diario...");
+      await guardarParteDiario(
+        empresaId,
+        proyectoId,
+        new Date().toISOString().split("T")[0],
+        payload
+      );
+      
+      toast.dismiss();
+      toast.success(isOnline ? "Parte diario guardado exitosamente." : "Parte diario encolado. Se sincronizará al recuperar conexión.");
+      
+      setGuardado(true);
+      setTimeout(() => setGuardado(false), 2500);
+      
+      // Limpiar fotos luego de guardar
+      useParteDiarioStore.getState().reset();
+    } catch (error) {
+      toast.dismiss();
+      toast.error("Hubo un error al guardar el parte diario.");
+      console.error(error);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <div
       className="min-h-screen flex flex-col"
-      style={{ background: "var(--bg-base)", color: "var(--text-primary)" }}
+      style={{ background: "transparent", color: "var(--text-primary)" }}
     >
       {/* ── Header sticky ────────────────────────────────────────────────────── */}
       <header
@@ -92,7 +235,7 @@ export default function ParteDiarioPage() {
               </p>
             </div>
             <h1 style={{ fontSize: "17px", fontWeight: 900, color: "var(--text-primary)", lineHeight: 1.2 }}>
-              {MOCK_PROYECTO.nombre}
+              {proyectoNombre ?? "Cargando…"}
             </h1>
             <p style={{ fontSize: "12px", color: "var(--text-secondary)", marginTop: "2px", textTransform: "capitalize" }}>
               {fechaHoy}
@@ -119,20 +262,30 @@ export default function ParteDiarioPage() {
           >
             {guardado ? (
               <><CheckCircle2 size={15} /> Guardado</>
+            ) : isSubmitting ? (
+              <><motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1, ease: "linear" }}><Clock size={15} /></motion.div> Guardando...</>
             ) : (
               <><Save size={15} /> Guardar</>
             )}
           </motion.button>
         </div>
 
-        {/* KPI strip */}
+        {/* KPI strip — derivado del estado real del parte, nunca hardcodeado */}
         <div className="flex gap-2 mb-3 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
-          {[
-            { label: "Pres.",  val: "12",  color: "#2D6BE4" },
-            { label: "Ausen.", val: "2",   color: "#DC2626" },
-            { label: "Avance", val: "44%", color: "#16A34A" },
-            { label: "Clima",  val: "☀️",  color: "#F59E0B" },
-          ].map((k) => (
+          {(() => {
+            const presentes = store.trabajadores.filter((t) => t.estado === "presente").length;
+            const ausentes = store.trabajadores.length - presentes;
+            const totalCant = store.partidas.reduce((s, p) => s + p.cantidadTotal, 0);
+            const acumCant = store.partidas.reduce((s, p) => s + p.cantidadAcumulada + p.cantidadHoy, 0);
+            const avance = totalCant > 0 ? `${Math.min(100, Math.round((acumCant / totalCant) * 100))}%` : "—";
+            const clima = store.climaSeleccionado ? CLIMA_KPI[store.climaSeleccionado] : "—";
+            return [
+              { label: "Pres.",  val: String(presentes), color: "#2D6BE4" },
+              { label: "Ausen.", val: String(ausentes),  color: "#DC2626" },
+              { label: "Avance", val: avance,            color: "#16A34A" },
+              { label: "Clima",  val: clima,             color: "#F59E0B" },
+            ];
+          })().map((k) => (
             <div
               key={k.label}
               className="flex-shrink-0 rounded-xl px-3 py-2 flex flex-col items-center"
@@ -187,9 +340,9 @@ export default function ParteDiarioPage() {
               >
                 {tab.icon}
                 <span className="hidden sm:inline">{tab.label}</span>
-                {tab.badge && activo && (
+                {tab.id === "asistencia" && activo && store.trabajadores.length > 0 && (
                   <span style={{ background: "rgba(255,255,255,0.25)", borderRadius: "20px", fontSize: "10px", padding: "1px 6px", fontWeight: 700 }}>
-                    {tab.badge}
+                    {store.trabajadores.length}
                   </span>
                 )}
               </motion.button>
@@ -213,7 +366,7 @@ export default function ParteDiarioPage() {
           )}
           {tabActivo === "clima" && (
             <motion.div key="clima" initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 16 }} transition={{ duration: 0.15 }}>
-              <ClimaTab />
+              <ClimaTab coords={coords} />
             </motion.div>
           )}
         </AnimatePresence>

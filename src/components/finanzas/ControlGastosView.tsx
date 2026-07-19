@@ -3,59 +3,133 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
-import { Gasto, CategoriaGasto, TipoDocumentoFinanciero } from "@/types/finanzas";
+import {
+  Gasto,
+  CategoriaGasto,
+  TipoDocumentoFinanciero,
+} from "@/types/finanzas";
 import { useAuth } from "@/contexts/AuthContext";
 import {
-  Plus, TrendingUp, Search, DollarSign, Receipt,
-  Clock, CheckCircle2, X, FileText, Loader2,
+  Plus,
+  TrendingUp,
+  Search,
+  DollarSign,
+  Receipt,
+  Clock,
+  CheckCircle2,
+  X,
+  FileText,
+  Loader2,
 } from "lucide-react";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const fmt = (n: number) =>
-  new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
+  new Intl.NumberFormat("es-CL", {
+    style: "currency",
+    currency: "CLP",
+    maximumFractionDigits: 0,
+  }).format(n);
 
 const CATEGORIAS: { value: CategoriaGasto; label: string }[] = [
-  { value: "materiales",      label: "Materiales" },
-  { value: "subcontratos",    label: "Subcontratos" },
-  { value: "equipos",         label: "Maquinaria / Equipos" },
-  { value: "mano_obra",       label: "Mano de Obra" },
+  { value: "materiales", label: "Materiales" },
+  { value: "subcontratos", label: "Subcontratos" },
+  { value: "equipos", label: "Maquinaria / Equipos" },
+  { value: "mano_obra", label: "Mano de Obra" },
   { value: "gastos_generales", label: "Gastos Generales" },
-  { value: "impuestos",       label: "Impuestos" },
-  { value: "otro",            label: "Otro" },
+  { value: "impuestos", label: "Impuestos" },
+  { value: "otro", label: "Otro" },
 ];
 
 const TIPOS_DOC: { value: TipoDocumentoFinanciero; label: string }[] = [
   { value: "factura_electronica", label: "Factura Electrónica" },
-  { value: "factura_exenta",      label: "Factura Exenta" },
-  { value: "boleta",              label: "Boleta" },
-  { value: "boleta_honorarios",   label: "Boleta de Honorarios" },
-  { value: "voucher_transbank",   label: "Voucher Transbank" },
-  { value: "otro",                label: "Otro" },
+  { value: "factura_exenta", label: "Factura Exenta" },
+  { value: "boleta", label: "Boleta" },
+  { value: "boleta_honorarios", label: "Boleta de Honorarios" },
+  { value: "voucher_transbank", label: "Voucher Transbank" },
+  { value: "otro", label: "Otro" },
 ];
 
 const st = {
   input: {
-    width: "100%", padding: "8px 12px", background: "var(--bg-base)",
-    border: "1px solid var(--border-default)", borderRadius: 7,
-    color: "var(--text-primary)", fontSize: 13, outline: "none", boxSizing: "border-box",
+    width: "100%",
+    padding: "8px 12px",
+    background: "var(--bg-base)",
+    border: "1px solid var(--border-default)",
+    borderRadius: 7,
+    color: "var(--text-primary)",
+    fontSize: 13,
+    outline: "none",
+    boxSizing: "border-box",
   } as React.CSSProperties,
   label: {
-    display: "block", marginBottom: 5, fontSize: 10, fontWeight: 700,
-    color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.07em",
+    display: "block",
+    marginBottom: 5,
+    fontSize: 10,
+    fontWeight: 700,
+    color: "var(--text-muted)",
+    textTransform: "uppercase",
+    letterSpacing: "0.07em",
   } as React.CSSProperties,
 };
 
 // ─── KPI Card ─────────────────────────────────────────────────────────────────
-function Kpi({ label, value, icon: Icon, color, delay }: { label: string; value: string; icon: React.ElementType; color: string; delay: number }) {
+function Kpi({
+  label,
+  value,
+  icon: Icon,
+  color,
+  delay,
+}: {
+  label: string;
+  value: string;
+  icon: React.ElementType;
+  color: string;
+  delay: number;
+}) {
   return (
-    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay, duration: 0.2 }}
-      style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", borderRadius: 12, padding: "16px 20px", display: "flex", alignItems: "center", gap: 14 }}>
-      <div style={{ width: 38, height: 38, borderRadius: 10, background: `${color}18`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay, duration: 0.2 }}
+      style={{
+        background: "var(--bg-surface)",
+        border: "1px solid var(--border-subtle)",
+        borderRadius: 12,
+        padding: "16px 20px",
+        display: "flex",
+        alignItems: "center",
+        gap: 14,
+      }}
+    >
+      <div
+        style={{
+          width: 38,
+          height: 38,
+          borderRadius: 10,
+          background: `${color}18`,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          flexShrink: 0,
+        }}
+      >
         <Icon size={18} color={color} />
       </div>
       <div>
-        <div style={{ fontSize: 20, fontWeight: 700, color: "var(--text-primary)", fontFamily: "var(--font-mono)", lineHeight: 1 }}>{value}</div>
-        <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 3 }}>{label}</div>
+        <div
+          style={{
+            fontSize: 20,
+            fontWeight: 700,
+            color: "var(--text-primary)",
+            fontFamily: "var(--font-mono)",
+            lineHeight: 1,
+          }}
+        >
+          {value}
+        </div>
+        <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 3 }}>
+          {label}
+        </div>
       </div>
     </motion.div>
   );
@@ -64,11 +138,23 @@ function Kpi({ label, value, icon: Icon, color, delay }: { label: string; value:
 // ─── Badge estado ─────────────────────────────────────────────────────────────
 function EstadoBadge({ estado }: { estado: string }) {
   const cfg =
-    estado === "pagado"   ? { color: "var(--status-success)", label: "Pagado" } :
-    estado === "pendiente" ? { color: "var(--status-warning)", label: "Pendiente" } :
-                             { color: "var(--status-error)",   label: "Vencido" };
+    estado === "pagado"
+      ? { color: "var(--status-success)", label: "Pagado" }
+      : estado === "pendiente"
+        ? { color: "var(--status-warning)", label: "Pendiente" }
+        : { color: "var(--status-error)", label: "Vencido" };
   return (
-    <span style={{ fontSize: 9.5, fontWeight: 800, padding: "3px 8px", borderRadius: 4, background: `${cfg.color}18`, color: cfg.color, textTransform: "uppercase" }}>
+    <span
+      style={{
+        fontSize: 9.5,
+        fontWeight: 800,
+        padding: "3px 8px",
+        borderRadius: 4,
+        background: `${cfg.color}18`,
+        color: cfg.color,
+        textTransform: "uppercase",
+      }}
+    >
       {cfg.label}
     </span>
   );
@@ -79,11 +165,11 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
   const { user, sesion } = useAuth();
   const repo = new FinanzasRepository();
 
-  const [gastos, setGastos]     = useState<Gasto[]>([]);
-  const [loading, setLoading]   = useState(true);
-  const [search, setSearch]     = useState("");
+  const [gastos, setGastos] = useState<Gasto[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
   const [showModal, setShowModal] = useState(false);
-  const [saving, setSaving]     = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const emptyForm = {
     tipoDocumento: "factura_electronica" as TipoDocumentoFinanciero,
@@ -107,17 +193,40 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
     } finally {
       setLoading(false);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId]);
 
-  useEffect(() => { void loadGastos(); }, [loadGastos]);
+  useEffect(() => {
+    void loadGastos();
+  }, [loadGastos]);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+    >,
+  ) => {
     const { name, value } = e.target;
-    setForm(p => ({ ...p, [name]: name === "montoNeto" || name === "numeroDocumento" ? (name === "numeroDocumento" ? Number(value) : Number(value)) : value }));
+    setForm((p) => ({
+      ...p,
+      [name]:
+        name === "montoNeto" || name === "numeroDocumento"
+          ? name === "numeroDocumento"
+            ? Number(value)
+            : Number(value)
+          : value,
+    }));
   };
 
-  const iva = Math.round(form.montoNeto * 0.19);
+  // El IVA 19% solo aplica a documentos afectos (Factura Electrónica). Antes
+  // se calculaba 19% de IVA para CUALQUIER tipo de documento, incluyendo
+  // Factura Exenta y Boleta de Honorarios — ninguno de los dos tiene IVA por
+  // definición legal (exenta = sin IVA; honorarios tributa con retención, no
+  // IVA). Ese IVA fantasma se sumaba a totalIvaCredito en el F29, inflando
+  // indebidamente el crédito fiscal declarado ante el SII.
+  const documentoSinIva =
+    form.tipoDocumento === "factura_exenta" ||
+    form.tipoDocumento === "boleta_honorarios";
+  const iva = documentoSinIva ? 0 : Math.round(form.montoNeto * 0.19);
   const total = form.montoNeto + iva;
 
   const handleSave = async (e: React.FormEvent) => {
@@ -152,7 +261,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
     }
   };
 
-  const filtered = gastos.filter(g => {
+  const filtered = gastos.filter((g) => {
     if (!search) return true;
     const q = search.toLowerCase();
     return (
@@ -162,68 +271,218 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
     );
   });
 
-  const totalGastos  = gastos.reduce((s, g) => s + g.montoTotal, 0);
-  const totalIva     = gastos.reduce((s, g) => s + g.montoIva, 0);
-  const pendientes   = gastos.filter(g => g.estadoPago === "pendiente").length;
+  const totalGastos = gastos.reduce((s, g) => s + g.montoTotal, 0);
+  const totalIva = gastos.reduce((s, g) => s + g.montoIva, 0);
+  const pendientes = gastos.filter((g) => g.estadoPago === "pendiente").length;
 
-  if (loading) return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 200 }}>
-      <Loader2 size={24} color="var(--text-muted)" style={{ animation: "spin 1s linear infinite" }} />
-    </div>
-  );
+  if (loading)
+    return (
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          minHeight: 200,
+        }}
+      >
+        <Loader2
+          size={24}
+          color="var(--text-muted)"
+          style={{ animation: "spin 1s linear infinite" }}
+        />
+      </div>
+    );
 
   return (
-    <div style={{ padding: 24, background: "var(--bg-base)", minHeight: "100vh" }}>
+    <div
+      style={{ padding: 24, background: "var(--bg-base)", minHeight: "100vh" }}
+    >
       {/* Header */}
-      <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}
-        style={{ marginBottom: 20, display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+      <motion.div
+        initial={{ opacity: 0, y: -6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2 }}
+        style={{
+          marginBottom: 20,
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "flex-start",
+        }}
+      >
         <div>
-          <h2 style={{ fontFamily: "var(--font-display)", fontSize: 20, fontWeight: 700, color: "var(--text-primary)", margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
-            <TrendingUp size={20} color="var(--primary)" /> Control de Gastos (IVA Crédito)
+          <h2
+            style={{
+              fontFamily: "var(--font-display)",
+              fontSize: 20,
+              fontWeight: 700,
+              color: "var(--text-primary)",
+              margin: 0,
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+            }}
+          >
+            <TrendingUp size={20} color="var(--primary)" /> Control de Gastos
+            (IVA Crédito)
           </h2>
-          <p style={{ color: "var(--text-muted)", fontSize: 12, marginTop: 4 }}>Facturas, boletas y compras — registro para F29 y costos directos del proyecto</p>
+          <p style={{ color: "var(--text-muted)", fontSize: 12, marginTop: 4 }}>
+            Facturas, boletas y compras — registro para F29 y costos directos
+            del proyecto
+          </p>
         </div>
-        <button onClick={() => { setShowModal(true); setForm(emptyForm); }}
-          style={{ display: "flex", alignItems: "center", gap: 7, background: "var(--primary)", color: "#fff", border: "none", borderRadius: 8, padding: "9px 16px", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
+        <button
+          onClick={() => {
+            setShowModal(true);
+            setForm(emptyForm);
+          }}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 7,
+            background: "var(--primary)",
+            color: "#fff",
+            border: "none",
+            borderRadius: 8,
+            padding: "9px 16px",
+            fontSize: 13,
+            fontWeight: 700,
+            cursor: "pointer",
+          }}
+        >
           <Plus size={15} /> Nuevo Gasto
         </button>
       </motion.div>
 
       {/* KPIs */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 12, marginBottom: 20 }}>
-        <Kpi label="Total gastos (c/IVA)" value={fmt(totalGastos)} icon={DollarSign} color="var(--primary)" delay={0.05} />
-        <Kpi label="IVA Crédito acumulado" value={fmt(totalIva)} icon={Receipt} color="var(--status-success)" delay={0.1} />
-        <Kpi label="Documentos pendientes" value={String(pendientes)} icon={Clock} color="var(--status-warning)" delay={0.15} />
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(3,1fr)",
+          gap: 12,
+          marginBottom: 20,
+        }}
+      >
+        <Kpi
+          label="Total gastos (c/IVA)"
+          value={fmt(totalGastos)}
+          icon={DollarSign}
+          color="var(--primary)"
+          delay={0.05}
+        />
+        <Kpi
+          label="IVA Crédito acumulado"
+          value={fmt(totalIva)}
+          icon={Receipt}
+          color="var(--status-success)"
+          delay={0.1}
+        />
+        <Kpi
+          label="Documentos pendientes"
+          value={String(pendientes)}
+          icon={Clock}
+          color="var(--status-warning)"
+          delay={0.15}
+        />
       </div>
 
       {/* Tabla */}
-      <div style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", borderRadius: 12, overflow: "hidden" }}>
+      <div
+        style={{
+          background: "var(--bg-surface)",
+          border: "1px solid var(--border-subtle)",
+          borderRadius: 12,
+          overflow: "hidden",
+        }}
+      >
         {/* Toolbar búsqueda */}
-        <div style={{ padding: "12px 16px", borderBottom: "1px solid var(--border-subtle)", display: "flex", alignItems: "center", gap: 10 }}>
+        <div
+          style={{
+            padding: "12px 16px",
+            borderBottom: "1px solid var(--border-subtle)",
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+          }}
+        >
           <div style={{ position: "relative", flex: 1, maxWidth: 320 }}>
-            <Search size={13} color="var(--text-muted)" style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)" }} />
+            <Search
+              size={13}
+              color="var(--text-muted)"
+              style={{
+                position: "absolute",
+                left: 10,
+                top: "50%",
+                transform: "translateY(-50%)",
+              }}
+            />
             <input
               type="text"
               placeholder="Buscar por proveedor, glosa o N° doc…"
               value={search}
-              onChange={e => setSearch(e.target.value)}
+              onChange={(e) => setSearch(e.target.value)}
               style={{ ...st.input, paddingLeft: 32, fontSize: 12 }}
             />
           </div>
           {search && (
-            <button onClick={() => setSearch("")} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--text-muted)", padding: 4 }}>
+            <button
+              onClick={() => setSearch("")}
+              style={{
+                background: "transparent",
+                border: "none",
+                cursor: "pointer",
+                color: "var(--text-muted)",
+                padding: 4,
+              }}
+            >
               <X size={14} />
             </button>
           )}
-          <span style={{ marginLeft: "auto", fontSize: 11, color: "var(--text-muted)" }}>{filtered.length} / {gastos.length} documentos</span>
+          <span
+            style={{
+              marginLeft: "auto",
+              fontSize: 11,
+              color: "var(--text-muted)",
+            }}
+          >
+            {filtered.length} / {gastos.length} documentos
+          </span>
         </div>
 
         <div style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+          <table
+            style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}
+          >
             <thead>
               <tr style={{ background: "var(--bg-elevated)" }}>
-                {["Fecha", "Documento", "Proveedor", "Categoría / Glosa", "Neto", "IVA", "Total", "Estado"].map(h => (
-                  <th key={h} style={{ padding: "10px 14px", textAlign: h === "Neto" || h === "IVA" || h === "Total" ? "right" : h === "Estado" ? "center" : "left", fontSize: 9.5, fontWeight: 800, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", borderBottom: "1px solid var(--border-subtle)", whiteSpace: "nowrap" }}>
+                {[
+                  "Fecha",
+                  "Documento",
+                  "Proveedor",
+                  "Categoría / Glosa",
+                  "Neto",
+                  "IVA",
+                  "Total",
+                  "Estado",
+                ].map((h) => (
+                  <th
+                    key={h}
+                    style={{
+                      padding: "10px 14px",
+                      textAlign:
+                        h === "Neto" || h === "IVA" || h === "Total"
+                          ? "right"
+                          : h === "Estado"
+                            ? "center"
+                            : "left",
+                      fontSize: 9.5,
+                      fontWeight: 800,
+                      color: "var(--text-muted)",
+                      textTransform: "uppercase",
+                      letterSpacing: "0.06em",
+                      borderBottom: "1px solid var(--border-subtle)",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
                     {h}
                   </th>
                 ))}
@@ -232,32 +491,139 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
             <tbody>
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={8} style={{ padding: "48px 24px", textAlign: "center", color: "var(--text-muted)", fontSize: 13 }}>
-                    <FileText size={24} style={{ margin: "0 auto 10px", opacity: 0.4, display: "block" }} />
-                    {search ? `Sin resultados para "${search}"` : "Sin gastos registrados aún — ingresa la primera factura."}
+                  <td
+                    colSpan={8}
+                    style={{
+                      padding: "48px 24px",
+                      textAlign: "center",
+                      color: "var(--text-muted)",
+                      fontSize: 13,
+                    }}
+                  >
+                    <FileText
+                      size={24}
+                      style={{
+                        margin: "0 auto 10px",
+                        opacity: 0.4,
+                        display: "block",
+                      }}
+                    />
+                    {search
+                      ? `Sin resultados para "${search}"`
+                      : "Sin gastos registrados aún — ingresa la primera factura."}
                   </td>
                 </tr>
               ) : (
                 filtered.map((g, i) => (
-                  <motion.tr key={g.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.03 }}
-                    style={{ borderBottom: "1px solid var(--border-subtle)" }}>
-                    <td style={{ padding: "10px 14px", color: "var(--text-secondary)", whiteSpace: "nowrap", fontFamily: "var(--font-mono)", fontSize: 11 }}>{g.fechaEmision}</td>
-                    <td style={{ padding: "10px 14px" }}>
-                      <div style={{ fontWeight: 700, color: "var(--text-primary)", fontFamily: "var(--font-mono)", fontSize: 11 }}>N° {g.numeroDocumento}</div>
-                      <div style={{ fontSize: 9.5, color: "var(--text-muted)", textTransform: "uppercase" }}>{g.tipoDocumento.replace(/_/g, " ")}</div>
+                  <motion.tr
+                    key={g.id}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ delay: i * 0.03 }}
+                    style={{ borderBottom: "1px solid var(--border-subtle)" }}
+                  >
+                    <td
+                      style={{
+                        padding: "10px 14px",
+                        color: "var(--text-secondary)",
+                        whiteSpace: "nowrap",
+                        fontFamily: "var(--font-mono)",
+                        fontSize: 11,
+                      }}
+                    >
+                      {g.fechaEmision}
                     </td>
                     <td style={{ padding: "10px 14px" }}>
-                      <div style={{ fontWeight: 600, color: "var(--text-primary)" }}>{g.razonSocial}</div>
-                      <div style={{ fontSize: 9.5, color: "var(--text-muted)" }}>{g.rutProveedor}</div>
+                      <div
+                        style={{
+                          fontWeight: 700,
+                          color: "var(--text-primary)",
+                          fontFamily: "var(--font-mono)",
+                          fontSize: 11,
+                        }}
+                      >
+                        N° {g.numeroDocumento}
+                      </div>
+                      <div
+                        style={{
+                          fontSize: 9.5,
+                          color: "var(--text-muted)",
+                          textTransform: "uppercase",
+                        }}
+                      >
+                        {g.tipoDocumento.replace(/_/g, " ")}
+                      </div>
+                    </td>
+                    <td style={{ padding: "10px 14px" }}>
+                      <div
+                        style={{
+                          fontWeight: 600,
+                          color: "var(--text-primary)",
+                        }}
+                      >
+                        {g.razonSocial}
+                      </div>
+                      <div
+                        style={{ fontSize: 9.5, color: "var(--text-muted)" }}
+                      >
+                        {g.rutProveedor}
+                      </div>
                     </td>
                     <td style={{ padding: "10px 14px", maxWidth: 200 }}>
-                      <div style={{ color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{g.descripcion}</div>
-                      <div style={{ fontSize: 9.5, color: "var(--text-muted)", textTransform: "capitalize" }}>{g.categoria.replace(/_/g, " ")}</div>
+                      <div
+                        style={{
+                          color: "var(--text-primary)",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {g.descripcion}
+                      </div>
+                      <div
+                        style={{
+                          fontSize: 9.5,
+                          color: "var(--text-muted)",
+                          textTransform: "capitalize",
+                        }}
+                      >
+                        {g.categoria.replace(/_/g, " ")}
+                      </div>
                     </td>
-                    <td style={{ padding: "10px 14px", textAlign: "right", fontFamily: "var(--font-mono)", color: "var(--text-secondary)" }}>{fmt(g.montoNeto)}</td>
-                    <td style={{ padding: "10px 14px", textAlign: "right", fontFamily: "var(--font-mono)", color: "var(--primary)" }}>{fmt(g.montoIva)}</td>
-                    <td style={{ padding: "10px 14px", textAlign: "right", fontFamily: "var(--font-mono)", fontWeight: 700, color: "var(--text-primary)" }}>{fmt(g.montoTotal)}</td>
-                    <td style={{ padding: "10px 14px", textAlign: "center" }}><EstadoBadge estado={g.estadoPago} /></td>
+                    <td
+                      style={{
+                        padding: "10px 14px",
+                        textAlign: "right",
+                        fontFamily: "var(--font-mono)",
+                        color: "var(--text-secondary)",
+                      }}
+                    >
+                      {fmt(g.montoNeto)}
+                    </td>
+                    <td
+                      style={{
+                        padding: "10px 14px",
+                        textAlign: "right",
+                        fontFamily: "var(--font-mono)",
+                        color: "var(--primary)",
+                      }}
+                    >
+                      {fmt(g.montoIva)}
+                    </td>
+                    <td
+                      style={{
+                        padding: "10px 14px",
+                        textAlign: "right",
+                        fontFamily: "var(--font-mono)",
+                        fontWeight: 700,
+                        color: "var(--text-primary)",
+                      }}
+                    >
+                      {fmt(g.montoTotal)}
+                    </td>
+                    <td style={{ padding: "10px 14px", textAlign: "center" }}>
+                      <EstadoBadge estado={g.estadoPago} />
+                    </td>
                   </motion.tr>
                 ))
               )}
@@ -270,87 +636,337 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
       <AnimatePresence>
         {showModal && (
           <>
-            <motion.div key="ov" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            <motion.div
+              key="ov"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
               onClick={() => setShowModal(false)}
-              style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 999 }} />
-            <motion.div key="pnl" initial={{ opacity: 0, x: "100%" }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: "100%" }}
+              style={{
+                position: "fixed",
+                inset: 0,
+                background: "rgba(0,0,0,0.5)",
+                zIndex: 999,
+              }}
+            />
+            <motion.div
+              key="pnl"
+              initial={{ opacity: 0, x: "100%" }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: "100%" }}
               transition={{ type: "spring", damping: 30, stiffness: 300 }}
-              style={{ position: "fixed", top: 0, right: 0, bottom: 0, width: 500, background: "var(--bg-surface)", borderLeft: "1px solid var(--border-subtle)", zIndex: 1000, display: "flex", flexDirection: "column" }}>
-
-              <div style={{ padding: "20px 24px", borderBottom: "1px solid var(--border-subtle)", display: "flex", justifyContent: "space-between", alignItems: "center", flexShrink: 0 }}>
+              style={{
+                position: "fixed",
+                top: 0,
+                right: 0,
+                bottom: 0,
+                width: 500,
+                background: "var(--bg-surface)",
+                borderLeft: "1px solid var(--border-subtle)",
+                zIndex: 1000,
+                display: "flex",
+                flexDirection: "column",
+              }}
+            >
+              <div
+                style={{
+                  padding: "20px 24px",
+                  borderBottom: "1px solid var(--border-subtle)",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexShrink: 0,
+                }}
+              >
                 <div>
-                  <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "var(--text-primary)", fontFamily: "var(--font-display)" }}>Registrar Gasto</h2>
-                  <p style={{ margin: "3px 0 0", fontSize: 11, color: "var(--text-muted)" }}>IVA calculado automáticamente al 19%</p>
+                  <h2
+                    style={{
+                      margin: 0,
+                      fontSize: 16,
+                      fontWeight: 700,
+                      color: "var(--text-primary)",
+                      fontFamily: "var(--font-display)",
+                    }}
+                  >
+                    Registrar Gasto
+                  </h2>
+                  <p
+                    style={{
+                      margin: "3px 0 0",
+                      fontSize: 11,
+                      color: "var(--text-muted)",
+                    }}
+                  >
+                    IVA calculado automáticamente al 19%
+                  </p>
                 </div>
-                <button onClick={() => setShowModal(false)} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--text-muted)", padding: 4 }}><X size={18} /></button>
+                <button
+                  onClick={() => setShowModal(false)}
+                  style={{
+                    background: "transparent",
+                    border: "none",
+                    cursor: "pointer",
+                    color: "var(--text-muted)",
+                    padding: 4,
+                  }}
+                >
+                  <X size={18} />
+                </button>
               </div>
 
-              <form onSubmit={handleSave} style={{ flex: 1, overflowY: "auto", padding: "20px 24px", display: "flex", flexDirection: "column", gap: 14 }}>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              <form
+                onSubmit={handleSave}
+                style={{
+                  flex: 1,
+                  overflowY: "auto",
+                  padding: "20px 24px",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 14,
+                }}
+              >
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr 1fr",
+                    gap: 12,
+                  }}
+                >
                   <div>
                     <label style={st.label}>Tipo de Documento</label>
-                    <select name="tipoDocumento" value={form.tipoDocumento} onChange={handleChange} style={st.input}>
-                      {TIPOS_DOC.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+                    <select
+                      name="tipoDocumento"
+                      value={form.tipoDocumento}
+                      onChange={handleChange}
+                      style={st.input}
+                    >
+                      {TIPOS_DOC.map((t) => (
+                        <option key={t.value} value={t.value}>
+                          {t.label}
+                        </option>
+                      ))}
                     </select>
                   </div>
                   <div>
                     <label style={st.label}>N° Documento</label>
-                    <input type="number" name="numeroDocumento" value={form.numeroDocumento || ""} onChange={handleChange} placeholder="Folio" required style={st.input} />
+                    <input
+                      type="number"
+                      name="numeroDocumento"
+                      value={form.numeroDocumento || ""}
+                      onChange={handleChange}
+                      placeholder="Folio"
+                      required
+                      style={st.input}
+                    />
                   </div>
                   <div>
                     <label style={st.label}>RUT Proveedor</label>
-                    <input name="rutProveedor" value={form.rutProveedor} onChange={handleChange} placeholder="76.000.000-0" required style={st.input} />
+                    <input
+                      name="rutProveedor"
+                      value={form.rutProveedor}
+                      onChange={handleChange}
+                      placeholder="76.000.000-0"
+                      required
+                      style={st.input}
+                    />
                   </div>
                   <div>
                     <label style={st.label}>Fecha Emisión</label>
-                    <input type="date" name="fechaEmision" value={form.fechaEmision} onChange={handleChange} required style={st.input} />
+                    <input
+                      type="date"
+                      name="fechaEmision"
+                      value={form.fechaEmision}
+                      onChange={handleChange}
+                      required
+                      style={st.input}
+                    />
                   </div>
                   <div style={{ gridColumn: "span 2" }}>
                     <label style={st.label}>Razón Social Proveedor</label>
-                    <input name="razonSocial" value={form.razonSocial} onChange={handleChange} placeholder="Empresa SpA" required style={st.input} />
+                    <input
+                      name="razonSocial"
+                      value={form.razonSocial}
+                      onChange={handleChange}
+                      placeholder="Empresa SpA"
+                      required
+                      style={st.input}
+                    />
                   </div>
                   <div>
                     <label style={st.label}>Categoría</label>
-                    <select name="categoria" value={form.categoria} onChange={handleChange} style={st.input}>
-                      {CATEGORIAS.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
+                    <select
+                      name="categoria"
+                      value={form.categoria}
+                      onChange={handleChange}
+                      style={st.input}
+                    >
+                      {CATEGORIAS.map((c) => (
+                        <option key={c.value} value={c.value}>
+                          {c.label}
+                        </option>
+                      ))}
                     </select>
                   </div>
                   <div>
                     <label style={st.label}>Monto Neto ($)</label>
-                    <input type="number" name="montoNeto" value={form.montoNeto || ""} onChange={handleChange} min={0} step={1000} required style={st.input} />
+                    <input
+                      type="number"
+                      name="montoNeto"
+                      value={form.montoNeto || ""}
+                      onChange={handleChange}
+                      min={0}
+                      step={1000}
+                      required
+                      style={st.input}
+                    />
                   </div>
                   <div style={{ gridColumn: "span 2" }}>
                     <label style={st.label}>Glosa / Descripción</label>
-                    <input name="descripcion" value={form.descripcion} onChange={handleChange} placeholder="Material, servicio, trabajo ejecutado…" required style={st.input} />
+                    <input
+                      name="descripcion"
+                      value={form.descripcion}
+                      onChange={handleChange}
+                      placeholder="Material, servicio, trabajo ejecutado…"
+                      required
+                      style={st.input}
+                    />
                   </div>
                 </div>
 
                 {form.montoNeto > 0 && (
-                  <div style={{ background: "var(--bg-base)", borderRadius: 10, padding: 14, border: "1px solid var(--border-subtle)" }}>
+                  <div
+                    style={{
+                      background: "var(--bg-base)",
+                      borderRadius: 10,
+                      padding: 14,
+                      border: "1px solid var(--border-subtle)",
+                    }}
+                  >
                     {[
-                      { label: "Neto",     value: fmt(form.montoNeto), color: "var(--text-primary)" },
-                      { label: "IVA 19%",  value: `+${fmt(iva)}`,       color: "var(--primary)" },
+                      {
+                        label: "Neto",
+                        value: fmt(form.montoNeto),
+                        color: "var(--text-primary)",
+                      },
+                      {
+                        label: "IVA 19%",
+                        value: `+${fmt(iva)}`,
+                        color: "var(--primary)",
+                      },
                     ].map(({ label, value, color }) => (
-                      <div key={label} style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
-                        <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>{label}</span>
-                        <span style={{ fontSize: 12, fontFamily: "var(--font-mono)", fontWeight: 600, color }}>{value}</span>
+                      <div
+                        key={label}
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          marginBottom: 6,
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: 12,
+                            color: "var(--text-secondary)",
+                          }}
+                        >
+                          {label}
+                        </span>
+                        <span
+                          style={{
+                            fontSize: 12,
+                            fontFamily: "var(--font-mono)",
+                            fontWeight: 600,
+                            color,
+                          }}
+                        >
+                          {value}
+                        </span>
                       </div>
                     ))}
-                    <div style={{ borderTop: "1px solid var(--border-subtle)", paddingTop: 8, display: "flex", justifyContent: "space-between" }}>
-                      <span style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary)" }}>TOTAL</span>
-                      <span style={{ fontSize: 16, fontWeight: 800, fontFamily: "var(--font-mono)", color: "var(--status-success)" }}>{fmt(total)}</span>
+                    <div
+                      style={{
+                        borderTop: "1px solid var(--border-subtle)",
+                        paddingTop: 8,
+                        display: "flex",
+                        justifyContent: "space-between",
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontSize: 14,
+                          fontWeight: 700,
+                          color: "var(--text-primary)",
+                        }}
+                      >
+                        TOTAL
+                      </span>
+                      <span
+                        style={{
+                          fontSize: 16,
+                          fontWeight: 800,
+                          fontFamily: "var(--font-mono)",
+                          color: "var(--status-success)",
+                        }}
+                      >
+                        {fmt(total)}
+                      </span>
                     </div>
                   </div>
                 )}
 
-                <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, paddingTop: 8, borderTop: "1px solid var(--border-subtle)", marginTop: "auto" }}>
-                  <button type="button" onClick={() => setShowModal(false)}
-                    style={{ background: "transparent", color: "var(--text-secondary)", border: "1px solid var(--border-default)", borderRadius: 8, padding: "9px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "flex-end",
+                    gap: 10,
+                    paddingTop: 8,
+                    borderTop: "1px solid var(--border-subtle)",
+                    marginTop: "auto",
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setShowModal(false)}
+                    style={{
+                      background: "transparent",
+                      color: "var(--text-secondary)",
+                      border: "1px solid var(--border-default)",
+                      borderRadius: 8,
+                      padding: "9px 16px",
+                      fontSize: 13,
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                  >
                     Cancelar
                   </button>
-                  <button type="submit" disabled={saving}
-                    style={{ display: "flex", alignItems: "center", gap: 6, background: saving ? "var(--text-muted)" : "var(--primary)", color: "#fff", border: "none", borderRadius: 8, padding: "9px 16px", fontSize: 13, fontWeight: 700, cursor: saving ? "not-allowed" : "pointer" }}>
-                    {saving ? <><Loader2 size={13} /> Guardando…</> : <><CheckCircle2 size={13} /> Registrar Gasto</>}
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                      background: saving
+                        ? "var(--text-muted)"
+                        : "var(--primary)",
+                      color: "#fff",
+                      border: "none",
+                      borderRadius: 8,
+                      padding: "9px 16px",
+                      fontSize: 13,
+                      fontWeight: 700,
+                      cursor: saving ? "not-allowed" : "pointer",
+                    }}
+                  >
+                    {saving ? (
+                      <>
+                        <Loader2 size={13} /> Guardando…
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 size={13} /> Registrar Gasto
+                      </>
+                    )}
                   </button>
                 </div>
               </form>

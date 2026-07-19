@@ -25,7 +25,11 @@ interface Props {
   className?: string;
 }
 
-export function BarraEstadoHerramienta({ proyectoId, guardando = false, className = "" }: Props) {
+export function BarraEstadoHerramienta({
+  proyectoId,
+  guardando = false,
+  className = "",
+}: Props) {
   // "Guardado hace Xs" — recordamos el último guardado terminado
   const [ultimoGuardado, setUltimoGuardado] = useState<Date | null>(null);
   const guardandoPrev = useRef(guardando);
@@ -45,24 +49,34 @@ export function BarraEstadoHerramienta({ proyectoId, guardando = false, classNam
         className={`flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-3 rounded-xl mb-4 ${className}`}
         style={{
           background: "color-mix(in srgb, var(--accent) 8%, transparent)",
-          border: "1px solid color-mix(in srgb, var(--accent) 35%, transparent)",
+          border:
+            "1px solid color-mix(in srgb, var(--accent) 35%, transparent)",
         }}
-        role="alert">
+        role="alert"
+      >
         <div className="flex items-center gap-2.5 flex-1">
-          <AlertTriangle size={15} style={{ color: "var(--accent)", flexShrink: 0 }} />
+          <AlertTriangle
+            size={15}
+            style={{ color: "var(--accent)", flexShrink: 0 }}
+          />
           <div>
-            <p className="text-[11.5px] font-black" style={{ color: "var(--text-primary)" }}>
+            <p
+              className="text-[11.5px] font-black"
+              style={{ color: "var(--text-primary)" }}
+            >
               Sin proyecto activo — tu trabajo NO se está guardando
             </p>
             <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>
-              Selecciona un proyecto para persistir con versionado y auditoría (Firestore + caché local).
+              Selecciona un proyecto para persistir con versionado y auditoría
+              (Firestore + caché local).
             </p>
           </div>
         </div>
         <Link
           href="/dashboard/proyectos"
           className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[10.5px] font-black uppercase tracking-wider transition-transform hover:scale-[1.03] flex-shrink-0"
-          style={{ background: "var(--accent)", color: "#fff" }}>
+          style={{ background: "var(--accent)", color: "#fff" }}
+        >
           <FolderOpen size={12} /> Elegir proyecto
         </Link>
       </motion.div>
@@ -76,26 +90,39 @@ export function BarraEstadoHerramienta({ proyectoId, guardando = false, classNam
         {guardando ? (
           <motion.span
             key="guardando"
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
             className="flex items-center gap-1.5 text-[10px] font-bold"
-            style={{ color: "var(--text-muted)" }}>
+            style={{ color: "var(--text-muted)" }}
+          >
             <Loader2 size={11} className="animate-spin" /> Guardando…
           </motion.span>
         ) : ultimoGuardado ? (
           <motion.span
             key="guardado"
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
             className="flex items-center gap-1.5 text-[10px] font-bold"
-            style={{ color: "var(--text-muted)" }}>
+            style={{ color: "var(--text-muted)" }}
+          >
             <Check size={11} style={{ color: "#16A34A" }} />
-            Guardado {ultimoGuardado.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" })}
+            Guardado{" "}
+            {ultimoGuardado.toLocaleTimeString("es-CL", {
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
           </motion.span>
         ) : (
           <motion.span
             key="auto"
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
             className="text-[10px] font-bold"
-            style={{ color: "var(--text-muted)" }}>
+            style={{ color: "var(--text-muted)" }}
+          >
             Guardado automático activo
           </motion.span>
         )}

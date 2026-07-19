@@ -7,14 +7,17 @@ import React, { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { ShieldCheck, WifiOff, RefreshCw } from "lucide-react";
-import { processOfflineQueue, getQueueLength } from "@/lib/services/offlineQueueService";
+import {
+  processOfflineQueue,
+  getQueueLength,
+} from "@/lib/services/offlineQueueService";
 
 /** Lee una cookie del lado del cliente */
 function getClientCookie(name: string): string | undefined {
   if (typeof document === "undefined") return undefined;
   return document.cookie
     .split("; ")
-    .find((c) => c.startsWith(`${name}=`))
+    .find((c) => c.startsWith(name + "="))
     ?.split("=")[1];
 }
 
@@ -54,7 +57,7 @@ function LoadingScreen() {
                 style={{
                   background: "var(--primary)",
                   opacity: delay === 0 ? 1 : delay === 150 ? 0.5 : 0.25,
-                  animationDelay: `${delay}ms`,
+                  animationDelay: delay + "ms",
                 }}
               />
             ))}
@@ -110,7 +113,8 @@ function SyncNotification({ synced }: { synced: number }) {
     >
       <RefreshCw size={12} strokeWidth={2.5} />
       <span>
-        Conexion restaurada - {synced} registro{synced !== 1 ? "s" : ""} sincronizado
+        Conexion restaurada - {synced} registro{synced !== 1 ? "s" : ""}{" "}
+        sincronizado
         {synced !== 1 ? "s" : ""}
       </span>
     </div>
@@ -122,12 +126,12 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [redirecting, setRedirecting] = useState(false);
   const [isGuestSession] = useState(
-    () => getClientCookie("guest_session") === "true"
+    () => getClientCookie("guest_session") === "true",
   );
 
-  // ── Offline state ─────────────────────────────────────────────────────────
+  // Offline state
   const [isOnline, setIsOnline] = useState(
-    typeof navigator !== "undefined" ? navigator.onLine : true
+    typeof navigator !== "undefined" ? navigator.onLine : true,
   );
   const [queueLength, setQueueLength] = useState(0);
   const [syncedCount, setSyncedCount] = useState<number | null>(null);
@@ -162,7 +166,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     };
   }, [handleOnline, handleOffline, refreshQueueLength]);
 
-  // ── Auth guard ────────────────────────────────────────────────────────────
+  // Auth guard
   useEffect(() => {
     if (!loading && !user && !isGuestSession) {
       setTimeout(() => setRedirecting(true), 0);
@@ -181,12 +185,21 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const showBanner = !isOnline || syncedCount !== null;
 
   return (
-    <>
+    <React.Fragment>
       {!isOnline && <OfflineBanner queueLength={queueLength} />}
-      {isOnline && syncedCount !== null && <SyncNotification synced={syncedCount} />}
-      <div style={{ paddingTop: showBanner ? "2rem" : 0 }}>
+      {isOnline && syncedCount !== null && (
+        <SyncNotification synced={syncedCount} />
+      )}
+      <div
+        style={{
+          paddingTop: showBanner ? "2rem" : 0,
+          display: "flex",
+          flexDirection: "column",
+          flex: 1,
+        }}
+      >
         {children}
       </div>
-    </>
+    </React.Fragment>
   );
 }

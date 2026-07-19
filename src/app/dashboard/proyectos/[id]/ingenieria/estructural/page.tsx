@@ -1,635 +1,476 @@
 "use client";
 
 /**
- * ANÁLISIS ESTRUCTURAL — Unified Master Page
- * Tab 1: Cálculo NCh 433 / NCh 430 — Sísmica + Viga HA
- * Tab 2: Memoria Estructural — Editor + PDF (jsPDF)
+ * ANÁLISIS ESTRUCTURAL — Planilla Profesional Refactorizada
+ * Conectada al EngineeringPageShell y Firebase (useEstadoHerramienta)
  */
 
-import React, { useState, useMemo } from "react";
+import React, { useMemo } from "react";
 import { useParams } from "next/navigation";
-import {
-  BarChart3, ChevronLeft, FileDown, Activity, MapPin,
-  Navigation, BookOpen, Calculator, Plus, Trash2, CheckCircle2, Info,
-} from "lucide-react";
-import { cn } from "@/lib/utils";
-import { exportMemoriaPDF } from "@/lib/pdf/memoriaTemplate";
-import { motion, AnimatePresence } from "framer-motion";
+import { FlaskConical } from "lucide-react";
+import { motion } from "framer-motion";
+
+import { useProyectoActivo } from "@/hooks/useProyectoActivo";
 import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
-import { useProGate } from "@/hooks/useProGate";
+import {
+  EngineeringPageShell,
+  EngInput,
+  EngSelect,
+  ResultTable,
+  ComplianceBadge,
+  type EngineeringTab,
+} from "@/components/engineering/EngineeringPageShell";
 
-// ── NCh 433 Constants ─────────────────────────────────────────────────────────
-const ZONAS_SISMICAS = [
-  { zona: 1, ao: 0.20, descripcion: "Zona de menor sismicidad (extremo norte)" },
-  { zona: 2, ao: 0.30, descripcion: "Zona de sismicidad moderada" },
-  { zona: 3, ao: 0.40, descripcion: "Zona de mayor sismicidad (centro-sur)" },
-];
-const TIPOS_SUELO = [
-  { tipo: "A", descripcion: "Roca o suelo cementado", S: 0.9, To: 0.15, Tp: 0.30 },
-  { tipo: "B", descripcion: "Roca blanda / suelo muy denso", S: 1.0, To: 0.20, Tp: 0.50 },
-  { tipo: "C", descripcion: "Suelo denso / medianamente denso", S: 1.05, To: 0.25, Tp: 0.80 },
-  { tipo: "D", descripcion: "Suelo blando o medianamente rígido", S: 1.20, To: 0.30, Tp: 1.20 },
-  { tipo: "E", descripcion: "Suelo muy blando", S: 1.30, To: 0.40, Tp: 2.00 },
-];
-const USOS = [
-  { categoria: "I",   I: 0.6, descripcion: "Instalaciones menores" },
-  { categoria: "II",  I: 1.0, descripcion: "Edificios de uso normal (viviendas)" },
-  { categoria: "III", I: 1.2, descripcion: "Servicios esenciales" },
-  { categoria: "IV",  I: 1.4, descripcion: "Infraestructura crítica" },
-];
-const R_SISTEMAS = [
-  { sistema: "Muros HA", R: 7, descripcion: "Muros de Hormigón Armado" },
-  { sistema: "Marcos HA", R: 5, descripcion: "Marcos de Hormigón Armado" },
-  { sistema: "Muros Alb.", R: 5, descripcion: "Muros de Albañilería Confinada" },
-  { sistema: "Marcos Acero", R: 6, descripcion: "Marcos de Acero" },
-];
+import Link from "next/link";
+import { Boxes } from "lucide-react";
+import { MotorNCh433_2026, type ZonaSismica, type SistemaEstructural } from "@/lib/engines/motor-nch433-2026";
+import { StructuralEngine } from "@/lib/engines/structural";
+import { BuscadorVarillas } from "@/lib/engines/buscadorVarillas";
+import MemoriaPreview from "@/components/ui/MemoriaPreview";
 
-// ── Structural Calc State ──────────────────────────────────────────────────────
-interface EstructuralCalcState {
-  zona: number; tipoSuelo: string; uso: string; sistema: string;
-  T: string; peso: string;
-  fck: string; fy: string; b: string; d: string; Mu: string;
+// ── Tipos y Estado Inicial ────────────────────────────────────────────────────
+
+interface EstructuralState {
+  tab: "sismica" | "viga" | "losa" | "pilar" | "varillas";
+  // Sismica
+  vs30: number;
+  zona: ZonaSismica;
+  sistema: SistemaEstructural;
+  pisos: number;
+  pesoW: number;
+  importI: number;
+  // Viga
+  vigaL: number;
+  vigaW: number;
+  // Losa
+  losaL: number;
+  losaW: number;
+  // Pilar
+  pilB: number;
+  pilH: number;
+  pilHm: number;
+  pilP: number;
+  // Zapata
+  zapP: number;
+  zapSig: number;
+  // Buscador de varillas
+  varAsCm2: number;
+  varAnchoCm: number;
+  varDiametroSel: number;
+  // Memoria UI local
+  previewOpen: boolean;
 }
-const ESTRUC_CALC_DEFAULT: EstructuralCalcState = {
-  zona: 3, tipoSuelo: "C", uso: "II", sistema: "Muros HA",
-  T: "0.3", peso: "5000",
-  fck: "25", fy: "420", b: "30", d: "50", Mu: "150",
+
+const INITIAL_STATE: EstructuralState = {
+  tab: "sismica",
+  vs30: 320,
+  zona: "Z2",
+  sistema: "hormigon_muros",
+  pisos: 5,
+  pesoW: 5000,
+  importI: 1.0,
+  vigaL: 6.0,
+  vigaW: 25,
+  losaL: 5.0,
+  losaW: 6.0,
+  pilB: 40,
+  pilH: 40,
+  pilHm: 3.0,
+  pilP: 800,
+  zapP: 800,
+  zapSig: 120,
+  varAsCm2: 8,
+  varAnchoCm: 30,
+  varDiametroSel: 16,
+  previewOpen: false,
 };
 
-// ── Memoria Types ─────────────────────────────────────────────────────────────
-interface EstructMetadatos {
-  codigoDocumento: string; revision: string; fechaEmision: string;
-  calculista: string; rutCalculista: string; registroSEREMI: string; receptorITO: string;
-}
-interface EstructProyecto {
-  nombre: string; mandante: string; direccionCalle: string;
-  comuna: string; region: string; latitud: string; longitud: string;
-}
-interface EstructCapitulo { id: string; orden: number; titulo: string; contenido: string; }
-interface EstructComputo { id: string; item: string; descripcion: string; unidad: string; cantidad: number; precioUnitarioCLP: number; }
-interface MemoriaEstructuralState {
-  metadatos: EstructMetadatos; proyecto: EstructProyecto;
-  capitulos: EstructCapitulo[]; computos: EstructComputo[];
-}
-const ESTRUC_DOC_DEFAULT: MemoriaEstructuralState = {
-  metadatos: {
-    codigoDocumento: "2140-C-EST-INF-001", revision: "Rev. A",
-    fechaEmision: new Date().toISOString().split("T")[0],
-    calculista: "Nombre Ingeniero Civil Estructural",
-    rutCalculista: "12.345.678-9", registroSEREMI: "N° 12345 MOP/SEREMI",
-    receptorITO: "Nombre Inspector (ITO)",
-  },
-  proyecto: {
-    nombre: "PROYECTO ESTRUCTURAL", mandante: "MANDANTE S.A.",
-    direccionCalle: "Av. Principal 1234", comuna: "Santiago", region: "Metropolitana",
-    latitud: "-33.4569", longitud: "-70.6483",
-  },
-  capitulos: [
-    { id: "ec1", orden: 1, titulo: "OBJETIVOS Y ALCANCES",
-      contenido: "La presente Memoria de Cálculo Estructural tiene por objetivo el dimensionamiento y verificación de los elementos resistentes de la estructura, asegurando el cumplimiento de la normativa vigente en resistencia sísmica, resistencia de materiales y estado límite último y de servicio." },
-    { id: "ec2", orden: 2, titulo: "NORMATIVA APLICABLE",
-      contenido: "NCh 433:1996 mod. 2009 — Diseño Sísmico de Edificios. NCh 430:2008 — Hormigón Armado (equivalente a ACI 318-14). DS N°61/2011 MINVU. NCh 1537:2009 — Diseño Estructural de Edificios. NCh 432:1971 — Cargas de nieve. Norma Chilena de Acero NCh 427." },
-    { id: "ec3", orden: 3, titulo: "MATERIALES Y PROPIEDADES",
-      contenido: "Hormigón: f'c = 25 MPa (H25), módulo de elasticidad Ec = 4700√f'c. Acero de refuerzo: fy = 420 MPa (A630-420H), fsu ≥ 630 MPa. Albañilería: fm = 6 MPa, módulo Em = 750·fm. Acero estructural ASTM A36/A572." },
-    { id: "ec4", orden: 4, titulo: "ANÁLISIS SÍSMICO NCh 433",
-      contenido: "Análisis espectral modal con espectro de diseño según NCh 433. Zona sísmica y tipo de suelo determinan los parámetros S, To, Tp. El cortante basal Q = Cd × W debe ser ≥ Qmín = 0.05W. Sistema de resistencia sísmica según clasificación de muros o marcos." },
-  ],
-  computos: [
-    { id: "ecm1", item: "1.1", descripcion: "Hormigón H25 en Fundaciones", unidad: "m³", cantidad: 45, precioUnitarioCLP: 185000 },
-    { id: "ecm2", item: "1.2", descripcion: "Hormigón H30 en Pilares y Vigas", unidad: "m³", cantidad: 80, precioUnitarioCLP: 210000 },
-    { id: "ecm3", item: "2.1", descripcion: "Acero A630-420H en Losas (KG)", unidad: "kg", cantidad: 4200, precioUnitarioCLP: 1350 },
-    { id: "ecm4", item: "2.2", descripcion: "Moldaje para Estructura (m²)", unidad: "m²", cantidad: 320, precioUnitarioCLP: 35000 },
-  ],
-};
+const TABS: EngineeringTab[] = [
+  { id: "sismica", label: "🌍 Sísmica NCh433" },
+  { id: "viga", label: "📏 Viga HA" },
+  { id: "losa", label: "⬜ Losa HA" },
+  { id: "pilar", label: "🏛️ Pilar / Zapata" },
+  { id: "varillas", label: "🔩 Varillas" },
+];
 
-// ── Component ─────────────────────────────────────────────────────────────────
+// ── Helper UI: KPI Card ───────────────────────────────────────────────────────
+
+function KPI({ label, value, unit, status, sub }: { label: string; value: string | number; unit?: string; status?: "ok"|"warning"|"error"|"info"; sub?: string }) {
+  const statusColors = {
+    ok: "text-emerald-500 bg-emerald-500/10 border-emerald-500/20",
+    warning: "text-amber-500 bg-amber-500/10 border-amber-500/20",
+    error: "text-red-500 bg-red-500/10 border-red-500/20",
+    info: "text-[var(--primary)] bg-[var(--primary)]/10 border-[var(--primary)]/20",
+  };
+  const colorClass = status ? statusColors[status] : "text-[var(--text-primary)] bg-[var(--bg-surface)] border-[var(--border-subtle)]";
+  
+  return (
+    <div className={`rounded-2xl p-4 border ${colorClass}`}>
+      <p className="text-[10px] font-black uppercase tracking-[0.1em] text-[var(--text-muted)] mb-1">
+        {label}
+      </p>
+      <div className="flex items-baseline gap-1">
+        <p className={`text-xl font-black leading-tight font-mono ${status ? colorClass.split(" ")[0] : "text-[var(--text-primary)]"}`}>
+          {value}
+        </p>
+        {unit && <span className="text-[10px] text-[var(--text-muted)] font-bold">{unit}</span>}
+      </div>
+      {sub && <p className="text-[10px] font-medium text-[var(--text-muted)] mt-1">{sub}</p>}
+    </div>
+  );
+}
+
+// ── Componente Principal ──────────────────────────────────────────────────────
 
 export default function EstructuralPage() {
-  const params = useParams();
-  const projectIdParam = (params?.id as string) ?? "global";
-  const { requirePro } = useProGate();
+  const { proyecto, proyectoId } = useProyectoActivo();
 
-  const [estrucTab, setEstrucTab] = useState<"calculo" | "memoria">("calculo");
-  const [isExporting, setIsExporting] = useState(false);
-
-  // ── Calculation state ────────────────────────────────────────────────────────
-  const { estado: calc, setEstado: setCalc } =
-    useEstadoHerramienta<EstructuralCalcState>(projectIdParam, "estructural", ESTRUC_CALC_DEFAULT);
-
-  const sismo = useMemo(() => {
-    const zonaInfo = ZONAS_SISMICAS.find(z => z.zona === calc.zona) ?? ZONAS_SISMICAS[2];
-    const sueloInfo = TIPOS_SUELO.find(s => s.tipo === calc.tipoSuelo) ?? TIPOS_SUELO[2];
-    const usoInfo = USOS.find(u => u.categoria === calc.uso) ?? USOS[1];
-    const sistemaInfo = R_SISTEMAS.find(s => s.sistema === calc.sistema) ?? R_SISTEMAS[0];
-    const Tn = parseFloat(calc.T) || 0.3;
-    const W = parseFloat(calc.peso) || 1000;
-    const { ao } = zonaInfo; const { S, To, Tp } = sueloInfo;
-    const I = usoInfo.I; const R = sistemaInfo.R;
-    let Sa: number;
-    if (Tn <= To) Sa = ao * S * (1 + (2.5 - 1) * Tn / To);
-    else if (Tn <= Tp) Sa = ao * S * 2.5;
-    else Sa = ao * S * 2.5 * (Tp / Tn);
-    const Cd = Sa * I / R;
-    const Qmin = 0.05 * W;
-    const Q = Math.max(Cd * W, Qmin);
-    return { Sa: Sa.toFixed(3), Cd: Cd.toFixed(3), Q: Q.toFixed(0), Qmin: Qmin.toFixed(0) };
-  }, [calc]);
-
-  const viga = useMemo(() => {
-    const fckN = parseFloat(calc.fck) || 25;
-    const fyN = parseFloat(calc.fy) || 420;
-    const bN = parseFloat(calc.b) / 100 || 0.3;
-    const dN = parseFloat(calc.d) / 100 || 0.5;
-    const MuN = parseFloat(calc.Mu) * 1000 || 150000;
-    const phi = 0.9;
-    const disc = dN * dN - (2 * MuN) / (phi * 0.85 * fckN * 1000 * bN);
-    if (disc < 0) return { As: "—", rho: "—", rhoMin: "—", rhoMax: "—", ok: false, msg: "Sección insuficiente" };
-    const a = dN - Math.sqrt(disc);
-    const As = MuN / (phi * fyN * 1000 * (dN - a / 2));
-    const AsCm2 = As * 10000;
-    const rho = As / (bN * dN) * 100;
-    const rhoMin = 0.8 * Math.sqrt(fckN) / fyN * 100;
-    const rhoMax = 0.5 * 0.85 * 0.85 * fckN / fyN * 100;
-    const ok = rho >= rhoMin && rho <= rhoMax;
-    return {
-      As: AsCm2.toFixed(2), rho: rho.toFixed(3),
-      rhoMin: rhoMin.toFixed(3), rhoMax: rhoMax.toFixed(3),
-      ok, msg: ok ? "Diseño válido NCh 430" : `Cuantía fuera de rango [${rhoMin.toFixed(3)}% — ${rhoMax.toFixed(3)}%]`,
-    };
-  }, [calc]);
-
-  const setCalcField = (field: keyof EstructuralCalcState, val: string | number) =>
-    setCalc(s => ({ ...s, [field]: val }));
-
-  // ── Memoria state ────────────────────────────────────────────────────────────
-  const { estado: estrucDoc, setEstado: setEstrucDoc } =
-    useEstadoHerramienta<MemoriaEstructuralState>(projectIdParam, "memoria-estructural", ESTRUC_DOC_DEFAULT);
-
-  const estrucIndexado = [...estrucDoc.capitulos].sort((a, b) => a.orden - b.orden);
-  const estrucCalcFin = estrucDoc.computos.reduce(
-    (acc, c) => { const sub = acc.subtotal + c.cantidad * c.precioUnitarioCLP; return { subtotal: sub, iva: sub * 0.19, total: sub * 1.19 }; },
-    { subtotal: 0, iva: 0, total: 0 },
+  const { estado, setEstado, guardando, version, cargando } = useEstadoHerramienta<EstructuralState>(
+    proyectoId,
+    "estructural",
+    INITIAL_STATE
   );
 
-  const updateEstrucMeta = (field: keyof EstructMetadatos, val: string) =>
-    setEstrucDoc(s => ({ ...s, metadatos: { ...s.metadatos, [field]: val } }));
-  const updateEstrucProy = (field: keyof EstructProyecto, val: string) =>
-    setEstrucDoc(s => ({ ...s, proyecto: { ...s.proyecto, [field]: val } }));
-  const updateEstrucCap = (id: string, field: keyof EstructCapitulo, val: string | number) =>
-    setEstrucDoc(s => ({ ...s, capitulos: s.capitulos.map(c => c.id === id ? { ...c, [field]: val } : c) }));
-  const addEstrucCap = () => {
-    const max = estrucDoc.capitulos.reduce((m, c) => Math.max(m, c.orden), 0);
-    setEstrucDoc(s => ({ ...s, capitulos: [...s.capitulos, { id: `ec_${Date.now()}`, orden: max + 1, titulo: "NUEVO CAPÍTULO", contenido: "" }] }));
-  };
-  const delEstrucCap = (id: string) => setEstrucDoc(s => ({ ...s, capitulos: s.capitulos.filter(c => c.id !== id) }));
-  const updateEstrucComp = (id: string, field: keyof EstructComputo, val: string | number) =>
-    setEstrucDoc(s => ({ ...s, computos: s.computos.map(c => c.id === id ? { ...c, [field]: val } : c) }));
-  const addEstrucComp = () =>
-    setEstrucDoc(s => ({ ...s, computos: [...s.computos, { id: `ec_${Date.now()}`, item: `${s.computos.length + 1}.1`, descripcion: "Nueva partida", unidad: "Gl", cantidad: 1, precioUnitarioCLP: 0 }] }));
-  const delEstrucComp = (id: string) => setEstrucDoc(s => ({ ...s, computos: s.computos.filter(c => c.id !== id) }));
-
-  const generatePDF = async () => {
-    setIsExporting(true);
-    try {
-      await exportMemoriaPDF({
-        tituloDocumento: "MEMORIA DE CÁLCULO ESTRUCTURAL",
-        normativa: "NCh 433:2009 / NCh 430:2008",
-        especialidadBadge: "ESTRUCTURAL",
-        color: [51, 65, 85],
-        codigoDocumento: estrucDoc.metadatos.codigoDocumento,
-        revision: estrucDoc.metadatos.revision,
-        fechaEmision: estrucDoc.metadatos.fechaEmision,
-        calculista: estrucDoc.metadatos.calculista,
-        rutCalculista: estrucDoc.metadatos.rutCalculista,
-        registroSEREMI: estrucDoc.metadatos.registroSEREMI,
-        receptorITO: estrucDoc.metadatos.receptorITO,
-        nombreProyecto: estrucDoc.proyecto.nombre,
-        mandante: estrucDoc.proyecto.mandante,
-        direccion: `${estrucDoc.proyecto.direccionCalle}, ${estrucDoc.proyecto.comuna}, ${estrucDoc.proyecto.region}`,
-        kpis: [
-          { label: "Sa(T) Espectral", value: `${sismo.Sa}g`, sub: "Aceleración de diseño" },
-          { label: "Cortante Basal Q", value: `${parseFloat(sismo.Q).toLocaleString()} kN`, sub: `Cd = ${sismo.Cd}` },
-          { label: "As Requerido", value: `${viga.As} cm²`, sub: viga.msg, ok: viga.ok },
-          { label: "Zona Sísmica", value: `Zona ${calc.zona}`, sub: `Suelo tipo ${calc.tipoSuelo}` },
-        ],
-        capitulos: estrucIndexado.map(c => ({ orden: c.orden, titulo: c.titulo, contenido: c.contenido })),
-        computos: estrucDoc.computos,
-        filename: `Memoria_Estructural_NCh433_${estrucDoc.metadatos.codigoDocumento}.pdf`,
-      });
-    } catch (e) { console.error(e); } finally { setIsExporting(false); }
+  const update = <K extends keyof EstructuralState>(k: K, v: EstructuralState[K]) => {
+    setEstado((prev) => ({ ...prev, [k]: v }));
   };
 
-  const inpCls = "w-full rounded-lg px-3 py-2 text-xs font-mono font-bold outline-none transition-colors";
-  const inpSty = { background: "var(--bg-elevated)", border: "1px solid var(--border-subtle)", color: "var(--text-primary)" };
-  const selectSty = { background: "var(--bg-elevated)", border: "1px solid var(--border-subtle)", color: "var(--text-primary)", padding: "0.5rem 0.75rem", borderRadius: "0.5rem", fontSize: "0.8rem", width: "100%", outline: "none" };
+  // ── Cálculos ─────────────────────────────────────────────────────────────
+  const nch = useMemo(() => MotorNCh433_2026.calcular({
+    vs30_ms: estado.vs30,
+    zona: estado.zona,
+    sistema: estado.sistema,
+    pisos: estado.pisos,
+    peso_W_kN: estado.pesoW,
+    importancia_I: estado.importI,
+  }), [estado.vs30, estado.zona, estado.sistema, estado.pisos, estado.pesoW, estado.importI]);
+
+  const viga = useMemo(() => StructuralEngine.calcViga(estado.vigaL, estado.vigaW), [estado.vigaL, estado.vigaW]);
+  const losa = useMemo(() => StructuralEngine.calcLosa(estado.losaL, estado.losaW), [estado.losaL, estado.losaW]);
+  const pilar = useMemo(() => StructuralEngine.calcPilar(estado.pilB, estado.pilH, estado.pilHm, estado.pilP), [estado.pilB, estado.pilH, estado.pilHm, estado.pilP]);
+  const zapata = useMemo(() => StructuralEngine.calcZapata(estado.zapP, estado.zapSig), [estado.zapP, estado.zapSig]);
+  const opcionesVarillas = useMemo(() => BuscadorVarillas.buscar(estado.varAsCm2), [estado.varAsCm2]);
+  const espaciamiento = useMemo(
+    () => BuscadorVarillas.verificarEspaciamiento(
+      opcionesVarillas.find((o) => o.diametroMm === estado.varDiametroSel)?.cantidad ?? 2,
+      estado.varDiametroSel,
+      estado.varAnchoCm,
+    ),
+    [opcionesVarillas, estado.varDiametroSel, estado.varAnchoCm],
+  );
+
+  if (cargando) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh] flex-col gap-4">
+        <div className="w-8 h-8 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
+        <p className="text-[13px] text-[var(--text-muted)] font-bold">Cargando análisis estructural...</p>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen" style={{ background: "var(--bg-base)" }}>
-
-      {/* ══ TOPBAR ════════════════════════════════════════════════════════════ */}
-      <div className="sticky top-0 z-20 flex items-center justify-between px-5 gap-4"
-        style={{ height: "52px", background: "var(--bg-surface)", backdropFilter: "blur(12px)", borderBottom: "1px solid var(--border-default)" }}>
-        <div className="flex items-center gap-3 min-w-0">
-          <a href={`/dashboard/proyectos/${projectIdParam}/ingenieria`}
-            className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest transition-opacity hover:opacity-60 flex-shrink-0"
-            style={{ color: "var(--text-muted)" }}>
-            <ChevronLeft size={12} /> Ingeniería
-          </a>
-          <span style={{ color: "var(--border-default)" }}>/</span>
-          <div className="flex items-center gap-2 min-w-0">
-            <BarChart3 size={12} style={{ color: "var(--text-secondary)", flexShrink: 0 }} />
-            <span className="text-[11px] font-black truncate" style={{ color: "var(--text-primary)" }}>Análisis Estructural</span>
-            <span className="hidden sm:inline text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full"
-              style={{ background: "rgba(71,85,105,0.15)", color: "var(--text-secondary)" }}>
-              NCh 433 · NCh 430
-            </span>
+    <EngineeringPageShell
+      proyectoId={proyectoId!}
+      titulo="Análisis Estructural"
+      normativa="NCh 433 · NCh 430 · NCh 427 · NCh 2369 · DS N°61"
+      icon={FlaskConical}
+      accent="#64748b"
+      nombreProyecto={proyecto?.nombre}
+      tabs={TABS}
+      activeTab={estado.tab}
+      onTabChange={(t) => update("tab", t as EstructuralState["tab"])}
+      guardando={guardando}
+      version={version}
+      actions={
+        <>
+          <div className="px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-[10px] font-bold uppercase text-amber-600">
+            ⚠ Pre-dimensionamiento (Firma IES req.)
           </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="px-3 py-1.5 rounded-lg flex items-center gap-2 border text-[9px] font-black uppercase tracking-widest"
-            style={{ background: "rgba(71,85,105,0.10)", borderColor: "rgba(71,85,105,0.2)", color: "var(--text-secondary)" }}>
-            <CheckCircle2 size={12} className="animate-pulse" /> Auto-guardado
-          </div>
-        </div>
-      </div>
-
-      {/* ══ TAB BAR ═══════════════════════════════════════════════════════════ */}
-      <div className="flex gap-1 px-5 py-2.5 border-b" style={{ borderColor: "var(--border-default)", background: "var(--bg-surface)" }}>
-        {(["calculo", "memoria"] as const).map(t => (
-          <button key={t} onClick={() => setEstrucTab(t)}
-            className="px-4 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all"
-            style={{
-              background: estrucTab === t ? "var(--text-secondary)" : "var(--bg-elevated)",
-              color: estrucTab === t ? "var(--bg-base)" : "var(--text-secondary)",
-              border: `1px solid ${estrucTab === t ? "var(--text-secondary)" : "var(--border-default)"}`,
-            }}>
-            {t === "calculo" ? "🏗️ Cálculo NCh 433" : "📄 Memoria Estructural"}
+          <Link
+            href={`/dashboard/proyectos/${proyectoId}/ingenieria/estructural/matricial`}
+            className="flex items-center gap-2 px-4 py-2 bg-[var(--primary)]/10 border border-[var(--primary)]/20 text-[var(--primary)] rounded-xl text-xs font-bold hover:bg-[var(--primary)]/20 transition-colors"
+          >
+            <Boxes size={14} /> Análisis Matricial 2D
+          </Link>
+          <button
+            onClick={() => update("previewOpen", true)}
+            className="flex items-center gap-2 px-4 py-2 bg-[var(--bg-surface)] border border-[var(--border-default)] text-[var(--text-muted)] rounded-xl text-xs font-bold hover:bg-[var(--bg-elevated)] transition-colors"
+          >
+            Previsualizar Memoria
           </button>
-        ))}
+        </>
+      }
+    >
+      <div className="mt-4">
+        {/* ══════════════════ TAB 1: SÍSMICA NCh433 ════════════════════ */}
+        {estado.tab === "sismica" && (
+          <div className="flex flex-col gap-8">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+              <KPI label="Suelo" value={nch.claseSuelo} status="warning" sub={nch.descripcion_suelo.split("(")[0]} />
+              <KPI label="Cortante V" value={nch.cortante_base_V_kN.toFixed(0)} unit="kN" status="info" sub="NCh 433 Art. 6" />
+              <KPI label="Cs usado" value={nch.Cs_usado.toFixed(4)} status={nch.gobernadoPor === "formula" ? "ok" : "warning"} sub={nch.gobernadoPor === "formula" ? "Rige fórmula (6-2)" : nch.gobernadoPor === "minimo" ? "Rige Cmín" : "Rige Cmáx (Tabla 6.4)"} />
+              <KPI label="Periodo T*" value={nch.periodo_T_s.toFixed(2)} unit="s" status="info" sub={`0.1 × ${estado.pisos} pisos (estimado)`} />
+              <KPI label="Drift límite" value={(nch.drift_limite * 100).toFixed(2)} unit="%" status="info" sub="Art. 5.9" />
+              <KPI label="Factor R" value={nch.factor_R} status="error" sub={nch.descripcion_sistema.split(" ")[0]} />
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <div className="flex flex-col gap-6">
+                <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-6 rounded-[2rem]">
+                  <h3 className="text-sm font-bold mb-6">Parámetros sísmicos</h3>
+                  <div className="flex flex-col gap-4">
+                    <EngInput label="VS30 — Velocidad onda corte" value={estado.vs30} onChange={(v) => update("vs30", +v)} unit="m/s" step="10" />
+                    <EngSelect
+                      label="Zona sísmica"
+                      value={estado.zona}
+                      onChange={(v) => update("zona", v as ZonaSismica)}
+                      options={[
+                        { value: "Z1", label: "Z1 — Ao = 0.20g (La Araucanía, Sur)" },
+                        { value: "Z2", label: "Z2 — Ao = 0.30g (RM, Valparaíso)" },
+                        { value: "Z3", label: "Z3 — Ao = 0.40g (Norte)" },
+                      ]}
+                    />
+                    <EngSelect
+                      label="Sistema estructural"
+                      value={estado.sistema}
+                      onChange={(v) => update("sistema", v as SistemaEstructural)}
+                      options={[
+                        { value: "albanileria", label: "Albañilería confinada (R=2.5)" },
+                        { value: "hormigon_muros", label: "Muros HA (R=4.0)" },
+                        { value: "hormigon_porticos", label: "Pórticos HA (R=5.0)" },
+                        { value: "acero", label: "Acero (R=6.0)" },
+                      ]}
+                    />
+                    <div className="grid grid-cols-2 gap-4">
+                      <EngInput label="N° Pisos" value={estado.pisos} onChange={(v) => update("pisos", +v)} />
+                      <EngInput label="Peso W" value={estado.pesoW} onChange={(v) => update("pesoW", +v)} unit="kN" />
+                    </div>
+                    <EngSelect
+                      label="Factor de Importancia I"
+                      value={String(estado.importI)}
+                      onChange={(v) => update("importI", +v)}
+                      options={[
+                        { value: "1", label: "I = 1.0 — Uso normal" },
+                        { value: "1.2", label: "I = 1.2 — Especial" },
+                        { value: "1.5", label: "I = 1.5 — Crítica" },
+                      ]}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-6">
+                <ResultTable
+                  title="Resultados NCh 433:2009 — DS N°61/2011"
+                  rows={[
+                    { label: "Clase de suelo", value: `${nch.claseSuelo} (S=${nch.factor_S})` },
+                    { label: "Aceleración efectiva Ao", value: `${nch.aceleracion_ag}g` },
+                    { label: "Factor modificación R", value: nch.factor_R },
+                    { label: "C fórmula (6-2)", value: nch.Cs_formula.toFixed(4) },
+                    { label: "Cmín (Art. 6.2.3.1.1)", value: nch.Cs_min.toFixed(4) },
+                    { label: "Cmáx (Tabla 6.4)", value: nch.Cs_max.toFixed(4) },
+                    { label: "Cs usado", value: nch.Cs_usado.toFixed(4), highlight: true },
+                    { label: "Cortante basal V", value: nch.cortante_base_V_kN.toFixed(1), unit: "kN", status: "info", highlight: true },
+                  ]}
+                />
+                
+                {nch.advertencias.length > 0 && (
+                  <div className="p-4 bg-amber-500/10 border border-amber-500/20 rounded-[1.5rem]">
+                    <p className="text-[10px] font-bold text-amber-600 uppercase mb-2">Advertencias</p>
+                    <ul className="text-xs text-amber-700/80 space-y-1">
+                      {nch.advertencias.map((w, i) => <li key={i}>• {w}</li>)}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ══════════════════ TAB 2: VIGA HA ═══════════════════════════ */}
+        {estado.tab === "viga" && (
+          <div className="flex flex-col gap-8">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+              <KPI label="h mínimo" value={viga.alturaMinMm} unit="mm" status="info" sub="h ≥ L/12" />
+              <KPI label="Momento máx." value={viga.momentoKNm} unit="kN·m" status="warning" />
+              <KPI label="Cortante máx." value={viga.cortanteKN} unit="kN" status="error" />
+              <KPI label="As⁺ positivo" value={viga.armaduraPositiva_cm2} unit="cm²" status="ok" />
+              <KPI label="As⁻ negativo" value={viga.armaduraNeg_cm2} unit="cm²" status="ok" />
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-6 rounded-[2rem] flex flex-col gap-4">
+                <h3 className="text-sm font-bold">Datos de la viga</h3>
+                <EngInput label="Luz libre L" value={estado.vigaL} onChange={(v) => update("vigaL", +v)} unit="m" step="0.5" />
+                <EngInput label="Carga distribuida w" value={estado.vigaW} onChange={(v) => update("vigaW", +v)} unit="kN/m" />
+              </div>
+              
+              <ResultTable
+                title="Resultados pre-dimensionamiento"
+                rows={[
+                  { label: "Altura h mínima (L/12)", value: viga.alturaMinMm, unit: "mm" },
+                  { label: "Base recomendada (h/2)", value: viga.baseRecomMm, unit: "mm" },
+                  { label: "Momento máximo M", value: viga.momentoKNm, unit: "kN·m", status: "info", highlight: true },
+                  { label: "Armadura Positiva (As⁺)", value: viga.armaduraPositiva_cm2, unit: "cm²", status: "ok", highlight: true },
+                  { label: "Armadura Negativa (As⁻)", value: viga.armaduraNeg_cm2, unit: "cm²", status: "warning" },
+                ]}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* ══════════════════ TAB 3: LOSA HA ═══════════════════════════ */}
+        {estado.tab === "losa" && (
+          <div className="flex flex-col gap-8">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <KPI label="Espesor mín" value={losa.espesorMinMm} unit="mm" status="info" sub="e ≥ L/30" />
+              <KPI label="Momento máx." value={losa.momentoKNm} unit="kN·m/m" status="warning" />
+              <KPI label="Cortante máx." value={losa.cortanteKN} unit="kN/m" status="error" />
+              <div className="flex flex-col justify-center gap-2 p-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+                <ComplianceBadge cumple={losa.cumpleFlechaMin} label="Verificación Flecha" detail={`Flecha máx: ${losa.flechaMaxMm.toFixed(1)} mm`} />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-6 rounded-[2rem] flex flex-col gap-4">
+                <h3 className="text-sm font-bold">Datos de la losa</h3>
+                <EngInput label="Luz libre (dirección corta) L" value={estado.losaL} onChange={(v) => update("losaL", +v)} unit="m" step="0.5" />
+                <EngInput label="Carga total w" value={estado.losaW} onChange={(v) => update("losaW", +v)} unit="kN/m²" />
+              </div>
+
+              <ResultTable
+                title="Resultados NCh 430"
+                rows={[
+                  { label: "Espesor mínimo", value: losa.espesorMinMm, unit: "mm", highlight: true },
+                  { label: "Momento máximo M", value: losa.momentoKNm, unit: "kN·m/m", status: "info" },
+                  { label: "Cortante máximo V", value: losa.cortanteKN, unit: "kN/m" },
+                ]}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* ══════════════════ TAB 4: PILAR / ZAPATA ════════════════════ */}
+        {estado.tab === "pilar" && (
+          <div className="flex flex-col gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <div className="flex flex-col gap-4">
+                <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-6 rounded-[2rem] flex flex-col gap-4">
+                  <h3 className="text-sm font-bold">Pilar HA</h3>
+                  <div className="grid grid-cols-2 gap-4">
+                    <EngInput label="Largo b" value={estado.pilB} onChange={(v) => update("pilB", +v)} unit="cm" />
+                    <EngInput label="Ancho h" value={estado.pilH} onChange={(v) => update("pilH", +v)} unit="cm" />
+                  </div>
+                  <EngInput label="Altura libre H" value={estado.pilHm} onChange={(v) => update("pilHm", +v)} unit="m" />
+                  <EngInput label="Carga axial P" value={estado.pilP} onChange={(v) => update("pilP", +v)} unit="kN" />
+                </div>
+                
+                <ComplianceBadge cumple={pilar.cumpleEsbeltez} label="Esbeltez Pilar" detail={`λ = ${pilar.esbeltez} (límite 22)`} />
+                
+                  <ResultTable
+                    title="Resultados Pilar"
+                    rows={[
+                      { label: "Área mínima hormigón", value: pilar.pAreaMinCm2.toFixed(1), unit: "cm²" },
+                      { label: "Carga crítica Euler", value: pilar.cargaCriticaEulerKN.toFixed(0), unit: "kN" },
+                    ]}
+                  />
+              </div>
+
+              <div className="flex flex-col gap-4">
+                <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-6 rounded-[2rem] flex flex-col gap-4">
+                  <h3 className="text-sm font-bold">Zapata Aislada</h3>
+                  <EngInput label="Carga P" value={estado.zapP} onChange={(v) => update("zapP", +v)} unit="kN" />
+                  <EngInput label="Capacidad admisible suelo" value={estado.zapSig} onChange={(v) => update("zapSig", +v)} unit="kN/m²" />
+                </div>
+
+                <ResultTable
+                  title="Resultados Zapata"
+                  rows={[
+                    { label: "Área mínima de zapata", value: zapata.areaMinM2.toFixed(2), unit: "m²", highlight: true, status: "info" },
+                    { label: "Lado B (zapata cuadrada)", value: (zapata.ladoMm / 1000).toFixed(2), unit: "m", status: "ok" },
+                  ]}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ══════════════════ TAB 5: BUSCADOR DE VARILLAS ═══════════════ */}
+        {estado.tab === "varillas" && (
+          <div className="flex flex-col gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-6 rounded-[2rem] flex flex-col gap-4">
+                <h3 className="text-sm font-bold">Área de acero requerida</h3>
+                <EngInput
+                  label="As requerido"
+                  value={estado.varAsCm2}
+                  onChange={(v) => update("varAsCm2", +v)}
+                  unit="cm²"
+                  step="0.1"
+                />
+                <EngInput
+                  label="Ancho disponible de la sección (b)"
+                  value={estado.varAnchoCm}
+                  onChange={(v) => update("varAnchoCm", +v)}
+                  unit="cm"
+                  step="1"
+                />
+                {opcionesVarillas.length > 0 && (
+                  <EngSelect
+                    label="Verificar espaciamiento para diámetro"
+                    value={String(estado.varDiametroSel)}
+                    onChange={(v) => update("varDiametroSel", +v)}
+                    options={opcionesVarillas.map((o) => ({
+                      value: String(o.diametroMm),
+                      label: `Ø${o.diametroMm} — ${o.descripcion}`,
+                    }))}
+                  />
+                )}
+                <ComplianceBadge
+                  cumple={espaciamiento.cabe}
+                  label="Espaciamiento en 1 capa"
+                  detail={espaciamiento.observacion}
+                />
+              </div>
+
+              <ResultTable
+                title="Combinaciones ordenadas por menor exceso de acero"
+                rows={opcionesVarillas.map((o) => ({
+                  label: o.descripcion,
+                  value: `${o.asProvistoCm2} cm² (+${o.excesoPct}%)`,
+                  unit: `${o.pesoKgM} kg/m`,
+                  status: o.excesoPct < 10 ? "ok" : o.excesoPct < 25 ? "info" : "warning",
+                  highlight: o.diametroMm === estado.varDiametroSel,
+                }))}
+              />
+            </div>
+            <p className="text-[10px] text-[var(--text-muted)]">
+              Diámetros comerciales A630-420H (NCh 204). Espaciamiento mínimo según NCh 430: mayor entre 25mm y el diámetro de la barra.
+            </p>
+          </div>
+        )}
       </div>
 
-      {/* ══ CONTENT ═══════════════════════════════════════════════════════════ */}
-      <AnimatePresence mode="wait">
-
-        {/* ─── TAB 1: CÁLCULO ─────────────────────────────────────────────── */}
-        {estrucTab === "calculo" && (
-          <motion.div key="estruc-calculo" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="p-6 pb-20 space-y-6 max-w-5xl mx-auto">
-
-            {/* KPI row */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              {[
-                { label: "Sa(T) Espectral", value: `${sismo.Sa}g`, sub: "Aceleración de diseño" },
-                { label: "Cd Coef. Diseño", value: sismo.Cd, sub: "Sa × I / R" },
-                { label: "Cortante Basal Q", value: `${parseFloat(sismo.Q).toLocaleString()} kN`, sub: `Qmín: ${parseFloat(sismo.Qmin).toLocaleString()} kN` },
-                { label: "As requerido", value: viga.As !== "—" ? `${viga.As} cm²` : "Rediseñar", sub: viga.msg, ok: viga.ok },
-              ].map(k => (
-                <div key={k.label} className="rounded-2xl p-4" style={{
-                  background: k.ok === false ? "rgba(239,68,68,0.08)" : "var(--bg-surface)",
-                  border: `1px solid ${k.ok === false ? "rgba(239,68,68,0.25)" : "var(--border-default)"}`,
-                }}>
-                  <p className="text-[9px] font-black uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>{k.label}</p>
-                  <p className="text-2xl font-black mt-1" style={{ color: k.ok === false ? "#ef4444" : "var(--text-primary)" }}>{k.value}</p>
-                  <p className="text-[9px] mt-0.5" style={{ color: "var(--text-muted)" }}>{k.sub}</p>
-                </div>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Sismo */}
-              <div className="rounded-2xl p-5 space-y-4" style={{ background: "var(--bg-surface)", border: "1px solid var(--border-default)" }}>
-                <h2 className="text-sm font-black uppercase tracking-tight" style={{ color: "var(--text-primary)" }}>Análisis Sísmico — NCh 433</h2>
-                {[
-                  { label: "Zona sísmica", field: "zona" as const, options: ZONAS_SISMICAS.map(z => ({ v: String(z.zona), l: `Zona ${z.zona} — ao=${z.ao}g` })) },
-                  { label: "Tipo de suelo", field: "tipoSuelo" as const, options: TIPOS_SUELO.map(s => ({ v: s.tipo, l: `Tipo ${s.tipo} — ${s.descripcion.slice(0, 30)}` })) },
-                  { label: "Uso del edificio", field: "uso" as const, options: USOS.map(u => ({ v: u.categoria, l: `Cat. ${u.categoria} — ${u.descripcion}` })) },
-                  { label: "Sistema resistente", field: "sistema" as const, options: R_SISTEMAS.map(s => ({ v: s.sistema, l: `${s.sistema} (R=${s.R})` })) },
-                ].map(f => (
-                  <div key={f.field}>
-                    <label className="text-[9px] font-black uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>{f.label}</label>
-                    <select value={String((calc as Record<string, string|number>)[f.field])}
-                      onChange={e => setCalcField(f.field, f.field === "zona" ? Number(e.target.value) : e.target.value)}
-                      style={{ ...selectSty, marginTop: "0.25rem" }}>
-                      {f.options.map(o => <option key={o.v} value={o.v}>{o.l}</option>)}
-                    </select>
-                  </div>
-                ))}
-                <div className="grid grid-cols-2 gap-3">
-                  {([["Período T (s)", "T", "0.01"], ["Peso W (kN)", "peso", "1"]] as const).map(([label, field, step]) => (
-                    <div key={field}>
-                      <label className="text-[9px] font-black uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>{label}</label>
-                      <input type="number" value={(calc as Record<string, string|number>)[field] as string} step={step}
-                        onChange={e => setCalcField(field as keyof EstructuralCalcState, e.target.value)}
-                        className="mt-1 w-full rounded-xl px-3 py-2 text-sm outline-none"
-                        style={{ background: "var(--bg-elevated)", border: "1px solid var(--border-subtle)", color: "var(--text-primary)" }} />
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Viga HA */}
-              <div className="rounded-2xl p-5 space-y-4" style={{ background: "var(--bg-surface)", border: "1px solid var(--border-default)" }}>
-                <h2 className="text-sm font-black uppercase tracking-tight" style={{ color: "var(--text-primary)" }}>Diseño Viga HA — NCh 430 / ACI 318</h2>
-                {([
-                  ["f'c (MPa)", "fck", "0.5"],
-                  ["fy (MPa)", "fy", "1"],
-                  ["b — ancho (cm)", "b", "1"],
-                  ["d — peralte efectivo (cm)", "d", "1"],
-                  ["Mu — momento último (kN·m)", "Mu", "1"],
-                ] as const).map(([label, field, step]) => (
-                  <div key={field}>
-                    <label className="text-[9px] font-black uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>{label}</label>
-                    <input type="number" value={(calc as Record<string, string|number>)[field] as string} step={step}
-                      onChange={e => setCalcField(field as keyof EstructuralCalcState, e.target.value)}
-                      className="mt-1 w-full rounded-xl px-3 py-2 text-sm outline-none"
-                      style={{ background: "var(--bg-elevated)", border: "1px solid var(--border-subtle)", color: "var(--text-primary)" }} />
-                  </div>
-                ))}
-                <div className="rounded-xl p-4 space-y-2 text-xs" style={{
-                  background: viga.ok ? "rgba(34,197,94,0.08)" : "rgba(239,68,68,0.08)",
-                  border: `1px solid ${viga.ok ? "rgba(34,197,94,0.2)" : "rgba(239,68,68,0.2)"}`,
-                }}>
-                  {[
-                    ["As requerido", `${viga.As} cm²`],
-                    ["Cuantía ρ", `${viga.rho}%`],
-                    ["ρ mínimo", `${viga.rhoMin}%`],
-                    ["ρ máximo", `${viga.rhoMax}%`],
-                  ].map(([k, v]) => (
-                    <div key={k} className="flex justify-between">
-                      <span style={{ color: "var(--text-muted)" }}>{k}</span>
-                      <span className="font-black" style={{ color: viga.ok ? "#22c55e" : "#ef4444" }}>{v}</span>
-                    </div>
-                  ))}
-                  <p className="font-black text-center mt-2 uppercase text-[10px] tracking-widest" style={{ color: viga.ok ? "#22c55e" : "#ef4444" }}>{viga.msg}</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Normativa footer */}
-            <div className="rounded-2xl p-4" style={{ background: "rgba(71,85,105,0.06)", border: "1px solid var(--border-subtle)" }}>
-              <div className="flex items-start gap-3">
-                <Info size={16} style={{ color: "var(--text-muted)", flexShrink: 0, marginTop: "2px" }} />
-                <div className="text-xs space-y-1" style={{ color: "var(--text-secondary)" }}>
-                  <p className="font-bold" style={{ color: "var(--text-primary)" }}>Normativa aplicada:</p>
-                  <p>• NCh 433:1996 mod.2009 — Diseño sísmico de edificios</p>
-                  <p>• NCh 430:2008 — Diseño en hormigón armado (similar a ACI 318-14)</p>
-                  <p>• DS N°61/2011 — Reglamento que fija el diseño sísmico</p>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        )}
-
-        {/* ─── TAB 2: MEMORIA ─────────────────────────────────────────────── */}
-        {estrucTab === "memoria" && (
-          <motion.div key="estruc-memoria" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-0">
-
-              {/* EDITOR */}
-              <div className="lg:col-span-5 border-r p-6 md:p-8 overflow-y-auto"
-                style={{ borderColor: "var(--border-default)", background: "var(--bg-surface)", maxHeight: "calc(100vh - 112px)" }}>
-                <div className="mb-8">
-                  <h2 className="text-xl font-black uppercase tracking-tight flex items-center gap-3" style={{ color: "var(--text-primary)" }}>
-                    <BarChart3 size={20} style={{ color: "var(--text-secondary)" }} /> Editor Memoria Estructural
-                  </h2>
-                  <p className="text-[10px] font-bold uppercase tracking-widest mt-1" style={{ color: "var(--text-muted)" }}>
-                    NCh 433 / NCh 430 / DS N°61
-                  </p>
-                </div>
-                <div className="space-y-8">
-                  {/* Metadatos */}
-                  <section className="space-y-4">
-                    <h3 className="text-xs font-black uppercase tracking-widest border-b pb-2" style={{ color: "var(--text-secondary)", borderColor: "var(--border-subtle)" }}>
-                      1. Metadatos del Documento
-                    </h3>
-                    <div className="grid grid-cols-2 gap-4">
-                      {([
-                        { field: "codigoDocumento" as const, label: "Código Interno" },
-                        { field: "revision" as const, label: "Revisión" },
-                      ]).map(({ field, label }) => (
-                        <div key={field} className="space-y-1.5">
-                          <label className="text-[9px] font-black uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>{label}</label>
-                          <input type="text" value={estrucDoc.metadatos[field]} onChange={e => updateEstrucMeta(field, e.target.value)} className={inpCls} style={inpSty} />
-                        </div>
-                      ))}
-                      <div className="space-y-1.5">
-                        <label className="text-[9px] font-black uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>Fecha de Emisión</label>
-                        <input type="date" value={estrucDoc.metadatos.fechaEmision} onChange={e => updateEstrucMeta("fechaEmision", e.target.value)} className={inpCls} style={inpSty} />
-                      </div>
-                      <div className="space-y-1.5">
-                        <label className="text-[9px] font-black uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>Registro MOP/SEREMI</label>
-                        <input type="text" value={estrucDoc.metadatos.registroSEREMI} onChange={e => updateEstrucMeta("registroSEREMI", e.target.value)} className={inpCls} style={inpSty} />
-                      </div>
-                      <div className="col-span-2 space-y-1.5">
-                        <label className="text-[9px] font-black uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>Calculista / Profesional Responsable</label>
-                        <input type="text" value={estrucDoc.metadatos.calculista} onChange={e => updateEstrucMeta("calculista", e.target.value)} className={inpCls} style={inpSty} />
-                      </div>
-                      <div className="space-y-1.5">
-                        <label className="text-[9px] font-black uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>RUT</label>
-                        <input type="text" value={estrucDoc.metadatos.rutCalculista} onChange={e => updateEstrucMeta("rutCalculista", e.target.value)} className={inpCls} style={inpSty} />
-                      </div>
-                      <div className="space-y-1.5">
-                        <label className="text-[9px] font-black uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>Inspector / ITO</label>
-                        <input type="text" value={estrucDoc.metadatos.receptorITO} onChange={e => updateEstrucMeta("receptorITO", e.target.value)} className={inpCls} style={inpSty} />
-                      </div>
-                    </div>
-                  </section>
-
-                  {/* Proyecto */}
-                  <section className="space-y-4">
-                    <h3 className="text-xs font-black uppercase tracking-widest border-b pb-2 flex items-center gap-2" style={{ color: "var(--text-secondary)", borderColor: "var(--border-subtle)" }}>
-                      <MapPin size={14} /> 2. Datos del Proyecto
-                    </h3>
-                    <div className="space-y-3">
-                      {([
-                        { field: "nombre" as const, label: "Nombre del Proyecto" },
-                        { field: "mandante" as const, label: "Mandante / Propietario" },
-                        { field: "direccionCalle" as const, label: "Dirección" },
-                      ]).map(({ field, label }) => (
-                        <div key={field} className="space-y-1.5">
-                          <label className="text-[9px] font-black uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>{label}</label>
-                          <input type="text" value={estrucDoc.proyecto[field]} onChange={e => updateEstrucProy(field, e.target.value)} className={inpCls} style={inpSty} />
-                        </div>
-                      ))}
-                      <div className="grid grid-cols-2 gap-4">
-                        {(["latitud", "longitud"] as const).map(f => (
-                          <div key={f} className="space-y-1.5">
-                            <label className="text-[9px] font-black uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>{f.charAt(0).toUpperCase()+f.slice(1)}</label>
-                            <input type="text" value={estrucDoc.proyecto[f]} onChange={e => updateEstrucProy(f, e.target.value)} className={inpCls} style={inpSty} />
-                          </div>
-                        ))}
-                      </div>
-                      <div className="p-3 rounded-xl border" style={{ background: "var(--bg-elevated)", borderColor: "var(--border-default)" }}>
-                        <div className="flex items-center gap-2 mb-1">
-                          <Navigation size={11} className="text-green-400 animate-pulse" />
-                          <span className="text-[9px] font-black text-green-400 uppercase tracking-widest">GPS Vinculado</span>
-                        </div>
-                        <a href={`https://maps.google.com/?q=${estrucDoc.proyecto.latitud},${estrucDoc.proyecto.longitud}`}
-                          target="_blank" rel="noreferrer" className="text-[10px] font-mono text-blue-400 hover:text-blue-300 underline break-all">
-                          {`https://maps.google.com/?q=${estrucDoc.proyecto.latitud},${estrucDoc.proyecto.longitud}`}
-                        </a>
-                      </div>
-                    </div>
-                  </section>
-
-                  {/* Capítulos */}
-                  <section className="space-y-4">
-                    <div className="flex items-center justify-between border-b pb-2" style={{ borderColor: "var(--border-subtle)" }}>
-                      <h3 className="text-xs font-black uppercase tracking-widest flex items-center gap-2" style={{ color: "var(--text-secondary)" }}>
-                        <BookOpen size={14} /> 3. Capítulos
-                      </h3>
-                      <button onClick={addEstrucCap} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest"
-                        style={{ background: "var(--text-secondary)", color: "var(--bg-base)" }}>
-                        <Plus size={11} /> Capítulo
-                      </button>
-                    </div>
-                    <div className="space-y-4">
-                      {estrucIndexado.map((cap, idx) => (
-                        <div key={cap.id} className="space-y-2 p-4 rounded-xl border" style={{ background: "var(--bg-elevated)", borderColor: "var(--border-subtle)" }}>
-                          <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-black uppercase" style={{ color: "var(--text-muted)" }}>Capítulo {idx + 1}</span>
-                            <button onClick={() => delEstrucCap(cap.id)} className="p-1" style={{ color: "var(--text-muted)" }}
-                              onMouseEnter={e => (e.currentTarget.style.color = "#ef4444")}
-                              onMouseLeave={e => (e.currentTarget.style.color = "var(--text-muted)")}>
-                              <Trash2 size={12} />
-                            </button>
-                          </div>
-                          <input type="text" value={cap.titulo} onChange={e => updateEstrucCap(cap.id, "titulo", e.target.value)} className={inpCls}
-                            style={{ ...inpSty, background: "var(--bg-surface)" }} />
-                          <textarea value={cap.contenido} onChange={e => updateEstrucCap(cap.id, "contenido", e.target.value)} rows={4}
-                            className="w-full rounded-lg px-3 py-2 text-xs outline-none leading-relaxed"
-                            style={{ ...inpSty, background: "var(--bg-surface)", color: "var(--text-secondary)" }} />
-                        </div>
-                      ))}
-                    </div>
-                  </section>
-
-                  {/* Cómputos */}
-                  <section className="space-y-4">
-                    <div className="flex items-center justify-between border-b pb-2" style={{ borderColor: "var(--border-subtle)" }}>
-                      <h3 className="text-xs font-black uppercase tracking-widest flex items-center gap-2" style={{ color: "var(--text-secondary)" }}>
-                        <Calculator size={14} /> 4. Cómputos Métricos
-                      </h3>
-                      <button onClick={addEstrucComp} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest"
-                        style={{ background: "var(--text-secondary)", color: "var(--bg-base)" }}>
-                        <Plus size={11} /> Partida
-                      </button>
-                    </div>
-                    <div className="space-y-3">
-                      {estrucDoc.computos.map(c => (
-                        <div key={c.id} className="p-3 rounded-xl border space-y-2" style={{ background: "var(--bg-elevated)", borderColor: "var(--border-subtle)" }}>
-                          <div className="flex items-center gap-2">
-                            <input type="text" value={c.item} onChange={e => updateEstrucComp(c.id, "item", e.target.value)} placeholder="Ítem"
-                              className="w-16 rounded px-2 py-1.5 text-xs font-mono font-bold outline-none" style={{ ...inpSty, background: "var(--bg-surface)" }} />
-                            <input type="text" value={c.descripcion} onChange={e => updateEstrucComp(c.id, "descripcion", e.target.value)} placeholder="Descripción"
-                              className="flex-1 rounded px-2 py-1.5 text-xs font-bold outline-none" style={{ ...inpSty, background: "var(--bg-surface)" }} />
-                            <button onClick={() => delEstrucComp(c.id)} className="p-1" style={{ color: "var(--text-muted)" }}
-                              onMouseEnter={e => (e.currentTarget.style.color = "#ef4444")}
-                              onMouseLeave={e => (e.currentTarget.style.color = "var(--text-muted)")}>
-                              <Trash2 size={12} />
-                            </button>
-                          </div>
-                          <div className="grid grid-cols-3 gap-2">
-                            {([["unidad","text","Unidad"],["cantidad","number","Cant."],["precioUnitarioCLP","number","P. Unit. $"]] as const).map(([key,type,ph]) => (
-                              <input key={key} type={type} value={(c as Record<string, string|number>)[key]}
-                                onChange={e => updateEstrucComp(c.id, key, type === "number" ? Number(e.target.value) : e.target.value)}
-                                placeholder={ph} className="rounded px-2 py-1.5 text-xs font-mono font-bold outline-none"
-                                style={{ ...inpSty, background: "var(--bg-surface)" }} />
-                            ))}
-                          </div>
-                          <p className="text-[10px] font-bold font-mono text-right" style={{ color: "var(--text-muted)" }}>
-                            Total: ${(c.cantidad * c.precioUnitarioCLP).toLocaleString("es-CL")}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  </section>
-
-                  <button onClick={() => requirePro(generatePDF, "pdfExport")} disabled={isExporting}
-                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all"
-                    style={{ background: isExporting ? "var(--bg-elevated)" : "var(--text-secondary)", color: isExporting ? "var(--text-muted)" : "var(--bg-base)" }}>
-                    {isExporting ? <Activity className="animate-spin" size={14} /> : <FileDown size={14} />}
-                    {isExporting ? "Compilando..." : "Exportar PDF NCh 433"}
-                  </button>
-                </div>
-              </div>
-
-              {/* PREVIEW */}
-              <div className="lg:col-span-7 p-6 md:p-10 overflow-y-auto" style={{ background: "var(--bg-base)", maxHeight: "calc(100vh - 112px)" }}>
-                <div className="max-w-3xl mx-auto shadow-2xl rounded-sm border min-h-[1056px] p-10 md:p-14"
-                  style={{ background: "white", borderColor: "#e2e8f0", color: "#111" }}>
-                  <div className="flex items-start justify-between border-b-2 border-slate-700 pb-4 mb-10">
-                    <div className="space-y-1 font-mono text-[10px] font-bold text-slate-500">
-                      <p>CÓDIGO: {estrucDoc.metadatos.codigoDocumento}</p>
-                      <p>REV: {estrucDoc.metadatos.revision}</p>
-                    </div>
-                    <div className="text-center">
-                      <h1 className="text-sm font-black text-slate-900 uppercase tracking-widest">MEMORIA ESTRUCTURAL</h1>
-                      <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mt-1">NCh 433 / NCh 430 / DS N°61</p>
-                    </div>
-                    <div className="space-y-1 font-mono text-[10px] font-bold text-slate-500 text-right">
-                      <p>FECHA: {estrucDoc.metadatos.fechaEmision}</p><p>PÁGINA: 1 / N</p>
-                    </div>
-                  </div>
-                  <div className="space-y-10">
-                    <section>
-                      <h2 className="text-xs font-black text-slate-900 uppercase bg-slate-100 border-l-4 border-slate-700 p-2 mb-4">A. ANTECEDENTES</h2>
-                      <div className="font-mono text-xs text-slate-700 space-y-2 pl-2">
-                        <p><span className="text-slate-400">Obra:</span> {estrucDoc.proyecto.nombre}</p>
-                        <p><span className="text-slate-400">Mandante:</span> {estrucDoc.proyecto.mandante}</p>
-                        <p><span className="text-slate-400">Dirección:</span> {estrucDoc.proyecto.direccionCalle}, {estrucDoc.proyecto.comuna}</p>
-                      </div>
-                    </section>
-                    <div className="space-y-8">
-                      {estrucIndexado.map(cap => (
-                        <section key={"ec_"+cap.id} className="space-y-3">
-                          <h3 className="text-xs font-bold text-slate-900">{cap.orden}. {cap.titulo}</h3>
-                          <p className="text-xs text-slate-600 leading-relaxed text-justify">{cap.contenido}</p>
-                        </section>
-                      ))}
-                    </div>
-                    <section className="pt-6 border-t border-slate-200">
-                      <h2 className="text-xs font-black text-slate-900 uppercase bg-slate-100 border-l-4 border-slate-700 p-2 mb-4">D. CÓMPUTOS MÉTRICOS</h2>
-                      <table className="w-full text-left border-collapse font-mono text-[10px]">
-                        <thead><tr className="border-b-2 border-slate-800 text-slate-900"><th className="py-2 pr-2">Ítem</th><th className="py-2 px-2">Descripción</th><th className="py-2 px-2 text-center">Ud</th><th className="py-2 px-2 text-right">Cant.</th><th className="py-2 px-2 text-right">P.Unit</th><th className="py-2 pl-2 text-right font-black">Total ($)</th></tr></thead>
-                        <tbody className="divide-y divide-slate-200 text-slate-700">
-                          {estrucDoc.computos.map(c => (
-                            <tr key={c.id}>
-                              <td className="py-3 pr-2 font-bold">{c.item}</td><td className="py-3 px-2">{c.descripcion}</td>
-                              <td className="py-3 px-2 text-center">{c.unidad}</td><td className="py-3 px-2 text-right">{c.cantidad}</td>
-                              <td className="py-3 px-2 text-right tabular-nums">{c.precioUnitarioCLP.toLocaleString("es-CL")}</td>
-                              <td className="py-3 pl-2 text-right font-black text-slate-900 tabular-nums">{(c.cantidad * c.precioUnitarioCLP).toLocaleString("es-CL")}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                      <div className="flex justify-end pt-4">
-                        <div className="w-56 space-y-1 font-mono text-xs">
-                          <div className="flex justify-between text-slate-600"><span>Subtotal:</span><span>${estrucCalcFin.subtotal.toLocaleString("es-CL")}</span></div>
-                          <div className="flex justify-between text-slate-600"><span>IVA (19%):</span><span>${estrucCalcFin.iva.toLocaleString("es-CL")}</span></div>
-                          <div className="flex justify-between font-black border-t pt-2 text-slate-900"><span>TOTAL:</span><span>${estrucCalcFin.total.toLocaleString("es-CL")}</span></div>
-                        </div>
-                      </div>
-                    </section>
-                    <section className="pt-20 pb-10 grid grid-cols-2 gap-10">
-                      <div className="border-t border-slate-400 pt-4 text-center space-y-1 font-mono text-[10px] text-slate-600">
-                        <p className="font-bold text-slate-900">{estrucDoc.metadatos.calculista.toUpperCase()}</p>
-                        <p>RUT: {estrucDoc.metadatos.rutCalculista}</p>
-                        <p>{estrucDoc.metadatos.registroSEREMI}</p>
-                        <p className="font-black text-slate-900 pt-2 uppercase">Profesional Responsable</p>
-                      </div>
-                      <div className="border-t border-slate-400 pt-4 text-center space-y-1 font-mono text-[10px] text-slate-600">
-                        <p className="font-bold text-slate-900">{estrucDoc.metadatos.receptorITO.toUpperCase()}</p>
-                        <p className="font-black text-slate-900 pt-2 uppercase mt-6">V°B° ITO</p>
-                      </div>
-                    </section>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+      <MemoriaPreview
+        isOpen={estado.previewOpen}
+        onClose={() => update("previewOpen", false)}
+        especialidad="Análisis Estructural"
+        normativa="NCh 433, NCh 430, NCh 427"
+        proyecto={{
+          nombre: proyecto?.nombre ?? "Proyecto",
+          mandante: "Propietario",
+          direccion: "Sin especificar",
+          region: "Metropolitana",
+          tipo: "Edificacion",
+          superficie: 0,
+        }}
+        secciones={[
+          {
+            titulo: "1. Espectro Sísmico NCh433",
+            contenido: `Zona Sísmica: ${estado.zona}\nClase Suelo: ${nch.claseSuelo}\nCortante Basal V: ${nch.cortante_base_V_kN.toFixed(1)} kN\nCs: ${nch.Cs_usado.toFixed(4)}`,
+          },
+        ]}
+      />
+    </EngineeringPageShell>
   );
 }

@@ -1,7 +1,11 @@
-import { NextResponse } from 'next/server';
-import { ragEngine } from '@/lib/ai/rag-engine';
-import { verifyRequestAuth } from '@/lib/auth/apiAuth';
-import { checkRateLimit, getClientIp, RATE_LIMIT_CONFIGS } from '@/lib/infrastructure/rateLimiter';
+import { NextResponse } from "next/server";
+import { ragEngine } from "@/lib/ai/rag-engine";
+import { verifyRequestAuth } from "@/lib/auth/apiAuth";
+import {
+  checkRateLimit,
+  getClientIp,
+  RATE_LIMIT_CONFIGS,
+} from "@/lib/infrastructure/rateLimiter";
 
 /**
  * API ENDPOINT: AUDITORÍA TÉCNICA IA
@@ -15,17 +19,22 @@ export async function POST(req: Request) {
 
   // ── Rate Limiting ─────────────────────────────────────────────────────────────
   const ip = getClientIp(req);
-  const rateLimit = await checkRateLimit(`audit:${auth.uid}:${ip}`, RATE_LIMIT_CONFIGS.AI);
+  const rateLimit = await checkRateLimit(
+    `audit:${auth.uid}:${ip}`,
+    RATE_LIMIT_CONFIGS.AI,
+  );
   if (!rateLimit.allowed) {
     return NextResponse.json(
-      { error: `Demasiadas solicitudes. Intenta de nuevo en ${Math.ceil(rateLimit.resetInMs / 1000)} segundos.` },
+      {
+        error: `Demasiadas solicitudes. Intenta de nuevo en ${Math.ceil(rateLimit.resetInMs / 1000)} segundos.`,
+      },
       {
         status: 429,
         headers: {
           "Retry-After": String(Math.ceil(rateLimit.resetInMs / 1000)),
           "X-RateLimit-Remaining": "0",
         },
-      }
+      },
     );
   }
 
@@ -33,23 +42,33 @@ export async function POST(req: Request) {
     const { content, domain, projectContext } = await req.json();
 
     if (!content) {
-      return NextResponse.json({ error: 'Contenido no proporcionado' }, { status: 400 });
+      return NextResponse.json(
+        { error: "Contenido no proporcionado" },
+        { status: 400 },
+      );
     }
 
-    const analysis = await ragEngine.queryNormativa(content, domain || 'ALL');
+    const analysis = await ragEngine.queryNormativa(content, domain || "ALL");
 
+    // El motor RAG aún no está implementado (ver rag-engine.ts) — se
+    // devuelve explícitamente sin certificar cumplimiento normativo alguno,
+    // en vez de fabricar un "VALIDADO" a partir de una confianza fija.
     return NextResponse.json({
-      success: true,
+      success: false,
       timestamp: new Date().toISOString(),
       analysis: {
         ...analysis,
-        summary: `Se ha analizado el documento bajo la normativa ${domain || 'chilena vigente'}.`,
-        complianceStatus: analysis.confidence > 0.8 ? 'VALIDADO' : 'REQUIERE REVISIÓN HUMANA'
+        summary:
+          "El motor de auditoría normativa por IA no está implementado todavía.",
+        complianceStatus: "NO_DISPONIBLE",
       },
-      context: projectContext || {}
+      context: projectContext || {},
     });
   } catch {
     // No loguear error — evita exponer stack traces de la IA en logs del servidor
-    return NextResponse.json({ error: 'Error interno en el motor de auditoría.' }, { status: 500 });
+    return NextResponse.json(
+      { error: "Error interno en el motor de auditoría." },
+      { status: 500 },
+    );
   }
 }

@@ -13,7 +13,7 @@ interface State {
 export class DebugErrorBoundary extends Component<Props, State> {
   public state: State = {
     hasError: false,
-    error: null
+    error: null,
   };
 
   public static getDerivedStateFromError(error: Error): State {
@@ -31,20 +31,31 @@ export class DebugErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       const isDev = process.env.NODE_ENV !== "production";
       return (
-        <div style={{
-          padding: "24px",
-          background: "var(--bg-surface, #0f172a)",
-          color: "var(--text-primary, #e2e8f0)",
-          border: "1px solid #ef4444",
-          borderRadius: "8px",
-          margin: "16px"
-        }}>
-          <h2 style={{ color: "#ef4444", marginBottom: "8px" }}>Error inesperado</h2>
+        <div
+          style={{
+            padding: "24px",
+            background: "var(--bg-surface, #0f172a)",
+            color: "var(--text-primary, #e2e8f0)",
+            border: "1px solid #ef4444",
+            borderRadius: "8px",
+            margin: "16px",
+          }}
+        >
+          <h2 style={{ color: "#ef4444", marginBottom: "8px" }}>
+            Error inesperado
+          </h2>
           <p style={{ color: "var(--text-muted, #94a3b8)", fontSize: "14px" }}>
             Algo salió mal. Por favor recarga la página.
           </p>
           {isDev && (
-            <pre style={{ marginTop: "12px", fontSize: "11px", opacity: 0.7, whiteSpace: "pre-wrap" }}>
+            <pre
+              style={{
+                marginTop: "12px",
+                fontSize: "11px",
+                opacity: 0.7,
+                whiteSpace: "pre-wrap",
+              }}
+            >
               {this.state.error?.message}
             </pre>
           )}

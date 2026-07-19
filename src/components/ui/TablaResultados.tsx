@@ -73,7 +73,13 @@ export const TablaResultados: React.FC<TablaResultadosProps> = ({
               </h3>
             )}
             {descripcion && (
-              <p style={{ fontSize: 11, color: DS.colors.textMuted, lineHeight: 1.5 }}>
+              <p
+                style={{
+                  fontSize: 11,
+                  color: DS.colors.textMuted,
+                  lineHeight: 1.5,
+                }}
+              >
                 {descripcion}
               </p>
             )}
@@ -81,14 +87,18 @@ export const TablaResultados: React.FC<TablaResultadosProps> = ({
           {/* Resumen rápido */}
           <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
             <StatusChip label={`${totalOk} OK`} variant="success" />
-            {totalFail > 0 && <StatusChip label={`${totalFail} ✗`} variant="danger" />}
+            {totalFail > 0 && (
+              <StatusChip label={`${totalFail} ✗`} variant="danger" />
+            )}
           </div>
         </div>
       )}
 
       {/* Tabla */}
       <div style={{ overflowX: "auto" }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: fs }}>
+        <table
+          style={{ width: "100%", borderCollapse: "collapse", fontSize: fs }}
+        >
           <thead>
             <tr
               style={{
@@ -96,13 +106,23 @@ export const TablaResultados: React.FC<TablaResultadosProps> = ({
                 color: "#ffffff",
               }}
             >
-              <th style={{ ...thStyle, paddingTop: 11, paddingBottom: 11, paddingLeft: 20, width: "34%" }}>
+              <th
+                style={{
+                  ...thStyle,
+                  paddingTop: 11,
+                  paddingBottom: 11,
+                  paddingLeft: 20,
+                  width: "34%",
+                }}
+              >
                 Parámetro / Descripción
               </th>
               <th style={{ ...thStyle, width: "16%" }}>Valor Calculado</th>
               <th style={{ ...thStyle, width: "16%" }}>Límite / Exigencia</th>
               <th style={{ ...thStyle, width: "22%" }}>Referencia Normativa</th>
-              <th style={{ ...thStyle, textAlign: "center", width: "12%" }}>Estado</th>
+              <th style={{ ...thStyle, textAlign: "center", width: "12%" }}>
+                Estado
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -180,7 +200,11 @@ export const TablaResultados: React.FC<TablaResultadosProps> = ({
                     }}
                   >
                     {res.limiteNormativo === "N/A" ? (
-                      <span style={{ color: DS.colors.textFaint, fontSize: fs - 1 }}>Informativo</span>
+                      <span
+                        style={{ color: DS.colors.textFaint, fontSize: fs - 1 }}
+                      >
+                        Informativo
+                      </span>
                     ) : (
                       res.limiteNormativo
                     )}
@@ -268,11 +292,33 @@ const thStyle: React.CSSProperties = {
   borderRight: "1px solid rgba(255,255,255,0.08)",
 };
 
-const EstadoBadge = ({ variant }: { variant: "success" | "danger" | "info" }) => {
+const EstadoBadge = ({
+  variant,
+}: {
+  variant: "success" | "danger" | "info";
+}) => {
   const config = {
-    success: { bg: DS.colors.successBg, border: DS.colors.successBorder, color: DS.colors.success, label: "CUMPLE", Icon: CheckCircle2 },
-    danger:  { bg: DS.colors.dangerBg,  border: DS.colors.dangerBorder,  color: DS.colors.danger,  label: "NO CUMPLE", Icon: XCircle },
-    info:    { bg: DS.colors.infoBg,    border: DS.colors.infoBorder,    color: DS.colors.info,    label: "INFO", Icon: Minus },
+    success: {
+      bg: DS.colors.successBg,
+      border: DS.colors.successBorder,
+      color: DS.colors.success,
+      label: "CUMPLE",
+      Icon: CheckCircle2,
+    },
+    danger: {
+      bg: DS.colors.dangerBg,
+      border: DS.colors.dangerBorder,
+      color: DS.colors.danger,
+      label: "NO CUMPLE",
+      Icon: XCircle,
+    },
+    info: {
+      bg: DS.colors.infoBg,
+      border: DS.colors.infoBorder,
+      color: DS.colors.info,
+      label: "INFO",
+      Icon: Minus,
+    },
   }[variant];
 
   const { Icon } = config;
@@ -299,10 +345,24 @@ const EstadoBadge = ({ variant }: { variant: "success" | "danger" | "info" }) =>
   );
 };
 
-const StatusChip = ({ label, variant }: { label: string; variant: "success" | "danger" }) => {
+const StatusChip = ({
+  label,
+  variant,
+}: {
+  label: string;
+  variant: "success" | "danger";
+}) => {
   const colors = {
-    success: { bg: DS.colors.successBg, border: DS.colors.successBorder, color: DS.colors.success },
-    danger:  { bg: DS.colors.dangerBg,  border: DS.colors.dangerBorder,  color: DS.colors.danger },
+    success: {
+      bg: DS.colors.successBg,
+      border: DS.colors.successBorder,
+      color: DS.colors.success,
+    },
+    danger: {
+      bg: DS.colors.dangerBg,
+      border: DS.colors.dangerBorder,
+      color: DS.colors.danger,
+    },
   }[variant];
   return (
     <div

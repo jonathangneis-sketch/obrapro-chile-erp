@@ -5,6 +5,14 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* Limitar el scanning de Tailwind v4 a solo el código fuente de la app.
+   Esto evita que escanee carpetas hermanas como EQUILIBRIUM_LANZAMIENTO
+   o archivos temporales que generen clases CSS inválidas. */
+@source "../components/**/*.{ts,tsx}";
+@source "../app/**/*.{ts,tsx}";
+@source "!../../EQUILIBRIUM_LANZAMIENTO/**";
+@source "!../../.next/**";
+
 /* ══════════════════════════════════════════════════════════════════
    ObraPro Chile — SISTEMA DE DISEÑO
    Default: Blueprint Glass UI | Temas: Ingenieria Clasica / Ocean / Emerald
@@ -13,6 +21,11 @@
    ══════════════════════════════════════════════════════════════════ */
 
 @custom-variant dark (&:where(.dark, .dark *));
+
+/* Selector por data-mode — permite reglas CSS que aplican a CUALQUIER tema oscuro
+   sin enumerar cada uno: [data-mode="dark"] .mi-clase { ... } */
+@custom-variant theme-dark (&:where([data-mode="dark"], [data-mode="dark"] *));
+@custom-variant theme-light (&:where([data-mode="light"], [data-mode="light"] *));
 
 @theme {
   /* ── Branding fijo ──────────────────────────────────────────── */
@@ -118,11 +131,11 @@
    Inspiracion: Autodesk, ETAP, Bentley
    ══════════════════════════════════════════════════════════════════ */
 [data-theme="ingenieria-clasica"] {
-  /* Superficies */
-  --bg-base:        #08090c;
-  --bg-surface:     #0f1117;
-  --bg-elevated:    #161a24;
-  --bg-overlay:     #1d2235;
+  /* Superficies (NO NEGRO) */
+  --bg-base:        #12141a;
+  --bg-surface:     #1a1d26;
+  --bg-elevated:    #222632;
+  --bg-overlay:     #2b3140;
   --bg-subtle:      rgba(255,255,255,0.03);
 
   /* Bordes */
@@ -444,11 +457,11 @@
    Máximo contraste · minimalismo absoluto
    ══════════════════════════════════════════════════════════════════ */
 [data-theme="graphite"] {
-  /* Superficies: negro puro escalonado */
-  --bg-base:        #000000;
-  --bg-surface:     #0a0a0a;
-  --bg-elevated:    #171717;   /* neutral-900 */
-  --bg-overlay:     #262626;   /* neutral-800 */
+  /* Superficies: oscuro grafito elegante (NO NEGRO) */
+  --bg-base:        #121214;   /* gris oscuro muy suave */
+  --bg-surface:     #1c1c1f;   /* panel gris elevado */
+  --bg-elevated:    #27272a;   /* modal gris */
+  --bg-overlay:     #3f3f46;
   --bg-subtle:      rgba(255,255,255,0.04);
 
   /* Bordes: blancos muy atenuados */
@@ -458,21 +471,21 @@
   --border-focus:   rgba(255,255,255,0.55);
 
   /* Texto: monocromático */
-  --text-primary:   #ededed;
-  --text-secondary: #888888;
-  --text-muted:     #444444;
-  --text-inverse:   #000000;
+  --text-primary:   #f4f4f5;   /* zinc-100 */
+  --text-secondary: #a1a1aa;   /* zinc-400 */
+  --text-muted:     #71717a;   /* zinc-500 */
+  --text-inverse:   #09090b;
 
-  /* Acento primario: blanco (interacciones monocromo) */
-  --primary:        #ffffff;
-  --primary-hover:  #ededed;
-  --primary-muted:  rgba(255,255,255,0.08);
-  --primary-glow:   rgba(255,255,255,0.12);
+  /* Acento primario: naranja de la marca */
+  --primary:        #FF6B00;
+  --primary-hover:  #e66000;
+  --primary-muted:  rgba(255,107,0,0.12);
+  --primary-glow:   rgba(255,107,0,0.20);
 
   /* Secundario: azul sutil para CTAs secundarios */
-  --accent:         #3b82f6;
-  --accent-hover:   #2563eb;
-  --accent-muted:   rgba(59,130,246,0.12);
+  --accent:         #FF6B00;
+  --accent-hover:   #e66000;
+  --accent-muted:   rgba(255,107,0,0.12);
 
   /* Sombras: profundas y oscuras */
   --shadow-card:    0 0 0 1px rgba(255,255,255,0.07), 0 2px 6px rgba(0,0,0,0.55);
@@ -828,3 +841,44 @@
 
 /* Compatibilidad con sistema anterior (no borrar) */
 .carbon-overlay { display: none; }
+
+/* ══════════════════════════════════════════════════════════════════
+   GLOBAL TYPOGRAPHY & HIGH-END UI RESETS
+   ══════════════════════════════════════════════════════════════════ */
+@layer base {
+  body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Selección de texto premium */
+  ::selection {
+    background-color: var(--primary);
+    color: #ffffff;
+  }
+
+  /* Tipografía Sora (Alta Gama) automática para TODOS los títulos grandes */
+  h1, h2, h3, h4, h5, h6,
+  .font-heading,
+  [class*="text-2xl"], [class*="text-3xl"], [class*="text-4xl"], [class*="text-5xl"], [class*="text-6xl"] {
+    font-family: var(--font-sora);
+    letter-spacing: -0.02em;
+  }
+
+  /* Scrollbars premium (ultrafinas) para toda la plataforma */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 10px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--text-muted);
+  }
+}

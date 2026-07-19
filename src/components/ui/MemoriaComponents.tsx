@@ -160,7 +160,11 @@ export const SeccionMemoria: React.FC<{
               letterSpacing: "0.06em",
             }}
           >
-            {numero && <span style={{ color: DS.colors.textFaint, marginRight: 6 }}>{numero}</span>}
+            {numero && (
+              <span style={{ color: DS.colors.textFaint, marginRight: 6 }}>
+                {numero}
+              </span>
+            )}
             {titulo}
           </h4>
         </div>
@@ -192,7 +196,9 @@ export const SeccionMemoria: React.FC<{
               flexShrink: 0,
             }}
           >
-            <span style={{ fontSize: 9, fontWeight: 800, color: "#fff" }}>{numero}</span>
+            <span style={{ fontSize: 9, fontWeight: 800, color: "#fff" }}>
+              {numero}
+            </span>
           </div>
         )}
         <h3
@@ -214,7 +220,9 @@ export const SeccionMemoria: React.FC<{
 
 // ── Párrafo de Memoria ──────────────────────────────────
 
-export const ParrafoMemoria: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+export const ParrafoMemoria: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => (
   <p
     style={{
       fontSize: 13,
@@ -269,7 +277,15 @@ export const FormulaMemoria: React.FC<FormulaProps> = ({
       </code>
       {resultado && (
         <>
-          <span style={{ color: DS.colors.textFaint, fontSize: 14, margin: "0 4px" }}>=</span>
+          <span
+            style={{
+              color: DS.colors.textFaint,
+              fontSize: 14,
+              margin: "0 4px",
+            }}
+          >
+            =
+          </span>
           <strong
             style={{
               fontFamily: DS.fonts.mono,
@@ -281,7 +297,15 @@ export const FormulaMemoria: React.FC<FormulaProps> = ({
             {resultado}
           </strong>
           {unidad && (
-            <span style={{ fontSize: 12, color: DS.colors.textMuted, marginLeft: 2 }}>{unidad}</span>
+            <span
+              style={{
+                fontSize: 12,
+                color: DS.colors.textMuted,
+                marginLeft: 2,
+              }}
+            >
+              {unidad}
+            </span>
           )}
         </>
       )}
@@ -310,7 +334,10 @@ export const FormulaMemoria: React.FC<FormulaProps> = ({
           }}
         >
           {Object.entries(variables).map(([sym, desc]) => (
-            <div key={sym} style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
+            <div
+              key={sym}
+              style={{ display: "flex", alignItems: "baseline", gap: 6 }}
+            >
               <code
                 style={{
                   fontFamily: DS.fonts.mono,
@@ -324,7 +351,9 @@ export const FormulaMemoria: React.FC<FormulaProps> = ({
               >
                 {sym}
               </code>
-              <span style={{ fontSize: 11, color: DS.colors.textMuted }}>= {desc}</span>
+              <span style={{ fontSize: 11, color: DS.colors.textMuted }}>
+                = {desc}
+              </span>
             </div>
           ))}
         </div>
@@ -351,7 +380,8 @@ export const CuadroParametros: React.FC<CuadroProps> = ({
     <div
       style={{
         padding: "10px 16px",
-        background: variant === "highlight" ? DS.colors.primary : DS.colors.surfaceAlt,
+        background:
+          variant === "highlight" ? DS.colors.primary : DS.colors.surfaceAlt,
         borderBottom: `1px solid ${DS.colors.border}`,
       }}
     >
@@ -437,7 +467,11 @@ export const ReferenciaMemoria: React.FC<NormativaRefProps> = ({
       margin: "8px 0",
     }}
   >
-    <FileText size={14} color={DS.colors.info} style={{ marginTop: 1, flexShrink: 0 }} />
+    <FileText
+      size={14}
+      color={DS.colors.info}
+      style={{ marginTop: 1, flexShrink: 0 }}
+    />
     <div>
       <span
         style={{
@@ -448,7 +482,17 @@ export const ReferenciaMemoria: React.FC<NormativaRefProps> = ({
         }}
       >
         {codigo}
-        {articulo && <span style={{ fontWeight: 500, marginLeft: 6, color: DS.colors.textMuted }}>{articulo}</span>}
+        {articulo && (
+          <span
+            style={{
+              fontWeight: 500,
+              marginLeft: 6,
+              color: DS.colors.textMuted,
+            }}
+          >
+            {articulo}
+          </span>
+        )}
       </span>
       <p style={{ fontSize: 11, color: DS.colors.textSecondary, marginTop: 2 }}>
         {descripcion}
@@ -459,12 +503,36 @@ export const ReferenciaMemoria: React.FC<NormativaRefProps> = ({
 
 // ── Alerta / Nota ───────────────────────────────────────
 
-export const AlertaMemoria: React.FC<AlertaProps> = ({ tipo, titulo, children }) => {
+export const AlertaMemoria: React.FC<AlertaProps> = ({
+  tipo,
+  titulo,
+  children,
+}) => {
   const config = {
-    info:    { bg: DS.colors.infoBg,    border: DS.colors.infoBorder,    color: DS.colors.info,    Icon: Info },
-    warning: { bg: DS.colors.warningBg, border: DS.colors.warningBorder, color: DS.colors.warning,  Icon: AlertTriangle },
-    success: { bg: DS.colors.successBg, border: DS.colors.successBorder, color: DS.colors.success,  Icon: CheckCircle2 },
-    danger:  { bg: DS.colors.dangerBg,  border: DS.colors.dangerBorder,  color: DS.colors.danger,   Icon: AlertTriangle },
+    info: {
+      bg: DS.colors.infoBg,
+      border: DS.colors.infoBorder,
+      color: DS.colors.info,
+      Icon: Info,
+    },
+    warning: {
+      bg: DS.colors.warningBg,
+      border: DS.colors.warningBorder,
+      color: DS.colors.warning,
+      Icon: AlertTriangle,
+    },
+    success: {
+      bg: DS.colors.successBg,
+      border: DS.colors.successBorder,
+      color: DS.colors.success,
+      Icon: CheckCircle2,
+    },
+    danger: {
+      bg: DS.colors.dangerBg,
+      border: DS.colors.dangerBorder,
+      color: DS.colors.danger,
+      Icon: AlertTriangle,
+    },
   }[tipo];
 
   const { Icon } = config;
@@ -481,7 +549,11 @@ export const AlertaMemoria: React.FC<AlertaProps> = ({ tipo, titulo, children })
         margin: "12px 0",
       }}
     >
-      <Icon size={16} color={config.color} style={{ marginTop: 2, flexShrink: 0 }} />
+      <Icon
+        size={16}
+        color={config.color}
+        style={{ marginTop: 2, flexShrink: 0 }}
+      />
       <div>
         {titulo && (
           <p
@@ -497,7 +569,13 @@ export const AlertaMemoria: React.FC<AlertaProps> = ({ tipo, titulo, children })
             {titulo}
           </p>
         )}
-        <div style={{ fontSize: 12, color: DS.colors.textSecondary, lineHeight: 1.6 }}>
+        <div
+          style={{
+            fontSize: 12,
+            color: DS.colors.textSecondary,
+            lineHeight: 1.6,
+          }}
+        >
           {children}
         </div>
       </div>

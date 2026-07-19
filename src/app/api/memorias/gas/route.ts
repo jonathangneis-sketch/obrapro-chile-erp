@@ -44,7 +44,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   } catch {
     return NextResponse.json(
       { error: "Token inválido o expirado" },
-      { status: 401 }
+      { status: 401 },
     );
   }
 
@@ -52,8 +52,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const { limits } = await getPlanWithLimits(organizationId);
   if (!limits.pdfExport) {
     return NextResponse.json(
-      { error: "Exportación PDF requiere plan Pro o Enterprise", upgrade: true },
-      { status: 403 }
+      {
+        error: "Exportación PDF requiere plan Pro o Enterprise",
+        upgrade: true,
+      },
+      { status: 403 },
     );
   }
 
@@ -63,13 +66,19 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const body = (await request.json()) as { payload?: unknown };
     if (!isValidPayload(body.payload)) {
       return NextResponse.json(
-        { error: "Payload incompleto — se requieren projectName, clientName, date y bomData" },
-        { status: 400 }
+        {
+          error:
+            "Payload incompleto — se requieren projectName, clientName, date y bomData",
+        },
+        { status: 400 },
       );
     }
     payload = body.payload;
   } catch {
-    return NextResponse.json({ error: "Body JSON malformado" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Body JSON malformado" },
+      { status: 400 },
+    );
   }
 
   // ── 4. Generar PDF ───────────────────────────────────────────────────
@@ -98,7 +107,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     console.error("[/api/memorias/gas] Error generando PDF:", err);
     return NextResponse.json(
       { error: "Error interno al generar el PDF" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

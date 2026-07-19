@@ -3,164 +3,187 @@
 import React from "react";
 import Link from "next/link";
 import {
-  Users, FileText, DollarSign, ShieldCheck, Calendar, ScrollText, BookOpen, ClipboardCheck, UserCheck,
-  ArrowRight, CheckCircle,
+  Users,
+  FileText,
+  DollarSign,
+  ShieldCheck,
+  Calendar,
+  ScrollText,
+  BookOpen,
+  ArrowUpRight,
+  QrCode,
+  ClipboardList,
 } from "lucide-react";
 
-const MODULES = [
-  {
-    href: "/dashboard/rrhh/trabajadores", icon: Users, color: "#6366F1", bg: "rgba(99,102,241,0.08)",
-    title: "Trabajadores", desc: "Ficha de personal: RUT, cargo, contrato, AFP, Isapre, Mutual y EPP.", kpi: "Padrón activo",
-  },
-  {
-    href: "/dashboard/rrhh/contratos", icon: FileText, color: "#3B82F6", bg: "rgba(59,130,246,0.08)",
-    title: "Contratos", desc: "Generación, firma y carga al portal de la Dirección del Trabajo (DT).", kpi: "Ley 20.123 + CT",
-  },
-  {
-    href: "/dashboard/rrhh/liquidaciones", icon: DollarSign, color: "#10B981", bg: "rgba(16,185,129,0.08)",
-    title: "Liquidaciones", desc: "Cálculo de sueldo líquido con descuentos AFP, salud, mutual y carga de familia.", kpi: "Conforme CT Art. 54",
-  },
-  {
-    href: "/dashboard/rrhh/previred-mutual", icon: ShieldCheck, color: "#F59E0B", bg: "rgba(245,158,11,0.08)",
-    title: "Previred y Mutual", desc: "Generación de archivo de pago de cotizaciones previsionales y accidentes del trabajo.", kpi: "Plazo 10° día hábil",
-  },
-  {
-    href: "/dashboard/rrhh/vacaciones", icon: Calendar, color: "#8B5CF6", bg: "rgba(139,92,246,0.08)",
-    title: "Vacaciones", desc: "Control de feriado legal (15 días hábiles) y vacaciones proporcionales.", kpi: "CT Art. 67",
-  },
-  {
-    href: "/dashboard/rrhh/finiquitos", icon: ScrollText, color: "#EF4444", bg: "rgba(239,68,68,0.08)",
-    title: "Finiquitos", desc: "Cálculo automático de indemnización según causal (159, 160, 161 CT) y feriado pendiente.", kpi: "Ratificación INSR",
-  },
-  {
-    href: "/dashboard/rrhh/sence", icon: BookOpen, color: "#14B8A6", bg: "rgba(20,184,166,0.08)",
-    title: "SENCE", desc: "Registro de capacitaciones con código SENCE y gestión de franquicia tributaria.", kpi: "Franquicia 1% remuneraciones",
-  },
-  {
-    href: "/dashboard/rrhh/asistencia-global", icon: ClipboardCheck, color: "#64748B", bg: "rgba(100,116,139,0.08)",
-    title: "Asistencia Global", desc: "Control de asistencia mensual por proyecto con códigos P/F/L/V/S.", kpi: "Registro Código del Trabajo",
-  },
-  {
-    href: "/dashboard/rrhh/asistencia", icon: UserCheck, color: "#2D6BE4", bg: "rgba(45,107,228,0.08)",
-    title: "Asistencia Cuadrilla", desc: "Control diario de terreno: entrada, salida y horas extras por faena.", kpi: "Integración parte diario",
-  },
+type Module = {
+  title: string;
+  description: string;
+  href: string;
+  icon: React.ElementType;
+  color: string;
+  bgHover: string;
+  badge?: boolean;
+};
 
+const MODULES: Module[] = [
+  {
+    title: "Trabajadores",
+    description:
+      "Ficha personal, ausentismos, amonestaciones y gestión integral del colaborador.",
+    href: "/dashboard/rrhh/trabajadores",
+    icon: Users,
+    color: "text-[var(--primary)]",
+    bgHover: "hover:bg-blue-500/5 hover:border-blue-500/30",
+  },
+  {
+    title: "Contratos",
+    description:
+      "Generación automática, anexos, firmas electrónicas y vigencias.",
+    href: "/dashboard/rrhh/contratos",
+    icon: FileText,
+    color: "text-emerald-500",
+    bgHover: "hover:bg-emerald-500/5 hover:border-emerald-500/30",
+  },
+  {
+    title: "Liquidaciones",
+    description:
+      "Cálculo de haberes, descuentos, horas extras y generación de colillas.",
+    href: "/dashboard/rrhh/liquidaciones",
+    icon: DollarSign,
+    color: "text-amber-500",
+    bgHover: "hover:bg-amber-500/5 hover:border-amber-500/30",
+  },
+  {
+    title: "Previred y Mutual",
+    description:
+      "Consolidación de leyes sociales, certificados y pago de cotizaciones.",
+    href: "/dashboard/rrhh/previred-mutual",
+    icon: ShieldCheck,
+    color: "text-rose-500",
+    bgHover: "hover:bg-rose-500/5 hover:border-rose-500/30",
+  },
+  {
+    title: "Vacaciones",
+    description:
+      "Solicitudes, días progresivos, comprobantes y saldos por trabajador.",
+    href: "/dashboard/rrhh/vacaciones",
+    icon: Calendar,
+    color: "text-indigo-500",
+    bgHover: "hover:bg-indigo-500/5 hover:border-indigo-500/30",
+  },
+  {
+    title: "Finiquitos",
+    description:
+      "Cálculo por causal, indemnizaciones, feriado proporcional y cartas de aviso.",
+    href: "/dashboard/rrhh/finiquitos",
+    icon: ScrollText,
+    color: "text-purple-500",
+    bgHover: "hover:bg-purple-500/5 hover:border-purple-500/30",
+  },
+  {
+    title: "SENCE",
+    description:
+      "Capacitaciones, franquicia tributaria y evaluación de desempeño.",
+    href: "/dashboard/rrhh/sence",
+    icon: BookOpen,
+    color: "text-cyan-500",
+    bgHover: "hover:bg-cyan-500/5 hover:border-cyan-500/30",
+  },
+  {
+    title: "Asistencia",
+    description:
+      "Control QR, geocerca y hash SHA-256. Cumplimiento Res. Exenta N°38 y Ley 40 Horas.",
+    href: "/dashboard/rrhh/asistencia",
+    icon: QrCode,
+    color: "text-green-500",
+    bgHover: "hover:bg-green-500/5 hover:border-green-500/30",
+    badge: true,
+  },
+  {
+    title: "Asistencia Global",
+    description:
+      "Dashboard live, QR manager por proyecto, marcaje masivo capataz y exportación DT.",
+    href: "/dashboard/rrhh/asistencia-global",
+    icon: ClipboardList,
+    color: "text-teal-500",
+    bgHover: "hover:bg-teal-500/5 hover:border-teal-500/30",
+    badge: true,
+  },
 ];
 
-const STATS = [
-  { label: "Trabajadores activos", value: "—", icon: UserCheck, color: "#6366F1" },
-  { label: "Contratos vigentes", value: "—", icon: FileText, color: "#3B82F6" },
-  { label: "Pendientes Previred", value: "—", icon: ShieldCheck, color: "#F59E0B" },
-  { label: "Solicitudes vacaciones", value: "—", icon: Calendar, color: "#10B981" },
-
-];
-
-export default function RrhhPage() {
+export default function RRHHHubPage() {
   return (
-    <div style={{ padding: "28px 32px", background: "var(--bg-base)", minHeight: "100vh" }}>
+    <div className="relative min-h-screen p-6 md:p-12 lg:p-16 max-w-7xl mx-auto">
       {/* Header */}
-      <div style={{ marginBottom: "32px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "6px" }}>
-          <div style={{
-            width: "36px", height: "36px", borderRadius: "10px",
-            background: "linear-gradient(135deg, #6366F1, #4338CA)",
-            display: "flex", alignItems: "center", justifyContent: "center",
-          }}>
-            <Users size={18} color="#fff" />
-          </div>
-          <h1 style={{
-            fontFamily: "Sora, sans-serif", fontSize: "22px", fontWeight: 800,
-            color: "var(--text-primary)", margin: 0, letterSpacing: "-0.03em",
-          }}>
-            Capital Humano
-          </h1>
+      <div className="relative z-10 mb-16 flex flex-col gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-2 h-2 rounded-full bg-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.8)]" />
+          <span className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em]">
+            Hub de Operaciones
+          </span>
         </div>
-        <p style={{ color: "var(--text-secondary)", fontSize: "13px", margin: "0 0 0 48px", lineHeight: 1.5 }}>
-          Gestión de personas, contratos y remuneraciones. Cumplimiento laboral chileno (Código del Trabajo, Previred, DT).
+        <h1 className="text-4xl md:text-6xl font-black text-[var(--text-primary)] tracking-tighter leading-none">
+          Capital{" "}
+          <span className="text-[var(--primary)] italic font-serif font-normal">
+            Humano
+          </span>
+        </h1>
+        <p className="text-sm md:text-base text-[var(--text-secondary)] max-w-2xl leading-relaxed mt-2">
+          Gestión integral del equipo de trabajo. Desde la contratación hasta el
+          cálculo centralizado de remuneraciones y obligaciones laborales.
         </p>
       </div>
 
-      {/* Stats */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "16px", marginBottom: "32px" }}>
-        {STATS.map(s => (
-          <div key={s.label} style={{
-            background: "var(--bg-surface)", border: "1px solid var(--border-subtle)",
-            borderRadius: "12px", padding: "16px 20px",
-            display: "flex", alignItems: "center", gap: "14px",
-          }}>
-            <div style={{
-              width: "38px", height: "38px", borderRadius: "10px", flexShrink: 0,
-              background: `${s.color}18`, display: "flex", alignItems: "center", justifyContent: "center",
-            }}>
-              <s.icon size={17} color={s.color} />
-            </div>
-            <div>
-              <div style={{ fontSize: "22px", fontWeight: 800, color: "var(--text-primary)", lineHeight: 1 }}>{s.value}</div>
-              <div style={{ fontSize: "10.5px", color: "var(--text-muted)", fontWeight: 600, marginTop: "3px", textTransform: "uppercase", letterSpacing: "0.06em" }}>{s.label}</div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Cards */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: "20px" }}>
-        {MODULES.map(m => (
-          <Link key={m.href} href={m.href} style={{ textDecoration: "none" }}>
-            <div
-              style={{
-                background: "var(--bg-surface)", border: "1px solid var(--border-subtle)",
-                borderRadius: "14px", padding: "22px 24px",
-                transition: "box-shadow 0.15s, border-color 0.15s", cursor: "pointer",
-              }}
-              onMouseEnter={e => {
-                (e.currentTarget as HTMLDivElement).style.boxShadow = "0 4px 24px rgba(0,0,0,0.08)";
-                (e.currentTarget as HTMLDivElement).style.borderColor = m.color + "60";
-              }}
-              onMouseLeave={e => {
-                (e.currentTarget as HTMLDivElement).style.boxShadow = "none";
-                (e.currentTarget as HTMLDivElement).style.borderColor = "var(--border-subtle)";
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "flex-start", gap: "14px" }}>
-                <div style={{
-                  width: "42px", height: "42px", borderRadius: "11px", flexShrink: 0,
-                  background: m.bg, display: "flex", alignItems: "center", justifyContent: "center",
-                }}>
-                  <m.icon size={20} color={m.color} />
-                </div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: "15px", fontWeight: 700, color: "var(--text-primary)", marginBottom: "6px" }}>
-                    {m.title}
-                  </div>
-                  <p style={{ fontSize: "12px", color: "var(--text-secondary)", lineHeight: 1.5, margin: "0 0 10px" }}>
-                    {m.desc}
-                  </p>
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                    <span style={{
-                      fontSize: "10px", fontWeight: 700, color: m.color,
-                      background: m.bg, padding: "3px 8px", borderRadius: "4px", letterSpacing: "0.04em",
-                    }}>
-                      {m.kpi}
-                    </span>
-                    <ArrowRight size={13} color="var(--text-muted)" />
-                  </div>
-                </div>
+      {/* Premium Bento Grid */}
+      <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {MODULES.map((mod, idx) => (
+          <Link
+            key={idx}
+            href={mod.href}
+            className={[
+              "group relative flex flex-col p-8 rounded-[2rem]",
+              "bg-[var(--bg-surface)] dark:bg-[#0B0F17]",
+              "border border-[var(--border-default)] /[0.05]",
+              "shadow-xl shadow-slate-200/50 dark:shadow-none",
+              "overflow-hidden transition-all duration-500 hover:-translate-y-1",
+              mod.bgHover,
+            ].join(" ")}
+          >
+            <div className="flex items-start justify-between mb-16 relative z-10">
+              <div
+                className={[
+                  "w-14 h-14 rounded-2xl flex items-center justify-center",
+                  "bg-[var(--bg-base)] /[0.03]",
+                  "border border-[var(--border-subtle)] /[0.05]",
+                  "group-hover:scale-110 transition-transform duration-500",
+                  mod.color,
+                ].join(" ")}
+              >
+                <mod.icon size={26} strokeWidth={1.5} />
               </div>
+              <div className="flex items-center gap-2">
+                {mod.badge && (
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-500/10 text-green-500 border border-green-500/20 uppercase tracking-wider">
+                    Nuevo
+                  </span>
+                )}
+                <ArrowUpRight
+                  size={24}
+                  className="text-[var(--text-muted)] group-hover:text-[var(--text-primary)] dark:group-hover:text-[var(--text-primary)] transition-colors duration-300"
+                />
+              </div>
+            </div>
+
+            <div className="mt-auto relative z-10">
+              <h3 className="text-xl md:text-2xl font-bold tracking-tight text-[var(--text-primary)] mb-3">
+                {mod.title}
+              </h3>
+              <p className="text-sm text-[var(--text-secondary)] font-medium leading-relaxed">
+                {mod.description}
+              </p>
             </div>
           </Link>
         ))}
-      </div>
-
-      {/* Footer */}
-      <div style={{
-        marginTop: "36px", padding: "16px 20px",
-        background: "rgba(45,107,228,0.05)", border: "1px solid rgba(45,107,228,0.15)",
-        borderRadius: "10px", display: "flex", gap: "12px", alignItems: "flex-start",
-      }}>
-        <CheckCircle size={15} color="#2D6BE4" style={{ flexShrink: 0, marginTop: "1px" }} />
-        <p style={{ fontSize: "12px", color: "var(--text-secondary)", lineHeight: 1.6, margin: 0 }}>
-          Capital Humano integra la gestión de personas con el parte diario de obra — las horas registradas en terreno se consolidan automáticamente en las liquidaciones mensuales.
-        </p>
       </div>
     </div>
   );

@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, createContext, useContext } from "react";
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  createContext,
+  useContext,
+} from "react";
 import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -33,13 +39,16 @@ let _toastUidCtr = 0;
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
-  const toast = useCallback((message: string, variant: ToastVariant = "info") => {
-    const id = `toast_${++_toastUidCtr}`;
-    setToasts((prev) => [...prev, { id, message, variant }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 4000);
-  }, []);
+  const toast = useCallback(
+    (message: string, variant: ToastVariant = "info") => {
+      const id = `toast_${++_toastUidCtr}`;
+      setToasts((prev) => [...prev, { id, message, variant }]);
+      setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, 4000);
+    },
+    [],
+  );
 
   const dismiss = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -63,24 +72,24 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 const VARIANTS = {
   success: {
     icon: CheckCircle2,
-    bg: "bg-white dark:bg-slate-900",
+    bg: "bg-[var(--bg-surface)]",
     border: "border-green-100 dark:border-green-900/40",
     icon_color: "text-green-500",
-    text: "text-engineering-navy dark:text-slate-200",
+    text: "text-engineering-navy",
   },
   error: {
     icon: AlertCircle,
-    bg: "bg-white dark:bg-slate-900",
+    bg: "bg-[var(--bg-surface)]",
     border: "border-red-100 dark:border-red-900/40",
     icon_color: "text-engineering-red",
-    text: "text-engineering-navy dark:text-slate-200",
+    text: "text-engineering-navy",
   },
   info: {
     icon: Info,
-    bg: "bg-white dark:bg-slate-900",
+    bg: "bg-[var(--bg-surface)]",
     border: "border-blue-100 dark:border-blue-900/40",
     icon_color: "text-blue-500",
-    text: "text-engineering-navy dark:text-slate-200",
+    text: "text-engineering-navy",
   },
 };
 
@@ -103,8 +112,9 @@ function ToastItem({
     <div
       className={cn(
         "pointer-events-auto flex items-start gap-3 px-4 py-3 rounded-2xl border shadow-lg max-w-sm transition-all duration-300",
-        v.bg, v.border,
-        visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
+        v.bg,
+        v.border,
+        visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4",
       )}
     >
       <v.icon size={18} className={cn("flex-shrink-0 mt-0.5", v.icon_color)} />
@@ -113,7 +123,7 @@ function ToastItem({
       </p>
       <button
         onClick={() => onDismiss(toast.id)}
-        className="flex-shrink-0 text-slate-300 dark:text-slate-600 hover:text-slate-500 dark:hover:text-slate-400 transition-colors"
+        className="flex-shrink-0 text-[var(--text-secondary)] hover:text-[var(--text-secondary)] dark:hover:text-[var(--text-muted)] transition-colors"
       >
         <X size={14} />
       </button>

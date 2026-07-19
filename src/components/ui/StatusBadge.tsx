@@ -1,6 +1,12 @@
 import { cn } from "@/lib/utils";
 
-type StatusType = "pendiente" | "revision" | "aprobado" | "observado" | "activo" | "inactivo";
+type StatusType =
+  | "pendiente"
+  | "revision"
+  | "aprobado"
+  | "observado"
+  | "activo"
+  | "inactivo";
 
 interface StatusBadgeProps {
   status: StatusType;
@@ -8,10 +14,14 @@ interface StatusBadgeProps {
   className?: string;
 }
 
-const statusConfig: Record<StatusType, { badge: string; text: string; defaultLabel: string }> = {
+const statusConfig: Record<
+  StatusType,
+  { badge: string; text: string; defaultLabel: string }
+> = {
   pendiente: {
-    badge: "bg-zinc-800 border-zinc-700 text-zinc-400",
-    text: "text-zinc-400",
+    badge:
+      "bg-[var(--bg-base)] dark:bg-zinc-800 border-zinc-300 dark:border-zinc-700 text-[var(--text-secondary)] dark:text-[var(--text-muted)]",
+    text: "text-[var(--text-secondary)] dark:text-[var(--text-muted)]",
     defaultLabel: "Pendiente",
   },
   revision: {
@@ -35,8 +45,9 @@ const statusConfig: Record<StatusType, { badge: string; text: string; defaultLab
     defaultLabel: "Activo",
   },
   inactivo: {
-    badge: "bg-zinc-800 border-zinc-700 text-zinc-500",
-    text: "text-zinc-500",
+    badge:
+      "bg-[var(--bg-base)] dark:bg-zinc-800 border-zinc-300 dark:border-zinc-700 text-[var(--text-secondary)]",
+    text: "text-[var(--text-secondary)]",
     defaultLabel: "Inactivo",
   },
 };
@@ -49,7 +60,7 @@ export function StatusBadge({ status, label, className }: StatusBadgeProps) {
       className={cn(
         "inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold border",
         config.badge,
-        className
+        className,
       )}
     >
       {label || config.defaultLabel}

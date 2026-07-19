@@ -1,53 +1,74 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
-import { collection, query, where, getDocs, addDoc, serverTimestamp, updateDoc, doc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
-import { Plus, Search, FileText, ArrowUpRight, ArrowDownLeft, AlertCircle } from "lucide-react";
+import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
+import type {
+  FacturaFinanzas,
+  FacturaInput,
+} from "@/lib/repositories/FinanzasRepository";
+import {
+  Plus,
+  Search,
+  FileText,
+  ArrowUpRight,
+  ArrowDownLeft,
+  AlertCircle,
+  Receipt,
+  Check,
+  X
+} from "lucide-react";
 
-interface Factura {
-  id: string;
-  numeroFactura: string;
-  entidad: string;
-  tipo: "Emitida (Venta)" | "Recibida (Compra)";
-  monto: number;
-  fechaEmision: string;
-  fechaVencimiento: string;
-  estado: "Pendiente" | "Pagada" | "Anulada";
-  organizationId: string;
-}
+// ── Estilos del design system (Tailwind) ──────────────────────────────────────
+
+const inputClasses = "w-full px-4 py-3 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all";
+const labelClasses = "block mb-2 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider";
+
+const btnPrimary = "flex items-center justify-center gap-2 px-6 py-3 bg-[var(--primary)] text-white rounded-full font-bold text-[13px] shadow-lg shadow-[var(--primary)]/20 hover:-translate-y-0.5 transition-all disabled:opacity-70 disabled:cursor-not-allowed disabled:hover:translate-y-0";
+const btnGhost = "flex items-center justify-center gap-2 px-6 py-3 rounded-full font-bold text-[13px] text-[var(--text-secondary)] hover:bg-[var(--bg-base)] transition-colors border border-[var(--border-default)]";
+
+// ── Componente principal ──────────────────────────────────────────────────────
 
 export default function FacturacionPage() {
   const { user, sesion } = useAuth();
-  const [items, setItems] = useState<Factura[]>([]);
+  const [items, setItems] = useState<FacturaFinanzas[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  
+
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
-  
-  const [formData, setFormData] = useState<Partial<Factura>>({
+
+  const [formData, setFormData] = useState<Partial<FacturaFinanzas>>({
     numeroFactura: "",
     entidad: "",
     tipo: "Emitida (Venta)",
     monto: 0,
     fechaEmision: new Date().toISOString().slice(0, 10),
-    fechaVencimiento: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10), // 30 dias
-    estado: "Pendiente"
+    fechaVencimiento: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 10),
+    estado: "Pendiente",
   });
 
   useEffect(() => {
-    const isGuest = user?.isAnonymous || user?.uid?.startsWith('demo-');
-    if (isGuest || !sesion?.organizationId) { setLoading(false); return; }
-    
+    const isGuest = user?.isAnonymous || user?.uid?.startsWith("demo-");
+
+    if (isGuest || !sesion?.organizationId) {
+      setLoading(false);
+      return;
+    }
+
     const fetchData = async () => {
       try {
-        const orgId = sesion.organizationId;
-        const q = query(collection(db, "finanzas_facturacion"), where("organizationId", "==", orgId));
-        const snap = await getDocs(q);
-        const docs = snap.docs.map(d => ({ id: d.id, ...d.data() } as Factura));
-        docs.sort((a, b) => new Date(a.fechaVencimiento).getTime() - new Date(b.fechaVencimiento).getTime());
+        const docs = await FinanzasRepository.getFacturas(
+          sesion.organizationId,
+        );
+        docs.sort(
+          (a, b) =>
+            new Date(a.fechaVencimiento).getTime() -
+            new Date(b.fechaVencimiento).getTime(),
+        );
         setItems(docs);
       } catch (error) {
         console.error("Error fetching facturas", error);
@@ -58,26 +79,57 @@ export default function FacturacionPage() {
     void fetchData();
   }, [user, sesion]);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
+  ) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: name === "monto" ? Number(value) : value }));
+    setFormData((prev) => ({
+      ...prev,
+      [name]: name === "monto" ? Number(value) : value,
+    }));
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!sesion?.organizationId) return;
+    if (
+      !sesion?.organizationId ||
+      !formData.numeroFactura ||
+      !formData.entidad ||
+      !formData.tipo
+    )
+      return;
 
     setSaving(true);
     try {
-      const docRef = await addDoc(collection(db, "finanzas_facturacion"), {
-        ...formData,
-        organizationId: sesion.organizationId,
-        creadoEn: serverTimestamp()
-      });
-      setItems([{ id: docRef.id, ...formData, organizationId: sesion.organizationId } as Factura, ...items]);
+      const nueva = await FinanzasRepository.crearFactura(
+        sesion.organizationId,
+        {
+          numeroFactura: formData.numeroFactura!,
+          entidad: formData.entidad!,
+          tipo: formData.tipo!,
+          monto: formData.monto ?? 0,
+          fechaEmision:
+            formData.fechaEmision ?? new Date().toISOString().slice(0, 10),
+          fechaVencimiento:
+            formData.fechaVencimiento ??
+            new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+              .toISOString()
+              .slice(0, 10),
+          estado: (formData.estado as FacturaFinanzas["estado"]) ?? "Pendiente",
+        },
+      );
+      setItems((prev) => [nueva, ...prev]);
       setShowForm(false);
       setFormData({
-        numeroFactura: "", entidad: "", tipo: "Emitida (Venta)", monto: 0, fechaEmision: new Date().toISOString().slice(0, 10), fechaVencimiento: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10), estado: "Pendiente"
+        numeroFactura: "",
+        entidad: "",
+        tipo: "Emitida (Venta)",
+        monto: 0,
+        fechaEmision: new Date().toISOString().slice(0, 10),
+        fechaVencimiento: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+          .toISOString()
+          .slice(0, 10),
+        estado: "Pendiente",
       });
     } catch (error) {
       console.error("Error guardando factura", error);
@@ -86,194 +138,335 @@ export default function FacturacionPage() {
     }
   };
 
-  const updateEstado = async (id: string, nuevoEstado: "Pagada" | "Anulada") => {
+  const updateEstado = async (
+    id: string,
+    nuevoEstado: "Pagada" | "Anulada",
+  ) => {
     if (!sesion?.organizationId) return;
     try {
-      await updateDoc(doc(db, "finanzas_facturacion", id), { estado: nuevoEstado });
-      setItems(items.map(it => it.id === id ? { ...it, estado: nuevoEstado } : it));
+      await FinanzasRepository.actualizarFactura(id, { estado: nuevoEstado });
+      setItems((prev) =>
+        prev.map((it) => (it.id === id ? { ...it, estado: nuevoEstado } : it)),
+      );
     } catch (error) {
       console.error("Error actualizando", error);
     }
   };
 
-  const filteredItems = items.filter(it => it.numeroFactura.toLowerCase().includes(search.toLowerCase()) || it.entidad.toLowerCase().includes(search.toLowerCase()));
+  const filteredItems = items.filter(
+    (it) =>
+      it.numeroFactura.toLowerCase().includes(search.toLowerCase()) ||
+      it.entidad.toLowerCase().includes(search.toLowerCase()),
+  );
 
-  const inputStyle = {
-    width: "100%", padding: "8px 12px", background: "var(--bg-base)",
-    border: "1px solid var(--border-default)", borderRadius: "6px",
-    color: "var(--text-primary)", fontSize: "13px", outline: "none"
-  };
-
-  const labelStyle = {
-    display: "block", marginBottom: "6px", fontSize: "11px", fontWeight: 600,
-    color: "var(--text-secondary)", textTransform: "uppercase" as const, letterSpacing: "0.05em"
-  };
-
-  const formatCLP = (val: number) => val.toLocaleString("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
+  const formatCLP = (val: number) =>
+    val.toLocaleString("es-CL", {
+      style: "currency",
+      currency: "CLP",
+      maximumFractionDigits: 0,
+    });
 
   if (loading) {
     return (
-      <div style={{ padding: "24px", background: "var(--bg-base)", minHeight: "100vh", display: "flex", justifyContent: "center", alignItems: "center" }}>
-        <p style={{ color: "var(--text-muted)", fontSize: "14px" }}>Cargando DTEs y facturación...</p>
+      <div className="flex items-center justify-center min-h-screen p-10 bg-transparent">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-8 h-8 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
+          <p className="text-[14px] text-[var(--text-muted)] font-medium">Cargando DTEs y facturación...</p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div style={{ padding: "24px", background: "var(--bg-base)", minHeight: "100vh" }}>
-      <div style={{ marginBottom: "24px", display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
+    <div className="p-8 md:p-10 lg:p-12 min-h-screen flex flex-col gap-8 bg-transparent">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-6">
         <div>
-          <h1 style={{ fontFamily: "Sora, sans-serif", fontSize: "24px", fontWeight: 600, color: "var(--text-primary)", margin: 0 }}>
-            Facturación (DTEs)
-          </h1>
-          <p style={{ color: "var(--text-secondary)", fontSize: "13px", marginTop: "4px", marginBottom: "16px" }}>
+          <div className="flex items-center gap-3 mb-2">
+            <div className="w-10 h-10 rounded-xl bg-[var(--primary)]/10 flex items-center justify-center">
+              <Receipt size={20} className="text-[var(--primary)]" />
+            </div>
+            <h1 className="font-sora text-3xl font-black text-[var(--text-primary)] tracking-tight m-0">
+              Facturación (DTEs)
+            </h1>
+          </div>
+          <p className="text-[14px] text-[var(--text-secondary)] font-medium max-w-xl mb-4 mt-0">
             Control de facturas emitidas (Por Cobrar) y recibidas (Por Pagar) del SII.
           </p>
-          
-          <div style={{ position: "relative", width: "300px" }}>
-            <Search size={14} color="var(--text-muted)" style={{ position: "absolute", left: "10px", top: "10px" }} />
-            <input 
-              type="text" 
-              placeholder="Buscar folio o entidad..." 
+
+          <div className="relative w-full sm:w-[320px]">
+            <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+            <input
+              type="text"
+              placeholder="Buscar folio o entidad..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              style={{...inputStyle, paddingLeft: "32px"}}
+              className={`${inputClasses} pl-11`}
             />
           </div>
         </div>
 
-        <button 
+        <button
           onClick={() => setShowForm(!showForm)}
-          style={{ 
-            display: "flex", alignItems: "center", gap: "8px", background: "var(--primary)", 
-            color: "#ffffff", border: "none", borderRadius: "6px", padding: "8px 16px",
-            fontSize: "13px", fontWeight: 600, cursor: "pointer", height: "36px"
-          }}
+          className={`${btnPrimary} shrink-0`}
         >
-          <Plus size={16} />
-          Registrar DTE Manual
+          <Plus size={16} /> Registrar DTE Manual
         </button>
       </div>
 
-      {showForm && (
-        <form onSubmit={handleSave} style={{ 
-          background: "var(--bg-surface)", border: "1px solid var(--border-default)",
-          borderRadius: "12px", padding: "24px", marginBottom: "24px"
-        }}>
-          <h2 style={{ fontSize: "16px", fontWeight: 600, color: "var(--text-primary)", margin: "0 0 20px 0" }}>Nuevo Registro Contable</h2>
-          
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "20px", marginBottom: "20px" }}>
-            <div>
-              <label style={labelStyle}>Folio (Nº Factura)</label>
-              <input type="text" name="numeroFactura" value={formData.numeroFactura} onChange={handleChange} style={inputStyle} required />
-            </div>
-            <div style={{ gridColumn: "span 2" }}>
-              <label style={labelStyle}>Cliente / Proveedor</label>
-              <input type="text" name="entidad" value={formData.entidad} onChange={handleChange} style={inputStyle} required />
-            </div>
-            <div>
-              <label style={labelStyle}>Tipo de Factura</label>
-              <select name="tipo" value={formData.tipo} onChange={handleChange} style={inputStyle} required>
-                <option value="Emitida (Venta)">Emitida (Venta / Por Cobrar)</option>
-                <option value="Recibida (Compra)">Recibida (Compra / Por Pagar)</option>
-              </select>
-            </div>
-          </div>
-          
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "20px", marginBottom: "20px" }}>
-            <div>
-              <label style={labelStyle}>Fecha Emisión</label>
-              <input type="date" name="fechaEmision" value={formData.fechaEmision} onChange={handleChange} style={inputStyle} required />
-            </div>
-            <div>
-              <label style={labelStyle}>Fecha Vencimiento (Plazo Pago)</label>
-              <input type="date" name="fechaVencimiento" value={formData.fechaVencimiento} onChange={handleChange} style={inputStyle} required />
-            </div>
-            <div>
-              <label style={labelStyle}>Monto Total (CLP)</label>
-              <input type="number" name="monto" value={formData.monto} onChange={handleChange} style={inputStyle} required min="1" />
-            </div>
-            <div>
-              <label style={labelStyle}>Estado</label>
-              <select name="estado" value={formData.estado} onChange={handleChange} style={inputStyle} required>
-                <option value="Pendiente">Pendiente de Pago</option>
-                <option value="Pagada">Pagada Totalmente</option>
-              </select>
-            </div>
-          </div>
+      {/* Formulario */}
+      <AnimatePresence>
+        {showForm && (
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            className="bg-[var(--bg-surface)] border border-[var(--border-default)]/40 rounded-[2rem] p-8 shadow-2xl shadow-black/5 relative overflow-hidden"
+          >
+            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[var(--primary)] to-[var(--accent)]" />
+            
+            <button
+              onClick={() => setShowForm(false)}
+              className="absolute top-6 right-6 p-2 rounded-full hover:bg-[var(--bg-base)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+            >
+              <X size={20} />
+            </button>
 
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: "12px" }}>
-            <button type="button" onClick={() => setShowForm(false)} style={{ background: "transparent", color: "var(--text-secondary)", border: "1px solid var(--border-default)", borderRadius: "6px", padding: "8px 16px", fontSize: "13px", fontWeight: 600, cursor: "pointer" }}>Cancelar</button>
-            <button type="submit" disabled={saving} style={{ background: "var(--primary)", color: "#ffffff", border: "none", borderRadius: "6px", padding: "8px 16px", fontSize: "13px", fontWeight: 600, cursor: saving ? "not-allowed" : "pointer", opacity: saving ? 0.7 : 1 }}>{saving ? "Registrando..." : "Guardar Factura"}</button>
-          </div>
-        </form>
-      )}
+            <h2 className="text-xl font-bold text-[var(--text-primary)] mb-8">
+              Nuevo Registro Contable
+            </h2>
 
+            <form onSubmit={handleSave}>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+                <div>
+                  <label className={labelClasses}>Folio (Nº Factura)</label>
+                  <input
+                    type="text"
+                    name="numeroFactura"
+                    value={formData.numeroFactura}
+                    onChange={handleChange}
+                    className={inputClasses}
+                    required
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <label className={labelClasses}>Cliente / Proveedor</label>
+                  <input
+                    type="text"
+                    name="entidad"
+                    value={formData.entidad}
+                    onChange={handleChange}
+                    className={inputClasses}
+                    required
+                  />
+                </div>
+                <div>
+                  <label className={labelClasses}>Tipo de Factura</label>
+                  <select
+                    name="tipo"
+                    value={formData.tipo}
+                    onChange={handleChange}
+                    className={inputClasses}
+                    required
+                  >
+                    <option value="Emitida (Venta)">Emitida (Venta / Por Cobrar)</option>
+                    <option value="Recibida (Compra)">Recibida (Compra / Por Pagar)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div>
+                  <label className={labelClasses}>Fecha Emisión</label>
+                  <input
+                    type="date"
+                    name="fechaEmision"
+                    value={formData.fechaEmision}
+                    onChange={handleChange}
+                    className={inputClasses}
+                    required
+                  />
+                </div>
+                <div>
+                  <label className={labelClasses}>Fecha Vencimiento</label>
+                  <input
+                    type="date"
+                    name="fechaVencimiento"
+                    value={formData.fechaVencimiento}
+                    onChange={handleChange}
+                    className={inputClasses}
+                    required
+                  />
+                </div>
+                <div>
+                  <label className={labelClasses}>Monto Total (CLP)</label>
+                  <input
+                    type="number"
+                    name="monto"
+                    value={formData.monto}
+                    onChange={handleChange}
+                    className={inputClasses}
+                    required
+                    min="1"
+                  />
+                </div>
+                <div>
+                  <label className={labelClasses}>Estado</label>
+                  <select
+                    name="estado"
+                    value={formData.estado}
+                    onChange={handleChange}
+                    className={inputClasses}
+                    required
+                  >
+                    <option value="Pendiente">Pendiente de Pago</option>
+                    <option value="Pagada">Pagada Totalmente</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-4 pt-6 border-t border-[var(--border-subtle)]">
+                <button
+                  type="button"
+                  onClick={() => setShowForm(false)}
+                  className={btnGhost}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className={btnPrimary}
+                >
+                  {saving ? (
+                    "Registrando..."
+                  ) : (
+                    <>
+                      <Check size={16} /> Guardar Factura
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Listado */}
       {items.length === 0 && !showForm ? (
-        <div style={{ padding: "64px", textAlign: "center", background: "var(--bg-surface)", border: `1px dashed var(--border-default)`, borderRadius: "12px" }}>
-          <FileText size={32} color="var(--text-muted)" style={{ margin: "0 auto 12px" }} />
-          <p style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}>No hay facturas en el sistema contable.</p>
+        <div className="p-16 text-center bg-[var(--bg-surface)] border-2 border-dashed border-[var(--border-subtle)] rounded-[2rem]">
+          <FileText size={40} className="mx-auto mb-4 text-[var(--text-muted)] opacity-50" />
+          <p className="text-[14px] font-medium text-[var(--text-muted)] uppercase tracking-wider m-0">
+            No hay facturas en el sistema contable.
+          </p>
         </div>
       ) : (
         items.length > 0 && (
-          <div style={{ background: "var(--bg-surface)", borderRadius: "12px", border: "1px solid var(--border-subtle)", overflow: "hidden" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse" }}>
-              <thead>
-                <tr style={{ background: "#0F172A" }}>
-                  {["Folio", "Entidad (Cliente/Prov.)", "Tipo", "Vencimiento", "Monto", "Estado", "Acción"].map(h => (
-                    <th key={h} style={{
-                      padding: "10px 14px", textAlign: "left",
-                      fontSize: "9.5px", fontWeight: 900, color: "#64748B",
-                      textTransform: "uppercase", letterSpacing: "0.08em"
-                    }}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {filteredItems.map((item, i) => {
-                  const vencida = item.estado === "Pendiente" && new Date(item.fechaVencimiento) < new Date();
-                  return (
-                    <tr key={item.id} style={{
-                      borderTop: "1px solid var(--border-subtle)",
-                      background: vencida ? "rgba(231, 76, 60, 0.05)" : (i % 2 === 0 ? "#FAFBFC" : "#ffffff"),
-                      opacity: item.estado === "Anulada" ? 0.5 : 1
-                    }}>
-                      <td style={{ padding: "10px 14px", fontSize: "13px", color: "var(--text-primary)", fontWeight: 600, fontFamily: "monospace" }}>
-                        F-{item.numeroFactura}
-                      </td>
-                      <td style={{ padding: "10px 14px", fontSize: "12px", color: "var(--text-primary)" }}>
-                        {item.entidad}
-                      </td>
-                      <td style={{ padding: "10px 14px" }}>
-                        {item.tipo.includes("Emitida") ? (
-                          <span style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "11px", color: "#2ecc71", fontWeight: 600 }}><ArrowUpRight size={12} /> Emitida (Por Cobrar)</span>
-                        ) : (
-                          <span style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "11px", color: "#e74c3c", fontWeight: 600 }}><ArrowDownLeft size={12} /> Recibida (Por Pagar)</span>
-                        )}
-                      </td>
-                      <td style={{ padding: "10px 14px", fontSize: "12px", color: vencida ? "#e74c3c" : "var(--text-secondary)", fontWeight: vencida ? 700 : 400 }}>
-                        {vencida && <AlertCircle size={10} style={{ display: "inline", marginBottom: "-2px" }}/>} {new Date(item.fechaVencimiento).toLocaleDateString('es-CL')}
-                      </td>
-                      <td style={{ padding: "10px 14px", fontSize: "13px", color: "var(--text-primary)", fontWeight: 700 }}>
-                        {formatCLP(item.monto)}
-                      </td>
-                      <td style={{ padding: "10px 14px" }}>
-                        {item.estado === "Pendiente" && <span style={{ padding: "4px 8px", background: "rgba(243, 156, 18, 0.1)", color: "#f39c12", borderRadius: "4px", fontSize: "10px", fontWeight: 700, textTransform: "uppercase" }}>Pendiente</span>}
-                        {item.estado === "Pagada" && <span style={{ padding: "4px 8px", background: "rgba(46, 204, 113, 0.1)", color: "#2ecc71", borderRadius: "4px", fontSize: "10px", fontWeight: 700, textTransform: "uppercase" }}>Pagada</span>}
-                        {item.estado === "Anulada" && <span style={{ padding: "4px 8px", background: "var(--bg-elevated)", color: "var(--text-muted)", borderRadius: "4px", fontSize: "10px", fontWeight: 700, textTransform: "uppercase", border: "1px solid var(--border-subtle)" }}>Anulada</span>}
-                      </td>
-                      <td style={{ padding: "10px 14px" }}>
-                        {item.estado === "Pendiente" ? (
-                          <button onClick={() => updateEstado(item.id, "Pagada")} style={{ background: "transparent", border: "1px solid #2ecc71", color: "#2ecc71", borderRadius: "4px", padding: "4px 8px", fontSize: "11px", fontWeight: 600, cursor: "pointer" }}>Liquidar</button>
-                        ) : (
-                          <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>Cerrada</span>
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+          <div className="bg-[var(--bg-surface)] rounded-[2rem] border border-[var(--border-subtle)] shadow-sm overflow-hidden flex-1">
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
+                    {[
+                      "Folio",
+                      "Entidad (Cliente/Prov.)",
+                      "Tipo",
+                      "Vencimiento",
+                      "Monto",
+                      "Estado",
+                      "Acción",
+                    ].map((h) => (
+                      <th
+                        key={h}
+                        className="px-6 py-4 text-left text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.1em]"
+                      >
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredItems.map((item) => {
+                    const vencida =
+                      item.estado === "Pendiente" &&
+                      new Date(item.fechaVencimiento) < new Date();
+                    return (
+                      <motion.tr
+                        key={item.id}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        className={`
+                          border-b border-[var(--border-subtle)] last:border-0 transition-colors
+                          ${vencida ? "bg-red-500/5 hover:bg-red-500/10" : "hover:bg-[var(--bg-elevated)]"}
+                          ${item.estado === "Anulada" ? "opacity-50" : ""}
+                        `}
+                      >
+                        <td className="px-6 py-4 text-[13px] font-mono font-bold text-[var(--text-primary)]">
+                          F-{item.numeroFactura}
+                        </td>
+                        <td className="px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">
+                          {item.entidad}
+                        </td>
+                        <td className="px-6 py-4">
+                          {item.tipo.includes("Emitida") ? (
+                            <span className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-500">
+                              <ArrowUpRight size={14} /> Emitida (Por Cobrar)
+                            </span>
+                          ) : (
+                            <span className="flex items-center gap-1.5 text-[11px] font-bold text-red-500">
+                              <ArrowDownLeft size={14} /> Recibida (Por Pagar)
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className={`
+                            flex items-center gap-1.5 text-[12px] font-medium
+                            ${vencida ? "text-red-500 font-bold" : "text-[var(--text-secondary)]"}
+                          `}>
+                            {vencida && <AlertCircle size={14} />}
+                            {new Date(item.fechaVencimiento).toLocaleDateString("es-CL")}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">
+                          {formatCLP(item.monto)}
+                        </td>
+                        <td className="px-6 py-4">
+                          {item.estado === "Pendiente" && (
+                            <span className="px-2.5 py-1 bg-amber-500/10 text-amber-600 rounded-md text-[10px] font-bold uppercase tracking-wider">
+                              Pendiente
+                            </span>
+                          )}
+                          {item.estado === "Pagada" && (
+                            <span className="px-2.5 py-1 bg-emerald-500/10 text-emerald-600 rounded-md text-[10px] font-bold uppercase tracking-wider">
+                              Pagada
+                            </span>
+                          )}
+                          {item.estado === "Anulada" && (
+                            <span className="px-2.5 py-1 bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)] rounded-md text-[10px] font-bold uppercase tracking-wider">
+                              Anulada
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-6 py-4">
+                          {item.estado === "Pendiente" ? (
+                            <button
+                              onClick={() => updateEstado(item.id, "Pagada")}
+                              className="px-3 py-1.5 border-2 border-emerald-500 text-emerald-500 hover:bg-emerald-500 hover:text-white rounded-lg text-[11px] font-bold transition-colors"
+                            >
+                              Liquidar
+                            </button>
+                          ) : (
+                            <span className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
+                              Cerrada
+                            </span>
+                          )}
+                        </td>
+                      </motion.tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         )
       )}

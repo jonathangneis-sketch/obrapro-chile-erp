@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { verifyRequestAuth } from "@/lib/auth/apiAuth";
-import { checkRateLimit, getClientIp, RATE_LIMIT_CONFIGS } from "@/lib/infrastructure/rateLimiter";
+import {
+  checkRateLimit,
+  getClientIp,
+  RATE_LIMIT_CONFIGS,
+} from "@/lib/infrastructure/rateLimiter";
 
 /**
  * ObraPro Chile — Ruta de IA Académica (Gemini)
@@ -15,24 +19,29 @@ export async function POST(req: Request) {
 
   // ── Rate Limiting — combinado por uid + ip ───────────────────────────────────
   const ip = getClientIp(req);
-  const rateLimit = await checkRateLimit(`gemini:${auth.uid}:${ip}`, RATE_LIMIT_CONFIGS.AI);
+  const rateLimit = await checkRateLimit(
+    `gemini:${auth.uid}:${ip}`,
+    RATE_LIMIT_CONFIGS.AI,
+  );
   if (!rateLimit.allowed) {
     return NextResponse.json(
-      { error: `Demasiadas solicitudes. Intenta de nuevo en ${Math.ceil(rateLimit.resetInMs / 1000)} segundos.` },
+      {
+        error: `Demasiadas solicitudes. Intenta de nuevo en ${Math.ceil(rateLimit.resetInMs / 1000)} segundos.`,
+      },
       {
         status: 429,
         headers: {
           "Retry-After": String(Math.ceil(rateLimit.resetInMs / 1000)),
           "X-RateLimit-Remaining": "0",
         },
-      }
+      },
     );
   }
 
   if (!process.env.GEMINI_API_KEY) {
     return NextResponse.json(
       { error: "API Key no configurada en el servidor." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 
@@ -40,7 +49,10 @@ export async function POST(req: Request) {
     const { prompt, subject } = await req.json();
 
     if (!prompt) {
-      return NextResponse.json({ error: "La consulta es requerida." }, { status: 400 });
+      return NextResponse.json(
+        { error: "La consulta es requerida." },
+        { status: 400 },
+      );
     }
 
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
@@ -50,14 +62,16 @@ export async function POST(req: Request) {
 Estás ayudando con la asignatura: ${subject || "Ingeniería General"}.
 Responde de manera precisa y técnica, referenciando normativas chilenas cuando aplique (NCh, OGUC, RIDAA, RIC, DS N°066, etc).`;
 
-    const result = await model.generateContent(`${systemPrompt}\n\nConsulta: ${prompt}`);
+    const result = await model.generateContent(
+      `${systemPrompt}\n\nConsulta: ${prompt}`,
+    );
     const text = result.response.text();
 
     return NextResponse.json({ text });
   } catch {
     return NextResponse.json(
       { error: "Error interno al contactar con el motor de IA." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

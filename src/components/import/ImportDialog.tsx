@@ -1,15 +1,26 @@
-'use client';
+"use client";
 
-import { useState, useCallback } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Upload, FileSpreadsheet, X } from 'lucide-react';
-import { toast } from 'sonner';
-import { ImportMapping, ImportResult, ResourceType } from '@/types/import';
-import { parseExcelFile } from '@/lib/import/parser';
-import { importResources } from '@/lib/import/importer';
-import { MappingStep } from './MappingStep';
-import { ImportProgress } from './ImportProgress';
+import { useState, useCallback } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import {
+  Upload,
+  FileSpreadsheet,
+  CheckCircle2,
+  AlertTriangle,
+} from "lucide-react";
+import { toast } from "sonner";
+import { ImportMapping, ImportResult, ResourceType } from "@/types/import";
+import { parseExcelFile } from "@/lib/import/parser";
+import { importResources } from "@/lib/import/importer";
+import { MappingStep } from "./MappingStep";
+import { ImportProgress } from "./ImportProgress";
 
 interface ImportDialogProps {
   open: boolean;
@@ -18,68 +29,94 @@ interface ImportDialogProps {
   onImportComplete: (result: ImportResult) => void;
 }
 
-export function ImportDialog({ open, onOpenChange, resourceType, onImportComplete }: ImportDialogProps) {
-  const [step, setStep] = useState<'upload' | 'mapping' | 'importing' | 'complete'>('upload');
+const RESOURCE_TYPE_LABEL: Record<ResourceType, string> = {
+  material: "Materiales",
+  mano_obra: "Mano de Obra",
+  equipo: "Equipos",
+  servicio: "Subcontratos",
+};
+
+const stepTransition = {
+  initial: { opacity: 0, y: 8 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: -8 },
+  transition: { duration: 0.175, ease: [0.16, 1, 0.3, 1] as const },
+};
+
+export function ImportDialog({
+  open,
+  onOpenChange,
+  resourceType,
+  onImportComplete,
+}: ImportDialogProps) {
+  const [step, setStep] = useState<
+    "upload" | "mapping" | "importing" | "complete"
+  >("upload");
   const [mapping, setMapping] = useState<ImportMapping | null>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
+  const handleFileSelect = useCallback(
+    async (file: File) => {
+      try {
+        if (!file.name.match(/\.(xlsx|xls)$/i)) {
+          toast.error("Formato inválido", {
+            description: "Solo se aceptan archivos .xlsx o .xls",
+          });
+          return;
+        }
 
-  const handleFileSelect = useCallback(async (file: File) => {
-    try {
-      // Validación de formato
-      if (!file.name.match(/\.(xlsx|xls)$/i)) {
-        toast.error('Formato inválido', {
-          description: 'Solo se aceptan archivos .xlsx o .xls',
+        if (file.size > 5 * 1024 * 1024) {
+          toast.error("Archivo muy grande", {
+            description: "El límite es 5MB",
+          });
+          return;
+        }
+
+        setSelectedFile(file);
+        const parsedMapping = await parseExcelFile(file, resourceType);
+        setMapping(parsedMapping);
+        setStep("mapping");
+      } catch (error) {
+        console.error("Error al parsear Excel:", error);
+        toast.error("Error al leer el archivo", {
+          description: "Verifica que el archivo no esté corrupto",
         });
-        return;
       }
-
-      // Validación de tamaño (5MB)
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error('Archivo muy grande', {
-          description: 'El límite es 5MB',
-        });
-        return;
-      }
-
-      setSelectedFile(file);
-      // Parsear archivo
-      const parsedMapping = await parseExcelFile(file, resourceType);
-      setMapping(parsedMapping);
-      setStep('mapping');
-    } catch (error) {
-      console.error('Error al parsear Excel:', error);
-      toast.error('Error al leer el archivo', {
-        description: 'Verifica que el archivo no esté corrupto',
-      });
-    }
-  }, [resourceType, toast]);
+    },
+    [resourceType],
+  );
 
   const handleImport = async (validatedMapping: ImportMapping) => {
     if (!selectedFile) return;
-    setStep('importing');
-    
+    setStep("importing");
+
     const startTime = performance.now();
     try {
-      const importResult = await importResources(validatedMapping, resourceType, selectedFile);
+      const importResult = await importResources(
+        validatedMapping,
+        resourceType,
+        selectedFile,
+      );
       const duration = performance.now() - startTime;
-      
+
       const finalResult = { ...importResult, duration };
       setResult(finalResult);
-      setStep('complete');
+      setStep("complete");
       onImportComplete(finalResult);
     } catch (error: unknown) {
       console.error("Error importando:", error);
-      toast.error('Error Crítico', {
-        description: (error instanceof Error ? error.message : null) || 'Error al importar los recursos',
+      toast.error("Error crítico al importar", {
+        description:
+          (error instanceof Error ? error.message : null) ||
+          "No se pudo completar la importación.",
       });
-      setStep('mapping');
+      setStep("mapping");
     }
   };
 
   const handleClose = () => {
-    setStep('upload');
+    setStep("upload");
     setMapping(null);
     setResult(null);
     setSelectedFile(null);
@@ -88,36 +125,65 @@ export function ImportDialog({ open, onOpenChange, resourceType, onImportComplet
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+      <DialogContent
+        className="max-w-4xl max-h-[90vh] overflow-y-auto sm:max-w-4xl"
+        style={{
+          background: "var(--bg-surface)",
+          border: "1px solid var(--border-default)",
+        }}
+      >
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <FileSpreadsheet className="w-5 h-5" />
-            Importar {resourceType === 'material' ? 'Materiales' : 
-                     resourceType === 'mano_obra' ? 'Mano de Obra' :
-                     resourceType === 'equipo' ? 'Equipos' : 'Servicios'}
+          <DialogTitle
+            className="flex items-center gap-2.5"
+            style={{
+              color: "var(--text-primary)",
+              fontFamily: "Sora, sans-serif",
+            }}
+          >
+            <div
+              className="flex items-center justify-center rounded-lg"
+              style={{
+                width: 32,
+                height: 32,
+                background: "rgba(45,107,228,0.1)",
+              }}
+            >
+              <FileSpreadsheet size={16} style={{ color: "var(--primary)" }} />
+            </div>
+            Importar {RESOURCE_TYPE_LABEL[resourceType]}
           </DialogTitle>
         </DialogHeader>
 
-        {step === 'upload' && (
-          <UploadStep onFileSelect={handleFileSelect} />
-        )}
+        <AnimatePresence mode="wait">
+          {step === "upload" && (
+            <motion.div key="upload" {...stepTransition}>
+              <UploadStep onFileSelect={handleFileSelect} />
+            </motion.div>
+          )}
 
-        {step === 'mapping' && mapping && (
-          <MappingStep
-            mapping={mapping}
-            resourceType={resourceType}
-            onConfirm={handleImport}
-            onCancel={handleClose}
-          />
-        )}
+          {step === "mapping" && mapping && (
+            <motion.div key="mapping" {...stepTransition}>
+              <MappingStep
+                mapping={mapping}
+                resourceType={resourceType}
+                onConfirm={handleImport}
+                onCancel={handleClose}
+              />
+            </motion.div>
+          )}
 
-        {step === 'importing' && (
-          <ImportProgress />
-        )}
+          {step === "importing" && (
+            <motion.div key="importing" {...stepTransition}>
+              <ImportProgress />
+            </motion.div>
+          )}
 
-        {step === 'complete' && result && (
-          <CompleteStep result={result} onClose={handleClose} />
-        )}
+          {step === "complete" && result && (
+            <motion.div key="complete" {...stepTransition}>
+              <CompleteStep result={result} onClose={handleClose} />
+            </motion.div>
+          )}
+        </AnimatePresence>
       </DialogContent>
     </Dialog>
   );
@@ -126,29 +192,58 @@ export function ImportDialog({ open, onOpenChange, resourceType, onImportComplet
 // ── Upload Step ──────────────────────────────────────────────────────────────
 
 function UploadStep({ onFileSelect }: { onFileSelect: (file: File) => void }) {
-  const handleDrop = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    const file = e.dataTransfer.files[0];
-    if (file) onFileSelect(file);
-  }, [onFileSelect]);
+  const [dragging, setDragging] = useState(false);
 
-  const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) onFileSelect(file);
-  }, [onFileSelect]);
+  const handleDrop = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault();
+      setDragging(false);
+      const file = e.dataTransfer.files[0];
+      if (file) onFileSelect(file);
+    },
+    [onFileSelect],
+  );
+
+  const handleFileInput = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (file) onFileSelect(file);
+    },
+    [onFileSelect],
+  );
 
   return (
     <div
       onDrop={handleDrop}
-      onDragOver={(e) => e.preventDefault()}
-      className="border-2 border-dashed border-zinc-700 rounded-lg p-12 text-center hover:border-zinc-500 transition-colors"
+      onDragOver={(e) => {
+        e.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={() => setDragging(false)}
+      className="rounded-2xl p-12 text-center transition-all duration-200"
+      style={{
+        border: `2px dashed ${dragging ? "var(--primary)" : "var(--border-default)"}`,
+        background: dragging ? "rgba(45,107,228,0.05)" : "var(--bg-elevated)",
+      }}
     >
-      <Upload className="w-12 h-12 mx-auto mb-4 text-zinc-500" />
-      <p className="text-lg font-medium mb-2">
+      <div
+        className="mx-auto mb-4 flex items-center justify-center rounded-2xl"
+        style={{ width: 64, height: 64, background: "rgba(45,107,228,0.1)" }}
+      >
+        <Upload
+          size={28}
+          style={{ color: "var(--primary)" }}
+          strokeWidth={1.75}
+        />
+      </div>
+      <p
+        className="text-base font-semibold mb-1"
+        style={{ color: "var(--text-primary)" }}
+      >
         Arrastra tu archivo Excel aquí
       </p>
-      <p className="text-sm text-zinc-500 mb-4">
-        o haz clic para seleccionar
+      <p className="text-sm mb-5" style={{ color: "var(--text-muted)" }}>
+        o haz clic para seleccionar desde tu equipo
       </p>
       <input
         type="file"
@@ -159,12 +254,14 @@ function UploadStep({ onFileSelect }: { onFileSelect: (file: File) => void }) {
       />
       <label
         htmlFor="file-upload"
-        className="inline-block px-4 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-md cursor-pointer transition-colors"
+        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl cursor-pointer text-sm font-semibold transition-opacity hover:opacity-90"
+        style={{ background: "var(--primary)", color: "#fff" }}
       >
+        <Upload size={14} />
         Seleccionar Archivo
       </label>
-      <p className="text-xs text-zinc-600 mt-4">
-        Formatos: .xlsx, .xls · Máximo: 5MB
+      <p className="text-xs mt-4" style={{ color: "var(--text-muted)" }}>
+        Formatos: .xlsx, .xls · Máximo 5MB
       </p>
     </div>
   );
@@ -172,36 +269,93 @@ function UploadStep({ onFileSelect }: { onFileSelect: (file: File) => void }) {
 
 // ── Complete Step ────────────────────────────────────────────────────────────
 
-function CompleteStep({ result, onClose }: { result: ImportResult; onClose: () => void }) {
+function CompleteStep({
+  result,
+  onClose,
+}: {
+  result: ImportResult;
+  onClose: () => void;
+}) {
   const { success, imported, skipped, errors, duration } = result;
 
   return (
     <div className="space-y-4">
-      <div className={`p-4 rounded-lg ${success ? 'bg-green-900/20 border border-green-700' : 'bg-yellow-900/20 border border-yellow-700'}`}>
-        <h3 className="font-semibold mb-2">
-          {success ? '✅ Importación Completada' : '⚠️ Importación con Errores'}
-        </h3>
-        <div className="text-sm space-y-1">
-          <p>✓ {imported} recursos importados</p>
-          {skipped > 0 && <p>⊘ {skipped} filas omitidas</p>}
-          <p>⏱️ Tiempo: {(duration / 1000).toFixed(2)}s</p>
+      <div
+        className="p-5 rounded-xl flex items-start gap-3"
+        style={{
+          background: success
+            ? "rgba(16,185,129,0.08)"
+            : "rgba(245,158,11,0.08)",
+          border: `1px solid ${success ? "rgba(16,185,129,0.25)" : "rgba(245,158,11,0.25)"}`,
+        }}
+      >
+        {success ? (
+          <CheckCircle2
+            size={20}
+            style={{ color: "#059669", flexShrink: 0, marginTop: 2 }}
+          />
+        ) : (
+          <AlertTriangle
+            size={20}
+            style={{ color: "#d97706", flexShrink: 0, marginTop: 2 }}
+          />
+        )}
+        <div>
+          <h3
+            className="font-semibold mb-2"
+            style={{ color: "var(--text-primary)" }}
+          >
+            {success ? "Importación completada" : "Importación con errores"}
+          </h3>
+          <div
+            className="text-sm space-y-1"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            <p>{imported} recursos importados al catálogo</p>
+            {skipped > 0 && <p>{skipped} filas omitidas</p>}
+            <p
+              style={{
+                color: "var(--text-muted)",
+                fontFamily: "JetBrains Mono, monospace",
+                fontSize: 12,
+              }}
+            >
+              {(duration / 1000).toFixed(2)}s
+            </p>
+          </div>
         </div>
       </div>
 
       {errors.length > 0 && (
-        <div className="border border-red-700 rounded-lg p-4">
-          <h4 className="font-semibold mb-2 text-red-400">
+        <div
+          className="rounded-xl p-4"
+          style={{
+            border: "1px solid rgba(239,68,68,0.25)",
+            background: "rgba(239,68,68,0.05)",
+          }}
+        >
+          <h4
+            className="font-semibold mb-2 text-sm"
+            style={{ color: "#dc2626" }}
+          >
             Errores ({errors.length})
           </h4>
-          <div className="max-h-48 overflow-y-auto space-y-2 text-sm">
+          <div className="max-h-48 overflow-y-auto space-y-1.5 text-sm">
             {errors.slice(0, 10).map((error, i) => (
-              <div key={i} className="text-zinc-400">
-                <span className="font-mono">Fila {error.row}:</span>{' '}
+              <div key={i} style={{ color: "var(--text-secondary)" }}>
+                <span
+                  style={{
+                    fontFamily: "JetBrains Mono, monospace",
+                    color: "var(--text-muted)",
+                  }}
+                >
+                  Fila {error.row}:
+                </span>{" "}
                 {error.message}
               </div>
             ))}
             {errors.length > 10 && (
-              <p className="text-zinc-500 italic">
+              <p className="italic" style={{ color: "var(--text-muted)" }}>
                 ... y {errors.length - 10} errores más
               </p>
             )}

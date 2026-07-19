@@ -1,8 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { adminAuth, adminDb } from '@/lib/firebaseAdmin';
-import { createFlowPayment, flowConfigured } from '@/lib/services/flowService';
-import { PLANES } from '@/types/billing';
-import type { Plan } from '@/types/billing';
+import { NextRequest, NextResponse } from "next/server";
+import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { createFlowPayment, flowConfigured } from "@/lib/services/flowService";
+import { PLANES } from "@/types/billing";
+import type { Plan } from "@/types/billing";
 
 /**
  * POST /api/billing/checkout
@@ -15,8 +15,11 @@ import type { Plan } from '@/types/billing';
 export async function POST(request: NextRequest) {
   if (!flowConfigured()) {
     return NextResponse.json(
-      { error: 'Pasarela de pago no configurada. Configura FLOW_API_KEY y FLOW_SECRET_KEY.' },
-      { status: 503 }
+      {
+        error:
+          "Pasarela de pago no configurada. Configura FLOW_API_KEY y FLOW_SECRET_KEY.",
+      },
+      { status: 503 },
     );
   }
 
@@ -24,18 +27,24 @@ export async function POST(request: NextRequest) {
   try {
     body = (await request.json()) as { idToken?: string; plan?: string };
   } catch {
-    return NextResponse.json({ error: 'Body inválido' }, { status: 400 });
+    return NextResponse.json({ error: "Body inválido" }, { status: 400 });
   }
 
-  const { idToken, plan = 'pro' } = body;
+  const { idToken, plan = "pro" } = body;
 
   if (!idToken) {
-    return NextResponse.json({ error: 'Token de sesión requerido' }, { status: 401 });
+    return NextResponse.json(
+      { error: "Token de sesión requerido" },
+      { status: 401 },
+    );
   }
 
   const planConfig = PLANES.find((p) => p.id === plan);
   if (!planConfig || planConfig.precioCLP <= 0) {
-    return NextResponse.json({ error: 'Plan no válido para pago online' }, { status: 400 });
+    return NextResponse.json(
+      { error: "Plan no válido para pago online" },
+      { status: 400 },
+    );
   }
 
   // Verificar token y obtener datos del usuario.
@@ -45,24 +54,35 @@ export async function POST(request: NextRequest) {
   try {
     const decoded = await adminAuth().verifyIdToken(idToken);
     uid = decoded.uid;
-    email = decoded.email ?? '';
-    organizationId = (decoded.organizationId as string | undefined) ?? `org_${uid}`;
+    email = decoded.email ?? "";
+    organizationId =
+      (decoded.organizationId as string | undefined) ?? `org_${uid}`;
   } catch {
-    return NextResponse.json({ error: 'Token inválido o expirado' }, { status: 401 });
+    return NextResponse.json(
+      { error: "Token inválido o expirado" },
+      { status: 401 },
+    );
   }
 
   // Verificar que el usuario pertenece a la organización.
-  const orgSnap = await adminDb().collection('organizaciones').doc(organizationId).get();
+  const orgSnap = await adminDb()
+    .collection("organizaciones")
+    .doc(organizationId)
+    .get();
   if (!orgSnap.exists) {
-    return NextResponse.json({ error: 'Organización no encontrada' }, { status: 404 });
+    return NextResponse.json(
+      { error: "Organización no encontrada" },
+      { status: 404 },
+    );
   }
 
   // Generar order ID único y reproducible para esta org + mes.
   const now = new Date();
-  const periodo = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const periodo = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}`;
   const commerceOrder = `OP-${organizationId.slice(-8)}-${periodo}-${Date.now()}`;
 
-  const origin = request.headers.get('origin') ?? process.env.NEXT_PUBLIC_APP_URL ?? '';
+  const origin =
+    request.headers.get("origin") ?? process.env.NEXT_PUBLIC_APP_URL ?? "";
 
   try {
     const payment = await createFlowPayment({
@@ -76,7 +96,7 @@ export async function POST(request: NextRequest) {
 
     // Guardar la orden pendiente para verificarla en el webhook.
     await adminDb()
-      .collection('billing_orders')
+      .collection("billing_orders")
       .doc(commerceOrder)
       .set({
         commerceOrder,
@@ -85,13 +105,19 @@ export async function POST(request: NextRequest) {
         plan: plan as Plan,
         amount: planConfig.precioCLP,
         flowToken: payment.token,
-        estado: 'pending',
+        estado: "pending",
         creadoEn: new Date().toISOString(),
       });
 
-    return NextResponse.json({ redirectUrl: payment.redirectUrl, token: payment.token });
+    return NextResponse.json({
+      redirectUrl: payment.redirectUrl,
+      token: payment.token,
+    });
   } catch (error) {
-    console.error('[billing/checkout] Error Flow:', error);
-    return NextResponse.json({ error: 'Error al iniciar el pago. Intenta nuevamente.' }, { status: 502 });
+    console.error("[billing/checkout] Error Flow:", error);
+    return NextResponse.json(
+      { error: "Error al iniciar el pago. Intenta nuevamente." },
+      { status: 502 },
+    );
   }
 }

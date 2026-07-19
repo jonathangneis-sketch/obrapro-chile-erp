@@ -2,10 +2,22 @@
 
 import React, { useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { DashboardShell } from "@/components/kernel/DashboardShell";
-import { EngineeringCard, TelemetryCard } from "@/components/kernel/BaseElements";
+import { EngineeringPageShell } from "@/components/engineering/EngineeringPageShell";
+import { useProyectoActivo } from "@/hooks/useProyectoActivo";
+import {
+  EngineeringCard,
+  TelemetryCard,
+} from "@/components/kernel/BaseElements";
 import { useTopografia } from "./useTopografia";
-import { Map, Pickaxe, FileText, Upload, Copy, Trash2, Plus } from "lucide-react";
+import {
+  Map,
+  Pickaxe,
+  FileText,
+  Upload,
+  Copy,
+  Trash2,
+  Plus,
+} from "lucide-react";
 import Papa from "papaparse";
 import {
   BarChart,
@@ -21,6 +33,7 @@ import {
 type Tab = "poligono" | "movimiento" | "memoria";
 
 export default function TopografiaPage() {
+  const { proyectoId, proyecto } = useProyectoActivo();
   const [activeTab, setActiveTab] = useState<Tab>("poligono");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -48,9 +61,9 @@ export default function TopografiaPage() {
       complete: (results) => {
         const parsed = results.data.map((row: any, i) => ({
           id: crypto.randomUUID(),
-          norte:       parseFloat(row.norte       || row.Norte       || 0),
-          este:        parseFloat(row.este        || row.Este        || 0),
-          cota:        parseFloat(row.cota        || row.Cota        || 0),
+          norte: parseFloat(row.norte || row.Norte || 0),
+          este: parseFloat(row.este || row.Este || 0),
+          cota: parseFloat(row.cota || row.Cota || 0),
           descripcion: row.descripcion || row.Descripcion || `Punto ${i + 1}`,
         }));
         importarPuntos(parsed);
@@ -60,8 +73,8 @@ export default function TopografiaPage() {
 
   const copiarTabla = () => {
     const header = "Norte\tEste\tCota\tDescripci\u00f3n\n";
-    const body   = puntos
-      .map(p => `${p.norte}\t${p.este}\t${p.cota}\t${p.descripcion}`)
+    const body = puntos
+      .map((p) => `${p.norte}\t${p.este}\t${p.cota}\t${p.descripcion}`)
       .join("\n");
     navigator.clipboard.writeText(header + body);
     alert("Tabla copiada al portapapeles");
@@ -70,8 +83,8 @@ export default function TopografiaPage() {
   const chartData = puntos.map((p, i) => {
     const dif = p.cota - cotaRasante;
     return {
-      name:      `P${i + 1}`,
-      corte:     dif > 0 ? dif : 0,
+      name: `P${i + 1}`,
+      corte: dif > 0 ? dif : 0,
       terraplen: dif < 0 ? Math.abs(dif) : 0,
     };
   });
@@ -143,56 +156,22 @@ export default function TopografiaPage() {
   };
 
   return (
-    <DashboardShell>
-      <div style={{
-        padding: "2rem",
-        maxWidth: "1200px",
-        margin: "0 auto",
-        background: "var(--bg-base)",
-        minHeight: "100vh",
-      }}>
-
-        <header style={{ marginBottom: "2rem" }}>
-          <h1 style={{
-            fontFamily: "var(--font-sora)",
-            fontSize: "2rem",
-            fontWeight: 800,
-            color: "var(--text-primary)",
-          }}>
-            Topograf\u00eda y Movimiento de Tierras
-          </h1>
-          <p style={{ color: "var(--text-muted)", marginTop: "0.5rem" }}>
-            C\u00e1lculo de \u00e1reas, per\u00edmetros y volum\u00e9tria (Corte y Terraplen).
-          </p>
-        </header>
-
-        {/* Tabs */}
-        <div style={{
-          display: "flex",
-          gap: "1rem",
-          marginBottom: "2rem",
-          borderBottom: "1px solid var(--border-default)",
-        }}>
-          {(
-            [
-              { id: "poligono",   label: "Pol\u00edgono",            icon: Map     },
-              { id: "movimiento", label: "Movimiento de Tierras",      icon: Pickaxe },
-              { id: "memoria",    label: "Memoria de C\u00e1lculo",  icon: FileText },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              style={tabBtnSt(activeTab === tab.id)}
-            >
-              <tab.icon size={18} />
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
+    <EngineeringPageShell
+      proyectoId={proyectoId ?? ""}
+      titulo="Topografía y Movimiento de Tierras"
+      normativa="Manual MOP Vol.5"
+      icon={Map}
+      accent="#10b981"
+      nombreProyecto={proyecto?.nombre}
+      tabs={[
+        { id: "poligono", label: "Polígono", icon: Map },
+        { id: "movimiento", label: "Movimiento de Tierras", icon: Pickaxe },
+        { id: "memoria", label: "Memoria de Cálculo", icon: FileText },
+      ]}
+      activeTab={activeTab}
+      onTabChange={(id) => setActiveTab(id as Tab)}
+    >
         <AnimatePresence mode="wait">
-
           {/* ── Tab Polígono ── */}
           {activeTab === "poligono" && (
             <motion.div
@@ -202,12 +181,29 @@ export default function TopografiaPage() {
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.2 }}
             >
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 300px", gap: "2rem" }}>
-
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 300px",
+                  gap: "2rem",
+                }}
+              >
                 {/* Tabla de puntos */}
-                <EngineeringCard title="Puntos Topogr\u00e1ficos" subtitle="Norte, Este y Cota">
-                  <div style={{ display: "flex", gap: "1rem", marginBottom: "1.5rem" }}>
-                    <button onClick={() => fileInputRef.current?.click()} style={iconBtnSt}>
+                <EngineeringCard
+                  title="Puntos Topogr\u00e1ficos"
+                  subtitle="Norte, Este y Cota"
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: "1rem",
+                      marginBottom: "1.5rem",
+                    }}
+                  >
+                    <button
+                      onClick={() => fileInputRef.current?.click()}
+                      style={iconBtnSt}
+                    >
                       <Upload size={16} /> Importar CSV
                     </button>
                     <input
@@ -234,36 +230,50 @@ export default function TopografiaPage() {
                     </button>
                   </div>
 
-                  <div style={{
-                    overflowX: "auto",
-                    border: "1px solid var(--border-default)",
-                    borderRadius: "8px",
-                  }}>
-                    <table style={{
-                      width: "100%",
-                      borderCollapse: "collapse",
-                      textAlign: "left",
-                    }}>
-                      <thead style={{
-                        background: "var(--bg-elevated)",
-                        borderBottom: "1px solid var(--border-default)",
-                      }}>
+                  <div
+                    style={{
+                      overflowX: "auto",
+                      border: "1px solid var(--border-default)",
+                      borderRadius: "8px",
+                    }}
+                  >
+                    <table
+                      style={{
+                        width: "100%",
+                        borderCollapse: "collapse",
+                        textAlign: "left",
+                      }}
+                    >
+                      <thead
+                        style={{
+                          background: "var(--bg-elevated)",
+                          borderBottom: "1px solid var(--border-default)",
+                        }}
+                      >
                         <tr>
-                          {["N\u00b0", "Norte", "Este", "Cota", "Acciones"].map(h => (
-                            <th key={h} style={thSt}>{h}</th>
-                          ))}
+                          {["N\u00b0", "Norte", "Este", "Cota", "Acciones"].map(
+                            (h) => (
+                              <th key={h} style={thSt}>
+                                {h}
+                              </th>
+                            ),
+                          )}
                         </tr>
                       </thead>
                       <tbody>
                         {puntos.map((p, i) => (
                           <tr
                             key={p.id}
-                            style={{ borderBottom: "1px solid var(--border-default)" }}
+                            style={{
+                              borderBottom: "1px solid var(--border-default)",
+                            }}
                           >
-                            <td style={{
-                              ...tdSt,
-                              color: "var(--text-primary)",
-                            }}>
+                            <td
+                              style={{
+                                ...tdSt,
+                                color: "var(--text-primary)",
+                              }}
+                            >
                               {i + 1}
                             </td>
                             <td style={tdSt}>
@@ -323,7 +333,12 @@ export default function TopografiaPage() {
 
                   <button
                     onClick={() =>
-                      agregarPunto({ norte: 0, este: 0, cota: 0, descripcion: "" })
+                      agregarPunto({
+                        norte: 0,
+                        este: 0,
+                        cota: 0,
+                        descripcion: "",
+                      })
                     }
                     style={{
                       marginTop: "1rem",
@@ -345,7 +360,13 @@ export default function TopografiaPage() {
                 </EngineeringCard>
 
                 {/* Resultados r\u00e1pidos */}
-                <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "1rem",
+                  }}
+                >
                   <TelemetryCard
                     label="\u00c1rea Total (Shoelace)"
                     value={`${resultadosPoligono.area.toFixed(2)} m\u00b2`}
@@ -359,7 +380,6 @@ export default function TopografiaPage() {
                     color="cyan"
                   />
                 </div>
-
               </div>
             </motion.div>
           )}
@@ -373,14 +393,22 @@ export default function TopografiaPage() {
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.2 }}
             >
-              <div style={{
-                display: "grid",
-                gridTemplateColumns: "1fr 1fr",
-                gap: "2rem",
-                marginBottom: "2rem",
-              }}>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr",
+                  gap: "2rem",
+                  marginBottom: "2rem",
+                }}
+              >
                 <EngineeringCard title="Par\u00e1metros de Dise\u00f1o">
-                  <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "1.5rem",
+                    }}
+                  >
                     <div>
                       <label style={labelSt}>Cota Rasante (m)</label>
                       <input
@@ -406,7 +434,13 @@ export default function TopografiaPage() {
                   </div>
                 </EngineeringCard>
 
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr 1fr",
+                    gap: "1rem",
+                  }}
+                >
                   <TelemetryCard
                     label="Volumen de Corte"
                     value={`${resultadosMovimiento.volumenCorteM3} m\u00b3`}
@@ -456,8 +490,12 @@ export default function TopografiaPage() {
                       />
                       <Legend />
                       <ReferenceLine y={0} stroke="var(--border-default)" />
-                      <Bar dataKey="corte"     name="Corte (m)"     fill="#e20613" />
-                      <Bar dataKey="terraplen" name="Terraplen (m)" fill="#0e7490" />
+                      <Bar dataKey="corte" name="Corte (m)" fill="#e20613" />
+                      <Bar
+                        dataKey="terraplen"
+                        name="Terraplen (m)"
+                        fill="#0e7490"
+                      />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -475,7 +513,13 @@ export default function TopografiaPage() {
               transition={{ duration: 0.2 }}
             >
               <EngineeringCard title="Memoria de C\u00e1lculo Topogr\u00e1fico">
-                <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "1.5rem" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "flex-end",
+                    marginBottom: "1.5rem",
+                  }}
+                >
                   <button
                     onClick={() => window.print()}
                     style={{
@@ -495,16 +539,18 @@ export default function TopografiaPage() {
                   </button>
                 </div>
 
-                <div style={{
-                  background: "var(--bg-elevated)",
-                  padding: "2rem",
-                  borderRadius: "8px",
-                  border: "1px solid var(--border-default)",
-                  fontFamily: "var(--font-mono)",
-                  fontSize: "0.875rem",
-                  color: "var(--text-primary)",
-                  whiteSpace: "pre-wrap",
-                }}>
+                <div
+                  style={{
+                    background: "var(--bg-elevated)",
+                    padding: "2rem",
+                    borderRadius: "8px",
+                    border: "1px solid var(--border-default)",
+                    fontFamily: "var(--font-mono)",
+                    fontSize: "0.875rem",
+                    color: "var(--text-primary)",
+                    whiteSpace: "pre-wrap",
+                  }}
+                >
                   {[
                     "MEMORIA DE C\u00c1LCULO TOPOGR\u00c1FICO Y VOLUMETR\u00cdA",
                     "============================================",
@@ -542,9 +588,7 @@ export default function TopografiaPage() {
               </EngineeringCard>
             </motion.div>
           )}
-
         </AnimatePresence>
-      </div>
-    </DashboardShell>
+    </EngineeringPageShell>
   );
 }

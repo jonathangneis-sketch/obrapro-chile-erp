@@ -1,0 +1,252 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import {
+  generarBorradorEDP,
+  guardarBorradorEDP,
+} from "@/lib/services/edpService";
+import { EstadoPago } from "@/types/edp";
+import { useAuth } from "@/contexts/AuthContext";
+
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardFooter,
+} from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+export default function AsistenteCrearEDP() {
+  const { id: proyectoId } = useParams() as { id: string };
+  const router = useRouter();
+  const { user, sesion } = useAuth();
+
+  const [borrador, setBorrador] = useState<Omit<EstadoPago, "id"> | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+
+  const [fechaCorte, setFechaCorte] = useState(
+    new Date().toISOString().split("T")[0],
+  );
+  const [porcentajeRetencion, setPorcentajeRetencion] = useState(10); // 10% por defecto
+
+  const empresaId = sesion?.organizationId ?? "";
+
+  // Llama al motor de cálculo inicial
+  useEffect(() => {
+    async function fetchBorrador() {
+      if (!empresaId || !proyectoId) return;
+      try {
+        setLoading(true);
+        setErrorMsg("");
+        const edp = await generarBorradorEDP(
+          empresaId,
+          proyectoId,
+          fechaCorte,
+          porcentajeRetencion,
+          user?.uid || "unknown",
+        );
+        setBorrador(edp);
+      } catch (err: any) {
+        setErrorMsg(err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchBorrador();
+  }, [empresaId, proyectoId, user?.uid, fechaCorte, porcentajeRetencion]);
+
+  const handleGuardar = async () => {
+    if (!borrador) return;
+    setSaving(true);
+    try {
+      await guardarBorradorEDP(borrador);
+      router.push(`/dashboard/proyectos/${proyectoId}/finanzas/edp`);
+    } catch (err: any) {
+      alert("Error al guardar: " + err.message);
+      setSaving(false);
+    }
+  };
+
+  const formatCurrency = (val: number) => {
+    return new Intl.NumberFormat("es-CL", {
+      style: "currency",
+      currency: "CLP",
+    }).format(val);
+  };
+
+  if (loading && !borrador) {
+    return (
+      <div className="py-20 text-center animate-pulse text-[var(--text-secondary)]">
+        Calculando avance mensual...
+      </div>
+    );
+  }
+
+  if (errorMsg) {
+    return (
+      <div className="py-20 text-center text-red-500 font-medium">
+        Error: {errorMsg}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 max-w-6xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="flex items-center gap-4">
+        <Button variant="outline" onClick={() => router.back()}>
+          Volver
+        </Button>
+        <div>
+          <h1 className="text-2xl font-black uppercase text-[var(--text-primary)]">
+            Generador de Estado de Pago{" "}
+            {borrador ? `#${borrador.numeroEDP}` : ""}
+          </h1>
+          <p className="text-[var(--text-secondary)] text-sm">
+            Asistente reactivo de facturación según avance físico
+          </p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <Card className="md:col-span-2">
+          <CardHeader>
+            <CardTitle>Partidas con Avance No Cobrado</CardTitle>
+            <CardDescription>
+              El motor filtró automáticamente las partidas que tienen progreso
+              pendiente de facturar.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {borrador?.lineas.length === 0 ? (
+              <div className="text-center py-10 bg-[var(--bg-base)] /50 rounded-lg text-[var(--text-secondary)] border border-dashed border-[var(--border-default)]">
+                No hay avances nuevos por cobrar hasta la fecha de corte.
+              </div>
+            ) : (
+              <div className="rounded-md border overflow-hidden">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-[var(--bg-base)] /50">
+                      <TableHead>Partida</TableHead>
+                      <TableHead className="text-right">Progreso Mes</TableHead>
+                      <TableHead className="text-right">
+                        Precio Unitario
+                      </TableHead>
+                      <TableHead className="text-right font-bold text-emerald-600">
+                        A Cobrar
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {borrador?.lineas.map((linea) => (
+                      <TableRow key={linea.partidaId}>
+                        <TableCell>
+                          <div className="font-medium text-sm">
+                            {linea.codigoPartida}
+                          </div>
+                          <div className="text-[var(--text-secondary)] text-xs truncate max-w-[250px]">
+                            {linea.descripcionPartida}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-right font-bold text-blue-600 dark:text-blue-400">
+                          {linea.cantidadEjecutadaPeriodo.toFixed(2)}{" "}
+                          {linea.unidad}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {formatCurrency(linea.precioUnitario)}
+                        </TableCell>
+                        <TableCell className="text-right font-bold text-emerald-600 dark:text-emerald-400">
+                          {formatCurrency(linea.montoCobrarPeriodo)}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Parámetros Financieros</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="fechaCorte">Fecha de Corte</Label>
+                <Input
+                  id="fechaCorte"
+                  type="date"
+                  value={fechaCorte}
+                  onChange={(e) => setFechaCorte(e.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="retencion">% Retención (Garantía)</Label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="retencion"
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={porcentajeRetencion}
+                    onChange={(e) =>
+                      setPorcentajeRetencion(Number(e.target.value))
+                    }
+                  />
+                  <span className="text-[var(--text-secondary)]">%</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-[var(--bg-base)] text-[var(--text-primary)] border-[var(--border-default)]">
+            <CardHeader>
+              <CardTitle className="text-[var(--text-primary)]">Resumen de Pago</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <div className="flex justify-between text-sm">
+                <span className="text-[var(--text-muted)]">
+                  Total Bruto del Mes:
+                </span>
+                <span>{formatCurrency(borrador?.montoTotalBruto || 0)}</span>
+              </div>
+              <div className="flex justify-between text-sm text-red-400">
+                <span>Retenciones ({porcentajeRetencion}%):</span>
+                <span>-{formatCurrency(borrador?.montoRetencion || 0)}</span>
+              </div>
+              <div className="border-t border-[var(--border-default)] my-2 pt-2 flex justify-between font-bold text-lg text-emerald-400">
+                <span>Neto a Pagar:</span>
+                <span>{formatCurrency(borrador?.montoLiquidoAPagar || 0)}</span>
+              </div>
+            </CardContent>
+            <CardFooter>
+              <Button
+                onClick={handleGuardar}
+                disabled={saving || borrador?.lineas.length === 0}
+                className="w-full bg-emerald-600 hover:bg-emerald-700 text-[var(--text-primary)] font-bold h-12"
+              >
+                {saving ? "Guardando Borrador..." : "Generar Estado de Pago"}
+              </Button>
+            </CardFooter>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

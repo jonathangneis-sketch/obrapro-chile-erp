@@ -1,19 +1,47 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import React, {
+  useState,
+  useEffect,
+  useMemo,
+  useRef,
+  useCallback,
+} from "react";
 import { useRouter } from "next/navigation";
 import {
-  Flame, Plus, Trash2, CheckCircle2, AlertTriangle, ChevronLeft,
-  Activity, FileDown, Eye, Database, MapPin, Gauge, ShieldAlert, Home,
+  Flame,
+  Plus,
+  Trash2,
+  CheckCircle2,
+  AlertTriangle,
+  ChevronLeft,
+  Activity,
+  FileDown,
+  Eye,
+  Database,
+  MapPin,
+  Gauge,
+  ShieldAlert,
+  Home,
 } from "lucide-react";
 import type { GasType, GasFittings } from "@/lib/engines/gas";
 import type {
-  GasTramoDomainInput, MetodoFittings, TipoInstalacionGLP,
-  ArtefactoGas, GasNetworkResult,
-  ArtefactoTipoAInput, ArtefactoTipoAResult,
+  GasTramoDomainInput,
+  MetodoFittings,
+  TipoInstalacionGLP,
+  ArtefactoGas,
+  GasNetworkResult,
+  ArtefactoTipoAInput,
+  ArtefactoTipoAResult,
 } from "@/lib/domain/gas/types";
-import { auditGasNetwork, getTempDiseno, auditArtefactoTipoA } from "@/lib/domain/gas/validators";
-import EnterpriseDataGrid, { DataGridColumn } from "@/components/ui/EnterpriseDataGrid";
+import {
+  auditGasNetwork,
+  getTempDiseno,
+  auditArtefactoTipoA,
+} from "@/lib/domain/gas/validators";
+import EnterpriseDataGrid, {
+  DataGridColumn,
+} from "@/components/ui/EnterpriseDataGrid";
 import { DataBridgeButton } from "@/components/ui/DataBridgeButton";
 import { cn } from "@/lib/utils";
 import { PlanillaTecnica } from "@/components/ui/PlanillaTecnica";
@@ -29,39 +57,84 @@ import { IsometricoGas } from "./IsometricoGas";
 // ── Artefactos de referencia ──────────────────────────────────────────────────
 
 export const GAS_ARTIFACTS = [
-  { id: "cocina_4",      name: "Cocina 4 Platos",     powerKw: 10, caudalGLP: 0.39, caudalGN: 1.05 },
-  { id: "calefon_11",    name: "Calefón 11L",          powerKw: 20, caudalGLP: 0.78, caudalGN: 2.09 },
-  { id: "calefon_15",    name: "Calefón 15L",          powerKw: 26, caudalGLP: 1.01, caudalGN: 2.72 },
-  { id: "caldera_mural", name: "Caldera Mural 24kW",   powerKw: 24, caudalGLP: 0.94, caudalGN: 2.51 },
-  { id: "calefactor",    name: "Calefactor Ambiental", powerKw: 5,  caudalGLP: 0.19, caudalGN: 0.52 },
-  { id: "secadora",      name: "Secadora Gas",          powerKw: 4,  caudalGLP: 0.16, caudalGN: 0.42 },
+  {
+    id: "cocina_4",
+    name: "Cocina 4 Platos",
+    powerKw: 10,
+    caudalGLP: 0.39,
+    caudalGN: 1.05,
+  },
+  {
+    id: "calefon_11",
+    name: "Calefón 11L",
+    powerKw: 20,
+    caudalGLP: 0.78,
+    caudalGN: 2.09,
+  },
+  {
+    id: "calefon_15",
+    name: "Calefón 15L",
+    powerKw: 26,
+    caudalGLP: 1.01,
+    caudalGN: 2.72,
+  },
+  {
+    id: "caldera_mural",
+    name: "Caldera Mural 24kW",
+    powerKw: 24,
+    caudalGLP: 0.94,
+    caudalGN: 2.51,
+  },
+  {
+    id: "calefactor",
+    name: "Calefactor Ambiental",
+    powerKw: 5,
+    caudalGLP: 0.19,
+    caudalGN: 0.52,
+  },
+  {
+    id: "secadora",
+    name: "Secadora Gas",
+    powerKw: 4,
+    caudalGLP: 0.16,
+    caudalGN: 0.42,
+  },
 ];
 
 const GAS_NAMES: Record<GasType, string> = {
   GLP: "Gas Licuado de Petróleo (GLP)",
-  GN:  "Gas Natural (GN)",
-  GC:  "Gas de Ciudad (GC)",
+  GN: "Gas Natural (GN)",
+  GC: "Gas de Ciudad (GC)",
 };
 
 const MATERIAL_OPTIONS: GasTramoDomainInput["material"][] = [
-  "Cobre Tipo L", "Cobre Tipo K", "Acero Sch 40", "PE SDR 11",
+  "Cobre Tipo L",
+  "Cobre Tipo K",
+  "Acero Sch 40",
+  "PE SDR 11",
 ];
 
 const TIPO_INST_OPTIONS: { value: TipoInstalacionGLP; label: string }[] = [
-  { value: "CILINDROS_45KG",  label: "Cilindros 45 kg" },
-  { value: "TANQUE_120KG",    label: "Estanque 120 kg" },
-  { value: "TANQUE_500KG",    label: "Estanque 500 kg" },
-  { value: "TANQUE_1000KG",   label: "Estanque 1,000 kg" },
+  { value: "CILINDROS_45KG", label: "Cilindros 45 kg" },
+  { value: "TANQUE_120KG", label: "Estanque 120 kg" },
+  { value: "TANQUE_500KG", label: "Estanque 500 kg" },
+  { value: "TANQUE_1000KG", label: "Estanque 1,000 kg" },
 ];
 
 const DEFAULT_FITTINGS: GasFittings = {
-  codos90: 0, codos45: 0, teesFlujoDirecto: 0, teesFlujoDerivado: 0, llavesPaso: 0,
+  codos90: 0,
+  codos45: 0,
+  teesFlujoDirecto: 0,
+  teesFlujoDerivado: 0,
+  llavesPaso: 0,
 };
 
 // ── ID generator ──────────────────────────────────────────────────────────────
 
 let _ctr = 0;
-function uid(): string { return `gas_${++_ctr}`; }
+function uid(): string {
+  return `gas_${++_ctr}`;
+}
 
 // ── Estado ────────────────────────────────────────────────────────────────────
 
@@ -90,7 +163,13 @@ function buildDefaultTramo(): GasTramoDomainInput {
     material: "Cobre Tipo L",
     caudalM3h: 0.39,
     artefacto: "Cocina 4 Platos",
-    fittings: { codos90: 2, codos45: 0, teesFlujoDirecto: 0, teesFlujoDerivado: 1, llavesPaso: 1 },
+    fittings: {
+      codos90: 2,
+      codos45: 0,
+      teesFlujoDirecto: 0,
+      teesFlujoDerivado: 1,
+      llavesPaso: 1,
+    },
   };
 }
 
@@ -119,7 +198,8 @@ function normalizeEstado(raw: unknown): GasProyectoEstado {
       gasType: (r.gasType as GasType) || "GLP",
       comuna: (r.comuna as string) || "Santiago",
       metodoFittings: (r.metodoFittings as MetodoFittings) || "TABLA_IX",
-      tipoInstalacionGLP: (r.tipoInstalacionGLP as TipoInstalacionGLP) || "CILINDROS_45KG",
+      tipoInstalacionGLP:
+        (r.tipoInstalacionGLP as TipoInstalacionGLP) || "CILINDROS_45KG",
     };
   }
 
@@ -130,8 +210,12 @@ function normalizeEstado(raw: unknown): GasProyectoEstado {
       tramos: segs.map((s, i) => ({
         id: String(s.id || `t${i + 1}`),
         nombre: String(s.name || s.nombre || `Tramo ${i + 1}`),
-        longitudFisicaM: Number(s.lengthPhysicalMeters ?? s.longitudFisicaM ?? 5),
-        diametroInteriorMm: Number(s.diameterMm ?? s.diametroInteriorMm ?? 13.84),
+        longitudFisicaM: Number(
+          s.lengthPhysicalMeters ?? s.longitudFisicaM ?? 5,
+        ),
+        diametroInteriorMm: Number(
+          s.diameterMm ?? s.diametroInteriorMm ?? 13.84,
+        ),
         caudalM3h: Number(s.flowRateM3h ?? s.caudalM3h ?? 0.39),
         material: "Cobre Tipo L" as const,
         artefacto: String(s.artefacto || ""),
@@ -148,12 +232,15 @@ function normalizeEstado(raw: unknown): GasProyectoEstado {
 }
 
 /** Construye ArtefactoGas[] desde tramos (para QMS y batería DDD). */
-function deriveArtefactos(tramos: GasTramoDomainInput[], gasType: GasType): ArtefactoGas[] {
+function deriveArtefactos(
+  tramos: GasTramoDomainInput[],
+  gasType: GasType,
+): ArtefactoGas[] {
   const pci = gasType === "GLP" ? 25.86 : gasType === "GN" ? 9.556 : 13.89;
   return tramos
-    .filter(t => t.caudalM3h > 0)
+    .filter((t) => t.caudalM3h > 0)
     .map((t, i) => {
-      const art = GAS_ARTIFACTS.find(a => a.name === t.artefacto);
+      const art = GAS_ARTIFACTS.find((a) => a.name === t.artefacto);
       return {
         id: `a${i + 1}`,
         nombre: t.artefacto || `Punto ${i + 1}`,
@@ -172,36 +259,66 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
 
   const [projectName, setProjectName] = useState("PROYECTO DESCONOCIDO");
   const [isSaving, setIsSaving] = useState(false);
-  const [syncStatus, setSyncStatus] = useState<"IDLE" | "SAVING" | "SUCCESS" | "ERROR">("IDLE");
+  const [syncStatus, setSyncStatus] = useState<
+    "IDLE" | "SAVING" | "SUCCESS" | "ERROR"
+  >("IDLE");
   const [isoUri, setIsoUri] = useState("");
 
   // ── Persistencia Firestore ────────────────────────────────────────────────
-  const { estado: rawEstado, setEstado, cargando, version } =
-    useEstadoHerramienta<GasProyectoEstado>(projectId ?? null, "gas-proyecto", construirEstadoInicial());
+  const {
+    estado: rawEstado,
+    setEstado,
+    cargando,
+    version,
+  } = useEstadoHerramienta<GasProyectoEstado>(
+    projectId ?? null,
+    "gas-proyecto",
+    construirEstadoInicial(),
+  );
 
   const estado = useMemo(() => normalizeEstado(rawEstado), [rawEstado]);
-  const { tramos, gasType, comuna, metodoFittings, tipoInstalacionGLP, tipoAData = {} } = estado;
+  const {
+    tramos,
+    gasType,
+    comuna,
+    metodoFittings,
+    tipoInstalacionGLP,
+    tipoAData = {},
+  } = estado;
 
   const patchEstado = useCallback(
     (patch: Partial<GasProyectoEstado>) =>
-      setEstado(prev => ({ ...normalizeEstado(prev), ...patch })),
+      setEstado((prev) => ({ ...normalizeEstado(prev), ...patch })),
     [setEstado],
   );
   const setTramos = useCallback(
-    (fn: GasTramoDomainInput[] | ((p: GasTramoDomainInput[]) => GasTramoDomainInput[])) =>
-      setEstado(prev => {
+    (
+      fn:
+        | GasTramoDomainInput[]
+        | ((p: GasTramoDomainInput[]) => GasTramoDomainInput[]),
+    ) =>
+      setEstado((prev) => {
         const norm = normalizeEstado(prev);
-        return { ...norm, tramos: typeof fn === "function" ? fn(norm.tramos) : fn };
+        return {
+          ...norm,
+          tramos: typeof fn === "function" ? fn(norm.tramos) : fn,
+        };
       }),
     [setEstado],
   );
 
   const patchTipoA = useCallback(
     (tramoId: string, patch: Partial<TipoAItemInput>) =>
-      setEstado(prev => {
+      setEstado((prev) => {
         const norm = normalizeEstado(prev);
         const prev_ = norm.tipoAData?.[tramoId] ?? defaultTipoAItem();
-        return { ...norm, tipoAData: { ...(norm.tipoAData ?? {}), [tramoId]: { ...prev_, ...patch } } };
+        return {
+          ...norm,
+          tipoAData: {
+            ...(norm.tipoAData ?? {}),
+            [tramoId]: { ...prev_, ...patch },
+          },
+        };
       }),
     [setEstado],
   );
@@ -216,35 +333,63 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
       const leg = raw ? JSON.parse(raw)?.gas_v3 : null;
       if (leg && Array.isArray(leg.segments) && leg.segments.length > 0)
         setEstado(normalizeEstado(leg), "Migración localStorage → DDD");
-    } catch { /* legado ilegible */ }
+    } catch {
+      /* legado ilegible */
+    }
   }, [cargando, version, effectiveProjectId, setEstado]);
 
   // ── Nombre del proyecto ──────────────────────────────────────────────────
   useEffect(() => {
     if (isToolMode) return;
     let cancelled = false;
-    projectService.getProjectDetails(effectiveProjectId).then(p => {
+    projectService.getProjectDetails(effectiveProjectId).then((p) => {
       if (cancelled || !p) return;
       const d = p as { nombre?: string; especialidades?: string[] };
       setProjectName(d.nombre || "PROYECTO DESCONOCIDO");
       const specs = Array.isArray(d.especialidades) ? d.especialidades : [];
       if (!specs.includes("Gas"))
-        projectService.saveProjectDetails(effectiveProjectId, { especialidades: [...specs, "Gas"] }).catch(() => {});
+        projectService
+          .saveProjectDetails(effectiveProjectId, {
+            especialidades: [...specs, "Gas"],
+          })
+          .catch(() => {});
     });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [isToolMode, effectiveProjectId]);
 
   // ── Motor DDD — Renouard BP DS N°66 ─────────────────────────────────────
   const tempDiseno = useMemo(() => getTempDiseno(comuna), [comuna]);
-  const artefactos = useMemo(() => deriveArtefactos(tramos, gasType), [tramos, gasType]);
+  const artefactos = useMemo(
+    () => deriveArtefactos(tramos, gasType),
+    [tramos, gasType],
+  );
 
   const resultado = useMemo<GasNetworkResult | null>(() => {
     if (tramos.length === 0) return null;
-    return auditGasNetwork(tramos, gasType, tempDiseno, metodoFittings, artefactos, tipoInstalacionGLP);
-  }, [tramos, gasType, tempDiseno, metodoFittings, artefactos, tipoInstalacionGLP]);
+    return auditGasNetwork(
+      tramos,
+      gasType,
+      tempDiseno,
+      metodoFittings,
+      artefactos,
+      tipoInstalacionGLP,
+    );
+  }, [
+    tramos,
+    gasType,
+    tempDiseno,
+    metodoFittings,
+    artefactos,
+    tipoInstalacionGLP,
+  ]);
 
   const maxVelocidad = useMemo(
-    () => resultado ? Math.max(...resultado.tramoResults.map(r => r.velocidadMs), 0) : 0,
+    () =>
+      resultado
+        ? Math.max(...resultado.tramoResults.map((r) => r.velocidadMs), 0)
+        : 0,
     [resultado],
   );
 
@@ -254,17 +399,23 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
   );
 
   // ── Auditoría Tipo A — DS N°66 Art. 61-63 ───────────────────────────────
-  const tipoAResultados = useMemo((): Array<{ tramo: GasTramoDomainInput; input: TipoAItemInput; resultado: ArtefactoTipoAResult }> => {
+  const tipoAResultados = useMemo((): Array<{
+    tramo: GasTramoDomainInput;
+    input: TipoAItemInput;
+    resultado: ArtefactoTipoAResult;
+  }> => {
     return tramos
-      .filter(t => t.artefacto && t.artefacto.trim() !== "")
-      .map(t => {
-        const art = GAS_ARTIFACTS.find(a => a.name === t.artefacto);
+      .filter((t) => t.artefacto && t.artefacto.trim() !== "")
+      .map((t) => {
+        const art = GAS_ARTIFACTS.find((a) => a.name === t.artefacto);
         const potenciaKw = art?.powerKw ?? 0;
         const item = tipoAData[t.id] ?? defaultTipoAItem();
         const input: ArtefactoTipoAInput = {
           potenciaKw,
-          volumenRecintoM3: item.estipoA && item.volumenM3 > 0 ? item.volumenM3 : undefined,
-          superficieCelosiaRealCm2: item.estipoA && item.celosiaCm2 > 0 ? item.celosiaCm2 : undefined,
+          volumenRecintoM3:
+            item.estipoA && item.volumenM3 > 0 ? item.volumenM3 : undefined,
+          superficieCelosiaRealCm2:
+            item.estipoA && item.celosiaCm2 > 0 ? item.celosiaCm2 : undefined,
           tipoVentilacion: item.tipoVent,
         };
         return { tramo: t, input: item, resultado: auditArtefactoTipoA(input) };
@@ -273,116 +424,207 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
 
   // ── Guardar Firestore ────────────────────────────────────────────────────
   const saveToCloud = async () => {
-    if (isToolMode) { alert("Modo herramienta: datos solo en local."); return; }
+    if (isToolMode) {
+      alert("Modo herramienta: datos solo en local.");
+      return;
+    }
     try {
-      setIsSaving(true); setSyncStatus("SAVING");
+      setIsSaving(true);
+      setSyncStatus("SAVING");
       await projectService.saveGasData(effectiveProjectId, estado as never);
       setSyncStatus("SUCCESS");
       setTimeout(() => setSyncStatus("IDLE"), 3000);
-    } catch { setSyncStatus("ERROR"); } finally { setIsSaving(false); }
+    } catch {
+      setSyncStatus("ERROR");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   // ── Acciones tramos ──────────────────────────────────────────────────────
   const addTramo = () => {
     const n = tramos.length + 1;
-    setTramos(prev => [...prev, {
-      id: uid(),
-      nombre: `T-0${n}`,
-      longitudFisicaM: 5,
-      diametroInteriorMm: 13.84,
-      material: "Cobre Tipo L" as const,
-      caudalM3h: 0.39,
-      artefacto: "",
-      fittings: { ...DEFAULT_FITTINGS, codos90: 1, llavesPaso: 1 },
-    }]);
+    setTramos((prev) => [
+      ...prev,
+      {
+        id: uid(),
+        nombre: `T-0${n}`,
+        longitudFisicaM: 5,
+        diametroInteriorMm: 13.84,
+        material: "Cobre Tipo L" as const,
+        caudalM3h: 0.39,
+        artefacto: "",
+        fittings: { ...DEFAULT_FITTINGS, codos90: 1, llavesPaso: 1 },
+      },
+    ]);
   };
 
   const deleteTramo = (idx: number) => {
     if (tramos.length <= 1) return;
-    setTramos(prev => prev.filter((_, i) => i !== idx));
+    setTramos((prev) => prev.filter((_, i) => i !== idx));
   };
 
-  const handleCircuitsChange = useCallback((newData: unknown[]) => {
-    const rows = newData as Record<string, unknown>[];
-    setTramos(prev => rows.map(row => {
-      const existing = prev.find(t => t.id === row.id);
-      const art = GAS_ARTIFACTS.find(a => a.name === row.artefacto);
-      const defaultQ = art ? (gasType === "GLP" ? art.caudalGLP : art.caudalGN) : 0;
-      return {
-        id: String(row.id || uid()),
-        nombre: String(row.nombre || ""),
-        longitudFisicaM: Number(row.longitudFisicaM) || 0,
-        diametroInteriorMm: Number(row.diametroInteriorMm) || 0,
-        caudalM3h: Number(row.caudalM3h) || (existing?.caudalM3h ?? defaultQ),
-        material: (row.material as GasTramoDomainInput["material"]) || existing?.material || "Cobre Tipo L",
-        artefacto: String(row.artefacto || ""),
-        fittings: existing?.fittings || { ...DEFAULT_FITTINGS },
-      };
-    }));
-  }, [setTramos, gasType]);
+  const handleCircuitsChange = useCallback(
+    (newData: unknown[]) => {
+      const rows = newData as Record<string, unknown>[];
+      setTramos((prev) =>
+        rows.map((row) => {
+          const existing = prev.find((t) => t.id === row.id);
+          const art = GAS_ARTIFACTS.find((a) => a.name === row.artefacto);
+          const defaultQ = art
+            ? gasType === "GLP"
+              ? art.caudalGLP
+              : art.caudalGN
+            : 0;
+          return {
+            id: String(row.id || uid()),
+            nombre: String(row.nombre || ""),
+            longitudFisicaM: Number(row.longitudFisicaM) || 0,
+            diametroInteriorMm: Number(row.diametroInteriorMm) || 0,
+            caudalM3h:
+              Number(row.caudalM3h) || (existing?.caudalM3h ?? defaultQ),
+            material:
+              (row.material as GasTramoDomainInput["material"]) ||
+              existing?.material ||
+              "Cobre Tipo L",
+            artefacto: String(row.artefacto || ""),
+            fittings: existing?.fittings || { ...DEFAULT_FITTINGS },
+          };
+        }),
+      );
+    },
+    [setTramos, gasType],
+  );
 
   // ── Grid ─────────────────────────────────────────────────────────────────
   const gridColumns: DataGridColumn[] = [
-    { key: "nombre",            label: "Tramo",             type: "text",   width: "17%" },
-    { key: "artefacto",         label: "Artefacto/Destino", type: "select", options: GAS_ARTIFACTS.map(a => a.name), width: "19%" },
-    { key: "longitudFisicaM",   label: "L. Fís. (m)",       type: "number", width: "8%"  },
-    { key: "caudalM3h",         label: "Q (m³/h)",          type: "number", width: "9%"  },
-    { key: "diametroInteriorMm",label: "Ø int. (mm)",       type: "number", width: "9%"  },
-    { key: "material",          label: "Material",          type: "select", options: MATERIAL_OPTIONS, width: "13%" },
-    { key: "deltaPPa",          label: "ΔP (Pa)",           type: "text",   readOnly: true, width: "9%"  },
-    { key: "deltaPAcumPa",      label: "ΔP acum. (Pa)",     type: "text",   readOnly: true, width: "10%" },
+    { key: "nombre", label: "Tramo", type: "text", width: "17%" },
     {
-      key: "status", label: "DS66", type: "text", readOnly: true, width: "7%",
+      key: "artefacto",
+      label: "Artefacto/Destino",
+      type: "select",
+      options: GAS_ARTIFACTS.map((a) => a.name),
+      width: "19%",
+    },
+    {
+      key: "longitudFisicaM",
+      label: "L. Fís. (m)",
+      type: "number",
+      width: "8%",
+    },
+    { key: "caudalM3h", label: "Q (m³/h)", type: "number", width: "9%" },
+    {
+      key: "diametroInteriorMm",
+      label: "Ø int. (mm)",
+      type: "number",
+      width: "9%",
+    },
+    {
+      key: "material",
+      label: "Material",
+      type: "select",
+      options: MATERIAL_OPTIONS,
+      width: "13%",
+    },
+    {
+      key: "deltaPPa",
+      label: "ΔP (Pa)",
+      type: "text",
+      readOnly: true,
+      width: "9%",
+    },
+    {
+      key: "deltaPAcumPa",
+      label: "ΔP acum. (Pa)",
+      type: "text",
+      readOnly: true,
+      width: "10%",
+    },
+    {
+      key: "status",
+      label: "DS66",
+      type: "text",
+      readOnly: true,
+      width: "7%",
       renderCell: (val) => (
         <div className="flex justify-center items-center w-full h-full">
-          {val === "CUMPLE"
-            ? <div className="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-500 flex items-center justify-center"><CheckCircle2 size={14} /></div>
-            : <div className="w-6 h-6 rounded-full bg-red-500/20 text-red-500 flex items-center justify-center animate-pulse"><AlertTriangle size={14} /></div>}
+          {val === "CUMPLE" ? (
+            <div className="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-500 flex items-center justify-center">
+              <CheckCircle2 size={14} />
+            </div>
+          ) : (
+            <div className="w-6 h-6 rounded-full bg-red-500/20 text-red-500 flex items-center justify-center animate-pulse">
+              <AlertTriangle size={14} />
+            </div>
+          )}
         </div>
       ),
     },
   ];
 
-  const gridData = useMemo(() => tramos.map((t, i) => {
-    const res = resultado?.tramoResults[i];
-    return {
-      id: t.id,
-      nombre: t.nombre,
-      artefacto: t.artefacto || "",
-      longitudFisicaM: t.longitudFisicaM,
-      caudalM3h: t.caudalM3h,
-      diametroInteriorMm: t.diametroInteriorMm,
-      material: t.material,
-      deltaPPa:     res ? (res.deltaPMbar * 100).toFixed(1) : "—",
-      deltaPAcumPa: res ? (res.deltaPAcumMbar * 100).toFixed(1) : "—",
-      status: res?.isValid ? "CUMPLE" : "FALLA",
-    };
-  }), [tramos, resultado]);
+  const gridData = useMemo(
+    () =>
+      tramos.map((t, i) => {
+        const res = resultado?.tramoResults[i];
+        return {
+          id: t.id,
+          nombre: t.nombre,
+          artefacto: t.artefacto || "",
+          longitudFisicaM: t.longitudFisicaM,
+          caudalM3h: t.caudalM3h,
+          diametroInteriorMm: t.diametroInteriorMm,
+          material: t.material,
+          deltaPPa: res ? (res.deltaPMbar * 100).toFixed(1) : "—",
+          deltaPAcumPa: res ? (res.deltaPAcumMbar * 100).toFixed(1) : "—",
+          status: res?.isValid ? "CUMPLE" : "FALLA",
+        };
+      }),
+    [tramos, resultado],
+  );
 
   // ── PDF (GasMemoGenerator DDD) ───────────────────────────────────────────
-  const generatePDF = useCallback(async (isPreview: boolean) => {
-    if (!resultado) return;
-    try {
-      const { GasMemoGenerator } = await import("@/lib/services/pdf/generators/GasMemoGenerator");
-      const gen = new GasMemoGenerator();
-      const doc = gen.generate({
-        projectId: isToolMode ? undefined : effectiveProjectId,
-        projectName,
-        clientName: "Cliente (ObraPro)",
-        location: { lat: "-33.4569", lng: "-70.6483", address: "Av. Principal 1234, Santiago" },
-        date: new Date().toLocaleDateString("es-CL"),
-        bomData: bomMaterials,
-        isometricDataUri: isoUri,
-        networkResult: resultado,
-        auditResult: null,
-      });
-      if (isPreview) {
-        window.open(URL.createObjectURL(doc.output("blob")), "_blank");
-      } else {
-        doc.save(`Calculo-Gas-DS66-${isToolMode ? "TOOL" : effectiveProjectId}.pdf`);
+  const generatePDF = useCallback(
+    async (isPreview: boolean) => {
+      if (!resultado) return;
+      try {
+        const { GasMemoGenerator } =
+          await import("@/lib/services/pdf/generators/GasMemoGenerator");
+        const gen = new GasMemoGenerator();
+        const doc = gen.generate({
+          projectId: isToolMode ? undefined : effectiveProjectId,
+          projectName,
+          clientName: "Cliente (ObraPro)",
+          location: {
+            lat: "-33.4569",
+            lng: "-70.6483",
+            address: "Av. Principal 1234, Santiago",
+          },
+          date: new Date().toLocaleDateString("es-CL"),
+          bomData: bomMaterials,
+          isometricDataUri: isoUri,
+          networkResult: resultado,
+          auditResult: null,
+        });
+        if (isPreview) {
+          window.open(URL.createObjectURL(doc.output("blob")), "_blank");
+        } else {
+          doc.save(
+            `Calculo-Gas-DS66-${isToolMode ? "TOOL" : effectiveProjectId}.pdf`,
+          );
+        }
+      } catch (err) {
+        console.error("Error PDF Gas:", err);
       }
-    } catch (err) { console.error("Error PDF Gas:", err); }
-  }, [resultado, projectName, isToolMode, effectiveProjectId, bomMaterials, isoUri]);
+    },
+    [
+      resultado,
+      projectName,
+      isToolMode,
+      effectiveProjectId,
+      bomMaterials,
+      isoUri,
+    ],
+  );
 
   // ── DOCX ─────────────────────────────────────────────────────────────────
   const generateDOCX = useCallback(async () => {
@@ -397,15 +639,20 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
         revision: "Rev. 1",
       },
       especialidad: "gas",
-      normativaAplicable: ["DS N°66/2007 SEC", "Renouard BP Fórmula 2 Pág. 74", "Tabla IX accesorios"],
+      normativaAplicable: [
+        "DS N°66/2007 SEC",
+        "Renouard BP Fórmula 2 Pág. 74",
+        "Tabla IX accesorios",
+      ],
       descripcionProyecto: `Instalación ${GAS_NAMES[gasType]}. Presión nominal: ${resultado.presionNominalMbar} mbar. ${tramos.length} tramo(s) — Motor DDD Renouard.`,
       parametrosDiseno: {
-        "Tipo de Gas":           GAS_NAMES[gasType],
-        "Presión Nominal":       `${resultado.presionNominalMbar} mbar`,
-        "ΔP Máximo Permitido":   `${resultado.deltaPMaxPermitidoPa} Pa (${resultado.deltaPMaxPermitidoMbar} mbar)`,
-        "T° Diseño":             `${resultado.temperaturaDisenoCelsius}°C (${comuna})`,
-        "Método Accesorios":     metodoFittings === "TABLA_IX" ? "Tabla IX DS N°66" : "Factor 20%",
-        "Número de Tramos":      String(tramos.length),
+        "Tipo de Gas": GAS_NAMES[gasType],
+        "Presión Nominal": `${resultado.presionNominalMbar} mbar`,
+        "ΔP Máximo Permitido": `${resultado.deltaPMaxPermitidoPa} Pa (${resultado.deltaPMaxPermitidoMbar} mbar)`,
+        "T° Diseño": `${resultado.temperaturaDisenoCelsius}°C (${comuna})`,
+        "Método Accesorios":
+          metodoFittings === "TABLA_IX" ? "Tabla IX DS N°66" : "Factor 20%",
+        "Número de Tramos": String(tramos.length),
       },
       resultadosCalculo: [
         {
@@ -429,13 +676,29 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
         ? `La instalación cumple DS N°66 (Renouard BP). ΔP total: ${resultado.deltaPTotalPa.toFixed(1)} Pa ≤ ${resultado.deltaPMaxPermitidoPa} Pa.`
         : `INCUMPLIMIENTO: ΔP total ${resultado.deltaPTotalPa.toFixed(1)} Pa supera límite ${resultado.deltaPMaxPermitidoPa} Pa. Redimensionar antes del ingreso a SEC.`,
     };
-    exportarMemoriaDOCX(memoriaData, `Memoria-Gas-DS66-${isToolMode ? "TOOL" : effectiveProjectId}`);
-  }, [resultado, gasType, tramos, comuna, metodoFittings, isToolMode, effectiveProjectId, maxVelocidad, projectName]);
+    exportarMemoriaDOCX(
+      memoriaData,
+      `Memoria-Gas-DS66-${isToolMode ? "TOOL" : effectiveProjectId}`,
+    );
+  }, [
+    resultado,
+    gasType,
+    tramos,
+    comuna,
+    metodoFittings,
+    isToolMode,
+    effectiveProjectId,
+    maxVelocidad,
+    projectName,
+  ]);
 
   // ── Loading ──────────────────────────────────────────────────────────────
   if (cargando) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] font-mono text-xs uppercase tracking-widest" style={{ color: "#F97316" }}>
+      <div
+        className="flex flex-col items-center justify-center min-h-[400px] font-mono text-xs uppercase tracking-widest"
+        style={{ color: "#F97316" }}
+      >
         <Activity className="animate-spin mb-4" size={24} />
         Inicializando Motor Renouard DS N°66 (DDD)...
       </div>
@@ -444,35 +707,59 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
 
   const isCompliant = resultado?.isValid ?? true;
   const deltaPTotalPa = resultado?.deltaPTotalPa ?? 0;
-  const limitePa = resultado?.deltaPMaxPermitidoPa ?? (gasType === "GN" ? 120 : 150);
+  const limitePa =
+    resultado?.deltaPMaxPermitidoPa ?? (gasType === "GN" ? 120 : 150);
 
   // ─────────────────────────────────────────────────────────────────────────
   return (
-    <div className="min-h-screen pb-24" style={{ background: "var(--bg-base)" }}>
-
+    <div
+      className="min-h-screen pb-24"
+      style={{ background: "var(--bg-base)" }}
+    >
       {/* ── HEADER ───────────────────────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-2xl border m-4 md:m-6"
-        style={{ background: "var(--bg-surface)", borderColor: "var(--border-default)", borderTop: "3px solid #F97316" }}>
-
+      <div
+        className="relative overflow-hidden rounded-2xl border m-4 md:m-6"
+        style={{
+          background: "var(--bg-surface)",
+          borderColor: "var(--border-default)",
+          borderTop: "3px solid #F97316",
+        }}
+      >
         <div className="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4 p-5">
           {/* Título izquierda */}
           <div className="flex items-start gap-4">
             {!isToolMode && (
-              <button onClick={() => router.push(`/dashboard/proyectos/${projectId}`)}
+              <button
+                onClick={() => router.push(`/dashboard/proyectos/${projectId}`)}
                 className="flex items-center gap-1.5 px-3 py-2 mt-1 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all hover:opacity-70"
-                style={{ background: "var(--bg-elevated)", border: "1px solid var(--border-default)", color: "var(--text-muted)" }}>
+                style={{
+                  background: "var(--bg-elevated)",
+                  border: "1px solid var(--border-default)",
+                  color: "var(--text-muted)",
+                }}
+              >
                 <ChevronLeft size={11} /> Volver
               </button>
             )}
             <div>
-              <p className="text-[8px] font-black uppercase tracking-[0.3em] mb-1" style={{ color: "#C2410C" }}>
+              <p
+                className="text-[8px] font-black uppercase tracking-[0.3em] mb-1"
+                style={{ color: "#C2410C" }}
+              >
                 DS N°66/2007 SEC · Renouard BP · Motor DDD · {projectName}
               </p>
-              <h1 className="text-2xl font-black tracking-tight" style={{ color: "var(--text-primary)" }}>
+              <h1
+                className="text-2xl font-black tracking-tight"
+                style={{ color: "var(--text-primary)" }}
+              >
                 Memoria de Cálculo Gas
               </h1>
-              <p className="text-[10px] mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                Fórmula 2 Pág. 74 · Tabla IX accesorios · QMS simultáneo · Batería GLP
+              <p
+                className="text-[10px] mt-0.5"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                Fórmula 2 Pág. 74 · Tabla IX accesorios · QMS simultáneo ·
+                Batería GLP
               </p>
             </div>
           </div>
@@ -480,24 +767,42 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
           {/* Controles derecha */}
           <div className="flex flex-wrap gap-2 shrink-0">
             {/* Tipo gas */}
-            <select value={gasType} onChange={e => patchEstado({ gasType: e.target.value as GasType })}
+            <select
+              value={gasType}
+              onChange={(e) =>
+                patchEstado({ gasType: e.target.value as GasType })
+              }
               className="rounded-xl px-3 py-2 text-xs font-bold border"
-              style={{ background: "var(--bg-elevated)", borderColor: "var(--border-default)", color: "var(--text-primary)" }}>
+              style={{
+                background: "var(--bg-elevated)",
+                borderColor: "var(--border-default)",
+                color: "var(--text-primary)",
+              }}
+            >
               <option value="GLP">GLP</option>
               <option value="GN">Gas Natural</option>
               <option value="GC">Gas Ciudad</option>
             </select>
 
             {/* Accesorios */}
-            <div className="flex gap-0.5 p-0.5 rounded-xl"
-              style={{ background: "var(--bg-elevated)", border: "1px solid var(--border-default)" }}>
-              {(["TABLA_IX", "FACTOR_20PCT"] as MetodoFittings[]).map(m => (
-                <button key={m} onClick={() => patchEstado({ metodoFittings: m })}
+            <div
+              className="flex gap-0.5 p-0.5 rounded-xl"
+              style={{
+                background: "var(--bg-elevated)",
+                border: "1px solid var(--border-default)",
+              }}
+            >
+              {(["TABLA_IX", "FACTOR_20PCT"] as MetodoFittings[]).map((m) => (
+                <button
+                  key={m}
+                  onClick={() => patchEstado({ metodoFittings: m })}
                   className="px-2.5 py-1.5 rounded-lg text-[8px] font-black uppercase tracking-widest transition-all"
                   style={{
-                    background: metodoFittings === m ? "#F97316" : "transparent",
+                    background:
+                      metodoFittings === m ? "#F97316" : "transparent",
                     color: metodoFittings === m ? "#fff" : "var(--text-muted)",
-                  }}>
+                  }}
+                >
                   {m === "TABLA_IX" ? "Tabla IX" : "20%"}
                 </button>
               ))}
@@ -505,70 +810,159 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
 
             {/* Tipo instalación GLP */}
             {gasType === "GLP" && (
-              <select value={tipoInstalacionGLP}
-                onChange={e => patchEstado({ tipoInstalacionGLP: e.target.value as TipoInstalacionGLP })}
+              <select
+                value={tipoInstalacionGLP}
+                onChange={(e) =>
+                  patchEstado({
+                    tipoInstalacionGLP: e.target.value as TipoInstalacionGLP,
+                  })
+                }
                 className="rounded-xl px-3 py-2 text-[10px] font-bold border"
-                style={{ background: "var(--bg-elevated)", borderColor: "var(--border-default)", color: "var(--text-primary)" }}>
-                {TIPO_INST_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                style={{
+                  background: "var(--bg-elevated)",
+                  borderColor: "var(--border-default)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                {TIPO_INST_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
               </select>
             )}
 
-            <DataBridgeButton projectId={effectiveProjectId} moduleType="gas" currentData={bomMaterials} />
+            <DataBridgeButton
+              projectId={effectiveProjectId}
+              moduleType="gas"
+              currentData={bomMaterials}
+            />
 
-            <button onClick={saveToCloud} disabled={isSaving}
-              className={cn("flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition-all")}
-              style={syncStatus === "SUCCESS" ? { background: "#F0FDF4", borderColor: "#BBF7D0", color: "#15803D" } :
-                     syncStatus === "ERROR"   ? { background: "#FEF2F2", borderColor: "#FECACA", color: "#DC2626" } :
-                     { background: "var(--bg-elevated)", borderColor: "var(--border-default)", color: "var(--text-secondary)" }}>
-              {syncStatus === "SAVING"  ? <Activity size={12} className="animate-spin" style={{ color: "#F97316" }} /> :
-               syncStatus === "SUCCESS" ? <CheckCircle2 size={12} className="text-green-500" /> :
-               syncStatus === "ERROR"   ? <AlertTriangle size={12} className="text-red-500" /> :
-                                          <Database size={12} style={{ color: "#F97316" }} />}
+            <button
+              onClick={saveToCloud}
+              disabled={isSaving}
+              className={cn(
+                "flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition-all",
+              )}
+              style={
+                syncStatus === "SUCCESS"
+                  ? {
+                      background: "#F0FDF4",
+                      borderColor: "#BBF7D0",
+                      color: "#15803D",
+                    }
+                  : syncStatus === "ERROR"
+                    ? {
+                        background: "#FEF2F2",
+                        borderColor: "#FECACA",
+                        color: "#DC2626",
+                      }
+                    : {
+                        background: "var(--bg-elevated)",
+                        borderColor: "var(--border-default)",
+                        color: "var(--text-secondary)",
+                      }
+              }
+            >
+              {syncStatus === "SAVING" ? (
+                <Activity
+                  size={12}
+                  className="animate-spin"
+                  style={{ color: "#F97316" }}
+                />
+              ) : syncStatus === "SUCCESS" ? (
+                <CheckCircle2 size={12} className="text-green-500" />
+              ) : syncStatus === "ERROR" ? (
+                <AlertTriangle size={12} className="text-red-500" />
+              ) : (
+                <Database size={12} style={{ color: "#F97316" }} />
+              )}
               {syncStatus === "SUCCESS" ? "Guardado" : "Guardar"}
             </button>
 
-            <button onClick={() => generatePDF(false)}
+            <button
+              onClick={() => generatePDF(false)}
               className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black shadow-lg transition-all hover:scale-[1.02]"
-              style={{ background: "linear-gradient(135deg,#EA580C,#F97316)", color: "#fff" }}>
+              style={{
+                background: "linear-gradient(135deg,#EA580C,#F97316)",
+                color: "#fff",
+              }}
+            >
               <FileDown size={12} /> PDF DS66
             </button>
 
             {!isToolMode && (
-              <button onClick={() => router.push(`/dashboard/proyectos/${projectId}/herramientas/apu`)}
+              <button
+                onClick={() =>
+                  router.push(
+                    `/dashboard/proyectos/${projectId}/herramientas/apu`,
+                  )
+                }
                 className="flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition-all hover:opacity-80"
-                style={{ background: "var(--bg-elevated)", borderColor: "#2D6BE4", color: "#2D6BE4" }}
-                title="Ir al APU para crear partidas con los materiales de esta instalación">
+                style={{
+                  background: "var(--bg-elevated)",
+                  borderColor: "#2D6BE4",
+                  color: "#2D6BE4",
+                }}
+                title="Ir al APU para crear partidas con los materiales de esta instalación"
+              >
                 <Activity size={12} /> → APU
               </button>
             )}
 
-            <button onClick={() => generatePDF(true)}
+            <button
+              onClick={() => generatePDF(true)}
               className="flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition-all"
-              style={{ background: "var(--bg-elevated)", borderColor: "var(--border-default)", color: "var(--text-secondary)" }}>
+              style={{
+                background: "var(--bg-elevated)",
+                borderColor: "var(--border-default)",
+                color: "var(--text-secondary)",
+              }}
+            >
               <Eye size={12} /> Preview
             </button>
 
-            <button onClick={() => { if (confirm("¿Limpiar todos los tramos?")) setEstado(construirEstadoInicial(), "Reset"); }}
-              className="flex items-center gap-2 px-3 py-2 rounded-xl border border-red-200 text-red-500 hover:bg-red-50 text-xs font-bold transition-all">
+            <button
+              onClick={() => {
+                if (confirm("¿Limpiar todos los tramos?"))
+                  setEstado(construirEstadoInicial(), "Reset");
+              }}
+              className="flex items-center gap-2 px-3 py-2 rounded-xl border border-red-200 text-red-500 hover:bg-red-50 text-xs font-bold transition-all"
+            >
               <Trash2 size={12} />
             </button>
           </div>
         </div>
 
         {/* Banda: comuna + KPIs en vivo */}
-        <div className="flex items-center gap-4 px-5 pb-4 flex-wrap"
-          style={{ borderTop: "1px solid var(--border-subtle)" }}>
+        <div
+          className="flex items-center gap-4 px-5 pb-4 flex-wrap"
+          style={{ borderTop: "1px solid var(--border-subtle)" }}
+        >
           {/* Comuna */}
           <div className="flex items-center gap-1.5 pt-3">
             <MapPin size={11} style={{ color: "#F97316" }} />
-            <span className="text-[8px] font-black uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>
+            <span
+              className="text-[8px] font-black uppercase tracking-widest"
+              style={{ color: "var(--text-muted)" }}
+            >
               Comuna:
             </span>
-            <input value={comuna} onChange={e => patchEstado({ comuna: e.target.value })}
+            <input
+              value={comuna}
+              onChange={(e) => patchEstado({ comuna: e.target.value })}
               placeholder="Santiago"
               className="rounded-lg px-2 py-0.5 text-[10px] font-bold border w-32"
-              style={{ background: "var(--bg-elevated)", borderColor: "var(--border-subtle)", color: "var(--text-primary)" }} />
-            <span className="text-[9px] font-mono font-bold" style={{ color: "#F97316" }}>
+              style={{
+                background: "var(--bg-elevated)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-primary)",
+              }}
+            />
+            <span
+              className="text-[9px] font-mono font-bold"
+              style={{ color: "#F97316" }}
+            >
               T°={tempDiseno}°C
             </span>
           </div>
@@ -577,29 +971,59 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
           {resultado && (
             <>
               <span style={{ color: "var(--border-default)" }}>|</span>
-              <span className="text-[9px] pt-3" style={{ color: "var(--text-muted)" }}>
+              <span
+                className="text-[9px] pt-3"
+                style={{ color: "var(--text-muted)" }}
+              >
                 ΔP:{" "}
-                <b className="font-mono" style={{ color: isCompliant ? "#16A34A" : "#DC2626" }}>
+                <b
+                  className="font-mono"
+                  style={{ color: isCompliant ? "#16A34A" : "#DC2626" }}
+                >
                   {deltaPTotalPa.toFixed(1)} Pa
                 </b>{" "}
-                / <b className="font-mono" style={{ color: "var(--text-secondary)" }}>{limitePa} Pa</b>
+                /{" "}
+                <b
+                  className="font-mono"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  {limitePa} Pa
+                </b>
               </span>
-              <span className="text-[9px] pt-3" style={{ color: "var(--text-muted)" }}>
+              <span
+                className="text-[9px] pt-3"
+                style={{ color: "var(--text-muted)" }}
+              >
                 V.máx:{" "}
-                <b className="font-mono" style={{ color: maxVelocidad > 20 ? "#DC2626" : "var(--text-primary)" }}>
+                <b
+                  className="font-mono"
+                  style={{
+                    color:
+                      maxVelocidad > 20 ? "#DC2626" : "var(--text-primary)",
+                  }}
+                >
                   {maxVelocidad.toFixed(2)} m/s
                 </b>
               </span>
               {resultado.tramoCriticoId && (
-                <span className="text-[8px] px-2 py-0.5 rounded-full font-black mt-3"
-                  style={{ background: "rgba(249,115,22,0.12)", color: "#C2410C" }}>
+                <span
+                  className="text-[8px] px-2 py-0.5 rounded-full font-black mt-3"
+                  style={{
+                    background: "rgba(249,115,22,0.12)",
+                    color: "#C2410C",
+                  }}
+                >
                   CRÍTICO: {resultado.tramoCriticoId}
                 </span>
               )}
-              <span className={cn(
-                "text-[8px] px-2 py-0.5 rounded-full font-black mt-3",
-                isCompliant ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700 animate-pulse",
-              )}>
+              <span
+                className={cn(
+                  "text-[8px] px-2 py-0.5 rounded-full font-black mt-3",
+                  isCompliant
+                    ? "bg-green-100 text-green-700"
+                    : "bg-red-100 text-red-700 animate-pulse",
+                )}
+              >
                 {isCompliant ? "✓ CUMPLE DS N°66" : "✗ NO CUMPLE DS N°66"}
               </span>
             </>
@@ -609,24 +1033,47 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
 
       {/* ── CONTENIDO ────────────────────────────────────────────────────── */}
       <div className="px-4 md:px-6 space-y-4">
-
         {/* ── TABLA DE TRAMOS ────────────────────────────────────────────── */}
-        <div className="rounded-xl overflow-hidden border shadow-card"
-          style={{ background: "var(--bg-surface)", borderColor: "var(--border-default)" }}>
-          <div className="flex items-center justify-between px-4 py-3 border-b"
-            style={{ background: "var(--bg-elevated)", borderColor: "var(--border-default)" }}>
+        <div
+          className="rounded-xl overflow-hidden border shadow-card"
+          style={{
+            background: "var(--bg-surface)",
+            borderColor: "var(--border-default)",
+          }}
+        >
+          <div
+            className="flex items-center justify-between px-4 py-3 border-b"
+            style={{
+              background: "var(--bg-elevated)",
+              borderColor: "var(--border-default)",
+            }}
+          >
             <div>
-              <p className="text-[11px] font-black" style={{ color: "var(--text-primary)" }}>
+              <p
+                className="text-[11px] font-black"
+                style={{ color: "var(--text-primary)" }}
+              >
                 Red de Tuberías — Renouard BP (DS N°66 Pág. 74 Fórmula 2)
               </p>
-              <p className="text-[8px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+              <p
+                className="text-[8px] mt-0.5"
+                style={{ color: "var(--text-muted)" }}
+              >
                 ΔP (mmCa) = 20160 × d × L_eq × Q^1.82 / D^4.82 ·{" "}
-                {metodoFittings === "TABLA_IX" ? "Tabla IX accesorios" : "Accesorios: factor 20% longitud física"}
+                {metodoFittings === "TABLA_IX"
+                  ? "Tabla IX accesorios"
+                  : "Accesorios: factor 20% longitud física"}
               </p>
             </div>
-            <button onClick={addTramo}
+            <button
+              onClick={addTramo}
               className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all hover:scale-105"
-              style={{ background: "rgba(249,115,22,0.10)", border: "1px solid rgba(249,115,22,0.25)", color: "#EA580C" }}>
+              style={{
+                background: "rgba(249,115,22,0.10)",
+                border: "1px solid rgba(249,115,22,0.25)",
+                color: "#EA580C",
+              }}
+            >
               <Plus size={11} /> Agregar Tramo
             </button>
           </div>
@@ -637,7 +1084,9 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
               onChange={handleCircuitsChange}
               onDeleteRow={deleteTramo}
               emptyMessage="Sin tramos. Agrega el primero con el botón de arriba."
-              rowClassName={row => row.status === "FALLA" ? "bg-red-50" : ""}
+              rowClassName={(row) =>
+                row.status === "FALLA" ? "bg-red-50" : ""
+              }
             />
           </div>
         </div>
@@ -645,53 +1094,157 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
         {/* ── QMS + BATERÍA ──────────────────────────────────────────────── */}
         {resultado && (resultado.qmsResult || resultado.bateriaResult) && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-
             {/* QMS */}
             {resultado.qmsResult && (
-              <div className="rounded-xl border shadow-card"
-                style={{ background: "var(--bg-surface)", borderColor: "var(--border-default)", borderTop: "2px solid #F97316" }}>
-                <div className="flex items-center gap-2 px-4 py-3 border-b" style={{ borderColor: "var(--border-subtle)" }}>
+              <div
+                className="rounded-xl border shadow-card"
+                style={{
+                  background: "var(--bg-surface)",
+                  borderColor: "var(--border-default)",
+                  borderTop: "2px solid #F97316",
+                }}
+              >
+                <div
+                  className="flex items-center gap-2 px-4 py-3 border-b"
+                  style={{ borderColor: "var(--border-subtle)" }}
+                >
                   <Flame size={13} style={{ color: "#F97316" }} />
-                  <p className="text-[10px] font-black uppercase tracking-widest" style={{ color: "var(--text-primary)" }}>
+                  <p
+                    className="text-[10px] font-black uppercase tracking-widest"
+                    style={{ color: "var(--text-primary)" }}
+                  >
                     Caudal Máximo Simultáneo (QMS)
                   </p>
-                  <span className="text-[7px] px-1.5 py-0.5 rounded font-black ml-auto"
-                    style={{ background: "rgba(249,115,22,0.1)", color: "#C2410C" }}>
+                  <span
+                    className="text-[7px] px-1.5 py-0.5 rounded font-black ml-auto"
+                    style={{
+                      background: "rgba(249,115,22,0.1)",
+                      color: "#C2410C",
+                    }}
+                  >
                     DS N°66
                   </span>
                 </div>
                 <div className="p-3 overflow-x-auto">
-                  <table className="w-full" style={{ borderCollapse: "collapse", fontSize: "9px" }}>
+                  <table
+                    className="w-full"
+                    style={{ borderCollapse: "collapse", fontSize: "9px" }}
+                  >
                     <thead>
                       <tr style={{ background: "#0F172A" }}>
-                        {["Artefacto", "Q unit. (m³/h)", "Factor simult.", "Q contrib."].map(h => (
-                          <th key={h} style={{ padding: "4px 8px", color: "#94A3B8", fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.08em", textAlign: "left" }}>{h}</th>
+                        {[
+                          "Artefacto",
+                          "Q unit. (m³/h)",
+                          "Factor simult.",
+                          "Q contrib.",
+                        ].map((h) => (
+                          <th
+                            key={h}
+                            style={{
+                              padding: "4px 8px",
+                              color: "#94A3B8",
+                              fontWeight: 900,
+                              textTransform: "uppercase",
+                              letterSpacing: "0.08em",
+                              textAlign: "left",
+                            }}
+                          >
+                            {h}
+                          </th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
                       {resultado.qmsResult.artefactosOrdenados.map((a, i) => (
-                        <tr key={a.id} style={{ borderBottom: "1px solid var(--border-subtle)", background: i % 2 === 0 ? "var(--bg-surface)" : "var(--bg-elevated)" }}>
-                          <td style={{ padding: "3px 8px", color: "var(--text-primary)", fontWeight: 600 }}>{a.nombre}</td>
-                          <td style={{ padding: "3px 8px", fontFamily: "monospace", color: "#F97316", textAlign: "right" }}>
+                        <tr
+                          key={a.id}
+                          style={{
+                            borderBottom: "1px solid var(--border-subtle)",
+                            background:
+                              i % 2 === 0
+                                ? "var(--bg-surface)"
+                                : "var(--bg-elevated)",
+                          }}
+                        >
+                          <td
+                            style={{
+                              padding: "3px 8px",
+                              color: "var(--text-primary)",
+                              fontWeight: 600,
+                            }}
+                          >
+                            {a.nombre}
+                          </td>
+                          <td
+                            style={{
+                              padding: "3px 8px",
+                              fontFamily: "monospace",
+                              color: "#F97316",
+                              textAlign: "right",
+                            }}
+                          >
                             {(a.caudalM3h ?? 0).toFixed(4)}
                           </td>
-                          <td style={{ padding: "3px 8px", fontFamily: "monospace", color: "var(--text-secondary)", textAlign: "center" }}>
-                            {(resultado.qmsResult!.factoresPorArtefacto[i] * 100).toFixed(0)}%
+                          <td
+                            style={{
+                              padding: "3px 8px",
+                              fontFamily: "monospace",
+                              color: "var(--text-secondary)",
+                              textAlign: "center",
+                            }}
+                          >
+                            {(
+                              resultado.qmsResult!.factoresPorArtefacto[i] * 100
+                            ).toFixed(0)}
+                            %
                           </td>
-                          <td style={{ padding: "3px 8px", fontFamily: "monospace", color: "#EAB308", textAlign: "right" }}>
-                            {((a.caudalM3h ?? 0) * resultado.qmsResult!.factoresPorArtefacto[i]).toFixed(4)}
+                          <td
+                            style={{
+                              padding: "3px 8px",
+                              fontFamily: "monospace",
+                              color: "#EAB308",
+                              textAlign: "right",
+                            }}
+                          >
+                            {(
+                              (a.caudalM3h ?? 0) *
+                              resultado.qmsResult!.factoresPorArtefacto[i]
+                            ).toFixed(4)}
                           </td>
                         </tr>
                       ))}
                     </tbody>
                     <tfoot>
-                      <tr style={{ background: "#0F172A", borderTop: "2px solid #F97316" }}>
-                        <td colSpan={3} style={{ padding: "5px 8px", color: "#F97316", fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.1em" }}>
+                      <tr
+                        style={{
+                          background: "#0F172A",
+                          borderTop: "2px solid #F97316",
+                        }}
+                      >
+                        <td
+                          colSpan={3}
+                          style={{
+                            padding: "5px 8px",
+                            color: "#F97316",
+                            fontWeight: 900,
+                            textTransform: "uppercase",
+                            letterSpacing: "0.1em",
+                          }}
+                        >
                           QMS TOTAL
                         </td>
-                        <td style={{ padding: "5px 8px", fontFamily: "monospace", color: "#EAB308", fontWeight: 900, fontSize: "11px", textAlign: "right" }}>
-                          {resultado.qmsResult.caudalSimultaneoM3h.toFixed(4)} m³/h
+                        <td
+                          style={{
+                            padding: "5px 8px",
+                            fontFamily: "monospace",
+                            color: "#EAB308",
+                            fontWeight: 900,
+                            fontSize: "11px",
+                            textAlign: "right",
+                          }}
+                        >
+                          {resultado.qmsResult.caudalSimultaneoM3h.toFixed(4)}{" "}
+                          m³/h
                         </td>
                       </tr>
                     </tfoot>
@@ -702,36 +1255,94 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
 
             {/* Batería GLP */}
             {resultado.bateriaResult && (
-              <div className="rounded-xl border shadow-card"
-                style={{ background: "var(--bg-surface)", borderColor: "var(--border-default)", borderTop: "2px solid #EA580C" }}>
-                <div className="flex items-center gap-2 px-4 py-3 border-b" style={{ borderColor: "var(--border-subtle)" }}>
+              <div
+                className="rounded-xl border shadow-card"
+                style={{
+                  background: "var(--bg-surface)",
+                  borderColor: "var(--border-default)",
+                  borderTop: "2px solid #EA580C",
+                }}
+              >
+                <div
+                  className="flex items-center gap-2 px-4 py-3 border-b"
+                  style={{ borderColor: "var(--border-subtle)" }}
+                >
                   <Gauge size={13} style={{ color: "#EA580C" }} />
-                  <p className="text-[10px] font-black uppercase tracking-widest" style={{ color: "var(--text-primary)" }}>
+                  <p
+                    className="text-[10px] font-black uppercase tracking-widest"
+                    style={{ color: "var(--text-primary)" }}
+                  >
                     Batería / Estanque GLP
                   </p>
-                  <span className="text-[7px] px-1.5 py-0.5 rounded font-black ml-auto"
-                    style={{ background: "rgba(234,88,12,0.1)", color: "#C2410C" }}>
+                  <span
+                    className="text-[7px] px-1.5 py-0.5 rounded font-black ml-auto"
+                    style={{
+                      background: "rgba(234,88,12,0.1)",
+                      color: "#C2410C",
+                    }}
+                  >
                     DS N°66 Anexo B
                   </span>
                 </div>
                 <div className="p-3 space-y-1.5">
                   {[
-                    ["Tipo instalación",    resultado.bateriaResult.tipoInstalacion.replace(/_/g, " ")],
-                    ["Potencia total",      `${resultado.bateriaResult.potenciaTotalKw.toFixed(2)} kW`],
-                    ["Caudal total",        `${resultado.bateriaResult.caudalTotalM3h.toFixed(4)} m³/h`],
-                    ["T° diseño",          `${resultado.bateriaResult.temperaturaDisenoCelsius}°C`],
-                    ["Tasa vaporización",  `${resultado.bateriaResult.tasaVaporizacionKgh.toFixed(3)} kg/h/unidad`],
-                    ["Unidades operación", String(resultado.bateriaResult.cantidadUnidades)],
-                    ["Batería doble (DS66)", String(resultado.bateriaResult.cantidadMinimaPorRespaldo)],
+                    [
+                      "Tipo instalación",
+                      resultado.bateriaResult.tipoInstalacion.replace(
+                        /_/g,
+                        " ",
+                      ),
+                    ],
+                    [
+                      "Potencia total",
+                      `${resultado.bateriaResult.potenciaTotalKw.toFixed(2)} kW`,
+                    ],
+                    [
+                      "Caudal total",
+                      `${resultado.bateriaResult.caudalTotalM3h.toFixed(4)} m³/h`,
+                    ],
+                    [
+                      "T° diseño",
+                      `${resultado.bateriaResult.temperaturaDisenoCelsius}°C`,
+                    ],
+                    [
+                      "Tasa vaporización",
+                      `${resultado.bateriaResult.tasaVaporizacionKgh.toFixed(3)} kg/h/unidad`,
+                    ],
+                    [
+                      "Unidades operación",
+                      String(resultado.bateriaResult.cantidadUnidades),
+                    ],
+                    [
+                      "Batería doble (DS66)",
+                      String(resultado.bateriaResult.cantidadMinimaPorRespaldo),
+                    ],
                   ].map(([k, v]) => (
-                    <div key={k} className="flex justify-between py-1 border-b" style={{ borderColor: "var(--border-subtle)", fontSize: "9px" }}>
+                    <div
+                      key={k}
+                      className="flex justify-between py-1 border-b"
+                      style={{
+                        borderColor: "var(--border-subtle)",
+                        fontSize: "9px",
+                      }}
+                    >
                       <span style={{ color: "var(--text-muted)" }}>{k}</span>
-                      <span className="font-mono font-bold" style={{ color: "var(--text-primary)" }}>{v}</span>
+                      <span
+                        className="font-mono font-bold"
+                        style={{ color: "var(--text-primary)" }}
+                      >
+                        {v}
+                      </span>
                     </div>
                   ))}
                   {resultado.bateriaResult.warnings.length > 0 && (
-                    <div className="mt-2 text-[8px] font-semibold" style={{ color: "#DC2626" }}>
-                      {resultado.bateriaResult.warnings.map((w, i) => <div key={i}>• {w}</div>)}
+                    <div
+                      className="mt-2 text-[8px] font-semibold"
+                      style={{ color: "#DC2626" }}
+                    >
+                      {resultado.bateriaResult.warnings.map((w, i) => (
+                        <div key={i}>• {w}</div>
+                      ))}
                     </div>
                   )}
                 </div>
@@ -742,149 +1353,419 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
 
         {/* ── AUDITORÍA ARTEFACTOS TIPO A — DS N°66 Art. 61-63 ──────────── */}
         {tipoAResultados.length > 0 && (
-          <div className="rounded-xl border shadow-card"
-            style={{ background: "var(--bg-surface)", borderColor: "var(--border-default)", borderTop: "2px solid #DC2626" }}>
-            <div className="flex items-center gap-2 px-4 py-3 border-b" style={{ borderColor: "var(--border-subtle)" }}>
+          <div
+            className="rounded-xl border shadow-card"
+            style={{
+              background: "var(--bg-surface)",
+              borderColor: "var(--border-default)",
+              borderTop: "2px solid #DC2626",
+            }}
+          >
+            <div
+              className="flex items-center gap-2 px-4 py-3 border-b"
+              style={{ borderColor: "var(--border-subtle)" }}
+            >
               <ShieldAlert size={13} style={{ color: "#DC2626" }} />
               <div>
-                <p className="text-[10px] font-black uppercase tracking-widest" style={{ color: "var(--text-primary)" }}>
+                <p
+                  className="text-[10px] font-black uppercase tracking-widest"
+                  style={{ color: "var(--text-primary)" }}
+                >
                   Auditoría Artefactos Tipo A — DS N°66 Art. 61, 62, 63
                 </p>
-                <p className="text-[8px]" style={{ color: "var(--text-muted)" }}>
-                  Sin evacuación propia de humos. Marcar los que apliquen e ingresar datos del recinto.
+                <p
+                  className="text-[8px]"
+                  style={{ color: "var(--text-muted)" }}
+                >
+                  Sin evacuación propia de humos. Marcar los que apliquen e
+                  ingresar datos del recinto.
                 </p>
               </div>
-              <span className="ml-auto text-[7px] px-2 py-0.5 rounded font-black"
-                style={{ background: "rgba(220,38,38,0.1)", color: "#B91C1C" }}>
+              <span
+                className="ml-auto text-[7px] px-2 py-0.5 rounded font-black"
+                style={{ background: "rgba(220,38,38,0.1)", color: "#B91C1C" }}
+              >
                 RIESGO VITAL
               </span>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full" style={{ borderCollapse: "collapse", fontSize: "9px" }}>
+              <table
+                className="w-full"
+                style={{ borderCollapse: "collapse", fontSize: "9px" }}
+              >
                 <thead>
                   <tr style={{ background: "#0F172A" }}>
-                    {["Tipo A", "Artefacto / Tramo", "P (kW)", "V_min (m³)", "V real (m³)", "Ventilación", "A_celosía_min (cm²)", "A real (cm²)", "Art.62", "Art.63"].map(h => (
-                      <th key={h} style={{ padding: "4px 8px", color: "#94A3B8", fontWeight: 900, fontSize: "7.5px", textTransform: "uppercase", letterSpacing: "0.07em", textAlign: "center", whiteSpace: "nowrap" }}>{h}</th>
+                    {[
+                      "Tipo A",
+                      "Artefacto / Tramo",
+                      "P (kW)",
+                      "V_min (m³)",
+                      "V real (m³)",
+                      "Ventilación",
+                      "A_celosía_min (cm²)",
+                      "A real (cm²)",
+                      "Art.62",
+                      "Art.63",
+                    ].map((h) => (
+                      <th
+                        key={h}
+                        style={{
+                          padding: "4px 8px",
+                          color: "#94A3B8",
+                          fontWeight: 900,
+                          fontSize: "7.5px",
+                          textTransform: "uppercase",
+                          letterSpacing: "0.07em",
+                          textAlign: "center",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {h}
+                      </th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {tipoAResultados.map(({ tramo, input, resultado: r }, idx) => {
-                    const item = tipoAData[tramo.id] ?? defaultTipoAItem();
-                    const rowBg = idx % 2 === 0 ? "var(--bg-surface)" : "var(--bg-elevated)";
-                    const art62ok = r.cumpleVolumen === true;
-                    const art62fail = r.cumpleVolumen === false;
-                    const art63ok = r.cumpleCelosia === true;
-                    const art63fail = r.cumpleCelosia === false;
+                  {tipoAResultados.map(
+                    ({ tramo, input, resultado: r }, idx) => {
+                      const item = tipoAData[tramo.id] ?? defaultTipoAItem();
+                      const rowBg =
+                        idx % 2 === 0
+                          ? "var(--bg-surface)"
+                          : "var(--bg-elevated)";
+                      const art62ok = r.cumpleVolumen === true;
+                      const art62fail = r.cumpleVolumen === false;
+                      const art63ok = r.cumpleCelosia === true;
+                      const art63fail = r.cumpleCelosia === false;
 
-                    return (
-                      <tr key={tramo.id} style={{ borderBottom: "1px solid var(--border-subtle)", background: item.estipoA ? (art62fail || art63fail ? "rgba(220,38,38,0.05)" : rowBg) : rowBg }}>
-                        {/* Checkbox Tipo A */}
-                        <td style={{ padding: "4px 8px", textAlign: "center" }}>
-                          <input type="checkbox" checked={item.estipoA}
-                            onChange={e => patchTipoA(tramo.id, { estipoA: e.target.checked })}
-                            style={{ accentColor: "#DC2626", width: 13, height: 13, cursor: "pointer" }}
-                          />
-                        </td>
-                        {/* Artefacto */}
-                        <td style={{ padding: "4px 8px", color: "var(--text-primary)", fontWeight: 600, whiteSpace: "nowrap" }}>
-                          {tramo.artefacto || tramo.nombre}
-                        </td>
-                        {/* Potencia */}
-                        <td style={{ padding: "4px 8px", textAlign: "right", fontFamily: "monospace", color: "#F97316", fontWeight: 700 }}>
-                          {(GAS_ARTIFACTS.find(a => a.name === tramo.artefacto)?.powerKw ?? 0).toFixed(0)}
-                        </td>
-                        {/* V_min */}
-                        <td style={{ padding: "4px 8px", textAlign: "right", fontFamily: "monospace", color: r.volumenMinimoM3 ? "#EAB308" : "var(--text-muted)" }}>
-                          {item.estipoA ? (r.volumenMinimoM3 != null ? r.volumenMinimoM3.toFixed(1) : "—") : "—"}
-                        </td>
-                        {/* V real input */}
-                        <td style={{ padding: "3px 6px" }}>
-                          {item.estipoA && r.requiereVolumenMinimo ? (
-                            <input type="number" min={0} step={0.5} value={item.volumenM3 || ""}
-                              onChange={e => patchTipoA(tramo.id, { volumenM3: +e.target.value })}
-                              placeholder="m³"
-                              style={{ width: 56, background: "transparent", border: "none", borderBottom: "1px solid var(--border-default)", outline: "none", fontFamily: "monospace", fontSize: 10, textAlign: "right", color: "var(--text-primary)" }}
+                      return (
+                        <tr
+                          key={tramo.id}
+                          style={{
+                            borderBottom: "1px solid var(--border-subtle)",
+                            background: item.estipoA
+                              ? art62fail || art63fail
+                                ? "rgba(220,38,38,0.05)"
+                                : rowBg
+                              : rowBg,
+                          }}
+                        >
+                          {/* Checkbox Tipo A */}
+                          <td
+                            style={{ padding: "4px 8px", textAlign: "center" }}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={item.estipoA}
+                              onChange={(e) =>
+                                patchTipoA(tramo.id, {
+                                  estipoA: e.target.checked,
+                                })
+                              }
+                              style={{
+                                accentColor: "#DC2626",
+                                width: 13,
+                                height: 13,
+                                cursor: "pointer",
+                              }}
                             />
-                          ) : <span style={{ color: "var(--text-muted)" }}>—</span>}
-                        </td>
-                        {/* Tipo ventilación */}
-                        <td style={{ padding: "3px 6px", textAlign: "center" }}>
-                          {item.estipoA ? (
-                            <select value={item.tipoVent}
-                              onChange={e => patchTipoA(tramo.id, { tipoVent: e.target.value as TipoAItemInput["tipoVent"] })}
-                              style={{ background: "transparent", border: "1px solid var(--border-subtle)", borderRadius: 4, fontSize: 9, color: "var(--text-primary)", padding: "1px 4px" }}>
-                              <option value="DIRECTA">Directa</option>
-                              <option value="INDIRECTA">Indirecta</option>
-                            </select>
-                          ) : <span style={{ color: "var(--text-muted)" }}>—</span>}
-                        </td>
-                        {/* A_celosía_min */}
-                        <td style={{ padding: "4px 8px", textAlign: "right", fontFamily: "monospace", color: "#EAB308", fontWeight: 700 }}>
-                          {item.estipoA ? r.superficieCelosiaMinCm2.toFixed(0) : "—"}
-                        </td>
-                        {/* A_celosía real input */}
-                        <td style={{ padding: "3px 6px" }}>
-                          {item.estipoA ? (
-                            <input type="number" min={0} step={10} value={item.celosiaCm2 || ""}
-                              onChange={e => patchTipoA(tramo.id, { celosiaCm2: +e.target.value })}
-                              placeholder="cm²"
-                              style={{ width: 60, background: "transparent", border: "none", borderBottom: "1px solid var(--border-default)", outline: "none", fontFamily: "monospace", fontSize: 10, textAlign: "right", color: "var(--text-primary)" }}
-                            />
-                          ) : <span style={{ color: "var(--text-muted)" }}>—</span>}
-                        </td>
-                        {/* Art.62 badge */}
-                        <td style={{ padding: "4px 8px", textAlign: "center" }}>
-                          {!item.estipoA || !r.requiereVolumenMinimo
-                            ? <span style={{ color: "var(--text-muted)", fontSize: 8 }}>N/A</span>
-                            : art62ok
-                              ? <span style={{ background: "#DCFCE7", color: "#16A34A", padding: "1px 6px", borderRadius: 9, fontWeight: 900, fontSize: 8 }}>✓ OK</span>
-                              : art62fail
-                                ? <span style={{ background: "#FEE2E2", color: "#DC2626", padding: "1px 6px", borderRadius: 9, fontWeight: 900, fontSize: 8 }} className="animate-pulse">✗ FALLA</span>
-                                : <span style={{ color: "#F59E0B", fontSize: 8 }}>Ingresar V</span>
-                          }
-                        </td>
-                        {/* Art.63 badge */}
-                        <td style={{ padding: "4px 8px", textAlign: "center" }}>
-                          {!item.estipoA
-                            ? <span style={{ color: "var(--text-muted)", fontSize: 8 }}>N/A</span>
-                            : art63ok
-                              ? <span style={{ background: "#DCFCE7", color: "#16A34A", padding: "1px 6px", borderRadius: 9, fontWeight: 900, fontSize: 8 }}>✓ OK</span>
-                              : art63fail
-                                ? <span style={{ background: "#FEE2E2", color: "#DC2626", padding: "1px 6px", borderRadius: 9, fontWeight: 900, fontSize: 8 }} className="animate-pulse">✗ FALLA</span>
-                                : <span style={{ color: "#F59E0B", fontSize: 8 }}>Ingresar A</span>
-                          }
-                        </td>
-                      </tr>
-                    );
-                  })}
+                          </td>
+                          {/* Artefacto */}
+                          <td
+                            style={{
+                              padding: "4px 8px",
+                              color: "var(--text-primary)",
+                              fontWeight: 600,
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {tramo.artefacto || tramo.nombre}
+                          </td>
+                          {/* Potencia */}
+                          <td
+                            style={{
+                              padding: "4px 8px",
+                              textAlign: "right",
+                              fontFamily: "monospace",
+                              color: "#F97316",
+                              fontWeight: 700,
+                            }}
+                          >
+                            {(
+                              GAS_ARTIFACTS.find(
+                                (a) => a.name === tramo.artefacto,
+                              )?.powerKw ?? 0
+                            ).toFixed(0)}
+                          </td>
+                          {/* V_min */}
+                          <td
+                            style={{
+                              padding: "4px 8px",
+                              textAlign: "right",
+                              fontFamily: "monospace",
+                              color: r.volumenMinimoM3
+                                ? "#EAB308"
+                                : "var(--text-muted)",
+                            }}
+                          >
+                            {item.estipoA
+                              ? r.volumenMinimoM3 != null
+                                ? r.volumenMinimoM3.toFixed(1)
+                                : "—"
+                              : "—"}
+                          </td>
+                          {/* V real input */}
+                          <td style={{ padding: "3px 6px" }}>
+                            {item.estipoA && r.requiereVolumenMinimo ? (
+                              <input
+                                type="number"
+                                min={0}
+                                step={0.5}
+                                value={item.volumenM3 || ""}
+                                onChange={(e) =>
+                                  patchTipoA(tramo.id, {
+                                    volumenM3: +e.target.value,
+                                  })
+                                }
+                                placeholder="m³"
+                                style={{
+                                  width: 56,
+                                  background: "transparent",
+                                  border: "none",
+                                  borderBottom:
+                                    "1px solid var(--border-default)",
+                                  outline: "none",
+                                  fontFamily: "monospace",
+                                  fontSize: 10,
+                                  textAlign: "right",
+                                  color: "var(--text-primary)",
+                                }}
+                              />
+                            ) : (
+                              <span style={{ color: "var(--text-muted)" }}>
+                                —
+                              </span>
+                            )}
+                          </td>
+                          {/* Tipo ventilación */}
+                          <td
+                            style={{ padding: "3px 6px", textAlign: "center" }}
+                          >
+                            {item.estipoA ? (
+                              <select
+                                value={item.tipoVent}
+                                onChange={(e) =>
+                                  patchTipoA(tramo.id, {
+                                    tipoVent: e.target
+                                      .value as TipoAItemInput["tipoVent"],
+                                  })
+                                }
+                                style={{
+                                  background: "transparent",
+                                  border: "1px solid var(--border-subtle)",
+                                  borderRadius: 4,
+                                  fontSize: 9,
+                                  color: "var(--text-primary)",
+                                  padding: "1px 4px",
+                                }}
+                              >
+                                <option value="DIRECTA">Directa</option>
+                                <option value="INDIRECTA">Indirecta</option>
+                              </select>
+                            ) : (
+                              <span style={{ color: "var(--text-muted)" }}>
+                                —
+                              </span>
+                            )}
+                          </td>
+                          {/* A_celosía_min */}
+                          <td
+                            style={{
+                              padding: "4px 8px",
+                              textAlign: "right",
+                              fontFamily: "monospace",
+                              color: "#EAB308",
+                              fontWeight: 700,
+                            }}
+                          >
+                            {item.estipoA
+                              ? r.superficieCelosiaMinCm2.toFixed(0)
+                              : "—"}
+                          </td>
+                          {/* A_celosía real input */}
+                          <td style={{ padding: "3px 6px" }}>
+                            {item.estipoA ? (
+                              <input
+                                type="number"
+                                min={0}
+                                step={10}
+                                value={item.celosiaCm2 || ""}
+                                onChange={(e) =>
+                                  patchTipoA(tramo.id, {
+                                    celosiaCm2: +e.target.value,
+                                  })
+                                }
+                                placeholder="cm²"
+                                style={{
+                                  width: 60,
+                                  background: "transparent",
+                                  border: "none",
+                                  borderBottom:
+                                    "1px solid var(--border-default)",
+                                  outline: "none",
+                                  fontFamily: "monospace",
+                                  fontSize: 10,
+                                  textAlign: "right",
+                                  color: "var(--text-primary)",
+                                }}
+                              />
+                            ) : (
+                              <span style={{ color: "var(--text-muted)" }}>
+                                —
+                              </span>
+                            )}
+                          </td>
+                          {/* Art.62 badge */}
+                          <td
+                            style={{ padding: "4px 8px", textAlign: "center" }}
+                          >
+                            {!item.estipoA || !r.requiereVolumenMinimo ? (
+                              <span
+                                style={{
+                                  color: "var(--text-muted)",
+                                  fontSize: 8,
+                                }}
+                              >
+                                N/A
+                              </span>
+                            ) : art62ok ? (
+                              <span
+                                style={{
+                                  background: "#DCFCE7",
+                                  color: "#16A34A",
+                                  padding: "1px 6px",
+                                  borderRadius: 9,
+                                  fontWeight: 900,
+                                  fontSize: 8,
+                                }}
+                              >
+                                ✓ OK
+                              </span>
+                            ) : art62fail ? (
+                              <span
+                                style={{
+                                  background: "#FEE2E2",
+                                  color: "#DC2626",
+                                  padding: "1px 6px",
+                                  borderRadius: 9,
+                                  fontWeight: 900,
+                                  fontSize: 8,
+                                }}
+                                className="animate-pulse"
+                              >
+                                ✗ FALLA
+                              </span>
+                            ) : (
+                              <span style={{ color: "#F59E0B", fontSize: 8 }}>
+                                Ingresar V
+                              </span>
+                            )}
+                          </td>
+                          {/* Art.63 badge */}
+                          <td
+                            style={{ padding: "4px 8px", textAlign: "center" }}
+                          >
+                            {!item.estipoA ? (
+                              <span
+                                style={{
+                                  color: "var(--text-muted)",
+                                  fontSize: 8,
+                                }}
+                              >
+                                N/A
+                              </span>
+                            ) : art63ok ? (
+                              <span
+                                style={{
+                                  background: "#DCFCE7",
+                                  color: "#16A34A",
+                                  padding: "1px 6px",
+                                  borderRadius: 9,
+                                  fontWeight: 900,
+                                  fontSize: 8,
+                                }}
+                              >
+                                ✓ OK
+                              </span>
+                            ) : art63fail ? (
+                              <span
+                                style={{
+                                  background: "#FEE2E2",
+                                  color: "#DC2626",
+                                  padding: "1px 6px",
+                                  borderRadius: 9,
+                                  fontWeight: 900,
+                                  fontSize: 8,
+                                }}
+                                className="animate-pulse"
+                              >
+                                ✗ FALLA
+                              </span>
+                            ) : (
+                              <span style={{ color: "#F59E0B", fontSize: 8 }}>
+                                Ingresar A
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    },
+                  )}
                 </tbody>
               </table>
             </div>
             {/* Warnings activos */}
-            {tipoAResultados.some(x => x.input.estipoA && x.resultado.warnings.length > 0) && (
+            {tipoAResultados.some(
+              (x) => x.input.estipoA && x.resultado.warnings.length > 0,
+            ) && (
               <div className="px-4 pb-3 pt-2 space-y-1">
                 {tipoAResultados.flatMap(({ tramo, input, resultado: r }) =>
-                  input.estipoA ? r.warnings.map((w, i) => (
-                    <p key={`${tramo.id}-${i}`} className="text-[8.5px] font-semibold flex items-start gap-1.5"
-                      style={{ color: "#B91C1C" }}>
-                      <AlertTriangle size={10} className="shrink-0 mt-0.5" />
-                      <span>[{tramo.artefacto || tramo.nombre}] {w}</span>
-                    </p>
-                  )) : []
+                  input.estipoA
+                    ? r.warnings.map((w, i) => (
+                        <p
+                          key={`${tramo.id}-${i}`}
+                          className="text-[8.5px] font-semibold flex items-start gap-1.5"
+                          style={{ color: "#B91C1C" }}
+                        >
+                          <AlertTriangle
+                            size={10}
+                            className="shrink-0 mt-0.5"
+                          />
+                          <span>
+                            [{tramo.artefacto || tramo.nombre}] {w}
+                          </span>
+                        </p>
+                      ))
+                    : [],
                 )}
               </div>
             )}
             {/* Leyenda */}
-            <div className="px-4 pb-3 flex flex-wrap gap-x-4 gap-y-0.5 border-t" style={{ borderColor: "var(--border-subtle)", paddingTop: 8 }}>
+            <div
+              className="px-4 pb-3 flex flex-wrap gap-x-4 gap-y-0.5 border-t"
+              style={{ borderColor: "var(--border-subtle)", paddingTop: 8 }}
+            >
               <p className="text-[8px]" style={{ color: "var(--text-muted)" }}>
-                <b>Art. 62:</b> V_min (m³) = P (kW) − 8  [solo para P &gt; 16 kW]
+                <b>Art. 62:</b> V_min (m³) = P (kW) − 8 [solo para P &gt; 16 kW]
               </p>
               <p className="text-[8px]" style={{ color: "var(--text-muted)" }}>
-                <b>Art. 63:</b> A_min = P × 4 cm² (directa) / P × 5 cm² (indirecta)  [P &gt; 25 kW]
+                <b>Art. 63:</b> A_min = P × 4 cm² (directa) / P × 5 cm²
+                (indirecta) [P &gt; 25 kW]
               </p>
               <p className="text-[8px]" style={{ color: "var(--text-muted)" }}>
-                <Home size={8} className="inline mr-0.5" />Tipo A: combustión con aire interior — sin flue propio (calefones murales, calefactores).
+                <Home size={8} className="inline mr-0.5" />
+                Tipo A: combustión con aire interior — sin flue propio
+                (calefones murales, calefactores).
               </p>
             </div>
           </div>
@@ -905,7 +1786,9 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
             resultados={[
               {
                 descripcion: `ΔP total camino crítico (${gasType})`,
-                valorCalculado: resultado ? resultado.deltaPTotalPa.toFixed(1) : "Pendiente",
+                valorCalculado: resultado
+                  ? resultado.deltaPTotalPa.toFixed(1)
+                  : "Pendiente",
                 unidad: "Pa",
                 limiteNormativo: `≤ ${limitePa} Pa`,
                 cumple: resultado !== null && resultado.isValid,
@@ -919,39 +1802,59 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
                 cumple: maxVelocidad <= 20,
                 normativa: "DS N°66 Art. 75",
               },
-              ...(resultado?.qmsResult ? [{
-                descripcion: "QMS (factores simultáneidad DS N°66)",
-                valorCalculado: resultado.qmsResult.caudalSimultaneoM3h.toFixed(4),
-                unidad: "m³/h",
-                limiteNormativo: "≤ Cap. red",
-                cumple: true,
-                normativa: "DS N°66",
-              }] : []),
+              ...(resultado?.qmsResult
+                ? [
+                    {
+                      descripcion: "QMS (factores simultáneidad DS N°66)",
+                      valorCalculado:
+                        resultado.qmsResult.caudalSimultaneoM3h.toFixed(4),
+                      unidad: "m³/h",
+                      limiteNormativo: "≤ Cap. red",
+                      cumple: true,
+                      normativa: "DS N°66",
+                    },
+                  ]
+                : []),
             ]}
           />
 
           {resultado && !resultado.isValid && resultado.warnings.length > 0 && (
-            <div className="mt-4 p-4 border border-red-200 rounded-xl" style={{ background: "#FEF2F2" }}>
-              <h4 className="text-sm font-black uppercase tracking-widest mb-2 flex items-center gap-2" style={{ color: "#EF4444" }}>
+            <div
+              className="mt-4 p-4 border border-red-200 rounded-xl"
+              style={{ background: "#FEF2F2" }}
+            >
+              <h4
+                className="text-sm font-black uppercase tracking-widest mb-2 flex items-center gap-2"
+                style={{ color: "#EF4444" }}
+              >
                 <AlertTriangle size={15} /> Infracciones DS N°66/2007
               </h4>
               {resultado.warnings.map((w, i) => (
-                <p key={i} className="text-xs font-medium mb-1" style={{ color: "#DC2626" }}>
-                  <span className="font-bold mr-2">•</span>{w}
+                <p
+                  key={i}
+                  className="text-xs font-medium mb-1"
+                  style={{ color: "#DC2626" }}
+                >
+                  <span className="font-bold mr-2">•</span>
+                  {w}
                 </p>
               ))}
             </div>
           )}
 
           <div className="flex flex-wrap gap-3 mt-6 no-print">
-            <button onClick={() => exportarMemoriaPDF("Memoria-Gas-ObraPro")}
+            <button
+              onClick={() => exportarMemoriaPDF("Memoria-Gas-ObraPro")}
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all hover:opacity-80"
-              style={{ background: "#FF6B2B", color: "#fff" }}>
+              style={{ background: "#FF6B2B", color: "#fff" }}
+            >
               <FileDown size={13} /> PDF (imprimir)
             </button>
-            <button onClick={generateDOCX}
+            <button
+              onClick={generateDOCX}
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all hover:opacity-80"
-              style={{ background: "#16A34A", color: "#fff" }}>
+              style={{ background: "#16A34A", color: "#fff" }}
+            >
               <FileDown size={13} /> Word
             </button>
           </div>

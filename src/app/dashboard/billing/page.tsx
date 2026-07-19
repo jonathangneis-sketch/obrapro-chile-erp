@@ -3,9 +3,17 @@
 import React, { Suspense, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSearchParams, useRouter } from "next/navigation";
+import Link from "next/link";
 import { PLANES } from "@/types/billing";
 import type { Suscripcion, Plan } from "@/types/billing";
-import { CheckCircle2, Loader2, AlertTriangle, Zap, Building2, Crown } from "lucide-react";
+import {
+  CheckCircle2,
+  Loader2,
+  AlertTriangle,
+  Zap,
+  Building2,
+  Crown,
+} from "lucide-react";
 import { toast, Toaster } from "sonner";
 
 const PLAN_ICON: Record<Plan, React.ReactNode> = {
@@ -34,7 +42,9 @@ function BillingContent() {
   useEffect(() => {
     const status = params.get("status");
     if (status === "pendiente") {
-      toast.info("Pago en proceso. Te avisaremos cuando se confirme.", { duration: 6000 });
+      toast.info("Pago en proceso. Te avisaremos cuando se confirme.", {
+        duration: 6000,
+      });
       router.replace("/dashboard/billing");
     } else if (status === "error") {
       toast.error("El pago no fue completado. Puedes intentarlo nuevamente.");
@@ -44,24 +54,24 @@ function BillingContent() {
 
   useEffect(() => {
     if (!user) return;
-    void cargarEstado();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]);
 
-  async function cargarEstado() {
-    try {
-      const idToken = await user!.getIdToken();
-      const res = await fetch("/api/billing/status", {
-        headers: { Authorization: `Bearer ${idToken}` },
-      });
-      const data = (await res.json()) as Partial<Suscripcion>;
-      setSub(data);
-    } catch {
-      setSub({ plan: "free", estado: "active" });
-    } finally {
-      setCargando(false);
+    async function cargarEstado() {
+      try {
+        const idToken = await user!.getIdToken();
+        const res = await fetch("/api/billing/status", {
+          headers: { Authorization: `Bearer ${idToken}` },
+        });
+        const data = (await res.json()) as Partial<Suscripcion>;
+        setSub(data);
+      } catch {
+        setSub({ plan: "free", estado: "active" });
+      } finally {
+        setCargando(false);
+      }
     }
-  }
+
+    void cargarEstado();
+  }, [user]);
 
   async function handleUpgrade(planId: Plan) {
     if (!user) return;
@@ -73,11 +83,14 @@ function BillingContent() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ idToken, plan: planId }),
       });
-      const data = (await res.json()) as { redirectUrl?: string; error?: string };
+      const data = (await res.json()) as {
+        redirectUrl?: string;
+        error?: string;
+      };
       if (!res.ok || !data.redirectUrl) {
         throw new Error(data.error ?? "Error al iniciar el pago");
       }
-      window.location.href = data.redirectUrl;
+      window.location.assign(data.redirectUrl);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Error al procesar el pago");
       setPagando(null);
@@ -88,7 +101,13 @@ function BillingContent() {
   const estadoActivo = sub?.estado === "active" || sub?.estado === "trialing";
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--bg-base)", padding: "32px 24px" }}>
+    <div
+      style={{
+        minHeight: "100vh",
+        background: "transparent",
+        padding: "32px 24px",
+      }}
+    >
       <Toaster richColors />
 
       <div style={{ maxWidth: 900, margin: "0 auto" }}>
@@ -106,16 +125,26 @@ function BillingContent() {
             Suscripción y Pagos
           </h1>
           <p style={{ fontSize: 13, color: "var(--text-secondary)" }}>
-            Gestiona tu plan ObraPro. Los pagos se procesan de forma segura a través de
-            Flow (Webpay Plus / débito / prepago).
+            Gestiona tu plan ObraPro. Los pagos se procesan de forma segura a
+            través de Flow (Webpay Plus / débito / prepago).
           </p>
         </div>
 
         {/* Estado actual */}
         {cargando ? (
-          <div style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--text-muted)", marginBottom: 32 }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              color: "var(--text-muted)",
+              marginBottom: 32,
+            }}
+          >
             <Loader2 size={16} className="animate-spin" />
-            <span style={{ fontSize: 13 }}>Cargando estado de suscripción…</span>
+            <span style={{ fontSize: 13 }}>
+              Cargando estado de suscripción…
+            </span>
           </div>
         ) : (
           <div
@@ -145,10 +174,22 @@ function BillingContent() {
               {PLAN_ICON[planActual]}
             </div>
             <div style={{ flex: 1 }}>
-              <p style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 2 }}>
+              <p
+                style={{
+                  fontSize: 11,
+                  color: "var(--text-muted)",
+                  marginBottom: 2,
+                }}
+              >
                 PLAN ACTUAL
               </p>
-              <p style={{ fontSize: 16, fontWeight: 700, color: "var(--text-primary)" }}>
+              <p
+                style={{
+                  fontSize: 16,
+                  fontWeight: 700,
+                  color: "var(--text-primary)",
+                }}
+              >
                 {PLANES.find((p) => p.id === planActual)?.nombre ?? "Gratuito"}
               </p>
             </div>
@@ -164,8 +205,16 @@ function BillingContent() {
                 borderRadius: 99,
               }}
             >
-              {estadoActivo ? <CheckCircle2 size={13} /> : <AlertTriangle size={13} />}
-              {estadoActivo ? "Activo" : sub?.estado === "past_due" ? "Vencido" : "Cancelado"}
+              {estadoActivo ? (
+                <CheckCircle2 size={13} />
+              ) : (
+                <AlertTriangle size={13} />
+              )}
+              {estadoActivo
+                ? "Activo"
+                : sub?.estado === "past_due"
+                  ? "Vencido"
+                  : "Cancelado"}
             </div>
             {sub?.venceEn && planActual !== "free" && (
               <p style={{ fontSize: 11, color: "var(--text-muted)" }}>
@@ -176,7 +225,13 @@ function BillingContent() {
         )}
 
         {/* Planes */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16 }}>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+            gap: 16,
+          }}
+        >
           {PLANES.map((plan) => {
             const esActual = plan.id === planActual && estadoActivo;
             const esEnterprise = plan.id === "enterprise";
@@ -230,25 +285,61 @@ function BillingContent() {
                   {PLAN_ICON[plan.id]}
                 </div>
 
-                <p style={{ fontSize: 17, fontWeight: 700, color: "var(--text-primary)", marginBottom: 2 }}>
+                <p
+                  style={{
+                    fontSize: 17,
+                    fontWeight: 700,
+                    color: "var(--text-primary)",
+                    marginBottom: 2,
+                  }}
+                >
                   {plan.nombre}
                 </p>
-                <p style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 16 }}>
+                <p
+                  style={{
+                    fontSize: 11,
+                    color: "var(--text-muted)",
+                    marginBottom: 16,
+                  }}
+                >
                   {plan.descripcion}
                 </p>
 
-                <p style={{ fontSize: 28, fontWeight: 800, color: "var(--text-primary)", marginBottom: 4 }}>
+                <p
+                  style={{
+                    fontSize: 28,
+                    fontWeight: 800,
+                    color: "var(--text-primary)",
+                    marginBottom: 4,
+                  }}
+                >
                   {plan.precioCLP === 0
                     ? "Gratis"
                     : plan.precioCLP < 0
-                    ? "A convenir"
-                    : `$${plan.precioCLP.toLocaleString("es-CL")}`}
+                      ? "A convenir"
+                      : `$${plan.precioCLP.toLocaleString("es-CL")}`}
                   {plan.precioCLP > 0 && (
-                    <span style={{ fontSize: 13, fontWeight: 400, color: "var(--text-muted)" }}> /mes</span>
+                    <span
+                      style={{
+                        fontSize: 13,
+                        fontWeight: 400,
+                        color: "var(--text-muted)",
+                      }}
+                    >
+                      {" "}
+                      /mes
+                    </span>
                   )}
                 </p>
 
-                <ul style={{ listStyle: "none", padding: 0, margin: "16px 0 24px", flex: 1 }}>
+                <ul
+                  style={{
+                    listStyle: "none",
+                    padding: 0,
+                    margin: "16px 0 24px",
+                    flex: 1,
+                  }}
+                >
                   {plan.features.map((f) => (
                     <li
                       key={f}
@@ -263,7 +354,11 @@ function BillingContent() {
                     >
                       <CheckCircle2
                         size={13}
-                        style={{ color: PLAN_COLOR[plan.id], flexShrink: 0, marginTop: 1 }}
+                        style={{
+                          color: PLAN_COLOR[plan.id],
+                          flexShrink: 0,
+                          marginTop: 1,
+                        }}
                       />
                       {f}
                     </li>
@@ -347,10 +442,23 @@ function BillingContent() {
             lineHeight: 1.6,
           }}
         >
-          Los pagos se procesan a través de Flow S.A., empresa acreditada ante el Banco Central de Chile
-          (Ley N° 20.950). ObraPro no almacena datos de tarjetas. Precios en CLP incluyen IVA 19%.
-          Factura electrónica disponible al solicitar a{" "}
-          <a href="mailto:facturacion@obrapro.cl" style={{ color: "var(--primary)" }}>
+          Al suscribirte aceptas nuestros{" "}
+          <Link
+            href="/legal/terminos"
+            style={{ color: "var(--primary)", fontWeight: 500, textDecoration: "underline" }}
+          >
+            Términos de Servicio y Descargo de Responsabilidad Legal
+          </Link>
+          .
+          <br />
+          Los pagos se procesan a través de Flow S.A., empresa acreditada ante
+          el Banco Central de Chile (Ley N° 20.950). ObraPro no almacena datos
+          de tarjetas. Precios en CLP incluyen IVA 19%. Factura electrónica
+          disponible al solicitar a{" "}
+          <a
+            href="mailto:facturacion@obrapro.cl"
+            style={{ color: "var(--primary)" }}
+          >
             facturacion@obrapro.cl
           </a>
           .

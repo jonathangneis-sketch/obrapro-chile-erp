@@ -64,7 +64,9 @@ export default function MemoriaPreview({
     try {
       await onExportPDF();
     } catch (err) {
-      setExportError(err instanceof Error ? err.message : "Error al exportar PDF");
+      setExportError(
+        err instanceof Error ? err.message : "Error al exportar PDF",
+      );
     } finally {
       setExporting(false);
     }
@@ -81,7 +83,7 @@ export default function MemoriaPreview({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100]"
+            className="fixed inset-0 bg-[var(--bg-surface)]/60 backdrop-blur-sm z-[100]"
           />
 
           {/* Drawer */}
@@ -91,10 +93,10 @@ export default function MemoriaPreview({
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: "100%" }}
             transition={{ type: "spring", damping: 28, stiffness: 300 }}
-            className="fixed inset-y-0 right-0 z-[101] w-full max-w-3xl flex flex-col bg-white shadow-2xl"
+            className="fixed inset-y-0 right-0 z-[101] w-full max-w-3xl flex flex-col bg-[var(--bg-surface)] shadow-2xl"
           >
             {/* ── Header ──────────────────────────────────────────────── */}
-            <div className="flex items-center justify-between px-8 py-6 border-b border-slate-100 bg-engineering-navy text-white flex-shrink-0">
+            <div className="flex items-center justify-between px-8 py-6 border-b border-[var(--border-subtle)] bg-engineering-navy text-white flex-shrink-0">
               <div className="space-y-0.5">
                 <p className="text-[9px] font-black uppercase tracking-[0.3em] text-white/60">
                   Preview Memoria Técnica
@@ -114,8 +116,8 @@ export default function MemoriaPreview({
                     className={cn(
                       "flex items-center gap-2 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all",
                       exporting
-                        ? "bg-white/10 text-white/40 cursor-wait"
-                        : "bg-engineering-red text-white hover:bg-red-700 shadow-lg shadow-red-900/30"
+                        ? "bg-[var(--bg-surface)]/10 text-white/40 cursor-wait"
+                        : "bg-engineering-red text-white hover:bg-red-700 shadow-lg shadow-red-900/30",
                     )}
                   >
                     <FileDown size={14} />
@@ -124,7 +126,7 @@ export default function MemoriaPreview({
                 )}
                 <button
                   onClick={onClose}
-                  className="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-white"
+                  className="p-2.5 rounded-xl bg-[var(--bg-surface)]/10 hover:bg-[var(--bg-surface)]/20 transition-colors text-white"
                 >
                   <X size={18} />
                 </button>
@@ -140,10 +142,10 @@ export default function MemoriaPreview({
             )}
 
             {/* ── Scrollable A4 Preview ────────────────────────────────── */}
-            <div className="flex-1 overflow-y-auto bg-slate-100 p-8">
+            <div className="flex-1 overflow-y-auto bg-[var(--bg-elevated)] p-8">
               {/* A4 paper simulation */}
               <div
-                className="mx-auto bg-white shadow-xl"
+                className="mx-auto bg-[var(--bg-surface)] shadow-xl"
                 style={{
                   width: "210mm",
                   maxWidth: "100%",
@@ -156,7 +158,7 @@ export default function MemoriaPreview({
                 }}
               >
                 {/* ── Portada ─────────────────────────────────────────── */}
-                <div className="text-center mb-12 pb-8 border-b-2 border-slate-200">
+                <div className="text-center mb-12 pb-8 border-b-2 border-[var(--border-subtle)]">
                   <div
                     className="inline-block px-6 py-2 mb-6 text-white text-[8pt] font-bold uppercase tracking-[0.3em]"
                     style={{ background: "#1B365D" }}
@@ -175,7 +177,7 @@ export default function MemoriaPreview({
                   >
                     Instalaciones {especialidad}
                   </h2>
-                  <p className="text-[9pt] text-slate-500 uppercase tracking-widest mb-8">
+                  <p className="text-[9pt] text-[var(--text-secondary)] uppercase tracking-widest mb-8">
                     {normativa}
                   </p>
 
@@ -189,17 +191,24 @@ export default function MemoriaPreview({
                         ["Región", proyecto.region],
                         ["Tipo de Obra", proyecto.tipo],
                         ["Superficie", `${proyecto.superficie} m²`],
-                        ["Prof. Responsable", proyecto.profesionalResponsable || "—"],
-                        ["Permiso Edificación", proyecto.permisoEdificacion || "—"],
+                        [
+                          "Prof. Responsable",
+                          proyecto.profesionalResponsable || "—",
+                        ],
+                        [
+                          "Permiso Edificación",
+                          proyecto.permisoEdificacion || "—",
+                        ],
                         ["Fecha", fechaActual],
                       ].map(([k, v]) => (
-                        <tr key={k} className="border-b border-slate-100">
-                          <td
-                            className="py-1.5 pr-4 font-bold text-slate-500 uppercase text-[8pt] tracking-wide w-44"
-                          >
+                        <tr key={k} className="border-b border-[var(--border-subtle)]">
+                          <td className="py-1.5 pr-4 font-bold text-[var(--text-secondary)] uppercase text-[8pt] tracking-wide w-44">
                             {k}
                           </td>
-                          <td className="py-1.5 font-semibold" style={{ color: "#1B365D" }}>
+                          <td
+                            className="py-1.5 font-semibold"
+                            style={{ color: "#1B365D" }}
+                          >
                             {v}
                           </td>
                         </tr>
@@ -212,19 +221,29 @@ export default function MemoriaPreview({
                 <div className="mb-10">
                   <h3
                     className="text-[11pt] font-black uppercase tracking-wide mb-4"
-                    style={{ color: "#1B365D", borderBottom: "2px solid #E20613", paddingBottom: 4 }}
+                    style={{
+                      color: "#1B365D",
+                      borderBottom: "2px solid #E20613",
+                      paddingBottom: 4,
+                    }}
                   >
                     Índice
                   </h3>
                   <ol className="space-y-1">
                     {secciones.map((s, i) => (
-                      <li key={i} className="flex items-center gap-2 text-[9pt]">
-                        <span className="font-bold" style={{ color: "#1B365D" }}>
+                      <li
+                        key={i}
+                        className="flex items-center gap-2 text-[9pt]"
+                      >
+                        <span
+                          className="font-bold"
+                          style={{ color: "#1B365D" }}
+                        >
                           {i + 1}.
                         </span>
-                        <span className="flex-1 border-b border-dotted border-slate-300" />
+                        <span className="flex-1 border-b border-dotted border-[var(--border-default)]" />
                         <span className="font-semibold">{s.titulo}</span>
-                        <ChevronRight size={10} className="text-slate-400" />
+                        <ChevronRight size={10} className="text-[var(--text-muted)]" />
                       </li>
                     ))}
                   </ol>
@@ -244,26 +263,31 @@ export default function MemoriaPreview({
                       {i + 1}. {s.titulo}
                     </h3>
                     {typeof s.contenido === "string" ? (
-                      <p className="text-[9pt] leading-relaxed text-slate-700 whitespace-pre-line">
+                      <p className="text-[9pt] leading-relaxed text-[var(--text-primary)] whitespace-pre-line">
                         {s.contenido}
                       </p>
                     ) : (
-                      <div className="text-[9pt] leading-relaxed">{s.contenido}</div>
+                      <div className="text-[9pt] leading-relaxed">
+                        {s.contenido}
+                      </div>
                     )}
                   </div>
                 ))}
 
                 {/* ── Firma ───────────────────────────────────────────── */}
-                <div className="mt-16 pt-8 border-t-2 border-slate-200 grid grid-cols-2 gap-16">
+                <div className="mt-16 pt-8 border-t-2 border-[var(--border-subtle)] grid grid-cols-2 gap-16">
                   <div className="text-center">
-                    <div className="border-t border-slate-400 pt-2 mt-10 text-[8pt] text-slate-600">
+                    <div className="border-t border-[var(--border-default)] pt-2 mt-10 text-[8pt] text-[var(--text-secondary)]">
                       Profesional Responsable
                       <br />
-                      <span className="font-bold">{proyecto.profesionalResponsable || "________________________________"}</span>
+                      <span className="font-bold">
+                        {proyecto.profesionalResponsable ||
+                          "________________________________"}
+                      </span>
                     </div>
                   </div>
                   <div className="text-center">
-                    <div className="border-t border-slate-400 pt-2 mt-10 text-[8pt] text-slate-600">
+                    <div className="border-t border-[var(--border-default)] pt-2 mt-10 text-[8pt] text-[var(--text-secondary)]">
                       Mandante
                       <br />
                       <span className="font-bold">{proyecto.mandante}</span>
@@ -274,21 +298,21 @@ export default function MemoriaPreview({
             </div>
 
             {/* ── Footer ──────────────────────────────────────────────── */}
-            <div className="flex items-center justify-between px-8 py-4 border-t border-slate-100 bg-slate-50 flex-shrink-0">
-              <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">
+            <div className="flex items-center justify-between px-8 py-4 border-t border-[var(--border-subtle)] bg-[var(--bg-base)] flex-shrink-0">
+              <p className="text-[9px] font-bold text-[var(--text-muted)] uppercase tracking-widest">
                 ObraPro Chile — Generado {fechaActual}
               </p>
               <div className="flex gap-3">
                 <button
                   onClick={() => window.print()}
-                  className="flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-200 text-[9px] font-black uppercase tracking-widest text-slate-500 hover:text-engineering-navy hover:border-engineering-navy/30 transition-all"
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl border border-[var(--border-subtle)] text-[9px] font-black uppercase tracking-widest text-[var(--text-secondary)] hover:text-engineering-navy hover:border-engineering-navy/30 transition-all"
                 >
                   <Printer size={12} />
                   Imprimir
                 </button>
                 <button
                   onClick={onClose}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-[9px] font-black uppercase tracking-widest text-slate-500 hover:text-engineering-red hover:border-engineering-red/30 transition-all"
+                  className="px-4 py-2 rounded-xl border border-[var(--border-subtle)] text-[9px] font-black uppercase tracking-widest text-[var(--text-secondary)] hover:text-engineering-red hover:border-engineering-red/30 transition-all"
                 >
                   Cerrar
                 </button>

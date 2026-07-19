@@ -48,7 +48,14 @@ export default function DashboardError({
             margin: "0 auto 1.25rem",
           }}
         >
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#DC2626" strokeWidth="2">
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#DC2626"
+            strokeWidth="2"
+          >
             <circle cx="12" cy="12" r="10" />
             <line x1="12" y1="8" x2="12" y2="12" />
             <line x1="12" y1="16" x2="12.01" y2="16" />
@@ -79,8 +86,16 @@ export default function DashboardError({
           Algo salió mal
         </h2>
 
-        <p style={{ fontSize: 13, color: "#64748B", marginBottom: "1.5rem", lineHeight: 1.6 }}>
-          {error.message || "Error inesperado al cargar el módulo. Intenta recargar la página."}
+        <p
+          style={{
+            fontSize: 13,
+            color: "#64748B",
+            marginBottom: "1.5rem",
+            lineHeight: 1.6,
+          }}
+        >
+          {error.message ||
+            "Error inesperado al cargar el módulo. Intenta recargar la página."}
         </p>
 
         <button

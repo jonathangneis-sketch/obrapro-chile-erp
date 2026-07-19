@@ -12,17 +12,30 @@
  * Obtener gratis: https://aistudio.google.com/apikey
  */
 
-import { NextRequest } from 'next/server';
-import { db } from '@/lib/firebase';
+import { NextRequest } from "next/server";
+import { db } from "@/lib/firebase";
 import {
-  collection, doc, getDoc, getDocs, query,
-  where, orderBy, limit,
-} from 'firebase/firestore';
-import { checkRateLimit, rateLimitHeaders } from '@/lib/security/rateLimit';
-import { sanitizeString, sanitizeFirestoreValue } from '@/lib/security/sanitize';
-import { getClientIP, rateLimitedResponse, badRequestResponse } from '@/lib/security/apiAuth';
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  where,
+  orderBy,
+  limit,
+} from "firebase/firestore";
+import { checkRateLimit, rateLimitHeaders } from "@/lib/security/rateLimit";
+import {
+  sanitizeString,
+  sanitizeFirestoreValue,
+} from "@/lib/security/sanitize";
+import {
+  getClientIP,
+  rateLimitedResponse,
+  badRequestResponse,
+} from "@/lib/security/apiAuth";
 // 🔐 Verificación criptográfica real del JWT de Firebase (reemplaza hasValidSession)
-import { verifyRequestAuth } from '@/lib/auth/apiAuth';
+import { verifyRequestAuth } from "@/lib/auth/apiAuth";
 
 const COPILOTO_RATE_LIMIT = { windowMs: 60 * 60_000, max: 60 }; // 60 req/hora
 
@@ -87,11 +100,12 @@ function calcularHealthScore(p: {
   // 1. Costo: variación presupuestal (40 pts)
   let costScore = 40;
   if (p.presupuesto > 0) {
-    const variacion = (p.costoReal - p.presupuesto * (p.avance / 100)) / p.presupuesto;
+    const variacion =
+      (p.costoReal - p.presupuesto * (p.avance / 100)) / p.presupuesto;
     if (variacion <= 0) costScore = 40;
     else if (variacion <= 0.05) costScore = 35;
-    else if (variacion <= 0.10) costScore = 28;
-    else if (variacion <= 0.20) costScore = 18;
+    else if (variacion <= 0.1) costScore = 28;
+    else if (variacion <= 0.2) costScore = 18;
     else costScore = 8;
   }
 
@@ -120,13 +134,32 @@ function calcularHealthScore(p: {
   }
 
   const score = costScore + rdiScore + parteScore + cobroScore;
-  const nivel = score >= 85 ? 'Excelente' : score >= 70 ? 'Bueno' : score >= 50 ? 'Atención' : 'Crítico';
-  return { score, breakdown: { costo: costScore, rdis: rdiScore, partes: parteScore, cobro: cobroScore }, nivel };
+  const nivel =
+    score >= 85
+      ? "Excelente"
+      : score >= 70
+        ? "Bueno"
+        : score >= 50
+          ? "Atención"
+          : "Crítico";
+  return {
+    score,
+    breakdown: {
+      costo: costScore,
+      rdis: rdiScore,
+      partes: parteScore,
+      cobro: cobroScore,
+    },
+    nivel,
+  };
 }
 
 // ── Context Builder ───────────────────────────────────────────────────────────
 
-async function buildProjectContext(proyectoId: string, orgId: string): Promise<{
+async function buildProjectContext(
+  proyectoId: string,
+  orgId: string,
+): Promise<{
   context: string;
   health: ReturnType<typeof calcularHealthScore>;
 }> {
@@ -135,124 +168,151 @@ async function buildProjectContext(proyectoId: string, orgId: string): Promise<{
 
   // ── Proyecto base ──
   let proyecto: ProyectoData = {
-    nombre: 'Sin nombre', tipo: 'Construcción', presupuesto: 0,
-    costoReal: 0, avance: 0, fase: 'planificacion',
+    nombre: "Sin nombre",
+    tipo: "Construcción",
+    presupuesto: 0,
+    costoReal: 0,
+    avance: 0,
+    fase: "planificacion",
   };
   try {
-    const pSnap = await getDoc(doc(db, 'proyectos', safeId));
+    const pSnap = await getDoc(doc(db, "proyectos", safeId));
     if (pSnap.exists()) {
       const d = pSnap.data();
       proyecto = {
-        nombre: String(d.nombre ?? ''),
-        tipo: String(d.tipo ?? 'Construcción'),
-        mandante: String(d.mandante ?? ''),
-        ubicacion: String(d.ubicacion ?? d.direccion ?? ''),
-        fechaInicio: String(d.fechaInicio ?? d.inicio ?? ''),
-        fechaTermino: String(d.fechaTermino ?? d.termino ?? ''),
+        nombre: String(d.nombre ?? ""),
+        tipo: String(d.tipo ?? "Construcción"),
+        mandante: String(d.mandante ?? ""),
+        ubicacion: String(d.ubicacion ?? d.direccion ?? ""),
+        fechaInicio: String(d.fechaInicio ?? d.inicio ?? ""),
+        fechaTermino: String(d.fechaTermino ?? d.termino ?? ""),
         presupuesto: Number(d.presupuesto ?? d.presupuestoTotal ?? 0),
         costoReal: Number(d.costoReal ?? d.gastoActual ?? 0),
         avance: Number(d.avance ?? 0),
-        fase: String(d.fase ?? 'planificacion'),
+        fase: String(d.fase ?? "planificacion"),
         superficie: Number(d.superficie ?? 0),
       };
     }
-  } catch { /* continuar con defaults */ }
+  } catch {
+    /* continuar con defaults */
+  }
 
   // ── APUs (top 8 por costo) ──
   const apus: APUItem[] = [];
   try {
-    const apuSnap = await getDocs(query(
-      collection(db, 'apus'),
-      where('organizationId', '==', safeOrg),
-      where('proyectoId', '==', safeId),
-      limit(30)
-    ));
-    apuSnap.docs.forEach(d => {
+    const apuSnap = await getDocs(
+      query(
+        collection(db, "apus"),
+        where("organizationId", "==", safeOrg),
+        where("proyectoId", "==", safeId),
+        limit(30),
+      ),
+    );
+    apuSnap.docs.forEach((d) => {
       const a = d.data();
       apus.push({
-        nombre: String(a.nombre ?? ''),
-        unidad: String(a.unidad ?? 'm²'),
+        nombre: String(a.nombre ?? ""),
+        unidad: String(a.unidad ?? "m²"),
         cantidad: Number(a.cantidad ?? 0),
         costoDirecto: Number(a.costoDirecto ?? 0),
-        estado: String(a.estado ?? 'BORRADOR'),
+        estado: String(a.estado ?? "BORRADOR"),
       });
     });
     apus.sort((a, b) => b.costoDirecto - a.costoDirecto);
-  } catch { /* apus vacíos */ }
+  } catch {
+    /* apus vacíos */
+  }
 
   // ── Partes diarios (últimos 15) ──
   const partes: ParteDiario[] = [];
   try {
-    const partesSnap = await getDocs(query(
-      collection(db, 'partes_diarios'),
-      where('organizationId', '==', safeOrg),
-      where('proyectoId', '==', safeId),
-      orderBy('fecha', 'desc'),
-      limit(15)
-    ));
-    partesSnap.docs.forEach(d => {
+    const partesSnap = await getDocs(
+      query(
+        collection(db, "partes_diarios"),
+        where("organizationId", "==", safeOrg),
+        where("proyectoId", "==", safeId),
+        orderBy("fecha", "desc"),
+        limit(15),
+      ),
+    );
+    partesSnap.docs.forEach((d) => {
       const p = d.data();
       partes.push({
-        fecha: String(p.fecha ?? ''),
-        condicionClimatica: String(p.condicionClimatica ?? p.clima ?? ''),
-        actividades: String(p.actividades ?? p.descripcionActividades ?? '').slice(0, 300),
+        fecha: String(p.fecha ?? ""),
+        condicionClimatica: String(p.condicionClimatica ?? p.clima ?? ""),
+        actividades: String(
+          p.actividades ?? p.descripcionActividades ?? "",
+        ).slice(0, 300),
         totalTrabajadores: Number(p.totalTrabajadores ?? p.dotacion ?? 0),
-        observaciones: String(p.observaciones ?? '').slice(0, 200),
+        observaciones: String(p.observaciones ?? "").slice(0, 200),
       });
     });
-  } catch { /* partes vacíos */ }
+  } catch {
+    /* partes vacíos */
+  }
 
   // ── RDIs ──
   const rdis: RDIItem[] = [];
   try {
-    const rdisSnap = await getDocs(query(
-      collection(db, 'rdis'),
-      where('organizationId', '==', safeOrg),
-      where('proyectoId', '==', safeId),
-      limit(30)
-    ));
-    rdisSnap.docs.forEach(d => {
+    const rdisSnap = await getDocs(
+      query(
+        collection(db, "rdis"),
+        where("organizationId", "==", safeOrg),
+        where("proyectoId", "==", safeId),
+        limit(30),
+      ),
+    );
+    rdisSnap.docs.forEach((d) => {
       const r = d.data();
-      const emision = r.fechaEmision ?? r.fecha ?? '';
+      const emision = r.fechaEmision ?? r.fecha ?? "";
       const dias = emision
         ? Math.floor((Date.now() - new Date(emision).getTime()) / 86_400_000)
         : 0;
       rdis.push({
         numero: Number(r.numero ?? 0),
-        titulo: String(r.titulo ?? r.descripcion ?? '').slice(0, 100),
-        estado: String(r.estado ?? 'ABIERTO'),
+        titulo: String(r.titulo ?? r.descripcion ?? "").slice(0, 100),
+        estado: String(r.estado ?? "ABIERTO"),
         fechaEmision: emision,
         diasAbierto: dias,
       });
     });
-  } catch { /* rdis vacíos */ }
+  } catch {
+    /* rdis vacíos */
+  }
 
   // ── Estados de pago ──
   const pagos: EstadoPago[] = [];
   try {
-    const pagosSnap = await getDocs(query(
-      collection(db, 'proyectos', safeId, 'estados_de_pago'),
-      limit(20)
-    ));
-    pagosSnap.docs.forEach(d => {
+    const pagosSnap = await getDocs(
+      query(collection(db, "proyectos", safeId, "estados_de_pago"), limit(20)),
+    );
+    pagosSnap.docs.forEach((d) => {
       const e = d.data();
       pagos.push({
         numero: Number(e.numero ?? 0),
         monto: Number(e.montoNeto ?? e.monto ?? 0),
-        estado: String(e.estado ?? ''),
-        fecha: String(e.fecha ?? e.fechaEmision ?? ''),
+        estado: String(e.estado ?? ""),
+        fecha: String(e.fecha ?? e.fechaEmision ?? ""),
       });
     });
-  } catch { /* pagos vacíos */ }
+  } catch {
+    /* pagos vacíos */
+  }
 
   // ── Health Score ──
-  const rdisAbiertos = rdis.filter(r => r.estado === 'ABIERTO' || r.estado === 'PENDIENTE').length;
+  const rdisAbiertos = rdis.filter(
+    (r) => r.estado === "ABIERTO" || r.estado === "PENDIENTE",
+  ).length;
   const ultimaParte = partes[0]?.fecha;
   const diasDesdeUltimoParteRel = ultimaParte
     ? Math.floor((Date.now() - new Date(ultimaParte).getTime()) / 86_400_000)
     : 30;
-  const montoFacturado = pagos.filter(p => p.estado === 'PAGADO').reduce((s, p) => s + p.monto, 0);
-  const montoPendiente = pagos.filter(p => p.estado !== 'PAGADO').reduce((s, p) => s + p.monto, 0);
+  const montoFacturado = pagos
+    .filter((p) => p.estado === "PAGADO")
+    .reduce((s, p) => s + p.monto, 0);
+  const montoPendiente = pagos
+    .filter((p) => p.estado !== "PAGADO")
+    .reduce((s, p) => s + p.monto, 0);
 
   const health = calcularHealthScore({
     presupuesto: proyecto.presupuesto,
@@ -265,22 +325,30 @@ async function buildProjectContext(proyectoId: string, orgId: string): Promise<{
   });
 
   // ── Armar contexto para Gemini ──
-  const today = new Date().toLocaleDateString('es-CL', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-  const clpFmt = (n: number) => `$${Math.round(n).toLocaleString('es-CL')}`;
+  const today = new Date().toLocaleDateString("es-CL", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+  const clpFmt = (n: number) => `$${Math.round(n).toLocaleString("es-CL")}`;
   const pctFmt = (n: number) => `${n.toFixed(1)}%`;
 
-  const variacionCosto = proyecto.presupuesto > 0
-    ? ((proyecto.costoReal - proyecto.presupuesto * (proyecto.avance / 100)) / proyecto.presupuesto * 100)
-    : 0;
+  const variacionCosto =
+    proyecto.presupuesto > 0
+      ? ((proyecto.costoReal - proyecto.presupuesto * (proyecto.avance / 100)) /
+          proyecto.presupuesto) *
+        100
+      : 0;
 
   const context = `=== CONTEXTO DEL PROYECTO — ${today} ===
 
 PROYECTO: ${proyecto.nombre}
 Tipo: ${proyecto.tipo} | Fase: ${proyecto.fase} | Avance: ${pctFmt(proyecto.avance)}
-Cliente/Mandante: ${proyecto.mandante || 'No especificado'}
-Ubicación: ${proyecto.ubicacion || 'No especificada'}
-Fechas: ${proyecto.fechaInicio || '—'} → ${proyecto.fechaTermino || '—'}
-${proyecto.superficie ? `Superficie: ${proyecto.superficie} m²` : ''}
+Cliente/Mandante: ${proyecto.mandante || "No especificado"}
+Ubicación: ${proyecto.ubicacion || "No especificada"}
+Fechas: ${proyecto.fechaInicio || "—"} → ${proyecto.fechaTermino || "—"}
+${proyecto.superficie ? `Superficie: ${proyecto.superficie} m²` : ""}
 
 SALUD DEL PROYECTO: ${health.score}/100 (${health.nivel})
   - Desempeño de costo: ${health.breakdown.costo}/40 pts
@@ -292,24 +360,51 @@ PRESUPUESTO Y COSTOS:
   Presupuesto total: ${clpFmt(proyecto.presupuesto)} (sin IVA)
   Costo real acumulado: ${clpFmt(proyecto.costoReal)}
   Avance físico: ${pctFmt(proyecto.avance)}
-  Variación de costo: ${variacionCosto > 0 ? '+' : ''}${pctFmt(variacionCosto)} ${variacionCosto > 10 ? '⚠️ SOBRECOSTO' : variacionCosto < -5 ? '✅ Bajo presupuesto' : ''}
+  Variación de costo: ${variacionCosto > 0 ? "+" : ""}${pctFmt(variacionCosto)} ${variacionCosto > 10 ? "⚠️ SOBRECOSTO" : variacionCosto < -5 ? "✅ Bajo presupuesto" : ""}
 
-APUs PRINCIPALES (top ${Math.min(apus.slice(0,8).length, 8)} por costo):
-${apus.slice(0, 8).map(a => `  · ${a.nombre}: ${clpFmt(a.costoDirecto)} (${a.estado})`).join('\n') || '  Sin APUs registradas'}
-  TOTAL APUs VIGENTES: ${clpFmt(apus.filter(a => a.estado === 'VIGENTE').reduce((s, a) => s + a.costoDirecto, 0))}
+APUs PRINCIPALES (top ${Math.min(apus.slice(0, 8).length, 8)} por costo):
+${
+  apus
+    .slice(0, 8)
+    .map((a) => `  · ${a.nombre}: ${clpFmt(a.costoDirecto)} (${a.estado})`)
+    .join("\n") || "  Sin APUs registradas"
+}
+  TOTAL APUs VIGENTES: ${clpFmt(apus.filter((a) => a.estado === "VIGENTE").reduce((s, a) => s + a.costoDirecto, 0))}
 
 PARTES DIARIOS (últimos ${partes.length}):
-${partes.slice(0, 8).map(p =>
-  `  [${p.fecha}] ${p.condicionClimatica} | ${p.totalTrabajadores} trabajadores\n    ${p.actividades}${p.observaciones ? `\n    OBS: ${p.observaciones}` : ''}`
-).join('\n') || '  Sin partes diarios registrados'}
+${
+  partes
+    .slice(0, 8)
+    .map(
+      (p) =>
+        `  [${p.fecha}] ${p.condicionClimatica} | ${p.totalTrabajadores} trabajadores\n    ${p.actividades}${p.observaciones ? `\n    OBS: ${p.observaciones}` : ""}`,
+    )
+    .join("\n") || "  Sin partes diarios registrados"
+}
 
 RDIs (${rdis.length} total · ${rdisAbiertos} abiertos):
-${rdis.slice(0, 10).map(r => `  · RDI N°${r.numero}: ${r.titulo} [${r.estado}] — ${r.diasAbierto} días`).join('\n') || '  Sin RDIs registrados'}
+${
+  rdis
+    .slice(0, 10)
+    .map(
+      (r) =>
+        `  · RDI N°${r.numero}: ${r.titulo} [${r.estado}] — ${r.diasAbierto} días`,
+    )
+    .join("\n") || "  Sin RDIs registrados"
+}
 
 ESTADOS DE PAGO (${pagos.length} total):
   Facturado y cobrado: ${clpFmt(montoFacturado)}
   Pendiente de cobro: ${clpFmt(montoPendiente)}
-${pagos.slice(0, 5).map(p => `  · EP N°${p.numero}: ${clpFmt(p.monto)} — ${p.estado} (${p.fecha})`).join('\n') || '  Sin estados de pago registrados'}
+${
+  pagos
+    .slice(0, 5)
+    .map(
+      (p) =>
+        `  · EP N°${p.numero}: ${clpFmt(p.monto)} — ${p.estado} (${p.fecha})`,
+    )
+    .join("\n") || "  Sin estados de pago registrados"
+}
 
 === FIN CONTEXTO ===`;
 
@@ -339,64 +434,73 @@ REGLAS CRÍTICAS:
 async function* streamGemini(
   context: string,
   userMessage: string,
-  apiKey: string
+  apiKey: string,
 ): AsyncGenerator<string> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent?key=${apiKey}&alt=sse`;
 
   const body = {
     systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
     contents: [
-      { role: 'user', parts: [{ text: context }] },
-      { role: 'model', parts: [{ text: 'Contexto del proyecto recibido y analizado. Listo para responder.' }] },
-      { role: 'user', parts: [{ text: userMessage }] },
+      { role: "user", parts: [{ text: context }] },
+      {
+        role: "model",
+        parts: [
+          {
+            text: "Contexto del proyecto recibido y analizado. Listo para responder.",
+          },
+        ],
+      },
+      { role: "user", parts: [{ text: userMessage }] },
     ],
     generationConfig: {
       temperature: 0.7,
       topP: 0.9,
       maxOutputTokens: 2048,
-      responseMimeType: 'text/plain',
+      responseMimeType: "text/plain",
     },
     safetySettings: [
-      { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
-      { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
+      { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_NONE" },
+      { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_NONE" },
     ],
   };
 
   const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(30_000),
   });
 
   if (!res.ok || !res.body) {
-    const errText = await res.text().catch(() => 'Error desconocido');
+    const errText = await res.text().catch(() => "Error desconocido");
     throw new Error(`Gemini API error ${res.status}: ${errText.slice(0, 200)}`);
   }
 
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
-  let buffer = '';
+  let buffer = "";
 
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
 
     buffer += decoder.decode(value, { stream: true });
-    const lines = buffer.split('\n');
-    buffer = lines.pop() ?? '';
+    const lines = buffer.split("\n");
+    buffer = lines.pop() ?? "";
 
     for (const line of lines) {
-      if (!line.startsWith('data: ')) continue;
+      if (!line.startsWith("data: ")) continue;
       const json = line.slice(6).trim();
-      if (!json || json === '[DONE]') continue;
+      if (!json || json === "[DONE]") continue;
       try {
         const parsed = JSON.parse(json) as {
           candidates?: { content?: { parts?: { text?: string }[] } }[];
         };
-        const text = parsed.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+        const text = parsed.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
         if (text) yield text;
-      } catch { /* skip malformed chunk */ }
+      } catch {
+        /* skip malformed chunk */
+      }
     }
   }
 }
@@ -416,55 +520,84 @@ export async function POST(req: NextRequest) {
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    return Response.json({
-      error: 'GEMINI_API_KEY no configurada. Agrega tu key gratuita de https://aistudio.google.com/apikey en .env.local'
-    }, { status: 503 });
+    return Response.json(
+      {
+        error:
+          "GEMINI_API_KEY no configurada. Agrega tu key gratuita de https://aistudio.google.com/apikey en .env.local",
+      },
+      { status: 503 },
+    );
   }
 
   let body: unknown;
-  try { body = await req.json(); }
-  catch { return badRequestResponse('Body JSON inválido.'); }
+  try {
+    body = await req.json();
+  } catch {
+    return badRequestResponse("Body JSON inválido.");
+  }
 
-  const b = body as { proyectoId?: string; orgId?: string; message?: string; action?: string };
-  const proyectoId = sanitizeFirestoreValue(b.proyectoId ?? '', 64);
-  const orgId      = sanitizeFirestoreValue(b.orgId ?? '', 64);
-  const message    = sanitizeString(b.message ?? '', 1000);
-  const action     = sanitizeString(b.action ?? '', 50);
+  const b = body as {
+    proyectoId?: string;
+    message?: string;
+    action?: string;
+  };
+  const proyectoId = sanitizeFirestoreValue(b.proyectoId ?? "", 64);
+  const message = sanitizeString(b.message ?? "", 1000);
+  const action = sanitizeString(b.action ?? "", 50);
 
-  if (!proyectoId) return badRequestResponse('proyectoId requerido.');
-  if (!orgId) return badRequestResponse('orgId requerido.');
+  // SEGURIDAD: orgId se deriva del claim JWT verificado (authResult), NUNCA
+  // del body del cliente. Si aceptáramos b.orgId, cualquier usuario autenticado
+  // (de cualquier organización) podría pedirle al copiloto el contexto
+  // financiero/operacional de OTRA organización con solo cambiar ese campo en
+  // el request. Mismo patrón que withOrganizationId() en lib/auth/apiAuth.ts.
+  const orgId = authResult.organizationId;
+
+  if (!proyectoId) return badRequestResponse("proyectoId requerido.");
+  if (!orgId)
+    return badRequestResponse(
+      "Tu cuenta no tiene una organización activa. Vuelve a iniciar sesión.",
+    );
 
   // Mensajes de acción rápida predefinidos
   const QUICK_MESSAGES: Record<string, string> = {
-    health:   '¿Cuál es la situación general del proyecto? Dame un diagnóstico completo con los puntos críticos que debo atender.',
-    costo:    'Analiza el desempeño de costos. ¿Estamos dentro del presupuesto? ¿En qué partidas hay mayor desviación? Dame números exactos.',
-    resumen:  'Genera un resumen ejecutivo de la semana para enviar al mandante. Incluye avance físico, actividades principales, alertas y próximos hitos.',
-    alertas:  'Identifica todos los riesgos y alertas actuales del proyecto. Priorízalos por impacto en plazo y costo.',
-    informe:  'Redacta un informe de avance completo para el mandante. Incluye introducción, estado del proyecto, actividades ejecutadas, financiero, problemas y próximos pasos.',
-    rdis:     '¿Cuál es el estado de los RDIs? ¿Hay alguno que esté bloqueando el avance o que lleve demasiado tiempo sin resolverse?',
+    health:
+      "¿Cuál es la situación general del proyecto? Dame un diagnóstico completo con los puntos críticos que debo atender.",
+    costo:
+      "Analiza el desempeño de costos. ¿Estamos dentro del presupuesto? ¿En qué partidas hay mayor desviación? Dame números exactos.",
+    resumen:
+      "Genera un resumen ejecutivo de la semana para enviar al mandante. Incluye avance físico, actividades principales, alertas y próximos hitos.",
+    alertas:
+      "Identifica todos los riesgos y alertas actuales del proyecto. Priorízalos por impacto en plazo y costo.",
+    informe:
+      "Redacta un informe de avance completo para el mandante. Incluye introducción, estado del proyecto, actividades ejecutadas, financiero, problemas y próximos pasos.",
+    rdis: "¿Cuál es el estado de los RDIs? ¿Hay alguno que esté bloqueando el avance o que lleve demasiado tiempo sin resolverse?",
   };
 
-  const finalMessage = action && QUICK_MESSAGES[action]
-    ? QUICK_MESSAGES[action]
-    : message || '¿Cuál es el estado general del proyecto?';
+  const finalMessage =
+    action && QUICK_MESSAGES[action]
+      ? QUICK_MESSAGES[action]
+      : message || "¿Cuál es el estado general del proyecto?";
 
   // Construir contexto y health score
-  let context = '';
+  let context = "";
   let health: ReturnType<typeof calcularHealthScore> | null = null;
   try {
     const result = await buildProjectContext(proyectoId, orgId);
     context = result.context;
     health = result.health;
   } catch (err) {
-    console.error('[copiloto] Error building context:', err);
+    console.error("[copiloto] Error building context:", err);
     context = `Error al leer datos del proyecto. Responde indicando que no tienes datos suficientes.`;
   }
 
   // Si solo se pide el health score (sin mensaje)
-  if (action === 'health_score') {
-    return Response.json({ health }, {
-      headers: rateLimitHeaders(rl),
-    });
+  if (action === "health_score") {
+    return Response.json(
+      { health },
+      {
+        headers: rateLimitHeaders(rl),
+      },
+    );
   }
 
   // Stream response
@@ -474,24 +607,31 @@ export async function POST(req: NextRequest) {
       // Enviar health score primero como metadata
       if (health) {
         controller.enqueue(
-          encoder.encode(`data: ${JSON.stringify({ type: 'health', health })}\n\n`)
+          encoder.encode(
+            `data: ${JSON.stringify({ type: "health", health })}\n\n`,
+          ),
         );
       }
 
       try {
         for await (const chunk of streamGemini(context, finalMessage, apiKey)) {
           controller.enqueue(
-            encoder.encode(`data: ${JSON.stringify({ type: 'text', text: chunk })}\n\n`)
+            encoder.encode(
+              `data: ${JSON.stringify({ type: "text", text: chunk })}\n\n`,
+            ),
           );
         }
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Error al conectar con Gemini';
+        const msg =
+          err instanceof Error ? err.message : "Error al conectar con Gemini";
         controller.enqueue(
-          encoder.encode(`data: ${JSON.stringify({ type: 'error', error: msg })}\n\n`)
+          encoder.encode(
+            `data: ${JSON.stringify({ type: "error", error: msg })}\n\n`,
+          ),
         );
       }
 
-      controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+      controller.enqueue(encoder.encode("data: [DONE]\n\n"));
       controller.close();
     },
   });
@@ -499,10 +639,10 @@ export async function POST(req: NextRequest) {
   return new Response(stream, {
     headers: {
       ...rateLimitHeaders(rl),
-      'Content-Type': 'text/event-stream; charset=utf-8',
-      'Cache-Control': 'no-cache, no-transform',
-      'X-Accel-Buffering': 'no',
-      'Connection': 'keep-alive',
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-cache, no-transform",
+      "X-Accel-Buffering": "no",
+      Connection: "keep-alive",
     },
   });
 }

@@ -4,24 +4,62 @@ import React, { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
 import { EstadoDePago } from "@/types/finanzas";
-import { edpToCxc, EstadoDePago as EdpDomain } from "@/lib/domain/finanzas/edpToCxc";
+import {
+  edpToCxc,
+  EstadoDePago as EdpDomain,
+} from "@/lib/domain/finanzas/edpToCxc";
 import { useAuth } from "@/contexts/AuthContext";
-import { addDoc, collection, Timestamp } from "firebase/firestore";
+import { addDoc, Timestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import {
-  Plus, ClipboardCheck, DollarSign, TrendingUp, Shield,
-  CheckCircle2, Send, FileCheck, FileText, X, ArrowRight,
-  Calendar, Building,
+  Plus,
+  ClipboardCheck,
+  DollarSign,
+  TrendingUp,
+  Shield,
+  CheckCircle2,
+  Send,
+  FileCheck,
+  FileText,
+  X,
+  ArrowRight,
+  Calendar,
+  Building,
 } from "lucide-react";
 
 // ─── Flujo de estados EDP ─────────────────────────────────────────────────────
 type FlujoEdp = "borrador" | "enviado" | "aprobado_mandante" | "facturado";
 
-const FLUJO_STEPS: { id: FlujoEdp; label: string; icon: React.ElementType; color: string }[] = [
-  { id: "borrador",          label: "Borrador",         icon: FileText,     color: "var(--text-muted)" },
-  { id: "enviado",           label: "Enviado",           icon: Send,         color: "var(--status-warning)" },
-  { id: "aprobado_mandante", label: "Aprobado Mandante", icon: CheckCircle2, color: "var(--primary)" },
-  { id: "facturado",         label: "Facturado",         icon: FileCheck,    color: "var(--status-success)" },
+const FLUJO_STEPS: {
+  id: FlujoEdp;
+  label: string;
+  icon: React.ElementType;
+  color: string;
+}[] = [
+  {
+    id: "borrador",
+    label: "Borrador",
+    icon: FileText,
+    color: "var(--text-muted)",
+  },
+  {
+    id: "enviado",
+    label: "Enviado",
+    icon: Send,
+    color: "var(--status-warning)",
+  },
+  {
+    id: "aprobado_mandante",
+    label: "Aprobado Mandante",
+    icon: CheckCircle2,
+    color: "var(--primary)",
+  },
+  {
+    id: "facturado",
+    label: "Facturado",
+    icon: FileCheck,
+    color: "var(--status-success)",
+  },
 ];
 
 const FLUJO_NEXT: Record<FlujoEdp, FlujoEdp | null> = {
@@ -33,16 +71,31 @@ const FLUJO_NEXT: Record<FlujoEdp, FlujoEdp | null> = {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const fmt = (n: number) =>
-  new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
+  new Intl.NumberFormat("es-CL", {
+    style: "currency",
+    currency: "CLP",
+    maximumFractionDigits: 0,
+  }).format(n);
 
 const inputSt: React.CSSProperties = {
-  width: "100%", padding: "8px 12px", background: "var(--bg-base)",
-  border: "1px solid var(--border-default)", borderRadius: 7,
-  color: "var(--text-primary)", fontSize: 13, outline: "none", boxSizing: "border-box",
+  width: "100%",
+  padding: "8px 12px",
+  background: "var(--bg-base)",
+  border: "1px solid var(--border-default)",
+  borderRadius: 7,
+  color: "var(--text-primary)",
+  fontSize: 13,
+  outline: "none",
+  boxSizing: "border-box",
 };
 const labelSt: React.CSSProperties = {
-  display: "block", marginBottom: 5, fontSize: 10, fontWeight: 700,
-  color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.07em",
+  display: "block",
+  marginBottom: 5,
+  fontSize: 10,
+  fontWeight: 700,
+  color: "var(--text-muted)",
+  textTransform: "uppercase",
+  letterSpacing: "0.07em",
 };
 
 // ─── EDP con flujoEstado extendido ────────────────────────────────────────────
@@ -62,22 +115,53 @@ function EdpTimeline({ edp }: { edp: EdpConFlujo }) {
         const Icon = step.icon;
         return (
           <React.Fragment key={step.id}>
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
-              <div style={{
-                width: 28, height: 28, borderRadius: "50%",
-                background: done ? step.color : "var(--bg-elevated)",
-                border: `2px solid ${done ? step.color : "var(--border-subtle)"}`,
-                display: "flex", alignItems: "center", justifyContent: "center",
-                transition: "all 0.2s",
-              }}>
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: 3,
+              }}
+            >
+              <div
+                style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: "50%",
+                  background: done ? step.color : "var(--bg-elevated)",
+                  border: `2px solid ${done ? step.color : "var(--border-subtle)"}`,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  transition: "all 0.2s",
+                }}
+              >
                 <Icon size={13} color={done ? "#fff" : "var(--text-muted)"} />
               </div>
-              <span style={{ fontSize: 9, color: done ? step.color : "var(--text-muted)", fontWeight: done ? 700 : 400, whiteSpace: "nowrap" }}>
+              <span
+                style={{
+                  fontSize: 9,
+                  color: done ? step.color : "var(--text-muted)",
+                  fontWeight: done ? 700 : 400,
+                  whiteSpace: "nowrap",
+                }}
+              >
                 {step.label}
               </span>
             </div>
             {idx < FLUJO_STEPS.length - 1 && (
-              <div style={{ width: 32, height: 2, background: idx < currentIdx ? "var(--primary)" : "var(--border-subtle)", marginBottom: 14, flexShrink: 0 }} />
+              <div
+                style={{
+                  width: 32,
+                  height: 2,
+                  background:
+                    idx < currentIdx
+                      ? "var(--primary)"
+                      : "var(--border-subtle)",
+                  marginBottom: 14,
+                  flexShrink: 0,
+                }}
+              />
             )}
           </React.Fragment>
         );
@@ -87,16 +171,63 @@ function EdpTimeline({ edp }: { edp: EdpConFlujo }) {
 }
 
 // ─── KPI Card ─────────────────────────────────────────────────────────────────
-function KpiCard({ label, value, icon: Icon, color, delay }: { label: string; value: string; icon: React.ElementType; color: string; delay: number }) {
+function KpiCard({
+  label,
+  value,
+  icon: Icon,
+  color,
+  delay,
+}: {
+  label: string;
+  value: string;
+  icon: React.ElementType;
+  color: string;
+  delay: number;
+}) {
   return (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay, duration: 0.2 }}
-      style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", borderRadius: 12, padding: "16px 20px", display: "flex", alignItems: "center", gap: 14 }}>
-      <div style={{ width: 38, height: 38, borderRadius: 10, background: `${color}18`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay, duration: 0.2 }}
+      style={{
+        background: "var(--bg-surface)",
+        border: "1px solid var(--border-subtle)",
+        borderRadius: 12,
+        padding: "16px 20px",
+        display: "flex",
+        alignItems: "center",
+        gap: 14,
+      }}
+    >
+      <div
+        style={{
+          width: 38,
+          height: 38,
+          borderRadius: 10,
+          background: `${color}18`,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          flexShrink: 0,
+        }}
+      >
         <Icon size={18} color={color} />
       </div>
       <div>
-        <div style={{ fontSize: 20, fontWeight: 700, color: "var(--text-primary)", fontFamily: "var(--font-mono)", lineHeight: 1 }}>{value}</div>
-        <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 3 }}>{label}</div>
+        <div
+          style={{
+            fontSize: 20,
+            fontWeight: 700,
+            color: "var(--text-primary)",
+            fontFamily: "var(--font-mono)",
+            lineHeight: 1,
+          }}
+        >
+          {value}
+        </div>
+        <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 3 }}>
+          {label}
+        </div>
       </div>
     </motion.div>
   );
@@ -134,20 +265,33 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
     } finally {
       setLoading(false);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId]);
 
-  useEffect(() => { void loadEdps(); }, [loadEdps]);
+  useEffect(() => {
+    void loadEdps();
+  }, [loadEdps]);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
+  ) => {
     const { name, value } = e.target;
-    const nums = ["porcentajeAvanceAcumulado", "montoNetoCobrado", "porcentajeRetencionGarantia"];
-    setForm((p) => ({ ...p, [name]: nums.includes(name) ? Number(value) : value }));
+    const nums = [
+      "porcentajeAvanceAcumulado",
+      "montoNetoCobrado",
+      "porcentajeRetencionGarantia",
+    ];
+    setForm((p) => ({
+      ...p,
+      [name]: nums.includes(name) ? Number(value) : value,
+    }));
   };
 
   const iva = Math.round(form.montoNetoCobrado * 0.19);
   const montoTotal = form.montoNetoCobrado + iva;
-  const retencion = Math.round(form.montoNetoCobrado * (form.porcentajeRetencionGarantia / 100));
+  const retencion = Math.round(
+    form.montoNetoCobrado * (form.porcentajeRetencionGarantia / 100),
+  );
   const liquido = montoTotal - retencion;
 
   const handleSave = async (e: React.FormEvent) => {
@@ -175,7 +319,10 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
         flujoEstado: "borrador" as FlujoEdp,
         mandanteId: form.mandanteId || "",
       };
-      const newId = await repo.addEstadoDePago(projectId, nuevoEdp as Omit<EstadoDePago, "id" | "_ts">);
+      const newId = await repo.addEstadoDePago(
+        projectId,
+        nuevoEdp as Omit<EstadoDePago, "id" | "_ts">,
+      );
       setEdps((p) => [{ ...nuevoEdp, id: newId } as EdpConFlujo, ...p]);
       setShowModal(false);
       setForm(emptyForm);
@@ -197,18 +344,26 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
           id: edp.id,
           organizationId: edp.organizationId,
           proyectoId: edp.projectId,
+          monto: edp.montoNetoCobrado,
           montoNeto: edp.montoNetoCobrado,
+          montoTotal: edp.montoTotalCobrado,
+          numeroEdp: edp.numeroEdp,
+          nombreCorto: edp.nombreCorto,
           fechaAprobacion: Timestamp.now(),
           estado: "aprobado_mandante",
         };
         const cxc = edpToCxc(edpDomain, edp.mandanteId || edp.projectId);
-        await addDoc(collection(db, "cuentas_por_cobrar"), {
+        await FinanzasRepository.addCuentaPorCobrar({
           ...cxc,
           organizationId: sesion.organizationId,
         });
       }
-      await repo.updateEstadoDePago(projectId, edp.id, { flujoEstado: siguiente });
-      setEdps((p) => p.map((e) => (e.id === edp.id ? { ...e, flujoEstado: siguiente } : e)));
+      await repo.updateEstadoDePago(projectId, edp.id, {
+        flujoEstado: siguiente,
+      });
+      setEdps((p) =>
+        p.map((e) => (e.id === edp.id ? { ...e, flujoEstado: siguiente } : e)),
+      );
     } catch (err) {
       console.error(err);
     } finally {
@@ -217,40 +372,138 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
   };
 
   const totalNeto = edps.reduce((s, e) => s + (e.montoNetoCobrado || 0), 0);
-  const totalLiquido = edps.reduce((s, e) => s + (e.montoLiquidoAPagar || 0), 0);
-  const aprobados = edps.filter((e) => e.flujoEstado === "aprobado_mandante" || e.flujoEstado === "facturado").length;
-
-  if (loading) return (
-    <div style={{ padding: 24, display: "flex", alignItems: "center", justifyContent: "center", minHeight: 200 }}>
-      <p style={{ color: "var(--text-muted)", fontSize: 13 }}>Cargando estados de pago…</p>
-    </div>
+  const totalLiquido = edps.reduce(
+    (s, e) => s + (e.montoLiquidoAPagar || 0),
+    0,
   );
+  const aprobados = edps.filter(
+    (e) =>
+      e.flujoEstado === "aprobado_mandante" || e.flujoEstado === "facturado",
+  ).length;
+
+  if (loading)
+    return (
+      <div
+        style={{
+          padding: 24,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          minHeight: 200,
+        }}
+      >
+        <p style={{ color: "var(--text-muted)", fontSize: 13 }}>
+          Cargando estados de pago…
+        </p>
+      </div>
+    );
 
   return (
-    <div style={{ padding: 24, background: "var(--bg-base)", minHeight: "100vh" }}>
-      <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}
-        style={{ marginBottom: 20, display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+    <div
+      style={{ padding: 24, background: "var(--bg-base)", minHeight: "100vh" }}
+    >
+      <motion.div
+        initial={{ opacity: 0, y: -6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2 }}
+        style={{
+          marginBottom: 20,
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "flex-start",
+        }}
+      >
         <div>
-          <h2 style={{ fontFamily: "var(--font-display)", fontSize: 20, fontWeight: 700, color: "var(--text-primary)", margin: 0 }}>Estados de Pago (EDP)</h2>
-          <p style={{ color: "var(--text-muted)", fontSize: 12, marginTop: 4 }}>Borrador → Enviado → Aprobado Mandante (genera CxC) → Facturado</p>
+          <h2
+            style={{
+              fontFamily: "var(--font-display)",
+              fontSize: 20,
+              fontWeight: 700,
+              color: "var(--text-primary)",
+              margin: 0,
+            }}
+          >
+            Estados de Pago (EDP)
+          </h2>
+          <p style={{ color: "var(--text-muted)", fontSize: 12, marginTop: 4 }}>
+            Borrador → Enviado → Aprobado Mandante (genera CxC) → Facturado
+          </p>
         </div>
-        <button onClick={() => { setShowModal(true); setForm(emptyForm); }}
-          style={{ display: "flex", alignItems: "center", gap: 7, background: "var(--primary)", color: "#fff", border: "none", borderRadius: 8, padding: "9px 16px", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
-          <Plus size={15} />Nuevo EDP
+        <button
+          onClick={() => {
+            setShowModal(true);
+            setForm(emptyForm);
+          }}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 7,
+            background: "var(--primary)",
+            color: "#fff",
+            border: "none",
+            borderRadius: 8,
+            padding: "9px 16px",
+            fontSize: 13,
+            fontWeight: 700,
+            cursor: "pointer",
+          }}
+        >
+          <Plus size={15} />
+          Nuevo EDP
         </button>
       </motion.div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 12, marginBottom: 20 }}>
-        <KpiCard label="Monto neto total" value={fmt(totalNeto)} icon={DollarSign} color="var(--primary)" delay={0.05} />
-        <KpiCard label="Líquido a pagar" value={fmt(totalLiquido)} icon={Shield} color="var(--status-success)" delay={0.1} />
-        <KpiCard label="EDPs aprobados" value={String(aprobados)} icon={CheckCircle2} color="var(--accent)" delay={0.15} />
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(3,1fr)",
+          gap: 12,
+          marginBottom: 20,
+        }}
+      >
+        <KpiCard
+          label="Monto neto total"
+          value={fmt(totalNeto)}
+          icon={DollarSign}
+          color="var(--primary)"
+          delay={0.05}
+        />
+        <KpiCard
+          label="Líquido a pagar"
+          value={fmt(totalLiquido)}
+          icon={Shield}
+          color="var(--status-success)"
+          delay={0.1}
+        />
+        <KpiCard
+          label="EDPs aprobados"
+          value={String(aprobados)}
+          icon={CheckCircle2}
+          color="var(--accent)"
+          delay={0.15}
+        />
       </div>
 
       {edps.length === 0 ? (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-          style={{ padding: 56, textAlign: "center", background: "var(--bg-surface)", border: "1px dashed var(--border-default)", borderRadius: 12 }}>
-          <ClipboardCheck size={28} color="var(--text-muted)" style={{ margin: "0 auto 10px" }} />
-          <p style={{ color: "var(--text-muted)", fontSize: 13, margin: 0 }}>Sin estados de pago. Crea el primero.</p>
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          style={{
+            padding: 56,
+            textAlign: "center",
+            background: "var(--bg-surface)",
+            border: "1px dashed var(--border-default)",
+            borderRadius: 12,
+          }}
+        >
+          <ClipboardCheck
+            size={28}
+            color="var(--text-muted)"
+            style={{ margin: "0 auto 10px" }}
+          />
+          <p style={{ color: "var(--text-muted)", fontSize: 13, margin: 0 }}>
+            Sin estados de pago. Crea el primero.
+          </p>
         </motion.div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -259,49 +512,199 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
             const siguiente = FLUJO_NEXT[flujo];
             const stepCfg = FLUJO_STEPS.find((s) => s.id === flujo);
             return (
-              <motion.div key={edp.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}
-                style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", borderRadius: 12, overflow: "hidden" }}>
-                <div style={{ padding: "14px 20px", borderBottom: "1px solid var(--border-subtle)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                    <span style={{ fontSize: 11, fontWeight: 800, padding: "3px 8px", background: "var(--primary-muted)", color: "var(--primary)", borderRadius: 4, fontFamily: "var(--font-mono)" }}>
+              <motion.div
+                key={edp.id}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.04 }}
+                style={{
+                  background: "var(--bg-surface)",
+                  border: "1px solid var(--border-subtle)",
+                  borderRadius: 12,
+                  overflow: "hidden",
+                }}
+              >
+                <div
+                  style={{
+                    padding: "14px 20px",
+                    borderBottom: "1px solid var(--border-subtle)",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                  }}
+                >
+                  <div
+                    style={{ display: "flex", alignItems: "center", gap: 12 }}
+                  >
+                    <span
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 800,
+                        padding: "3px 8px",
+                        background: "var(--primary-muted)",
+                        color: "var(--primary)",
+                        borderRadius: 4,
+                        fontFamily: "var(--font-mono)",
+                      }}
+                    >
                       EDP N°{edp.numeroEdp}
                     </span>
-                    <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>{edp.nombreCorto}</span>
+                    <span
+                      style={{
+                        fontSize: 13,
+                        fontWeight: 600,
+                        color: "var(--text-primary)",
+                      }}
+                    >
+                      {edp.nombreCorto}
+                    </span>
                   </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <span style={{ fontSize: 10, padding: "3px 8px", background: `${stepCfg?.color ?? "var(--text-muted)"}18`, color: stepCfg?.color ?? "var(--text-muted)", borderRadius: 4, fontWeight: 700 }}>
+                  <div
+                    style={{ display: "flex", alignItems: "center", gap: 10 }}
+                  >
+                    <span
+                      style={{
+                        fontSize: 10,
+                        padding: "3px 8px",
+                        background: `${stepCfg?.color ?? "var(--text-muted)"}18`,
+                        color: stepCfg?.color ?? "var(--text-muted)",
+                        borderRadius: 4,
+                        fontWeight: 700,
+                      }}
+                    >
                       {stepCfg?.label}
                     </span>
                     {siguiente && (
-                      <button onClick={() => avanzarEstado(edp)} disabled={advancingId === edp.id}
-                        style={{ display: "flex", alignItems: "center", gap: 5, background: "var(--bg-elevated)", border: "1px solid var(--border-default)", borderRadius: 6, padding: "5px 10px", fontSize: 11, fontWeight: 600, color: "var(--text-secondary)", cursor: advancingId === edp.id ? "not-allowed" : "pointer" }}>
-                        {advancingId === edp.id ? "…" : <><ArrowRight size={11} />Avanzar</>}
+                      <button
+                        onClick={() => avanzarEstado(edp)}
+                        disabled={advancingId === edp.id}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 5,
+                          background: "var(--bg-elevated)",
+                          border: "1px solid var(--border-default)",
+                          borderRadius: 6,
+                          padding: "5px 10px",
+                          fontSize: 11,
+                          fontWeight: 600,
+                          color: "var(--text-secondary)",
+                          cursor:
+                            advancingId === edp.id ? "not-allowed" : "pointer",
+                        }}
+                      >
+                        {advancingId === edp.id ? (
+                          "…"
+                        ) : (
+                          <>
+                            <ArrowRight size={11} />
+                            Avanzar
+                          </>
+                        )}
                       </button>
                     )}
                   </div>
                 </div>
-                <div style={{ padding: "14px 20px", display: "grid", gridTemplateColumns: "1fr auto", gap: 20, alignItems: "center" }}>
+                <div
+                  style={{
+                    padding: "14px 20px",
+                    display: "grid",
+                    gridTemplateColumns: "1fr auto",
+                    gap: 20,
+                    alignItems: "center",
+                  }}
+                >
                   <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
                     {[
-                      { label: "Neto", value: fmt(edp.montoNetoCobrado || 0), color: "var(--text-primary)" },
-                      { label: "IVA 19%", value: fmt(edp.montoIvaCobrado || 0), color: "var(--status-warning)" },
-                      { label: "Retención", value: `−${fmt(edp.montoRetencionGarantia || 0)}`, color: "var(--status-error)" },
-                      { label: "Líquido", value: fmt(edp.montoLiquidoAPagar || 0), color: "var(--status-success)" },
+                      {
+                        label: "Neto",
+                        value: fmt(edp.montoNetoCobrado || 0),
+                        color: "var(--text-primary)",
+                      },
+                      {
+                        label: "IVA 19%",
+                        value: fmt(edp.montoIvaCobrado || 0),
+                        color: "var(--status-warning)",
+                      },
+                      {
+                        label: "Retención",
+                        value: `−${fmt(edp.montoRetencionGarantia || 0)}`,
+                        color: "var(--status-error)",
+                      },
+                      {
+                        label: "Líquido",
+                        value: fmt(edp.montoLiquidoAPagar || 0),
+                        color: "var(--status-success)",
+                      },
                     ].map(({ label, value, color }) => (
                       <div key={label}>
-                        <div style={{ fontSize: 9.5, color: "var(--text-muted)", fontWeight: 700, textTransform: "uppercase" }}>{label}</div>
-                        <div style={{ fontSize: 14, fontWeight: 700, fontFamily: "var(--font-mono)", color }}>{value}</div>
+                        <div
+                          style={{
+                            fontSize: 9.5,
+                            color: "var(--text-muted)",
+                            fontWeight: 700,
+                            textTransform: "uppercase",
+                          }}
+                        >
+                          {label}
+                        </div>
+                        <div
+                          style={{
+                            fontSize: 14,
+                            fontWeight: 700,
+                            fontFamily: "var(--font-mono)",
+                            color,
+                          }}
+                        >
+                          {value}
+                        </div>
                       </div>
                     ))}
                     <div>
-                      <div style={{ fontSize: 9.5, color: "var(--text-muted)", fontWeight: 700, textTransform: "uppercase" }}>Avance</div>
-                      <div style={{ fontSize: 14, fontWeight: 700, fontFamily: "var(--font-mono)", color: "var(--primary)" }}>{edp.porcentajeAvanceAcumulado}%</div>
+                      <div
+                        style={{
+                          fontSize: 9.5,
+                          color: "var(--text-muted)",
+                          fontWeight: 700,
+                          textTransform: "uppercase",
+                        }}
+                      >
+                        Avance
+                      </div>
+                      <div
+                        style={{
+                          fontSize: 14,
+                          fontWeight: 700,
+                          fontFamily: "var(--font-mono)",
+                          color: "var(--primary)",
+                        }}
+                      >
+                        {edp.porcentajeAvanceAcumulado}%
+                      </div>
                     </div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, color: "var(--text-muted)" }}>
-                      <Calendar size={10} />Corte: {edp.fechaCorte}
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 4,
+                        fontSize: 11,
+                        color: "var(--text-muted)",
+                      }}
+                    >
+                      <Calendar size={10} />
+                      Corte: {edp.fechaCorte}
                     </div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, color: "var(--text-muted)" }}>
-                      <Building size={10} />{projectId}
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 4,
+                        fontSize: 11,
+                        color: "var(--text-muted)",
+                      }}
+                    >
+                      <Building size={10} />
+                      {projectId}
                     </div>
                   </div>
                   <EdpTimeline edp={edp} />
@@ -315,66 +718,344 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
       <AnimatePresence>
         {showModal && (
           <>
-            <motion.div key="ov" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            <motion.div
+              key="ov"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
               onClick={() => setShowModal(false)}
-              style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 999 }} />
-            <motion.div key="pnl" initial={{ opacity: 0, x: "100%" }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: "100%" }}
+              style={{
+                position: "fixed",
+                inset: 0,
+                background: "rgba(0,0,0,0.5)",
+                zIndex: 999,
+              }}
+            />
+            <motion.div
+              key="pnl"
+              initial={{ opacity: 0, x: "100%" }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: "100%" }}
               transition={{ type: "spring", damping: 30, stiffness: 300 }}
-              style={{ position: "fixed", top: 0, right: 0, bottom: 0, width: 520, background: "var(--bg-surface)", borderLeft: "1px solid var(--border-subtle)", zIndex: 1000, display: "flex", flexDirection: "column" }}>
-              <div style={{ padding: "20px 24px", borderBottom: "1px solid var(--border-subtle)", display: "flex", justifyContent: "space-between", alignItems: "center", flexShrink: 0 }}>
+              style={{
+                position: "fixed",
+                top: 0,
+                right: 0,
+                bottom: 0,
+                width: 520,
+                background: "var(--bg-surface)",
+                borderLeft: "1px solid var(--border-subtle)",
+                zIndex: 1000,
+                display: "flex",
+                flexDirection: "column",
+              }}
+            >
+              <div
+                style={{
+                  padding: "20px 24px",
+                  borderBottom: "1px solid var(--border-subtle)",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexShrink: 0,
+                }}
+              >
                 <div>
-                  <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "var(--text-primary)", fontFamily: "var(--font-display)" }}>Nuevo Estado de Pago</h2>
-                  <p style={{ margin: "3px 0 0", fontSize: 11, color: "var(--text-muted)" }}>IVA y retención calculados automáticamente</p>
+                  <h2
+                    style={{
+                      margin: 0,
+                      fontSize: 16,
+                      fontWeight: 700,
+                      color: "var(--text-primary)",
+                      fontFamily: "var(--font-display)",
+                    }}
+                  >
+                    Nuevo Estado de Pago
+                  </h2>
+                  <p
+                    style={{
+                      margin: "3px 0 0",
+                      fontSize: 11,
+                      color: "var(--text-muted)",
+                    }}
+                  >
+                    IVA y retención calculados automáticamente
+                  </p>
                 </div>
-                <button onClick={() => setShowModal(false)} style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--text-muted)", padding: 4 }}><X size={18} /></button>
+                <button
+                  onClick={() => setShowModal(false)}
+                  style={{
+                    background: "transparent",
+                    border: "none",
+                    cursor: "pointer",
+                    color: "var(--text-muted)",
+                    padding: 4,
+                  }}
+                >
+                  <X size={18} />
+                </button>
               </div>
-              <form onSubmit={handleSave} style={{ flex: 1, overflowY: "auto", padding: "20px 24px", display: "flex", flexDirection: "column", gap: 18 }}>
+              <form
+                onSubmit={handleSave}
+                style={{
+                  flex: 1,
+                  overflowY: "auto",
+                  padding: "20px 24px",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 18,
+                }}
+              >
                 <div>
-                  <p style={{ ...labelSt, fontSize: 9, marginBottom: 12, color: "var(--primary)" }}>● Identificación</p>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                  <p
+                    style={{
+                      ...labelSt,
+                      fontSize: 9,
+                      marginBottom: 12,
+                      color: "var(--primary)",
+                    }}
+                  >
+                    ● Identificación
+                  </p>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "1fr 1fr",
+                      gap: 12,
+                    }}
+                  >
                     <div style={{ gridColumn: "span 2" }}>
                       <label style={labelSt}>Nombre / descripción</label>
-                      <input name="nombreCorto" value={form.nombreCorto} onChange={handleChange} placeholder={`EDP N° ${edps.length + 1}`} style={inputSt} />
+                      <input
+                        name="nombreCorto"
+                        value={form.nombreCorto}
+                        onChange={handleChange}
+                        placeholder={`EDP N° ${edps.length + 1}`}
+                        style={inputSt}
+                      />
                     </div>
-                    <div><label style={labelSt}>Fecha de corte</label><input type="date" name="fechaCorte" value={form.fechaCorte} onChange={handleChange} required style={inputSt} /></div>
-                    <div><label style={labelSt}>Fecha de emisión</label><input type="date" name="fechaEmision" value={form.fechaEmision} onChange={handleChange} required style={inputSt} /></div>
+                    <div>
+                      <label style={labelSt}>Fecha de corte</label>
+                      <input
+                        type="date"
+                        name="fechaCorte"
+                        value={form.fechaCorte}
+                        onChange={handleChange}
+                        required
+                        style={inputSt}
+                      />
+                    </div>
+                    <div>
+                      <label style={labelSt}>Fecha de emisión</label>
+                      <input
+                        type="date"
+                        name="fechaEmision"
+                        value={form.fechaEmision}
+                        onChange={handleChange}
+                        required
+                        style={inputSt}
+                      />
+                    </div>
                     <div style={{ gridColumn: "span 2" }}>
-                      <label style={labelSt}>ID Mandante (para CxC automática)</label>
-                      <input name="mandanteId" value={form.mandanteId} onChange={handleChange} placeholder="mandante_001 (opcional)" style={inputSt} />
+                      <label style={labelSt}>
+                        ID Mandante (para CxC automática)
+                      </label>
+                      <input
+                        name="mandanteId"
+                        value={form.mandanteId}
+                        onChange={handleChange}
+                        placeholder="mandante_001 (opcional)"
+                        style={inputSt}
+                      />
                     </div>
                   </div>
                 </div>
                 <div>
-                  <p style={{ ...labelSt, fontSize: 9, marginBottom: 12, color: "var(--primary)" }}>● Financiero</p>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                    <div><label style={labelSt}>% Avance acumulado</label><input type="number" name="porcentajeAvanceAcumulado" value={form.porcentajeAvanceAcumulado} onChange={handleChange} min={0} max={100} step={0.1} required style={inputSt} /></div>
-                    <div><label style={labelSt}>% Retención garantía</label><input type="number" name="porcentajeRetencionGarantia" value={form.porcentajeRetencionGarantia} onChange={handleChange} min={0} max={20} step={0.5} style={inputSt} /></div>
-                    <div style={{ gridColumn: "span 2" }}><label style={labelSt}>Monto neto cobrado ($)</label><input type="number" name="montoNetoCobrado" value={form.montoNetoCobrado} onChange={handleChange} min={0} step={100000} required style={inputSt} /></div>
+                  <p
+                    style={{
+                      ...labelSt,
+                      fontSize: 9,
+                      marginBottom: 12,
+                      color: "var(--primary)",
+                    }}
+                  >
+                    ● Financiero
+                  </p>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "1fr 1fr",
+                      gap: 12,
+                    }}
+                  >
+                    <div>
+                      <label style={labelSt}>% Avance acumulado</label>
+                      <input
+                        type="number"
+                        name="porcentajeAvanceAcumulado"
+                        value={form.porcentajeAvanceAcumulado}
+                        onChange={handleChange}
+                        min={0}
+                        max={100}
+                        step={0.1}
+                        required
+                        style={inputSt}
+                      />
+                    </div>
+                    <div>
+                      <label style={labelSt}>% Retención garantía</label>
+                      <input
+                        type="number"
+                        name="porcentajeRetencionGarantia"
+                        value={form.porcentajeRetencionGarantia}
+                        onChange={handleChange}
+                        min={0}
+                        max={20}
+                        step={0.5}
+                        style={inputSt}
+                      />
+                    </div>
+                    <div style={{ gridColumn: "span 2" }}>
+                      <label style={labelSt}>Monto neto cobrado ($)</label>
+                      <input
+                        type="number"
+                        name="montoNetoCobrado"
+                        value={form.montoNetoCobrado}
+                        onChange={handleChange}
+                        min={0}
+                        step={100000}
+                        required
+                        style={inputSt}
+                      />
+                    </div>
                   </div>
                 </div>
                 {form.montoNetoCobrado > 0 && (
-                  <div style={{ background: "var(--bg-base)", borderRadius: 10, padding: 14, border: "1px solid var(--border-subtle)" }}>
+                  <div
+                    style={{
+                      background: "var(--bg-base)",
+                      borderRadius: 10,
+                      padding: 14,
+                      border: "1px solid var(--border-subtle)",
+                    }}
+                  >
                     {[
-                      { label: "Neto", value: fmt(form.montoNetoCobrado), color: "var(--text-primary)" },
-                      { label: "IVA 19%", value: `+${fmt(iva)}`, color: "var(--status-warning)" },
-                      { label: `Retención ${form.porcentajeRetencionGarantia}%`, value: `−${fmt(retencion)}`, color: "var(--status-error)" },
+                      {
+                        label: "Neto",
+                        value: fmt(form.montoNetoCobrado),
+                        color: "var(--text-primary)",
+                      },
+                      {
+                        label: "IVA 19%",
+                        value: `+${fmt(iva)}`,
+                        color: "var(--status-warning)",
+                      },
+                      {
+                        label: `Retención ${form.porcentajeRetencionGarantia}%`,
+                        value: `−${fmt(retencion)}`,
+                        color: "var(--status-error)",
+                      },
                     ].map(({ label, value, color }) => (
-                      <div key={label} style={{ display: "flex", justifyContent: "space-between", marginBottom: 5 }}>
-                        <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>{label}</span>
-                        <span style={{ fontSize: 12, fontFamily: "var(--font-mono)", fontWeight: 600, color }}>{value}</span>
+                      <div
+                        key={label}
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          marginBottom: 5,
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: 12,
+                            color: "var(--text-secondary)",
+                          }}
+                        >
+                          {label}
+                        </span>
+                        <span
+                          style={{
+                            fontSize: 12,
+                            fontFamily: "var(--font-mono)",
+                            fontWeight: 600,
+                            color,
+                          }}
+                        >
+                          {value}
+                        </span>
                       </div>
                     ))}
-                    <div style={{ borderTop: "1px solid var(--border-subtle)", paddingTop: 8, display: "flex", justifyContent: "space-between" }}>
-                      <span style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary)" }}>LÍQUIDO</span>
-                      <span style={{ fontSize: 16, fontWeight: 800, fontFamily: "var(--font-mono)", color: "var(--status-success)" }}>{fmt(liquido)}</span>
+                    <div
+                      style={{
+                        borderTop: "1px solid var(--border-subtle)",
+                        paddingTop: 8,
+                        display: "flex",
+                        justifyContent: "space-between",
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontSize: 14,
+                          fontWeight: 700,
+                          color: "var(--text-primary)",
+                        }}
+                      >
+                        LÍQUIDO
+                      </span>
+                      <span
+                        style={{
+                          fontSize: 16,
+                          fontWeight: 800,
+                          fontFamily: "var(--font-mono)",
+                          color: "var(--status-success)",
+                        }}
+                      >
+                        {fmt(liquido)}
+                      </span>
                     </div>
                   </div>
                 )}
-                <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, paddingTop: 8, borderTop: "1px solid var(--border-subtle)", marginTop: "auto" }}>
-                  <button type="button" onClick={() => setShowModal(false)}
-                    style={{ background: "transparent", color: "var(--text-secondary)", border: "1px solid var(--border-default)", borderRadius: 8, padding: "9px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Cancelar</button>
-                  <button type="submit" disabled={saving}
-                    style={{ background: saving ? "var(--text-muted)" : "var(--primary)", color: "#fff", border: "none", borderRadius: 8, padding: "9px 16px", fontSize: 13, fontWeight: 700, cursor: saving ? "not-allowed" : "pointer" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "flex-end",
+                    gap: 10,
+                    paddingTop: 8,
+                    borderTop: "1px solid var(--border-subtle)",
+                    marginTop: "auto",
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setShowModal(false)}
+                    style={{
+                      background: "transparent",
+                      color: "var(--text-secondary)",
+                      border: "1px solid var(--border-default)",
+                      borderRadius: 8,
+                      padding: "9px 16px",
+                      fontSize: 13,
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    style={{
+                      background: saving
+                        ? "var(--text-muted)"
+                        : "var(--primary)",
+                      color: "#fff",
+                      border: "none",
+                      borderRadius: 8,
+                      padding: "9px 16px",
+                      fontSize: 13,
+                      fontWeight: 700,
+                      cursor: saving ? "not-allowed" : "pointer",
+                    }}
+                  >
                     {saving ? "Guardando…" : "Crear EDP"}
                   </button>
                 </div>

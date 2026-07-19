@@ -1,14 +1,14 @@
 "use client";
 
 import React, { useState, useEffect, startTransition } from "react";
-import { 
-  FileText, 
-  FileSpreadsheet, 
-  UploadCloud, 
-  CheckCircle2, 
-  Loader2, 
-  Trash2, 
-  AlertCircle 
+import {
+  FileText,
+  FileSpreadsheet,
+  UploadCloud,
+  CheckCircle2,
+  Loader2,
+  Trash2,
+  AlertCircle,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -27,7 +27,10 @@ interface DocumentRepositoryProps {
   unidadId: string;
 }
 
-export default function DocumentRepository({ asignaturaId, unidadId }: DocumentRepositoryProps) {
+export default function DocumentRepository({
+  asignaturaId,
+  unidadId,
+}: DocumentRepositoryProps) {
   const [documents, setDocuments] = useState<UploadedDocument[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -90,14 +93,16 @@ export default function DocumentRepository({ asignaturaId, unidadId }: DocumentR
     // Validar extensión (.pdf, .pptx, .xlsx)
     const ext = file.name.split(".").pop()?.toLowerCase();
     const validExtensions = ["pdf", "pptx", "xlsx"];
-    
+
     if (!ext || !validExtensions.includes(ext)) {
-      setErrorMsg("Extensión no válida. Solo se admiten archivos PDF, PPTX y XLSX.");
+      setErrorMsg(
+        "Extensión no válida. Solo se admiten archivos PDF, PPTX y XLSX.",
+      );
       return;
     }
 
     setIsUploading(true);
-    
+
     // Crear objeto temporal de carga
     const tempId = `doc_${Date.now()}`;
     const newDoc: UploadedDocument = {
@@ -106,7 +111,7 @@ export default function DocumentRepository({ asignaturaId, unidadId }: DocumentR
       type: file.type || ext,
       size: file.size,
       status: "PROCESSING",
-      uploadedAt: new Date().toISOString()
+      uploadedAt: new Date().toISOString(),
     };
 
     saveDocuments([newDoc, ...documents]);
@@ -117,7 +122,7 @@ export default function DocumentRepository({ asignaturaId, unidadId }: DocumentR
     try {
       const response = await fetch("/api/academia/upload", {
         method: "POST",
-        body: formData
+        body: formData,
       });
 
       if (!response.ok) {
@@ -128,23 +133,27 @@ export default function DocumentRepository({ asignaturaId, unidadId }: DocumentR
 
       if (data.success) {
         // Actualizar estado del documento a SUCCESS
-        const updated = documents.map(doc => 
-          doc.id === tempId ? { ...doc, status: "SUCCESS" as const } : doc
+        const updated = documents.map((doc) =>
+          doc.id === tempId ? { ...doc, status: "SUCCESS" as const } : doc,
         );
         // Si no se encuentra en el estado previo (ej. sincronía), forzar adición
-        const finalDocs = updated.some(doc => doc.id === tempId) 
-          ? updated 
+        const finalDocs = updated.some((doc) => doc.id === tempId)
+          ? updated
           : [{ ...newDoc, status: "SUCCESS" as const }, ...documents];
-        
+
         saveDocuments(finalDocs);
       } else {
         throw new Error();
       }
     } catch (err) {
-      const updated = documents.map(doc => 
-        doc.id === tempId ? { ...doc, status: "ERROR" as const } : doc
+      const updated = documents.map((doc) =>
+        doc.id === tempId ? { ...doc, status: "ERROR" as const } : doc,
       );
-      saveDocuments(updated.some(doc => doc.id === tempId) ? updated : [{ ...newDoc, status: "ERROR" as const }, ...documents]);
+      saveDocuments(
+        updated.some((doc) => doc.id === tempId)
+          ? updated
+          : [{ ...newDoc, status: "ERROR" as const }, ...documents],
+      );
       setErrorMsg(`Error al subir el archivo: ${file.name}`);
     } finally {
       setIsUploading(false);
@@ -152,7 +161,7 @@ export default function DocumentRepository({ asignaturaId, unidadId }: DocumentR
   };
 
   const removeDocument = (id: string) => {
-    const filtered = documents.filter(doc => doc.id !== id);
+    const filtered = documents.filter((doc) => doc.id !== id);
     saveDocuments(filtered);
   };
 
@@ -166,37 +175,39 @@ export default function DocumentRepository({ asignaturaId, unidadId }: DocumentR
 
   const getFileIcon = (name: string) => {
     const ext = name.split(".").pop()?.toLowerCase();
-    if (ext === "xlsx") return <FileSpreadsheet className="text-emerald-500" size={16} />;
-    if (ext === "pptx") return <FileText className="text-orange-500" size={16} />;
+    if (ext === "xlsx")
+      return <FileSpreadsheet className="text-emerald-500" size={16} />;
+    if (ext === "pptx")
+      return <FileText className="text-orange-500" size={16} />;
     return <FileText className="text-red-500" size={16} />;
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 rounded-[2rem] p-6 shadow-sm flex flex-col backdrop-blur-md overflow-auto">
-      <h3 className="text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest flex items-center gap-2 mb-6">
+    <div className="bg-[var(--bg-surface)]/40 border border-[var(--border-subtle)] rounded-[2rem] p-6 shadow-sm flex flex-col backdrop-blur-md overflow-auto">
+      <h3 className="text-[11px] font-black text-[var(--text-secondary)] uppercase tracking-widest flex items-center gap-2 mb-6">
         <UploadCloud size={14} /> Biblioteca Interactiva Local
       </h3>
 
       {/* Drag and Drop Zone */}
-      <div 
+      <div
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         className={cn(
           "border-2 border-dashed rounded-2xl p-6 flex flex-col items-center justify-center cursor-pointer transition-all duration-300 relative group",
-          isDragging 
-            ? "border-blue-500 bg-blue-500/5 dark:bg-blue-500/10" 
-            : "border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/30 hover:border-blue-500/50 hover:bg-white dark:hover:bg-slate-900/50"
+          isDragging
+            ? "border-blue-500 bg-blue-500/5 dark:bg-blue-500/10"
+            : "border-[var(--border-subtle)] bg-[var(--bg-base)]/50/30 hover:border-blue-500/50 hover:bg-[var(--bg-surface)] dark:hover:bg-[var(--bg-surface)]/50",
         )}
       >
-        <input 
-          type="file" 
+        <input
+          type="file"
           accept=".pdf,.pptx,.xlsx"
           onChange={handleFileSelect}
           className="absolute inset-0 opacity-0 cursor-pointer"
           disabled={isUploading}
         />
-        
+
         <div className="w-10 h-10 rounded-full bg-blue-500/10 text-blue-500 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
           {isUploading ? (
             <Loader2 className="animate-spin" size={18} />
@@ -205,10 +216,12 @@ export default function DocumentRepository({ asignaturaId, unidadId }: DocumentR
           )}
         </div>
 
-        <p className="text-[10px] font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider text-center">
-          {isUploading ? "Cargando archivo..." : "Arrastra o selecciona archivo"}
+        <p className="text-[10px] font-black text-[var(--text-primary)] dark:text-[var(--text-secondary)] uppercase tracking-wider text-center">
+          {isUploading
+            ? "Cargando archivo..."
+            : "Arrastra o selecciona archivo"}
         </p>
-        <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest mt-1 text-center">
+        <p className="text-[8px] font-bold text-[var(--text-muted)] uppercase tracking-widest mt-1 text-center">
           Soporta PDF, PPTX y XLSX
         </p>
       </div>
@@ -224,50 +237,63 @@ export default function DocumentRepository({ asignaturaId, unidadId }: DocumentR
       <div className="mt-6 flex-1 overflow-y-auto max-h-[250px] custom-scrollbar">
         <table className="w-full border-collapse">
           <thead>
-            <tr className="border-b border-slate-100 dark:border-slate-800/80">
-              <th className="py-2.5 text-left text-[9px] font-black uppercase tracking-widest text-slate-400">Nombre</th>
-              <th className="py-2.5 text-right text-[9px] font-black uppercase tracking-widest text-slate-400 w-20">Tamaño</th>
-              <th className="py-2.5 text-center text-[9px] font-black uppercase tracking-widest text-slate-400 w-24">Estado</th>
+            <tr className="border-b border-[var(--border-subtle)]/80">
+              <th className="py-2.5 text-left text-[9px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+                Nombre
+              </th>
+              <th className="py-2.5 text-right text-[9px] font-black uppercase tracking-widest text-[var(--text-muted)] w-20">
+                Tamaño
+              </th>
+              <th className="py-2.5 text-center text-[9px] font-black uppercase tracking-widest text-[var(--text-muted)] w-24">
+                Estado
+              </th>
               <th className="py-2.5 w-10"></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-50 dark:divide-slate-800/40">
             <AnimatePresence initial={false}>
               {documents.map((doc) => (
-                <motion.tr 
+                <motion.tr
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: "auto" }}
                   exit={{ opacity: 0, height: 0 }}
-                  key={doc.id} 
-                  className="hover:bg-slate-50/50 dark:hover:bg-slate-900/20 group transition-colors"
+                  key={doc.id}
+                  className="hover:bg-[var(--bg-base)]/50 dark:hover:bg-[var(--bg-surface)]/20 group transition-colors"
                 >
                   <td className="py-3 pr-2">
                     <div className="flex items-center gap-2 overflow-hidden">
                       {getFileIcon(doc.name)}
-                      <span className="text-[10px] font-black text-slate-700 dark:text-slate-300 truncate uppercase" title={doc.name}>
+                      <span
+                        className="text-[10px] font-black text-[var(--text-primary)] dark:text-[var(--text-secondary)] truncate uppercase"
+                        title={doc.name}
+                      >
                         {doc.name}
                       </span>
                     </div>
                   </td>
                   <td className="py-3 text-right">
-                    <span className="text-[9px] font-mono font-bold text-slate-400">
+                    <span className="text-[9px] font-mono font-bold text-[var(--text-muted)]">
                       {formatSize(doc.size)}
                     </span>
                   </td>
                   <td className="py-3 text-center">
-                    <span className={cn(
-                      "px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-wider inline-block",
-                      doc.status === "SUCCESS" && "bg-emerald-500/10 text-emerald-500",
-                      doc.status === "PROCESSING" && "bg-blue-500/10 text-blue-500 animate-pulse",
-                      doc.status === "ERROR" && "bg-red-500/10 text-red-500"
-                    )}>
+                    <span
+                      className={cn(
+                        "px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-wider inline-block",
+                        doc.status === "SUCCESS" &&
+                          "bg-emerald-500/10 text-emerald-500",
+                        doc.status === "PROCESSING" &&
+                          "bg-blue-500/10 text-blue-500 animate-pulse",
+                        doc.status === "ERROR" && "bg-red-500/10 text-red-500",
+                      )}
+                    >
                       {doc.status}
                     </span>
                   </td>
                   <td className="py-3 text-center">
-                    <button 
+                    <button
                       onClick={() => removeDocument(doc.id)}
-                      className="p-1.5 text-slate-300 hover:text-red-500 dark:hover:bg-red-950/20 rounded-lg transition-colors opacity-0 group-hover:opacity-100"
+                      className="p-1.5 text-[var(--text-secondary)] hover:text-red-500 dark:hover:bg-red-950/20 rounded-lg transition-colors opacity-0 group-hover:opacity-100"
                     >
                       <Trash2 size={12} />
                     </button>
@@ -278,7 +304,7 @@ export default function DocumentRepository({ asignaturaId, unidadId }: DocumentR
             {documents.length === 0 && (
               <tr>
                 <td colSpan={4} className="py-12 text-center">
-                  <p className="text-[8px] font-black text-slate-300 uppercase tracking-widest">
+                  <p className="text-[8px] font-black text-[var(--text-secondary)] uppercase tracking-widest">
                     Sin documentos subidos en esta unidad
                   </p>
                 </td>

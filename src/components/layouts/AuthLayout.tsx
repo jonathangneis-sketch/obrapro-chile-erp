@@ -52,7 +52,6 @@ export function AuthLayout({
 
   return (
     <div className="relative min-h-screen w-full flex flex-col items-center justify-center sm:py-10 sm:px-4 font-sans bg-black">
-      
       {/* Capas de fondo centralizadas */}
       <PageBackground imageSrc={backgroundImage} overlayOpacity={55} vignette />
 
@@ -65,8 +64,8 @@ export function AuthLayout({
             device.mobile
               ? "max-w-full"
               : device.tablet
-              ? "max-w-[600px]"
-              : "max-w-[720px]"
+                ? "max-w-[600px]"
+                : "max-w-[720px]"
           }
         `}
       >
@@ -90,17 +89,20 @@ export function AuthLayout({
                 device.mobile ? "text-[32px]" : "text-[46px]"
               }`}
             >
-              OBRA{" "}
-              <span className="text-[#FF6B00] ml-2 sm:ml-3">PRO</span>
+              OBRA <span className="text-[#FF6B00] ml-2 sm:ml-3">PRO</span>
             </h1>
           </div>
 
           {/* Tagline */}
           <p className="mt-3 text-[10px] sm:text-[12px] text-[#D4D4D8] font-medium tracking-[0.25em] uppercase flex items-center justify-center gap-2 drop-shadow-md text-center px-4">
             <span>GESTIONA</span>
-            <span className="text-[#FF6B00] text-sm" aria-hidden="true">•</span>
+            <span className="text-[#FF6B00] text-sm" aria-hidden="true">
+              •
+            </span>
             <span>CONSTRUYE</span>
-            <span className="text-[#FF6B00] text-sm" aria-hidden="true">•</span>
+            <span className="text-[#FF6B00] text-sm" aria-hidden="true">
+              •
+            </span>
             <span>AVANZA</span>
           </p>
         </motion.header>

@@ -1,42 +1,63 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ImportMapping, ResourceType } from '@/types/import';
-import { validateMapping } from '@/lib/import/parser';
+import { useState } from "react";
+import { AlertCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { ImportMapping, ResourceType } from "@/types/import";
+import { validateMapping } from "@/lib/import/parser";
 
-const SYSTEM_FIELDS: Record<ResourceType, { value: string; label: string; required: boolean }[]> = {
+// NOTA (03-07-2026): estas claves deben mapear 1:1 a los campos reales de
+// `Resource` (src/types/apu.ts) que es lo único que persiste el importador
+// (src/lib/import/importer.ts) en organizaciones/{orgId}/recursos. Antes había
+// campos aquí (especialidad, costo_carga_social, tipo, costo_mantencion) que
+// el usuario podía "mapear" pero que NUNCA se guardaban en ningún lado — se
+// perdían en silencio. Se sacaron para no prometer algo que el sistema no
+// cumple. La etiqueta visible cambia por tipo (p.ej. "Costo por Hora" para
+// mano de obra), pero la clave interna (`precio_base`) es la misma para
+// que el importador tenga una sola rama de mapeo.
+const SYSTEM_FIELDS: Record<
+  ResourceType,
+  { value: string; label: string; required: boolean }[]
+> = {
   material: [
-    { value: 'codigo', label: 'Código', required: true },
-    { value: 'descripcion', label: 'Descripción', required: true },
-    { value: 'unidad', label: 'Unidad', required: true },
-    { value: 'categoria', label: 'Categoría', required: false },
-    { value: 'precio_unitario', label: 'Precio Unitario', required: false },
-    { value: 'proveedor', label: 'Proveedor', required: false },
+    { value: "codigo", label: "Código", required: true },
+    { value: "descripcion", label: "Descripción", required: true },
+    { value: "unidad", label: "Unidad", required: true },
+    { value: "precio_base", label: "Precio Unitario", required: true },
+    { value: "categoria", label: "Categoría", required: false },
+    { value: "proveedor", label: "Proveedor", required: false },
   ],
   mano_obra: [
-    { value: 'codigo', label: 'Código', required: true },
-    { value: 'descripcion', label: 'Descripción', required: true },
-    { value: 'unidad', label: 'Unidad', required: true },
-    { value: 'costo_hora', label: 'Costo por Hora', required: true },
-    { value: 'especialidad', label: 'Especialidad', required: false },
-    { value: 'costo_carga_social', label: 'Carga Social', required: false },
+    { value: "codigo", label: "Código", required: true },
+    { value: "descripcion", label: "Descripción", required: true },
+    { value: "unidad", label: "Unidad", required: true },
+    { value: "precio_base", label: "Costo por Hora/Jornada", required: true },
+    { value: "proveedor", label: "Especialidad / Cuadrilla", required: false },
   ],
   equipo: [
-    { value: 'codigo', label: 'Código', required: true },
-    { value: 'descripcion', label: 'Descripción', required: true },
-    { value: 'unidad', label: 'Unidad', required: true },
-    { value: 'costo_hora', label: 'Costo por Hora', required: true },
-    { value: 'tipo', label: 'Tipo', required: false },
-    { value: 'costo_mantencion', label: 'Costo Mantención', required: false },
+    { value: "codigo", label: "Código", required: true },
+    { value: "descripcion", label: "Descripción", required: true },
+    { value: "unidad", label: "Unidad", required: true },
+    { value: "precio_base", label: "Costo por Hora/Día", required: true },
+    { value: "proveedor", label: "Proveedor / Arrendador", required: false },
   ],
   servicio: [
-    { value: 'codigo', label: 'Código', required: true },
-    { value: 'descripcion', label: 'Descripción', required: true },
-    { value: 'unidad', label: 'Unidad', required: true },
-    { value: 'categoria', label: 'Categoría', required: false },
-    { value: 'precio_unitario', label: 'Precio Unitario', required: false },
+    { value: "codigo", label: "Código", required: true },
+    { value: "descripcion", label: "Descripción", required: true },
+    { value: "unidad", label: "Unidad", required: true },
+    { value: "precio_base", label: "Precio Unitario", required: true },
+    {
+      value: "proveedor",
+      label: "Proveedor / Subcontratista",
+      required: false,
+    },
   ],
 };
 
@@ -47,49 +68,105 @@ interface MappingStepProps {
   onCancel: () => void;
 }
 
-export function MappingStep({ mapping, resourceType, onConfirm, onCancel }: MappingStepProps) {
+export function MappingStep({
+  mapping,
+  resourceType,
+  onConfirm,
+  onCancel,
+}: MappingStepProps) {
   const [currentMapping, setCurrentMapping] = useState<ImportMapping>(mapping);
   const systemFields = SYSTEM_FIELDS[resourceType];
   const validation = validateMapping(currentMapping, resourceType);
 
-  const handleFieldChange = (excelColumn: string, systemField: string | null) => {
-    setCurrentMapping(prev => ({
+  const handleFieldChange = (
+    excelColumn: string,
+    systemField: string | null,
+  ) => {
+    setCurrentMapping((prev) => ({
       ...prev,
-      columns: prev.columns.map(col =>
-        col.excelColumn === excelColumn
-          ? { ...col, systemField }
-          : col
+      columns: prev.columns.map((col) =>
+        col.excelColumn === excelColumn ? { ...col, systemField } : col,
       ),
     }));
   };
 
   return (
-    <div className="space-y-6">
-      <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-4">
-        <p className="text-sm text-zinc-400">
-          Archivo: <span className="font-mono text-zinc-200">{mapping.fileName}</span>
-        </p>
-        <p className="text-sm text-zinc-400">
-          Filas detectadas: <span className="font-mono text-zinc-200">{mapping.totalRows}</span>
+    <div className="space-y-5">
+      <div
+        className="rounded-xl p-4 flex items-center justify-between"
+        style={{
+          background: "var(--bg-elevated)",
+          border: "1px solid var(--border-subtle)",
+        }}
+      >
+        <div>
+          <p
+            className="text-sm font-medium"
+            style={{ color: "var(--text-primary)" }}
+          >
+            {mapping.fileName}
+          </p>
+          <p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>
+            {mapping.totalRows} filas detectadas
+          </p>
+        </div>
+        <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+          * Campo obligatorio
         </p>
       </div>
 
-      <div className="border border-zinc-800 rounded-lg overflow-hidden">
+      <div
+        className="rounded-xl overflow-hidden"
+        style={{ border: "1px solid var(--border-default)" }}
+      >
         <table className="w-full text-sm">
-          <thead className="bg-zinc-900 border-b border-zinc-800">
+          <thead
+            style={{
+              background: "var(--bg-elevated)",
+              borderBottom: "1px solid var(--border-subtle)",
+            }}
+          >
             <tr>
-              <th className="text-left p-3 font-medium">Columna Excel</th>
-              <th className="text-left p-3 font-medium">Preview</th>
-              <th className="text-left p-3 font-medium">Mapear a Campo</th>
+              <th
+                className="text-left p-3 font-semibold"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                Columna Excel
+              </th>
+              <th
+                className="text-left p-3 font-semibold"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                Vista Previa
+              </th>
+              <th
+                className="text-left p-3 font-semibold"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                Mapear a Campo
+              </th>
             </tr>
           </thead>
           <tbody>
             {currentMapping.columns.map((col) => (
-              <tr key={col.excelColumn} className="border-b border-zinc-800">
-                <td className="p-3 font-mono text-zinc-300">
+              <tr
+                key={col.excelColumn}
+                style={{ borderBottom: "1px solid var(--border-subtle)" }}
+              >
+                <td
+                  className="p-3"
+                  style={{
+                    fontFamily: "JetBrains Mono, monospace",
+                    color: "var(--text-primary)",
+                    fontSize: 12.5,
+                  }}
+                >
                   {col.excelColumn}
                 </td>
-                <td className="p-3 text-zinc-500 text-xs">
+                <td
+                  className="p-3 text-xs"
+                  style={{ color: "var(--text-muted)" }}
+                >
                   {col.sampleValues.slice(0, 2).map((v, i) => (
                     <div key={i} className="truncate max-w-[200px]">
                       {String(v)}
@@ -98,19 +175,22 @@ export function MappingStep({ mapping, resourceType, onConfirm, onCancel }: Mapp
                 </td>
                 <td className="p-3">
                   <Select
-                    value={col.systemField || 'ignore'}
+                    value={col.systemField || "ignore"}
                     onValueChange={(value) =>
-                      handleFieldChange(col.excelColumn, value === 'ignore' ? null : value)
+                      handleFieldChange(
+                        col.excelColumn,
+                        value === "ignore" ? null : value,
+                      )
                     }
                   >
-                    <SelectTrigger className="w-[200px]">
+                    <SelectTrigger className="w-[220px]">
                       <SelectValue placeholder="Ignorar columna" />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="ignore">Ignorar</SelectItem>
-                      {systemFields.map(field => (
+                      {systemFields.map((field) => (
                         <SelectItem key={field.value} value={field.value}>
-                          {field.label} {field.required && '*'}
+                          {field.label} {field.required && "*"}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -123,13 +203,33 @@ export function MappingStep({ mapping, resourceType, onConfirm, onCancel }: Mapp
       </div>
 
       {!validation.valid && (
-        <div className="bg-red-900/20 border border-red-700 rounded-lg p-4">
-          <h4 className="font-semibold mb-2 text-red-400">Errores de Mapeo:</h4>
-          <ul className="list-disc list-inside space-y-1 text-sm text-red-300">
-            {validation.errors.map((error, i) => (
-              <li key={i}>{error}</li>
-            ))}
-          </ul>
+        <div
+          className="rounded-xl p-4 flex gap-2.5"
+          style={{
+            background: "rgba(239,68,68,0.06)",
+            border: "1px solid rgba(239,68,68,0.2)",
+          }}
+        >
+          <AlertCircle
+            size={16}
+            style={{ color: "#dc2626", flexShrink: 0, marginTop: 2 }}
+          />
+          <div>
+            <h4
+              className="font-semibold mb-1.5 text-sm"
+              style={{ color: "#dc2626" }}
+            >
+              Errores de mapeo
+            </h4>
+            <ul
+              className="space-y-1 text-sm"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              {validation.errors.map((error, i) => (
+                <li key={i}>· {error}</li>
+              ))}
+            </ul>
+          </div>
         </div>
       )}
 

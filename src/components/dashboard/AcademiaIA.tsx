@@ -6,7 +6,7 @@ import { Send, Loader2 } from "lucide-react";
 // Centro de Operaciones — card "Academia IA"
 
 const TABS = ["Tutor IA", "Chat Técnico", "Chat Normativo"] as const;
-type Tab = typeof TABS[number];
+type Tab = (typeof TABS)[number];
 
 const SUGGESTIONS = [
   { icon: "📊", text: "Generar APU de Sobrecimiento" },
@@ -33,13 +33,20 @@ export function AcademiaIA() {
       const res = await fetch("/api/ai/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: userMsg, contexto: "Proyecto: Casa Social 56.97 m², SERVIU Metropolitano, San Bernardo Santiago." }),
+        body: JSON.stringify({
+          prompt: userMsg,
+          contexto:
+            "Proyecto: Casa Social 56.97 m², SERVIU Metropolitano, San Bernardo Santiago.",
+        }),
       });
       const data = await res.json();
       const reply = data.respuesta || data.error || "Sin respuesta.";
       setMessages((prev) => [...prev, { role: "ai", text: reply }]);
     } catch {
-      setMessages((prev) => [...prev, { role: "ai", text: "Error al conectar con la IA. Intenta de nuevo." }]);
+      setMessages((prev) => [
+        ...prev,
+        { role: "ai", text: "Error al conectar con la IA. Intenta de nuevo." },
+      ]);
     } finally {
       setLoading(false);
     }
@@ -59,7 +66,11 @@ export function AcademiaIA() {
             className="flex-1 py-1.5 rounded-md text-[10px] font-semibold transition-all"
             style={
               tab === t
-                ? { background: "white", color: "#1E3A5F", boxShadow: "0 1px 3px rgba(0,0,0,0.08)" }
+                ? {
+                    background: "white",
+                    color: "#1E3A5F",
+                    boxShadow: "0 1px 3px rgba(0,0,0,0.08)",
+                  }
                 : { color: "#94A3B8" }
             }
           >
@@ -79,8 +90,13 @@ export function AcademiaIA() {
                 className="flex items-start gap-2 p-2.5 rounded-lg text-left transition-colors hover:bg-[#EEF4FF]"
                 style={{ background: "#F8FAFC", border: "1px solid #E2E8F0" }}
               >
-                <span className="text-[14px] flex-shrink-0 mt-0.5">{s.icon}</span>
-                <span className="text-[10px] font-medium leading-snug" style={{ color: "#374151" }}>
+                <span className="text-[14px] flex-shrink-0 mt-0.5">
+                  {s.icon}
+                </span>
+                <span
+                  className="text-[10px] font-medium leading-snug"
+                  style={{ color: "#374151" }}
+                >
                   {s.text}
                 </span>
               </button>
@@ -97,8 +113,16 @@ export function AcademiaIA() {
                   className="max-w-[85%] px-3 py-2 rounded-xl text-[11px] leading-relaxed"
                   style={
                     msg.role === "user"
-                      ? { background: "#2D6BE4", color: "white", borderRadius: "12px 12px 2px 12px" }
-                      : { background: "#F1F5F9", color: "#374151", borderRadius: "12px 12px 12px 2px" }
+                      ? {
+                          background: "#2D6BE4",
+                          color: "white",
+                          borderRadius: "12px 12px 2px 12px",
+                        }
+                      : {
+                          background: "#F1F5F9",
+                          color: "#374151",
+                          borderRadius: "12px 12px 12px 2px",
+                        }
                   }
                 >
                   {msg.text}
@@ -107,9 +131,18 @@ export function AcademiaIA() {
             ))}
             {loading && (
               <div className="flex justify-start">
-                <div className="px-3 py-2 rounded-xl flex items-center gap-2" style={{ background: "#F1F5F9" }}>
-                  <Loader2 size={12} className="animate-spin" style={{ color: "#2D6BE4" }} />
-                  <span className="text-[10px]" style={{ color: "#94A3B8" }}>Procesando...</span>
+                <div
+                  className="px-3 py-2 rounded-xl flex items-center gap-2"
+                  style={{ background: "#F1F5F9" }}
+                >
+                  <Loader2
+                    size={12}
+                    className="animate-spin"
+                    style={{ color: "#2D6BE4" }}
+                  />
+                  <span className="text-[10px]" style={{ color: "#94A3B8" }}>
+                    Procesando...
+                  </span>
                 </div>
               </div>
             )}

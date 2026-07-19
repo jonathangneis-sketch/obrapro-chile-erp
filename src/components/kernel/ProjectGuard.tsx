@@ -5,13 +5,15 @@ import { useParams, useRouter, usePathname } from "next/navigation";
 import { useProject } from "@/contexts/ProjectContext";
 import { useToast } from "@/components/ui/Toast";
 
-export const ProjectGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const ProjectGuard: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
   const { activeProject } = useProject();
   const params = useParams();
   const router = useRouter();
   const { toast } = useToast();
   const pathname = usePathname();
-  
+
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
@@ -38,16 +40,25 @@ export const ProjectGuard: React.FC<{ children: React.ReactNode }> = ({ children
 
     // Si el contexto hidrató pero no corresponde a este proyecto
     if (activeProject.id !== urlId) {
-      toast("Inconsistencia de estado: El proyecto activo no coincide con la URL. Redirigiendo...", "error");
+      toast(
+        "Inconsistencia de estado: El proyecto activo no coincide con la URL. Redirigiendo...",
+        "error",
+      );
       setTimeout(() => router.push("/dashboard/proyectos"), 0);
       return;
     }
 
-    // Si el contexto tiene solo datos parciales de "Cargando..." significa que 
+    // Si el contexto tiene solo datos parciales de "Cargando..." significa que
     // se entró directamente por URL profunda sin tener el proyecto en caché.
     // Redirigimos al dashboard del proyecto para que la data real se cargue.
-    if (activeProject.nombre === "Cargando..." && pathname !== `/dashboard/proyectos/${urlId}`) {
-      toast("Proyecto no encontrado: El proyecto solicitado no existe o no tienes acceso.", "error");
+    if (
+      activeProject.nombre === "Cargando..." &&
+      pathname !== `/dashboard/proyectos/${urlId}`
+    ) {
+      toast(
+        "Proyecto no encontrado: El proyecto solicitado no existe o no tienes acceso.",
+        "error",
+      );
       setTimeout(() => router.push(`/dashboard/proyectos/${urlId}`), 0);
       return;
     }
@@ -65,9 +76,15 @@ export const ProjectGuard: React.FC<{ children: React.ReactNode }> = ({ children
         <div className="flex flex-col items-center gap-4">
           <div
             className="w-8 h-8 rounded-full border-4 border-t-transparent animate-spin"
-            style={{ borderColor: "var(--primary)", borderTopColor: "transparent" }}
+            style={{
+              borderColor: "var(--primary)",
+              borderTopColor: "transparent",
+            }}
           />
-          <p className="text-sm font-medium" style={{ color: "var(--text-muted)" }}>
+          <p
+            className="text-sm font-medium"
+            style={{ color: "var(--text-muted)" }}
+          >
             Validando entorno del proyecto...
           </p>
         </div>

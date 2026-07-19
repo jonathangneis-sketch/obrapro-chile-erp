@@ -17,12 +17,11 @@ export default function CatalogoPage() {
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<"active" | "inactive">("active");
   const [searchQuery, setSearchQuery] = useState("");
-  
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [resourceType, setResourceType] = useState<ResourceType>("material");
   const [editingResource, setEditingResource] = useState<Resource | null>(null);
-
 
   const handleImportComplete = (result: ImportResult) => {
     if (result.success) {
@@ -38,7 +37,10 @@ export default function CatalogoPage() {
   };
 
   const fetchResources = async () => {
-    if (!user) { setLoading(false); return; }
+    if (!user) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const idToken = await user.getIdToken();
@@ -61,14 +63,14 @@ export default function CatalogoPage() {
   };
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchResources();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, user]);
 
-  const filteredResources = resources.filter(r => 
-    r.descripcion.toLowerCase().includes(searchQuery.toLowerCase()) || 
-    r.codigo.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredResources = resources.filter(
+    (r) =>
+      r.descripcion.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      r.codigo.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
   const handleCreate = () => {
@@ -93,7 +95,8 @@ export default function CatalogoPage() {
             Catálogo Maestro
           </h1>
           <p className="mt-1" style={{ color: "var(--text-secondary)" }}>
-            Gestiona los recursos base (Materiales, Mano de Obra, Equipos) para tus Análisis de Precios Unitarios.
+            Gestiona los recursos base (Materiales, Mano de Obra, Equipos) para
+            tus Análisis de Precios Unitarios.
           </p>
         </div>
 
@@ -118,6 +121,28 @@ export default function CatalogoPage() {
           >
             <Upload className="w-4 h-4 mr-2" />
             Mano Obra
+          </Button>
+
+          <Button
+            variant="outline"
+            onClick={() => {
+              setResourceType("equipo");
+              setImportOpen(true);
+            }}
+          >
+            <Upload className="w-4 h-4 mr-2" />
+            Equipos
+          </Button>
+
+          <Button
+            variant="outline"
+            onClick={() => {
+              setResourceType("servicio");
+              setImportOpen(true);
+            }}
+          >
+            <Upload className="w-4 h-4 mr-2" />
+            Subcontratos
           </Button>
 
           <button
@@ -156,9 +181,14 @@ export default function CatalogoPage() {
               onClick={() => setView("active")}
               className="flex-1 sm:flex-none px-4 py-1.5 rounded-md text-sm font-medium transition-colors"
               style={{
-                background: view === "active" ? "var(--bg-surface)" : "transparent",
-                color: view === "active" ? "var(--text-primary)" : "var(--text-muted)",
-                boxShadow: view === "active" ? "0 1px 3px rgba(0,0,0,0.08)" : "none",
+                background:
+                  view === "active" ? "var(--bg-surface)" : "transparent",
+                color:
+                  view === "active"
+                    ? "var(--text-primary)"
+                    : "var(--text-muted)",
+                boxShadow:
+                  view === "active" ? "0 1px 3px rgba(0,0,0,0.08)" : "none",
               }}
             >
               Activos
@@ -167,9 +197,14 @@ export default function CatalogoPage() {
               onClick={() => setView("inactive")}
               className="flex-1 sm:flex-none px-4 py-1.5 rounded-md text-sm font-medium transition-colors flex items-center justify-center gap-2"
               style={{
-                background: view === "inactive" ? "var(--bg-surface)" : "transparent",
-                color: view === "inactive" ? "var(--text-primary)" : "var(--text-muted)",
-                boxShadow: view === "inactive" ? "0 1px 3px rgba(0,0,0,0.08)" : "none",
+                background:
+                  view === "inactive" ? "var(--bg-surface)" : "transparent",
+                color:
+                  view === "inactive"
+                    ? "var(--text-primary)"
+                    : "var(--text-muted)",
+                boxShadow:
+                  view === "inactive" ? "0 1px 3px rgba(0,0,0,0.08)" : "none",
               }}
             >
               <Archive className="w-4 h-4" />
@@ -207,7 +242,7 @@ export default function CatalogoPage() {
       </div>
 
       {isModalOpen && (
-        <ResourceModal 
+        <ResourceModal
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
           resource={editingResource}
@@ -218,7 +253,7 @@ export default function CatalogoPage() {
         />
       )}
 
-      <ImportDialog 
+      <ImportDialog
         open={importOpen}
         onOpenChange={setImportOpen}
         resourceType={resourceType}

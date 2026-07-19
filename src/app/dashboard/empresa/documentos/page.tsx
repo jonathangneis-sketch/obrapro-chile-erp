@@ -2,9 +2,16 @@
 
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { collection, query, getDocs, addDoc, serverTimestamp, orderBy } from "firebase/firestore";
-import { db } from "@/lib/firebase";
-import { Plus, FileText, Calendar, ExternalLink, Download, FileArchive } from "lucide-react";
+import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
+import {
+  Plus,
+  FileText,
+  Calendar,
+  ExternalLink,
+  Download,
+  FileArchive,
+} from "lucide-react";
+import EmpresaTabs from "@/components/empresa/EmpresaTabs";
 
 interface DocumentoEmpresa {
   id: string;
@@ -25,40 +32,38 @@ export default function DocumentosEmpresaPage() {
     tipo: "Escritura Constitucion",
     fechaEmision: "",
     fechaVencimiento: "",
-    archivoURL: ""
+    archivoURL: "",
   });
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    const isGuest = user?.isAnonymous || user?.uid?.startsWith('demo-');
-    if (isGuest || !sesion?.organizationId) { setLoading(false); return; }
-    
+    const isGuest = user?.isAnonymous || user?.uid?.startsWith("demo-");
+
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (isGuest || !sesion?.organizationId) {
+      setLoading(false);
+      return;
+    }
+
     const fetchData = async () => {
       try {
-        const q = query(
-          collection(db, "organizaciones", sesion.organizationId, "documentos"),
-          orderBy("creadoEn", "desc")
+        const data = await organizacionRepository.listDocumentos(
+          sesion.organizationId,
         );
-        const snap = await getDocs(q);
-        setItems(snap.docs.map(d => ({ id: d.id, ...d.data() } as DocumentoEmpresa)));
-      } catch (error) { 
+        setItems(data as DocumentoEmpresa[]);
+      } catch (error) {
         console.error("Error fetching documentos:", error);
-        // Si falla porque no hay indice, se silencia y se asume empty o se podría omitir el orderBy
-        try {
-            const fallbackQ = query(collection(db, "organizaciones", sesion.organizationId, "documentos"));
-            const fallbackSnap = await getDocs(fallbackQ);
-            setItems(fallbackSnap.docs.map(d => ({ id: d.id, ...d.data() } as DocumentoEmpresa)));
-        } catch (e) {
-            setItems([]);
-        }
-      } finally { 
-        setLoading(false); 
+        setItems([]);
+      } finally {
+        setLoading(false);
       }
     };
     void fetchData();
   }, [user, sesion]);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
+  ) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
@@ -68,18 +73,18 @@ export default function DocumentosEmpresaPage() {
 
     setSaving(true);
     try {
-      const docRef = await addDoc(collection(db, "organizaciones", sesion.organizationId, "documentos"), {
-        ...formData,
-        creadoEn: serverTimestamp()
-      });
-      setItems([{ id: docRef.id, ...formData }, ...items]);
+      const newDoc = await organizacionRepository.saveDocumento(
+        sesion.organizationId,
+        formData,
+      );
+      setItems([newDoc as DocumentoEmpresa, ...items]);
       setShowForm(false);
       setFormData({
         nombre: "",
         tipo: "Escritura Constitucion",
         fechaEmision: "",
         fechaVencimiento: "",
-        archivoURL: ""
+        archivoURL: "",
       });
     } catch (error) {
       console.error("Error añadiendo documento:", error);
@@ -106,13 +111,24 @@ export default function DocumentosEmpresaPage() {
     fontWeight: 600,
     color: "var(--text-secondary)",
     textTransform: "uppercase" as const,
-    letterSpacing: "0.05em"
+    letterSpacing: "0.05em",
   };
 
   if (loading) {
     return (
-      <div style={{ padding: "24px", background: "var(--bg-base)", minHeight: "100vh", display: "flex", justifyContent: "center", alignItems: "center" }}>
-        <p style={{ color: "var(--text-muted)", fontSize: "14px" }}>Cargando documentos...</p>
+      <div
+        style={{
+          padding: "24px",
+          background: "transparent",
+          minHeight: "100vh",
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+        }}
+      >
+        <p style={{ color: "var(--text-muted)", fontSize: "14px" }}>
+          Cargando documentos...
+        </p>
       </div>
     );
   }
@@ -124,30 +140,54 @@ export default function DocumentosEmpresaPage() {
   };
 
   return (
-    <div style={{ padding: "24px", background: "var(--bg-base)", minHeight: "100vh" }}>
-      <div style={{ marginBottom: "24px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+    <div
+      style={{ padding: "24px", background: "transparent", minHeight: "100vh" }}
+    >
+      <EmpresaTabs />
+      <div
+        style={{
+          marginBottom: "24px",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+        }}
+      >
         <div>
-          <h1 style={{ fontFamily: "Sora, sans-serif", fontSize: "24px", fontWeight: 600, color: "var(--text-primary)", margin: 0 }}>
+          <h1
+            style={{
+              fontFamily: "Sora, sans-serif",
+              fontSize: "24px",
+              fontWeight: 600,
+              color: "var(--text-primary)",
+              margin: 0,
+            }}
+          >
             Documentos Corporativos
           </h1>
-          <p style={{ color: "var(--text-secondary)", fontSize: "13px", marginTop: "4px" }}>
+          <p
+            style={{
+              color: "var(--text-secondary)",
+              fontSize: "13px",
+              marginTop: "4px",
+            }}
+          >
             Repositorio de escrituras, patentes y permisos de la empresa.
           </p>
         </div>
-        <button 
+        <button
           onClick={() => setShowForm(!showForm)}
-          style={{ 
-            display: "flex", 
-            alignItems: "center", 
+          style={{
+            display: "flex",
+            alignItems: "center",
             gap: "8px",
-            background: "var(--primary)", 
-            color: "#ffffff", 
+            background: "var(--primary)",
+            color: "#ffffff",
             border: "none",
             borderRadius: "6px",
             padding: "8px 16px",
             fontSize: "13px",
             fontWeight: 600,
-            cursor: "pointer"
+            cursor: "pointer",
           }}
         >
           <Plus size={16} />
@@ -156,79 +196,147 @@ export default function DocumentosEmpresaPage() {
       </div>
 
       {showForm && (
-        <form onSubmit={handleSave} style={{ 
-          background: "var(--bg-surface)", 
-          border: "1px solid var(--border-default)",
-          borderRadius: "12px",
-          padding: "24px",
-          marginBottom: "24px"
-        }}>
-          <h2 style={{ fontSize: "16px", fontWeight: 600, color: "var(--text-primary)", margin: "0 0 20px 0" }}>Añadir Nuevo Documento</h2>
-          
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "20px", marginBottom: "20px" }}>
+        <form
+          onSubmit={handleSave}
+          style={{
+            background: "var(--bg-surface)",
+            border: "1px solid var(--border-default)",
+            borderRadius: "12px",
+            padding: "24px",
+            marginBottom: "24px",
+          }}
+        >
+          <h2
+            style={{
+              fontSize: "16px",
+              fontWeight: 600,
+              color: "var(--text-primary)",
+              margin: "0 0 20px 0",
+            }}
+          >
+            Añadir Nuevo Documento
+          </h2>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+              gap: "20px",
+              marginBottom: "20px",
+            }}
+          >
             <div style={{ gridColumn: "1 / -1" }}>
               <label style={labelStyle}>Nombre del Documento</label>
-              <input type="text" name="nombre" value={formData.nombre} onChange={handleChange} style={inputStyle} required placeholder="ej. Patente Comercial 2024" />
+              <input
+                type="text"
+                name="nombre"
+                value={formData.nombre}
+                onChange={handleChange}
+                style={inputStyle}
+                required
+                placeholder="ej. Patente Comercial 2024"
+              />
             </div>
             <div>
               <label style={labelStyle}>Tipo de Documento</label>
-              <select name="tipo" value={formData.tipo} onChange={handleChange} style={inputStyle} required>
-                <option value="Escritura Constitucion">Escritura de Constitución</option>
+              <select
+                name="tipo"
+                value={formData.tipo}
+                onChange={handleChange}
+                style={inputStyle}
+                required
+              >
+                <option value="Escritura Constitucion">
+                  Escritura de Constitución
+                </option>
                 <option value="Patente Comercial">Patente Comercial</option>
                 <option value="Rut Empresa">Rol Único Tributario (SII)</option>
-                <option value="Certificado Vigencia">Certificado de Vigencia</option>
-                <option value="Poder Representacion">Poder de Representación</option>
+                <option value="Certificado Vigencia">
+                  Certificado de Vigencia
+                </option>
+                <option value="Poder Representacion">
+                  Poder de Representación
+                </option>
                 <option value="Balance">Balance General / Renta</option>
                 <option value="Otro">Otro</option>
               </select>
             </div>
             <div>
               <label style={labelStyle}>URL del Archivo (PDF, JPG, etc)</label>
-              <input type="url" name="archivoURL" value={formData.archivoURL} onChange={handleChange} style={inputStyle} placeholder="https://..." required />
-            </div>
-          </div>
-          
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "20px", marginBottom: "20px" }}>
-            <div>
-              <label style={labelStyle}>Fecha de Emisión (Opcional)</label>
-              <input type="date" name="fechaEmision" value={formData.fechaEmision} onChange={handleChange} style={inputStyle} />
-            </div>
-            <div>
-              <label style={labelStyle}>Fecha de Vencimiento (Opcional)</label>
-              <input type="date" name="fechaVencimiento" value={formData.fechaVencimiento} onChange={handleChange} style={inputStyle} />
+              <input
+                type="url"
+                name="archivoURL"
+                value={formData.archivoURL}
+                onChange={handleChange}
+                style={inputStyle}
+                placeholder="https://..."
+                required
+              />
             </div>
           </div>
 
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: "12px" }}>
-            <button 
-              type="button" 
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+              gap: "20px",
+              marginBottom: "20px",
+            }}
+          >
+            <div>
+              <label style={labelStyle}>Fecha de Emisión (Opcional)</label>
+              <input
+                type="date"
+                name="fechaEmision"
+                value={formData.fechaEmision}
+                onChange={handleChange}
+                style={inputStyle}
+              />
+            </div>
+            <div>
+              <label style={labelStyle}>Fecha de Vencimiento (Opcional)</label>
+              <input
+                type="date"
+                name="fechaVencimiento"
+                value={formData.fechaVencimiento}
+                onChange={handleChange}
+                style={inputStyle}
+              />
+            </div>
+          </div>
+
+          <div
+            style={{ display: "flex", justifyContent: "flex-end", gap: "12px" }}
+          >
+            <button
+              type="button"
               onClick={() => setShowForm(false)}
-              style={{ 
-                background: "transparent", 
-                color: "var(--text-secondary)", 
+              style={{
+                background: "transparent",
+                color: "var(--text-secondary)",
                 border: "1px solid var(--border-default)",
                 borderRadius: "6px",
                 padding: "8px 16px",
                 fontSize: "13px",
                 fontWeight: 600,
-                cursor: "pointer"
+                cursor: "pointer",
               }}
             >
               Cancelar
             </button>
-            <button 
-              type="submit" 
+            <button
+              type="submit"
               disabled={saving}
-              style={{ 
-                background: "var(--primary)", 
-                color: "#ffffff", 
+              style={{
+                background: "var(--primary)",
+                color: "#ffffff",
                 border: "none",
                 borderRadius: "6px",
                 padding: "8px 16px",
                 fontSize: "13px",
                 fontWeight: 600,
                 cursor: saving ? "not-allowed" : "pointer",
-                opacity: saving ? 0.7 : 1
+                opacity: saving ? 0.7 : 1,
               }}
             >
               {saving ? "Guardando..." : "Guardar Documento"}
@@ -238,85 +346,207 @@ export default function DocumentosEmpresaPage() {
       )}
 
       {items.length === 0 && !showForm ? (
-        <div style={{ padding: "64px", textAlign: "center", background: "var(--bg-surface)", border: `1px dashed var(--border-default)`, borderRadius: "12px" }}>
-          <FileArchive size={32} color="var(--text-muted)" style={{ margin: "0 auto 12px" }} />
-          <p style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}>
+        <div
+          style={{
+            padding: "64px",
+            textAlign: "center",
+            background: "var(--bg-surface)",
+            border: `1px dashed var(--border-default)`,
+            borderRadius: "12px",
+          }}
+        >
+          <FileArchive
+            size={32}
+            color="var(--text-muted)"
+            style={{ margin: "0 auto 12px" }}
+          />
+          <p
+            style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}
+          >
             Sin registros todavía
           </p>
-          <p style={{ color: "var(--text-muted)", fontSize: "11px", marginTop: "4px" }}>
+          <p
+            style={{
+              color: "var(--text-muted)",
+              fontSize: "11px",
+              marginTop: "4px",
+            }}
+          >
             Haz clic en "Subir Documento" para cargar escrituras o patentes.
           </p>
         </div>
       ) : (
         items.length > 0 && (
-          <div style={{ background: "var(--bg-surface)", borderRadius: "12px", border: "1px solid var(--border-subtle)", overflow: "hidden" }}>
+          <div
+            style={{
+              background: "var(--bg-surface)",
+              borderRadius: "12px",
+              border: "1px solid var(--border-subtle)",
+              overflow: "hidden",
+            }}
+          >
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
               <thead>
                 <tr style={{ background: "#0F172A" }}>
-                  {["Documento", "Tipo", "Emisión", "Vencimiento", "Estado", "Acción"].map(h => (
-                    <th key={h} style={{
-                      padding: "10px 14px", textAlign: "left",
-                      fontSize: "9.5px", fontWeight: 900, color: "#64748B",
-                      textTransform: "uppercase", letterSpacing: "0.08em"
-                    }}>{h}</th>
+                  {[
+                    "Documento",
+                    "Tipo",
+                    "Emisión",
+                    "Vencimiento",
+                    "Estado",
+                    "Acción",
+                  ].map((h) => (
+                    <th
+                      key={h}
+                      style={{
+                        padding: "10px 14px",
+                        textAlign: "left",
+                        fontSize: "9.5px",
+                        fontWeight: 900,
+                        color: "#64748B",
+                        textTransform: "uppercase",
+                        letterSpacing: "0.08em",
+                      }}
+                    >
+                      {h}
+                    </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {items.map((item, i) => (
-                  <tr key={item.id} style={{
-                    borderTop: "1px solid var(--border-subtle)",
-                    background: i % 2 === 0 ? "#FAFBFC" : "#ffffff"
-                  }}>
-                    <td style={{ padding: "10px 14px", fontSize: "12px", color: "var(--text-primary)", fontWeight: 500 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <tr
+                    key={item.id}
+                    style={{
+                      borderTop: "1px solid var(--border-subtle)",
+                      background: i % 2 === 0 ? "#FAFBFC" : "#ffffff",
+                    }}
+                  >
+                    <td
+                      style={{
+                        padding: "10px 14px",
+                        fontSize: "12px",
+                        color: "var(--text-primary)",
+                        fontWeight: 500,
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "8px",
+                        }}
+                      >
                         <FileText size={14} color="var(--primary)" />
                         {item.nombre}
                       </div>
                     </td>
-                    <td style={{ padding: "10px 14px", fontSize: "12px", color: "var(--text-secondary)" }}>
-                      <span style={{ 
-                        background: "var(--bg-base)", 
-                        padding: "4px 8px", 
-                        borderRadius: "4px",
-                        border: "1px solid var(--border-subtle)",
-                        fontSize: "11px"
-                      }}>
+                    <td
+                      style={{
+                        padding: "10px 14px",
+                        fontSize: "12px",
+                        color: "var(--text-secondary)",
+                      }}
+                    >
+                      <span
+                        style={{
+                          background: "var(--bg-base)",
+                          padding: "4px 8px",
+                          borderRadius: "4px",
+                          border: "1px solid var(--border-subtle)",
+                          fontSize: "11px",
+                        }}
+                      >
                         {item.tipo}
                       </span>
                     </td>
-                    <td style={{ padding: "10px 14px", fontSize: "12px", color: "var(--text-secondary)" }}>
-                      {item.fechaEmision ? new Date(item.fechaEmision).toLocaleDateString('es-CL') : "-"}
+                    <td
+                      style={{
+                        padding: "10px 14px",
+                        fontSize: "12px",
+                        color: "var(--text-secondary)",
+                      }}
+                    >
+                      {item.fechaEmision
+                        ? new Date(item.fechaEmision).toLocaleDateString(
+                            "es-CL",
+                          )
+                        : "-"}
                     </td>
-                    <td style={{ padding: "10px 14px", fontSize: "12px", color: "var(--text-secondary)" }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                    <td
+                      style={{
+                        padding: "10px 14px",
+                        fontSize: "12px",
+                        color: "var(--text-secondary)",
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "6px",
+                        }}
+                      >
                         <Calendar size={12} color="var(--text-muted)" />
-                        {item.fechaVencimiento ? new Date(item.fechaVencimiento).toLocaleDateString('es-CL') : "Indefinido"}
+                        {item.fechaVencimiento
+                          ? new Date(item.fechaVencimiento).toLocaleDateString(
+                              "es-CL",
+                            )
+                          : "Indefinido"}
                       </div>
                     </td>
                     <td style={{ padding: "10px 14px", fontSize: "12px" }}>
                       {item.fechaVencimiento ? (
                         isVencido(item.fechaVencimiento) ? (
-                          <span style={{ color: "#e74c3c", fontWeight: 600, fontSize: "11px" }}>Vencido</span>
+                          <span
+                            style={{
+                              color: "#e74c3c",
+                              fontWeight: 600,
+                              fontSize: "11px",
+                            }}
+                          >
+                            Vencido
+                          </span>
                         ) : (
-                          <span style={{ color: "#2ecc71", fontWeight: 600, fontSize: "11px" }}>Vigente</span>
+                          <span
+                            style={{
+                              color: "#2ecc71",
+                              fontWeight: 600,
+                              fontSize: "11px",
+                            }}
+                          >
+                            Vigente
+                          </span>
                         )
                       ) : (
-                        <span style={{ color: "var(--text-muted)", fontSize: "11px" }}>N/A</span>
+                        <span
+                          style={{
+                            color: "var(--text-muted)",
+                            fontSize: "11px",
+                          }}
+                        >
+                          N/A
+                        </span>
                       )}
                     </td>
-                    <td style={{ padding: "10px 14px", fontSize: "12px", color: "var(--text-primary)" }}>
-                      <a 
-                        href={item.archivoURL} 
-                        target="_blank" 
+                    <td
+                      style={{
+                        padding: "10px 14px",
+                        fontSize: "12px",
+                        color: "var(--text-primary)",
+                      }}
+                    >
+                      <a
+                        href={item.archivoURL}
+                        target="_blank"
                         rel="noopener noreferrer"
-                        style={{ 
-                          display: "inline-flex", 
-                          alignItems: "center", 
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
                           gap: "4px",
                           color: "var(--primary)",
                           textDecoration: "none",
-                          fontWeight: 500
+                          fontWeight: 500,
                         }}
                       >
                         <ExternalLink size={12} />

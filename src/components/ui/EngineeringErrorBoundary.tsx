@@ -17,13 +17,22 @@ interface State {
 export class EngineeringErrorBoundary extends Component<Props, State> {
   public state: State = {
     hasError: false,
-    error: null
+    error: null,
   };
 
   public static getDerivedStateFromError(error: Error): State {
     // Detect hydration errors which are common in Next.js when extensions inject code
-    if (error.message.includes('hydration') || error.message.includes('Minified React error #418') || error.message.includes('Minified React error #423')) {
-      return { hasError: true, error: new Error('Hydration Mismatch Detected: The UI rendering was disrupted by browser extensions or invalid DOM nesting.') };
+    if (
+      error.message.includes("hydration") ||
+      error.message.includes("Minified React error #418") ||
+      error.message.includes("Minified React error #423")
+    ) {
+      return {
+        hasError: true,
+        error: new Error(
+          "Hydration Mismatch Detected: The UI rendering was disrupted by browser extensions or invalid DOM nesting.",
+        ),
+      };
     }
     return { hasError: true, error };
   }
@@ -50,16 +59,17 @@ export class EngineeringErrorBoundary extends Component<Props, State> {
             <AlertTriangle className="w-8 h-8 text-red-500 animate-pulse" />
           </div>
           <div className="space-y-2 max-w-md">
-            <h2 className="text-lg md:text-xl font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest">
+            <h2 className="text-lg md:text-xl font-black text-[var(--text-primary)] dark:text-[var(--text-primary)] uppercase tracking-widest">
               Runtime Protection Triggered
             </h2>
-            <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest bg-red-500/10 py-1.5 px-3 rounded-lg inline-block">
-              {this.state.error?.message || "Ocurrió un error inesperado al calcular o serializar los datos."}
+            <p className="text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-widest bg-red-500/10 py-1.5 px-3 rounded-lg inline-block">
+              {this.state.error?.message ||
+                "Ocurrió un error inesperado al calcular o serializar los datos."}
             </p>
           </div>
           <button
             onClick={() => {
-              if (this.state.error?.message.includes('Hydration')) {
+              if (this.state.error?.message.includes("Hydration")) {
                 window.location.reload();
               } else {
                 this.setState({ hasError: false, error: null });
@@ -67,7 +77,10 @@ export class EngineeringErrorBoundary extends Component<Props, State> {
             }}
             className="flex items-center gap-2 px-6 py-3 bg-red-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-red-700 transition-colors shadow-lg hover:shadow-red-500/30"
           >
-            <RefreshCcw size={14} /> {this.state.error?.message.includes('Hydration') ? "Force Reload Environment" : "Restore Engine Session"}
+            <RefreshCcw size={14} />{" "}
+            {this.state.error?.message.includes("Hydration")
+              ? "Force Reload Environment"
+              : "Restore Engine Session"}
           </button>
         </div>
       );

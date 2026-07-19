@@ -15,12 +15,41 @@ export interface ActiveAlertsProps {
   alerts: AlertItem[];
 }
 
-const SEVERITY_STYLE: Record<AlertItem["severity"], {
-  bg: string; border: string; iconBg: string; iconColor: string; badgeBg: string; badgeColor: string;
-}> = {
-  alta:  { bg: "#FEF2F2", border: "#FECACA", iconBg: "#FEE2E2", iconColor: "#DC2626", badgeBg: "#FEE2E2", badgeColor: "#DC2626" },
-  media: { bg: "#FFFBEB", border: "#FDE68A", iconBg: "#FEF3C7", iconColor: "#D97706", badgeBg: "#FEF3C7", badgeColor: "#D97706" },
-  info:  { bg: "#EFF6FF", border: "#BFDBFE", iconBg: "#DBEAFE", iconColor: "#2D6BE4", badgeBg: "#DBEAFE", badgeColor: "#2D6BE4" },
+const SEVERITY_STYLE: Record<
+  AlertItem["severity"],
+  {
+    bg: string;
+    border: string;
+    iconBg: string;
+    iconColor: string;
+    badgeBg: string;
+    badgeColor: string;
+  }
+> = {
+  alta: {
+    bg: "#FEF2F2",
+    border: "#FECACA",
+    iconBg: "#FEE2E2",
+    iconColor: "#DC2626",
+    badgeBg: "#FEE2E2",
+    badgeColor: "#DC2626",
+  },
+  media: {
+    bg: "#FFFBEB",
+    border: "#FDE68A",
+    iconBg: "#FEF3C7",
+    iconColor: "#D97706",
+    badgeBg: "#FEF3C7",
+    badgeColor: "#D97706",
+  },
+  info: {
+    bg: "#EFF6FF",
+    border: "#BFDBFE",
+    iconBg: "#DBEAFE",
+    iconColor: "#2D6BE4",
+    badgeBg: "#DBEAFE",
+    badgeColor: "#2D6BE4",
+  },
 };
 
 export function ActiveAlerts({ alerts }: ActiveAlertsProps) {
@@ -28,8 +57,12 @@ export function ActiveAlerts({ alerts }: ActiveAlertsProps) {
     return (
       <div className="flex flex-col items-center justify-center gap-2 py-8 text-center">
         <CheckCircle2 size={28} style={{ color: "#16A34A" }} />
-        <p className="text-[11px] font-bold" style={{ color: "#16A34A" }}>Sin alertas activas</p>
-        <p className="text-[10px]" style={{ color: "#9CA3AF" }}>Todos los módulos están al día</p>
+        <p className="text-[11px] font-bold" style={{ color: "#16A34A" }}>
+          Sin alertas activas
+        </p>
+        <p className="text-[10px]" style={{ color: "#9CA3AF" }}>
+          Todos los módulos están al día
+        </p>
       </div>
     );
   }
@@ -52,10 +85,16 @@ export function ActiveAlerts({ alerts }: ActiveAlertsProps) {
                 <AlertTriangle size={13} color={s.iconColor} />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-[11px] font-bold truncate" style={{ color: "#1E3A5F" }}>
+                <p
+                  className="text-[11px] font-bold truncate"
+                  style={{ color: "#1E3A5F" }}
+                >
                   {alert.title}
                 </p>
-                <p className="text-[10px] mt-0.5 line-clamp-2" style={{ color: "#6B7280" }}>
+                <p
+                  className="text-[10px] mt-0.5 line-clamp-2"
+                  style={{ color: "#6B7280" }}
+                >
                   {alert.desc}
                 </p>
               </div>
@@ -71,7 +110,10 @@ export function ActiveAlerts({ alerts }: ActiveAlertsProps) {
       </div>
 
       {alerts.length > 4 && (
-        <p className="text-[10px] mt-2 font-semibold" style={{ color: "#94A3B8" }}>
+        <p
+          className="text-[10px] mt-2 font-semibold"
+          style={{ color: "#94A3B8" }}
+        >
           +{alerts.length - 4} alertas más
         </p>
       )}

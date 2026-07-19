@@ -1,0 +1,121 @@
+import { NextResponse } from "next/server";
+import { adminAuth } from "@/lib/firebaseAdmin";
+import { Resend } from "resend";
+import { validateEmail } from "@/lib/security";
+import {
+  checkRateLimit,
+  getClientIp,
+  RATE_LIMIT_CONFIGS,
+} from "@/lib/infrastructure/rateLimiter";
+
+const resend = new Resend(process.env.RESEND_API_KEY);
+
+/**
+ * SEGURIDAD — Prevención de enumeración de cuentas:
+ * Esta ruta SIEMPRE responde { success: true } al cliente, exista o no el
+ * correo. Si generatePasswordResetLink() falla porque el usuario no existe
+ * (auth/user-not-found), lo tratamos como éxito silencioso — el correo
+ * simplemente no se envía. Un atacante que pruebe correos al azar contra este
+ * endpoint no puede distinguir "cuenta existente" de "cuenta inexistente" ni
+ * por el mensaje ni por el status code. Solo fallamos duro ante errores de
+ * infraestructura genuinos (Resend caído, credenciales mal configuradas).
+ */
+export async function POST(request: Request) {
+  const ip = getClientIp(request);
+  const rl = await checkRateLimit(`reset-password:${ip}`, RATE_LIMIT_CONFIGS.AUTH);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Demasiados intentos. Espera unos minutos." },
+      { status: 429 },
+    );
+  }
+
+  let email: unknown;
+  try {
+    const body = await request.json();
+    email = body?.email;
+  } catch {
+    return NextResponse.json({ error: "Body inválido." }, { status: 400 });
+  }
+
+  if (typeof email !== "string" || !validateEmail(email)) {
+    return NextResponse.json(
+      { error: "Ingresa un correo electrónico válido." },
+      { status: 400 },
+    );
+  }
+  const cleanEmail = email.trim().toLowerCase();
+
+  try {
+    const link = await adminAuth().generatePasswordResetLink(cleanEmail);
+
+    const htmlContent = `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f9f9f9; padding: 40px 0; color: #333;">
+        <div style="max-width: 500px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,0.05); border: 1px solid #eaeaea;">
+          <div style="background-color: #000000; padding: 24px; text-align: center;">
+            <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.5px;">
+              OBRA<span style="color: #FF6B00;">PRO</span>
+            </h1>
+          </div>
+
+          <div style="padding: 32px 32px 40px;">
+            <h2 style="font-size: 20px; font-weight: 600; margin-top: 0; margin-bottom: 16px; color: #111;">
+              Restablece tu contraseña
+            </h2>
+            <p style="font-size: 15px; line-height: 24px; color: #555; margin-bottom: 24px;">
+              Hola,<br><br>
+              Hemos recibido una solicitud para restablecer la contraseña de tu cuenta en ObraPro.
+              Si no fuiste tú, puedes ignorar este correo de forma segura.
+            </p>
+
+            <div style="text-align: center; margin: 32px 0;">
+              <a href="${link}" style="display: inline-block; background-color: #FF6B00; color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none; padding: 14px 28px; border-radius: 8px; text-transform: uppercase; letter-spacing: 0.5px;">
+                Restablecer Contraseña
+              </a>
+            </div>
+
+            <p style="font-size: 13px; line-height: 20px; color: #888;">
+              Si el botón no funciona, copia y pega este enlace en tu navegador:<br>
+              <a href="${link}" style="color: #FF6B00; word-break: break-all;">${link}</a>
+            </p>
+          </div>
+
+          <div style="background-color: #fafafa; padding: 24px; text-align: center; border-top: 1px solid #eaeaea;">
+            <p style="font-size: 12px; color: #999; margin: 0;">
+              Este es un correo generado automáticamente. Protegido bajo Ley N° 21.719.<br>
+              &copy; ${new Date().getFullYear()} ObraPro SpA. Todos los derechos reservados.
+            </p>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const fromEmail =
+      process.env.RESEND_FROM_EMAIL &&
+      process.env.RESEND_FROM_EMAIL !== "PENDIENTE"
+        ? process.env.RESEND_FROM_EMAIL
+        : "ObraPro <onboarding@resend.dev>";
+
+    await resend.emails.send({
+      from: fromEmail,
+      to: cleanEmail,
+      subject: "Restablece tu contraseña en ObraPro",
+      html: htmlContent,
+    });
+
+    return NextResponse.json({ success: true });
+  } catch (error: unknown) {
+    const code = (error as { code?: string })?.code ?? "";
+    if (code === "auth/user-not-found") {
+      // No revelar que el correo no existe — éxito silencioso.
+      return NextResponse.json({ success: true });
+    }
+    // Error genuino de infraestructura: lo registramos server-side pero
+    // devolvemos un mensaje genérico, nunca error.message crudo.
+    console.error("[Reset Password API] Error:", error);
+    return NextResponse.json(
+      { error: "No se pudo procesar la solicitud. Intenta más tarde." },
+      { status: 500 },
+    );
+  }
+}

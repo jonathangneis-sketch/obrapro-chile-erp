@@ -12,7 +12,9 @@ export default function BillingError({ reset }: { reset: () => void }) {
         color: "var(--text-secondary)",
       }}
     >
-      <p style={{ fontSize: 14 }}>No se pudo cargar la página de suscripción.</p>
+      <p style={{ fontSize: 14 }}>
+        No se pudo cargar la página de suscripción.
+      </p>
       <button
         onClick={reset}
         style={{

@@ -1,14 +1,26 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Outfit, JetBrains_Mono } from "next/font/google";
 import { AuthProvider } from "@/contexts/AuthContext";
-import { ThemeProvider } from "@/contexts/ThemeContext";
+import { ThemeBootstrap } from "@/components/ui/ThemeBootstrap";
 import { DebugErrorBoundary } from "@/components/DebugErrorBoundary";
 import "@/app/globals.css";
 import { cn } from "@/lib/utils";
 
-const outfit     = Outfit({ subsets: ["latin"], variable: "--font-sora", weight: ["300","400","500","600","700","800"] }); // Mapeado a var(--font-sora) temporalmente
-const inter      = Inter({ subsets: ["latin"], variable: "--font-inter", weight: ["300","400","500","600","700"] }); 
-const jetbrains  = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains", weight: ["400","500","600"] });
+const outfit = Outfit({
+  subsets: ["latin"],
+  variable: "--font-sora",
+  weight: ["300", "400", "500", "600", "700", "800"],
+});
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  weight: ["300", "400", "500", "600", "700"],
+});
+const jetbrains = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-jetbrains",
+  weight: ["400", "500", "600"],
+});
 
 export const viewport: Viewport = {
   themeColor: "#001f3f",
@@ -19,41 +31,127 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: {
-    template: "%s — ObraPro Chile",
-    default: "ObraPro Chile",
+  metadataBase: new URL("https://obrapro.cl"),
+  title: { template: "%s — ObraPro Chile", default: "ObraPro Chile — El ERP de Ingeniería y Construcción" },
+  description:
+    "Sistema Operativo de la Construcción — ERP integral para proyectos de ingeniería, cálculo estructural, instalaciones (SEC/RIDDA) y presupuestos en Chile.",
+  keywords: ["construcción", "ingeniería", "erp", "arquitectura", "chile", "cálculo estructural", "presupuestos", "bim", "sec", "ridda"],
+  authors: [{ name: "ObraPro" }],
+  openGraph: {
+    type: "website",
+    locale: "es_CL",
+    url: "https://obrapro.cl",
+    siteName: "ObraPro Chile",
+    title: "ObraPro Chile — El ERP de Ingeniería y Construcción",
+    description: "Cálculo de instalaciones, presupuestos integrados y gestión BIM en un solo lugar.",
+    images: [
+      {
+        url: "/og-image.png", // Debes crear esta imagen y ponerla en public/
+        width: 1200,
+        height: 630,
+        alt: "ObraPro Chile Dashboard",
+      },
+    ],
   },
-  description: "Sistema Operativo de la Construcción — ERP integral para proyectos de ingeniería y construcción en Chile",
+  twitter: {
+    card: "summary_large_image",
+    title: "ObraPro Chile — El ERP de Ingeniería y Construcción",
+    description: "Cálculo de instalaciones, presupuestos integrados y gestión BIM en un solo lugar.",
+    images: ["/og-image.png"],
+  },
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
     title: "ObraPro Chile",
   },
-  formatDetection: {
-    telephone: false,
+  formatDetection: { telephone: false },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true },
   },
+  alternates: { canonical: "/" },
 };
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      name: "ObraPro Chile",
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      url: "https://obrapro.cl",
+      description: "ERP integral para gestion de proyectos.",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "CLP" },
+      inLanguage: "es-CL",
+    },
+    {
+      "@type": "Organization",
+      name: "ObraPro Chile",
+      url: "https://obrapro.cl",
+      description: "Software ERP para construccion.",
+      areaServed: { "@type": "Country", name: "Chile" },
+    },
+  ],
+};
+
+/**
+ * Script anti-FOUC — se ejecuta SINCRONAMENTE en el navegador antes del primer paint.
+ * Escrito como string literal para evitar que TypeScript o PowerShell lo interpole.
+ * Lee localStorage, aplica data-theme y data-mode en <html> antes de React hidratar.
+ */
+const antiFlashScript: string = [
+  "(function(){",
+  "  var K='obrapro:theme',D='graphite',",
+  "      DK=['graphite','midnight','ingenieria-clasica','ocean','emerald','royal','sunset'];",
+  "  try{",
+  "    var s=localStorage.getItem(K);",
+  "    var t=s||(window.matchMedia('(prefers-color-scheme:dark)').matches?D:'light-enterprise');",
+  "    var m=DK.indexOf(t)!==-1?'dark':'light';",
+  "    document.documentElement.setAttribute('data-theme',t);",
+  "    document.documentElement.setAttribute('data-mode',m);",
+  "    if(m==='dark') document.documentElement.classList.add('dark'); else document.documentElement.classList.remove('dark');",
+  "  }catch(e){",
+  "    document.documentElement.setAttribute('data-theme',D);",
+  "    document.documentElement.setAttribute('data-mode','dark');",
+  "    document.documentElement.classList.add('dark');",
+  "  }",
+  "})();",
+].join("\n");
 
 export default function RootLayout({
   children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+}: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="es" className={cn(
-      inter.variable,
-      outfit.variable, jetbrains.variable,
-      "font-sans"
-    )} suppressHydrationWarning>
-      <body className="antialiased min-h-screen selection:bg-blue-500/30 relative" suppressHydrationWarning>
-        <div className="fixed top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 z-50"></div>
+    <html
+      lang="es"
+      className={cn(
+        inter.variable,
+        outfit.variable,
+        jetbrains.variable,
+        "font-sans",
+      )}
+      suppressHydrationWarning
+    >
+      <head>
+        {/* CRITICO: primer elemento — bloquea el render hasta resolver el tema */}
+        <script dangerouslySetInnerHTML={{ __html: antiFlashScript }} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+      </head>
+      <body
+        className="antialiased min-h-screen relative"
+        suppressHydrationWarning
+      >
+        <div className="fixed top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 z-50" />
         <AuthProvider>
-          <ThemeProvider>
-            <DebugErrorBoundary>
-              {children}
-            </DebugErrorBoundary>
-          </ThemeProvider>
+          <ThemeBootstrap>
+            <DebugErrorBoundary>{children}</DebugErrorBoundary>
+          </ThemeBootstrap>
         </AuthProvider>
       </body>
     </html>

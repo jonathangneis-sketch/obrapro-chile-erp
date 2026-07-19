@@ -1,11 +1,15 @@
-'use client';
+"use client";
 
-import { useNetworkStatus } from '@/hooks/useNetworkStatus';
-import { processOfflineQueue } from '@/lib/services/offlineQueueService';
-import { useEffect, useRef, useState } from 'react';
-import { WifiOff, Wifi, Loader2 } from 'lucide-react';
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import { processOfflineQueue } from "@/lib/services/offlineQueueService";
+import { useEffect, useRef, useState } from "react";
+import { WifiOff, Wifi, Loader2 } from "lucide-react";
 
-export function ConstructionLayout({ children }: { children: React.ReactNode }) {
+export function ConstructionLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const isOnline = useNetworkStatus();
   const [isSyncing, setIsSyncing] = useState(false);
   const syncingRef = useRef(false);
@@ -25,18 +29,22 @@ export function ConstructionLayout({ children }: { children: React.ReactNode }) 
   }, [isOnline]);
 
   return (
-    <div className="min-h-screen bg-white text-black font-sans">
+    <div className="min-h-screen bg-[var(--bg-surface)] text-[var(--text-primary)] font-sans">
       <div className="sticky top-0 z-50 bg-yellow-400 border-b-4 border-black p-3 flex items-center justify-between shadow-md">
         <div className="flex items-center gap-2">
           {isOnline ? (
             <>
-              <Wifi className="w-5 h-5 text-black" />
-              <span className="font-bold text-black uppercase tracking-wide">En Línea</span>
+              <Wifi className="w-5 h-5 text-[var(--text-primary)]" />
+              <span className="font-bold text-[var(--text-primary)] uppercase tracking-wide">
+                En Línea
+              </span>
             </>
           ) : (
             <>
-              <WifiOff className="w-5 h-5 text-black" />
-              <span className="font-bold text-black uppercase tracking-wide">Modo Sin Conexión</span>
+              <WifiOff className="w-5 h-5 text-[var(--text-primary)]" />
+              <span className="font-bold text-[var(--text-primary)] uppercase tracking-wide">
+                Modo Sin Conexión
+              </span>
             </>
           )}
         </div>
@@ -49,9 +57,7 @@ export function ConstructionLayout({ children }: { children: React.ReactNode }) 
         )}
       </div>
 
-      <main className="p-4 md:p-6 max-w-3xl mx-auto space-y-6">
-        {children}
-      </main>
+      <main className="p-4 md:p-6 max-w-3xl mx-auto space-y-6">{children}</main>
     </div>
   );
 }

@@ -1,12 +1,22 @@
 "use client";
 
 import React from "react";
-import { useTheme, type ThemeId } from "@/contexts/ThemeContext";
+import {
+  useTheme,
+  type ThemeId,
+  type ThemeDefinition,
+} from "@/contexts/ThemeContext";
 import { Palette, Check, X, Monitor } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
-export default function ThemeSelector({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+export default function ThemeSelector({
+  isOpen,
+  onClose,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+}) {
   const { themes, themeDefinition, setTheme } = useTheme();
 
   if (!isOpen) return null;
@@ -14,7 +24,9 @@ export default function ThemeSelector({ isOpen, onClose }: { isOpen: boolean; on
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center p-6">
       <motion.div
-        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
         onClick={onClose}
         className="absolute inset-0 bg-black/50 backdrop-blur-sm"
       />
@@ -35,21 +47,40 @@ export default function ThemeSelector({ isOpen, onClose }: { isOpen: boolean; on
           style={{ borderColor: "var(--border-subtle)" }}
         >
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center"
-              style={{ background: "var(--primary-muted)", color: "var(--primary)" }}>
+            <div
+              className="w-8 h-8 rounded-lg flex items-center justify-center"
+              style={{
+                background: "var(--primary-muted)",
+                color: "var(--primary)",
+              }}
+            >
               <Palette size={16} />
             </div>
             <div>
-              <h2 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>Tema Visual</h2>
-              <p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>Elige la apariencia de la plataforma</p>
+              <h2
+                className="text-sm font-semibold"
+                style={{ color: "var(--text-primary)" }}
+              >
+                Tema Visual
+              </h2>
+              <p
+                className="text-xs mt-0.5"
+                style={{ color: "var(--text-muted)" }}
+              >
+                Elige la apariencia de la plataforma
+              </p>
             </div>
           </div>
           <button
             onClick={onClose}
             className="p-2 transition-colors rounded-lg"
             style={{ color: "var(--text-muted)" }}
-            onMouseEnter={e => (e.currentTarget.style.color = "var(--text-primary)")}
-            onMouseLeave={e => (e.currentTarget.style.color = "var(--text-muted)")}
+            onMouseEnter={(e) =>
+              (e.currentTarget.style.color = "var(--text-primary)")
+            }
+            onMouseLeave={(e) =>
+              (e.currentTarget.style.color = "var(--text-muted)")
+            }
           >
             <X size={16} />
           </button>
@@ -57,12 +88,14 @@ export default function ThemeSelector({ isOpen, onClose }: { isOpen: boolean; on
 
         {/* Temas */}
         <div className="p-6">
-          <p className="text-xs uppercase tracking-wider mb-4 flex items-center gap-2"
-            style={{ color: "var(--text-muted)" }}>
+          <p
+            className="text-xs uppercase tracking-wider mb-4 flex items-center gap-2"
+            style={{ color: "var(--text-muted)" }}
+          >
             <Monitor size={12} /> Temas disponibles
           </p>
           <div className="grid grid-cols-2 gap-3">
-            {themes.map((t) => {
+            {themes.map((t: ThemeDefinition) => {
               const isActive = themeDefinition.id === t.id;
               return (
                 <button
@@ -70,32 +103,60 @@ export default function ThemeSelector({ isOpen, onClose }: { isOpen: boolean; on
                   onClick={() => setTheme(t.id as ThemeId)}
                   className={cn(
                     "flex items-center gap-3 p-4 rounded-xl border text-left transition-all",
-                    isActive ? "ring-1" : "hover:brightness-110"
+                    isActive ? "ring-1" : "hover:brightness-110",
                   )}
                   style={{
-                    background: isActive ? "var(--primary-muted)" : "var(--bg-elevated)",
-                    borderColor: isActive ? "var(--primary)" : "var(--border-subtle)",
+                    background: isActive
+                      ? "var(--primary-muted)"
+                      : "var(--bg-elevated)",
+                    borderColor: isActive
+                      ? "var(--primary)"
+                      : "var(--border-subtle)",
                     ...(isActive ? { ringColor: "var(--primary)" } : {}),
                   }}
                 >
                   {/* Swatch */}
                   <div
                     className="w-10 h-10 rounded-lg shrink-0 border overflow-hidden"
-                    style={{ borderColor: "var(--border-subtle)", backgroundColor: t.preview.bg }}
+                    style={{
+                      borderColor: "var(--border-subtle)",
+                      backgroundColor: t.preview.bg,
+                    }}
                   >
-                    <div className="w-full h-1/2" style={{ backgroundColor: t.preview.primary }} />
+                    <div
+                      className="w-full h-1/2"
+                      style={{ backgroundColor: t.preview.primary }}
+                    />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-medium leading-tight truncate"
-                      style={{ color: isActive ? "var(--text-primary)" : "var(--text-secondary)" }}>
+                    <p
+                      className="text-xs font-medium leading-tight truncate"
+                      style={{
+                        color: isActive
+                          ? "var(--text-primary)"
+                          : "var(--text-secondary)",
+                      }}
+                    >
                       {t.name}
                     </p>
                     <div className="flex gap-1 mt-1.5">
-                      <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: t.preview.primary }} />
-                      <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: t.preview.accent }} />
+                      <div
+                        className="w-2.5 h-2.5 rounded-full"
+                        style={{ backgroundColor: t.preview.primary }}
+                      />
+                      <div
+                        className="w-2.5 h-2.5 rounded-full"
+                        style={{ backgroundColor: t.preview.accent }}
+                      />
                     </div>
                   </div>
-                  {isActive && <Check size={14} style={{ color: "var(--primary)" }} className="shrink-0" />}
+                  {isActive && (
+                    <Check
+                      size={14}
+                      style={{ color: "var(--primary)" }}
+                      className="shrink-0"
+                    />
+                  )}
                 </button>
               );
             })}
@@ -103,7 +164,10 @@ export default function ThemeSelector({ isOpen, onClose }: { isOpen: boolean; on
         </div>
 
         <div className="px-6 pb-5">
-          <p className="text-[10px] text-center" style={{ color: "var(--text-muted)" }}>
+          <p
+            className="text-[10px] text-center"
+            style={{ color: "var(--text-muted)" }}
+          >
             Preferencia guardada automáticamente · ObraPro Chile
           </p>
         </div>

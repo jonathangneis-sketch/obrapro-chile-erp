@@ -3,45 +3,247 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
-import { RRHHRepository } from "@/lib/repositories/RRHHRepo";
+import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
+import { Timestamp } from "firebase/firestore";
 import { Trabajador } from "@/types/rrhh";
-import { HardHat, Plus, Search, Filter, AlertTriangle, CheckCircle, Clock, Loader2, X, User } from "lucide-react";
+import {
+  HardHat,
+  Plus,
+  Search,
+  Filter,
+  AlertTriangle,
+  CheckCircle,
+  Clock,
+  Loader2,
+  X,
+  User,
+} from "lucide-react";
 
-const ESTADO_STYLES: Record<string, { bg: string; color: string; border: string }> = {
-  activo:     { bg: "rgba(16,185,129,0.1)", color: "#059669", border: "rgba(16,185,129,0.3)" },
-  licencia:   { bg: "rgba(245,158,11,0.1)", color: "#D97706", border: "rgba(245,158,11,0.3)" },
-  suspendido: { bg: "rgba(239,68,68,0.1)",  color: "#DC2626", border: "rgba(239,68,68,0.3)"  },
-  finiquitado:{ bg: "var(--bg-base)",        color: "var(--text-muted)", border: "var(--border-subtle)" },
+const ESTADO_STYLES: Record<
+  string,
+  { bg: string; color: string; border: string }
+> = {
+  activo: {
+    bg: "rgba(16,185,129,0.1)",
+    color: "#059669",
+    border: "rgba(16,185,129,0.3)",
+  },
+  licencia: {
+    bg: "rgba(245,158,11,0.1)",
+    color: "#D97706",
+    border: "rgba(245,158,11,0.3)",
+  },
+  suspendido: {
+    bg: "rgba(239,68,68,0.1)",
+    color: "#DC2626",
+    border: "rgba(239,68,68,0.3)",
+  },
+  finiquitado: {
+    bg: "var(--bg-base)",
+    color: "var(--text-muted)",
+    border: "var(--border-subtle)",
+  },
 };
 
 const sty = {
-  page:   { padding: "1.5rem", maxWidth: 1600, margin: "0 auto", display: "flex", flexDirection: "column" as const, gap: "1.5rem" },
-  header: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap" as const, gap: "1rem" },
-  titleRow:{ display: "flex", alignItems: "center", gap: "0.5rem", color: "var(--text-primary)", fontSize: "1.25rem", fontWeight: 700 },
-  subtitle:{ color: "var(--text-secondary)", fontSize: "0.8rem", marginTop: "0.25rem" },
-  search: { background: "var(--bg-surface)", border: "1px solid var(--border-default)", borderRadius: "0.5rem", padding: "0.75rem", display: "flex", gap: "0.75rem", alignItems: "center" },
-  searchInner:{ flex: 1, position: "relative" as const },
-  searchInput:{ width: "100%", background: "var(--bg-base)", border: "1px solid var(--border-default)", borderRadius: "0.375rem", padding: "0.5rem 0.75rem 0.5rem 2.25rem", color: "var(--text-primary)", fontSize: "0.875rem", outline: "none", boxSizing: "border-box" as const },
-  searchIcon:{ position: "absolute" as const, left: "0.625rem", top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)", pointerEvents: "none" as const },
-  filterBtn:{ display: "flex", alignItems: "center", gap: "0.5rem", color: "var(--text-secondary)", padding: "0.5rem 0.75rem", border: "1px solid var(--border-default)", borderRadius: "0.375rem", background: "var(--bg-base)", cursor: "pointer", fontSize: "0.8rem" },
-  grid:   { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: "1rem" },
-  card:   { background: "var(--bg-surface)", borderRadius: "0.75rem", border: "1px solid var(--border-default)", overflow: "hidden", display: "flex", flexDirection: "column" as const },
-  cardBody:{ padding: "1rem", flex: 1, display: "flex", flexDirection: "column" as const, gap: "0.5rem" },
-  row:    { display: "flex", justifyContent: "space-between", alignItems: "center" },
-  tag:    { fontSize: "0.65rem", padding: "0.15rem 0.5rem", borderRadius: "9999px", fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: "0.05em", border: "1px solid" },
-  mono:   { fontFamily: "var(--font-mono, monospace)", fontSize: "0.7rem", color: "var(--text-muted)" },
-  infoRow:{ display: "flex", alignItems: "center", gap: "0.5rem", background: "var(--bg-base)", borderRadius: "0.375rem", padding: "0.4rem 0.6rem" },
-  metaRow:{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.75rem" },
-  divider:{ borderTop: "1px solid var(--border-subtle)", margin: "0.25rem 0" },
-  emptyState:{ textAlign: "center" as const, padding: "5rem 1rem", border: "2px dashed var(--border-subtle)", borderRadius: "0.75rem", background: "var(--bg-surface)" },
-  primaryBtn:{ display: "flex", alignItems: "center", gap: "0.5rem", background: "var(--primary)", color: "#fff", padding: "0.5rem 1rem", borderRadius: "0.5rem", fontWeight: 600, fontSize: "0.875rem", border: "none", cursor: "pointer" },
-  modal:  { position: "fixed" as const, inset: 0, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50 },
-  modalBox:{ background: "var(--bg-surface)", borderRadius: "0.75rem", border: "1px solid var(--border-default)", padding: "1.5rem", width: "min(560px, 90vw)", display: "flex", flexDirection: "column" as const, gap: "1rem", maxHeight: "90vh", overflowY: "auto" as const },
-  modalTitle:{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "var(--text-primary)", fontWeight: 700, fontSize: "1rem" },
-  label:  { color: "var(--text-secondary)", fontSize: "0.75rem", fontWeight: 600, display: "block", marginBottom: "0.25rem" },
-  input:  { width: "100%", background: "var(--bg-base)", border: "1px solid var(--border-default)", borderRadius: "0.375rem", padding: "0.5rem 0.75rem", color: "var(--text-primary)", fontSize: "0.875rem", outline: "none", boxSizing: "border-box" as const },
-  formGrid:{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" },
-  checkRow:{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.8rem", color: "var(--text-primary)" },
+  page: {
+    padding: "1.5rem",
+    maxWidth: 1600,
+    margin: "0 auto",
+    display: "flex",
+    flexDirection: "column" as const,
+    gap: "1.5rem",
+  },
+  header: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    flexWrap: "wrap" as const,
+    gap: "1rem",
+  },
+  titleRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: "0.5rem",
+    color: "var(--text-primary)",
+    fontSize: "1.25rem",
+    fontWeight: 700,
+  },
+  subtitle: {
+    color: "var(--text-secondary)",
+    fontSize: "0.8rem",
+    marginTop: "0.25rem",
+  },
+  search: {
+    background: "var(--bg-surface)",
+    border: "1px solid var(--border-default)",
+    borderRadius: "0.5rem",
+    padding: "0.75rem",
+    display: "flex",
+    gap: "0.75rem",
+    alignItems: "center",
+  },
+  searchInner: { flex: 1, position: "relative" as const },
+  searchInput: {
+    width: "100%",
+    background: "var(--bg-base)",
+    border: "1px solid var(--border-default)",
+    borderRadius: "0.375rem",
+    padding: "0.5rem 0.75rem 0.5rem 2.25rem",
+    color: "var(--text-primary)",
+    fontSize: "0.875rem",
+    outline: "none",
+    boxSizing: "border-box" as const,
+  },
+  searchIcon: {
+    position: "absolute" as const,
+    left: "0.625rem",
+    top: "50%",
+    transform: "translateY(-50%)",
+    color: "var(--text-muted)",
+    pointerEvents: "none" as const,
+  },
+  filterBtn: {
+    display: "flex",
+    alignItems: "center",
+    gap: "0.5rem",
+    color: "var(--text-secondary)",
+    padding: "0.5rem 0.75rem",
+    border: "1px solid var(--border-default)",
+    borderRadius: "0.375rem",
+    background: "var(--bg-base)",
+    cursor: "pointer",
+    fontSize: "0.8rem",
+  },
+  grid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
+    gap: "1rem",
+  },
+  card: {
+    background: "var(--bg-surface)",
+    borderRadius: "0.75rem",
+    border: "1px solid var(--border-default)",
+    overflow: "hidden",
+    display: "flex",
+    flexDirection: "column" as const,
+  },
+  cardBody: {
+    padding: "1rem",
+    flex: 1,
+    display: "flex",
+    flexDirection: "column" as const,
+    gap: "0.5rem",
+  },
+  row: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  tag: {
+    fontSize: "0.65rem",
+    padding: "0.15rem 0.5rem",
+    borderRadius: "9999px",
+    fontWeight: 700,
+    textTransform: "uppercase" as const,
+    letterSpacing: "0.05em",
+    border: "1px solid",
+  },
+  mono: {
+    fontFamily: "var(--font-mono, monospace)",
+    fontSize: "0.7rem",
+    color: "var(--text-muted)",
+  },
+  infoRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: "0.5rem",
+    background: "var(--bg-base)",
+    borderRadius: "0.375rem",
+    padding: "0.4rem 0.6rem",
+  },
+  metaRow: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    fontSize: "0.75rem",
+  },
+  divider: { borderTop: "1px solid var(--border-subtle)", margin: "0.25rem 0" },
+  emptyState: {
+    textAlign: "center" as const,
+    padding: "5rem 1rem",
+    border: "2px dashed var(--border-subtle)",
+    borderRadius: "0.75rem",
+    background: "var(--bg-surface)",
+  },
+  primaryBtn: {
+    display: "flex",
+    alignItems: "center",
+    gap: "0.5rem",
+    background: "var(--primary)",
+    color: "#fff",
+    padding: "0.5rem 1rem",
+    borderRadius: "0.5rem",
+    fontWeight: 600,
+    fontSize: "0.875rem",
+    border: "none",
+    cursor: "pointer",
+  },
+  modal: {
+    position: "fixed" as const,
+    inset: 0,
+    background: "rgba(0,0,0,0.6)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 50,
+  },
+  modalBox: {
+    background: "var(--bg-surface)",
+    borderRadius: "0.75rem",
+    border: "1px solid var(--border-default)",
+    padding: "1.5rem",
+    width: "min(560px, 90vw)",
+    display: "flex",
+    flexDirection: "column" as const,
+    gap: "1rem",
+    maxHeight: "90vh",
+    overflowY: "auto" as const,
+  },
+  modalTitle: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    color: "var(--text-primary)",
+    fontWeight: 700,
+    fontSize: "1rem",
+  },
+  label: {
+    color: "var(--text-secondary)",
+    fontSize: "0.75rem",
+    fontWeight: 600,
+    display: "block",
+    marginBottom: "0.25rem",
+  },
+  input: {
+    width: "100%",
+    background: "var(--bg-base)",
+    border: "1px solid var(--border-default)",
+    borderRadius: "0.375rem",
+    padding: "0.5rem 0.75rem",
+    color: "var(--text-primary)",
+    fontSize: "0.875rem",
+    outline: "none",
+    boxSizing: "border-box" as const,
+  },
+  formGrid: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" },
+  checkRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: "0.5rem",
+    fontSize: "0.8rem",
+    color: "var(--text-primary)",
+  },
 };
 
 interface FormData {
@@ -59,51 +261,117 @@ interface FormData {
 }
 
 const emptyForm = (): FormData => ({
-  nombres: "", apellidos: "", rut: "", cargoId: "", tipoContrato: "por_faena",
-  sueldoBase: "", afp: "Habitat", prevision: "fonasa", mutual: "achs",
-  fechaIngreso: new Date().toISOString().split("T")[0], tieneODI: false,
+  nombres: "",
+  apellidos: "",
+  rut: "",
+  cargoId: "",
+  tipoContrato: "por_faena",
+  sueldoBase: "",
+  afp: "Habitat",
+  prevision: "fonasa",
+  mutual: "achs",
+  fechaIngreso: new Date().toISOString().split("T")[0],
+  tieneODI: false,
 });
 
 const formatCLP = (n: number) =>
-  new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
+  new Intl.NumberFormat("es-CL", {
+    style: "currency",
+    currency: "CLP",
+    maximumFractionDigits: 0,
+  }).format(n);
 
 function TrabajadorCard({ t }: { t: Trabajador }) {
   const est = ESTADO_STYLES[t.estado] ?? ESTADO_STYLES.finiquitado;
-  const fechaStr = t.fechaIngreso?.toDate?.()?.toLocaleDateString("es-CL") ?? String(t.fechaIngreso ?? "");
+  const fechaStr =
+    t.fechaIngreso?.toDate?.()?.toLocaleDateString("es-CL") ??
+    String(t.fechaIngreso ?? "");
   return (
-    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} style={sty.card}>
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      style={sty.card}
+    >
       <div style={{ height: 3, background: "var(--primary)" }} />
       <div style={sty.cardBody}>
         <div style={sty.row}>
           <div>
-            <h3 style={{ fontWeight: 700, color: "var(--text-primary)", fontSize: "0.875rem", lineHeight: 1.3 }}>
+            <h3
+              style={{
+                fontWeight: 700,
+                color: "var(--text-primary)",
+                fontSize: "0.875rem",
+                lineHeight: 1.3,
+              }}
+            >
               {t.nombres} {t.apellidos}
             </h3>
             <span style={sty.mono}>{t.id}</span>
           </div>
-          <span style={{ ...sty.tag, background: est.bg, color: est.color, borderColor: est.border }}>
+          <span
+            style={{
+              ...sty.tag,
+              background: est.bg,
+              color: est.color,
+              borderColor: est.border,
+            }}
+          >
             {t.estado}
           </span>
         </div>
 
         <div style={sty.infoRow}>
           <HardHat size={14} style={{ color: "var(--text-muted)" }} />
-          <span style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--text-primary)" }}>{t.cargoId}</span>
+          <span
+            style={{
+              fontSize: "0.8rem",
+              fontWeight: 600,
+              color: "var(--text-primary)",
+            }}
+          >
+            {t.cargoId}
+          </span>
         </div>
 
         <div style={sty.divider} />
 
         <div style={sty.metaRow}>
           {t.tieneODI ? (
-            <span style={{ display: "flex", alignItems: "center", gap: "0.25rem", color: "#059669", fontSize: "0.75rem", fontWeight: 600 }}>
+            <span
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "0.25rem",
+                color: "#059669",
+                fontSize: "0.75rem",
+                fontWeight: 600,
+              }}
+            >
               <CheckCircle size={13} /> ODI Al Día
             </span>
           ) : (
-            <span style={{ display: "flex", alignItems: "center", gap: "0.25rem", color: "#DC2626", fontSize: "0.75rem", fontWeight: 600 }}>
+            <span
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "0.25rem",
+                color: "#DC2626",
+                fontSize: "0.75rem",
+                fontWeight: 600,
+              }}
+            >
               <AlertTriangle size={13} /> Sin ODI
             </span>
           )}
-          <span style={{ display: "flex", alignItems: "center", gap: "0.25rem", color: "var(--text-muted)", fontSize: "0.75rem" }}>
+          <span
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "0.25rem",
+              color: "var(--text-muted)",
+              fontSize: "0.75rem",
+            }}
+          >
             <Clock size={12} /> {fechaStr}
           </span>
         </div>
@@ -121,13 +389,15 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
   const [saving, setSaving] = useState(false);
 
   const { sesion, user } = useAuth();
-  const repo = new RRHHRepository();
 
   async function loadTrabajadores() {
     if (!sesion?.organizationId) return;
     setLoading(true);
     try {
-      const data = await repo.listTrabajadores(sesion.organizationId, projectId);
+      const data = await RRHHDocumentosRepository.listTrabajadoresPorProyecto(
+        sesion.organizationId,
+        projectId,
+      );
       setTrabajadores(data);
     } catch (error: unknown) {
       console.error(error);
@@ -142,17 +412,19 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
   }, [projectId, sesion?.organizationId]);
 
   const handleSubmit = async () => {
-    if (!sesion?.organizationId || !form.rut || !form.nombres || !form.apellidos) return;
+    if (
+      !sesion?.organizationId ||
+      !form.rut ||
+      !form.nombres ||
+      !form.apellidos
+    )
+      return;
     setSaving(true);
     try {
       const fechaDate = new Date(form.fechaIngreso + "T12:00:00");
-      const ts = {
-        toDate: () => fechaDate,
-        seconds: Math.floor(fechaDate.getTime() / 1000),
-        nanoseconds: 0,
-      } as unknown as Trabajador["fechaIngreso"];
+      const ts = Timestamp.fromDate(fechaDate);
 
-      await repo.addTrabajador(sesion.organizationId, form.rut, {
+      await RRHHDocumentosRepository.crearTrabajador(sesion.organizationId, {
         proyectoId: projectId,
         nombres: form.nombres,
         apellidos: form.apellidos,
@@ -166,7 +438,6 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
         fechaIngreso: ts,
         tieneODI: form.tieneODI,
         estado: "activo",
-        creadoPor: user?.uid || "",
       });
       setShowModal(false);
       setForm(emptyForm());
@@ -178,11 +449,14 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
     }
   };
 
-  const filtrados = trabajadores.filter(t =>
-    filtro === "" ||
-    `${t.nombres} ${t.apellidos}`.toLowerCase().includes(filtro.toLowerCase()) ||
-    t.id.toLowerCase().includes(filtro.toLowerCase()) ||
-    t.cargoId.toLowerCase().includes(filtro.toLowerCase())
+  const filtrados = trabajadores.filter(
+    (t) =>
+      filtro === "" ||
+      `${t.nombres} ${t.apellidos}`
+        .toLowerCase()
+        .includes(filtro.toLowerCase()) ||
+      t.id.toLowerCase().includes(filtro.toLowerCase()) ||
+      t.cargoId.toLowerCase().includes(filtro.toLowerCase()),
   );
 
   return (
@@ -194,7 +468,9 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
             <HardHat size={22} style={{ color: "var(--accent)" }} />
             <span>Directorio de Personal</span>
           </div>
-          <p style={sty.subtitle}>Control de cuadrillas, cargos y prevención de riesgos en la obra.</p>
+          <p style={sty.subtitle}>
+            Control de cuadrillas, cargos y prevención de riesgos en la obra.
+          </p>
         </div>
         <button onClick={() => setShowModal(true)} style={sty.primaryBtn}>
           <Plus size={16} /> Fichar Trabajador
@@ -209,7 +485,7 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
             type="text"
             placeholder="Buscar por RUT, Nombre o Cargo..."
             value={filtro}
-            onChange={e => setFiltro(e.target.value)}
+            onChange={(e) => setFiltro(e.target.value)}
             style={sty.searchInput}
           />
         </div>
@@ -220,16 +496,43 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
 
       {/* Contenido */}
       {loading ? (
-        <div style={{ display: "flex", justifyContent: "center", padding: "3rem 0" }}>
-          <Loader2 size={32} className="animate-spin" style={{ color: "var(--text-muted)" }} />
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "center",
+            padding: "3rem 0",
+          }}
+        >
+          <Loader2
+            size={32}
+            className="animate-spin"
+            style={{ color: "var(--text-muted)" }}
+          />
         </div>
       ) : filtrados.length === 0 ? (
         <div style={sty.emptyState}>
-          <User size={48} style={{ margin: "0 auto 1rem", color: "var(--text-muted)" }} />
-          <h3 style={{ color: "var(--text-primary)", fontWeight: 700, fontSize: "1rem" }}>
-            {trabajadores.length === 0 ? "No hay personal asignado" : "Sin resultados"}
+          <User
+            size={48}
+            style={{ margin: "0 auto 1rem", color: "var(--text-muted)" }}
+          />
+          <h3
+            style={{
+              color: "var(--text-primary)",
+              fontWeight: 700,
+              fontSize: "1rem",
+            }}
+          >
+            {trabajadores.length === 0
+              ? "No hay personal asignado"
+              : "Sin resultados"}
           </h3>
-          <p style={{ color: "var(--text-secondary)", fontSize: "0.875rem", marginTop: "0.25rem" }}>
+          <p
+            style={{
+              color: "var(--text-secondary)",
+              fontSize: "0.875rem",
+              marginTop: "0.25rem",
+            }}
+          >
             {trabajadores.length === 0
               ? "Ficha al primer trabajador en este proyecto para comenzar el control."
               : "Intenta con otro término de búsqueda."}
@@ -238,7 +541,9 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
       ) : (
         <div style={sty.grid}>
           <AnimatePresence>
-            {filtrados.map(t => <TrabajadorCard key={t.id} t={t} />)}
+            {filtrados.map((t) => (
+              <TrabajadorCard key={t.id} t={t} />
+            ))}
           </AnimatePresence>
         </div>
       )}
@@ -251,7 +556,9 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             style={sty.modal}
-            onClick={e => { if (e.target === e.currentTarget) setShowModal(false); }}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowModal(false);
+            }}
           >
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
@@ -261,7 +568,15 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
             >
               <div style={sty.modalTitle}>
                 <span>Fichar Nuevo Trabajador</span>
-                <button onClick={() => setShowModal(false)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)" }}>
+                <button
+                  onClick={() => setShowModal(false)}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    cursor: "pointer",
+                    color: "var(--text-muted)",
+                  }}
+                >
                   <X size={20} />
                 </button>
               </div>
@@ -269,47 +584,118 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
               <div style={sty.formGrid}>
                 <div>
                   <label style={sty.label}>Nombres</label>
-                  <input value={form.nombres} onChange={e => setForm(f => ({ ...f, nombres: e.target.value }))} placeholder="Juan Carlos" style={sty.input} />
+                  <input
+                    value={form.nombres}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, nombres: e.target.value }))
+                    }
+                    placeholder="Juan Carlos"
+                    style={sty.input}
+                  />
                 </div>
                 <div>
                   <label style={sty.label}>Apellidos</label>
-                  <input value={form.apellidos} onChange={e => setForm(f => ({ ...f, apellidos: e.target.value }))} placeholder="Pérez González" style={sty.input} />
+                  <input
+                    value={form.apellidos}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, apellidos: e.target.value }))
+                    }
+                    placeholder="Pérez González"
+                    style={sty.input}
+                  />
                 </div>
                 <div>
                   <label style={sty.label}>RUT (sin puntos, con guión)</label>
-                  <input value={form.rut} onChange={e => setForm(f => ({ ...f, rut: e.target.value }))} placeholder="15123456-K" style={sty.input} />
+                  <input
+                    value={form.rut}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, rut: e.target.value }))
+                    }
+                    placeholder="15123456-K"
+                    style={sty.input}
+                  />
                 </div>
                 <div>
                   <label style={sty.label}>Cargo</label>
-                  <input value={form.cargoId} onChange={e => setForm(f => ({ ...f, cargoId: e.target.value }))} placeholder="Maestro Carpintero" style={sty.input} />
+                  <input
+                    value={form.cargoId}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, cargoId: e.target.value }))
+                    }
+                    placeholder="Maestro Carpintero"
+                    style={sty.input}
+                  />
                 </div>
                 <div>
                   <label style={sty.label}>Tipo Contrato</label>
-                  <select value={form.tipoContrato} onChange={e => setForm(f => ({ ...f, tipoContrato: e.target.value as FormData["tipoContrato"] }))} style={sty.input}>
+                  <select
+                    value={form.tipoContrato}
+                    onChange={(e) =>
+                      setForm((f) => ({
+                        ...f,
+                        tipoContrato: e.target
+                          .value as FormData["tipoContrato"],
+                      }))
+                    }
+                    style={sty.input}
+                  >
                     <option value="indefinido">Indefinido</option>
                     <option value="plazo_fijo">Plazo Fijo</option>
                     <option value="por_faena">Obra o Faena</option>
-                    <option value="honorarios">Honorarios</option>
+                    <option value="subcontrato">Subcontrato</option>
                   </select>
                 </div>
                 <div>
                   <label style={sty.label}>Sueldo Base (CLP)</label>
-                  <input type="number" value={form.sueldoBase} onChange={e => setForm(f => ({ ...f, sueldoBase: e.target.value }))} placeholder="800000" style={sty.input} />
+                  <input
+                    type="number"
+                    value={form.sueldoBase}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, sueldoBase: e.target.value }))
+                    }
+                    placeholder="800000"
+                    style={sty.input}
+                  />
                 </div>
                 <div>
                   <label style={sty.label}>AFP</label>
-                  <input value={form.afp} onChange={e => setForm(f => ({ ...f, afp: e.target.value }))} placeholder="Habitat" style={sty.input} />
+                  <input
+                    value={form.afp}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, afp: e.target.value }))
+                    }
+                    placeholder="Habitat"
+                    style={sty.input}
+                  />
                 </div>
                 <div>
                   <label style={sty.label}>Previsión de Salud</label>
-                  <select value={form.prevision} onChange={e => setForm(f => ({ ...f, prevision: e.target.value as FormData["prevision"] }))} style={sty.input}>
+                  <select
+                    value={form.prevision}
+                    onChange={(e) =>
+                      setForm((f) => ({
+                        ...f,
+                        prevision: e.target.value as FormData["prevision"],
+                      }))
+                    }
+                    style={sty.input}
+                  >
                     <option value="fonasa">Fonasa</option>
                     <option value="isapre">Isapre</option>
                   </select>
                 </div>
                 <div>
                   <label style={sty.label}>Mutual de Seguridad</label>
-                  <select value={form.mutual} onChange={e => setForm(f => ({ ...f, mutual: e.target.value as FormData["mutual"] }))} style={sty.input}>
+                  <select
+                    value={form.mutual}
+                    onChange={(e) =>
+                      setForm((f) => ({
+                        ...f,
+                        mutual: e.target.value as FormData["mutual"],
+                      }))
+                    }
+                    style={sty.input}
+                  >
                     <option value="achs">ACHS</option>
                     <option value="isl">ISL (CChC)</option>
                     <option value="ist">IST</option>
@@ -317,26 +703,68 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                 </div>
                 <div>
                   <label style={sty.label}>Fecha de Ingreso</label>
-                  <input type="date" value={form.fechaIngreso} onChange={e => setForm(f => ({ ...f, fechaIngreso: e.target.value }))} style={sty.input} />
+                  <input
+                    type="date"
+                    value={form.fechaIngreso}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, fechaIngreso: e.target.value }))
+                    }
+                    style={sty.input}
+                  />
                 </div>
                 <div style={{ gridColumn: "span 2" }}>
                   <label style={sty.checkRow}>
-                    <input type="checkbox" checked={form.tieneODI} onChange={e => setForm(f => ({ ...f, tieneODI: e.target.checked }))} />
+                    <input
+                      type="checkbox"
+                      checked={form.tieneODI}
+                      onChange={(e) =>
+                        setForm((f) => ({ ...f, tieneODI: e.target.checked }))
+                      }
+                    />
                     Tiene ODI firmado (Obligación de Informar riesgos)
                   </label>
                 </div>
               </div>
 
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.75rem" }}>
-                <button onClick={() => setShowModal(false)} style={{ padding: "0.5rem 1rem", borderRadius: "0.375rem", border: "1px solid var(--border-default)", background: "var(--bg-base)", color: "var(--text-secondary)", cursor: "pointer", fontSize: "0.875rem" }}>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "flex-end",
+                  gap: "0.75rem",
+                }}
+              >
+                <button
+                  onClick={() => setShowModal(false)}
+                  style={{
+                    padding: "0.5rem 1rem",
+                    borderRadius: "0.375rem",
+                    border: "1px solid var(--border-default)",
+                    background: "var(--bg-base)",
+                    color: "var(--text-secondary)",
+                    cursor: "pointer",
+                    fontSize: "0.875rem",
+                  }}
+                >
                   Cancelar
                 </button>
                 <button
                   onClick={() => void handleSubmit()}
-                  disabled={saving || !form.rut || !form.nombres || !form.apellidos}
-                  style={{ ...sty.primaryBtn, opacity: (saving || !form.rut || !form.nombres || !form.apellidos) ? 0.5 : 1 }}
+                  disabled={
+                    saving || !form.rut || !form.nombres || !form.apellidos
+                  }
+                  style={{
+                    ...sty.primaryBtn,
+                    opacity:
+                      saving || !form.rut || !form.nombres || !form.apellidos
+                        ? 0.5
+                        : 1,
+                  }}
                 >
-                  {saving ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
+                  {saving ? (
+                    <Loader2 size={16} className="animate-spin" />
+                  ) : (
+                    <Plus size={16} />
+                  )}
                   Fichar
                 </button>
               </div>

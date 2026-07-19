@@ -5,14 +5,27 @@
  * Basado en formato DT Chile - Ley 20.123 subcontratación
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { checkRateLimit, rateLimitHeaders, EXPORT_RATE_LIMIT } from '@/lib/security/rateLimit';
-import { sanitizeString, sanitizeRUT, sanitizeNumber } from '@/lib/security/sanitize';
-import { getClientIP, rateLimitedResponse, badRequestResponse } from '@/lib/security/apiAuth';
-import { verifyRequestAuth } from '@/lib/auth/apiAuth';
+import { NextRequest, NextResponse } from "next/server";
+import {
+  checkRateLimit,
+  rateLimitHeaders,
+  EXPORT_RATE_LIMIT,
+} from "@/lib/security/rateLimit";
+import {
+  sanitizeString,
+  sanitizeRUT,
+  sanitizeNumber,
+} from "@/lib/security/sanitize";
+import {
+  getClientIP,
+  rateLimitedResponse,
+  badRequestResponse,
+} from "@/lib/security/apiAuth";
+import { verifyRequestAuth } from "@/lib/auth/apiAuth";
+import { Trabajador as CoreTrabajador } from "@/types/rrhh";
 
 interface ContratoData {
-  tipo: 'contrato' | 'finiquito';
+  tipo: "contrato" | "finiquito";
   rutEmpresa: string;
   razonSocial: string;
   rutTrabajador: string;
@@ -21,12 +34,12 @@ interface ContratoData {
   sueldoBase: number;
   fechaInicio: string;
   fechaTermino?: string;
-  tipoContrato: 'indefinido' | 'plazo_fijo' | 'obra_faena';
-  causalTermino?: string;    // para finiquito
-  montoFiniquito?: number;   // para finiquito
+  tipoContrato: CoreTrabajador["tipoContrato"];
+  causalTermino?: string; // para finiquito
+  montoFiniquito?: number; // para finiquito
   diasPreviso?: number;
   montoIndemnizacion?: number;
-  jornada: 'completa' | 'parcial';
+  jornada: "completa" | "parcial";
   horasSemanales?: number;
 }
 
@@ -44,20 +57,24 @@ function generarXMLContrato(d: ContratoData): string {
     <Cargo>${sanitizeString(d.cargo, 80)}</Cargo>
   </Trabajador>
   <Contrato>
-    <TipoContrato>${d.tipoContrato}</TipoContrato>
+    <TipoContrato>${d.tipoContrato === "por_faena" ? "obra_faena" : d.tipoContrato}</TipoContrato>
     <FechaInicio>${d.fechaInicio}</FechaInicio>
-    ${d.fechaTermino ? `<FechaTermino>${d.fechaTermino}</FechaTermino>` : ''}
+    ${d.fechaTermino ? `<FechaTermino>${d.fechaTermino}</FechaTermino>` : ""}
     <SueldoBase>${sanitizeNumber(d.sueldoBase, 0)}</SueldoBase>
     <Jornada>${d.jornada}</Jornada>
-    ${d.horasSemanales ? `<HorasSemanales>${sanitizeNumber(d.horasSemanales, 1, 45)}</HorasSemanales>` : ''}
+    ${d.horasSemanales ? `<HorasSemanales>${sanitizeNumber(d.horasSemanales, 1, 45)}</HorasSemanales>` : ""}
   </Contrato>
-  ${d.tipo === 'finiquito' ? `
+  ${
+    d.tipo === "finiquito"
+      ? `
   <Finiquito>
-    <CausalTermino>${sanitizeString(d.causalTermino ?? 'Artículo 159 N°2 CT', 100)}</CausalTermino>
+    <CausalTermino>${sanitizeString(d.causalTermino ?? "Artículo 159 N°2 CT", 100)}</CausalTermino>
     <MontoFiniquito>${sanitizeNumber(d.montoFiniquito, 0)}</MontoFiniquito>
-    ${d.diasPreviso ? `<DiasPreaviso>${sanitizeNumber(d.diasPreviso, 0, 30)}</DiasPreaviso>` : ''}
-    ${d.montoIndemnizacion ? `<MontoIndemnizacion>${sanitizeNumber(d.montoIndemnizacion, 0)}</MontoIndemnizacion>` : ''}
-  </Finiquito>` : ''}
+    ${d.diasPreviso ? `<DiasPreaviso>${sanitizeNumber(d.diasPreviso, 0, 30)}</DiasPreaviso>` : ""}
+    ${d.montoIndemnizacion ? `<MontoIndemnizacion>${sanitizeNumber(d.montoIndemnizacion, 0)}</MontoIndemnizacion>` : ""}
+  </Finiquito>`
+      : ""
+  }
   <!-- Generado por ObraPro Chile - Cumplimiento Ley 20.123 -->
 </DocumentoDT>`;
 }
@@ -70,21 +87,33 @@ export async function POST(req: NextRequest) {
   if (!rl.allowed) return rateLimitedResponse(Math.ceil(rl.resetIn / 1000));
 
   let body: unknown;
-  try { body = await req.json(); }
-  catch { return badRequestResponse('Body JSON inválido.'); }
+  try {
+    body = await req.json();
+  } catch {
+    return badRequestResponse("Body JSON inválido.");
+  }
 
   const b = body as Partial<ContratoData>;
-  if (!b.rutEmpresa || !b.rutTrabajador) return badRequestResponse('RUT empresa y trabajador requeridos.');
-  if (!b.tipo || !['contrato','finiquito'].includes(b.tipo)) return badRequestResponse('tipo debe ser "contrato" o "finiquito".');
+  if (!b.rutEmpresa || !b.rutTrabajador)
+    return badRequestResponse("RUT empresa y trabajador requeridos.");
+  if (!b.tipo || !["contrato", "finiquito"].includes(b.tipo))
+    return badRequestResponse('tipo debe ser "contrato" o "finiquito".');
 
   try {
     const xml = generarXMLContrato(b as ContratoData);
-    const fname = `DT_${b.tipo}_${sanitizeRUT(b.rutTrabajador ?? '').replace(/[^0-9kK]/g, '')}_${new Date().toISOString().slice(0,10)}.xml`;
+    const fname = `DT_${b.tipo}_${sanitizeRUT(b.rutTrabajador ?? "").replace(/[^0-9kK]/g, "")}_${new Date().toISOString().slice(0, 10)}.xml`;
     return new NextResponse(xml, {
       status: 200,
-      headers: { ...rateLimitHeaders(rl), 'Content-Type': 'application/xml', 'Content-Disposition': `attachment; filename="${fname}"` },
+      headers: {
+        ...rateLimitHeaders(rl),
+        "Content-Type": "application/xml",
+        "Content-Disposition": `attachment; filename="${fname}"`,
+      },
     });
   } catch {
-    return NextResponse.json({ error: 'Error al generar documento DT.' }, { status: 500 });
+    return NextResponse.json(
+      { error: "Error al generar documento DT." },
+      { status: 500 },
+    );
   }
 }

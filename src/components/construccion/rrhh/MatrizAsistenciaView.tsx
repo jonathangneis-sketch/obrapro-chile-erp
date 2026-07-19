@@ -4,10 +4,25 @@ import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { RRHHRepository } from "@/lib/repositories/RRHHRepo";
-import { Trabajador, RegistroAsistenciaMensual, CodigoAsistencia } from "@/types/rrhh";
-import { Calendar, Save, Loader2, UserCheck, AlertCircle, CheckCircle } from "lucide-react";
+import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
+import {
+  Trabajador,
+  RegistroAsistenciaMensual,
+  CodigoAsistencia,
+} from "@/types/rrhh";
+import {
+  Calendar,
+  Save,
+  Loader2,
+  UserCheck,
+  AlertCircle,
+  CheckCircle,
+} from "lucide-react";
 
-const ESTADOS: Record<CodigoAsistencia, { bg: string; color: string; label: string }> = {
+const ESTADOS: Record<
+  CodigoAsistencia,
+  { bg: string; color: string; label: string }
+> = {
   P: { bg: "#10B981", color: "#fff", label: "Presente" },
   F: { bg: "#EF4444", color: "#fff", label: "Falta" },
   L: { bg: "#F59E0B", color: "#fff", label: "Licencia" },
@@ -18,35 +33,197 @@ const ESTADOS: Record<CodigoAsistencia, { bg: string; color: string; label: stri
 const CICLO: CodigoAsistencia[] = ["P", "F", "L", "V"];
 
 const sty = {
-  page:   { padding: "1.5rem", maxWidth: "100vw", display: "flex", flexDirection: "column" as const, gap: "1.5rem" },
-  header: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap" as const, gap: "1rem" },
-  titleRow:{ display: "flex", alignItems: "center", gap: "0.5rem", color: "var(--text-primary)", fontSize: "1.25rem", fontWeight: 700 },
-  subtitle:{ color: "var(--text-secondary)", fontSize: "0.8rem", marginTop: "0.25rem" },
-  controls:{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" as const },
-  monthInput:{ background: "var(--bg-surface)", border: "1px solid var(--border-default)", borderRadius: "0.375rem", padding: "0.4rem 0.6rem", color: "var(--text-primary)", fontSize: "0.875rem", outline: "none" },
-  saveBtn:{ display: "flex", alignItems: "center", gap: "0.5rem", background: "var(--primary)", color: "#fff", padding: "0.5rem 1.25rem", borderRadius: "0.5rem", fontWeight: 700, border: "none", cursor: "pointer", fontSize: "0.875rem", letterSpacing: "0.03em" },
-  legend: { display: "flex", flexWrap: "wrap" as const, gap: "0.75rem", background: "var(--bg-surface)", border: "1px solid var(--border-default)", padding: "0.75rem 1rem", borderRadius: "0.5rem" },
-  legendItem:{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.75rem", color: "var(--text-secondary)" },
-  emptyAlert:{ background: "rgba(245,158,11,0.1)", border: "1px solid rgba(245,158,11,0.4)", borderRadius: "0.5rem", padding: "0.75rem 1rem", display: "flex", alignItems: "center", gap: "0.75rem", color: "#92400E", fontSize: "0.875rem" },
-  tableWrap:{ background: "var(--bg-surface)", border: "1px solid var(--border-default)", borderRadius: "0.75rem", overflow: "hidden" },
-  tableScroll:{ overflowX: "auto" as const, maxHeight: "calc(100vh - 320px)", overflowY: "auto" as const },
-  table:  { width: "100%", borderCollapse: "collapse" as const, fontSize: "0.75rem" },
-  thead:  { background: "var(--bg-elevated)", color: "var(--text-secondary)", position: "sticky" as const, top: 0, zIndex: 10 },
-  thNombre:{ padding: "0.75rem 1rem", fontWeight: 700, borderRight: "1px solid var(--border-default)", background: "var(--bg-elevated)", position: "sticky" as const, left: 0, zIndex: 20, width: 220, textTransform: "uppercase" as const, letterSpacing: "0.05em" },
-  thDay:  { width: 40, minWidth: 40, textAlign: "center" as const, padding: "0.75rem 0", borderRight: "1px solid var(--border-subtle)", fontWeight: 700 },
-  thDayWend:{ width: 40, minWidth: 40, textAlign: "center" as const, padding: "0.75rem 0", borderRight: "1px solid var(--border-subtle)", fontWeight: 700, opacity: 0.45 },
-  tdNombre:{ padding: "0.5rem 1rem", borderRight: "1px solid var(--border-default)", background: "var(--bg-surface)", position: "sticky" as const, left: 0, zIndex: 5, boxShadow: "2px 0 5px -2px rgba(0,0,0,0.1)" },
-  tdDay:  { padding: 0, borderRight: "1px solid var(--border-subtle)", textAlign: "center" as const, cursor: "pointer" },
-  tdDayWend:{ padding: 0, borderRight: "1px solid var(--border-subtle)", textAlign: "center" as const, cursor: "default", opacity: 0.45 },
-  cell:   { width: 40, height: 40, display: "flex", alignItems: "center", justifyContent: "center" },
-  badge:  { width: 28, height: 28, borderRadius: "0.375rem", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: "0.7rem" },
-  savedBadge:{ display: "flex", alignItems: "center", gap: "0.375rem", color: "#059669", fontSize: "0.8rem", fontWeight: 600 },
+  page: {
+    padding: "1.5rem",
+    maxWidth: "100vw",
+    display: "flex",
+    flexDirection: "column" as const,
+    gap: "1.5rem",
+  },
+  header: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    flexWrap: "wrap" as const,
+    gap: "1rem",
+  },
+  titleRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: "0.5rem",
+    color: "var(--text-primary)",
+    fontSize: "1.25rem",
+    fontWeight: 700,
+  },
+  subtitle: {
+    color: "var(--text-secondary)",
+    fontSize: "0.8rem",
+    marginTop: "0.25rem",
+  },
+  controls: {
+    display: "flex",
+    alignItems: "center",
+    gap: "0.75rem",
+    flexWrap: "wrap" as const,
+  },
+  monthInput: {
+    background: "var(--bg-surface)",
+    border: "1px solid var(--border-default)",
+    borderRadius: "0.375rem",
+    padding: "0.4rem 0.6rem",
+    color: "var(--text-primary)",
+    fontSize: "0.875rem",
+    outline: "none",
+  },
+  saveBtn: {
+    display: "flex",
+    alignItems: "center",
+    gap: "0.5rem",
+    background: "var(--primary)",
+    color: "#fff",
+    padding: "0.5rem 1.25rem",
+    borderRadius: "0.5rem",
+    fontWeight: 700,
+    border: "none",
+    cursor: "pointer",
+    fontSize: "0.875rem",
+    letterSpacing: "0.03em",
+  },
+  legend: {
+    display: "flex",
+    flexWrap: "wrap" as const,
+    gap: "0.75rem",
+    background: "var(--bg-surface)",
+    border: "1px solid var(--border-default)",
+    padding: "0.75rem 1rem",
+    borderRadius: "0.5rem",
+  },
+  legendItem: {
+    display: "flex",
+    alignItems: "center",
+    gap: "0.5rem",
+    fontSize: "0.75rem",
+    color: "var(--text-secondary)",
+  },
+  emptyAlert: {
+    background: "rgba(245,158,11,0.1)",
+    border: "1px solid rgba(245,158,11,0.4)",
+    borderRadius: "0.5rem",
+    padding: "0.75rem 1rem",
+    display: "flex",
+    alignItems: "center",
+    gap: "0.75rem",
+    color: "#92400E",
+    fontSize: "0.875rem",
+  },
+  tableWrap: {
+    background: "var(--bg-surface)",
+    border: "1px solid var(--border-default)",
+    borderRadius: "0.75rem",
+    overflow: "hidden",
+  },
+  tableScroll: {
+    overflowX: "auto" as const,
+    maxHeight: "calc(100vh - 320px)",
+    overflowY: "auto" as const,
+  },
+  table: {
+    width: "100%",
+    borderCollapse: "collapse" as const,
+    fontSize: "0.75rem",
+  },
+  thead: {
+    background: "var(--bg-elevated)",
+    color: "var(--text-secondary)",
+    position: "sticky" as const,
+    top: 0,
+    zIndex: 10,
+  },
+  thNombre: {
+    padding: "0.75rem 1rem",
+    fontWeight: 700,
+    borderRight: "1px solid var(--border-default)",
+    background: "var(--bg-elevated)",
+    position: "sticky" as const,
+    left: 0,
+    zIndex: 20,
+    width: 220,
+    textTransform: "uppercase" as const,
+    letterSpacing: "0.05em",
+  },
+  thDay: {
+    width: 40,
+    minWidth: 40,
+    textAlign: "center" as const,
+    padding: "0.75rem 0",
+    borderRight: "1px solid var(--border-subtle)",
+    fontWeight: 700,
+  },
+  thDayWend: {
+    width: 40,
+    minWidth: 40,
+    textAlign: "center" as const,
+    padding: "0.75rem 0",
+    borderRight: "1px solid var(--border-subtle)",
+    fontWeight: 700,
+    opacity: 0.45,
+  },
+  tdNombre: {
+    padding: "0.5rem 1rem",
+    borderRight: "1px solid var(--border-default)",
+    background: "var(--bg-surface)",
+    position: "sticky" as const,
+    left: 0,
+    zIndex: 5,
+    boxShadow: "2px 0 5px -2px rgba(0,0,0,0.1)",
+  },
+  tdDay: {
+    padding: 0,
+    borderRight: "1px solid var(--border-subtle)",
+    textAlign: "center" as const,
+    cursor: "pointer",
+  },
+  tdDayWend: {
+    padding: 0,
+    borderRight: "1px solid var(--border-subtle)",
+    textAlign: "center" as const,
+    cursor: "default",
+    opacity: 0.45,
+  },
+  cell: {
+    width: 40,
+    height: 40,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  badge: {
+    width: 28,
+    height: 28,
+    borderRadius: "0.375rem",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    fontWeight: 700,
+    fontSize: "0.7rem",
+  },
+  savedBadge: {
+    display: "flex",
+    alignItems: "center",
+    gap: "0.375rem",
+    color: "#059669",
+    fontSize: "0.8rem",
+    fontWeight: 600,
+  },
 };
 
 export function MatrizAsistenciaView({ projectId }: { projectId: string }) {
   const [trabajadores, setTrabajadores] = useState<Trabajador[]>([]);
-  const [asistencia, setAsistencia] = useState<RegistroAsistenciaMensual | null>(null);
-  const [mesCorte, setMesCorte] = useState<string>(new Date().toISOString().substring(0, 7));
+  const [asistencia, setAsistencia] =
+    useState<RegistroAsistenciaMensual | null>(null);
+  const [mesCorte, setMesCorte] = useState<string>(
+    new Date().toISOString().substring(0, 7),
+  );
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -60,19 +237,24 @@ export function MatrizAsistenciaView({ projectId }: { projectId: string }) {
     setSaved(false);
     try {
       const [tData, aData] = await Promise.all([
-        repo.listTrabajadores(sesion.organizationId, projectId),
+        RRHHDocumentosRepository.listTrabajadoresPorProyecto(
+          sesion.organizationId,
+          projectId,
+        ),
         repo.getAsistenciaMensual(projectId, mesCorte),
       ]);
       setTrabajadores(tData);
-      setAsistencia(aData ?? {
-        id: mesCorte,
-        organizationId: sesion.organizationId,
-        projectId,
-        mesCorte,
-        matriz: {},
-        horasExtras: {},
-        actualizadoPor: user?.uid ?? "",
-      });
+      setAsistencia(
+        aData ?? {
+          id: mesCorte,
+          organizationId: sesion.organizationId,
+          projectId,
+          mesCorte,
+          matriz: {},
+          horasExtras: {},
+          actualizadoPor: user?.uid ?? "",
+        },
+      );
     } catch (error: unknown) {
       console.error(error);
     } finally {
@@ -125,14 +307,27 @@ export function MatrizAsistenciaView({ projectId }: { projectId: string }) {
   const diasArray = Array.from({ length: diasEnMes }, (_, i) => i + 1);
 
   const esFinDeSemana = (dia: number) => {
-    const d = new Date(`${mesCorte}-${dia.toString().padStart(2, "0")}T12:00:00`);
+    const d = new Date(
+      `${mesCorte}-${dia.toString().padStart(2, "0")}T12:00:00`,
+    );
     return d.getDay() === 0 || d.getDay() === 6;
   };
 
   if (loading) {
     return (
-      <div style={{ display: "flex", height: "50vh", alignItems: "center", justifyContent: "center" }}>
-        <Loader2 size={32} className="animate-spin" style={{ color: "var(--text-muted)" }} />
+      <div
+        style={{
+          display: "flex",
+          height: "50vh",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Loader2
+          size={32}
+          className="animate-spin"
+          style={{ color: "var(--text-muted)" }}
+        />
       </div>
     );
   }
@@ -146,7 +341,9 @@ export function MatrizAsistenciaView({ projectId }: { projectId: string }) {
             <Calendar size={22} style={{ color: "var(--accent)" }} />
             <span>Matriz de Asistencia</span>
           </div>
-          <p style={sty.subtitle}>Control mensual de cuadrillas. Toca una celda para ciclar estados.</p>
+          <p style={sty.subtitle}>
+            Control mensual de cuadrillas. Toca una celda para ciclar estados.
+          </p>
         </div>
         <div style={sty.controls}>
           {saved && (
@@ -162,11 +359,19 @@ export function MatrizAsistenciaView({ projectId }: { projectId: string }) {
           <input
             type="month"
             value={mesCorte}
-            onChange={e => setMesCorte(e.target.value)}
+            onChange={(e) => setMesCorte(e.target.value)}
             style={sty.monthInput}
           />
-          <button onClick={() => void handleSave()} disabled={saving} style={{ ...sty.saveBtn, opacity: saving ? 0.6 : 1 }}>
-            {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+          <button
+            onClick={() => void handleSave()}
+            disabled={saving}
+            style={{ ...sty.saveBtn, opacity: saving ? 0.6 : 1 }}
+          >
+            {saving ? (
+              <Loader2 size={16} className="animate-spin" />
+            ) : (
+              <Save size={16} />
+            )}
             Guardar
           </button>
         </div>
@@ -174,9 +379,29 @@ export function MatrizAsistenciaView({ projectId }: { projectId: string }) {
 
       {/* Leyenda */}
       <div style={sty.legend}>
-        {(Object.entries(ESTADOS) as [CodigoAsistencia, typeof ESTADOS[CodigoAsistencia]][]).map(([k, v]) => (
+        {(
+          Object.entries(ESTADOS) as [
+            CodigoAsistencia,
+            (typeof ESTADOS)[CodigoAsistencia],
+          ][]
+        ).map(([k, v]) => (
           <div key={k} style={sty.legendItem}>
-            <div style={{ width: 20, height: 20, borderRadius: "0.25rem", background: v.bg, display: "flex", alignItems: "center", justifyContent: "center", color: v.color, fontSize: "0.7rem", fontWeight: 700 }}>{k}</div>
+            <div
+              style={{
+                width: 20,
+                height: 20,
+                borderRadius: "0.25rem",
+                background: v.bg,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                color: v.color,
+                fontSize: "0.7rem",
+                fontWeight: 700,
+              }}
+            >
+              {k}
+            </div>
             <span>{v.label}</span>
           </div>
         ))}
@@ -185,7 +410,10 @@ export function MatrizAsistenciaView({ projectId }: { projectId: string }) {
       {trabajadores.length === 0 ? (
         <div style={sty.emptyAlert}>
           <AlertCircle size={20} style={{ flexShrink: 0, color: "#D97706" }} />
-          <p>No hay trabajadores asignados a este proyecto. Añade personal desde el Directorio.</p>
+          <p>
+            No hay trabajadores asignados a este proyecto. Añade personal desde
+            el Directorio.
+          </p>
         </div>
       ) : (
         <div style={sty.tableWrap}>
@@ -194,38 +422,79 @@ export function MatrizAsistenciaView({ projectId }: { projectId: string }) {
               <thead style={sty.thead}>
                 <tr>
                   <th style={sty.thNombre}>Trabajador</th>
-                  {diasArray.map(dia => (
-                    <th key={dia} style={esFinDeSemana(dia) ? sty.thDayWend : sty.thDay}>
+                  {diasArray.map((dia) => (
+                    <th
+                      key={dia}
+                      style={esFinDeSemana(dia) ? sty.thDayWend : sty.thDay}
+                    >
                       {dia}
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {trabajadores.map(t => (
-                  <tr key={t.id} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
+                {trabajadores.map((t) => (
+                  <tr
+                    key={t.id}
+                    style={{ borderBottom: "1px solid var(--border-subtle)" }}
+                  >
                     <td style={sty.tdNombre}>
-                      <div style={{ fontWeight: 700, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 200 }}>
+                      <div
+                        style={{
+                          fontWeight: 700,
+                          color: "var(--text-primary)",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                          maxWidth: 200,
+                        }}
+                      >
                         {t.nombres} {t.apellidos}
                       </div>
-                      <div style={{ display: "flex", alignItems: "center", gap: "0.25rem", color: "var(--text-muted)", fontSize: "0.65rem", marginTop: 2 }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "0.25rem",
+                          color: "var(--text-muted)",
+                          fontSize: "0.65rem",
+                          marginTop: 2,
+                        }}
+                      >
                         <UserCheck size={10} /> {t.cargoId}
                       </div>
                     </td>
-                    {diasArray.map(dia => {
+                    {diasArray.map((dia) => {
                       const diaStr = dia.toString().padStart(2, "0");
-                      const estadoActual = asistencia?.matriz?.[t.id]?.[diaStr] as CodigoAsistencia | undefined;
+                      const estadoActual = asistencia?.matriz?.[t.id]?.[
+                        diaStr
+                      ] as CodigoAsistencia | undefined;
                       const finde = esFinDeSemana(dia);
 
                       return (
                         <td
                           key={dia}
                           style={finde ? sty.tdDayWend : sty.tdDay}
-                          onClick={() => { if (!finde) toggleCelda(t.id, diaStr); }}
+                          onClick={() => {
+                            if (!finde) toggleCelda(t.id, diaStr);
+                          }}
                         >
-                          <div style={{ ...sty.cell, background: finde ? "var(--bg-base)" : "transparent" }}>
+                          <div
+                            style={{
+                              ...sty.cell,
+                              background: finde
+                                ? "var(--bg-base)"
+                                : "transparent",
+                            }}
+                          >
                             {estadoActual && (
-                              <div style={{ ...sty.badge, background: ESTADOS[estadoActual].bg, color: ESTADOS[estadoActual].color }}>
+                              <div
+                                style={{
+                                  ...sty.badge,
+                                  background: ESTADOS[estadoActual].bg,
+                                  color: ESTADOS[estadoActual].color,
+                                }}
+                              >
                                 {estadoActual}
                               </div>
                             )}

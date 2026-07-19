@@ -1,7 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebaseAdmin';
-import { getFlowPaymentStatus, flowConfigured } from '@/lib/services/flowService';
-import { createHmac } from 'crypto';
+import { NextRequest, NextResponse } from "next/server";
+import { adminDb } from "@/lib/firebaseAdmin";
+import {
+  getFlowPaymentStatus,
+  flowConfigured,
+} from "@/lib/services/flowService";
+import { createHmac } from "crypto";
 
 /**
  * POST /api/billing/webhook
@@ -23,50 +26,52 @@ import { createHmac } from 'crypto';
 function verifyFlowSignature(params: URLSearchParams): boolean {
   const secretKey = process.env.FLOW_SECRET_KEY;
   if (!secretKey) return false;
-  const s = params.get('s');
+  const s = params.get("s");
   if (!s) return false;
 
   const entries: Record<string, string> = {};
   for (const [k, v] of params.entries()) {
-    if (k !== 's') entries[k] = v;
+    if (k !== "s") entries[k] = v;
   }
   const sorted = Object.keys(entries).sort();
-  const toSign = sorted.map((k) => `${k}${entries[k]}`).join('');
-  const expected = createHmac('sha256', secretKey).update(toSign).digest('hex');
+  const toSign = sorted.map((k) => `${k}${entries[k]}`).join("");
+  const expected = createHmac("sha256", secretKey).update(toSign).digest("hex");
   return expected === s;
 }
 
 export async function POST(request: NextRequest) {
   // Rechazar si Flow no está configurado.
   if (!flowConfigured()) {
-    return new NextResponse('ok', { status: 200 });
+    return new NextResponse("ok", { status: 200 });
   }
 
   let token: string | null = null;
   let rawParams: URLSearchParams | null = null;
 
   try {
-    const contentType = request.headers.get('content-type') ?? '';
-    if (contentType.includes('application/x-www-form-urlencoded')) {
+    const contentType = request.headers.get("content-type") ?? "";
+    if (contentType.includes("application/x-www-form-urlencoded")) {
       const text = await request.text();
       rawParams = new URLSearchParams(text);
-      token = rawParams.get('token');
+      token = rawParams.get("token");
     } else {
       const body = (await request.json()) as { token?: string };
       token = body.token ?? null;
     }
   } catch {
-    return new NextResponse('ok', { status: 200 });
+    return new NextResponse("ok", { status: 200 });
   }
 
   if (!token) {
-    return new NextResponse('ok', { status: 200 });
+    return new NextResponse("ok", { status: 200 });
   }
 
   // Verificar firma HMAC de Flow — si falla, rechazar silenciosamente (200 para no revelar info).
   if (rawParams && !verifyFlowSignature(rawParams)) {
-    console.warn('[billing/webhook] Firma HMAC inválida — posible llamada no autorizada');
-    return new NextResponse('ok', { status: 200 });
+    console.warn(
+      "[billing/webhook] Firma HMAC inválida — posible llamada no autorizada",
+    );
+    return new NextResponse("ok", { status: 200 });
   }
 
   try {
@@ -75,22 +80,28 @@ export async function POST(request: NextRequest) {
 
     // Buscar la orden en nuestra base de datos usando el commerceOrder.
     const ordersSnap = await adminDb()
-      .collection('billing_orders')
-      .where('flowToken', '==', token)
+      .collection("billing_orders")
+      .where("flowToken", "==", token)
       .limit(1)
       .get();
 
     if (ordersSnap.empty) {
-      console.error(`[billing/webhook] Orden no encontrada para token ${token}`);
-      return new NextResponse('ok', { status: 200 });
+      console.error(
+        `[billing/webhook] Orden no encontrada para token ${token}`,
+      );
+      return new NextResponse("ok", { status: 200 });
     }
 
     const orderDoc = ordersSnap.docs[0];
     const order = orderDoc.data();
 
     // Idempotencia — si la orden ya fue procesada, no volver a activar.
-    if (order.estado === 'paid' || order.estado === 'rejected' || order.estado === 'cancelled') {
-      return new NextResponse('ok', { status: 200 });
+    if (
+      order.estado === "paid" ||
+      order.estado === "rejected" ||
+      order.estado === "cancelled"
+    ) {
+      return new NextResponse("ok", { status: 200 });
     }
 
     // status 2 = pagado con éxito.
@@ -98,20 +109,23 @@ export async function POST(request: NextRequest) {
       // CORRECTITUD: nunca activar sin verificar que Flow confirma ESTA orden y
       // por al menos el monto esperado. Sin esto, un pago por un monto menor (o
       // de otra orden) podría activar el plan Pro indebidamente.
-      const montoOk = typeof status.amount === 'number' && status.amount >= Number(order.amount ?? 0);
-      const ordenOk = !status.commerceOrder || status.commerceOrder === order.commerceOrder;
+      const montoOk =
+        typeof status.amount === "number" &&
+        status.amount >= Number(order.amount ?? 0);
+      const ordenOk =
+        !status.commerceOrder || status.commerceOrder === order.commerceOrder;
       if (!montoOk || !ordenOk) {
         console.error(
           `[billing/webhook] Inconsistencia de pago: esperado monto=${order.amount} orden=${order.commerceOrder}, ` +
-          `Flow reportó monto=${status.amount} orden=${status.commerceOrder}. No se activa.`
+            `Flow reportó monto=${status.amount} orden=${status.commerceOrder}. No se activa.`,
         );
         await orderDoc.ref.update({
-          estado: 'rejected',
+          estado: "rejected",
           flowStatus: status.status,
-          motivo: 'monto_o_orden_no_coincide',
+          motivo: "monto_o_orden_no_coincide",
           procesadoEn: new Date().toISOString(),
         });
-        return new NextResponse('ok', { status: 200 });
+        return new NextResponse("ok", { status: 200 });
       }
 
       const now = new Date();
@@ -123,11 +137,13 @@ export async function POST(request: NextRequest) {
 
       // Activar suscripción de la organización.
       batch.set(
-        adminDb().collection('subscriptions').doc(order.orgId as string),
+        adminDb()
+          .collection("subscriptions")
+          .doc(order.orgId as string),
         {
           orgId: order.orgId,
           plan: order.plan,
-          estado: 'active',
+          estado: "active",
           flowCommerceOrder: order.commerceOrder,
           flowToken: token,
           activadoEn: now.toISOString(),
@@ -135,30 +151,32 @@ export async function POST(request: NextRequest) {
           creadoEn: now.toISOString(),
           actualizadoEn: now.toISOString(),
         },
-        { merge: true }
+        { merge: true },
       );
 
       // Marcar la orden como completada.
       batch.update(orderDoc.ref, {
-        estado: 'paid',
+        estado: "paid",
         flowStatus: status.status,
         procesadoEn: now.toISOString(),
       });
 
       await batch.commit();
-      console.log(`[billing/webhook] Suscripción activada: org=${order.orgId} plan=${order.plan}`);
+      console.log(
+        `[billing/webhook] Suscripción activada: org=${order.orgId} plan=${order.plan}`,
+      );
     } else {
       // Pago rechazado o anulado — actualizar solo la orden.
       await orderDoc.ref.update({
-        estado: status.status === 3 ? 'rejected' : 'cancelled',
+        estado: status.status === 3 ? "rejected" : "cancelled",
         flowStatus: status.status,
         procesadoEn: new Date().toISOString(),
       });
     }
   } catch (error) {
-    console.error('[billing/webhook] Error procesando pago:', error);
+    console.error("[billing/webhook] Error procesando pago:", error);
   }
 
   // Siempre 200 para Flow.
-  return new NextResponse('ok', { status: 200 });
+  return new NextResponse("ok", { status: 200 });
 }

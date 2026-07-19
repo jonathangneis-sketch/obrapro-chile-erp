@@ -1,37 +1,16 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { motion } from "framer-motion";
 import { Plus, Minus, CheckCircle2, Circle } from "lucide-react";
-
-// ── Tipos ────────────────────────────────────────────────────────────────────
-// REGLA DE DOMINIO: usar "cantidad" — "rendimiento" está terminantemente prohibido.
-export interface PartidaAvance {
-  id:               string;
-  nombre:           string;
-  unidad:           string;        // m², m³, ml, gl, un, etc.
-  cantidadTotal:    number;        // Cantidad total de la partida presupuestada
-  cantidadAcumulada: number;       // Cantidad ejecutada hasta ayer
-  cantidadHoy:      number;        // Cantidad ingresada en este parte diario
-  especialidad:     string;
-}
-
-// ── Mock data (reemplazar con usePartidas() cuando Firestore esté conectado) ──
-const MOCK_PARTIDAS: PartidaAvance[] = [
-  { id: "p1", nombre: "Hormigón H25 — Losa 3er piso",   unidad: "m³", cantidadTotal: 120, cantidadAcumulada: 48,  cantidadHoy: 0, especialidad: "Estructura"  },
-  { id: "p2", nombre: "Moldaje metálico — Vigas",        unidad: "m²", cantidadTotal: 340, cantidadAcumulada: 210, cantidadHoy: 0, especialidad: "Estructura"  },
-  { id: "p3", nombre: "Fierro corrugado A630-420H",      unidad: "kg", cantidadTotal: 8500, cantidadAcumulada: 3400, cantidadHoy: 0, especialidad: "Estructura" },
-  { id: "p4", nombre: "Albanilería — Muro 15cm bloque",  unidad: "m²", cantidadTotal: 450, cantidadAcumulada: 90,  cantidadHoy: 0, especialidad: "Albanilería" },
-  { id: "p5", nombre: "Instalación tubería PVC 110mm",   unidad: "ml", cantidadTotal: 280, cantidadAcumulada: 140, cantidadHoy: 0, especialidad: "Sanitario"   },
-  { id: "p6", nombre: "Cable THW 2x4mm² — Alimentador", unidad: "ml", cantidadTotal: 600, cantidadAcumulada: 200, cantidadHoy: 0, especialidad: "Eléctrico"   },
-];
+import { useParteDiarioStore } from "../store";
 
 // ── Colores por especialidad ──────────────────────────────────────────────────
 const COLOR_ESP: Record<string, { bg: string; text: string }> = {
-  "Estructura":   { bg: "rgba(45,107,228,0.10)",  text: "#2D6BE4" },
-  "Albanilería":  { bg: "rgba(217,119,6,0.10)",   text: "#D97706" },
-  "Sanitario":    { bg: "rgba(6,182,212,0.10)",   text: "#0891B2" },
-  "Eléctrico":    { bg: "rgba(124,58,237,0.10)",  text: "#7C3AED" },
+  Estructura: { bg: "rgba(45,107,228,0.10)", text: "#2D6BE4" },
+  Albanilería: { bg: "rgba(217,119,6,0.10)", text: "#D97706" },
+  Sanitario: { bg: "rgba(6,182,212,0.10)", text: "#0891B2" },
+  Eléctrico: { bg: "rgba(124,58,237,0.10)", text: "#7C3AED" },
 };
 
 function getColor(esp: string) {
@@ -40,61 +19,120 @@ function getColor(esp: string) {
 
 // ── Componente ────────────────────────────────────────────────────────────────
 export function AvanceTab() {
-  const [partidas, setPartidas] = useState<PartidaAvance[]>(MOCK_PARTIDAS);
+  const { partidas, setCantidadHoy } = useParteDiarioStore();
 
-  // Actualiza la cantidad ingresada hoy — nombre estricto: cantidadHoy
-  const setCantidadHoy = (id: string, valor: number) =>
-    setPartidas(prev => prev.map(p => p.id === id ? { ...p, cantidadHoy: Math.max(0, valor) } : p));
-
-  const totalPartidas  = partidas.length;
-  const conAvance      = partidas.filter(p => p.cantidadHoy > 0).length;
-  const pctAvanceDia   = Math.round((conAvance / totalPartidas) * 100);
+  const totalPartidas = partidas.length;
+  const conAvance = partidas.filter((p) => p.cantidadHoy > 0).length;
+  const pctAvanceDia =
+    totalPartidas === 0 ? 0 : Math.round((conAvance / totalPartidas) * 100);
 
   return (
     <div className="space-y-3">
-
       {/* ── Resumen del día ── */}
       <div
         className="rounded-2xl p-4 flex items-center justify-between"
-        style={{ background: "var(--bg-surface)", border: "1px solid var(--border-default)" }}
+        style={{
+          background: "var(--bg-surface)",
+          border: "1px solid var(--border-default)",
+        }}
       >
         <div>
-          <p style={{ fontSize: "11px", color: "var(--text-muted)", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em" }}>
+          <p
+            style={{
+              fontSize: "11px",
+              color: "var(--text-muted)",
+              fontWeight: 600,
+              textTransform: "uppercase",
+              letterSpacing: "0.08em",
+            }}
+          >
             Avance registrado hoy
           </p>
-          <p style={{ fontSize: "28px", fontWeight: 900, color: "var(--primary)", lineHeight: 1, fontFamily: "var(--font-jetbrains)" }}>
-            {conAvance} <span style={{ fontSize: "14px", color: "var(--text-muted)" }}>/ {totalPartidas} partidas</span>
+          <p
+            style={{
+              fontSize: "28px",
+              fontWeight: 900,
+              color: "var(--primary)",
+              lineHeight: 1,
+              fontFamily: "var(--font-jetbrains)",
+            }}
+          >
+            {conAvance}{" "}
+            <span style={{ fontSize: "14px", color: "var(--text-muted)" }}>
+              / {totalPartidas} partidas
+            </span>
           </p>
         </div>
-        {/* Mini progress ring */}
         <svg width="52" height="52" viewBox="0 0 52 52">
-          <circle cx="26" cy="26" r="22" fill="none" stroke="var(--border-default)" strokeWidth="4" />
           <circle
-            cx="26" cy="26" r="22" fill="none"
-            stroke={pctAvanceDia >= 80 ? "#16A34A" : pctAvanceDia >= 40 ? "#D97706" : "#2D6BE4"}
+            cx="26"
+            cy="26"
+            r="22"
+            fill="none"
+            stroke="var(--border-default)"
+            strokeWidth="4"
+          />
+          <circle
+            cx="26"
+            cy="26"
+            r="22"
+            fill="none"
+            stroke={
+              pctAvanceDia >= 80
+                ? "#16A34A"
+                : pctAvanceDia >= 40
+                  ? "#D97706"
+                  : "#2D6BE4"
+            }
             strokeWidth="4"
             strokeLinecap="round"
             strokeDasharray={`${2 * Math.PI * 22}`}
             strokeDashoffset={`${2 * Math.PI * 22 * (1 - pctAvanceDia / 100)}`}
-            style={{ transform: "rotate(-90deg)", transformOrigin: "50% 50%", transition: "stroke-dashoffset 0.5s ease" }}
+            style={{
+              transform: "rotate(-90deg)",
+              transformOrigin: "50% 50%",
+              transition: "stroke-dashoffset 0.5s ease",
+            }}
           />
-          <text x="26" y="30" textAnchor="middle" style={{ fontSize: "11px", fontWeight: 900, fill: "var(--text-primary)", fontFamily: "var(--font-jetbrains)" }}>
+          <text
+            x="26"
+            y="30"
+            textAnchor="middle"
+            style={{
+              fontSize: "11px",
+              fontWeight: 900,
+              fill: "var(--text-primary)",
+              fontFamily: "var(--font-jetbrains)",
+            }}
+          >
             {pctAvanceDia}%
           </text>
         </svg>
       </div>
 
-      {/* ── Instrucción ── */}
-      <p style={{ fontSize: "12px", color: "var(--text-muted)", paddingLeft: "4px" }}>
-        Ingresa la <strong style={{ color: "var(--text-primary)" }}>cantidad</strong> ejecutada hoy por cada partida.
+      <p
+        style={{
+          fontSize: "12px",
+          color: "var(--text-muted)",
+          paddingLeft: "4px",
+        }}
+      >
+        Ingresa la{" "}
+        <strong style={{ color: "var(--text-primary)" }}>cantidad</strong>{" "}
+        ejecutada hoy por cada partida.
       </p>
 
       {/* ── Cards de partidas ── */}
       <div className="space-y-2">
         {partidas.map((p) => {
-          const pctAcumulado = Math.min(100, Math.round(((p.cantidadAcumulada + p.cantidadHoy) / p.cantidadTotal) * 100));
-          const { bg, text }  = getColor(p.especialidad);
-          const completada    = p.cantidadHoy > 0;
+          const pctAcumulado = Math.min(
+            100,
+            Math.round(
+              ((p.cantidadAcumulada + p.cantidadHoy) / p.cantidadTotal) * 100,
+            ),
+          );
+          const { bg, text } = getColor(p.especialidad);
+          const completada = p.cantidadHoy > 0;
 
           return (
             <motion.div
@@ -103,50 +141,95 @@ export function AvanceTab() {
               className="rounded-2xl overflow-hidden"
               style={{
                 background: "var(--bg-surface)",
-                border: completada ? `1px solid rgba(22,163,74,0.35)` : "1px solid var(--border-default)",
+                border: completada
+                  ? `1px solid rgba(22,163,74,0.35)`
+                  : "1px solid var(--border-default)",
               }}
             >
-              {/* Header de partida */}
               <div className="px-4 pt-4 pb-2">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex-1 min-w-0">
-                    {/* Especialidad badge */}
                     <span
                       style={{
-                        display: "inline-flex", alignItems: "center", gap: "4px",
-                        background: bg, color: text,
-                        fontSize: "9px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em",
-                        padding: "2px 8px", borderRadius: "20px", marginBottom: "4px",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "4px",
+                        background: bg,
+                        color: text,
+                        fontSize: "9px",
+                        fontWeight: 700,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.1em",
+                        padding: "2px 8px",
+                        borderRadius: "20px",
+                        marginBottom: "4px",
                       }}
                     >
                       {p.especialidad}
                     </span>
-                    <p style={{ fontSize: "13px", fontWeight: 700, color: "var(--text-primary)", lineHeight: 1.3 }}>
+                    <p
+                      style={{
+                        fontSize: "13px",
+                        fontWeight: 700,
+                        color: "var(--text-primary)",
+                        lineHeight: 1.3,
+                      }}
+                    >
                       {p.nombre}
                     </p>
                   </div>
-                  {/* Indicador completada */}
-                  {completada
-                    ? <CheckCircle2 size={20} style={{ color: "#16A34A", flexShrink: 0 }} />
-                    : <Circle       size={20} style={{ color: "var(--border-strong)", flexShrink: 0 }} />
-                  }
+                  {completada ? (
+                    <CheckCircle2
+                      size={20}
+                      style={{ color: "#16A34A", flexShrink: 0 }}
+                    />
+                  ) : (
+                    <Circle
+                      size={20}
+                      style={{ color: "var(--border-strong)", flexShrink: 0 }}
+                    />
+                  )}
                 </div>
 
-                {/* Barra de progreso acumulado */}
                 <div className="mt-3">
                   <div className="flex justify-between mb-1">
-                    <span style={{ fontSize: "10px", color: "var(--text-muted)" }}>
-                      Acumulado: {p.cantidadAcumulada + p.cantidadHoy} {p.unidad} / {p.cantidadTotal} {p.unidad}
+                    <span
+                      style={{ fontSize: "10px", color: "var(--text-muted)" }}
+                    >
+                      Acumulado: {p.cantidadAcumulada + p.cantidadHoy}{" "}
+                      {p.unidad} / {p.cantidadTotal} {p.unidad}
                     </span>
-                    <span style={{ fontSize: "10px", fontWeight: 700, color: pctAcumulado >= 100 ? "#16A34A" : "var(--text-secondary)" }}>
+                    <span
+                      style={{
+                        fontSize: "10px",
+                        fontWeight: 700,
+                        color:
+                          pctAcumulado >= 100
+                            ? "#16A34A"
+                            : "var(--text-secondary)",
+                      }}
+                    >
                       {pctAcumulado}%
                     </span>
                   </div>
-                  <div style={{ height: "6px", borderRadius: "3px", background: "var(--bg-elevated)", overflow: "hidden" }}>
+                  <div
+                    style={{
+                      height: "6px",
+                      borderRadius: "3px",
+                      background: "var(--bg-elevated)",
+                      overflow: "hidden",
+                    }}
+                  >
                     <motion.div
                       style={{
-                        height: "100%", borderRadius: "3px",
-                        background: pctAcumulado >= 100 ? "#16A34A" : pctAcumulado >= 70 ? "#D97706" : "var(--primary)",
+                        height: "100%",
+                        borderRadius: "3px",
+                        background:
+                          pctAcumulado >= 100
+                            ? "#16A34A"
+                            : pctAcumulado >= 70
+                              ? "#D97706"
+                              : "var(--primary)",
                       }}
                       animate={{ width: `${pctAcumulado}%` }}
                       transition={{ duration: 0.4, ease: "easeOut" }}
@@ -155,30 +238,49 @@ export function AvanceTab() {
                 </div>
               </div>
 
-              {/* ── Control de cantidad ── */}
               <div
                 className="px-4 pb-4 pt-2 flex items-center justify-between gap-3"
                 style={{ borderTop: "1px solid var(--border-subtle)" }}
               >
                 <div>
-                  <p style={{ fontSize: "10px", color: "var(--text-muted)", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: "2px" }}>
+                  <p
+                    style={{
+                      fontSize: "10px",
+                      color: "var(--text-muted)",
+                      fontWeight: 600,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.08em",
+                      marginBottom: "2px",
+                    }}
+                  >
                     Cantidad hoy ({p.unidad})
                   </p>
                   <p style={{ fontSize: "11px", color: "var(--text-muted)" }}>
-                    Restante: {Math.max(0, p.cantidadTotal - p.cantidadAcumulada - p.cantidadHoy).toFixed(1)} {p.unidad}
+                    Restante:{" "}
+                    {Math.max(
+                      0,
+                      p.cantidadTotal - p.cantidadAcumulada - p.cantidadHoy,
+                    ).toFixed(1)}{" "}
+                    {p.unidad}
                   </p>
                 </div>
 
-                {/* Stepper táctil */}
                 <div className="flex items-center gap-2">
                   <motion.button
                     whileTap={{ scale: 0.85 }}
                     onClick={() => setCantidadHoy(p.id, p.cantidadHoy - 1)}
                     style={{
-                      width: "44px", height: "44px", borderRadius: "12px",
-                      background: "var(--bg-elevated)", border: "1px solid var(--border-default)",
-                      display: "flex", alignItems: "center", justifyContent: "center",
-                      cursor: "pointer", color: "var(--text-secondary)",
+                      width: "44px",
+                      height: "44px",
+                      borderRadius: "12px",
+                      background: "var(--bg-elevated)",
+                      border: "1px solid var(--border-default)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyItems: "center",
+                      justifyContent: "center",
+                      cursor: "pointer",
+                      color: "var(--text-secondary)",
                       WebkitTapHighlightColor: "transparent",
                     }}
                   >
@@ -190,14 +292,23 @@ export function AvanceTab() {
                     min={0}
                     step={0.5}
                     value={p.cantidadHoy === 0 ? "" : p.cantidadHoy}
-                    onChange={e => setCantidadHoy(p.id, parseFloat(e.target.value) || 0)}
+                    onChange={(e) =>
+                      setCantidadHoy(p.id, parseFloat(e.target.value) || 0)
+                    }
                     placeholder="0"
                     style={{
-                      width: "72px", height: "44px",
-                      textAlign: "center", borderRadius: "12px",
-                      border: completada ? "2px solid rgba(22,163,74,0.5)" : "1px solid var(--border-default)",
-                      background: completada ? "rgba(22,163,74,0.06)" : "var(--bg-surface)",
-                      fontSize: "18px", fontWeight: 900,
+                      width: "72px",
+                      height: "44px",
+                      textAlign: "center",
+                      borderRadius: "12px",
+                      border: completada
+                        ? "2px solid rgba(22,163,74,0.5)"
+                        : "1px solid var(--border-default)",
+                      background: completada
+                        ? "rgba(22,163,74,0.06)"
+                        : "var(--bg-surface)",
+                      fontSize: "18px",
+                      fontWeight: 900,
                       color: completada ? "#16A34A" : "var(--text-primary)",
                       fontFamily: "var(--font-jetbrains)",
                       outline: "none",
@@ -209,10 +320,16 @@ export function AvanceTab() {
                     whileTap={{ scale: 0.85 }}
                     onClick={() => setCantidadHoy(p.id, p.cantidadHoy + 1)}
                     style={{
-                      width: "44px", height: "44px", borderRadius: "12px",
-                      background: "var(--primary)", border: "none",
-                      display: "flex", alignItems: "center", justifyContent: "center",
-                      cursor: "pointer", color: "#fff",
+                      width: "44px",
+                      height: "44px",
+                      borderRadius: "12px",
+                      background: "var(--primary)",
+                      border: "none",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      cursor: "pointer",
+                      color: "#fff",
                       WebkitTapHighlightColor: "transparent",
                     }}
                   >

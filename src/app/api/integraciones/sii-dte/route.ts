@@ -11,25 +11,37 @@
  * se aplica con la librería node-libxmljs o sii-firma en producción.
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { checkRateLimit, rateLimitHeaders, EXPORT_RATE_LIMIT } from '@/lib/security/rateLimit';
-import { sanitizeString, sanitizeRUT, sanitizeNumber } from '@/lib/security/sanitize';
-import { getClientIP, rateLimitedResponse, badRequestResponse } from '@/lib/security/apiAuth';
-import { verifyRequestAuth } from '@/lib/auth/apiAuth';
+import { NextRequest, NextResponse } from "next/server";
+import {
+  checkRateLimit,
+  rateLimitHeaders,
+  EXPORT_RATE_LIMIT,
+} from "@/lib/security/rateLimit";
+import {
+  sanitizeString,
+  sanitizeRUT,
+  sanitizeNumber,
+} from "@/lib/security/sanitize";
+import {
+  getClientIP,
+  rateLimitedResponse,
+  badRequestResponse,
+} from "@/lib/security/apiAuth";
+import { verifyRequestAuth } from "@/lib/auth/apiAuth";
 
 function rutSinDV(rut: string): string {
-  return rut.replace(/[^0-9kK]/g, '').slice(0, -1);
+  return rut.replace(/[^0-9kK]/g, "").slice(0, -1);
 }
 
 function dvRut(rut: string): string {
-  const clean = rut.replace(/[^0-9kK]/g, '');
+  const clean = rut.replace(/[^0-9kK]/g, "");
   return clean.slice(-1).toUpperCase();
 }
 
 function formatRutSII(rut: string): string {
-  const clean = rut.replace(/[^0-9kK]/g, '');
+  const clean = rut.replace(/[^0-9kK]/g, "");
   const nums = clean.slice(0, -1);
-  const dv   = clean.slice(-1).toUpperCase();
+  const dv = clean.slice(-1).toUpperCase();
   return `${nums}-${dv}`;
 }
 
@@ -66,48 +78,64 @@ interface DetalleItem {
 }
 
 interface DatosDTE {
-  tipo: 33 | 39 | 61;       // 33=Factura, 39=Boleta, 61=Nota de crédito
+  tipo: 33 | 39 | 61; // 33=Factura, 39=Boleta, 61=Nota de crédito
   folio: number;
   fecha?: string;
   emisor: DatosEmisor;
   receptor: DatosReceptor;
   detalle: DetalleItem[];
-  descuentoGlobal?: number;  // %
-  referenciaFolio?: number;  // Para NC
-  referenciaTipo?: number;   // Tipo doc referenciado
+  descuentoGlobal?: number; // %
+  referenciaFolio?: number; // Para NC
+  referenciaTipo?: number; // Tipo doc referenciado
 }
 
 function generarXMLDTE(datos: DatosDTE): string {
   const {
-    tipo, folio, fecha, emisor, receptor, detalle,
-    descuentoGlobal = 0, referenciaFolio, referenciaTipo,
+    tipo,
+    folio,
+    fecha,
+    emisor,
+    receptor,
+    detalle,
+    descuentoGlobal = 0,
+    referenciaFolio,
+    referenciaTipo,
   } = datos;
 
   const esExento = tipo === 39;
-  const subtotal  = detalle.reduce((s, i) => s + (i.cantidad * i.precioUnitario * (1 - (i.descuento ?? 0) / 100)), 0);
+  const subtotal = detalle.reduce(
+    (s, i) =>
+      s + i.cantidad * i.precioUnitario * (1 - (i.descuento ?? 0) / 100),
+    0,
+  );
   const descGlobal = subtotal * (descuentoGlobal / 100);
   const netoOAfecto = Math.round(subtotal - descGlobal);
-  const iva         = esExento ? 0 : Math.round(netoOAfecto * 0.19);
-  const total       = netoOAfecto + iva;
+  const iva = esExento ? 0 : Math.round(netoOAfecto * 0.19);
+  const total = netoOAfecto + iva;
 
   const tipoNombre: Record<number, string> = {
-    33: 'FACTURA ELECTRÓNICA',
-    39: 'BOLETA ELECTRÓNICA',
-    61: 'NOTA DE CRÉDITO ELECTRÓNICA',
+    33: "FACTURA ELECTRÓNICA",
+    39: "BOLETA ELECTRÓNICA",
+    61: "NOTA DE CRÉDITO ELECTRÓNICA",
   };
 
-  const detalleXML = detalle.map((item, i) => `
+  const detalleXML = detalle
+    .map(
+      (item, i) => `
       <Detalle>
         <NroLinDet>${i + 1}</NroLinDet>
         <NmbItem>${sanitizeString(item.nombre, 80)}</NmbItem>
         <QtyItem>${item.cantidad}</QtyItem>
-        <UnmdItem>${sanitizeString(item.unidad ?? 'UN', 20)}</UnmdItem>
+        <UnmdItem>${sanitizeString(item.unidad ?? "UN", 20)}</UnmdItem>
         <PrcItem>${Math.round(item.precioUnitario)}</PrcItem>
-        ${item.descuento ? `<DescuentoPct>${item.descuento}</DescuentoPct>` : ''}
+        ${item.descuento ? `<DescuentoPct>${item.descuento}</DescuentoPct>` : ""}
         <MontoItem>${Math.round(item.cantidad * item.precioUnitario * (1 - (item.descuento ?? 0) / 100))}</MontoItem>
-      </Detalle>`).join('\n');
+      </Detalle>`,
+    )
+    .join("\n");
 
-  const referenciaXML = referenciaFolio ? `
+  const referenciaXML = referenciaFolio
+    ? `
     <Referencia>
       <NroLinRef>1</NroLinRef>
       <TpoDocRef>${referenciaTipo ?? 33}</TpoDocRef>
@@ -115,7 +143,8 @@ function generarXMLDTE(datos: DatosDTE): string {
       <FchRef>${isoDate(fecha)}</FchRef>
       <CodRef>1</CodRef>
       <RazonRef>Anulación de documento</RazonRef>
-    </Referencia>` : '';
+    </Referencia>`
+    : "";
 
   return `<?xml version="1.0" encoding="ISO-8859-1"?>
 <DTE version="1.0">
@@ -134,8 +163,8 @@ function generarXMLDTE(datos: DatosDTE): string {
         <RUTEmisor>${formatRutSII(emisor.rut)}</RUTEmisor>
         <RznSoc>${sanitizeString(emisor.razonSocial, 100)}</RznSoc>
         <GiroEmis>${sanitizeString(emisor.giro, 80)}</GiroEmis>
-        ${emisor.telefono ? `<Telefono>${sanitizeString(emisor.telefono, 20)}</Telefono>` : ''}
-        ${emisor.email ? `<CorreoEmisor>${sanitizeString(emisor.email, 80)}</CorreoEmisor>` : ''}
+        ${emisor.telefono ? `<Telefono>${sanitizeString(emisor.telefono, 20)}</Telefono>` : ""}
+        ${emisor.email ? `<CorreoEmisor>${sanitizeString(emisor.email, 80)}</CorreoEmisor>` : ""}
         <DirOrigen>${sanitizeString(emisor.direccion, 70)}</DirOrigen>
         <CmnaOrigen>${sanitizeString(emisor.comuna, 20)}</CmnaOrigen>
         <CiudadOrigen>${sanitizeString(emisor.ciudad, 20)}</CiudadOrigen>
@@ -143,16 +172,16 @@ function generarXMLDTE(datos: DatosDTE): string {
       <Receptor>
         <RUTRecep>${formatRutSII(receptor.rut)}</RUTRecep>
         <RznSocRecep>${sanitizeString(receptor.razonSocial, 100)}</RznSocRecep>
-        ${receptor.giro ? `<GiroRecep>${sanitizeString(receptor.giro, 40)}</GiroRecep>` : ''}
-        ${receptor.direccion ? `<DirRecep>${sanitizeString(receptor.direccion, 70)}</DirRecep>` : ''}
-        ${receptor.comuna ? `<CmnaRecep>${sanitizeString(receptor.comuna, 20)}</CmnaRecep>` : ''}
-        ${receptor.ciudad ? `<CiudadRecep>${sanitizeString(receptor.ciudad, 20)}</CiudadRecep>` : ''}
+        ${receptor.giro ? `<GiroRecep>${sanitizeString(receptor.giro, 40)}</GiroRecep>` : ""}
+        ${receptor.direccion ? `<DirRecep>${sanitizeString(receptor.direccion, 70)}</DirRecep>` : ""}
+        ${receptor.comuna ? `<CmnaRecep>${sanitizeString(receptor.comuna, 20)}</CmnaRecep>` : ""}
+        ${receptor.ciudad ? `<CiudadRecep>${sanitizeString(receptor.ciudad, 20)}</CiudadRecep>` : ""}
       </Receptor>
       <Totales>
-        ${!esExento ? `<MntNeto>${netoOAfecto}</MntNeto>` : ''}
-        ${esExento ? `<MntExe>${netoOAfecto}</MntExe>` : ''}
-        ${!esExento ? `<TasaIVA>19</TasaIVA>` : ''}
-        ${!esExento ? `<IVA>${iva}</IVA>` : ''}
+        ${!esExento ? `<MntNeto>${netoOAfecto}</MntNeto>` : ""}
+        ${esExento ? `<MntExe>${netoOAfecto}</MntExe>` : ""}
+        ${!esExento ? `<TasaIVA>19</TasaIVA>` : ""}
+        ${!esExento ? `<IVA>${iva}</IVA>` : ""}
         <MntTotal>${total}</MntTotal>
       </Totales>
     </Encabezado>
@@ -160,7 +189,7 @@ function generarXMLDTE(datos: DatosDTE): string {
     ${referenciaXML}
   </Documento>
 </DTE>
-<!-- ${tipoNombre[tipo]} N° ${folio} | ObraPro Chile | Ambiente: ${process.env.SII_AMBIENTE ?? 'certificacion'} -->
+<!-- ${tipoNombre[tipo]} N° ${folio} | ObraPro Chile | Ambiente: ${process.env.SII_AMBIENTE ?? "certificacion"} -->
 <!-- PENDIENTE FIRMA DIGITAL: aplicar xmlsec1 o sii-firma con certificado .pfx -->`;
 }
 
@@ -173,15 +202,22 @@ export async function POST(req: NextRequest) {
   if (!rl.allowed) return rateLimitedResponse(Math.ceil(rl.resetIn / 1000));
 
   let body: unknown;
-  try { body = await req.json(); }
-  catch { return badRequestResponse('Body JSON inválido.'); }
+  try {
+    body = await req.json();
+  } catch {
+    return badRequestResponse("Body JSON inválido.");
+  }
 
   const b = body as Partial<DatosDTE>;
-  if (!b.tipo || ![33, 39, 61].includes(b.tipo)) return badRequestResponse('tipo DTE inválido. Use 33 (Factura), 39 (Boleta) o 61 (Nota Crédito).');
-  if (!b.folio || b.folio < 1) return badRequestResponse('folio inválido.');
-  if (!b.emisor?.rut) return badRequestResponse('RUT emisor requerido.');
-  if (!b.receptor?.rut) return badRequestResponse('RUT receptor requerido.');
-  if (!b.detalle?.length) return badRequestResponse('Se requiere al menos un ítem de detalle.');
+  if (!b.tipo || ![33, 39, 61].includes(b.tipo))
+    return badRequestResponse(
+      "tipo DTE inválido. Use 33 (Factura), 39 (Boleta) o 61 (Nota Crédito).",
+    );
+  if (!b.folio || b.folio < 1) return badRequestResponse("folio inválido.");
+  if (!b.emisor?.rut) return badRequestResponse("RUT emisor requerido.");
+  if (!b.receptor?.rut) return badRequestResponse("RUT receptor requerido.");
+  if (!b.detalle?.length)
+    return badRequestResponse("Se requiere al menos un ítem de detalle.");
 
   // Sanitizar entradas
   const datos: DatosDTE = {
@@ -189,33 +225,47 @@ export async function POST(req: NextRequest) {
     folio: sanitizeNumber(b.folio, 1, 9_999_999),
     fecha: b.fecha,
     emisor: {
-      rut:         sanitizeRUT(b.emisor.rut),
+      rut: sanitizeRUT(b.emisor.rut),
       razonSocial: sanitizeString(b.emisor.razonSocial, 100),
-      giro:        sanitizeString(b.emisor.giro, 80),
-      telefono:    b.emisor.telefono ? sanitizeString(b.emisor.telefono, 20) : undefined,
-      email:       b.emisor.email,
-      direccion:   sanitizeString(b.emisor.direccion, 70),
-      comuna:      sanitizeString(b.emisor.comuna, 20),
-      ciudad:      sanitizeString(b.emisor.ciudad, 20),
+      giro: sanitizeString(b.emisor.giro, 80),
+      telefono: b.emisor.telefono
+        ? sanitizeString(b.emisor.telefono, 20)
+        : undefined,
+      email: b.emisor.email,
+      direccion: sanitizeString(b.emisor.direccion, 70),
+      comuna: sanitizeString(b.emisor.comuna, 20),
+      ciudad: sanitizeString(b.emisor.ciudad, 20),
     },
     receptor: {
-      rut:         sanitizeRUT(b.receptor.rut),
+      rut: sanitizeRUT(b.receptor.rut),
       razonSocial: sanitizeString(b.receptor.razonSocial, 100),
-      giro:        b.receptor.giro ? sanitizeString(b.receptor.giro, 40) : undefined,
-      direccion:   b.receptor.direccion ? sanitizeString(b.receptor.direccion, 70) : undefined,
-      comuna:      b.receptor.comuna ? sanitizeString(b.receptor.comuna, 20) : undefined,
-      ciudad:      b.receptor.ciudad ? sanitizeString(b.receptor.ciudad, 20) : undefined,
+      giro: b.receptor.giro ? sanitizeString(b.receptor.giro, 40) : undefined,
+      direccion: b.receptor.direccion
+        ? sanitizeString(b.receptor.direccion, 70)
+        : undefined,
+      comuna: b.receptor.comuna
+        ? sanitizeString(b.receptor.comuna, 20)
+        : undefined,
+      ciudad: b.receptor.ciudad
+        ? sanitizeString(b.receptor.ciudad, 20)
+        : undefined,
     },
     detalle: (b.detalle ?? []).slice(0, 60).map((item) => ({
-      nombre:         sanitizeString((item as DetalleItem).nombre, 80),
-      cantidad:       sanitizeNumber((item as DetalleItem).cantidad, 0, 1_000_000),
-      unidad:         sanitizeString((item as DetalleItem).unidad ?? 'UN', 20),
-      precioUnitario: sanitizeNumber((item as DetalleItem).precioUnitario, 0, 999_999_999),
-      descuento:      (item as DetalleItem).descuento ? sanitizeNumber((item as DetalleItem).descuento, 0, 100) : undefined,
+      nombre: sanitizeString((item as DetalleItem).nombre, 80),
+      cantidad: sanitizeNumber((item as DetalleItem).cantidad, 0, 1_000_000),
+      unidad: sanitizeString((item as DetalleItem).unidad ?? "UN", 20),
+      precioUnitario: sanitizeNumber(
+        (item as DetalleItem).precioUnitario,
+        0,
+        999_999_999,
+      ),
+      descuento: (item as DetalleItem).descuento
+        ? sanitizeNumber((item as DetalleItem).descuento, 0, 100)
+        : undefined,
     })),
     descuentoGlobal: sanitizeNumber(b.descuentoGlobal, 0, 100),
     referenciaFolio: b.referenciaFolio,
-    referenciaTipo:  b.referenciaTipo,
+    referenciaTipo: b.referenciaTipo,
   };
 
   try {
@@ -224,12 +274,15 @@ export async function POST(req: NextRequest) {
       status: 200,
       headers: {
         ...rateLimitHeaders(rl),
-        'Content-Type': 'application/xml; charset=ISO-8859-1',
-        'Content-Disposition': `attachment; filename="DTE_${datos.tipo}_${datos.folio}.xml"`,
+        "Content-Type": "application/xml; charset=ISO-8859-1",
+        "Content-Disposition": `attachment; filename="DTE_${datos.tipo}_${datos.folio}.xml"`,
       },
     });
   } catch (err) {
-    console.error('[/api/integraciones/sii-dte]', err);
-    return NextResponse.json({ error: 'Error al generar el DTE.' }, { status: 500 });
+    console.error("[/api/integraciones/sii-dte]", err);
+    return NextResponse.json(
+      { error: "Error al generar el DTE." },
+      { status: 500 },
+    );
   }
 }

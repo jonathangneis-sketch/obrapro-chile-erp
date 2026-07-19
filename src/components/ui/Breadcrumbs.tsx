@@ -12,27 +12,33 @@ interface BreadcrumbsProps {
 
 export function Breadcrumbs({ items }: BreadcrumbsProps) {
   return (
-    <nav className="flex items-center text-sm text-zinc-500 mb-6 whitespace-nowrap overflow-x-auto pb-1">
+    <nav className="flex items-center text-sm text-[var(--text-secondary)] mb-6 whitespace-nowrap overflow-x-auto pb-1">
       {items.map((item, index) => {
         const isLast = index === items.length - 1;
-        
+
         return (
           <div key={index} className="flex items-center">
             {item.href && !isLast ? (
-              <Link 
-                href={item.href} 
-                className="hover:text-zinc-300 transition-colors"
+              <Link
+                href={item.href}
+                className="hover:text-[var(--text-primary)] dark:text-zinc-300 transition-colors"
               >
                 {item.label}
               </Link>
             ) : (
-              <span className={isLast ? "text-zinc-100 font-medium" : "text-zinc-500"}>
+              <span
+                className={
+                  isLast
+                    ? "text-[var(--text-primary)] dark:text-zinc-100 font-medium"
+                    : "text-[var(--text-secondary)]"
+                }
+              >
                 {item.label}
               </span>
             )}
-            
+
             {!isLast && (
-              <ChevronRight className="w-4 h-4 mx-2 text-zinc-700 flex-shrink-0" />
+              <ChevronRight className="w-4 h-4 mx-2 text-[var(--text-primary)] flex-shrink-0" />
             )}
           </div>
         );

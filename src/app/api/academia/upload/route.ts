@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { verifyRequestAuth } from "@/lib/auth/apiAuth";
-import { checkRateLimit, getClientIp, RATE_LIMIT_CONFIGS } from "@/lib/infrastructure/rateLimiter";
+import {
+  checkRateLimit,
+  getClientIp,
+  RATE_LIMIT_CONFIGS,
+} from "@/lib/infrastructure/rateLimiter";
 
 /**
  * API UPLOAD HANDLER (DMS)
@@ -13,17 +17,22 @@ export async function POST(req: Request) {
 
   // ── Rate Limiting ─────────────────────────────────────────────────────────────
   const ip = getClientIp(req);
-  const rateLimit = await checkRateLimit(`upload:${auth.uid}:${ip}`, RATE_LIMIT_CONFIGS.UPLOAD);
+  const rateLimit = await checkRateLimit(
+    `upload:${auth.uid}:${ip}`,
+    RATE_LIMIT_CONFIGS.UPLOAD,
+  );
   if (!rateLimit.allowed) {
     return NextResponse.json(
-      { error: `Límite de subidas alcanzado. Intenta de nuevo en ${Math.ceil(rateLimit.resetInMs / 1000)} segundos.` },
+      {
+        error: `Límite de subidas alcanzado. Intenta de nuevo en ${Math.ceil(rateLimit.resetInMs / 1000)} segundos.`,
+      },
       {
         status: 429,
         headers: {
           "Retry-After": String(Math.ceil(rateLimit.resetInMs / 1000)),
           "X-RateLimit-Remaining": "0",
         },
-      }
+      },
     );
   }
 
@@ -34,7 +43,7 @@ export async function POST(req: Request) {
     if (!file) {
       return NextResponse.json(
         { error: "No se proporcionó ningún archivo para subir." },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -53,14 +62,14 @@ export async function POST(req: Request) {
     if (!ALLOWED_MIME_TYPES.has(file.type)) {
       return NextResponse.json(
         { error: `Tipo de archivo no permitido: ${file.type}` },
-        { status: 415 }
+        { status: 415 },
       );
     }
     const MAX_SIZE_BYTES = 20 * 1024 * 1024; // 20 MB
     if (file.size > MAX_SIZE_BYTES) {
       return NextResponse.json(
         { error: "El archivo supera el límite de 20 MB." },
-        { status: 413 }
+        { status: 413 },
       );
     }
     // ─────────────────────────────────────────────────────────────────────────
@@ -72,12 +81,12 @@ export async function POST(req: Request) {
       fileName: file.name,
       size: file.size,
       type: file.type,
-      url: `/uploads/simulated_${Date.now()}_${encodeURIComponent(file.name)}`
+      url: `/uploads/simulated_${Date.now()}_${encodeURIComponent(file.name)}`,
     });
   } catch {
     return NextResponse.json(
       { error: "Error interno al procesar la subida del documento." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

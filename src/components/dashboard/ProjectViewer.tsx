@@ -3,10 +3,10 @@
 import { Layers, LayoutGrid, Box, Ruler, Maximize2 } from "lucide-react";
 
 const TOOLBAR = [
-  { icon: Layers,     title: "Capas" },
+  { icon: Layers, title: "Capas" },
   { icon: LayoutGrid, title: "Pisos" },
-  { icon: Box,        title: "Estructura" },
-  { icon: Ruler,      title: "Medidas" },
+  { icon: Box, title: "Estructura" },
+  { icon: Ruler, title: "Medidas" },
 ];
 
 export function ProjectViewer() {
@@ -14,7 +14,6 @@ export function ProjectViewer() {
     <div className="flex flex-col h-full gap-3">
       {/* Two side-by-side placeholders */}
       <div className="grid grid-cols-2 gap-3 flex-1">
-
         {/* 3D model placeholder */}
         <div
           className="rounded-xl flex flex-col items-center justify-center gap-2 relative overflow-hidden"
@@ -30,10 +29,15 @@ export function ProjectViewer() {
           />
           <span className="text-3xl relative">🏠</span>
           <div className="text-center relative">
-            <p className="text-[9px] font-bold uppercase tracking-wider" style={{ color: "#64748B" }}>
+            <p
+              className="text-[9px] font-bold uppercase tracking-wider"
+              style={{ color: "#64748B" }}
+            >
               Modelo 3D
             </p>
-            <p className="text-[8px] mt-0.5" style={{ color: "#94A3B8" }}>Vista isométrica</p>
+            <p className="text-[8px] mt-0.5" style={{ color: "#94A3B8" }}>
+              Vista isométrica
+            </p>
           </div>
           <div
             className="absolute top-2 left-2 px-1.5 py-0.5 rounded text-[8px] font-bold"
@@ -58,10 +62,15 @@ export function ProjectViewer() {
           />
           <span className="text-3xl relative">📐</span>
           <div className="text-center relative">
-            <p className="text-[9px] font-bold uppercase tracking-wider" style={{ color: "#64748B" }}>
+            <p
+              className="text-[9px] font-bold uppercase tracking-wider"
+              style={{ color: "#64748B" }}
+            >
               Plano 2D
             </p>
-            <p className="text-[8px] mt-0.5" style={{ color: "#94A3B8" }}>Planta nivel 0</p>
+            <p className="text-[8px] mt-0.5" style={{ color: "#94A3B8" }}>
+              Planta nivel 0
+            </p>
           </div>
           <div
             className="absolute top-2 left-2 px-1.5 py-0.5 rounded text-[8px] font-bold"
@@ -82,7 +91,7 @@ export function ProjectViewer() {
             <button
               key={title}
               title={title}
-              className="w-7 h-7 flex items-center justify-center rounded-md transition-colors hover:bg-slate-200"
+              className="w-7 h-7 flex items-center justify-center rounded-md transition-colors hover:bg-[var(--bg-elevated)]"
               style={{ color: "#94A3B8" }}
             >
               <Icon size={14} />
@@ -90,7 +99,7 @@ export function ProjectViewer() {
           ))}
         </div>
         <button
-          className="flex items-center gap-1 px-2 py-1 rounded-md text-[9px] font-bold border transition-colors hover:bg-slate-100"
+          className="flex items-center gap-1 px-2 py-1 rounded-md text-[9px] font-bold border transition-colors hover:bg-[var(--bg-elevated)]"
           style={{ color: "#64748B", borderColor: "#E2E8F0" }}
         >
           <Maximize2 size={10} />

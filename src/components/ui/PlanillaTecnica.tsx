@@ -1,6 +1,15 @@
 import React from "react";
 import { DS, Especialidad } from "@/lib/design-system";
-import { ShieldCheck, Calendar, User, FileText, Zap, Droplets, Flame, Thermometer } from "lucide-react";
+import {
+  ShieldCheck,
+  Calendar,
+  User,
+  FileText,
+  Zap,
+  Droplets,
+  Flame,
+  Thermometer,
+} from "lucide-react";
 
 interface PlanillaProps {
   titulo: string;
@@ -12,7 +21,10 @@ interface PlanillaProps {
   children: React.ReactNode;
 }
 
-const SPECIALTY_META: Record<Especialidad, { label: string; Icon: React.ElementType; color: string; gradient: string }> = {
+const SPECIALTY_META: Record<
+  Especialidad,
+  { label: string; Icon: React.ElementType; color: string; gradient: string }
+> = {
   electrico: {
     label: "Instalación Eléctrica",
     Icon: Zap,
@@ -84,10 +96,27 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
               <Icon size={28} color="white" strokeWidth={1.5} />
             </div>
             <div>
-              <p style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.15em", color: "rgba(255,255,255,0.65)", textTransform: "uppercase", marginBottom: 4 }}>
+              <p
+                style={{
+                  fontSize: 10,
+                  fontWeight: 700,
+                  letterSpacing: "0.15em",
+                  color: "rgba(255,255,255,0.65)",
+                  textTransform: "uppercase",
+                  marginBottom: 4,
+                }}
+              >
                 {meta.label}
               </p>
-              <h1 style={{ fontSize: 22, fontWeight: 800, color: "#ffffff", lineHeight: 1.2, letterSpacing: "-0.02em" }}>
+              <h1
+                style={{
+                  fontSize: 22,
+                  fontWeight: 800,
+                  color: "#ffffff",
+                  lineHeight: 1.2,
+                  letterSpacing: "-0.02em",
+                }}
+              >
                 {titulo}
               </h1>
             </div>
@@ -104,10 +133,21 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
                 display: "inline-block",
               }}
             >
-              <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.15em", color: "rgba(255,255,255,0.6)", textTransform: "uppercase", marginBottom: 6 }}>
+              <div
+                style={{
+                  fontSize: 9,
+                  fontWeight: 700,
+                  letterSpacing: "0.15em",
+                  color: "rgba(255,255,255,0.6)",
+                  textTransform: "uppercase",
+                  marginBottom: 6,
+                }}
+              >
                 Referencia Normativa
               </div>
-              <div style={{ fontSize: 13, fontWeight: 700, color: "#ffffff" }}>{normativa}</div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: "#ffffff" }}>
+                {normativa}
+              </div>
             </div>
           </div>
         </div>
@@ -124,16 +164,33 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
           }}
         >
           {proyecto && (
-            <MetaItem icon={<FileText size={12} />} label="Proyecto" value={proyecto} />
+            <MetaItem
+              icon={<FileText size={12} />}
+              label="Proyecto"
+              value={proyecto}
+            />
           )}
-          <MetaItem icon={<User size={12} />} label="Proyectista" value={proyectista} />
+          <MetaItem
+            icon={<User size={12} />}
+            label="Proyectista"
+            value={proyectista}
+          />
           <MetaItem icon={<Calendar size={12} />} label="Fecha" value={fecha} />
-          <MetaItem icon={<ShieldCheck size={12} />} label="Versión" value="Rev A — Borrador" />
+          <MetaItem
+            icon={<ShieldCheck size={12} />}
+            label="Versión"
+            value="Rev A — Borrador"
+          />
         </div>
       </div>
 
       {/* ── BARRA DIVISORIA SPECIALTY ── */}
-      <div style={{ height: 3, background: `linear-gradient(90deg, ${spec.icon} 0%, ${spec.text} 100%)` }} />
+      <div
+        style={{
+          height: 3,
+          background: `linear-gradient(90deg, ${spec.icon} 0%, ${spec.text} 100%)`,
+        }}
+      />
 
       {/* ── CUERPO ── */}
       <div
@@ -157,17 +214,22 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
           alignItems: "center",
         }}
       >
-        <span style={{ fontSize: 10, color: DS.colors.textFaint, fontWeight: 500 }}>
+        <span
+          style={{ fontSize: 10, color: DS.colors.textFaint, fontWeight: 500 }}
+        >
           Rev A — Generado por ObraPro Chile · Sistema de Auditoría Normativa
         </span>
-        <span style={{ fontSize: 10, color: DS.colors.textFaint, fontWeight: 500 }}>
+        <span
+          style={{ fontSize: 10, color: DS.colors.textFaint, fontWeight: 500 }}
+        >
           {fecha}
         </span>
       </div>
 
       {/* ── ESTILOS DE IMPRESIÓN ── */}
-      <style dangerouslySetInnerHTML={{
-        __html: `
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
           @media print {
             .no-print { display: none !important; }
             .planilla-container {
@@ -178,20 +240,41 @@ export const PlanillaTecnica: React.FC<PlanillaProps> = ({
             }
             @page { margin: 15mm 20mm; }
           }
-        `
-      }} />
+        `,
+        }}
+      />
     </div>
   );
 };
 
 // Helper component
-const MetaItem = ({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) => (
+const MetaItem = ({
+  icon,
+  label,
+  value,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+}) => (
   <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
     <span style={{ color: "rgba(255,255,255,0.5)" }}>{icon}</span>
-    <span style={{ fontSize: 10, fontWeight: 500, color: "rgba(255,255,255,0.55)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+    <span
+      style={{
+        fontSize: 10,
+        fontWeight: 500,
+        color: "rgba(255,255,255,0.55)",
+        textTransform: "uppercase",
+        letterSpacing: "0.08em",
+      }}
+    >
       {label}:
     </span>
-    <span style={{ fontSize: 10, fontWeight: 700, color: "rgba(255,255,255,0.9)" }}>{value}</span>
+    <span
+      style={{ fontSize: 10, fontWeight: 700, color: "rgba(255,255,255,0.9)" }}
+    >
+      {value}
+    </span>
   </div>
 );
 
@@ -203,23 +286,51 @@ interface SeccionProps {
   variant?: "default" | "highlight";
 }
 
-export const SeccionPlanilla: React.FC<SeccionProps> = ({ titulo, descripcion, children, variant = "default" }) => (
+export const SeccionPlanilla: React.FC<SeccionProps> = ({
+  titulo,
+  descripcion,
+  children,
+  variant = "default",
+}) => (
   <div style={{ marginBottom: 32 }}>
     <div style={{ marginBottom: 16 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: description ? 6 : 0 }}>
-        <div style={{ width: 3, height: 18, borderRadius: 2, background: DS.colors.primary }} />
-        <h2 style={{
-          fontSize: 13,
-          fontWeight: 800,
-          color: DS.colors.primary,
-          textTransform: "uppercase",
-          letterSpacing: "0.08em",
-        }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 10,
+          marginBottom: description ? 6 : 0,
+        }}
+      >
+        <div
+          style={{
+            width: 3,
+            height: 18,
+            borderRadius: 2,
+            background: DS.colors.primary,
+          }}
+        />
+        <h2
+          style={{
+            fontSize: 13,
+            fontWeight: 800,
+            color: DS.colors.primary,
+            textTransform: "uppercase",
+            letterSpacing: "0.08em",
+          }}
+        >
           {titulo}
         </h2>
       </div>
       {descripcion && (
-        <p style={{ fontSize: 12, color: DS.colors.textMuted, marginLeft: 13, lineHeight: 1.6 }}>
+        <p
+          style={{
+            fontSize: 12,
+            color: DS.colors.textMuted,
+            marginLeft: 13,
+            lineHeight: 1.6,
+          }}
+        >
           {descripcion}
         </p>
       )}

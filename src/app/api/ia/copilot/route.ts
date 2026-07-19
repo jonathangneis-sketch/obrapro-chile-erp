@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyRequestAuth } from "@/lib/auth/apiAuth";
-import { checkRateLimit, getClientIp, RATE_LIMIT_CONFIGS } from "@/lib/infrastructure/rateLimiter";
+import {
+  checkRateLimit,
+  getClientIp,
+  RATE_LIMIT_CONFIGS,
+} from "@/lib/infrastructure/rateLimiter";
 import { getActivePlan } from "@/lib/services/planService";
 import { planLimits } from "@/types/billing";
 
@@ -99,9 +103,15 @@ export async function POST(req: NextRequest) {
 
   // 2. Rate limiting — 20 req/min por usuario (el copiloto consume tokens de Anthropic).
   const ip = getClientIp(req);
-  const rl = await checkRateLimit(`copilot:${auth.uid}:${ip}`, RATE_LIMIT_CONFIGS.DEFAULT);
+  const rl = await checkRateLimit(
+    `copilot:${auth.uid}:${ip}`,
+    RATE_LIMIT_CONFIGS.DEFAULT,
+  );
   if (!rl.allowed) {
-    return NextResponse.json({ error: "Demasiadas solicitudes al copiloto. Espera un momento." }, { status: 429 });
+    return NextResponse.json(
+      { error: "Demasiadas solicitudes al copiloto. Espera un momento." },
+      { status: 429 },
+    );
   }
 
   // 2.5. Enforcement de plan (server-side, a prueba de bypass): el copiloto IA es
@@ -109,17 +119,27 @@ export async function POST(req: NextRequest) {
   const plan = await getActivePlan(auth.organizationId ?? `org_${auth.uid}`);
   if (!planLimits(plan).ia) {
     return NextResponse.json(
-      { error: "El copiloto IA está disponible en el plan Pro. Actualiza tu plan para usarlo.", upgrade: true },
-      { status: 403 }
+      {
+        error:
+          "El copiloto IA está disponible en el plan Pro. Actualiza tu plan para usarlo.",
+        upgrade: true,
+      },
+      { status: 403 },
     );
   }
 
   try {
-    const { toolId, input } = (await req.json()) as { toolId: string; input: string };
+    const { toolId, input } = (await req.json()) as {
+      toolId: string;
+      input: string;
+    };
 
     const systemPrompt = SYSTEM_PROMPTS[toolId];
     if (!systemPrompt) {
-      return NextResponse.json({ error: "Herramienta no reconocida" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Herramienta no reconocida" },
+        { status: 400 },
+      );
     }
 
     // 3. Limitar tamaño del input para evitar abuso de tokens.
@@ -128,8 +148,10 @@ export async function POST(req: NextRequest) {
     }
     if (input.length > MAX_INPUT_CHARS) {
       return NextResponse.json(
-        { error: `El input no puede superar ${MAX_INPUT_CHARS.toLocaleString()} caracteres.` },
-        { status: 400 }
+        {
+          error: `El input no puede superar ${MAX_INPUT_CHARS.toLocaleString()} caracteres.`,
+        },
+        { status: 400 },
       );
     }
 
@@ -137,8 +159,8 @@ export async function POST(req: NextRequest) {
     if (!apiKey) {
       return new Response(
         "⚠️ El copiloto IA requiere una clave ANTHROPIC_API_KEY en las variables de entorno (.env.local).\n\n" +
-        "Para configurarlo:\n1. Crea un archivo .env.local en la raíz del proyecto\n2. Agrega: ANTHROPIC_API_KEY=tu_clave_aqui\n3. Reinicia el servidor con npm run dev",
-        { status: 200, headers: { "Content-Type": "text/plain" } }
+          "Para configurarlo:\n1. Crea un archivo .env.local en la raíz del proyecto\n2. Agrega: ANTHROPIC_API_KEY=tu_clave_aqui\n3. Reinicia el servidor con npm run dev",
+        { status: 200, headers: { "Content-Type": "text/plain" } },
       );
     }
 
@@ -183,8 +205,15 @@ export async function POST(req: NextRequest) {
               const data = line.slice(6);
               if (data === "[DONE]") continue;
               try {
-                const event = JSON.parse(data) as { type: string; delta?: { type: string; text?: string } };
-                if (event.type === "content_block_delta" && event.delta?.type === "text_delta" && event.delta.text) {
+                const event = JSON.parse(data) as {
+                  type: string;
+                  delta?: { type: string; text?: string };
+                };
+                if (
+                  event.type === "content_block_delta" &&
+                  event.delta?.type === "text_delta" &&
+                  event.delta.text
+                ) {
                   controller.enqueue(encoder.encode(event.delta.text));
                 }
               } catch {
@@ -206,6 +235,9 @@ export async function POST(req: NextRequest) {
     });
   } catch (err) {
     console.error("[ia/copilot]", err);
-    return NextResponse.json({ error: "Error interno del servidor" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Error interno del servidor" },
+      { status: 500 },
+    );
   }
 }

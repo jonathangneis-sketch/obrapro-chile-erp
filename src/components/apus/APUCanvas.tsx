@@ -1,16 +1,14 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { APU, APUDetail, ResourceCategory, ResourceSnapshot } from "@/types/apu";
+import {
+  APU,
+  APUDetail,
+  ResourceCategory,
+  ResourceSnapshot,
+} from "@/types/apu";
 import { Save, Plus, Trash2, CheckCircle2, AlertCircle } from "lucide-react";
-import { auth } from '@/lib/firebase';
 import ResourcePickerModal from "./ResourcePickerModal";
-
-async function getAuthToken(): Promise<string> {
-  const user = auth.currentUser;
-  if (!user) return "";
-  return user.getIdToken();
-}
 
 interface APUCanvasProps {
   initialApu: APU;
@@ -19,9 +17,11 @@ interface APUCanvasProps {
 export default function APUCanvas({ initialApu }: APUCanvasProps) {
   const [apu, setApu] = useState<APU>(initialApu);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [savingState, setSavingState] = useState<"IDLE" | "SAVING" | "SAVED" | "ERROR">("IDLE");
+  const [savingState, setSavingState] = useState<
+    "IDLE" | "SAVING" | "SAVED" | "ERROR"
+  >("IDLE");
   const [lastSavedTime, setLastSavedTime] = useState<string>("");
-  
+
   // Track first render to avoid auto-saving immediately on mount
   const isFirstRender = useRef(true);
 
@@ -37,34 +37,48 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
     }, 1500); // Debounce 1.5s
 
     return () => clearTimeout(timer);
-  }, [apu]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [apu]);
 
   async function saveApu(currentApu: APU) {
     setSavingState("SAVING");
     try {
-      const res = await fetch(`/api/apus/${currentApu.id}`, {
+      // Get the auth token since this component doesn't useAuth we get it directly
+      const { getAuth } = await import("firebase/auth");
+      const auth = getAuth();
+      const idToken = await auth.currentUser?.getIdToken();
+
+      const response = await fetch(`/api/apus/${currentApu.id}`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${await getAuthToken()}` },
-        body: JSON.stringify(currentApu)
+        headers: { 
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${idToken}`
+        },
+        body: JSON.stringify(currentApu),
       });
-      if (res.ok) {
-        const savedApu = await res.json();
-        // Update local state with recalculated values from server if any
-        setApu(prev => ({ ...prev, costoDirecto: savedApu.costoDirecto, actualizadoEn: savedApu.actualizadoEn }));
-        setSavingState("SAVED");
-        setLastSavedTime(new Date().toLocaleTimeString());
-        setTimeout(() => setSavingState("IDLE"), 3000);
-      } else {
-        setSavingState("ERROR");
+
+      if (!response.ok) {
+        throw new Error("Failed to save APU");
       }
-    } catch {
+
+      const updatedApu = await response.json();
+      
+      setApu((prev) => ({
+        ...prev,
+        costoDirecto: updatedApu.costoDirecto,
+        actualizadoEn: updatedApu.actualizadoEn,
+      }));
+      setSavingState("SAVED");
+      setLastSavedTime(new Date().toLocaleTimeString());
+      setTimeout(() => setSavingState("IDLE"), 3000);
+    } catch (error) {
+      console.error("Error saving APU:", error);
       setSavingState("ERROR");
     }
-  };
+  }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const handleUpdateHeader = (field: keyof APU, value: any) => {
-    setApu(prev => ({ ...prev, [field]: value }));
+    setApu((prev) => ({ ...prev, [field]: value }));
   };
 
   const handleAddResource = (snapshot: ResourceSnapshot) => {
@@ -72,30 +86,48 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
       id: crypto.randomUUID(),
       recurso: snapshot,
       rendimiento: 1,
-      factorAjuste: 1.00, // Starts at 1.00 (0% merma)
-      subtotal: 0 // Will be calculated by server
+      factorAjuste: 1.0, // Starts at 1.00 (0% merma)
+      subtotal: 0, // Will be calculated by server
     };
-    
-    // Optimistic calculation
-    const factorLeyes = snapshot.categoria === "MANO_OBRA" ? (1 + apu.leyesSocialesPct) : 1;
-    newDetail.subtotal = Math.round(newDetail.rendimiento * newDetail.factorAjuste * snapshot.precioSnapshot * factorLeyes);
 
-    setApu(prev => ({
+    // Optimistic calculation
+    const factorLeyes =
+      snapshot.categoria === "MANO_OBRA" ? 1 + apu.leyesSocialesPct : 1;
+    newDetail.subtotal = Math.round(
+      newDetail.rendimiento *
+        newDetail.factorAjuste *
+        snapshot.precioSnapshot *
+        factorLeyes,
+    );
+
+    setApu((prev) => ({
       ...prev,
       detalles: [...prev.detalles, newDetail],
-      costoDirecto: prev.costoDirecto + newDetail.subtotal
+      costoDirecto: prev.costoDirecto + newDetail.subtotal,
     }));
     setIsModalOpen(false);
   };
 
-  const handleUpdateDetail = (detailId: string, field: keyof APUDetail, value: number) => {
-    setApu(prev => {
-      const newDetails = prev.detalles.map(d => {
+  const handleUpdateDetail = (
+    detailId: string,
+    field: keyof APUDetail,
+    value: number,
+  ) => {
+    setApu((prev) => {
+      const newDetails = prev.detalles.map((d) => {
         if (d.id === detailId) {
           const updated = { ...d, [field]: value };
           // Optimistic subtotal calculation
-          const factorLeyes = updated.recurso.categoria === "MANO_OBRA" ? (1 + prev.leyesSocialesPct) : 1;
-          updated.subtotal = Math.round(updated.rendimiento * updated.factorAjuste * updated.recurso.precioSnapshot * factorLeyes);
+          const factorLeyes =
+            updated.recurso.categoria === "MANO_OBRA"
+              ? 1 + prev.leyesSocialesPct
+              : 1;
+          updated.subtotal = Math.round(
+            updated.rendimiento *
+              updated.factorAjuste *
+              updated.recurso.precioSnapshot *
+              factorLeyes,
+          );
           return updated;
         }
         return d;
@@ -106,14 +138,14 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
       return {
         ...prev,
         detalles: newDetails,
-        costoDirecto: newTotal
+        costoDirecto: newTotal,
       };
     });
   };
 
   const handleDeleteDetail = (detailId: string) => {
-    setApu(prev => {
-      const newDetails = prev.detalles.filter(d => d.id !== detailId);
+    setApu((prev) => {
+      const newDetails = prev.detalles.filter((d) => d.id !== detailId);
       const newTotal = newDetails.reduce((sum, d) => sum + d.subtotal, 0);
       return { ...prev, detalles: newDetails, costoDirecto: newTotal };
     });
@@ -126,7 +158,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
   };
 
   const renderCategory = (title: string, category: ResourceCategory) => {
-    const items = apu.detalles.filter(d => d.recurso.categoria === category);
+    const items = apu.detalles.filter((d) => d.recurso.categoria === category);
     const categorySubtotal = items.reduce((sum, d) => sum + d.subtotal, 0);
 
     return (
@@ -139,8 +171,16 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
             borderBottom: "none",
           }}
         >
-          <h3 className="font-semibold" style={{ color: "var(--text-primary)" }}>{title}</h3>
-          <span className="font-mono font-medium" style={{ color: "var(--text-secondary)" }}>
+          <h3
+            className="font-semibold"
+            style={{ color: "var(--text-primary)" }}
+          >
+            {title}
+          </h3>
+          <span
+            className="font-mono font-medium"
+            style={{ color: "var(--text-secondary)" }}
+          >
             ${categorySubtotal.toLocaleString()}
           </span>
         </div>
@@ -149,12 +189,24 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
           style={{ border: "1px solid var(--border-default)" }}
         >
           {items.length === 0 ? (
-            <div className="p-4 text-center text-sm" style={{ color: "var(--text-muted)", background: "var(--bg-surface)" }}>
+            <div
+              className="p-4 text-center text-sm"
+              style={{
+                color: "var(--text-muted)",
+                background: "var(--bg-surface)",
+              }}
+            >
               No hay recursos en esta categoría.
             </div>
           ) : (
             <table className="w-full text-sm text-left">
-              <thead style={{ background: "var(--bg-elevated)", color: "var(--text-secondary)", borderBottom: "1px solid var(--border-subtle)" }}>
+              <thead
+                style={{
+                  background: "var(--bg-elevated)",
+                  color: "var(--text-secondary)",
+                  borderBottom: "1px solid var(--border-subtle)",
+                }}
+              >
                 <tr>
                   <th className="px-4 py-2 w-1/3">Recurso (Snapshot)</th>
                   <th className="px-4 py-2 text-center">Unidad</th>
@@ -166,27 +218,56 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
                 </tr>
               </thead>
               <tbody style={{ background: "var(--bg-surface)" }}>
-                {items.map(detail => (
+                {items.map((detail) => (
                   <tr
                     key={detail.id}
                     style={{ borderBottom: "1px solid var(--border-subtle)" }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = "var(--bg-elevated)")}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                    onMouseEnter={(e) =>
+                      (e.currentTarget.style.background = "var(--bg-elevated)")
+                    }
+                    onMouseLeave={(e) =>
+                      (e.currentTarget.style.background = "transparent")
+                    }
                   >
                     <td className="px-4 py-2">
-                      <p className="font-medium" style={{ color: "var(--text-primary)" }}>{detail.recurso.descripcion}</p>
-                      <p className="text-xs font-mono" style={{ color: "var(--text-muted)" }}>{detail.recurso.codigo}</p>
+                      <p
+                        className="font-medium"
+                        style={{ color: "var(--text-primary)" }}
+                      >
+                        {detail.recurso.descripcion}
+                      </p>
+                      <p
+                        className="text-xs font-mono"
+                        style={{ color: "var(--text-muted)" }}
+                      >
+                        {detail.recurso.codigo}
+                      </p>
                     </td>
-                    <td className="px-4 py-2 text-center" style={{ color: "var(--text-secondary)" }}>{detail.recurso.unidad}</td>
+                    <td
+                      className="px-4 py-2 text-center"
+                      style={{ color: "var(--text-secondary)" }}
+                    >
+                      {detail.recurso.unidad}
+                    </td>
                     <td className="px-4 py-2 text-right">
                       <input
                         type="number"
                         min="0"
                         step="0.0001"
                         value={detail.rendimiento}
-                        onChange={(e) => handleUpdateDetail(detail.id, "rendimiento", Number(e.target.value))}
+                        onChange={(e) =>
+                          handleUpdateDetail(
+                            detail.id,
+                            "rendimiento",
+                            Number(e.target.value),
+                          )
+                        }
                         className="w-24 text-right px-2 py-1 rounded focus:outline-none"
-                        style={{ background: "var(--bg-elevated)", border: "1px solid var(--border-default)", color: "var(--text-primary)" }}
+                        style={{
+                          background: "var(--bg-elevated)",
+                          border: "1px solid var(--border-default)",
+                          color: "var(--text-primary)",
+                        }}
                       />
                     </td>
                     <td className="px-4 py-2 text-right">
@@ -197,16 +278,30 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
                         value={Math.round((detail.factorAjuste - 1) * 100)}
                         onChange={(e) => {
                           const val = Number(e.target.value);
-                          handleUpdateDetail(detail.id, "factorAjuste", 1 + val / 100);
+                          handleUpdateDetail(
+                            detail.id,
+                            "factorAjuste",
+                            1 + val / 100,
+                          );
                         }}
                         className="w-16 text-right px-2 py-1 rounded focus:outline-none"
-                        style={{ background: "var(--bg-elevated)", border: "1px solid var(--border-default)", color: "var(--text-primary)" }}
+                        style={{
+                          background: "var(--bg-elevated)",
+                          border: "1px solid var(--border-default)",
+                          color: "var(--text-primary)",
+                        }}
                       />
                     </td>
-                    <td className="px-4 py-2 text-right" style={{ color: "var(--text-secondary)" }}>
+                    <td
+                      className="px-4 py-2 text-right"
+                      style={{ color: "var(--text-secondary)" }}
+                    >
                       ${detail.recurso.precioSnapshot.toLocaleString()}
                     </td>
-                    <td className="px-4 py-2 text-right font-medium" style={{ color: "var(--text-primary)" }}>
+                    <td
+                      className="px-4 py-2 text-right font-medium"
+                      style={{ color: "var(--text-primary)" }}
+                    >
                       ${detail.subtotal.toLocaleString()}
                     </td>
                     <td className="px-4 py-2 text-center">
@@ -214,8 +309,12 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
                         onClick={() => handleDeleteDetail(detail.id)}
                         className="p-1 transition-colors rounded"
                         style={{ color: "var(--text-muted)" }}
-                        onMouseEnter={(e) => (e.currentTarget.style.color = "#ef4444")}
-                        onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-muted)")}
+                        onMouseEnter={(e) =>
+                          (e.currentTarget.style.color = "#ef4444")
+                        }
+                        onMouseLeave={(e) =>
+                          (e.currentTarget.style.color = "var(--text-muted)")
+                        }
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -231,28 +330,43 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
   };
 
   return (
-    <div className="flex flex-col h-full" style={{ background: "var(--bg-base)" }}>
-
+    <div
+      className="flex flex-col h-full"
+      style={{ background: "var(--bg-base)" }}
+    >
       {/* HEADER */}
       <div
         className="p-6 shrink-0 shadow-sm z-10"
-        style={{ background: "var(--bg-surface)", borderBottom: "1px solid var(--border-default)" }}
+        style={{
+          background: "var(--bg-surface)",
+          borderBottom: "1px solid var(--border-default)",
+        }}
       >
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div className="col-span-2 md:col-span-1">
-            <label className="block text-xs font-medium mb-1" style={{ color: "var(--text-muted)" }}>
+            <label
+              className="block text-xs font-medium mb-1"
+              style={{ color: "var(--text-muted)" }}
+            >
               Descripción de la Partida
             </label>
             <input
               type="text"
               value={apu.descripcion}
-              onChange={(e) => handleUpdateHeader("descripcion", e.target.value)}
+              onChange={(e) =>
+                handleUpdateHeader("descripcion", e.target.value)
+              }
               className={`${inlineInputCls} font-medium`}
               style={inlineInputStyle}
             />
           </div>
           <div>
-            <label className="block text-xs font-medium mb-1" style={{ color: "var(--text-muted)" }}>Unidad</label>
+            <label
+              className="block text-xs font-medium mb-1"
+              style={{ color: "var(--text-muted)" }}
+            >
+              Unidad
+            </label>
             <input
               type="text"
               value={apu.unidad}
@@ -262,7 +376,11 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
             />
           </div>
           <div>
-            <label className="block text-xs font-medium mb-1" style={{ color: "var(--text-muted)" }} title="Para Carta Gantt">
+            <label
+              className="block text-xs font-medium mb-1"
+              style={{ color: "var(--text-muted)" }}
+              title="Para Carta Gantt"
+            >
               Rendimiento (Cant/Día)
             </label>
             <input
@@ -270,13 +388,19 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
               min="0"
               step="0.01"
               value={apu.rendimientoDiario}
-              onChange={(e) => handleUpdateHeader("rendimientoDiario", Number(e.target.value))}
+              onChange={(e) =>
+                handleUpdateHeader("rendimientoDiario", Number(e.target.value))
+              }
               className={inlineInputCls}
               style={inlineInputStyle}
             />
           </div>
           <div>
-            <label className="block text-xs font-medium mb-1" style={{ color: "var(--text-muted)" }} title="Aplica sobre MO">
+            <label
+              className="block text-xs font-medium mb-1"
+              style={{ color: "var(--text-muted)" }}
+              title="Aplica sobre MO"
+            >
               Leyes Sociales (%)
             </label>
             <input
@@ -284,7 +408,12 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
               min="0"
               step="1"
               value={Math.round(apu.leyesSocialesPct * 100)}
-              onChange={(e) => handleUpdateHeader("leyesSocialesPct", Number(e.target.value) / 100)}
+              onChange={(e) =>
+                handleUpdateHeader(
+                  "leyesSocialesPct",
+                  Number(e.target.value) / 100,
+                )
+              }
               className={inlineInputCls}
               style={inlineInputStyle}
             />
@@ -300,25 +429,42 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
               border: "1px solid rgba(45,107,228,0.3)",
               color: "var(--primary)",
             }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(45,107,228,0.06)")}
-            onMouseLeave={(e) => (e.currentTarget.style.background = "var(--bg-surface)")}
+            onMouseEnter={(e) =>
+              (e.currentTarget.style.background = "rgba(45,107,228,0.06)")
+            }
+            onMouseLeave={(e) =>
+              (e.currentTarget.style.background = "var(--bg-surface)")
+            }
           >
             <Plus className="w-4 h-4" />
             Inyectar Recurso desde Catálogo
           </button>
 
           <div className="flex items-center gap-3">
-            <div className="text-xs flex items-center gap-1.5 min-w-[140px] justify-end" style={{ color: "var(--text-muted)" }}>
-              {savingState === "SAVING" && <span className="animate-pulse">Guardando...</span>}
+            <div
+              className="text-xs flex items-center gap-1.5 min-w-[140px] justify-end"
+              style={{ color: "var(--text-muted)" }}
+            >
+              {savingState === "SAVING" && (
+                <span className="animate-pulse">Guardando...</span>
+              )}
               {savingState === "SAVED" && (
                 <>
-                  <CheckCircle2 className="w-3.5 h-3.5" style={{ color: "#10b981" }} />
-                  <span style={{ color: "#10b981" }}>Guardado {lastSavedTime}</span>
+                  <CheckCircle2
+                    className="w-3.5 h-3.5"
+                    style={{ color: "#10b981" }}
+                  />
+                  <span style={{ color: "#10b981" }}>
+                    Guardado {lastSavedTime}
+                  </span>
                 </>
               )}
               {savingState === "ERROR" && (
                 <>
-                  <AlertCircle className="w-3.5 h-3.5" style={{ color: "#ef4444" }} />
+                  <AlertCircle
+                    className="w-3.5 h-3.5"
+                    style={{ color: "#ef4444" }}
+                  />
                   <span style={{ color: "#ef4444" }}>Error al guardar</span>
                 </>
               )}
@@ -338,7 +484,10 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
       </div>
 
       {/* CANVAS BODY */}
-      <div className="flex-1 overflow-y-auto p-6" style={{ background: "var(--bg-surface)" }}>
+      <div
+        className="flex-1 overflow-y-auto p-6"
+        style={{ background: "var(--bg-surface)" }}
+      >
         <div className="max-w-6xl mx-auto">
           {renderCategory("Materiales", "MATERIAL")}
           {renderCategory("Mano de Obra", "MANO_OBRA")}
@@ -358,18 +507,31 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
         }}
       >
         <div>
-          <p className="text-xs uppercase tracking-wider font-semibold" style={{ color: "var(--text-muted)" }}>
+          <p
+            className="text-xs uppercase tracking-wider font-semibold"
+            style={{ color: "var(--text-muted)" }}
+          >
             Resumen de Costo Directo
           </p>
-          <p className="text-sm mt-1" style={{ color: "var(--text-secondary)" }}>
-            Leyes Sociales aplicadas: {Math.round(apu.leyesSocialesPct * 100)}% sobre Mano de Obra
+          <p
+            className="text-sm mt-1"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            Leyes Sociales aplicadas: {Math.round(apu.leyesSocialesPct * 100)}%
+            sobre Mano de Obra
           </p>
         </div>
         <div className="text-right">
-          <p className="text-xs uppercase tracking-wider font-semibold" style={{ color: "var(--text-muted)" }}>
+          <p
+            className="text-xs uppercase tracking-wider font-semibold"
+            style={{ color: "var(--text-muted)" }}
+          >
             Total Partida
           </p>
-          <p className="text-3xl font-bold font-mono tracking-tight" style={{ color: "#10b981" }}>
+          <p
+            className="text-3xl font-bold font-mono tracking-tight"
+            style={{ color: "#10b981" }}
+          >
             ${apu.costoDirecto.toLocaleString()}
           </p>
         </div>

@@ -5,40 +5,224 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { SubcontratoRepository } from "@/lib/repositories/SubcontratoRepo";
 import { Subcontrato, EspecialidadSubcontrato } from "@/types/subcontratos";
-import { ShieldCheck, ShieldAlert, Plus, Search, Building2, FileCheck, FileWarning, Loader2, X } from "lucide-react";
+import {
+  ShieldCheck,
+  ShieldAlert,
+  Plus,
+  Search,
+  Building2,
+  FileCheck,
+  FileWarning,
+  Loader2,
+  X,
+} from "lucide-react";
 
 const ESPECIALIDADES: EspecialidadSubcontrato[] = [
-  "clima", "ascensores", "pintura", "estructura", "electrico",
-  "sanitario", "terminaciones", "movimiento_tierra", "otro",
+  "clima",
+  "ascensores",
+  "pintura",
+  "estructura",
+  "electrico",
+  "sanitario",
+  "terminaciones",
+  "movimiento_tierra",
+  "otro",
 ];
 
 const sty = {
-  page:   { padding: "1.5rem", maxWidth: 1600, margin: "0 auto", display: "flex", flexDirection: "column" as const, gap: "1.5rem" },
-  header: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap" as const, gap: "1rem" },
-  titleRow:{ display: "flex", alignItems: "center", gap: "0.5rem", color: "var(--text-primary)", fontSize: "1.25rem", fontWeight: 700 },
-  subtitle:{ color: "var(--text-secondary)", fontSize: "0.8rem", marginTop: "0.25rem" },
-  search: { background: "var(--bg-surface)", border: "1px solid var(--border-default)", borderRadius: "0.5rem", padding: "0.75rem", display: "flex", gap: "0.75rem", alignItems: "center" },
-  searchInner:{ flex: 1, position: "relative" as const },
-  searchInput:{ width: "100%", background: "var(--bg-base)", border: "1px solid var(--border-default)", borderRadius: "0.375rem", padding: "0.5rem 0.75rem 0.5rem 2.25rem", color: "var(--text-primary)", fontSize: "0.875rem", outline: "none", boxSizing: "border-box" as const },
-  searchIcon:{ position: "absolute" as const, left: "0.625rem", top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)", pointerEvents: "none" as const },
-  grid:   { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: "1rem" },
-  card:   { background: "var(--bg-surface)", borderRadius: "0.75rem", border: "1px solid var(--border-default)", overflow: "hidden", display: "flex", flexDirection: "column" as const },
-  cardBlocked: { background: "var(--bg-surface)", borderRadius: "0.75rem", border: "1px solid #F87171", overflow: "hidden", display: "flex", flexDirection: "column" as const },
-  cardBody:{ padding: "1rem", flex: 1, display: "flex", flexDirection: "column" as const, gap: "0.5rem" },
-  row:    { display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.8rem" },
-  divider:{ borderTop: "1px solid var(--border-subtle)", margin: "0.5rem 0" },
-  tag:    { fontSize: "0.65rem", padding: "0.15rem 0.5rem", borderRadius: "9999px", fontWeight: 700, textTransform: "uppercase" as const, letterSpacing: "0.05em", background: "var(--bg-elevated)", border: "1px solid var(--border-default)", color: "var(--text-secondary)" },
-  mono:   { fontFamily: "var(--font-mono, monospace)", fontSize: "0.75rem", color: "var(--text-muted)" },
-  emptyState:{ textAlign: "center" as const, padding: "5rem 1rem", border: "2px dashed var(--border-subtle)", borderRadius: "0.75rem", background: "var(--bg-surface)" },
-  primaryBtn:{ display: "flex", alignItems: "center", gap: "0.5rem", background: "var(--primary)", color: "#fff", padding: "0.5rem 1rem", borderRadius: "0.5rem", fontWeight: 600, fontSize: "0.875rem", border: "none", cursor: "pointer" },
-  modal:  { position: "fixed" as const, inset: 0, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50 },
-  modalBox:{ background: "var(--bg-surface)", borderRadius: "0.75rem", border: "1px solid var(--border-default)", padding: "1.5rem", width: "min(520px, 90vw)", display: "flex", flexDirection: "column" as const, gap: "1rem" },
-  modalTitle:{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "var(--text-primary)", fontWeight: 700, fontSize: "1rem" },
-  label:  { color: "var(--text-secondary)", fontSize: "0.75rem", fontWeight: 600, display: "block", marginBottom: "0.25rem" },
-  input:  { width: "100%", background: "var(--bg-base)", border: "1px solid var(--border-default)", borderRadius: "0.375rem", padding: "0.5rem 0.75rem", color: "var(--text-primary)", fontSize: "0.875rem", outline: "none", boxSizing: "border-box" as const },
-  formGrid:{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" },
-  checkRow:{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.8rem", color: "var(--text-primary)" },
-  alertBox:{ background: "#FEF3C7", border: "1px solid #FCD34D", borderRadius: "0.375rem", padding: "0.5rem 0.75rem", display: "flex", gap: "0.5rem", alignItems: "flex-start", fontSize: "0.75rem", color: "#92400E", marginTop: "0.25rem" },
+  page: {
+    padding: "1.5rem",
+    maxWidth: 1600,
+    margin: "0 auto",
+    display: "flex",
+    flexDirection: "column" as const,
+    gap: "1.5rem",
+  },
+  header: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    flexWrap: "wrap" as const,
+    gap: "1rem",
+  },
+  titleRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: "0.5rem",
+    color: "var(--text-primary)",
+    fontSize: "1.25rem",
+    fontWeight: 700,
+  },
+  subtitle: {
+    color: "var(--text-secondary)",
+    fontSize: "0.8rem",
+    marginTop: "0.25rem",
+  },
+  search: {
+    background: "var(--bg-surface)",
+    border: "1px solid var(--border-default)",
+    borderRadius: "0.5rem",
+    padding: "0.75rem",
+    display: "flex",
+    gap: "0.75rem",
+    alignItems: "center",
+  },
+  searchInner: { flex: 1, position: "relative" as const },
+  searchInput: {
+    width: "100%",
+    background: "var(--bg-base)",
+    border: "1px solid var(--border-default)",
+    borderRadius: "0.375rem",
+    padding: "0.5rem 0.75rem 0.5rem 2.25rem",
+    color: "var(--text-primary)",
+    fontSize: "0.875rem",
+    outline: "none",
+    boxSizing: "border-box" as const,
+  },
+  searchIcon: {
+    position: "absolute" as const,
+    left: "0.625rem",
+    top: "50%",
+    transform: "translateY(-50%)",
+    color: "var(--text-muted)",
+    pointerEvents: "none" as const,
+  },
+  grid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
+    gap: "1rem",
+  },
+  card: {
+    background: "var(--bg-surface)",
+    borderRadius: "0.75rem",
+    border: "1px solid var(--border-default)",
+    overflow: "hidden",
+    display: "flex",
+    flexDirection: "column" as const,
+  },
+  cardBlocked: {
+    background: "var(--bg-surface)",
+    borderRadius: "0.75rem",
+    border: "1px solid #F87171",
+    overflow: "hidden",
+    display: "flex",
+    flexDirection: "column" as const,
+  },
+  cardBody: {
+    padding: "1rem",
+    flex: 1,
+    display: "flex",
+    flexDirection: "column" as const,
+    gap: "0.5rem",
+  },
+  row: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    fontSize: "0.8rem",
+  },
+  divider: { borderTop: "1px solid var(--border-subtle)", margin: "0.5rem 0" },
+  tag: {
+    fontSize: "0.65rem",
+    padding: "0.15rem 0.5rem",
+    borderRadius: "9999px",
+    fontWeight: 700,
+    textTransform: "uppercase" as const,
+    letterSpacing: "0.05em",
+    background: "var(--bg-elevated)",
+    border: "1px solid var(--border-default)",
+    color: "var(--text-secondary)",
+  },
+  mono: {
+    fontFamily: "var(--font-mono, monospace)",
+    fontSize: "0.75rem",
+    color: "var(--text-muted)",
+  },
+  emptyState: {
+    textAlign: "center" as const,
+    padding: "5rem 1rem",
+    border: "2px dashed var(--border-subtle)",
+    borderRadius: "0.75rem",
+    background: "var(--bg-surface)",
+  },
+  primaryBtn: {
+    display: "flex",
+    alignItems: "center",
+    gap: "0.5rem",
+    background: "var(--primary)",
+    color: "#fff",
+    padding: "0.5rem 1rem",
+    borderRadius: "0.5rem",
+    fontWeight: 600,
+    fontSize: "0.875rem",
+    border: "none",
+    cursor: "pointer",
+  },
+  modal: {
+    position: "fixed" as const,
+    inset: 0,
+    background: "rgba(0,0,0,0.6)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 50,
+  },
+  modalBox: {
+    background: "var(--bg-surface)",
+    borderRadius: "0.75rem",
+    border: "1px solid var(--border-default)",
+    padding: "1.5rem",
+    width: "min(520px, 90vw)",
+    display: "flex",
+    flexDirection: "column" as const,
+    gap: "1rem",
+  },
+  modalTitle: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    color: "var(--text-primary)",
+    fontWeight: 700,
+    fontSize: "1rem",
+  },
+  label: {
+    color: "var(--text-secondary)",
+    fontSize: "0.75rem",
+    fontWeight: 600,
+    display: "block",
+    marginBottom: "0.25rem",
+  },
+  input: {
+    width: "100%",
+    background: "var(--bg-base)",
+    border: "1px solid var(--border-default)",
+    borderRadius: "0.375rem",
+    padding: "0.5rem 0.75rem",
+    color: "var(--text-primary)",
+    fontSize: "0.875rem",
+    outline: "none",
+    boxSizing: "border-box" as const,
+  },
+  formGrid: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" },
+  checkRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: "0.5rem",
+    fontSize: "0.8rem",
+    color: "var(--text-primary)",
+  },
+  alertBox: {
+    background: "#FEF3C7",
+    border: "1px solid #FCD34D",
+    borderRadius: "0.375rem",
+    padding: "0.5rem 0.75rem",
+    display: "flex",
+    gap: "0.5rem",
+    alignItems: "flex-start",
+    fontSize: "0.75rem",
+    color: "#92400E",
+    marginTop: "0.25rem",
+  },
 };
 
 interface FormData {
@@ -58,13 +242,25 @@ const emptyForm = (): FormData => ({
   especialidad: "otro",
   montoContratoNeto: "",
   porcentajeRetencionGarantia: "5",
-  tieneF30AlDia: true,
-  tieneF30_1AlDia: true,
+  // Default seguro: un subcontratista recién creado no tiene aún ningún
+  // certificado F30/F30-1 verificado. Antes el formulario partía marcado
+  // como "al día" (true), lo que dejaba pasar el hard-block de compliance
+  // en edpService.aprobarEDP/SubcontratoRepo/KanbanAprobacionesView desde
+  // el día 1 salvo que alguien desmarcara la casilla a mano — exactamente
+  // al revés de lo que protege la responsabilidad solidaria (Ley de
+  // Subcontratación). Debe quedar en falso hasta que se verifique y marque
+  // explícitamente.
+  tieneF30AlDia: false,
+  tieneF30_1AlDia: false,
   vencimientoF30: "",
 });
 
 const formatCLP = (n: number) =>
-  new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
+  new Intl.NumberFormat("es-CL", {
+    style: "currency",
+    currency: "CLP",
+    maximumFractionDigits: 0,
+  }).format(n);
 
 export function SubcontratosView({ projectId }: { projectId: string }) {
   const [subcontratos, setSubcontratos] = useState<Subcontrato[]>([]);
@@ -103,8 +299,10 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
         projectId,
         razonSocial: form.razonSocial,
         especialidad: form.especialidad,
-        montoContratoNeto: parseFloat(form.montoContratoNeto.replace(/\./g, "")) || 0,
-        porcentajeRetencionGarantia: parseFloat(form.porcentajeRetencionGarantia) || 5,
+        montoContratoNeto:
+          parseFloat(form.montoContratoNeto.replace(/\./g, "")) || 0,
+        porcentajeRetencionGarantia:
+          parseFloat(form.porcentajeRetencionGarantia) || 5,
         tieneF30AlDia: form.tieneF30AlDia,
         tieneF30_1AlDia: form.tieneF30_1AlDia,
         vencimientoF30: form.vencimientoF30 || undefined,
@@ -120,11 +318,12 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
     }
   };
 
-  const filtrados = subcontratos.filter(s =>
-    filtro === "" ||
-    s.razonSocial.toLowerCase().includes(filtro.toLowerCase()) ||
-    s.id.toLowerCase().includes(filtro.toLowerCase()) ||
-    s.especialidad.includes(filtro.toLowerCase())
+  const filtrados = subcontratos.filter(
+    (s) =>
+      filtro === "" ||
+      s.razonSocial.toLowerCase().includes(filtro.toLowerCase()) ||
+      s.id.toLowerCase().includes(filtro.toLowerCase()) ||
+      s.especialidad.includes(filtro.toLowerCase()),
   );
 
   return (
@@ -137,7 +336,8 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
             <span>Control de Subcontratos</span>
           </div>
           <p style={sty.subtitle}>
-            Compliance laboral y financiero para evitar responsabilidad solidaria.
+            Compliance laboral y financiero para evitar responsabilidad
+            solidaria.
           </p>
         </div>
         <button onClick={() => setShowModal(true)} style={sty.primaryBtn}>
@@ -153,7 +353,7 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
             type="text"
             placeholder="Buscar por Razón Social, RUT o Especialidad..."
             value={filtro}
-            onChange={e => setFiltro(e.target.value)}
+            onChange={(e) => setFiltro(e.target.value)}
             style={sty.searchInput}
           />
         </div>
@@ -161,16 +361,43 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
 
       {/* Contenido */}
       {loading ? (
-        <div style={{ display: "flex", justifyContent: "center", padding: "3rem 0" }}>
-          <Loader2 size={32} className="animate-spin" style={{ color: "var(--text-muted)" }} />
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "center",
+            padding: "3rem 0",
+          }}
+        >
+          <Loader2
+            size={32}
+            className="animate-spin"
+            style={{ color: "var(--text-muted)" }}
+          />
         </div>
       ) : filtrados.length === 0 ? (
         <div style={sty.emptyState}>
-          <Building2 size={48} style={{ margin: "0 auto 1rem", color: "var(--text-muted)" }} />
-          <h3 style={{ color: "var(--text-primary)", fontWeight: 700, fontSize: "1rem" }}>
-            {subcontratos.length === 0 ? "No hay subcontratos registrados" : "Sin resultados"}
+          <Building2
+            size={48}
+            style={{ margin: "0 auto 1rem", color: "var(--text-muted)" }}
+          />
+          <h3
+            style={{
+              color: "var(--text-primary)",
+              fontWeight: 700,
+              fontSize: "1rem",
+            }}
+          >
+            {subcontratos.length === 0
+              ? "No hay subcontratos registrados"
+              : "Sin resultados"}
           </h3>
-          <p style={{ color: "var(--text-secondary)", fontSize: "0.875rem", marginTop: "0.25rem" }}>
+          <p
+            style={{
+              color: "var(--text-secondary)",
+              fontSize: "0.875rem",
+              marginTop: "0.25rem",
+            }}
+          >
             {subcontratos.length === 0
               ? "Registra al primer contratista para comenzar el control de compliance."
               : "Intenta con otro término de búsqueda."}
@@ -179,7 +406,7 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
       ) : (
         <div style={sty.grid}>
           <AnimatePresence>
-            {filtrados.map(s => (
+            {filtrados.map((s) => (
               <motion.div
                 key={s.id}
                 initial={{ opacity: 0, y: 8 }}
@@ -187,49 +414,139 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
                 exit={{ opacity: 0, scale: 0.95 }}
                 style={s.tieneF30_1AlDia ? sty.card : sty.cardBlocked}
               >
-                <div style={{ height: 4, background: s.tieneF30_1AlDia ? "var(--primary)" : "#EF4444" }} />
+                <div
+                  style={{
+                    height: 4,
+                    background: s.tieneF30_1AlDia
+                      ? "var(--primary)"
+                      : "#EF4444",
+                  }}
+                />
                 <div style={sty.cardBody}>
                   <div style={sty.row}>
                     <div>
-                      <h3 style={{ fontWeight: 700, color: "var(--text-primary)", fontSize: "0.875rem", lineHeight: 1.3 }}>{s.razonSocial}</h3>
+                      <h3
+                        style={{
+                          fontWeight: 700,
+                          color: "var(--text-primary)",
+                          fontSize: "0.875rem",
+                          lineHeight: 1.3,
+                        }}
+                      >
+                        {s.razonSocial}
+                      </h3>
                       <span style={sty.mono}>{s.id}</span>
                     </div>
-                    <span style={sty.tag}>{s.especialidad.replace("_", " ")}</span>
+                    <span style={sty.tag}>
+                      {s.especialidad.replace("_", " ")}
+                    </span>
                   </div>
 
                   <div style={sty.divider} />
 
                   <div style={sty.row}>
-                    <span style={{ color: "var(--text-secondary)", fontSize: "0.75rem" }}>Monto Contrato</span>
-                    <span style={{ ...sty.mono, color: "var(--text-primary)", fontWeight: 600 }}>{formatCLP(s.montoContratoNeto)}</span>
+                    <span
+                      style={{
+                        color: "var(--text-secondary)",
+                        fontSize: "0.75rem",
+                      }}
+                    >
+                      Monto Contrato
+                    </span>
+                    <span
+                      style={{
+                        ...sty.mono,
+                        color: "var(--text-primary)",
+                        fontWeight: 600,
+                      }}
+                    >
+                      {formatCLP(s.montoContratoNeto)}
+                    </span>
                   </div>
                   <div style={sty.row}>
-                    <span style={{ color: "var(--text-secondary)", fontSize: "0.75rem" }}>Retención ({s.porcentajeRetencionGarantia}%)</span>
-                    <span style={{ ...sty.mono, color: "var(--text-secondary)" }}>{formatCLP(s.montoContratoNeto * (s.porcentajeRetencionGarantia / 100))}</span>
+                    <span
+                      style={{
+                        color: "var(--text-secondary)",
+                        fontSize: "0.75rem",
+                      }}
+                    >
+                      Retención ({s.porcentajeRetencionGarantia}%)
+                    </span>
+                    <span
+                      style={{ ...sty.mono, color: "var(--text-secondary)" }}
+                    >
+                      {formatCLP(
+                        s.montoContratoNeto *
+                          (s.porcentajeRetencionGarantia / 100),
+                      )}
+                    </span>
                   </div>
 
                   <div style={sty.divider} />
 
                   <div style={sty.row}>
-                    <span style={{ color: "var(--text-secondary)", fontSize: "0.75rem", fontWeight: 600 }}>Cert. F30 (Antecedentes)</span>
-                    {s.tieneF30AlDia
-                      ? <FileCheck size={16} style={{ color: "#10B981" }} />
-                      : <FileWarning size={16} style={{ color: "#EF4444" }} />
-                    }
+                    <span
+                      style={{
+                        color: "var(--text-secondary)",
+                        fontSize: "0.75rem",
+                        fontWeight: 600,
+                      }}
+                    >
+                      Cert. F30 (Antecedentes)
+                    </span>
+                    {s.tieneF30AlDia ? (
+                      <FileCheck size={16} style={{ color: "#10B981" }} />
+                    ) : (
+                      <FileWarning size={16} style={{ color: "#EF4444" }} />
+                    )}
                   </div>
                   <div style={sty.row}>
-                    <span style={{ color: "var(--text-secondary)", fontSize: "0.75rem", fontWeight: 600 }}>Cert. F30-1 (Cumplimiento)</span>
-                    {s.tieneF30_1AlDia
-                      ? <FileCheck size={16} style={{ color: "#10B981" }} />
-                      : <FileWarning size={16} style={{ color: "#EF4444" }} />
-                    }
+                    <span
+                      style={{
+                        color: "var(--text-secondary)",
+                        fontSize: "0.75rem",
+                        fontWeight: 600,
+                      }}
+                    >
+                      Cert. F30-1 (Cumplimiento)
+                    </span>
+                    {s.tieneF30_1AlDia ? (
+                      <FileCheck size={16} style={{ color: "#10B981" }} />
+                    ) : (
+                      <FileWarning size={16} style={{ color: "#EF4444" }} />
+                    )}
                   </div>
 
                   {!s.tieneF30_1AlDia && (
-                    <div style={{ background: "#FEF2F2", border: "1px solid #FCA5A5", borderRadius: "0.375rem", padding: "0.5rem 0.75rem", display: "flex", gap: "0.5rem", alignItems: "flex-start", marginTop: "0.25rem" }}>
-                      <ShieldAlert size={14} style={{ color: "#DC2626", flexShrink: 0, marginTop: 1 }} />
-                      <p style={{ fontSize: "0.7rem", color: "#991B1B", lineHeight: 1.4 }}>
-                        Morosidad Laboral: Los pagos están bloqueados preventivamente.
+                    <div
+                      style={{
+                        background: "#FEF2F2",
+                        border: "1px solid #FCA5A5",
+                        borderRadius: "0.375rem",
+                        padding: "0.5rem 0.75rem",
+                        display: "flex",
+                        gap: "0.5rem",
+                        alignItems: "flex-start",
+                        marginTop: "0.25rem",
+                      }}
+                    >
+                      <ShieldAlert
+                        size={14}
+                        style={{
+                          color: "#DC2626",
+                          flexShrink: 0,
+                          marginTop: 1,
+                        }}
+                      />
+                      <p
+                        style={{
+                          fontSize: "0.7rem",
+                          color: "#991B1B",
+                          lineHeight: 1.4,
+                        }}
+                      >
+                        Morosidad Laboral: Los pagos están bloqueados
+                        preventivamente.
                       </p>
                     </div>
                   )}
@@ -248,7 +565,9 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             style={sty.modal}
-            onClick={e => { if (e.target === e.currentTarget) setShowModal(false); }}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowModal(false);
+            }}
           >
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
@@ -258,7 +577,15 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
             >
               <div style={sty.modalTitle}>
                 <span>Registrar Subcontratista</span>
-                <button onClick={() => setShowModal(false)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)" }}>
+                <button
+                  onClick={() => setShowModal(false)}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    cursor: "pointer",
+                    color: "var(--text-muted)",
+                  }}
+                >
                   <X size={20} />
                 </button>
               </div>
@@ -266,59 +593,172 @@ export function SubcontratosView({ projectId }: { projectId: string }) {
               <div style={sty.formGrid}>
                 <div style={{ gridColumn: "span 2" }}>
                   <label style={sty.label}>Razón Social</label>
-                  <input value={form.razonSocial} onChange={e => setForm(f => ({ ...f, razonSocial: e.target.value }))} placeholder="Ej: Instalaciones Eléctricas SpA" style={sty.input} />
+                  <input
+                    value={form.razonSocial}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, razonSocial: e.target.value }))
+                    }
+                    placeholder="Ej: Instalaciones Eléctricas SpA"
+                    style={sty.input}
+                  />
                 </div>
                 <div>
                   <label style={sty.label}>RUT (sin puntos, con guión)</label>
-                  <input value={form.rut} onChange={e => setForm(f => ({ ...f, rut: e.target.value }))} placeholder="76123456-9" style={sty.input} />
+                  <input
+                    value={form.rut}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, rut: e.target.value }))
+                    }
+                    placeholder="76123456-9"
+                    style={sty.input}
+                  />
                 </div>
                 <div>
                   <label style={sty.label}>Especialidad</label>
-                  <select value={form.especialidad} onChange={e => setForm(f => ({ ...f, especialidad: e.target.value as EspecialidadSubcontrato }))} style={sty.input}>
-                    {ESPECIALIDADES.map(e => <option key={e} value={e}>{e.replace("_", " ")}</option>)}
+                  <select
+                    value={form.especialidad}
+                    onChange={(e) =>
+                      setForm((f) => ({
+                        ...f,
+                        especialidad: e.target.value as EspecialidadSubcontrato,
+                      }))
+                    }
+                    style={sty.input}
+                  >
+                    {ESPECIALIDADES.map((e) => (
+                      <option key={e} value={e}>
+                        {e.replace("_", " ")}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div>
                   <label style={sty.label}>Monto Contrato Neto (CLP)</label>
-                  <input type="number" value={form.montoContratoNeto} onChange={e => setForm(f => ({ ...f, montoContratoNeto: e.target.value }))} placeholder="15000000" style={sty.input} />
+                  <input
+                    type="number"
+                    value={form.montoContratoNeto}
+                    onChange={(e) =>
+                      setForm((f) => ({
+                        ...f,
+                        montoContratoNeto: e.target.value,
+                      }))
+                    }
+                    placeholder="15000000"
+                    style={sty.input}
+                  />
                 </div>
                 <div>
                   <label style={sty.label}>% Retención Garantía</label>
-                  <input type="number" value={form.porcentajeRetencionGarantia} onChange={e => setForm(f => ({ ...f, porcentajeRetencionGarantia: e.target.value }))} step="0.5" min="0" max="20" style={sty.input} />
+                  <input
+                    type="number"
+                    value={form.porcentajeRetencionGarantia}
+                    onChange={(e) =>
+                      setForm((f) => ({
+                        ...f,
+                        porcentajeRetencionGarantia: e.target.value,
+                      }))
+                    }
+                    step="0.5"
+                    min="0"
+                    max="20"
+                    style={sty.input}
+                  />
                 </div>
                 <div>
                   <label style={sty.label}>Vencimiento F30 (Fecha)</label>
-                  <input type="date" value={form.vencimientoF30} onChange={e => setForm(f => ({ ...f, vencimientoF30: e.target.value }))} style={sty.input} />
+                  <input
+                    type="date"
+                    value={form.vencimientoF30}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, vencimientoF30: e.target.value }))
+                    }
+                    style={sty.input}
+                  />
                 </div>
-                <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", gridColumn: "span 2" }}>
-                  <label style={{ ...sty.label, marginBottom: 0 }}>Estado Certificados Compliance</label>
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "0.5rem",
+                    gridColumn: "span 2",
+                  }}
+                >
+                  <label style={{ ...sty.label, marginBottom: 0 }}>
+                    Estado Certificados Compliance
+                  </label>
                   <label style={sty.checkRow}>
-                    <input type="checkbox" checked={form.tieneF30AlDia} onChange={e => setForm(f => ({ ...f, tieneF30AlDia: e.target.checked }))} />
+                    <input
+                      type="checkbox"
+                      checked={form.tieneF30AlDia}
+                      onChange={(e) =>
+                        setForm((f) => ({
+                          ...f,
+                          tieneF30AlDia: e.target.checked,
+                        }))
+                      }
+                    />
                     Cert. F30 al día (Antecedentes Laborales)
                   </label>
                   <label style={sty.checkRow}>
-                    <input type="checkbox" checked={form.tieneF30_1AlDia} onChange={e => setForm(f => ({ ...f, tieneF30_1AlDia: e.target.checked }))} />
+                    <input
+                      type="checkbox"
+                      checked={form.tieneF30_1AlDia}
+                      onChange={(e) =>
+                        setForm((f) => ({
+                          ...f,
+                          tieneF30_1AlDia: e.target.checked,
+                        }))
+                      }
+                    />
                     Cert. F30-1 al día (Cumplimiento Laboral)
                   </label>
                   {!form.tieneF30_1AlDia && (
                     <div style={sty.alertBox}>
-                      <ShieldAlert size={14} style={{ color: "#D97706", flexShrink: 0 }} />
-                      Sin F30-1 al día, los pagos a este subcontratista quedarán bloqueados por Responsabilidad Solidaria.
+                      <ShieldAlert
+                        size={14}
+                        style={{ color: "#D97706", flexShrink: 0 }}
+                      />
+                      Sin F30-1 al día, los pagos a este subcontratista quedarán
+                      bloqueados por Responsabilidad Solidaria.
                     </div>
                   )}
                 </div>
               </div>
 
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.75rem" }}>
-                <button onClick={() => setShowModal(false)} style={{ padding: "0.5rem 1rem", borderRadius: "0.375rem", border: "1px solid var(--border-default)", background: "var(--bg-base)", color: "var(--text-secondary)", cursor: "pointer", fontSize: "0.875rem" }}>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "flex-end",
+                  gap: "0.75rem",
+                }}
+              >
+                <button
+                  onClick={() => setShowModal(false)}
+                  style={{
+                    padding: "0.5rem 1rem",
+                    borderRadius: "0.375rem",
+                    border: "1px solid var(--border-default)",
+                    background: "var(--bg-base)",
+                    color: "var(--text-secondary)",
+                    cursor: "pointer",
+                    fontSize: "0.875rem",
+                  }}
+                >
                   Cancelar
                 </button>
                 <button
                   onClick={() => void handleSubmit()}
                   disabled={saving || !form.rut || !form.razonSocial}
-                  style={{ ...sty.primaryBtn, opacity: (saving || !form.rut || !form.razonSocial) ? 0.5 : 1 }}
+                  style={{
+                    ...sty.primaryBtn,
+                    opacity: saving || !form.rut || !form.razonSocial ? 0.5 : 1,
+                  }}
                 >
-                  {saving ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
+                  {saving ? (
+                    <Loader2 size={16} className="animate-spin" />
+                  ) : (
+                    <Plus size={16} />
+                  )}
                   Registrar
                 </button>
               </div>

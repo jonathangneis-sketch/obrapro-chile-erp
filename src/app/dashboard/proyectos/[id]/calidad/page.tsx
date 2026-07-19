@@ -1,20 +1,9 @@
-'use client';
+"use client";
 
-import React, { useState, useEffect, useCallback, use } from 'react';
-import { useAuth } from '@/contexts/AuthContext';
-import {
-  collection,
-  query,
-  where,
-  getDocs,
-  addDoc,
-  updateDoc,
-  doc,
-  orderBy,
-  serverTimestamp,
-} from 'firebase/firestore';
-import { db } from '@/lib/firebase';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useEffect, useCallback, use } from "react";
+import { useAuth } from "@/contexts/AuthContext";
+import { QualityRepository } from "@/lib/repositories/QualityRepository";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   ClipboardCheck,
   Plus,
@@ -24,17 +13,21 @@ import {
   Clock,
   Filter,
   BarChart,
-  User
-} from 'lucide-react';
-import { toast } from 'sonner';
+  User,
+} from "lucide-react";
+import { toast } from "sonner";
 
 type ChecklistItem = {
   id: string;
   texto: string;
-  estado: 'PENDIENTE' | 'APROBADO' | 'RECHAZADO';
+  estado: "PENDIENTE" | "APROBADO" | "RECHAZADO";
 };
 
-type EtapaConstructiva = 'Fundaciones' | 'Estructura' | 'Terminaciones' | 'Otra';
+type EtapaConstructiva =
+  | "Fundaciones"
+  | "Estructura"
+  | "Terminaciones"
+  | "Otra";
 
 interface QualityChecklist {
   id: string;
@@ -55,43 +48,41 @@ export default function CalidadPage({
 }) {
   const { id: projectId } = use(params);
   const { user, sesion } = useAuth();
-  
+
   const [checklists, setChecklists] = useState<QualityChecklist[]>([]);
   const [loading, setLoading] = useState(true);
-  
+
   // Filtros
-  const [filtroEtapa, setFiltroEtapa] = useState<EtapaConstructiva | 'TODAS'>('TODAS');
-  const [filtroEstadoItem, setFiltroEstadoItem] = useState<'TODOS' | 'PENDIENTE' | 'APROBADO' | 'RECHAZADO'>('TODOS');
+  const [filtroEtapa, setFiltroEtapa] = useState<EtapaConstructiva | "TODAS">(
+    "TODAS",
+  );
+  const [filtroEstadoItem, setFiltroEstadoItem] = useState<
+    "TODOS" | "PENDIENTE" | "APROBADO" | "RECHAZADO"
+  >("TODOS");
 
   // Modal Nuevo
   const [showModal, setShowModal] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
-    nombre: '',
-    etapa: 'Fundaciones' as EtapaConstructiva,
-    responsable: '',
+    nombre: "",
+    etapa: "Fundaciones" as EtapaConstructiva,
+    responsable: "",
   });
 
   const fetchData = useCallback(async () => {
     if (!sesion?.organizationId || !projectId) return;
     try {
       setLoading(true);
-      const q = query(
-        collection(db, 'quality_checklists'),
-        where('proyectoId', '==', projectId),
-        where('organizationId', '==', sesion.organizationId),
-        orderBy('creadoEn', 'desc')
+      const docsData = await QualityRepository.getChecklists(
+        sesion.organizationId,
+        projectId,
       );
-      const snap = await getDocs(q);
-      const docs = snap.docs.map((d) => ({
-        id: d.id,
-        ...d.data(),
-      })) as QualityChecklist[];
-      
+      const docs = docsData as QualityChecklist[];
+
       setChecklists(docs);
     } catch (err) {
-      console.error('Error cargando checklists de calidad:', err);
-      toast.error('Error al cargar la gestión de calidad');
+      console.error("Error cargando checklists de calidad:", err);
+      toast.error("Error al cargar la gestión de calidad");
     } finally {
       setLoading(false);
     }
@@ -109,9 +100,21 @@ export default function CalidadPage({
     try {
       // Items por defecto según etapa (ejemplo simple)
       const defaultItems: ChecklistItem[] = [
-        { id: crypto.randomUUID(), texto: 'Revisión de planos', estado: 'PENDIENTE' },
-        { id: crypto.randomUUID(), texto: 'Inspección visual de materiales', estado: 'PENDIENTE' },
-        { id: crypto.randomUUID(), texto: 'Firma de aprobación de ITO', estado: 'PENDIENTE' },
+        {
+          id: crypto.randomUUID(),
+          texto: "Revisión de planos",
+          estado: "PENDIENTE",
+        },
+        {
+          id: crypto.randomUUID(),
+          texto: "Inspección visual de materiales",
+          estado: "PENDIENTE",
+        },
+        {
+          id: crypto.randomUUID(),
+          texto: "Firma de aprobación de ITO",
+          estado: "PENDIENTE",
+        },
       ];
 
       const docData = {
@@ -119,74 +122,83 @@ export default function CalidadPage({
         proyectoId: projectId,
         organizationId: sesion.organizationId,
         items: defaultItems,
-        creadoPor: user?.uid || 'unknown',
+        creadoPor: user?.uid || "unknown",
         creadoEn: new Date().toISOString(),
-        _ts: serverTimestamp(),
       };
-      
-      const docRef = await addDoc(
-        collection(db, 'quality_checklists'),
-        docData
-      );
-      
-      setChecklists([{ id: docRef.id, ...docData } as QualityChecklist, ...checklists]);
+
+      const docRef = await QualityRepository.addChecklist(docData);
+
+      setChecklists([
+        { id: docRef.id, ...docData } as QualityChecklist,
+        ...checklists,
+      ]);
       setShowModal(false);
-      setForm({ nombre: '', etapa: 'Fundaciones', responsable: '' });
-      toast.success('Checklist creado exitosamente');
+      setForm({ nombre: "", etapa: "Fundaciones", responsable: "" });
+      toast.success("Checklist creado exitosamente");
     } catch (err) {
       console.error(err);
-      toast.error('Error al crear el checklist');
+      toast.error("Error al crear el checklist");
     } finally {
       setSaving(false);
     }
   };
 
-  const cambiarEstadoItem = async (checklistId: string, itemId: string, nuevoEstado: ChecklistItem['estado']) => {
+  const cambiarEstadoItem = async (
+    checklistId: string,
+    itemId: string,
+    nuevoEstado: ChecklistItem["estado"],
+  ) => {
     try {
-      const checklist = checklists.find(c => c.id === checklistId);
+      const checklist = checklists.find((c) => c.id === checklistId);
       if (!checklist) return;
 
-      const newItems = checklist.items.map(item => 
-        item.id === itemId ? { ...item, estado: nuevoEstado } : item
+      const newItems = checklist.items.map((item) =>
+        item.id === itemId ? { ...item, estado: nuevoEstado } : item,
       );
 
-      await updateDoc(doc(db, 'quality_checklists', checklistId), {
-        items: newItems
-      });
+      await QualityRepository.updateChecklist(checklistId, { items: newItems });
 
-      setChecklists(checklists.map(c => 
-        c.id === checklistId ? { ...c, items: newItems } : c
-      ));
-
+      setChecklists(
+        checklists.map((c) =>
+          c.id === checklistId ? { ...c, items: newItems } : c,
+        ),
+      );
     } catch (error) {
-      console.error('Error actualizando item:', error);
-      toast.error('No se pudo actualizar el estado');
+      console.error("Error actualizando item:", error);
+      toast.error("No se pudo actualizar el estado");
     }
   };
 
   // KPIs
-  const todosLosItems = checklists.flatMap(c => c.items);
+  const todosLosItems = checklists.flatMap((c) => c.items);
   const totalItems = todosLosItems.length;
-  const itemsAprobados = todosLosItems.filter(i => i.estado === 'APROBADO').length;
-  const itemsRechazados = todosLosItems.filter(i => i.estado === 'RECHAZADO').length;
-  const porcentajeAprobacion = totalItems > 0 ? Math.round((itemsAprobados / totalItems) * 100) : 0;
+  const itemsAprobados = todosLosItems.filter(
+    (i) => i.estado === "APROBADO",
+  ).length;
+  const itemsRechazados = todosLosItems.filter(
+    (i) => i.estado === "RECHAZADO",
+  ).length;
+  const porcentajeAprobacion =
+    totalItems > 0 ? Math.round((itemsAprobados / totalItems) * 100) : 0;
 
   // Filtrado de checklists
-  const checklistsFiltrados = checklists.filter(c => {
-    if (filtroEtapa !== 'TODAS' && c.etapa !== filtroEtapa) return false;
-    
+  const checklistsFiltrados = checklists.filter((c) => {
+    if (filtroEtapa !== "TODAS" && c.etapa !== filtroEtapa) return false;
+
     // Si filtramos por estado de item, el checklist debe tener al menos un item con ese estado
-    if (filtroEstadoItem !== 'TODOS') {
-      const tieneItemConEstado = c.items.some(item => item.estado === filtroEstadoItem);
+    if (filtroEstadoItem !== "TODOS") {
+      const tieneItemConEstado = c.items.some(
+        (item) => item.estado === filtroEstadoItem,
+      );
       if (!tieneItemConEstado) return false;
     }
-    
+
     return true;
   });
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--bg-base)]">
+      <div className="min-h-screen flex items-center justify-center bg-transparent">
         <div className="text-[var(--text-muted)] text-sm font-medium animate-pulse">
           Cargando gestión de calidad...
         </div>
@@ -195,7 +207,7 @@ export default function CalidadPage({
   }
 
   return (
-    <div className="p-6 md:p-8 bg-[var(--bg-base)] min-h-screen">
+    <div className="p-6 md:p-8 bg-transparent min-h-screen">
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
@@ -206,12 +218,13 @@ export default function CalidadPage({
             Gestión de Calidad
           </h1>
           <p className="text-[var(--text-secondary)] text-sm mt-1.5 flex items-center gap-2">
-            <ClipboardCheck size={14} /> Control de procesos constructivos y protocolos
+            <ClipboardCheck size={14} /> Control de procesos constructivos y
+            protocolos
           </p>
         </div>
         <button
           onClick={() => setShowModal(true)}
-          className="flex items-center gap-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors shadow-sm"
+          className="flex items-center gap-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--text-primary)] px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors shadow-sm"
         >
           <Plus size={16} /> Nuevo Checklist
         </button>
@@ -224,15 +237,17 @@ export default function CalidadPage({
             <div className="w-10 h-10 rounded-lg bg-[var(--primary-muted)] flex items-center justify-center text-[var(--primary)]">
               <BarChart size={20} />
             </div>
-            <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Índice de Aprobación</span>
+            <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
+              Índice de Aprobación
+            </span>
           </div>
           <div className="text-3xl font-['JetBrains_Mono'] font-bold text-[var(--text-primary)] mt-1">
             {porcentajeAprobacion}%
           </div>
           <div className="w-full bg-[var(--bg-elevated)] h-1.5 rounded-full mt-3 overflow-hidden">
-            <div 
-              className="h-full bg-[var(--primary)] rounded-full" 
-              style={{ width: `${porcentajeAprobacion}%` }} 
+            <div
+              className="h-full bg-[var(--primary)] rounded-full"
+              style={{ width: `${porcentajeAprobacion}%` }}
             />
           </div>
         </div>
@@ -242,10 +257,15 @@ export default function CalidadPage({
             <div className="w-10 h-10 rounded-lg bg-[var(--status-success)]/10 flex items-center justify-center text-[var(--status-success)]">
               <CheckCircle2 size={20} />
             </div>
-            <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Items Aprobados</span>
+            <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
+              Items Aprobados
+            </span>
           </div>
           <div className="text-3xl font-['JetBrains_Mono'] font-bold text-[var(--text-primary)] mt-1">
-            {itemsAprobados} <span className="text-sm text-[var(--text-muted)] font-sans">/ {totalItems}</span>
+            {itemsAprobados}{" "}
+            <span className="text-sm text-[var(--text-muted)] font-sans">
+              / {totalItems}
+            </span>
           </div>
         </div>
 
@@ -254,7 +274,9 @@ export default function CalidadPage({
             <div className="w-10 h-10 rounded-lg bg-[var(--status-error)]/10 flex items-center justify-center text-[var(--status-error)]">
               <XCircle size={20} />
             </div>
-            <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Rechazados / NC</span>
+            <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
+              Rechazados / NC
+            </span>
           </div>
           <div className="text-3xl font-['JetBrains_Mono'] font-bold text-[var(--status-error)] mt-1">
             {itemsRechazados}
@@ -270,7 +292,7 @@ export default function CalidadPage({
         <select
           value={filtroEtapa}
           onChange={(e) => setFiltroEtapa(e.target.value as any)}
-          className="bg-[var(--bg-base)] border border-[var(--border-default)] text-[var(--text-primary)] text-sm rounded-lg px-3 py-2 outline-none focus:border-[var(--primary)] min-w-[160px]"
+          className="bg-transparent border border-[var(--border-default)] text-[var(--text-primary)] text-sm rounded-lg px-3 py-2 outline-none focus:border-[var(--primary)] min-w-[160px]"
         >
           <option value="TODAS">Todas las Etapas</option>
           <option value="Fundaciones">Fundaciones</option>
@@ -282,7 +304,7 @@ export default function CalidadPage({
         <select
           value={filtroEstadoItem}
           onChange={(e) => setFiltroEstadoItem(e.target.value as any)}
-          className="bg-[var(--bg-base)] border border-[var(--border-default)] text-[var(--text-primary)] text-sm rounded-lg px-3 py-2 outline-none focus:border-[var(--primary)] min-w-[160px]"
+          className="bg-transparent border border-[var(--border-default)] text-[var(--text-primary)] text-sm rounded-lg px-3 py-2 outline-none focus:border-[var(--primary)] min-w-[160px]"
         >
           <option value="TODOS">Cualquier Estado</option>
           <option value="PENDIENTE">Contiene Pendientes</option>
@@ -298,9 +320,16 @@ export default function CalidadPage({
           animate={{ opacity: 1 }}
           className="p-16 text-center bg-[var(--bg-surface)] border border-dashed border-[var(--border-strong)] rounded-2xl"
         >
-          <ClipboardCheck size={48} className="mx-auto mb-4 text-[var(--text-muted)] opacity-50" />
-          <h3 className="text-lg font-semibold text-[var(--text-primary)] mb-2">No hay Checklists</h3>
-          <p className="text-sm text-[var(--text-muted)]">No se encontraron protocolos de calidad con los filtros actuales.</p>
+          <ClipboardCheck
+            size={48}
+            className="mx-auto mb-4 text-[var(--text-muted)] opacity-50"
+          />
+          <h3 className="text-lg font-semibold text-[var(--text-primary)] mb-2">
+            No hay Checklists
+          </h3>
+          <p className="text-sm text-[var(--text-muted)]">
+            No se encontraron protocolos de calidad con los filtros actuales.
+          </p>
         </motion.div>
       ) : (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3">
@@ -314,41 +343,59 @@ export default function CalidadPage({
             >
               <div className="p-5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
                 <div className="flex justify-between items-start mb-2">
-                  <h3 className="text-base font-bold text-[var(--text-primary)] leading-tight">{checklist.nombre}</h3>
-                  <span className="bg-[var(--bg-base)] border border-[var(--border-default)] text-[var(--text-secondary)] text-[10px] font-bold px-2 py-1 rounded-md uppercase tracking-wider">
+                  <h3 className="text-base font-bold text-[var(--text-primary)] leading-tight">
+                    {checklist.nombre}
+                  </h3>
+                  <span className="bg-transparent border border-[var(--border-default)] text-[var(--text-secondary)] text-[10px] font-bold px-2 py-1 rounded-md uppercase tracking-wider">
                     {checklist.etapa}
                   </span>
                 </div>
                 <div className="flex items-center gap-4 text-xs font-medium text-[var(--text-muted)]">
-                  <span className="flex items-center gap-1.5"><User size={14}/> {checklist.responsable}</span>
-                  <span className="flex items-center gap-1.5"><Clock size={14}/> {new Date(checklist.creadoEn).toLocaleDateString('es-CL')}</span>
+                  <span className="flex items-center gap-1.5">
+                    <User size={14} /> {checklist.responsable}
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <Clock size={14} />{" "}
+                    {new Date(checklist.creadoEn).toLocaleDateString("es-CL")}
+                  </span>
                 </div>
               </div>
 
-              <div className="p-0 flex-1 bg-[var(--bg-base)]/50">
+              <div className="p-0 flex-1 bg-transparent/50">
                 {checklist.items.map((item, idx) => (
-                  <div key={item.id} className={`flex items-start justify-between gap-3 p-4 border-b border-[var(--border-subtle)] last:border-b-0 transition-colors ${item.estado === 'RECHAZADO' ? 'bg-[var(--status-error)]/5' : ''}`}>
-                    <span className={`text-sm flex-1 ${item.estado === 'APROBADO' ? 'text-[var(--text-muted)] line-through' : 'text-[var(--text-primary)] font-medium'}`}>
+                  <div
+                    key={item.id}
+                    className={`flex items-start justify-between gap-3 p-4 border-b border-[var(--border-subtle)] last:border-b-0 transition-colors ${item.estado === "RECHAZADO" ? "bg-[var(--status-error)]/5" : ""}`}
+                  >
+                    <span
+                      className={`text-sm flex-1 ${item.estado === "APROBADO" ? "text-[var(--text-muted)] line-through" : "text-[var(--text-primary)] font-medium"}`}
+                    >
                       {item.texto}
                     </span>
                     <div className="flex items-center gap-1 shrink-0 bg-[var(--bg-surface)] p-1 rounded-lg border border-[var(--border-subtle)] shadow-sm">
-                      <button 
-                        onClick={() => cambiarEstadoItem(checklist.id, item.id, 'APROBADO')}
-                        className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors ${item.estado === 'APROBADO' ? 'bg-[var(--status-success)] text-white' : 'text-[var(--text-muted)] hover:bg-[var(--bg-elevated)]'}`}
+                      <button
+                        onClick={() =>
+                          cambiarEstadoItem(checklist.id, item.id, "APROBADO")
+                        }
+                        className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors ${item.estado === "APROBADO" ? "bg-[var(--status-success)] text-[var(--text-primary)]" : "text-[var(--text-muted)] hover:bg-[var(--bg-elevated)]"}`}
                         title="Aprobar"
                       >
                         <CheckCircle2 size={16} />
                       </button>
-                      <button 
-                        onClick={() => cambiarEstadoItem(checklist.id, item.id, 'RECHAZADO')}
-                        className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors ${item.estado === 'RECHAZADO' ? 'bg-[var(--status-error)] text-white' : 'text-[var(--text-muted)] hover:bg-[var(--bg-elevated)]'}`}
+                      <button
+                        onClick={() =>
+                          cambiarEstadoItem(checklist.id, item.id, "RECHAZADO")
+                        }
+                        className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors ${item.estado === "RECHAZADO" ? "bg-[var(--status-error)] text-[var(--text-primary)]" : "text-[var(--text-muted)] hover:bg-[var(--bg-elevated)]"}`}
                         title="Rechazar"
                       >
                         <XCircle size={16} />
                       </button>
-                      <button 
-                        onClick={() => cambiarEstadoItem(checklist.id, item.id, 'PENDIENTE')}
-                        className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors ${item.estado === 'PENDIENTE' ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] font-bold' : 'text-[var(--text-muted)] hover:bg-[var(--bg-elevated)]'}`}
+                      <button
+                        onClick={() =>
+                          cambiarEstadoItem(checklist.id, item.id, "PENDIENTE")
+                        }
+                        className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors ${item.estado === "PENDIENTE" ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-bold" : "text-[var(--text-muted)] hover:bg-[var(--bg-elevated)]"}`}
                         title="Pendiente"
                       >
                         <Clock size={14} />
@@ -371,9 +418,9 @@ export default function CalidadPage({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setShowModal(false)}
-              className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+              className="absolute inset-0 bg-[var(--bg-base)]/40 backdrop-blur-sm"
             />
-            
+
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -382,11 +429,13 @@ export default function CalidadPage({
             >
               <form onSubmit={handleSave} className="flex flex-col">
                 <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
-                  <h2 className="text-lg font-bold text-[var(--text-primary)]">Nuevo Protocolo / Checklist</h2>
+                  <h2 className="text-lg font-bold text-[var(--text-primary)]">
+                    Nuevo Protocolo / Checklist
+                  </h2>
                   <button
                     type="button"
                     onClick={() => setShowModal(false)}
-                    className="w-8 h-8 flex items-center justify-center rounded-full bg-[var(--bg-base)] text-[var(--text-muted)] border border-[var(--border-subtle)] hover:border-[var(--border-default)] transition-colors"
+                    className="w-8 h-8 flex items-center justify-center rounded-full bg-transparent text-[var(--text-muted)] border border-[var(--border-subtle)] hover:border-[var(--border-default)] transition-colors"
                   >
                     <X size={16} />
                   </button>
@@ -401,9 +450,11 @@ export default function CalidadPage({
                       type="text"
                       required
                       value={form.nombre}
-                      onChange={e => setForm({...form, nombre: e.target.value})}
+                      onChange={(e) =>
+                        setForm({ ...form, nombre: e.target.value })
+                      }
                       placeholder="Ej. Recepción Enfierradura Losa"
-                      className="w-full px-3.5 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] transition-colors"
+                      className="w-full px-3.5 py-2.5 bg-transparent border border-[var(--border-default)] rounded-xl text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] transition-colors"
                     />
                   </div>
 
@@ -414,8 +465,13 @@ export default function CalidadPage({
                     <select
                       required
                       value={form.etapa}
-                      onChange={e => setForm({...form, etapa: e.target.value as EtapaConstructiva})}
-                      className="w-full px-3.5 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] transition-colors"
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          etapa: e.target.value as EtapaConstructiva,
+                        })
+                      }
+                      className="w-full px-3.5 py-2.5 bg-transparent border border-[var(--border-default)] rounded-xl text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] transition-colors"
                     >
                       <option value="Fundaciones">Fundaciones</option>
                       <option value="Estructura">Estructura</option>
@@ -432,9 +488,11 @@ export default function CalidadPage({
                       type="text"
                       required
                       value={form.responsable}
-                      onChange={e => setForm({...form, responsable: e.target.value})}
+                      onChange={(e) =>
+                        setForm({ ...form, responsable: e.target.value })
+                      }
                       placeholder="Nombre del profesional"
-                      className="w-full px-3.5 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] transition-colors"
+                      className="w-full px-3.5 py-2.5 bg-transparent border border-[var(--border-default)] rounded-xl text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] transition-colors"
                     />
                   </div>
                 </div>
@@ -443,16 +501,16 @@ export default function CalidadPage({
                   <button
                     type="button"
                     onClick={() => setShowModal(false)}
-                    className="px-5 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors"
+                    className="px-5 py-2.5 bg-transparent border border-[var(--border-default)] rounded-xl text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
                     disabled={saving}
-                    className="px-6 py-2.5 bg-[var(--primary)] text-white rounded-xl text-sm font-bold shadow-sm hover:bg-[var(--primary-hover)] disabled:opacity-70 disabled:cursor-not-allowed transition-colors"
+                    className="px-6 py-2.5 bg-[var(--primary)] text-[var(--text-primary)] rounded-xl text-sm font-bold shadow-sm hover:bg-[var(--primary-hover)] disabled:opacity-70 disabled:cursor-not-allowed transition-colors"
                   >
-                    {saving ? 'Guardando...' : 'Crear Protocolo'}
+                    {saving ? "Guardando..." : "Crear Protocolo"}
                   </button>
                 </div>
               </form>

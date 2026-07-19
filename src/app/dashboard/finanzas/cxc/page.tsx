@@ -1,34 +1,21 @@
 "use client";
 
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast, Toaster } from "sonner";
+import { onSnapshot } from "firebase/firestore";
 import {
-  collection,
-  query,
-  where,
-  onSnapshot,
-  doc,
-  updateDoc,
-} from "firebase/firestore";
-import { db } from "@/lib/firebase";
+  FinanzasRepository,
+  FacturaFinanzas,
+} from "@/lib/repositories/FinanzasRepository";
+import { UploadCloud, Loader2 } from "lucide-react";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-interface Factura {
-  id: string;
-  organizationId: string;
-  numeroFactura: string;
-  entidad: string;
-  tipo: "Emitida" | "Recibida";
-  monto: number;
-  fechaEmision: string;
-  fechaVencimiento: string;
-  estado: "Pendiente" | "Pagada" | "Anulada";
-  /** Indica la colección origen para actualizaciones. */
-  _fuente?: "finanzas_facturacion" | "cuentas_por_cobrar";
-}
+// FacturaCxC importada desde FinanzasRepository (FacturaFinanzas con _fuente)
+// addDias30 permanece local — es lógica de negocio de esta UI
 
 function addDias30(isoDate: string): string {
   const d = new Date(isoDate);
@@ -61,10 +48,67 @@ const diasHastaVenc = (fechaVencimiento: string): number => {
   return Math.ceil((venc.getTime() - hoy.getTime()) / 86400000);
 };
 
+// ─── Lector XML SII (Ventas) ──────────────────────────────────────────────────
+
+// ─── Lector XML SII (Ventas) ──────────────────────────────────────────────────
+
+async function procesarXMLDTE(
+  file: File,
+  organizationId: string,
+): Promise<Omit<FacturaFinanzas, "id" | "_fuente"> | null> {
+  const text = await file.text();
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(text, "application/xml");
+
+  const errorNode = doc.querySelector("parsererror");
+  if (errorNode) throw new Error("El archivo XML no es válido.");
+
+  // Buscar DTE o Documento
+  const tipoDTE = doc.querySelector("TipoDTE")?.textContent;
+  if (!tipoDTE) {
+    throw new Error("No es un documento tributario válido del SII.");
+  }
+
+  const folio = doc.querySelector("Folio")?.textContent || "S/N";
+  const fechaEmision =
+    doc.querySelector("FchEmis")?.textContent || new Date().toISOString();
+  // El receptor de mi venta es la entidad que me debe pagar
+  const entidad =
+    doc.querySelector("Receptor > RznSocRecep")?.textContent ||
+    doc.querySelector("RznSocRecep")?.textContent ||
+    "Cliente Desconocido";
+  const montoText =
+    doc.querySelector("Totales > MntTotal")?.textContent ||
+    doc.querySelector("MntTotal")?.textContent ||
+    "0";
+  const monto = parseInt(montoText, 10);
+
+  // Vencimiento por defecto: 30 días
+  const f = new Date(fechaEmision);
+  f.setDate(f.getDate() + 30);
+  const fechaVencimiento = f.toISOString().split("T")[0];
+
+  return {
+    organizationId,
+    numeroFactura: folio,
+    entidad: entidad.trim(),
+    tipo: "Emitida",
+    monto,
+    fechaEmision,
+    fechaVencimiento,
+    estado: "Pendiente",
+  };
+}
+
 // ─── Error Boundary ───────────────────────────────────────────────────────────
 
-interface EBProps { children: React.ReactNode }
-interface EBState { hasError: boolean; error: Error | null }
+interface EBProps {
+  children: React.ReactNode;
+}
+interface EBState {
+  hasError: boolean;
+  error: Error | null;
+}
 
 class LocalErrorBoundary extends React.Component<EBProps, EBState> {
   constructor(props: EBProps) {
@@ -87,7 +131,9 @@ class LocalErrorBoundary extends React.Component<EBProps, EBState> {
           }}
         >
           <strong>Error en módulo CxC</strong>
-          <p style={{ fontSize: 12, marginTop: 4 }}>{this.state.error?.message}</p>
+          <p style={{ fontSize: 12, marginTop: 4 }}>
+            {this.state.error?.message}
+          </p>
         </div>
       );
     }
@@ -98,16 +144,24 @@ class LocalErrorBoundary extends React.Component<EBProps, EBState> {
 // ─── Modal de liquidación ─────────────────────────────────────────────────────
 
 interface ModalLiquidarProps {
-  factura: Factura | null;
+  factura: FacturaFinanzas | null;
   onConfirm: (id: string) => Promise<void>;
   onClose: () => void;
   confirmando: boolean;
 }
 
-function ModalLiquidar({ factura, onConfirm, onClose, confirmando }: ModalLiquidarProps) {
-  if (!factura) return null;
+function ModalLiquidar({
+  factura,
+  onConfirm,
+  onClose,
+  confirmando,
+}: ModalLiquidarProps) {
+  const [mounted, setMounted] = useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => setMounted(true), []);
+  if (!factura || !mounted || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <AnimatePresence>
       <motion.div
         key="overlay"
@@ -118,7 +172,7 @@ function ModalLiquidar({ factura, onConfirm, onClose, confirmando }: ModalLiquid
           position: "fixed",
           inset: 0,
           background: "rgba(0,0,0,0.55)",
-          zIndex: 50,
+          zIndex: 9999,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -151,7 +205,13 @@ function ModalLiquidar({ factura, onConfirm, onClose, confirmando }: ModalLiquid
           >
             Confirmar Cobro
           </h3>
-          <p style={{ color: "var(--text-secondary)", fontSize: 13.5, marginBottom: 24 }}>
+          <p
+            style={{
+              color: "var(--text-secondary)",
+              fontSize: 13.5,
+              marginBottom: 24,
+            }}
+          >
             ¿Confirmas el cobro de{" "}
             <span
               style={{
@@ -162,7 +222,11 @@ function ModalLiquidar({ factura, onConfirm, onClose, confirmando }: ModalLiquid
             >
               {fmtCLP(factura.monto)}
             </span>{" "}
-            de <strong style={{ color: "var(--text-primary)" }}>{factura.entidad}</strong>?
+            de{" "}
+            <strong style={{ color: "var(--text-primary)" }}>
+              {factura.entidad}
+            </strong>
+            ?
           </p>
           <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
             <button
@@ -200,7 +264,8 @@ function ModalLiquidar({ factura, onConfirm, onClose, confirmando }: ModalLiquid
           </div>
         </motion.div>
       </motion.div>
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
 
@@ -208,14 +273,14 @@ function ModalLiquidar({ factura, onConfirm, onClose, confirmando }: ModalLiquid
 
 const AGING_TRAMOS = [
   { label: "Corriente (no vencida)", color: "var(--status-success)" },
-  { label: "1–30 días vencida",       color: "#84cc16" },
-  { label: "31–60 días vencida",      color: "var(--status-warning)" },
-  { label: "61–90 días vencida",      color: "#ea580c" },
-  { label: "+90 días vencida",        color: "var(--status-error)" },
+  { label: "1–30 días vencida", color: "#84cc16" },
+  { label: "31–60 días vencida", color: "var(--status-warning)" },
+  { label: "61–90 días vencida", color: "#ea580c" },
+  { label: "+90 días vencida", color: "var(--status-error)" },
 ];
 
 function agingTramo(dias: number): number {
-  if (dias > 0) return 0;          // corriente
+  if (dias > 0) return 0; // corriente
   const abs = Math.abs(dias);
   if (abs <= 30) return 1;
   if (abs <= 60) return 2;
@@ -225,7 +290,13 @@ function agingTramo(dias: number): number {
 
 // ─── Badge de estado ──────────────────────────────────────────────────────────
 
-function BadgeEstado({ estado, dias }: { estado: Factura["estado"]; dias: number }) {
+function BadgeEstado({
+  estado,
+  dias,
+}: {
+  estado: FacturaFinanzas["estado"];
+  dias: number;
+}) {
   let label = "";
   let bg = "";
   let color = "";
@@ -281,7 +352,13 @@ interface KpiCardProps {
   delay?: number;
 }
 
-function KpiCard({ titulo, valor, subtitulo, colorValor, delay = 0 }: KpiCardProps) {
+function KpiCard({
+  titulo,
+  valor,
+  subtitulo,
+  colorValor,
+  delay = 0,
+}: KpiCardProps) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
@@ -329,29 +406,33 @@ function KpiCard({ titulo, valor, subtitulo, colorValor, delay = 0 }: KpiCardPro
 }
 
 // ─── Módulo principal ─────────────────────────────────────────────────────────
-
 function CxcModule() {
   const { user, sesion } = useAuth();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [facturas, setFacturas] = useState<Factura[]>([]);
+  const [facturas, setFacturas] = useState<FacturaFinanzas[]>([]);
   const [loading, setLoading] = useState(true);
   const [filtro, setFiltro] = useState<FiltroTab>("todas");
   const [busqueda, setBusqueda] = useState("");
   const [tab, setTab] = useState<TabPrincipal>("pendientes");
   const [liquidarId, setLiquidarId] = useState<string | null>(null);
   const [confirmando, setConfirmando] = useState(false);
+  const [procesandoXML, setProcesandoXML] = useState(false);
 
   const isGuest =
-    user?.isAnonymous ||
-    (user?.uid?.startsWith("demo-") ?? false);
+    user?.isAnonymous || (user?.uid?.startsWith("demo-") ?? false);
 
   // ── Load data — escucha en tiempo real ambas colecciones ──────────────────
   useEffect(() => {
-    if (isGuest || !sesion?.organizationId) { setLoading(false); return; }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (isGuest || !sesion?.organizationId) {
+      setLoading(false);
+      return;
+    }
 
     const orgId = sesion.organizationId;
-    let facturasFF: Factura[] = [];
-    let facturasCxC: Factura[] = [];
+    let facturasFF: FacturaFinanzas[] = [];
+    let facturasCxC: FacturaFinanzas[] = [];
     let resolved = 0;
 
     function merge() {
@@ -363,62 +444,61 @@ function CxcModule() {
     }
 
     // Colección 1: facturas emitidas manuales
-    const unsubFF = onSnapshot(
-      query(
-        collection(db, "finanzas_facturacion"),
-        where("organizationId", "==", orgId),
-        where("tipo", "==", "Emitida")
-      ),
-      (snap) => {
-        facturasFF = snap.docs.map((d) => ({
+    const unsubFF = FinanzasRepository.subscribeFacturasEmitidas(
+      orgId,
+      (docs) => {
+        facturasFF = docs.map((d) => ({
           id: d.id,
           _fuente: "finanzas_facturacion" as const,
-          ...(d.data() as Omit<Factura, "id" | "_fuente">),
+          ...(d.data() as Omit<FacturaFinanzas, "id" | "_fuente">),
         }));
         setFacturas([...facturasFF, ...facturasCxC]);
         setLoading(false);
       },
-      () => { merge(); }
     );
 
     // Colección 2: cuentas por cobrar generadas desde EDP
-    const unsubCxC = onSnapshot(
-      query(
-        collection(db, "cuentas_por_cobrar"),
-        where("organizationId", "==", orgId)
-      ),
-      (snap) => {
-        facturasCxC = snap.docs.map((d) => {
+    const unsubCxC = FinanzasRepository.subscribeCuentasPorCobrar(
+      orgId,
+      (docs) => {
+        facturasCxC = docs.map((d) => {
           const data = d.data();
-          const fechaEmision = (data.fechaEmisionCxC as string | undefined)?.split("T")[0]
-            ?? new Date().toISOString().split("T")[0];
+          const fechaEmision =
+            (data.fechaEmisionCxC as string | undefined)?.split("T")[0] ??
+            new Date().toISOString().split("T")[0];
           return {
             id: d.id,
             _fuente: "cuentas_por_cobrar" as const,
             organizationId: data.organizationId as string,
             numeroFactura: `EDP-${(data.numeroEdp as number | undefined) ?? d.id.slice(-6)}`,
-            entidad: (data.nombreCorto as string | undefined) ?? `Proyecto ${(data.projectId as string | undefined)?.slice(-6) ?? ""}`,
+            entidad:
+              (data.nombreCorto as string | undefined) ??
+              `Proyecto ${(data.projectId as string | undefined)?.slice(-6) ?? ""}`,
             tipo: "Emitida" as const,
-            monto: ((data.montoTotal ?? data.montoNeto ?? 0) as number),
+            monto: (data.montoTotal ?? data.montoNeto ?? 0) as number,
             fechaEmision,
             fechaVencimiento: addDias30(fechaEmision),
-            estado: (data.estadoCobranza as string) === "pagada" ? "Pagada" as const : "Pendiente" as const,
+            estado:
+              (data.estadoCobranza as string) === "pagada"
+                ? ("Pagada" as const)
+                : ("Pendiente" as const),
           };
         });
         setFacturas([...facturasFF, ...facturasCxC]);
         setLoading(false);
       },
-      () => { merge(); }
     );
 
-    return () => { unsubFF(); unsubCxC(); };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => {
+      unsubFF();
+      unsubCxC();
+    };
   }, [sesion?.organizationId, isGuest]);
 
   // ── Derived data ───────────────────────────────────────────────────────────
   const pendientes = useMemo(
     () => facturas.filter((f) => f.estado === "Pendiente"),
-    [facturas]
+    [facturas],
   );
   const historial = useMemo(
     () =>
@@ -427,24 +507,23 @@ function CxcModule() {
         .sort(
           (a, b) =>
             new Date(b.fechaVencimiento).getTime() -
-            new Date(a.fechaVencimiento).getTime()
+            new Date(a.fechaVencimiento).getTime(),
         ),
-    [facturas]
+    [facturas],
   );
 
   // KPIs
   const totalPorCobrar = useMemo(
     () => pendientes.reduce((acc, f) => acc + f.monto, 0),
-    [pendientes]
+    [pendientes],
   );
   const vencidas = useMemo(
-    () =>
-      pendientes.filter((f) => diasHastaVenc(f.fechaVencimiento) < 0),
-    [pendientes]
+    () => pendientes.filter((f) => diasHastaVenc(f.fechaVencimiento) < 0),
+    [pendientes],
   );
   const totalVencidas = useMemo(
     () => vencidas.reduce((acc, f) => acc + f.monto, 0),
-    [vencidas]
+    [vencidas],
   );
   const porVencer30 = useMemo(
     () =>
@@ -452,11 +531,11 @@ function CxcModule() {
         const d = diasHastaVenc(f.fechaVencimiento);
         return d >= 0 && d <= 30;
       }),
-    [pendientes]
+    [pendientes],
   );
   const totalPorVencer30 = useMemo(
     () => porVencer30.reduce((acc, f) => acc + f.monto, 0),
-    [porVencer30]
+    [porVencer30],
   );
 
   // Aging
@@ -474,13 +553,13 @@ function CxcModule() {
   // Tabla filtrada
   const facturasFiltradas = useMemo(() => {
     let base = facturas.filter(
-      (f) => f.estado === "Pendiente" || f.estado === "Anulada"
+      (f) => f.estado === "Pendiente" || f.estado === "Anulada",
     );
 
     if (filtro === "vencidas") {
       base = base.filter(
         (f) =>
-          f.estado === "Pendiente" && diasHastaVenc(f.fechaVencimiento) < 0
+          f.estado === "Pendiente" && diasHastaVenc(f.fechaVencimiento) < 0,
       );
     } else if (filtro === "por_vencer") {
       base = base.filter((f) => {
@@ -490,7 +569,7 @@ function CxcModule() {
     } else if (filtro === "corrientes") {
       base = base.filter(
         (f) =>
-          f.estado === "Pendiente" && diasHastaVenc(f.fechaVencimiento) > 30
+          f.estado === "Pendiente" && diasHastaVenc(f.fechaVencimiento) > 30,
       );
     }
 
@@ -499,21 +578,21 @@ function CxcModule() {
       base = base.filter(
         (f) =>
           f.entidad.toLowerCase().includes(term) ||
-          f.numeroFactura.toLowerCase().includes(term)
+          f.numeroFactura.toLowerCase().includes(term),
       );
     }
 
     return base.sort(
       (a, b) =>
         new Date(a.fechaVencimiento).getTime() -
-        new Date(b.fechaVencimiento).getTime()
+        new Date(b.fechaVencimiento).getTime(),
     );
   }, [facturas, filtro, busqueda]);
 
   // ── Liquidar ───────────────────────────────────────────────────────────────
   const facturaParaLiquidar = useMemo(
     () => facturas.find((f) => f.id === liquidarId) ?? null,
-    [facturas, liquidarId]
+    [facturas, liquidarId],
   );
 
   const handleConfirmarLiquidacion = async (id: string) => {
@@ -523,14 +602,13 @@ function CxcModule() {
       const fuente = factura?._fuente ?? "finanzas_facturacion";
 
       if (fuente === "cuentas_por_cobrar") {
-        await updateDoc(doc(db, "cuentas_por_cobrar", id), {
+        await FinanzasRepository.actualizarCuentaPorCobrar(id, {
           estadoCobranza: "pagada",
           fechaCobro: new Date().toISOString(),
         });
       } else {
-        await updateDoc(doc(db, "finanzas_facturacion", id), {
+        await FinanzasRepository.actualizarFactura(id, {
           estado: "Pagada",
-          updatedAt: new Date().toISOString(),
         });
       }
       // onSnapshot actualizará el estado automáticamente.
@@ -542,6 +620,49 @@ function CxcModule() {
       setConfirmando(false);
     }
   };
+
+  // ── Importar XML (Venta) ──────────────────────────────────────────────────
+  async function handleImportarXML(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file || !sesion?.organizationId) return;
+
+    try {
+      setProcesandoXML(true);
+      const factura = await procesarXMLDTE(file, sesion.organizationId);
+      if (!factura)
+        throw new Error("No se pudo extraer la información del DTE.");
+
+      // Check if already exists in local state
+      const yaExiste = facturas.some(
+        (f) =>
+          f.numeroFactura === factura.numeroFactura &&
+          f.entidad === factura.entidad &&
+          f.tipo === "Emitida",
+      );
+      if (yaExiste) {
+        toast.warning("Esta factura ya fue ingresada al sistema.");
+        return;
+      }
+
+      await FinanzasRepository.crearFactura(sesion.organizationId, {
+        numeroFactura: factura.numeroFactura,
+        entidad: factura.entidad,
+        tipo: factura.tipo,
+        monto: factura.monto,
+        fechaEmision: factura.fechaEmision,
+        fechaVencimiento: factura.fechaVencimiento,
+        estado: factura.estado,
+      });
+      toast.success(
+        `DTE importado: ${factura.entidad} por ${fmtCLP(factura.monto)}`,
+      );
+    } catch (err: any) {
+      toast.error(err.message || "Error al procesar el archivo XML.");
+    } finally {
+      setProcesandoXML(false);
+      e.target.value = "";
+    }
+  }
 
   // ── Skeleton ───────────────────────────────────────────────────────────────
   if (loading) {
@@ -609,7 +730,11 @@ function CxcModule() {
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2 }}
-        style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+        }}
       >
         <div>
           <h1
@@ -627,6 +752,37 @@ function CxcModule() {
             Facturas emitidas — montos que clientes deben pagar
           </p>
         </div>
+
+        <label
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            padding: "8px 16px",
+            background: "var(--primary)",
+            color: "#fff",
+            borderRadius: 8,
+            fontSize: 13,
+            fontWeight: 600,
+            cursor: procesandoXML ? "not-allowed" : "pointer",
+            opacity: procesandoXML ? 0.7 : 1,
+            transition: "opacity 0.2s",
+          }}
+        >
+          {procesandoXML ? (
+            <Loader2 size={16} className="animate-spin" />
+          ) : (
+            <UploadCloud size={16} />
+          )}
+          {procesandoXML ? "Procesando..." : "Importar DTE Venta"}
+          <input
+            type="file"
+            accept=".xml"
+            style={{ display: "none" }}
+            disabled={procesandoXML || isGuest}
+            onChange={handleImportarXML}
+          />
+        </label>
       </motion.div>
 
       {/* KPI Cards */}
@@ -648,7 +804,9 @@ function CxcModule() {
           titulo="Por Vencer (30d)"
           valor={fmtCLP(totalPorVencer30)}
           subtitulo={`${porVencer30.length} factura${porVencer30.length !== 1 ? "s" : ""}`}
-          colorValor={totalPorVencer30 > 0 ? "var(--status-warning)" : undefined}
+          colorValor={
+            totalPorVencer30 > 0 ? "var(--status-warning)" : undefined
+          }
           delay={0.12}
         />
         <KpiCard
@@ -689,9 +847,14 @@ function CxcModule() {
               const monto = agingData[i] ?? 0;
               const pct = agingTotal > 0 ? (monto / agingTotal) * 100 : 0;
               return (
-                <div key={i} style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <div
+                  key={i}
+                  style={{ display: "flex", alignItems: "center", gap: 12 }}
+                >
                   <div style={{ width: 180, flexShrink: 0 }}>
-                    <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+                    <span
+                      style={{ fontSize: 12, color: "var(--text-secondary)" }}
+                    >
                       {tramo.label}
                     </span>
                   </div>
@@ -715,7 +878,9 @@ function CxcModule() {
                       }}
                     />
                   </div>
-                  <div style={{ width: 110, textAlign: "right", flexShrink: 0 }}>
+                  <div
+                    style={{ width: 110, textAlign: "right", flexShrink: 0 }}
+                  >
                     <span
                       style={{
                         fontFamily: "var(--font-mono)",
@@ -781,7 +946,10 @@ function CxcModule() {
                 color: tab === t.key ? "var(--primary)" : "var(--text-muted)",
                 background: "none",
                 border: "none",
-                borderBottom: tab === t.key ? "2px solid var(--primary)" : "2px solid transparent",
+                borderBottom:
+                  tab === t.key
+                    ? "2px solid var(--primary)"
+                    : "2px solid transparent",
                 cursor: "pointer",
                 marginBottom: -1,
                 transition: "color 0.15s",
@@ -821,9 +989,14 @@ function CxcModule() {
                     padding: "5px 13px",
                     fontSize: 12,
                     fontWeight: filtro === f.key ? 600 : 400,
-                    color: filtro === f.key ? "var(--primary)" : "var(--text-secondary)",
+                    color:
+                      filtro === f.key
+                        ? "var(--primary)"
+                        : "var(--text-secondary)",
                     background:
-                      filtro === f.key ? "rgba(45,107,228,0.1)" : "var(--bg-elevated)",
+                      filtro === f.key
+                        ? "rgba(45,107,228,0.1)"
+                        : "var(--bg-elevated)",
                     border:
                       filtro === f.key
                         ? "1px solid rgba(45,107,228,0.3)"
@@ -920,16 +1093,16 @@ function CxcModule() {
                         f.estado === "Anulada"
                           ? "—"
                           : dias < 0
-                          ? `${Math.abs(dias)}d vencida`
-                          : `Vence en ${dias}d`;
+                            ? `${Math.abs(dias)}d vencida`
+                            : `Vence en ${dias}d`;
                       const diasColor =
                         f.estado === "Anulada"
                           ? "var(--text-muted)"
                           : dias < 0
-                          ? "var(--status-error)"
-                          : dias <= 7
-                          ? "var(--status-warning)"
-                          : "var(--status-success)";
+                            ? "var(--status-error)"
+                            : dias <= 7
+                              ? "var(--status-warning)"
+                              : "var(--status-success)";
 
                       return (
                         <motion.tr
@@ -1011,10 +1184,20 @@ function CxcModule() {
                           >
                             {fmtCLP(f.monto)}
                           </td>
-                          <td style={{ padding: "10px 14px", whiteSpace: "nowrap" }}>
+                          <td
+                            style={{
+                              padding: "10px 14px",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
                             <BadgeEstado estado={f.estado} dias={dias} />
                           </td>
-                          <td style={{ padding: "10px 14px", whiteSpace: "nowrap" }}>
+                          <td
+                            style={{
+                              padding: "10px 14px",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
                             {f.estado === "Pendiente" && (
                               <button
                                 onClick={() => setLiquidarId(f.id)}
@@ -1169,7 +1352,9 @@ function CxcModule() {
                         >
                           {fmtFecha(f.fechaVencimiento)}
                         </td>
-                        <td style={{ padding: "10px 14px", whiteSpace: "nowrap" }}>
+                        <td
+                          style={{ padding: "10px 14px", whiteSpace: "nowrap" }}
+                        >
                           <BadgeEstado estado={f.estado} dias={1} />
                         </td>
                       </motion.tr>

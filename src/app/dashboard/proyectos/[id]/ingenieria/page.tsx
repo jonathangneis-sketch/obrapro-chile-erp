@@ -1,253 +1,333 @@
 "use client";
 
-import React from "react";
-import { useParams } from "next/navigation";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useParams } from "next/navigation";
+import { motion } from "framer-motion";
 import {
-  Zap, Droplets, Flame, Thermometer, FlaskConical, Building2, Cpu, MapPin,
-  ChevronRight, ExternalLink, Info,
+  Zap,
+  Droplets,
+  Flame,
+  Thermometer,
+  FlaskConical,
+  Cpu,
+  Layers,
+  MapPin,
+  Box,
+  ArrowUpRight,
+  CheckCircle2,
+  Clock,
+  AlertTriangle,
+  Shield,
+  Crown,
 } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { useSubscription } from "@/hooks/useSubscription";
+import {
+  IngenieriaRepository,
+  type DisciplinaIngenieria,
+  type ModuloIngenieriaMetadata,
+  type EstadoModuloIngenieria,
+} from "@/lib/repositories/IngenieriaRepository";
 
-interface EspecialidadCard {
-  id: string;
-  nombre: string;
+// ── Configuración estática de cada módulo ────────────────────────────────────
+
+const MODULES: {
+  disciplina: DisciplinaIngenieria;
+  title: string;
+  description: string;
   icon: React.ElementType;
-  color: string;
-  bg: string;
+  accent: string;
   normativa: string;
-  motor: string;
-  href: (id: string) => string;
-  tipo: "proyecto" | "global";
-  descripcion: string;
-  status: "available" | "beta" | "pronto";
-}
-
-const ESPECIALIDADES: EspecialidadCard[] = [
+}[] = [
   {
-    id: "arquitectura",
-    nombre: "Arquitectura",
-    icon: Building2,
-    color: "#2D6BE4",
-    bg: "rgba(45,107,228,0.08)",
-    normativa: "OGUC / LGUC",
-    motor: "Cubicaciones + APU",
-    href: (id) => `/dashboard/proyectos/${id}/especialidades/arquitectura`,
-    tipo: "proyecto",
-    descripcion: "Plantas, elevaciones, cortes. Cubicaciones de arquitectura y requerimientos OGUC.",
-    status: "beta",
-  },
-  {
-    id: "estructura",
-    nombre: "Estructura",
-    icon: FlaskConical,
-    color: "#64748B",
-    bg: "rgba(100,116,139,0.08)",
-    normativa: "NCh433 / NCh430 / NCh1537",
-    motor: "Motor estructural",
-    href: () => `/dashboard/herramientas/estructural`,
-    tipo: "global",
-    descripcion: "Cálculo sísmico, vigas, pilares y fundaciones según NCh433:2009 mod. 2012.",
-    status: "available",
-  },
-  {
-    id: "electrico",
-    nombre: "Eléctrico",
+    disciplina: "electrico",
+    title: "Eléctrico",
+    description: "Tableros, circuitos, conductores y verificación RIC completa.",
     icon: Zap,
-    color: "#F59E0B",
-    bg: "rgba(245,158,11,0.08)",
-    normativa: "RIC (SEC)",
-    motor: "Motor eléctrico unificado",
-    href: (id) => `/dashboard/proyectos/${id}/herramientas/electrico`,
-    tipo: "proyecto",
-    descripcion: "Dimensionamiento de circuitos, protecciones, tableros y empalmes según RIC.",
-    status: "available",
+    accent: "#eab308",
+    normativa: "RIC N°3/4 · NCh Elec. 4/2003",
   },
   {
-    id: "sanitario",
-    nombre: "Sanitario",
+    disciplina: "sanitario",
+    title: "Sanitario",
+    description: "Agua potable, alcantarillado y cálculo Hunter NCh 2485.",
     icon: Droplets,
-    color: "#3B82F6",
-    bg: "rgba(59,130,246,0.08)",
-    normativa: "RIDAA (MINVU)",
-    motor: "Motor sanitario",
-    href: () => `/dashboard/herramientas/sanitario`,
-    tipo: "global",
-    descripcion: "Cálculo de redes de agua potable y alcantarillado domiciliario (RIDAA).",
-    status: "available",
+    accent: "#2D6BE4",
+    normativa: "NCh 2485 · RIDAA DS N°50",
   },
   {
-    id: "gas",
-    nombre: "Gas",
+    disciplina: "gas",
+    title: "Gas",
+    description: "Redes gas natural/licuado, cálculos Renouard y memoria SEC.",
     icon: Flame,
-    color: "#FF6B2B",
-    bg: "rgba(255,107,43,0.08)",
-    normativa: "RIDAA + Norma SEC",
-    motor: "Motor gas",
-    href: () => `/dashboard/herramientas/gas`,
-    tipo: "global",
-    descripcion: "Instalaciones de gas natural y GLP. Dimensionamiento de tuberías y consumo.",
-    status: "available",
+    accent: "#f97316",
+    normativa: "DS N°66/2007 SEC",
   },
   {
-    id: "termico",
-    nombre: "Acondicionamiento Térmico",
+    disciplina: "termico",
+    title: "Térmico",
+    description: "Acondicionamiento, envolvente térmica CEV y certificación MINVU.",
     icon: Thermometer,
-    color: "#8B5CF6",
-    bg: "rgba(139,92,246,0.08)",
-    normativa: "OGUC Art. 4.1.10",
-    motor: "Motor térmico",
-    href: () => `/dashboard/herramientas/termico`,
-    tipo: "global",
-    descripcion: "Cálculo de transmitancia térmica (U) y cumplimiento de zonas climatológicas OGUC.",
-    status: "available",
+    accent: "#f43f5e",
+    normativa: "NCh 853 · OGUC Art. 4.1.10",
   },
   {
-    id: "mecanica-suelos",
-    nombre: "Mecánica de Suelos",
+    disciplina: "estructural",
+    title: "Estructura",
+    description: "Análisis sísmico NCh 433, vigas HA, losas, pilares y zapatas.",
+    icon: FlaskConical,
+    accent: "#64748b",
+    normativa: "NCh 433:2009 · NCh 430 · NCh 427",
+  },
+  {
+    disciplina: "mecanica_suelos",
+    title: "Mecánica de Suelos",
+    description: "USCS, Terzaghi, SPT, compactación Proctor y asentamientos.",
     icon: Cpu,
-    color: "#A16207",
-    bg: "rgba(161,98,7,0.08)",
-    normativa: "NCh1534 / NCh1537",
-    motor: "Motor geotécnico",
-    href: () => `/dashboard/herramientas/mecanica-suelos`,
-    tipo: "global",
-    descripcion: "Capacidad de carga de suelo, análisis de fundaciones y estudio de mecánica.",
-    status: "available",
+    accent: "#78716c",
+    normativa: "NCh 1508 · NCh 1534 · NCh 2369",
   },
   {
-    id: "topografia",
-    nombre: "Topografía",
+    disciplina: "cubicacion",
+    title: "Cubicaciones",
+    description: "Itemizado de obras, presupuesto con IVA y APU por partida.",
+    icon: Layers,
+    accent: "#6366f1",
+    normativa: "MINVU / Mercado Local CL",
+  },
+  {
+    disciplina: "topografia",
+    title: "Topografía",
+    description: "Polígonos, nubes de puntos, movimiento de tierras y replanteos.",
     icon: MapPin,
-    color: "#059669",
-    bg: "rgba(5,150,105,0.08)",
-    normativa: "INN / IGM",
-    motor: "Pendiente integración",
-    href: (id) => `/dashboard/proyectos/${id}/especialidades/topografia`,
-    tipo: "proyecto",
-    descripcion: "Levantamiento topográfico, planimetría y altimetría del terreno.",
-    status: "pronto",
+    accent: "#10b981",
+    normativa: "Manual MOP Vol.5",
+  },
+  {
+    disciplina: "bim",
+    title: "Modelo BIM",
+    description: "PEB, visor IFC 5D y vínculo con partidas de presupuesto.",
+    icon: Box,
+    accent: "#06b6d4",
+    normativa: "ISO 19650 · BIM Chile MINVU",
   },
 ];
 
-const STATUS_BADGE: Record<EspecialidadCard["status"], { bg: string; color: string; label: string }> = {
-  available: { bg: "rgba(16,185,129,0.1)", color: "#059669", label: "Disponible" },
-  beta:      { bg: "rgba(245,158,11,0.1)", color: "#D97706", label: "Beta" },
-  pronto:    { bg: "rgba(100,116,139,0.1)", color: "#64748B", label: "Próximamente" },
+// ── Helpers de estado ─────────────────────────────────────────────────────────
+
+const ESTADO_CONFIG: Record<
+  EstadoModuloIngenieria,
+  { label: string; icon: React.ElementType; colorClass: string; bgClass: string }
+> = {
+  sin_datos: {
+    label: "Sin datos",
+    icon: AlertTriangle,
+    colorClass: "text-[var(--text-muted)]",
+    bgClass: "bg-[var(--bg-base)] border-[var(--border-subtle)]",
+  },
+  en_progreso: {
+    label: "En progreso",
+    icon: Clock,
+    colorClass: "text-amber-500",
+    bgClass: "bg-amber-500/10 border-amber-500/20",
+  },
+  calculado: {
+    label: "Calculado",
+    icon: CheckCircle2,
+    colorClass: "text-emerald-500",
+    bgClass: "bg-emerald-500/10 border-emerald-500/20",
+  },
+  aprobado: {
+    label: "Aprobado",
+    icon: Shield,
+    colorClass: "text-[var(--primary)]",
+    bgClass: "bg-[var(--primary)]/10 border-[var(--primary)]/20",
+  },
 };
 
-export default function EspecialidadesPage() {
-  const { id } = useParams<{ id: string }>();
+// ── Componente principal ──────────────────────────────────────────────────────
+
+export default function IngenieriaHubPage() {
+  const params = useParams();
+  const id = params?.id as string;
+  const { sesion } = useAuth();
+  const { plan, isPro } = useSubscription();
+
+  const [metadata, setMetadata] = useState<
+    Partial<Record<DisciplinaIngenieria, ModuloIngenieriaMetadata>>
+  >({});
+  const [loadingMeta, setLoadingMeta] = useState(false);
+
+  // Carga los metadatos de todas las disciplinas del proyecto
+  useEffect(() => {
+    if (!sesion?.organizationId || !id) return;
+    setLoadingMeta(true);
+    IngenieriaRepository.getMetadataProyecto(sesion.organizationId, id)
+      .then(setMetadata)
+      .catch(console.error)
+      .finally(() => setLoadingMeta(false));
+  }, [sesion?.organizationId, id]);
+
+  const totalCalculados = Object.values(metadata).filter(
+    (m) => m && (m.estado === "calculado" || m.estado === "aprobado"),
+  ).length;
 
   return (
-    <div style={{ padding: "24px 32px", background: "var(--bg-base)", minHeight: "100vh" }}>
-      {/* Header */}
-      <div style={{ marginBottom: "28px" }}>
-        <h1 style={{ fontFamily: "Sora, sans-serif", fontSize: "22px", fontWeight: 800, color: "var(--text-primary)", margin: "0 0 6px", letterSpacing: "-0.02em" }}>
-          Especialidades
-        </h1>
-        <p style={{ color: "var(--text-secondary)", fontSize: "12.5px", margin: 0, lineHeight: 1.5 }}>
-          Herramientas de cálculo normativo para cada especialidad del proyecto. Los motores de cálculo implementan normativa chilena vigente.
-        </p>
+    <div className="relative min-h-screen p-6 md:p-12 lg:p-16 max-w-7xl mx-auto">
+      {/* ── Header ──────────────────────────────────────────────────────────── */}
+      <div className="relative z-10 mb-12 flex flex-col gap-4">
+        <div className="flex items-center gap-3">
+          <div
+            style={{ boxShadow: "0 0 10px rgba(45,107,228,0.8)" }}
+            className="w-2 h-2 rounded-full bg-[var(--primary)]"
+          />
+          <span className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--text-muted)]">
+            Hub del Proyecto
+          </span>
+          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-amber-500/20 to-orange-500/10 border border-amber-500/30 ml-auto">
+            <Crown size={12} className="text-amber-500" />
+            <span className="text-[10px] font-black uppercase tracking-widest text-amber-600">Plan {isPro ? "PRO" : plan.toUpperCase()}</span>
+          </div>
+        </div>
+
+        <div className="flex items-start justify-between gap-6">
+          <div>
+            <h1 className="text-4xl md:text-5xl font-black tracking-tighter leading-none text-[var(--text-primary)]">
+              Especialidades e{" "}
+              <span className="italic font-serif font-normal text-[var(--primary)]">
+                Ingeniería
+              </span>
+            </h1>
+            <p className="text-sm md:text-base max-w-2xl leading-relaxed mt-3 text-[var(--text-secondary)]">
+              Gestión centralizada de planos, memorias de cálculo y
+              especificaciones técnicas para cada disciplina del proyecto.
+            </p>
+          </div>
+
+          {/* Contador de progreso */}
+          <div className="shrink-0 flex flex-col items-center gap-1 px-8 py-5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[1.5rem]">
+            <span className="text-3xl font-black text-[var(--text-primary)]">
+              {totalCalculados}/{MODULES.length}
+            </span>
+            <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider text-center">
+              Especialidades<br/>completadas
+            </span>
+          </div>
+        </div>
       </div>
 
-      {/* Info box */}
-      <div style={{ display: "flex", gap: "10px", alignItems: "flex-start", padding: "14px 18px", background: "rgba(45,107,228,0.05)", border: "1px solid rgba(45,107,228,0.18)", borderRadius: "10px", marginBottom: "28px" }}>
-        <Info size={14} color="#2D6BE4" style={{ flexShrink: 0, marginTop: "1px" }} />
-        <p style={{ fontSize: "12px", color: "var(--text-secondary)", margin: 0, lineHeight: 1.6 }}>
-          Las especialidades marcadas como <strong style={{ color: "#2D6BE4" }}>Proyecto</strong> usan datos específicos de este proyecto.
-          Las marcadas como <strong style={{ color: "#64748B" }}>Global</strong> son herramientas de cálculo normativo compartidas — los resultados no quedan vinculados a este proyecto.
-          Próximamente todas tendrán contexto por proyecto.
-        </p>
-      </div>
-
-      {/* Grid de especialidades */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: "18px" }}>
-        {ESPECIALIDADES.map(esp => {
-          const href = esp.href(id);
-          const statusBadge = STATUS_BADGE[esp.status];
-          const tipoBadge = esp.tipo === "proyecto"
-            ? { bg: "rgba(45,107,228,0.08)", color: "#2D6BE4", label: "Proyecto" }
-            : { bg: "rgba(100,116,139,0.08)", color: "#64748B", label: "Global" };
+      {/* ── Bento Grid ──────────────────────────────────────────────────────── */}
+      <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {MODULES.map((mod, idx) => {
+          const meta = metadata[mod.disciplina];
+          const estado: EstadoModuloIngenieria = meta?.estado ?? "sin_datos";
+          const estadoConfig = ESTADO_CONFIG[estado];
+          const EstadoIcon = estadoConfig.icon;
+          const ModIcon = mod.icon;
 
           return (
-            <Link
-              key={esp.id}
-              href={esp.status !== "pronto" ? href : "#"}
-              style={{ textDecoration: "none", display: "block", cursor: esp.status === "pronto" ? "not-allowed" : "pointer" }}
+            <motion.div
+              key={mod.disciplina}
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: idx * 0.05 }}
             >
-              <div style={{
-                background: "var(--bg-surface)", border: "1px solid var(--border-subtle)",
-                borderRadius: "14px", padding: "20px 22px",
-                opacity: esp.status === "pronto" ? 0.6 : 1,
-                transition: "box-shadow 0.15s, border-color 0.15s",
-              }}
-                onMouseEnter={e => {
-                  if (esp.status !== "pronto") {
-                    (e.currentTarget as HTMLDivElement).style.boxShadow = "0 4px 20px rgba(0,0,0,0.07)";
-                    (e.currentTarget as HTMLDivElement).style.borderColor = esp.color + "50";
-                  }
+              <Link
+                href={`/dashboard/proyectos/${id}/ingenieria/${mod.disciplina.replace("_", "-")}`}
+                className="group relative flex flex-col p-8 rounded-[2rem] overflow-hidden transition-all duration-500 hover:-translate-y-1 bg-[var(--bg-surface)] border border-[var(--border-default)] block"
+                onMouseEnter={(e) => {
+                  (e.currentTarget as HTMLElement).style.borderColor = `${mod.accent}50`;
+                  (e.currentTarget as HTMLElement).style.boxShadow = `0 8px 32px ${mod.accent}15`;
                 }}
-                onMouseLeave={e => {
-                  (e.currentTarget as HTMLDivElement).style.boxShadow = "none";
-                  (e.currentTarget as HTMLDivElement).style.borderColor = "var(--border-subtle)";
+                onMouseLeave={(e) => {
+                  (e.currentTarget as HTMLElement).style.borderColor = "var(--border-default)";
+                  (e.currentTarget as HTMLElement).style.boxShadow = "none";
                 }}
               >
-                <div style={{ display: "flex", alignItems: "flex-start", gap: "14px" }}>
-                  {/* Icono */}
-                  <div style={{
-                    width: "44px", height: "44px", borderRadius: "12px",
-                    background: esp.bg, display: "flex", alignItems: "center", justifyContent: "center",
-                    flexShrink: 0,
-                  }}>
-                    <esp.icon size={20} color={esp.color} />
-                  </div>
-
-                  <div style={{ flex: 1 }}>
-                    {/* Nombre + badges */}
-                    <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "5px", gap: "8px" }}>
-                      <span style={{ fontSize: "15px", fontWeight: 700, color: "var(--text-primary)", lineHeight: 1.2 }}>{esp.nombre}</span>
-                      <div style={{ display: "flex", gap: "5px", flexShrink: 0 }}>
-                        <span style={{ fontSize: "9px", fontWeight: 800, padding: "2px 6px", borderRadius: "3px", letterSpacing: "0.06em", ...tipoBadge }}>{tipoBadge.label}</span>
-                        <span style={{ fontSize: "9px", fontWeight: 800, padding: "2px 6px", borderRadius: "3px", letterSpacing: "0.06em", ...statusBadge }}>{statusBadge.label}</span>
-                      </div>
+                {/* Top row */}
+                <div className="flex items-start justify-between mb-8 relative z-10">
+                  <div className="flex gap-2 items-start">
+                    <div
+                      className="w-14 h-14 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform duration-500"
+                      style={{
+                        background: `${mod.accent}14`,
+                        border: `1px solid ${mod.accent}30`,
+                        color: mod.accent,
+                      }}
+                    >
+                      <ModIcon size={26} strokeWidth={1.5} />
                     </div>
-
-                    {/* Descripción */}
-                    <p style={{ fontSize: "12px", color: "var(--text-secondary)", margin: "0 0 10px", lineHeight: 1.5 }}>
-                      {esp.descripcion}
-                    </p>
-
-                    {/* Normativa + motor */}
-                    <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "12px" }}>
-                      <span style={{ fontSize: "10px", fontWeight: 700, padding: "2px 8px", borderRadius: "4px", background: esp.bg, color: esp.color }}>
-                        {esp.normativa}
-                      </span>
-                      <span style={{ fontSize: "10px", fontWeight: 600, padding: "2px 8px", borderRadius: "4px", background: "rgba(100,116,139,0.08)", color: "#64748B" }}>
-                        {esp.motor}
-                      </span>
-                    </div>
-
-                    {/* CTA */}
-                    {esp.status !== "pronto" && (
-                      <div style={{ display: "flex", alignItems: "center", gap: "4px", color: esp.color, fontSize: "12px", fontWeight: 700 }}>
-                        Abrir herramienta
-                        {esp.tipo === "global" ? <ExternalLink size={12} /> : <ChevronRight size={13} />}
+                    {/* Badge Pro para ciertos módulos si estamos mostrando el plan */}
+                    {(mod.disciplina === "estructural" || mod.disciplina === "cubicacion" || mod.disciplina === "mecanica_suelos") && (
+                      <div className="flex items-center gap-1 px-2 py-1 bg-amber-500/10 border border-amber-500/20 text-amber-500 rounded-lg text-[9px] font-black uppercase tracking-wider">
+                        <Crown size={10} /> ERP
                       </div>
                     )}
                   </div>
+                  <ArrowUpRight
+                    size={20}
+                    className="text-[var(--text-muted)] group-hover:text-[var(--text-primary)] transition-colors"
+                  />
                 </div>
-              </div>
-            </Link>
+
+                {/* Content */}
+                <div className="mt-auto relative z-10">
+                  <h3 className="text-xl md:text-2xl font-bold tracking-tight mb-2 text-[var(--text-primary)]">
+                    {mod.title}
+                  </h3>
+                  <p className="text-sm font-medium leading-relaxed mb-4 text-[var(--text-secondary)]">
+                    {mod.description}
+                  </p>
+
+                  {/* Normativa */}
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-4">
+                    {mod.normativa}
+                  </p>
+
+                  {/* Estado badge */}
+                  <div className="flex items-center justify-between gap-3">
+                    <div
+                      className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[10px] font-bold uppercase tracking-wider ${estadoConfig.bgClass}`}
+                    >
+                      <EstadoIcon size={12} className={estadoConfig.colorClass} />
+                      <span className={estadoConfig.colorClass}>{estadoConfig.label}</span>
+                    </div>
+
+                    {/* Resumen del cálculo si existe */}
+                    {meta?.resumen && (
+                      <span className="text-[10px] font-medium text-[var(--text-muted)] truncate max-w-[120px]" title={meta.resumen}>
+                        {meta.resumen}
+                      </span>
+                    )}
+
+                    {/* Número de elementos si existe */}
+                    {meta?.totalElementos && !meta?.resumen && (
+                      <span className="text-[10px] font-medium text-[var(--text-muted)]">
+                        {meta.totalElementos} elemento{meta.totalElementos !== 1 ? "s" : ""}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Barra de acento superior al hover */}
+                <div
+                  className="absolute top-0 left-0 right-0 h-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-t-[2rem]"
+                  style={{ background: `linear-gradient(90deg, ${mod.accent}, ${mod.accent}50)` }}
+                />
+              </Link>
+            </motion.div>
           );
         })}
       </div>
 
-      {/* Footer info */}
-      <div style={{ marginTop: "32px", padding: "16px 20px", background: "rgba(16,185,129,0.05)", border: "1px solid rgba(16,185,129,0.2)", borderRadius: "10px" }}>
-        <p style={{ fontSize: "12px", color: "var(--text-secondary)", margin: 0, lineHeight: 1.6 }}>
-          <strong style={{ color: "#059669" }}>Motores de cálculo normativos:</strong> Los engines de ObraPro implementan matemáticamente las normas chilenas vigentes — RIC 2002 (SEC), RIDAA 2023 (MINVU), OGUC, NCh433:2009 mod. 2012, NCh430, NCh1537. Las constantes normativas son inmutables y están validadas por tests automáticos. No modificar sin verificación contra la norma oficial.
-        </p>
-      </div>
+      {/* Loading overlay */}
+      {loadingMeta && (
+        <div className="absolute top-6 right-6 flex items-center gap-2 px-4 py-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl shadow-sm">
+          <div className="w-3 h-3 border-2 border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
+          <span className="text-[11px] font-bold text-[var(--text-muted)]">Cargando estado...</span>
+        </div>
+      )}
     </div>
   );
 }

@@ -3,7 +3,10 @@
 import React, { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
-import { ProjectRepository, ProjectRecord } from "@/lib/repositories/ProjectRepository";
+import {
+  ProjectRepository,
+  ProjectRecord,
+} from "@/lib/repositories/ProjectRepository";
 import { ProjectProvider } from "@/contexts/ProjectContext";
 
 interface Props {

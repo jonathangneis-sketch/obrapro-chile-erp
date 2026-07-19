@@ -1,5 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { adminAuth, adminDb } from '@/lib/firebaseAdmin';
+import { NextRequest, NextResponse } from "next/server";
+import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 
 /**
  * POST /api/auth/claims
@@ -28,7 +28,10 @@ export async function POST(request: NextRequest) {
     const { idToken, organizationId } = body;
 
     if (!idToken || !organizationId) {
-      return NextResponse.json({ error: 'Faltan parámetros requeridos' }, { status: 400 });
+      return NextResponse.json(
+        { error: "Faltan parámetros requeridos" },
+        { status: 400 },
+      );
     }
 
     // 1. Verificar el token y obtener el uid real (no se confía en el cliente).
@@ -37,12 +40,12 @@ export async function POST(request: NextRequest) {
       const decoded = await adminAuth().verifyIdToken(idToken);
       uid = decoded.uid;
     } catch (e) {
-      console.error('Error in verifyIdToken:', e);
-      return NextResponse.json({ error: 'Token inválido' }, { status: 401 });
+      console.error("Error in verifyIdToken:", e);
+      return NextResponse.json({ error: "Token inválido" }, { status: 401 });
     }
 
     // 2. Verificar MEMBRESÍA server-side: el uid debe estar en members del org.
-    const orgRef = adminDb().collection('organizaciones').doc(organizationId);
+    const orgRef = adminDb().collection("organizaciones").doc(organizationId);
     const orgSnap = await orgRef.get();
 
     let rolMiembro: string | undefined;
@@ -57,12 +60,12 @@ export async function POST(request: NextRequest) {
       // (no se puede leer/crear la org sin claim, y no hay claim sin org).
       await orgRef.set({
         id: organizationId,
-        nombre: 'Mi Organización',
-        members: { [uid]: 'owner' },
+        nombre: "Mi Organización",
+        members: { [uid]: "owner" },
         creadoPor: uid,
         creadoEn: new Date().toISOString(),
       });
-      rolMiembro = 'owner';
+      rolMiembro = "owner";
     }
 
     if (!rolMiembro) {
@@ -70,8 +73,8 @@ export async function POST(request: NextRequest) {
       // (Unirse a una org ajena solo es posible vía /api/org/invite, que agrega
       //  la membresía server-side tras validar el token de invitación.)
       return NextResponse.json(
-        { error: 'No autorizado: el usuario no pertenece a esta organización' },
-        { status: 403 }
+        { error: "No autorizado: el usuario no pertenece a esta organización" },
+        { status: 403 },
       );
     }
 
@@ -86,10 +89,14 @@ export async function POST(request: NextRequest) {
       ok: true,
       organizationId,
       role: rolMiembro,
-      message: 'Custom claims verificados y actualizados. Refresca el ID token en el cliente con getIdToken(true).',
+      message:
+        "Custom claims verificados y actualizados. Refresca el ID token en el cliente con getIdToken(true).",
     });
   } catch (error) {
-    console.error('Error seteando custom claims:', error);
-    return NextResponse.json({ error: 'Error interno al actualizar claims' }, { status: 500 });
+    console.error("Error seteando custom claims:", error);
+    return NextResponse.json(
+      { error: "Error interno al actualizar claims" },
+      { status: 500 },
+    );
   }
 }

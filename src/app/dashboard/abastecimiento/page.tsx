@@ -3,144 +3,129 @@
 import React from "react";
 import Link from "next/link";
 import {
-  Package, ShoppingCart, Building2, FileText, AlertTriangle,
-  ArrowRight, CheckCircle,
+  Package,
+  ClipboardCheck,
+  Users,
+  Layers,
+  Wrench,
+  ArrowUpRight,
 } from "lucide-react";
 
-const MODULES = [
-  {
-    href: "/dashboard/abastecimiento/bodega-central", icon: Package, color: "#F59E0B", bg: "rgba(245,158,11,0.08)",
-    title: "Bodega Central", desc: "Control de stock en tiempo real. Ingresos, egresos y alertas de stock mínimo.", kpi: "Integrado con parte diario",
-  },
-  {
-    href: "/dashboard/abastecimiento/ordenes-compra", icon: ShoppingCart, color: "#2D6BE4", bg: "rgba(45,107,228,0.08)",
-    title: "Órdenes de Compra", desc: "Generación, aprobación y seguimiento de OC con estado de entrega y factura asociada.", kpi: "Flujo de aprobación",
-  },
-  {
-    href: "/dashboard/abastecimiento/proveedores", icon: Building2, color: "#10B981", bg: "rgba(16,185,129,0.08)",
-    title: "Proveedores", desc: "Registro de proveedores con RUT, giro, condiciones de pago y evaluación de desempeño.", kpi: "Homologación proveedores",
-  },
-  {
-    href: "/dashboard/abastecimiento/subcontratos", icon: FileText, color: "#8B5CF6", bg: "rgba(139,92,246,0.08)",
-    title: "Subcontratos", desc: "Gestión de subcontratos con certificados de cotizaciones previsionales (Ley 20.123).", kpi: "Deuda solidaria",
-  },
+export default function AbastecimientoHubPage() {
+  const MODULES = [
+    {
+      title: "Bodega Central",
+      description:
+        "Control de stock, entradas, salidas y valorización de inventario en obra.",
+      href: "/dashboard/abastecimiento/bodega-central",
+      icon: Package,
+      color: "text-indigo-500",
+      bgHover: "hover:bg-indigo-500/5 hover:border-indigo-500/30",
+      glow: "bg-indigo-500",
+    },
+    {
+      title: "Órdenes de Compra",
+      description: "Aprobaciones, trazabilidad y estado de facturación de OC.",
+      href: "/dashboard/abastecimiento/ordenes-compra",
+      icon: ClipboardCheck,
+      color: "text-[var(--primary)]",
+      bgHover: "hover:bg-blue-500/5 hover:border-blue-500/30",
+      glow: "bg-blue-500",
+    },
+    {
+      title: "Proveedores",
+      description:
+        "Gestión de contratos, evaluaciones y cuentas por pagar asociadas.",
+      href: "/dashboard/abastecimiento/proveedores",
+      icon: Users,
+      color: "text-violet-500",
+      bgHover: "hover:bg-violet-500/5 hover:border-violet-500/30",
+      glow: "bg-violet-500",
+    },
+    {
+      title: "Subcontratos",
+      description:
+        "Estados de pago, retenciones y control de avance de subcontratistas.",
+      href: "/dashboard/abastecimiento/subcontratos",
+      icon: Layers,
+      color: "text-purple-500",
+      bgHover: "hover:bg-purple-500/5 hover:border-purple-500/30",
+      glow: "bg-purple-500",
+    },
+    {
+      title: "Inventario",
+      description:
+        "Auditoría de activos fijos y herramientas menores asignadas.",
+      href: "/dashboard/activos/inventario",
+      icon: Layers,
+      color: "text-cyan-500",
+      bgHover: "hover:bg-cyan-500/5 hover:border-cyan-500/30",
+      glow: "bg-cyan-500",
+    },
+    {
+      title: "Maquinaria",
+      description:
+        "Horómetros, mantenciones, combustible y depreciación de equipos.",
+      href: "/dashboard/activos/maquinaria",
+      icon: Wrench,
+      color: "text-emerald-500",
+      bgHover: "hover:bg-emerald-500/5 hover:border-emerald-500/30",
+      glow: "bg-emerald-500",
+    },
+  ];
 
-];
-
-const STATS = [
-  { label: "OC pendientes", value: "—", icon: ShoppingCart, color: "#F59E0B" },
-  { label: "Stock bajo mínimo", value: "—", icon: AlertTriangle, color: "#EF4444" },
-  { label: "Proveedores activos", value: "—", icon: Building2, color: "#3B82F6" },
-  { label: "Subcontratos vigentes", value: "—", icon: FileText, color: "#10B981" },
-
-];
-
-export default function AbastecimientoPage() {
   return (
-    <div style={{ padding: "28px 32px", background: "var(--bg-base)", minHeight: "100vh" }}>
+    <div className="relative min-h-screen p-6 md:p-12 lg:p-16 max-w-7xl mx-auto">
       {/* Header */}
-      <div style={{ marginBottom: "32px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "6px" }}>
-          <div style={{
-            width: "36px", height: "36px", borderRadius: "10px",
-            background: "linear-gradient(135deg, #F59E0B, #D97706)",
-            display: "flex", alignItems: "center", justifyContent: "center",
-          }}>
-            <Package size={18} color="#fff" />
-          </div>
-          <h1 style={{
-            fontFamily: "Sora, sans-serif", fontSize: "22px", fontWeight: 800,
-            color: "var(--text-primary)", margin: 0, letterSpacing: "-0.03em",
-          }}>
-            Abastecimiento
-          </h1>
+      <div className="relative z-10 mb-16 flex flex-col gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-2 h-2 rounded-full bg-indigo-500 shadow-[0_0_10px_rgba(99,102,241,0.8)]" />
+          <span className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em]">
+            Hub de Operaciones
+          </span>
         </div>
-        <p style={{ color: "var(--text-secondary)", fontSize: "13px", margin: "0 0 0 48px", lineHeight: 1.5 }}>
-          Control de bodega, órdenes de compra, proveedores y subcontratos activos.
+        <h1 className="text-4xl md:text-6xl font-black text-[var(--text-primary)] tracking-tighter leading-none">
+          Gestión de{" "}
+          <span className="text-indigo-500 italic font-serif font-normal">
+            Abastecimiento
+          </span>
+        </h1>
+        <p className="text-sm md:text-base text-[var(--text-secondary)] max-w-2xl leading-relaxed mt-2">
+          Control total sobre el flujo de materiales, activos y servicios. Desde
+          la bodega en obra hasta la facturación de proveedores y subcontratos.
         </p>
       </div>
 
-      {/* Stats */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "16px", marginBottom: "32px" }}>
-        {STATS.map(s => (
-          <div key={s.label} style={{
-            background: "var(--bg-surface)", border: "1px solid var(--border-subtle)",
-            borderRadius: "12px", padding: "16px 20px",
-            display: "flex", alignItems: "center", gap: "14px",
-          }}>
-            <div style={{
-              width: "38px", height: "38px", borderRadius: "10px", flexShrink: 0,
-              background: `${s.color}18`, display: "flex", alignItems: "center", justifyContent: "center",
-            }}>
-              <s.icon size={17} color={s.color} />
-            </div>
-            <div>
-              <div style={{ fontSize: "22px", fontWeight: 800, color: "var(--text-primary)", lineHeight: 1 }}>{s.value}</div>
-              <div style={{ fontSize: "10.5px", color: "var(--text-muted)", fontWeight: 600, marginTop: "3px", textTransform: "uppercase", letterSpacing: "0.06em" }}>{s.label}</div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Cards */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: "20px" }}>
-        {MODULES.map(m => (
-          <Link key={m.href} href={m.href} style={{ textDecoration: "none" }}>
-            <div
-              style={{
-                background: "var(--bg-surface)", border: "1px solid var(--border-subtle)",
-                borderRadius: "14px", padding: "22px 24px",
-                transition: "box-shadow 0.15s, border-color 0.15s", cursor: "pointer",
-              }}
-              onMouseEnter={e => {
-                (e.currentTarget as HTMLDivElement).style.boxShadow = "0 4px 24px rgba(0,0,0,0.08)";
-                (e.currentTarget as HTMLDivElement).style.borderColor = m.color + "60";
-              }}
-              onMouseLeave={e => {
-                (e.currentTarget as HTMLDivElement).style.boxShadow = "none";
-                (e.currentTarget as HTMLDivElement).style.borderColor = "var(--border-subtle)";
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "flex-start", gap: "14px" }}>
-                <div style={{
-                  width: "42px", height: "42px", borderRadius: "11px", flexShrink: 0,
-                  background: m.bg, display: "flex", alignItems: "center", justifyContent: "center",
-                }}>
-                  <m.icon size={20} color={m.color} />
-                </div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: "15px", fontWeight: 700, color: "var(--text-primary)", marginBottom: "6px" }}>
-                    {m.title}
-                  </div>
-                  <p style={{ fontSize: "12px", color: "var(--text-secondary)", lineHeight: 1.5, margin: "0 0 10px" }}>
-                    {m.desc}
-                  </p>
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                    <span style={{
-                      fontSize: "10px", fontWeight: 700, color: m.color,
-                      background: m.bg, padding: "3px 8px", borderRadius: "4px", letterSpacing: "0.04em",
-                    }}>
-                      {m.kpi}
-                    </span>
-                    <ArrowRight size={13} color="var(--text-muted)" />
-                  </div>
-                </div>
+      {/* Premium Bento Grid */}
+      <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {MODULES.map((mod, idx) => (
+          <Link
+            key={idx}
+            href={mod.href}
+            className={`group relative flex flex-col p-8 rounded-[2rem] bg-[var(--bg-surface)] dark:bg-[#0B0F17] border border-[var(--border-default)] /[0.05] shadow-xl shadow-slate-200/50 dark:shadow-none overflow-hidden transition-all duration-500 hover:-translate-y-1 ${mod.bgHover}`}
+          >
+            <div className="flex items-start justify-between mb-16 relative z-10">
+              <div
+                className={`w-14 h-14 rounded-2xl flex items-center justify-center bg-[var(--bg-base)] /[0.03] border border-[var(--border-subtle)] /[0.05] group-hover:scale-110 transition-transform duration-500 ${mod.color}`}
+              >
+                <mod.icon size={26} strokeWidth={1.5} />
               </div>
+              <ArrowUpRight
+                size={24}
+                className="text-[var(--text-muted)] group-hover:text-[var(--text-primary)] dark:group-hover:text-[var(--text-primary)] transition-colors duration-300"
+              />
+            </div>
+
+            <div className="mt-auto relative z-10">
+              <h3 className="text-xl md:text-2xl font-bold tracking-tight text-[var(--text-primary)] mb-3">
+                {mod.title}
+              </h3>
+              <p className="text-sm text-[var(--text-secondary)] font-medium leading-relaxed">
+                {mod.description}
+              </p>
             </div>
           </Link>
         ))}
-      </div>
-
-      {/* Footer */}
-      <div style={{
-        marginTop: "36px", padding: "16px 20px",
-        background: "rgba(45,107,228,0.05)", border: "1px solid rgba(45,107,228,0.15)",
-        borderRadius: "10px", display: "flex", gap: "12px", alignItems: "flex-start",
-      }}>
-        <CheckCircle size={15} color="#2D6BE4" style={{ flexShrink: 0, marginTop: "1px" }} />
-        <p style={{ fontSize: "12px", color: "var(--text-secondary)", lineHeight: 1.6, margin: 0 }}>
-          Abastecimiento se integra con el Parte Diario (consumo de materiales) y Finanzas (CxP y flujo de caja) para cero pérdida de trazabilidad.
-        </p>
       </div>
     </div>
   );

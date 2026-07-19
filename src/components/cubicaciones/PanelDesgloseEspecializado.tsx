@@ -14,13 +14,7 @@
  *   className         → clase extra para el contenedor raíz
  */
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ChevronRight,
@@ -46,7 +40,10 @@ import {
 
 interface Props {
   proyectoId: string | null;
-  onGuardar?: (especialidad: EspecialidadId, total: TotalCubicacion) => Promise<void> | void;
+  onGuardar?: (
+    especialidad: EspecialidadId,
+    total: TotalCubicacion,
+  ) => Promise<void> | void;
   especialidadInicial?: EspecialidadId;
   className?: string;
 }
@@ -87,7 +84,10 @@ const SX = {
   } as React.CSSProperties,
 } as const;
 
-function focusBorder(el: HTMLInputElement | HTMLSelectElement, active: boolean) {
+function focusBorder(
+  el: HTMLInputElement | HTMLSelectElement,
+  active: boolean,
+) {
   el.style.borderColor = active ? "var(--primary)" : "var(--border-subtle)";
 }
 
@@ -101,21 +101,26 @@ export function PanelDesgloseEspecializado({
 }: Props) {
   const [activa, setActiva] = useState<EspecialidadId>(especialidadInicial);
   // lineas por especialidad → al cambiar de tab, el trabajo se conserva
-  const [lineasMap, setLineasMap] = useState<Partial<Record<EspecialidadId, LineaCubicacion[]>>>({});
+  const [lineasMap, setLineasMap] = useState<
+    Partial<Record<EspecialidadId, LineaCubicacion[]>>
+  >({});
   const [guardando, setGuardando] = useState(false);
   const [guardadoOk, setGuardadoOk] = useState(false);
 
-  const plantilla  = PLANTILLAS[activa];
-  const lineas     = lineasMap[activa] ?? [];
-  const total      = useMemo(() => calcularTotalCubicacion(lineas), [lineas]);
+  const plantilla = PLANTILLAS[activa];
+  const lineas = lineasMap[activa] ?? [];
+  const total = useMemo(() => calcularTotalCubicacion(lineas), [lineas]);
 
   // refs para navegación por teclado: [rowIdx][colIdx]
-  const cellRefs = useRef<(HTMLInputElement | HTMLSelectElement | null)[][]>([]);
+  const cellRefs = useRef<(HTMLInputElement | HTMLSelectElement | null)[][]>(
+    [],
+  );
 
   // Sincronizar refs cuando cambia el nro de filas o campos
   useEffect(() => {
-    cellRefs.current = lineas.map((_, ri) =>
-      cellRefs.current[ri] ?? Array(plantilla.campos.length + 1).fill(null)
+    cellRefs.current = lineas.map(
+      (_, ri) =>
+        cellRefs.current[ri] ?? Array(plantilla.campos.length + 1).fill(null),
     );
   }, [lineas.length, plantilla.campos.length]);
 
@@ -128,7 +133,7 @@ export function PanelDesgloseEspecializado({
   // ── Agregar fila ────────────────────────────────────────────────────────
   const agregarFila = useCallback(() => {
     const nueva = crearLineaVacia(activa);
-    setLineasMap(prev => ({
+    setLineasMap((prev) => ({
       ...prev,
       [activa]: [...(prev[activa] ?? []), nueva],
     }));
@@ -141,25 +146,33 @@ export function PanelDesgloseEspecializado({
   }, [activa]);
 
   // ── Eliminar fila ───────────────────────────────────────────────────────
-  const eliminarFila = useCallback((id: string) => {
-    setLineasMap(prev => ({
-      ...prev,
-      [activa]: (prev[activa] ?? []).filter(l => l.id !== id),
-    }));
-  }, [activa]);
+  const eliminarFila = useCallback(
+    (id: string) => {
+      setLineasMap((prev) => ({
+        ...prev,
+        [activa]: (prev[activa] ?? []).filter((l) => l.id !== id),
+      }));
+    },
+    [activa],
+  );
 
   // ── Cambio de campo (recalcula inline) ─────────────────────────────────
   const handleCampoChange = useCallback(
     (lineaId: string, key: string, valor: string | number) => {
-      setLineasMap(prev => {
+      setLineasMap((prev) => {
         const list = prev[activa] ?? [];
-        const idx  = list.findIndex(l => l.id === lineaId);
+        const idx = list.findIndex((l) => l.id === lineaId);
         if (idx === -1) return prev;
-        const linea    = list[idx];
-        const campos   = { ...linea.campos, [key]: valor };
-        const recalc   = calcularLineaEspecializada(linea.especialidad, campos, linea.descripcion, linea.id);
-        const updated  = [...list];
-        updated[idx]   = recalc;
+        const linea = list[idx];
+        const campos = { ...linea.campos, [key]: valor };
+        const recalc = calcularLineaEspecializada(
+          linea.especialidad,
+          campos,
+          linea.descripcion,
+          linea.id,
+        );
+        const updated = [...list];
+        updated[idx] = recalc;
         return { ...prev, [activa]: updated };
       });
     },
@@ -169,14 +182,12 @@ export function PanelDesgloseEspecializado({
   // ── Cambio de descripción ───────────────────────────────────────────────
   const handleDescChange = useCallback(
     (lineaId: string, desc: string) => {
-      setLineasMap(prev => {
+      setLineasMap((prev) => {
         const list = prev[activa] ?? [];
         return {
           ...prev,
-          [activa]: list.map(l =>
-            l.id === lineaId
-              ? { ...l, descripcion: desc }
-              : l
+          [activa]: list.map((l) =>
+            l.id === lineaId ? { ...l, descripcion: desc } : l,
           ),
         };
       });
@@ -187,7 +198,7 @@ export function PanelDesgloseEspecializado({
   // ── Navegación por teclado ──────────────────────────────────────────────
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent, rowIdx: number, colIdx: number) => {
-      const nCols  = plantilla.campos.length + 1; // +1 por descripcion
+      const nCols = plantilla.campos.length + 1; // +1 por descripcion
       const isLast = colIdx === nCols - 1;
       const isDesc = colIdx === 0;
 
@@ -250,7 +261,10 @@ export function PanelDesgloseEspecializado({
 
   // ── Formateo ────────────────────────────────────────────────────────────
   const fmt = (n: number) =>
-    n.toLocaleString("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    n.toLocaleString("es-CL", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
 
   const badgeCount = (id: EspecialidadId) => {
     const n = lineasMap[id]?.length ?? 0;
@@ -269,21 +283,25 @@ export function PanelDesgloseEspecializado({
     if (campo.tipo === "enum" && campo.opciones) {
       return (
         <select
-          ref={el => {
+          ref={(el) => {
             if (!cellRefs.current[rowIdx]) {
               cellRefs.current[rowIdx] = [];
             }
             cellRefs.current[rowIdx][colIdx + 1] = el;
           }}
           value={String(val ?? campo.opciones[0]?.value ?? "")}
-          onChange={e => handleCampoChange(linea.id, campo.key, e.target.value)}
-          onFocus={e => focusBorder(e.currentTarget, true)}
-          onBlur={e => focusBorder(e.currentTarget, false)}
-          onKeyDown={e => handleKeyDown(e, rowIdx, colIdx + 1)}
+          onChange={(e) =>
+            handleCampoChange(linea.id, campo.key, e.target.value)
+          }
+          onFocus={(e) => focusBorder(e.currentTarget, true)}
+          onBlur={(e) => focusBorder(e.currentTarget, false)}
+          onKeyDown={(e) => handleKeyDown(e, rowIdx, colIdx + 1)}
           style={{ ...SX.cell, cursor: "pointer" }}
         >
-          {campo.opciones.map(op => (
-            <option key={op.value} value={op.value}>{op.label}</option>
+          {campo.opciones.map((op) => (
+            <option key={op.value} value={op.value}>
+              {op.label}
+            </option>
           ))}
         </select>
       );
@@ -291,7 +309,7 @@ export function PanelDesgloseEspecializado({
 
     return (
       <input
-        ref={el => {
+        ref={(el) => {
           if (!cellRefs.current[rowIdx]) {
             cellRefs.current[rowIdx] = [];
           }
@@ -299,13 +317,24 @@ export function PanelDesgloseEspecializado({
         }}
         type="number"
         value={val === 0 && campo.tipo === "numero" ? "" : String(val ?? "")}
-        placeholder={campo.defaultValue !== undefined ? String(campo.defaultValue) : "0"}
+        placeholder={
+          campo.defaultValue !== undefined ? String(campo.defaultValue) : "0"
+        }
         min={campo.min ?? 0}
         step={campo.paso ?? 0.01}
-        onChange={e => handleCampoChange(linea.id, campo.key, parseFloat(e.target.value) || 0)}
-        onFocus={e => { e.currentTarget.select(); focusBorder(e.currentTarget, true); }}
-        onBlur={e => focusBorder(e.currentTarget, false)}
-        onKeyDown={e => handleKeyDown(e, rowIdx, colIdx + 1)}
+        onChange={(e) =>
+          handleCampoChange(
+            linea.id,
+            campo.key,
+            parseFloat(e.target.value) || 0,
+          )
+        }
+        onFocus={(e) => {
+          e.currentTarget.select();
+          focusBorder(e.currentTarget, true);
+        }}
+        onBlur={(e) => focusBorder(e.currentTarget, false)}
+        onKeyDown={(e) => handleKeyDown(e, rowIdx, colIdx + 1)}
         style={{ ...SX.cell, textAlign: "right" }}
       />
     );
@@ -335,8 +364,18 @@ export function PanelDesgloseEspecializado({
           gap: "8px",
         }}
       >
-        <PackageOpen size={14} style={{ color: "var(--primary)", flexShrink: 0 }} />
-        <span style={{ fontSize: "12px", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.04em" }}>
+        <PackageOpen
+          size={14}
+          style={{ color: "var(--primary)", flexShrink: 0 }}
+        />
+        <span
+          style={{
+            fontSize: "12px",
+            fontWeight: 700,
+            color: "var(--text-primary)",
+            letterSpacing: "0.04em",
+          }}
+        >
           DESGLOSE DE CUBICACIONES
         </span>
         <ChevronRight size={12} style={{ color: "var(--text-muted)" }} />
@@ -360,8 +399,8 @@ export function PanelDesgloseEspecializado({
           gap: "4px",
         }}
       >
-        {ESPECIALIDADES_ORDEN.map(id => {
-          const p     = PLANTILLAS[id];
+        {ESPECIALIDADES_ORDEN.map((id) => {
+          const p = PLANTILLAS[id];
           const isAct = id === activa;
           const count = badgeCount(id);
           return (
@@ -393,7 +432,9 @@ export function PanelDesgloseEspecializado({
               {count !== null && (
                 <span
                   style={{
-                    background: isAct ? "rgba(255,255,255,0.25)" : "var(--primary)",
+                    background: isAct
+                      ? "rgba(255,255,255,0.25)"
+                      : "var(--primary)",
                     color: "#fff",
                     borderRadius: "8px",
                     fontSize: "9px",
@@ -423,7 +464,7 @@ export function PanelDesgloseEspecializado({
           {/* Cabecera dinámica */}
           <colgroup>
             <col style={{ width: "140px" }} />
-            {plantilla.campos.map(c => (
+            {plantilla.campos.map((c) => (
               <col key={c.key} style={{ width: ANCHO_COL[c.ancho ?? "sm"] }} />
             ))}
             <col style={{ width: "90px" }} />
@@ -452,7 +493,7 @@ export function PanelDesgloseEspecializado({
               >
                 Descripción
               </th>
-              {plantilla.campos.map(c => (
+              {plantilla.campos.map((c) => (
                 <th
                   key={c.key}
                   style={{
@@ -469,7 +510,13 @@ export function PanelDesgloseEspecializado({
                 >
                   {c.label}
                   {c.unidad && (
-                    <span style={{ color: "var(--text-muted)", opacity: 0.6, marginLeft: 2 }}>
+                    <span
+                      style={{
+                        color: "var(--text-muted)",
+                        opacity: 0.6,
+                        marginLeft: 2,
+                      }}
+                    >
                       [{c.unidad}]
                     </span>
                   )}
@@ -509,7 +556,7 @@ export function PanelDesgloseEspecializado({
                   {/* Descripción */}
                   <td style={{ padding: "3px 4px" }}>
                     <input
-                      ref={el => {
+                      ref={(el) => {
                         if (!cellRefs.current[rowIdx]) {
                           cellRefs.current[rowIdx] = [];
                         }
@@ -518,10 +565,12 @@ export function PanelDesgloseEspecializado({
                       type="text"
                       value={linea.descripcion}
                       placeholder="Descripción…"
-                      onChange={e => handleDescChange(linea.id, e.target.value)}
-                      onFocus={e => focusBorder(e.currentTarget, true)}
-                      onBlur={e => focusBorder(e.currentTarget, false)}
-                      onKeyDown={e => handleKeyDown(e, rowIdx, 0)}
+                      onChange={(e) =>
+                        handleDescChange(linea.id, e.target.value)
+                      }
+                      onFocus={(e) => focusBorder(e.currentTarget, true)}
+                      onBlur={(e) => focusBorder(e.currentTarget, false)}
+                      onKeyDown={(e) => handleKeyDown(e, rowIdx, 0)}
                       style={SX.cellDescripcion}
                     />
                   </td>
@@ -538,16 +587,27 @@ export function PanelDesgloseEspecializado({
                     style={{
                       padding: "3px 6px",
                       textAlign: "right",
-                      fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)",
+                      fontFamily:
+                        "var(--font-mono, 'JetBrains Mono', monospace)",
                       fontSize: "11px",
                       fontWeight: 700,
-                      color: linea.resultado.cantidadNeta > 0 ? "var(--primary)" : "var(--text-muted)",
+                      color:
+                        linea.resultado.cantidadNeta > 0
+                          ? "var(--primary)"
+                          : "var(--text-muted)",
                       whiteSpace: "nowrap",
                     }}
                     title={linea.resultado.nota}
                   >
                     {fmt(linea.resultado.cantidadNeta)}
-                    <span style={{ fontSize: "9px", marginLeft: 3, color: "var(--text-muted)", fontWeight: 400 }}>
+                    <span
+                      style={{
+                        fontSize: "9px",
+                        marginLeft: 3,
+                        color: "var(--text-muted)",
+                        fontWeight: 400,
+                      }}
+                    >
                       {linea.resultado.unidad}
                     </span>
                   </td>
@@ -649,8 +709,17 @@ export function PanelDesgloseEspecializado({
         }}
       >
         {/* Tabla de totales */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr auto auto", gap: "2px 12px", marginBottom: "10px" }}>
-          <span style={{ fontSize: "10px", color: "var(--text-muted)" }}>Subtotal neto</span>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1fr auto auto",
+            gap: "2px 12px",
+            marginBottom: "10px",
+          }}
+        >
+          <span style={{ fontSize: "10px", color: "var(--text-muted)" }}>
+            Subtotal neto
+          </span>
           <span
             style={{
               fontSize: "13px",
@@ -662,7 +731,13 @@ export function PanelDesgloseEspecializado({
           >
             {fmt(total.subtotalNeto)}
           </span>
-          <span style={{ fontSize: "10px", color: "var(--text-muted)", alignSelf: "center" }}>
+          <span
+            style={{
+              fontSize: "10px",
+              color: "var(--text-muted)",
+              alignSelf: "center",
+            }}
+          >
             {total.unidad}
           </span>
 
@@ -673,13 +748,20 @@ export function PanelDesgloseEspecializado({
             style={{
               fontSize: "11px",
               fontFamily: "var(--font-mono, monospace)",
-              color: total.mermaPromedio > 0 ? "var(--accent)" : "var(--text-muted)",
+              color:
+                total.mermaPromedio > 0 ? "var(--accent)" : "var(--text-muted)",
               textAlign: "right",
             }}
           >
             {total.mermaPromedio > 0 ? `+${total.mermaPromedio}%` : "—"}
           </span>
-          <span style={{ fontSize: "10px", color: "var(--text-muted)", alignSelf: "center" }}>
+          <span
+            style={{
+              fontSize: "10px",
+              color: "var(--text-muted)",
+              alignSelf: "center",
+            }}
+          >
             {total.unidad}
           </span>
 
@@ -693,7 +775,13 @@ export function PanelDesgloseEspecializado({
             }}
           />
 
-          <span style={{ fontSize: "10px", fontWeight: 700, color: "var(--text-primary)" }}>
+          <span
+            style={{
+              fontSize: "10px",
+              fontWeight: 700,
+              color: "var(--text-primary)",
+            }}
+          >
             Total insumo a presupuesto
           </span>
           <span
@@ -707,7 +795,14 @@ export function PanelDesgloseEspecializado({
           >
             {fmt(total.totalConMerma)}
           </span>
-          <span style={{ fontSize: "11px", fontWeight: 600, color: "var(--primary)", alignSelf: "center" }}>
+          <span
+            style={{
+              fontSize: "11px",
+              fontWeight: 600,
+              color: "var(--primary)",
+              alignSelf: "center",
+            }}
+          >
             {total.unidad}
           </span>
         </div>
@@ -721,7 +816,15 @@ export function PanelDesgloseEspecializado({
               marginBottom: "8px",
             }}
           >
-            <div style={{ fontSize: "9px", color: "var(--text-muted)", marginBottom: "4px", letterSpacing: "0.06em", textTransform: "uppercase" }}>
+            <div
+              style={{
+                fontSize: "9px",
+                color: "var(--text-muted)",
+                marginBottom: "4px",
+                letterSpacing: "0.06em",
+                textTransform: "uppercase",
+              }}
+            >
               Insumos de compra
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "4px" }}>
@@ -739,7 +842,9 @@ export function PanelDesgloseEspecializado({
                     alignItems: "center",
                   }}
                 >
-                  <span style={{ color: "var(--text-muted)" }}>{ins.material}</span>
+                  <span style={{ color: "var(--text-muted)" }}>
+                    {ins.material}
+                  </span>
                   <span
                     style={{
                       fontFamily: "var(--font-mono, monospace)",
@@ -747,9 +852,13 @@ export function PanelDesgloseEspecializado({
                       color: "var(--text-primary)",
                     }}
                   >
-                    {ins.cantidad.toLocaleString("es-CL", { maximumFractionDigits: 2 })}
+                    {ins.cantidad.toLocaleString("es-CL", {
+                      maximumFractionDigits: 2,
+                    })}
                   </span>
-                  <span style={{ color: "var(--text-muted)", fontSize: "9px" }}>{ins.unidad}</span>
+                  <span style={{ color: "var(--text-muted)", fontSize: "9px" }}>
+                    {ins.unidad}
+                  </span>
                 </div>
               ))}
             </div>
@@ -772,8 +881,8 @@ export function PanelDesgloseEspecializado({
             background: guardadoOk
               ? "var(--specialty-sanitario, #22c55e)"
               : lineas.length === 0
-              ? "var(--bg-base)"
-              : "var(--primary)",
+                ? "var(--bg-base)"
+                : "var(--primary)",
             color: lineas.length === 0 ? "var(--text-muted)" : "#fff",
             fontSize: "11px",
             fontWeight: 700,
@@ -813,9 +922,19 @@ export function PanelDesgloseEspecializado({
             marginTop: "6px",
           }}
         >
-          <AlertCircle size={9} style={{ color: "var(--text-muted)", flexShrink: 0, marginTop: 1 }} />
-          <span style={{ fontSize: "9px", color: "var(--text-muted)", lineHeight: 1.4 }}>
-            {plantilla.descripcionResultado} — Verifica contra planos con profesional responsable.
+          <AlertCircle
+            size={9}
+            style={{ color: "var(--text-muted)", flexShrink: 0, marginTop: 1 }}
+          />
+          <span
+            style={{
+              fontSize: "9px",
+              color: "var(--text-muted)",
+              lineHeight: 1.4,
+            }}
+          >
+            {plantilla.descripcionResultado} — Verifica contra planos con
+            profesional responsable.
           </span>
         </div>
       </div>

@@ -7,15 +7,15 @@ import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 
 // ─── Design Tokens ─────────────────────────────────────────────────────────────
 const T = {
-  navy:    "#1B365D",
+  navy: "#1B365D",
   navyMid: "#2a4f8a",
-  red:     "#E20613",
-  redBg:   "#fff5f5",
-  border:  "#e8edf5",
+  red: "#E20613",
+  redBg: "#fff5f5",
+  border: "#e8edf5",
   borderStrong: "#c8d4e8",
-  bg:      "#f8fafd",
-  bgCard:  "#ffffff",
-  text:    "#111827",
+  bg: "#f8fafd",
+  bgCard: "#ffffff",
+  text: "#111827",
   textSub: "#374151",
   textMid: "#6b7280",
   textFaint: "#9ca3af",
@@ -35,7 +35,8 @@ export const TechnicalGlass = ({ children, className }: BaseProps) => (
       background: T.bgCard,
       border: `1px solid ${T.border}`,
       borderRadius: 16,
-      boxShadow: "0 1px 4px rgba(27,54,93,0.06), 0 4px 16px rgba(27,54,93,0.04)",
+      boxShadow:
+        "0 1px 4px rgba(27,54,93,0.06), 0 4px 16px rgba(27,54,93,0.04)",
       position: "relative",
       transition: "box-shadow 0.2s ease",
     }}
@@ -47,12 +48,17 @@ export const TechnicalGlass = ({ children, className }: BaseProps) => (
 // ─── StatusBadge ───────────────────────────────────────────────────────────────
 // Unified pill badge for statuses
 const BADGE_VARIANTS = {
-  navy:    { bg: "#eff6ff", border: "#bfdbfe", text: "#1e40af", dot: "#3b82f6" },
-  red:     { bg: "#fff1f2", border: "#fecdd3", text: "#be123c", dot: "#f43f5e" },
-  orange:  { bg: "#fff7ed", border: "#fed7aa", text: "#c2410c", dot: "#f97316" },
-  green:   { bg: "#f0fdf4", border: "#bbf7d0", text: "#15803d", dot: "#22c55e" },
-  cyan:    { bg: "#ecfeff", border: "#a5f3fc", text: "#0e7490", dot: "#06b6d4" },
-  neutral: { bg: "#f8fafc", border: "#e2e8f0", text: "#475569", dot: "#94a3b8" },
+  navy: { bg: "#eff6ff", border: "#bfdbfe", text: "#1e40af", dot: "#3b82f6" },
+  red: { bg: "#fff1f2", border: "#fecdd3", text: "#be123c", dot: "#f43f5e" },
+  orange: { bg: "#fff7ed", border: "#fed7aa", text: "#c2410c", dot: "#f97316" },
+  green: { bg: "#f0fdf4", border: "#bbf7d0", text: "#15803d", dot: "#22c55e" },
+  cyan: { bg: "#ecfeff", border: "#a5f3fc", text: "#0e7490", dot: "#06b6d4" },
+  neutral: {
+    bg: "#f8fafc",
+    border: "#e2e8f0",
+    text: "#475569",
+    dot: "#94a3b8",
+  },
 } as const;
 
 export const StatusBadge = ({
@@ -157,11 +163,29 @@ export const DataMetric = ({
   subValue?: string;
 }) => {
   const TrendIcon =
-    trend === undefined ? null : trend > 0 ? TrendingUp : trend < 0 ? TrendingDown : Minus;
+    trend === undefined
+      ? null
+      : trend > 0
+        ? TrendingUp
+        : trend < 0
+          ? TrendingDown
+          : Minus;
   const trendColor =
-    trend === undefined ? "" : trend > 0 ? "#16a34a" : trend < 0 ? "#dc2626" : T.textMid;
+    trend === undefined
+      ? ""
+      : trend > 0
+        ? "#16a34a"
+        : trend < 0
+          ? "#dc2626"
+          : T.textMid;
   const trendBg =
-    trend === undefined ? "" : trend > 0 ? "#f0fdf4" : trend < 0 ? "#fef2f2" : T.bg;
+    trend === undefined
+      ? ""
+      : trend > 0
+        ? "#f0fdf4"
+        : trend < 0
+          ? "#fef2f2"
+          : T.bg;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
@@ -176,7 +200,14 @@ export const DataMetric = ({
       >
         {label}
       </p>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "baseline",
+          gap: 8,
+          flexWrap: "wrap",
+        }}
+      >
         <span
           style={{
             fontSize: 28,
@@ -189,7 +220,14 @@ export const DataMetric = ({
           {value}
         </span>
         {unit && (
-          <span style={{ fontSize: 11, fontWeight: 600, color: T.textMid, letterSpacing: "0.06em" }}>
+          <span
+            style={{
+              fontSize: 11,
+              fontWeight: 600,
+              color: T.textMid,
+              letterSpacing: "0.06em",
+            }}
+          >
             {unit}
           </span>
         )}
@@ -213,7 +251,9 @@ export const DataMetric = ({
         )}
       </div>
       {subValue && (
-        <p style={{ fontSize: 10, color: T.textFaint, fontWeight: 500 }}>{subValue}</p>
+        <p style={{ fontSize: 10, color: T.textFaint, fontWeight: 500 }}>
+          {subValue}
+        </p>
       )}
     </div>
   );
@@ -222,9 +262,9 @@ export const DataMetric = ({
 // ─── EngineeringCard ───────────────────────────────────────────────────────────
 // Premium card with header stripe (navy or red), status badge, and content slot
 const CARD_STRIPE = {
-  navy:   { stripe: T.navy,    headerBg: "#f0f4fb", titleColor: T.navy },
-  red:    { stripe: T.red,     headerBg: "#fff5f5", titleColor: T.red  },
-  cyan:   { stripe: "#0e7490", headerBg: "#ecfeff", titleColor: "#0e7490" },
+  navy: { stripe: T.navy, headerBg: "#f0f4fb", titleColor: T.navy },
+  red: { stripe: T.red, headerBg: "#fff5f5", titleColor: T.red },
+  cyan: { stripe: "#0e7490", headerBg: "#ecfeff", titleColor: "#0e7490" },
   orange: { stripe: "#c2410c", headerBg: "#fff7ed", titleColor: "#c2410c" },
 };
 
@@ -243,7 +283,11 @@ export const EngineeringCard = ({
 }) => {
   const s = CARD_STRIPE[variant] ?? CARD_STRIPE.navy;
   const badgeVariant: "navy" | "red" | "orange" | "cyan" | "neutral" =
-    variant === "navy" ? "navy" : variant === "red" || variant === "orange" ? "orange" : "cyan";
+    variant === "navy"
+      ? "navy"
+      : variant === "red" || variant === "orange"
+        ? "orange"
+        : "cyan";
 
   return (
     <div
@@ -252,13 +296,15 @@ export const EngineeringCard = ({
         border: `1px solid ${T.border}`,
         borderRadius: 16,
         overflow: "hidden",
-        boxShadow: "0 1px 4px rgba(27,54,93,0.06), 0 4px 16px rgba(27,54,93,0.04)",
+        boxShadow:
+          "0 1px 4px rgba(27,54,93,0.06), 0 4px 16px rgba(27,54,93,0.04)",
         transition: "box-shadow 0.25s ease, transform 0.2s ease",
       }}
       onMouseEnter={(e) => {
         (e.currentTarget as HTMLDivElement).style.boxShadow =
           "0 4px 20px rgba(27,54,93,0.12), 0 8px 32px rgba(27,54,93,0.06)";
-        (e.currentTarget as HTMLDivElement).style.transform = "translateY(-2px)";
+        (e.currentTarget as HTMLDivElement).style.transform =
+          "translateY(-2px)";
       }}
       onMouseLeave={(e) => {
         (e.currentTarget as HTMLDivElement).style.boxShadow =
@@ -319,10 +365,10 @@ export const EngineeringCard = ({
 // ─── TelemetryCard ─────────────────────────────────────────────────────────────
 // KPI card with icon, label and big value
 const TELEMETRY_COLORS = {
-  navy:   { iconBg: "#eff6ff", iconColor: T.navy  },
-  red:    { iconBg: "#fff1f2", iconColor: T.red   },
+  navy: { iconBg: "#eff6ff", iconColor: T.navy },
+  red: { iconBg: "#fff1f2", iconColor: T.red },
   orange: { iconBg: "#fff7ed", iconColor: "#c2410c" },
-  cyan:   { iconBg: "#ecfeff", iconColor: "#0e7490" },
+  cyan: { iconBg: "#ecfeff", iconColor: "#0e7490" },
 };
 
 export const TelemetryCard = ({
@@ -354,11 +400,14 @@ export const TelemetryCard = ({
         cursor: "default",
       }}
       onMouseEnter={(e) => {
-        (e.currentTarget as HTMLDivElement).style.boxShadow = "0 4px 16px rgba(27,54,93,0.10)";
-        (e.currentTarget as HTMLDivElement).style.transform = "translateY(-1px)";
+        (e.currentTarget as HTMLDivElement).style.boxShadow =
+          "0 4px 16px rgba(27,54,93,0.10)";
+        (e.currentTarget as HTMLDivElement).style.transform =
+          "translateY(-1px)";
       }}
       onMouseLeave={(e) => {
-        (e.currentTarget as HTMLDivElement).style.boxShadow = "0 1px 4px rgba(27,54,93,0.05)";
+        (e.currentTarget as HTMLDivElement).style.boxShadow =
+          "0 1px 4px rgba(27,54,93,0.05)";
         (e.currentTarget as HTMLDivElement).style.transform = "translateY(0)";
       }}
     >
@@ -401,7 +450,9 @@ export const TelemetryCard = ({
           {value}
         </p>
         {delta && (
-          <p style={{ fontSize: 10, color: T.textFaint, marginTop: 2 }}>{delta}</p>
+          <p style={{ fontSize: 10, color: T.textFaint, marginTop: 2 }}>
+            {delta}
+          </p>
         )}
       </div>
     </div>

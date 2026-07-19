@@ -9,9 +9,20 @@ import { toast, Toaster } from "sonner";
 import { auth, db } from "@/lib/firebase";
 import { doc, setDoc } from "firebase/firestore";
 import { orgPersonalId } from "@/types/organizacion";
-import { ArrowRight, ArrowLeft, Check, HardHat, Building2, Briefcase, Users } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowLeft,
+  Check,
+  HardHat,
+  Building2,
+  Briefcase,
+  Users,
+} from "lucide-react";
 
-const SPRING = { duration: 0.6, ease: [0.32, 0.72, 0, 1] as [number, number, number, number] };
+const SPRING = {
+  duration: 0.6,
+  ease: [0.32, 0.72, 0, 1] as [number, number, number, number],
+};
 
 // Paso 1: Tipo de actor
 type ActorType = "persona_natural" | "empresa" | null;
@@ -20,33 +31,77 @@ type RolType = "disenio" | "ejecucion" | null;
 // Paso 3: Volumen de proyectos
 type VolumenType = "1-2" | "3-15" | "15+" | null;
 
-const planSugerido: Record<string, { nombre: string; precio: string; color: string }> = {
-  "persona_natural": { nombre: "Freelancer", precio: "$0/mes", color: "bg-slate-100 text-slate-700" },
-  "empresa-disenio": { nombre: "Estudio", precio: "$19.990/mes + IVA", color: "bg-blue-50 text-blue-700" },
-  "empresa-ejecucion-1-2": { nombre: "Estudio", precio: "$19.990/mes + IVA", color: "bg-blue-50 text-blue-700" },
-  "empresa-ejecucion-3-15": { nombre: "Constructora Pro ⭐", precio: "$49.990/mes + IVA", color: "bg-slate-900 text-white" },
-  "empresa-ejecucion-15+": { nombre: "Inmobiliaria / Enterprise", precio: "A cotizar", color: "bg-slate-900 text-white" },
+const planSugerido: Record<
+  string,
+  { nombre: string; precio: string; color: string }
+> = {
+  persona_natural: {
+    nombre: "Freelancer",
+    precio: "$0/mes",
+    color: "bg-[var(--bg-base)] text-[var(--text-primary)]",
+  },
+  "empresa-disenio": {
+    nombre: "Estudio",
+    precio: "$19.990/mes + IVA",
+    color: "bg-blue-50 text-blue-700",
+  },
+  "empresa-ejecucion-1-2": {
+    nombre: "Estudio",
+    precio: "$19.990/mes + IVA",
+    color: "bg-blue-50 text-blue-700",
+  },
+  "empresa-ejecucion-3-15": {
+    nombre: "Constructora Pro ⭐",
+    precio: "$49.990/mes + IVA",
+    color: "bg-[var(--bg-base)] text-[var(--text-primary)]",
+  },
+  "empresa-ejecucion-15+": {
+    nombre: "Inmobiliaria / Enterprise",
+    precio: "A cotizar",
+    color: "bg-[var(--bg-base)] text-[var(--text-primary)]",
+  },
 };
 
-function getPlanKey(actor: ActorType, rol: RolType, volumen: VolumenType): string {
+function getPlanKey(
+  actor: ActorType,
+  rol: RolType,
+  volumen: VolumenType,
+): string {
   if (actor === "persona_natural") return "persona_natural";
   if (actor === "empresa" && rol === "disenio") return "empresa-disenio";
-  if (actor === "empresa" && rol === "ejecucion") return `empresa-ejecucion-${volumen || "1-2"}`;
+  if (actor === "empresa" && rol === "ejecucion")
+    return `empresa-ejecucion-${volumen || "1-2"}`;
   return "persona_natural";
 }
 
-function OptionCard({ children, selected, onClick }: { children: React.ReactNode; selected: boolean; onClick: () => void }) {
+function OptionCard({
+  children,
+  selected,
+  onClick,
+}: {
+  children: React.ReactNode;
+  selected: boolean;
+  onClick: () => void;
+}) {
   return (
     <button
       onClick={onClick}
       className={`w-full flex items-start gap-4 p-5 rounded-2xl border-2 text-left transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
         selected
-          ? "border-slate-900 bg-slate-50"
-          : "border-slate-200 hover:border-slate-300"
+          ? "border-[var(--border-default)] bg-[var(--bg-base)]"
+          : "border-[var(--border-default)] hover:border-[var(--border-default)]"
       }`}
     >
-      <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 transition-all ${selected ? "border-slate-900 bg-slate-900" : "border-slate-300"}`}>
-        {selected && <Check size={10} className="text-white" strokeWidth={3} />}
+      <div
+        className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 transition-all ${selected ? "border-[var(--border-default)] bg-[var(--bg-base)]" : "border-[var(--border-default)]"}`}
+      >
+        {selected && (
+          <Check
+            size={10}
+            className="text-[var(--text-primary)]"
+            strokeWidth={3}
+          />
+        )}
       </div>
       <div className="flex-1">{children}</div>
     </button>
@@ -68,11 +123,17 @@ export default function OnboardingPage() {
 
   const handleNext = () => {
     if (step === 1 && !actor) return;
-    if (actor === "persona_natural") { setStep(4); return; } // skip steps 2 y 3
+    if (actor === "persona_natural") {
+      setStep(4);
+      return;
+    } // skip steps 2 y 3
     if (step === 2 && !rol) return;
-    if (step === 2 && rol === "disenio") { setStep(4); return; } // skip step 3
+    if (step === 2 && rol === "disenio") {
+      setStep(4);
+      return;
+    } // skip step 3
     if (step === 3 && !volumen) return;
-    setStep(s => s + 1);
+    setStep((s) => s + 1);
   };
 
   const handleBack = () => {
@@ -80,7 +141,7 @@ export default function OnboardingPage() {
       setStep(actor === "persona_natural" ? 1 : 2);
       return;
     }
-    setStep(s => Math.max(1, s - 1));
+    setStep((s) => Math.max(1, s - 1));
   };
 
   const handleCrear = async (e: React.FormEvent) => {
@@ -97,11 +158,15 @@ export default function OnboardingPage() {
         creadoEn: new Date().toISOString(),
         perfil: { actor, rol, volumen, planSugerido: planKey },
       });
-      await setDoc(doc(db, "users", user.uid), {
-        organizationId: orgId,
-        role: "SUPER_ADMIN",
-        perfil: { actor, rol, volumen },
-      }, { merge: true });
+      await setDoc(
+        doc(db, "users", user.uid),
+        {
+          organizationId: orgId,
+          role: "SUPER_ADMIN",
+          perfil: { actor, rol, volumen },
+        },
+        { merge: true },
+      );
       const idToken = await user.getIdToken();
       const res = await fetch("/api/auth/claims", {
         method: "POST",
@@ -122,27 +187,42 @@ export default function OnboardingPage() {
   return (
     <div className="min-h-screen bg-[#FAFAFA] flex flex-col items-center justify-center px-4 py-16">
       <Toaster />
-      
+
       {/* Logo */}
       <div className="flex items-center gap-2 mb-12">
-        <div className="w-7 h-7 rounded-[8px] bg-slate-900 flex items-center justify-center">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M4 22V2M4 12h16M20 22V2"/></svg>
+        <div className="w-7 h-7 rounded-[8px] bg-[var(--bg-base)] flex items-center justify-center">
+          <svg
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="white"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M4 22V2M4 12h16M20 22V2" />
+          </svg>
         </div>
-        <span className="font-semibold text-[16px] tracking-tight text-slate-900">ObraPro</span>
+        <span className="font-semibold text-[16px] tracking-tight text-[var(--text-primary)]">
+          ObraPro
+        </span>
       </div>
 
       {/* Barra de progreso */}
       <div className="w-full max-w-[480px] mb-10">
         <div className="flex gap-1.5">
-          {[1,2,3,4].map(n => (
-            <div key={n} className={`h-1 flex-1 rounded-full transition-all duration-500 ${step >= n ? "bg-slate-900" : "bg-slate-200"}`} />
+          {[1, 2, 3, 4].map((n) => (
+            <div
+              key={n}
+              className={`h-1 flex-1 rounded-full transition-all duration-500 ${step >= n ? "bg-[var(--bg-base)]" : "bg-[var(--bg-surface)]"}`}
+            />
           ))}
         </div>
       </div>
 
       <div className="w-full max-w-[480px]">
         <AnimatePresence mode="wait">
-
           {/* ── PASO 1: Tipo de actor ── */}
           {step === 1 && (
             <motion.div
@@ -154,35 +234,69 @@ export default function OnboardingPage() {
               className="space-y-6"
             >
               <div className="mb-8">
-                <p className="text-[11px] font-bold uppercase tracking-widest text-slate-400 mb-2">Paso 1 de 3</p>
-                <h1 className="text-3xl font-semibold tracking-tight text-slate-900 mb-2">¿Cómo ejerces tu actividad?</h1>
-                <p className="text-slate-500 text-sm font-medium">Esto nos ayuda a configurar tu espacio de trabajo.</p>
+                <p className="text-[11px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2">
+                  Paso 1 de 3
+                </p>
+                <h1 className="text-3xl font-semibold tracking-tight text-[var(--text-primary)] mb-2">
+                  ¿Cómo ejerces tu actividad?
+                </h1>
+                <p className="text-[var(--text-secondary)] text-sm font-medium">
+                  Esto nos ayuda a configurar tu espacio de trabajo.
+                </p>
               </div>
               <div className="space-y-3">
-                <OptionCard selected={actor === "persona_natural"} onClick={() => setActor("persona_natural")}>
+                <OptionCard
+                  selected={actor === "persona_natural"}
+                  onClick={() => setActor("persona_natural")}
+                >
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center shrink-0">
-                      <Briefcase size={18} className="text-slate-600" strokeWidth={1.5} />
+                    <div className="w-10 h-10 rounded-xl bg-[var(--bg-base)] flex items-center justify-center shrink-0">
+                      <Briefcase
+                        size={18}
+                        className="text-[var(--text-secondary)]"
+                        strokeWidth={1.5}
+                      />
                     </div>
                     <div>
-                      <p className="font-semibold text-slate-900 text-[14px]">Profesional independiente</p>
-                      <p className="text-slate-500 text-xs mt-0.5">Trabajo con mi RUT personal, emito boletas de honorarios. No tengo empresa constituida.</p>
+                      <p className="font-semibold text-[var(--text-primary)] text-[14px]">
+                        Profesional independiente
+                      </p>
+                      <p className="text-[var(--text-secondary)] text-xs mt-0.5">
+                        Trabajo con mi RUT personal, emito boletas de
+                        honorarios. No tengo empresa constituida.
+                      </p>
                     </div>
                   </div>
                 </OptionCard>
-                <OptionCard selected={actor === "empresa"} onClick={() => setActor("empresa")}>
+                <OptionCard
+                  selected={actor === "empresa"}
+                  onClick={() => setActor("empresa")}
+                >
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center shrink-0">
-                      <Building2 size={18} className="text-slate-600" strokeWidth={1.5} />
+                    <div className="w-10 h-10 rounded-xl bg-[var(--bg-base)] flex items-center justify-center shrink-0">
+                      <Building2
+                        size={18}
+                        className="text-[var(--text-secondary)]"
+                        strokeWidth={1.5}
+                      />
                     </div>
                     <div>
-                      <p className="font-semibold text-slate-900 text-[14px]">Empresa constituida</p>
-                      <p className="text-slate-500 text-xs mt-0.5">Tengo una SpA, EIRL, Ltda. o SA con RUT de empresa. Emito facturas electrónicas.</p>
+                      <p className="font-semibold text-[var(--text-primary)] text-[14px]">
+                        Empresa constituida
+                      </p>
+                      <p className="text-[var(--text-secondary)] text-xs mt-0.5">
+                        Tengo una SpA, EIRL, Ltda. o SA con RUT de empresa.
+                        Emito facturas electrónicas.
+                      </p>
                     </div>
                   </div>
                 </OptionCard>
               </div>
-              <button onClick={handleNext} disabled={!actor} className="w-full py-4 bg-slate-900 text-white rounded-full font-medium text-sm flex items-center justify-center gap-2 disabled:opacity-30 transition-all hover:bg-slate-800 mt-4">
+              <button
+                onClick={handleNext}
+                disabled={!actor}
+                className="w-full py-4 bg-[var(--bg-base)] text-[var(--text-primary)] rounded-full font-medium text-sm flex items-center justify-center gap-2 disabled:opacity-30 transition-all hover:bg-[var(--bg-base)] mt-4"
+              >
                 Continuar <ArrowRight size={16} />
               </button>
             </motion.div>
@@ -199,39 +313,82 @@ export default function OnboardingPage() {
               className="space-y-6"
             >
               <div className="mb-8">
-                <p className="text-[11px] font-bold uppercase tracking-widest text-slate-400 mb-2">Paso 2 de 3</p>
-                <h1 className="text-3xl font-semibold tracking-tight text-slate-900 mb-2">¿En qué etapas participas?</h1>
-                <p className="text-slate-500 text-sm font-medium">Activaremos solo los módulos que necesitas.</p>
+                <p className="text-[11px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2">
+                  Paso 2 de 3
+                </p>
+                <h1 className="text-3xl font-semibold tracking-tight text-[var(--text-primary)] mb-2">
+                  ¿En qué etapas participas?
+                </h1>
+                <p className="text-[var(--text-secondary)] text-sm font-medium">
+                  Activaremos solo los módulos que necesitas.
+                </p>
               </div>
               <div className="space-y-3">
-                <OptionCard selected={rol === "disenio"} onClick={() => setRol("disenio")}>
+                <OptionCard
+                  selected={rol === "disenio"}
+                  onClick={() => setRol("disenio")}
+                >
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center shrink-0">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-slate-600"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                    <div className="w-10 h-10 rounded-xl bg-[var(--bg-base)] flex items-center justify-center shrink-0">
+                      <svg
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        className="text-[var(--text-secondary)]"
+                      >
+                        <path d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z" />
+                      </svg>
                     </div>
                     <div>
-                      <p className="font-semibold text-slate-900 text-[14px]">Solo diseño y estudio técnico</p>
-                      <p className="text-slate-500 text-xs mt-0.5">Elaboro proyectos, cubicaciones, memorias y presupuestos. No ejecuto la obra.</p>
+                      <p className="font-semibold text-[var(--text-primary)] text-[14px]">
+                        Solo diseño y estudio técnico
+                      </p>
+                      <p className="text-[var(--text-secondary)] text-xs mt-0.5">
+                        Elaboro proyectos, cubicaciones, memorias y
+                        presupuestos. No ejecuto la obra.
+                      </p>
                     </div>
                   </div>
                 </OptionCard>
-                <OptionCard selected={rol === "ejecucion"} onClick={() => setRol("ejecucion")}>
+                <OptionCard
+                  selected={rol === "ejecucion"}
+                  onClick={() => setRol("ejecucion")}
+                >
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center shrink-0">
-                      <HardHat size={18} className="text-slate-600" strokeWidth={1.5} />
+                    <div className="w-10 h-10 rounded-xl bg-[var(--bg-base)] flex items-center justify-center shrink-0">
+                      <HardHat
+                        size={18}
+                        className="text-[var(--text-secondary)]"
+                        strokeWidth={1.5}
+                      />
                     </div>
                     <div>
-                      <p className="font-semibold text-slate-900 text-[14px]">Ejecuto obras (constructora)</p>
-                      <p className="text-slate-500 text-xs mt-0.5">Participo en licitaciones y construyo. Necesito control de terreno, subcontratos y EDP.</p>
+                      <p className="font-semibold text-[var(--text-primary)] text-[14px]">
+                        Ejecuto obras (constructora)
+                      </p>
+                      <p className="text-[var(--text-secondary)] text-xs mt-0.5">
+                        Participo en licitaciones y construyo. Necesito control
+                        de terreno, subcontratos y EDP.
+                      </p>
                     </div>
                   </div>
                 </OptionCard>
               </div>
               <div className="flex gap-3">
-                <button onClick={handleBack} className="w-12 h-12 rounded-full border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-50 transition-colors">
+                <button
+                  onClick={handleBack}
+                  className="w-12 h-12 rounded-full border border-[var(--border-default)] flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-base)] transition-colors"
+                >
                   <ArrowLeft size={16} />
                 </button>
-                <button onClick={handleNext} disabled={!rol} className="flex-1 py-4 bg-slate-900 text-white rounded-full font-medium text-sm flex items-center justify-center gap-2 disabled:opacity-30 transition-all hover:bg-slate-800">
+                <button
+                  onClick={handleNext}
+                  disabled={!rol}
+                  className="flex-1 py-4 bg-[var(--bg-base)] text-[var(--text-primary)] rounded-full font-medium text-sm flex items-center justify-center gap-2 disabled:opacity-30 transition-all hover:bg-[var(--bg-base)]"
+                >
                   Continuar <ArrowRight size={16} />
                 </button>
               </div>
@@ -249,27 +406,60 @@ export default function OnboardingPage() {
               className="space-y-6"
             >
               <div className="mb-8">
-                <p className="text-[11px] font-bold uppercase tracking-widest text-slate-400 mb-2">Paso 3 de 3</p>
-                <h1 className="text-3xl font-semibold tracking-tight text-slate-900 mb-2">¿Cuántas obras manejas por año?</h1>
-                <p className="text-slate-500 text-sm font-medium">Esto define la escala del plan ideal para ti.</p>
+                <p className="text-[11px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2">
+                  Paso 3 de 3
+                </p>
+                <h1 className="text-3xl font-semibold tracking-tight text-[var(--text-primary)] mb-2">
+                  ¿Cuántas obras manejas por año?
+                </h1>
+                <p className="text-[var(--text-secondary)] text-sm font-medium">
+                  Esto define la escala del plan ideal para ti.
+                </p>
               </div>
               <div className="space-y-3">
                 {[
-                  { v: "1-2" as VolumenType, label: "1 a 2 proyectos", desc: "Constructora pequeña o contratista especialista." },
-                  { v: "3-15" as VolumenType, label: "3 a 15 proyectos", desc: "Constructora PyME con equipo de obra y subcontratos." },
-                  { v: "15+" as VolumenType, label: "Más de 15 proyectos", desc: "Empresa con múltiples frentes y gerencias simultáneas." },
-                ].map(opt => (
-                  <OptionCard key={opt.v} selected={volumen === opt.v} onClick={() => setVolumen(opt.v)}>
-                    <p className="font-semibold text-slate-900 text-[14px]">{opt.label}</p>
-                    <p className="text-slate-500 text-xs mt-0.5">{opt.desc}</p>
+                  {
+                    v: "1-2" as VolumenType,
+                    label: "1 a 2 proyectos",
+                    desc: "Constructora pequeña o contratista especialista.",
+                  },
+                  {
+                    v: "3-15" as VolumenType,
+                    label: "3 a 15 proyectos",
+                    desc: "Constructora PyME con equipo de obra y subcontratos.",
+                  },
+                  {
+                    v: "15+" as VolumenType,
+                    label: "Más de 15 proyectos",
+                    desc: "Empresa con múltiples frentes y gerencias simultáneas.",
+                  },
+                ].map((opt) => (
+                  <OptionCard
+                    key={opt.v}
+                    selected={volumen === opt.v}
+                    onClick={() => setVolumen(opt.v)}
+                  >
+                    <p className="font-semibold text-[var(--text-primary)] text-[14px]">
+                      {opt.label}
+                    </p>
+                    <p className="text-[var(--text-secondary)] text-xs mt-0.5">
+                      {opt.desc}
+                    </p>
                   </OptionCard>
                 ))}
               </div>
               <div className="flex gap-3">
-                <button onClick={handleBack} className="w-12 h-12 rounded-full border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-50 transition-colors">
+                <button
+                  onClick={handleBack}
+                  className="w-12 h-12 rounded-full border border-[var(--border-default)] flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-base)] transition-colors"
+                >
                   <ArrowLeft size={16} />
                 </button>
-                <button onClick={handleNext} disabled={!volumen} className="flex-1 py-4 bg-slate-900 text-white rounded-full font-medium text-sm flex items-center justify-center gap-2 disabled:opacity-30 transition-all hover:bg-slate-800">
+                <button
+                  onClick={handleNext}
+                  disabled={!volumen}
+                  className="flex-1 py-4 bg-[var(--bg-base)] text-[var(--text-primary)] rounded-full font-medium text-sm flex items-center justify-center gap-2 disabled:opacity-30 transition-all hover:bg-[var(--bg-base)]"
+                >
                   Ver mi plan recomendado <ArrowRight size={16} />
                 </button>
               </div>
@@ -287,18 +477,31 @@ export default function OnboardingPage() {
               className="space-y-6"
             >
               <div className="mb-6">
-                <p className="text-[11px] font-bold uppercase tracking-widest text-slate-400 mb-2">¡Casi listo!</p>
-                <h1 className="text-3xl font-semibold tracking-tight text-slate-900 mb-2">Tu espacio de trabajo</h1>
+                <p className="text-[11px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2">
+                  ¡Casi listo!
+                </p>
+                <h1 className="text-3xl font-semibold tracking-tight text-[var(--text-primary)] mb-2">
+                  Tu espacio de trabajo
+                </h1>
               </div>
 
               {/* Plan sugerido */}
-              <div className={`flex items-center justify-between p-5 rounded-2xl ${plan.color}`}>
+              <div
+                className={`flex items-center justify-between p-5 rounded-2xl ${plan.color}`}
+              >
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-widest opacity-60 mb-1">Plan recomendado</p>
+                  <p className="text-[10px] font-bold uppercase tracking-widest opacity-60 mb-1">
+                    Plan recomendado
+                  </p>
                   <p className="text-xl font-semibold">{plan.nombre}</p>
                   <p className="text-sm opacity-70 mt-0.5">{plan.precio}</p>
+                  {plan.precio !== "Gratis para siempre" && (
+                    <p className="text-[10px] font-bold uppercase tracking-widest opacity-80 mt-3 bg-[var(--bg-base)]/5 inline-block px-2 py-1 rounded-md">
+                      Renovación Mensual • Sin amarras
+                    </p>
+                  )}
                 </div>
-                <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-full bg-[var(--bg-surface)]/10 flex items-center justify-center">
                   <Check size={20} strokeWidth={2.5} />
                 </div>
               </div>
@@ -306,45 +509,68 @@ export default function OnboardingPage() {
               {/* Nombre del workspace */}
               <form onSubmit={handleCrear} className="space-y-4">
                 <div>
-                  <label className="text-[11px] font-bold uppercase tracking-widest text-slate-400 mb-2 block">
-                    {actor === "persona_natural" ? "Tu nombre o marca personal" : "Nombre de tu empresa"}
+                  <label className="text-[11px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-2 block">
+                    {actor === "persona_natural"
+                      ? "Tu nombre o marca personal"
+                      : "Nombre de tu empresa"}
                   </label>
                   <input
                     type="text"
                     value={nombreOrg}
-                    onChange={e => setNombreOrg(e.target.value)}
-                    placeholder={actor === "persona_natural" ? "Ej: Juan Pérez Proyectos" : "Ej: Constructora ABC SpA"}
+                    onChange={(e) => setNombreOrg(e.target.value)}
+                    placeholder={
+                      actor === "persona_natural"
+                        ? "Ej: Juan Pérez Proyectos"
+                        : "Ej: Constructora ABC SpA"
+                    }
                     required
-                    className="w-full h-[52px] bg-white border border-slate-200 rounded-xl px-4 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-200 transition-all text-sm font-medium"
+                    className="w-full h-[52px] bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl px-4 text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--border-default)] focus:ring-2 focus:ring-[var(--border-subtle)] transition-all text-sm font-medium"
                   />
                 </div>
                 <div className="flex gap-3 pt-2">
-                  <button type="button" onClick={handleBack} className="w-12 h-12 rounded-full border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-50 transition-colors">
+                  <button
+                    type="button"
+                    onClick={handleBack}
+                    className="w-12 h-12 rounded-full border border-[var(--border-default)] flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-base)] transition-colors"
+                  >
                     <ArrowLeft size={16} />
                   </button>
                   <button
                     type="submit"
                     disabled={loading || !nombreOrg.trim()}
-                    className="flex-1 py-4 bg-slate-900 text-white rounded-full font-medium text-sm flex items-center justify-center gap-2 disabled:opacity-30 transition-all hover:bg-slate-800"
+                    className="flex-1 py-4 bg-[var(--bg-base)] text-[var(--text-primary)] rounded-full font-medium text-sm flex items-center justify-center gap-2 disabled:opacity-30 transition-all hover:bg-[var(--bg-base)]"
                   >
                     {loading ? (
                       <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                     ) : (
-                      <> Crear mi workspace <ArrowRight size={16} /> </>
+                      <>
+                        {" "}
+                        Crear mi workspace <ArrowRight size={16} />{" "}
+                      </>
                     )}
                   </button>
                 </div>
               </form>
 
-              <p className="text-[11px] text-slate-400 text-center">
+              <p className="text-[11px] text-[var(--text-muted)] text-center">
                 Al continuar aceptas nuestra{" "}
-                <Link href="/legal/privacidad" className="text-slate-700 underline underline-offset-2">Política de Privacidad</Link>{" "}
+                <Link
+                  href="/legal/privacidad"
+                  className="text-[var(--text-primary)] underline underline-offset-2"
+                >
+                  Política de Privacidad
+                </Link>{" "}
                 y{" "}
-                <Link href="/legal/terminos" className="text-slate-700 underline underline-offset-2">Términos de Uso</Link>.
+                <Link
+                  href="/legal/terminos"
+                  className="text-[var(--text-primary)] underline underline-offset-2"
+                >
+                  Términos de Uso
+                </Link>
+                .
               </p>
             </motion.div>
           )}
-
         </AnimatePresence>
       </div>
     </div>

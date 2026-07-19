@@ -4,7 +4,22 @@ import React, { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast, Toaster } from "sonner";
-import { Building2, LogIn, UserPlus, Loader2, AlertTriangle } from "lucide-react";
+import {
+  Building2,
+  LogIn,
+  UserPlus,
+  Loader2,
+  AlertTriangle,
+  Shield,
+  HardHat,
+  Wrench,
+  Calculator,
+  BookOpen,
+  Package,
+  Eye,
+  UserCheck,
+  Building,
+} from "lucide-react";
 
 type Estado =
   | "cargando"
@@ -20,6 +35,130 @@ interface InvitacionView {
   rol: string;
   email: string;
 }
+
+const ROL_INFO: Record<
+  string,
+  {
+    label: string;
+    descripcion: string;
+    modulos: string[];
+    icon: React.ReactNode;
+    color: string;
+  }
+> = {
+  SUPER_ADMIN: {
+    label: "Super Administrador",
+    descripcion: "Acceso total a todos los módulos y configuraciones.",
+    modulos: [
+      "Empresa",
+      "CRM",
+      "Legal",
+      "Proyectos",
+      "RRHH",
+      "Finanzas",
+      "Abastecimiento",
+      "Activos",
+      "Configuración",
+    ],
+    icon: <Shield size={20} />,
+    color: "#FF6B00",
+  },
+  ADMIN: {
+    label: "Administrador",
+    descripcion: "Gestión completa excepto configuración de roles.",
+    modulos: [
+      "Empresa",
+      "CRM",
+      "Legal",
+      "Proyectos",
+      "RRHH",
+      "Finanzas",
+      "Abastecimiento",
+      "Activos",
+    ],
+    icon: <Shield size={20} />,
+    color: "#6366f1",
+  },
+  GERENTE_PROYECTO: {
+    label: "Gerente de Proyecto",
+    descripcion: "Gestión de proyectos, CRM, finanzas y abastecimiento.",
+    modulos: ["CRM", "Proyectos", "Finanzas", "Abastecimiento"],
+    icon: <Building size={20} />,
+    color: "#0ea5e9",
+  },
+  JEFE_TERRENO: {
+    label: "Jefe de Terreno",
+    descripcion: "Operaciones en obra: proyectos y activos asignados.",
+    modulos: ["Proyectos", "Activos"],
+    icon: <HardHat size={20} />,
+    color: "#f97316",
+  },
+  PRESUPUESTADOR: {
+    label: "Presupuestador",
+    descripcion: "APU, itemizados y cubicaciones de proyectos.",
+    modulos: ["Proyectos"],
+    icon: <Calculator size={20} />,
+    color: "#a855f7",
+  },
+  RRHH: {
+    label: "Recursos Humanos",
+    descripcion: "Gestión de personal, liquidaciones y asistencia.",
+    modulos: ["RRHH"],
+    icon: <UserCheck size={20} />,
+    color: "#10b981",
+  },
+  CONTADOR: {
+    label: "Contador",
+    descripcion: "Finanzas, facturas, F29 y costos.",
+    modulos: ["Finanzas"],
+    icon: <BookOpen size={20} />,
+    color: "#14b8a6",
+  },
+  BODEGUERO: {
+    label: "Bodeguero",
+    descripcion: "Inventario, órdenes de compra y materiales.",
+    modulos: ["Abastecimiento"],
+    icon: <Package size={20} />,
+    color: "#f59e0b",
+  },
+  ITO: {
+    label: "Inspector Técnico (ITO)",
+    descripcion: "Solo lectura en proyectos y documentación.",
+    modulos: ["Proyectos (solo lectura)", "Legal (solo lectura)"],
+    icon: <Eye size={20} />,
+    color: "#64748b",
+  },
+  CLIENTE: {
+    label: "Cliente",
+    descripcion: "Portal de seguimiento de su proyecto asignado.",
+    modulos: ["Portal Cliente (solo lectura)"],
+    icon: <Wrench size={20} />,
+    color: "#94a3b8",
+  },
+  // Fallback para roles legacy
+  editor: {
+    label: "Editor",
+    descripcion: "Puede crear y modificar proyectos.",
+    modulos: ["Proyectos"],
+    icon: <Shield size={20} />,
+    color: "#6366f1",
+  },
+  lector: {
+    label: "Lector",
+    descripcion: "Solo visualización.",
+    modulos: ["Proyectos (solo lectura)"],
+    icon: <Eye size={20} />,
+    color: "#64748b",
+  },
+};
+
+const DEFAULT_ROL_INFO = {
+  label: "Miembro",
+  descripcion: "Miembro del equipo.",
+  modulos: ["Dashboard"],
+  icon: <Shield size={20} />,
+  color: "#6366f1",
+};
 
 function UnirseContenido() {
   const params = useSearchParams();
@@ -39,20 +178,31 @@ function UnirseContenido() {
       }
       try {
         const res = await fetch(
-          `/api/org/invite/preview?token=${encodeURIComponent(token)}`
+          `/api/org/invite/preview?token=${encodeURIComponent(token)}`,
         );
         if (!activo) return;
-        const json = (await res.json()) as { error?: string; organizacionNombre?: string; rol?: string; email?: string };
+        const json = (await res.json()) as {
+          error?: string;
+          organizacionNombre?: string;
+          rol?: string;
+          email?: string;
+        };
         if (!res.ok) {
           const motivo = json?.error ?? "";
-          if (motivo === "usada" || res.status === 409) { setEstado("usada"); return; }
-          if (motivo === "expirada" || res.status === 410) { setEstado("expirada"); return; }
+          if (motivo === "usada" || res.status === 409) {
+            setEstado("usada");
+            return;
+          }
+          if (motivo === "expirada" || res.status === 410) {
+            setEstado("expirada");
+            return;
+          }
           setEstado("invalida");
           return;
         }
         setInv({
           organizacionNombre: json.organizacionNombre ?? "la organización",
-          rol: json.rol ?? "editor",
+          rol: json.rol ?? "GERENTE_PROYECTO",
           email: json.email ?? "",
         });
         setEstado("lista");
@@ -81,7 +231,7 @@ function UnirseContenido() {
       if (!res.ok) {
         throw new Error(json?.error ?? "No se pudo aceptar la invitación");
       }
-      // Refrescar el ID token para que el claim de tenancy esté disponible ya.
+      // Refrescar el ID token para que el claim RolObrasPro esté disponible al instante.
       await user.getIdToken(true);
       toast.success("¡Te uniste a la organización!");
       window.location.href = "/dashboard";
@@ -92,19 +242,28 @@ function UnirseContenido() {
     }
   };
 
+  const rolInfo = inv
+    ? (ROL_INFO[inv.rol] ?? DEFAULT_ROL_INFO)
+    : DEFAULT_ROL_INFO;
+
   return (
-    <div className="relative min-h-screen w-full flex flex-col items-center justify-center overflow-hidden bg-black px-4">
+    <div className="relative min-h-screen w-full flex flex-col items-center justify-center overflow-hidden bg-[var(--bg-base)] px-4">
       <Toaster theme="dark" />
       <div className="absolute inset-0 z-0 bg-gradient-to-b from-[#1a110a] via-black to-black" />
 
-      <div className="relative z-10 w-full max-w-[460px] animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <div className="relative z-10 w-full max-w-[480px] animate-in fade-in slide-in-from-bottom-4 duration-700">
+        {/* Logo */}
         <div className="flex items-center justify-center gap-2 mb-8">
-          <span className="text-[32px] font-extrabold tracking-tight text-white">OBRA</span>
-          <span className="text-[32px] font-extrabold tracking-tight text-[#FF6B00]">PRO</span>
+          <span className="text-[32px] font-extrabold tracking-tight text-[var(--text-primary)]">
+            OBRA
+          </span>
+          <span className="text-[32px] font-extrabold tracking-tight text-[#FF6B00]">
+            PRO
+          </span>
         </div>
 
         <div
-          className="w-full rounded-[28px] p-8 sm:p-10 border border-white/10 text-center"
+          className="w-full rounded-[28px] p-8 sm:p-10 border border-white/10"
           style={{
             background: "rgba(24, 24, 27, 0.55)",
             backdropFilter: "blur(24px)",
@@ -112,56 +271,119 @@ function UnirseContenido() {
             boxShadow: "0 25px 50px -12px rgba(0,0,0,0.8)",
           }}
         >
+          {/* Cargando */}
           {estado === "cargando" && (
-            <div className="py-8 flex flex-col items-center gap-4 text-gray-300">
+            <div className="py-8 flex flex-col items-center gap-4 text-[var(--text-muted)]">
               <Loader2 className="animate-spin text-[#FF6B00]" size={32} />
               <p className="text-sm">Verificando invitación…</p>
             </div>
           )}
 
-          {(estado === "invalida" || estado === "expirada" || estado === "usada" || estado === "error") && (
-            <div className="py-6 flex flex-col items-center gap-4">
+          {/* Error states */}
+          {(estado === "invalida" ||
+            estado === "expirada" ||
+            estado === "usada" ||
+            estado === "error") && (
+            <div className="py-6 flex flex-col items-center gap-4 text-center">
               <div className="w-14 h-14 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-400 flex items-center justify-center">
                 <AlertTriangle size={28} strokeWidth={1.5} />
               </div>
-              <h1 className="text-xl font-medium text-white">
-                {estado === "invalida" && "Invitación no válida"}
-                {estado === "expirada" && "Invitación expirada"}
-                {estado === "usada" && "Invitación ya utilizada"}
-                {estado === "error" && "Algo salió mal"}
-              </h1>
-              <p className="text-[13px] text-gray-400">
-                {estado === "invalida" && "El link no corresponde a ninguna invitación activa."}
-                {estado === "expirada" && "Pide a tu administrador que te envíe una nueva."}
-                {estado === "usada" && "Esta invitación ya fue aceptada o cancelada."}
-                {estado === "error" && "No pudimos cargar la invitación. Intenta nuevamente."}
-              </p>
+              <div>
+                <h1 className="text-xl font-semibold text-[var(--text-primary)]">
+                  {estado === "invalida" && "Invitación no válida"}
+                  {estado === "expirada" && "Invitación expirada"}
+                  {estado === "usada" && "Invitación ya utilizada"}
+                  {estado === "error" && "Algo salió mal"}
+                </h1>
+                <p className="text-[13px] text-[var(--text-muted)] mt-2">
+                  {estado === "invalida" &&
+                    "El link no corresponde a ninguna invitación activa."}
+                  {estado === "expirada" &&
+                    "Pide a tu administrador que te envíe una nueva."}
+                  {estado === "usada" &&
+                    "Esta invitación ya fue aceptada o cancelada."}
+                  {estado === "error" &&
+                    "No pudimos cargar la invitación. Intenta nuevamente."}
+                </p>
+              </div>
               <a
                 href="/dashboard"
                 className="mt-2 text-[13px] text-[#FF6B00] hover:underline"
               >
-                Ir al dashboard
+                Ir al dashboard →
               </a>
             </div>
           )}
 
+          {/* Lista / Uniendo */}
           {(estado === "lista" || estado === "uniendo") && inv && (
-            <div className="flex flex-col items-center gap-5">
+            <div className="flex flex-col items-center gap-6 text-center">
+              {/* Icono de la empresa */}
               <div className="w-16 h-16 rounded-2xl bg-[#FF6B00]/10 border border-[#FF6B00]/20 text-[#FF6B00] flex items-center justify-center">
                 <Building2 size={32} strokeWidth={1.5} />
               </div>
+
+              {/* Org + Rol */}
               <div>
-                <p className="text-[13px] text-gray-400 mb-1">Fuiste invitado a unirte a</p>
-                <h1 className="text-2xl font-semibold text-white">{inv.organizacionNombre}</h1>
-                <p className="text-[13px] text-gray-400 mt-2">
-                  Rol: <span className="text-gray-200 capitalize">{inv.rol}</span>
+                <p className="text-[13px] text-[var(--text-muted)] mb-1">
+                  Fuiste invitado a unirte a
                 </p>
+                <h1 className="text-2xl font-bold text-[var(--text-primary)]">
+                  {inv.organizacionNombre}
+                </h1>
               </div>
 
+              {/* Tarjeta del rol */}
+              <div
+                className="w-full rounded-2xl p-4 border text-left"
+                style={{
+                  background: `${rolInfo.color}10`,
+                  borderColor: `${rolInfo.color}30`,
+                }}
+              >
+                <div className="flex items-center gap-3 mb-3">
+                  <div
+                    className="w-10 h-10 rounded-xl flex items-center justify-center text-white flex-shrink-0"
+                    style={{ background: rolInfo.color }}
+                  >
+                    {rolInfo.icon}
+                  </div>
+                  <div>
+                    <p className="text-xs text-[var(--text-muted)] uppercase tracking-widest font-semibold">
+                      Tu rol
+                    </p>
+                    <p
+                      className="text-base font-bold"
+                      style={{ color: rolInfo.color }}
+                    >
+                      {rolInfo.label}
+                    </p>
+                  </div>
+                </div>
+                <p className="text-xs text-[var(--text-secondary)] mb-3">
+                  {rolInfo.descripcion}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {rolInfo.modulos.map((m) => (
+                    <span
+                      key={m}
+                      className="text-xs px-2 py-0.5 rounded-full font-medium"
+                      style={{
+                        background: `${rolInfo.color}20`,
+                        color: rolInfo.color,
+                      }}
+                    >
+                      {m}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {/* CTA */}
               {!user ? (
                 <button
                   onClick={() => void signInWithGoogle()}
-                  className="w-full h-[52px] mt-2 bg-white text-gray-900 font-medium rounded-xl flex items-center justify-center gap-2 hover:bg-gray-100 active:scale-[0.98] transition-all text-sm"
+                  className="w-full h-[52px] bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium rounded-xl flex items-center justify-center gap-2 hover:bg-[var(--bg-base)] active:scale-[0.98] transition-all text-sm border border-white/10"
                 >
                   <LogIn size={18} />
                   Inicia sesión para aceptar
@@ -170,14 +392,14 @@ function UnirseContenido() {
                 <button
                   onClick={() => void handleUnirse()}
                   disabled={estado === "uniendo"}
-                  className="w-full h-[52px] mt-2 bg-[#FF6B00] hover:bg-[#E55A00] text-white font-medium uppercase tracking-wide rounded-xl flex items-center justify-center gap-2 active:scale-[0.98] transition-all disabled:opacity-70 disabled:pointer-events-none text-sm"
+                  className="w-full h-[52px] bg-[#FF6B00] hover:bg-[#E55A00] text-white font-bold uppercase tracking-wide rounded-xl flex items-center justify-center gap-2 active:scale-[0.98] transition-all disabled:opacity-70 disabled:pointer-events-none text-sm"
                 >
                   {estado === "uniendo" ? (
                     <Loader2 className="animate-spin" size={20} />
                   ) : (
                     <>
                       <UserPlus size={18} />
-                      Unirme ahora
+                      Unirme como {rolInfo.label}
                     </>
                   )}
                 </button>
@@ -194,7 +416,7 @@ export default function UnirsePage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen w-full flex items-center justify-center bg-black">
+        <div className="min-h-screen w-full flex items-center justify-center bg-[var(--bg-base)]">
           <Loader2 className="animate-spin text-[#FF6B00]" size={32} />
         </div>
       }
