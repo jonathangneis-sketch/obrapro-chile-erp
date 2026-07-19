@@ -910,7 +910,7 @@ export default function CabinaAcademiaPage() {
                               Efectividad: {precisionGlobal}%
                             </span>
                           </div>
-                          <h4 className="text-sm font-semibold text-slate-850 leading-relaxed">
+                          <h4 className="text-sm font-semibold text-[var(--text-primary)] leading-relaxed">
                             {preguntasBateria[preguntaActiva].pregunta}
                           </h4>
                         </div>
@@ -1023,7 +1023,7 @@ export default function CabinaAcademiaPage() {
                         className="mx-auto text-[var(--primary)] animate-pulse"
                         size={32}
                       />
-                      <p className="text-xs text-slate-550 uppercase tracking-wider font-bold">
+                      <p className="text-xs text-[var(--text-muted)] uppercase tracking-wider font-bold">
                         Generando Tarjetas...
                       </p>
                     </div>

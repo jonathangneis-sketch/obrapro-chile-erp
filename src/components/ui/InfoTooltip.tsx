@@ -40,7 +40,7 @@ export default function InfoTooltip({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsOpen(false)}
-              className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm"
+              className="absolute inset-0 bg-[var(--bg-surface)]/60 backdrop-blur-sm"
             />
 
             <motion.div
