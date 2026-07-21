@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
 import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
 import type {
   FacturaFinanzas,
@@ -72,6 +73,9 @@ export default function FacturacionPage() {
         setItems(docs);
       } catch (error) {
         console.error("Error fetching facturas", error);
+        toast.error(
+          "No se pudieron cargar las facturas. Revisa tu conexión y recarga.",
+        );
       } finally {
         setLoading(false);
       }
@@ -133,6 +137,9 @@ export default function FacturacionPage() {
       });
     } catch (error) {
       console.error("Error guardando factura", error);
+      toast.error(
+        "No se pudo guardar la factura. No se registró nada — revisa los datos e inténtalo de nuevo.",
+      );
     } finally {
       setSaving(false);
     }
@@ -148,8 +155,13 @@ export default function FacturacionPage() {
       setItems((prev) =>
         prev.map((it) => (it.id === id ? { ...it, estado: nuevoEstado } : it)),
       );
+      toast.success(`Factura marcada como ${nuevoEstado}.`);
     } catch (error) {
+      // Mutación de dinero: cambia el estado de la factura (Pagada/Anulada).
       console.error("Error actualizando", error);
+      toast.error(
+        `No se pudo marcar la factura como ${nuevoEstado}. El estado no cambió — vuelve a intentarlo.`,
+      );
     }
   };
 

@@ -9,6 +9,7 @@ import {
   TipoDocumentoFinanciero,
 } from "@/types/finanzas";
 import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
 import {
   Plus,
   TrendingUp,
@@ -190,6 +191,9 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
       setGastos(data);
     } catch (err) {
       console.error(err);
+      toast.error(
+        "No se pudieron cargar los gastos del proyecto. Revisa tu conexión y recarga.",
+      );
     } finally {
       setLoading(false);
     }
@@ -256,6 +260,9 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
       setForm(emptyForm);
     } catch (err) {
       console.error(err);
+      toast.error(
+        "No se pudo registrar el gasto. No se guardó nada — revisa los datos e inténtalo de nuevo.",
+      );
     } finally {
       setSaving(false);
     }

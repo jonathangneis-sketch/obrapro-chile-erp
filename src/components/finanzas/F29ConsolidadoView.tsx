@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { motion } from "framer-motion";
+import { toast } from "sonner";
 import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
 import { F29Calculator } from "@/lib/domain/economia/f29Calculator";
 import { Gasto, EstadoDePago, F29Resumen } from "@/types/finanzas";
@@ -203,6 +204,9 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
       setEdps(e);
     } catch (error: unknown) {
       console.error(error);
+      toast.error(
+        "No se pudieron cargar los datos del F29 (gastos y estados de pago). Revisa tu conexión y recarga.",
+      );
     } finally {
       setLoading(false);
     }

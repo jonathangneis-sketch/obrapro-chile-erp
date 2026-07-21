@@ -559,8 +559,16 @@ function CxpModule() {
         sesion.organizationId,
       );
       setFacturas(data);
-    } catch {
-      // Silencioso — permisos Firestore → UI vacía
+    } catch (err) {
+      // Permiso denegado (invitado/demo) → estado vacío legítimo, sin ruido.
+      // Cualquier otro error sí se avisa: nunca dejar al usuario sin saber.
+      const code = (err as { code?: string })?.code;
+      if (code !== "permission-denied") {
+        console.error(err);
+        toast.error(
+          "No se pudieron cargar las cuentas por pagar. Revisa tu conexión y recarga.",
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -671,7 +679,9 @@ function CxpModule() {
       toast.success(`Pago registrado — ${facturaAPagar.entidad}`);
       setFacturaAPagar(null);
     } catch {
-      toast.error("Error al registrar el pago. Intenta nuevamente.");
+      toast.error(
+        "No se pudo registrar el pago. La factura NO se marcó como pagada — vuelve a intentarlo.",
+      );
     } finally {
       setProcesando(false);
     }

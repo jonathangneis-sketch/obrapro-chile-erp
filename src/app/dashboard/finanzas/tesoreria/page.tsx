@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
 import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
 import type { FacturaFinanzas } from "@/lib/repositories/FinanzasRepository";
 import { motion } from "framer-motion";
@@ -470,6 +471,9 @@ function TesoreriaModule() {
       } catch (err) {
         console.error("[Tesoreria] Error Firestore:", err);
         setFacturas([]);
+        toast.error(
+          "No se pudieron cargar los movimientos de tesorería. Revisa tu conexión y recarga.",
+        );
       } finally {
         setLoading(false);
       }
@@ -560,8 +564,14 @@ function TesoreriaModule() {
       );
 
       setMatchesConciliacion(null);
+      toast.success("Conciliación guardada. Facturas marcadas como pagadas.");
     } catch (error) {
+      // Mutación de dinero: marca facturas como Pagada. Un fallo silencioso
+      // dejaría al usuario creyendo que concilió cuando no ocurrió.
       console.error("Error al guardar conciliación", error);
+      toast.error(
+        "No se pudo guardar la conciliación. Las facturas NO se marcaron como pagadas — vuelve a intentarlo.",
+      );
     } finally {
       setLoading(false);
     }

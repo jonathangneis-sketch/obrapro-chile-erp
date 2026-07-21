@@ -615,7 +615,9 @@ function CxcModule() {
       toast.success("Cobro registrado correctamente");
       setLiquidarId(null);
     } catch {
-      toast.error("Error al registrar el cobro");
+      toast.error(
+        "No se pudo registrar el cobro. La factura NO se marcó como pagada — vuelve a intentarlo.",
+      );
     } finally {
       setConfirmando(false);
     }
