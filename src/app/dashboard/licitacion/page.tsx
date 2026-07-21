@@ -676,7 +676,7 @@ export default function LicitacionPage() {
                         Feed Mercado Público
                       </h3>
                       <p className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest mt-1">
-                        Sincronizado Ley 19.886 // ChileProveedores
+                        Integración Mercado Público — en desarrollo
                       </p>
                     </div>
                     <button className="flex items-center gap-3 px-6 py-3 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest hover:text-engineering-navy hover:bg-[var(--bg-surface)] transition-all shadow-sm">
@@ -684,79 +684,45 @@ export default function LicitacionPage() {
                     </button>
                   </div>
 
-                  <div className="space-y-5">
-                    {[
-                      { id: "1234-56-LP24", name: "Mejoramiento Hospital Rancagua",             monto: "$450.000.000", cierre: "2 días"  },
-                      { id: "5678-90-LE24", name: "Auditoría Eléctrica Municipalidad Maipú",    monto: "$12.000.000",  cierre: "15 horas" },
-                      { id: "9012-34-LP24", name: "Construcción Sede Social Cerrillos",         monto: "$85.000.000",  cierre: "5 días"  },
-                    ].map((lic) => (
-                      <div
-                        key={lic.id}
-                        className="p-8 bg-[var(--bg-base)]/50 border border-[var(--border-subtle)] rounded-[2.5rem] group hover:bg-[var(--bg-surface)] hover:border-engineering-red transition-all flex justify-between items-center shadow-inner"
-                      >
-                        <div className="flex items-center gap-6">
-                          <div className="w-16 h-16 rounded-[1.8rem] bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-primary)] group-hover:text-engineering-red transition-all shadow-sm">
-                            <FileSignature size={28} />
-                          </div>
-                          <div>
-                            <p className="text-[10px] font-black text-[var(--text-muted)] mb-1 tracking-widest">{lic.id}</p>
-                            <h4 className="text-[15px] font-black text-engineering-navy uppercase tracking-tighter group-hover:text-engineering-red transition-colors">
-                              {lic.name}
-                            </h4>
-                            <p className="text-[11px] font-black text-[var(--text-muted)] uppercase mt-1 tracking-widest">
-                              {lic.monto} CLP
-                            </p>
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest mb-2">Plazo Cierre</p>
-                          <StatusBadge status={lic.cierre} variant="navy" />
-                        </div>
-                      </div>
-                    ))}
+                  {/* ⚠ Barrido #4 (21-jul): antes había 3 licitaciones inventadas
+                      ("Hospital Rancagua", "$450.000.000"…) presentadas como feed
+                      REAL sincronizado de ChileProveedores. Sin integración real
+                      con Mercado Público, se muestra estado honesto en vez de
+                      datos fabricados. */}
+                  <div className="flex flex-col items-center justify-center text-center py-16 px-6 border border-dashed border-[var(--border-subtle)] rounded-[2.5rem] bg-[var(--bg-base)]/30">
+                    <Globe className="text-[var(--text-muted)] mb-4" size={32} />
+                    <p className="text-[13px] font-black text-engineering-navy uppercase tracking-tight">
+                      Sin licitaciones sincronizadas
+                    </p>
+                    <p className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-widest mt-2 max-w-md leading-relaxed">
+                      La conexión con Mercado Público (Ley 19.886 / ChileProveedores)
+                      está en desarrollo. Aquí aparecerán las licitaciones reales
+                      cuando la integración esté disponible.
+                    </p>
                   </div>
                 </TechnicalGlass>
 
-                {/* Análisis IA */}
+                {/* Análisis IA — ⚠ Barrido #4 (21-jul): antes mostraba un
+                    análisis "COMPLETADO" con 3 hallazgos inventados y una
+                    "Factibilidad Operativa 84.2%" fabricada, sin motor real
+                    detrás. Se muestra estado honesto en desarrollo: nunca un
+                    análisis normativo simulado con apariencia de real. */}
                 <EngineeringCard
                   title="Análisis de Cláusulas IA"
-                  subtitle="Motor Gemini // Protocolo Auditoría Alpha V7"
+                  subtitle="Auditoría normativa asistida"
                   variant="navy"
-                  status="COMPLETADO"
+                  status="EN DESARROLLO"
                 >
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    <div className="space-y-5">
-                      {[
-                        { msg: "Garantía de Seriedad: 5% excede recomendación estándar.", status: "alert"   },
-                        { msg: "Multas por retraso alineadas con bases tipo contraloría.",  status: "success" },
-                        { msg: "Foro de preguntas cierra dentro del plazo legal mínimo.",  status: "success" },
-                      ].map((ana, i) => (
-                        <div
-                          key={i}
-                          className="flex gap-5 p-6 bg-[var(--bg-base)] rounded-[2rem] border border-[var(--border-subtle)] items-start shadow-inner group"
-                        >
-                          {ana.status === "alert" ? (
-                            <AlertCircle className="text-engineering-red mt-1 shrink-0" size={20} />
-                          ) : (
-                            <ShieldCheck className="text-green-600 mt-1 shrink-0" size={20} />
-                          )}
-                          <p className="text-[11px] font-bold text-[var(--text-muted)] uppercase leading-relaxed tracking-tight group-hover:text-engineering-navy transition-colors">
-                            {ana.msg}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="bg-[var(--bg-base)] rounded-[2.5rem] border border-[var(--border-subtle)] p-8 flex flex-col justify-center text-center space-y-6 shadow-inner">
-                      <div className="w-16 h-16 bg-[var(--bg-surface)] rounded-[1.8rem] flex items-center justify-center mx-auto border border-[var(--border-subtle)] shadow-md">
-                        <Cpu className="text-engineering-red" size={28} />
-                      </div>
-                      <div className="space-y-1">
-                        <h4 className="text-[12px] font-black text-[var(--text-muted)] uppercase tracking-widest">
-                          Factibilidad Operativa
-                        </h4>
-                        <p className="text-4xl font-black text-engineering-navy tracking-tighter">84.2%</p>
-                      </div>
-                    </div>
+                  <div className="flex flex-col items-center justify-center text-center py-16 px-6 border border-dashed border-[var(--border-subtle)] rounded-[2.5rem] bg-[var(--bg-base)]/30 mt-6">
+                    <Cpu className="text-[var(--text-muted)] mb-4" size={32} />
+                    <p className="text-[13px] font-black text-engineering-navy uppercase tracking-tight">
+                      Análisis de cláusulas no disponible aún
+                    </p>
+                    <p className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-widest mt-2 max-w-md leading-relaxed">
+                      El motor de auditoría de bases con IA está en desarrollo.
+                      Cuando esté disponible, aquí verás los hallazgos reales
+                      sobre garantías, multas y plazos de la licitación cargada.
+                    </p>
                   </div>
                 </EngineeringCard>
               </div>
@@ -764,27 +730,33 @@ export default function LicitacionPage() {
               {/* Panel lateral */}
               <div className="lg:col-span-4 space-y-8">
                 <EngineeringCard title="Chat Auditor IA" subtitle="Terminal de Inteligencia Legal" variant="navy">
+                  {/* ⚠ Barrido #4 (21-jul): antes el chat mostraba un mensaje
+                      de IA pre-escrito ("He detectado que la garantía…") como si
+                      un auditor real hubiera analizado la licitación, con un input
+                      decorativo sin funcionalidad. Se muestra estado honesto. */}
                   <div className="h-[400px] bg-[var(--bg-base)] rounded-[2.5rem] border border-[var(--border-subtle)] mt-8 mb-6 flex flex-col p-6 shadow-inner">
-                    <div className="flex-1 space-y-6 overflow-y-auto">
-                      <div className="flex gap-4">
-                        <div className="w-10 h-10 rounded-[1.2rem] bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)] shrink-0 shadow-sm">
-                          <Bot size={20} />
-                        </div>
-                        <div className="bg-[var(--bg-surface)] p-5 rounded-[1.8rem] rounded-tl-none border border-[var(--border-subtle)] shadow-sm">
-                          <p className="text-[11px] font-bold text-[var(--text-muted)] uppercase leading-relaxed tracking-tight">
-                            Protocolo Ley 19.886 activo. He detectado que la garantía de seriedad
-                            podría exceder lo exigido. ¿Deseas el reporte detallado de cláusulas?
-                          </p>
-                        </div>
-                      </div>
+                    <div className="flex-1 flex flex-col items-center justify-center text-center">
+                      <Bot className="text-[var(--text-muted)] mb-4" size={32} />
+                      <p className="text-[11px] font-black text-engineering-navy uppercase tracking-tight">
+                        Chat auditor en desarrollo
+                      </p>
+                      <p className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest mt-2 max-w-xs leading-relaxed">
+                        La consulta conversacional a la IA legal aún no está
+                        disponible. El checklist y la exportación de reporte sí
+                        funcionan.
+                      </p>
                     </div>
                     <div className="mt-6 relative">
                       <input
                         type="text"
-                        placeholder="Consultar al auditor..."
-                        className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl pl-6 pr-14 py-4 text-[11px] font-black text-engineering-navy outline-none focus:border-engineering-red transition-all shadow-sm"
+                        disabled
+                        placeholder="Chat en desarrollo…"
+                        className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl pl-6 pr-14 py-4 text-[11px] font-black text-engineering-navy outline-none opacity-50 cursor-not-allowed shadow-sm"
                       />
-                      <button className="absolute right-3 top-1/2 -translate-y-1/2 p-3 text-[var(--text-primary)] hover:text-engineering-red transition-colors">
+                      <button
+                        disabled
+                        className="absolute right-3 top-1/2 -translate-y-1/2 p-3 text-[var(--text-muted)] opacity-50 cursor-not-allowed"
+                      >
                         <Send size={18} />
                       </button>
                     </div>
@@ -804,7 +776,7 @@ export default function LicitacionPage() {
                     </div>
                     <div>
                       <h4 className="text-[11px] font-black text-engineering-navy uppercase tracking-widest">Telemetría de Auditoría</h4>
-                      <p className="text-[8px] font-black text-[var(--text-muted)] uppercase tracking-widest mt-0.5">Motor: Online</p>
+                      <p className="text-[8px] font-black text-[var(--text-muted)] uppercase tracking-widest mt-0.5">Checklist normativo activo</p>
                     </div>
                   </div>
                   <DataMetric label="Progreso Checklist" value={checkStats.pct} unit="%" trend={checkStats.required === 0 ? 2 : -1} />

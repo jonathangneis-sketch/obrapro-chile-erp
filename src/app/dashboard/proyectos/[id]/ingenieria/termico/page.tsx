@@ -115,7 +115,7 @@ const TERM_DOC_DEFAULT: MemoriaTermicaDocState = {
     revision: "Rev. A",
     fechaEmision: new Date().toISOString().split("T")[0],
     calculista: "Nombre Profesional Arquitecto / Ing. Civil",
-    rutCalculista: "12.345.678-9",
+    rutCalculista: "",
     registroSEREMI: "N° 12345 SEREMI MINVU",
     receptorITO: "Nombre Inspector (ITO)",
   },

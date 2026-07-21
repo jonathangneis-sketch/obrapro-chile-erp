@@ -232,7 +232,7 @@ const GAS_DEFAULT_MEMORIA: MemoriaGasState = {
     revision: "Rev. A",
     fechaEmision: new Date().toISOString().split("T")[0],
     instaladorGas: "Nombre Instalador Gas",
-    rutInstalador: "12.345.678-9",
+    rutInstalador: "",
     claseCarnet: "Clase C (GLP/GN)",
     receptorITO: "Nombre Inspector (ITO)",
   },

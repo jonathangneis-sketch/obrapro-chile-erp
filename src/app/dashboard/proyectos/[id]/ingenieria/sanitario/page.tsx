@@ -203,7 +203,7 @@ const defaultMemoria: MemoriaSanitariaState = {
     revision: "Rev. A",
     fechaEmision: new Date().toISOString().split("T")[0],
     instalador: "Nombre Instalador Sanitario",
-    rutInstalador: "12.345.678-9",
+    rutInstalador: "",
     claseRegistro: "Clase B (RIDAA)",
     receptorITO: "Nombre Inspector (ITO)",
   },
