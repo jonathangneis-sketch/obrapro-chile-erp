@@ -41,7 +41,11 @@ const eslintConfig = defineConfig([
         },
         {
           // Solo hex/rgb hardcodeado dentro de arbitrary values (dark:bg-[#0B0F17]).
-          // NO marca dark:bg-[var(--...)] que es uso legítimo de tokens.
+          // NO marca el uso de tokens via arbitrary value (var + token), que es
+          // legítimo. OJO: no escribir aquí ejemplos con sintaxis de clase
+          // Tailwind completa — Tailwind v4 escanea TODO el repo (incluido este
+          // archivo) y compila cualquier string que parezca clase; un ejemplo
+          // con "--..." generaba CSS inválido que rompía el dev server.
           selector: "Literal[value=/(bg|text|border)-\\[#[0-9a-fA-F]/]",
           message:
             "Color hex hardcodeado en arbitrary value prohibido (CLAUDE.md §1). Usa tokens del design system: var(--bg-surface), etc.",

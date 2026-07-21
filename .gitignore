@@ -93,3 +93,6 @@ tsconfig.apu-check.json
 fix-colors.cjs
 verificar_interno.bat
 verificar_resultado.txt
+
+# Logs de verificacion locales (Tailwind v4 escanea todo archivo no ignorado)
+_verificacion*.txt
