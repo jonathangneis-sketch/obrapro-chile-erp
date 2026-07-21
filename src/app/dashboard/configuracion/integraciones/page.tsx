@@ -7,6 +7,7 @@
  */
 
 import { useState, useCallback, useEffect } from "react";
+import { toast } from "sonner";
 import { auth } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
 import { configuracionRepository } from "@/lib/repositories/ConfiguracionRepository";
@@ -416,13 +417,23 @@ function ConfigModal({
 
   const handleSave = async () => {
     setSaving(true);
-    await onSave(integ.id, values);
-    setSaved(true);
-    setSaving(false);
-    setTimeout(() => {
-      setSaved(false);
-      onClose();
-    }, 1200);
+    try {
+      await onSave(integ.id, values);
+      // Solo se marca "Guardado" y se cierra si la escritura realmente ocurrió.
+      setSaved(true);
+      toast.success(`Configuración de ${integ.nombre ?? "la integración"} guardada.`);
+      setTimeout(() => {
+        setSaved(false);
+        onClose();
+      }, 1200);
+    } catch (error) {
+      console.error("Error guardando integracion:", error);
+      toast.error(
+        "No se pudo guardar la configuración. No se guardó nada — revisa los datos e inténtalo de nuevo.",
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleTest = async () => {
@@ -836,17 +847,18 @@ export default function IntegracionesPage() {
 
   const handleSave = useCallback(
     async (id: string, values: Record<string, string>) => {
-      try {
-        if (!sesion?.organizationId) return;
-        const orgId = sesion.organizationId;
-        await configuracionRepository.saveIntegracion(orgId, id, {
-          ...values,
-          updatedAt: new Date().toISOString(),
-        });
-        setSavedConfigs((c) => ({ ...c, [id]: true }));
-      } catch (error) {
-        console.error("Error guardando integracion:", error);
+      // No se traga el error: si el guardado falla, se propaga para que el
+      // modal NO muestre "Guardado" en falso (barrido #3). Config sensible
+      // (llaves de integraciones) — un exito falso aqui es grave.
+      if (!sesion?.organizationId) {
+        throw new Error("No se pudo identificar tu organización.");
       }
+      const orgId = sesion.organizationId;
+      await configuracionRepository.saveIntegracion(orgId, id, {
+        ...values,
+        updatedAt: new Date().toISOString(),
+      });
+      setSavedConfigs((c) => ({ ...c, [id]: true }));
     },
     [sesion?.organizationId],
   );

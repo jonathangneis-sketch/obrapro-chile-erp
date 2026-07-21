@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
+import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { RRHHRepository } from "@/lib/repositories/RRHHRepo";
 import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
@@ -276,6 +277,9 @@ export function MatrizAsistenciaView({ projectId }: { projectId: string }) {
       setTimeout(() => setSaved(false), 2500);
     } catch (error: unknown) {
       console.error(error);
+      toast.error(
+        "No se pudo guardar la asistencia del mes. No se guardó nada — vuelve a intentarlo.",
+      );
     } finally {
       setSaving(false);
     }

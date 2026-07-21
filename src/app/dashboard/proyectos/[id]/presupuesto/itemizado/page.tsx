@@ -55,7 +55,9 @@ import {
   type ItemItemizado,
 } from "@/lib/services/itemizadoService";
 import { estadoHerramientaService } from "@/lib/services/estadoHerramientaService";
-import type { NodoGantt } from "@/lib/domain/programacion/timelineEngine";
+import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
+import { generarCronogramaDesdeItemizado } from "@/lib/services/programacionService";
 import { configuracionEconomicaService } from "@/lib/services/configuracionEconomicaService";
 import {
   calcularCierreFinanciero,
@@ -111,6 +113,7 @@ const ESTADO_ITEMIZADO_DEFAULT: EstadoItemizado = {
 export default function ItemizadoPage() {
   const { proyectoId, proyecto } = useProyectoActivo();
   const router = useRouter();
+  const { sesion } = useAuth();
   const { requirePro } = useProGate();
 
   // ── Persistencia: Firestore fuente de verdad · localStorage solo caché ─────
@@ -345,43 +348,42 @@ export default function ItemizadoPage() {
     }
   }, [items, cierre, proyectoId, proyecto]);
 
-  // ── Cargar en Gantt — convierte partidas a NodoGantt y navega ───────────
+  // ── Generar Gantt desde el itemizado ────────────────────────────────────
+  // ⚠ FIX (barrido #3, 21-jul): antes esto escribía a un blob
+  // estadoHerramientaService "programacion" que la página de Gantt NO lee
+  // (el Gantt lee la colección proyectos/{id}/cronograma). Resultado: el
+  // botón mostraba éxito, navegaba, y el Gantt aparecía VACÍO — éxito falso.
+  // Ahora usa el generador real (mismo que el botón de la página Gantt), que
+  // escribe en la colección correcta, y solo celebra si de verdad creó tareas.
   const [ganttOk, setGanttOk] = useState(false);
   const enviarAGantt = useCallback(async () => {
     if (!proyectoId || items.length === 0) return;
+    const empresaId = sesion?.organizationId;
+    if (!empresaId) {
+      toast.error("No se pudo identificar tu organización. Vuelve a iniciar sesión.");
+      return;
+    }
     try {
-      // ⚠ duracionDias es un PLACEHOLDER (cantidad/10, mín. 1 día) — no deriva
-      // de ningún rendimiento real de cuadrilla. El Itemizado no tiene dato
-      // de rendimiento por partida (eso vive en la Mano de Obra del APU, y no
-      // todo ítem llega desde un APU). Sirve solo para poblar el Gantt con un
-      // orden de magnitud editable; el usuario DEBE ajustar cada duración
-      // real en la planilla de Programación antes de usarla como plazo.
-      const tareas: NodoGantt[] = items.map((item, idx) => ({
-        tareaId: item.id,
-        partidaId: item.filaId || item.id,
-        duracionDias: Math.max(1, Math.round((item.cantidadTotal ?? 1) / 10)),
-        predecesoras: idx > 0 ? [items[idx - 1].id] : [],
-        recursos: [],
-        avanceReal: 0,
-        holgura: 0,
-      }));
-      await estadoHerramientaService.guardar(
-        proyectoId,
-        "programacion",
-        { tareas },
-        `Carga automática desde Itemizado (${tareas.length} partidas)`,
-      );
+      const res = await generarCronogramaDesdeItemizado(empresaId, proyectoId);
+      if ("error" in res) {
+        toast.error(res.error);
+        return;
+      }
       setGanttOk(true);
+      toast.success(
+        `Cronograma generado: ${res.creadas} tareas. Ajusta las duraciones en Programación.`,
+      );
       setTimeout(() => {
         setGanttOk(false);
-        router.push(
-          `/dashboard/proyectos/${proyectoId}/programacion`,
-        );
-      }, 800);
+        router.push(`/dashboard/proyectos/${proyectoId}/programacion`);
+      }, 900);
     } catch (err) {
       console.warn("[itemizado→gantt]", err);
+      toast.error(
+        "No se pudo generar el cronograma. Revisa tu conexión e inténtalo de nuevo.",
+      );
     }
-  }, [proyectoId, items, router]);
+  }, [proyectoId, items, router, sesion]);
 
   // ── PDF Export ────────────────────────────────────────────────────────────
   const exportarPDF = useCallback(() => {
