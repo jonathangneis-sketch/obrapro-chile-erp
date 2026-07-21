@@ -321,16 +321,27 @@ export default function ItemizadoPage() {
 
   // ── Enviar a Presupuesto Maestro — caso de uso en servicio (auditado) ──────
   const enviarAPresupuesto = useCallback(async () => {
-    if (!proyectoId) return;
+    // Guard honesto: sin ítems no hay nada que enviar — antes se enviaba
+    // vacío y el botón mostraba "✓ Enviado" igual (éxito falso).
+    if (!proyectoId || items.length === 0) return;
     try {
-      await enviarItemizadoAPresupuesto(proyectoId, items, cierre, {
+      const res = await enviarItemizadoAPresupuesto(proyectoId, items, cierre, {
         nombreProyecto: proyecto?.nombre ?? "Proyecto",
         mandante: proyecto?.mandante ?? proyecto?.cliente ?? "Mandante",
       });
+      if (res.partidasEscritas === 0) {
+        alert(
+          "No se escribió ninguna partida en el Presupuesto Maestro. Revisa que los ítems tengan capítulo asignado.",
+        );
+        return;
+      }
       setSentOk(true);
       setTimeout(() => setSentOk(false), 3000);
     } catch (error) {
       console.warn("[itemizado] No se pudo enviar al presupuesto:", error);
+      alert(
+        "Error al enviar al Presupuesto Maestro. Revisa tu conexión e inténtalo de nuevo.",
+      );
     }
   }, [items, cierre, proyectoId, proyecto]);
 

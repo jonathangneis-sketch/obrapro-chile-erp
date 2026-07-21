@@ -174,7 +174,7 @@ export async function enviarItemizadoAPresupuesto(
     mandante: string;
     contratista?: string;
   },
-): Promise<void> {
+): Promise<{ partidasEscritas: number }> {
   const capMap = new Map<string, ItemItemizado[]>();
   for (const it of items) {
     const c = capMap.get(it.capitulo);
@@ -182,26 +182,44 @@ export async function enviarItemizadoAPresupuesto(
     else capMap.set(it.capitulo, [it]);
   }
 
-  const capitulos = CAPITULOS_NCH1156.map((c) => ({
-    id: c.id,
-    nombre: c.nombre,
-    // Código correlativo por capítulo (ej. "1.001", "1.002"). Antes se
-    // intentaba derivar el correlativo de it.filaId quitando el prefijo
-    // "item_", pero el id real generado en la página de cubicación tiene
-    // formato "i<timestamp>-<n>" (ver ingenieria/cubicacion/page.tsx, uid()),
-    // por lo que el replace() nunca coincidía y el código resultante era el
-    // id completo sin sentido (ej. "1.i1737123456789-3"). Se usa ahora un
-    // índice correlativo real dentro del capítulo.
-    partidas: (capMap.get(`${c.id}. ${c.nombre}`) ?? []).map((it, idx) => ({
+  // Código correlativo por capítulo (ej. "1.001", "1.002"). Antes se
+  // intentaba derivar el correlativo de it.filaId quitando el prefijo
+  // "item_", pero el id real generado en la página de cubicación tiene
+  // formato "i<timestamp>-<n>" (ver ingenieria/cubicacion/page.tsx, uid()),
+  // por lo que el replace() nunca coincidía y el código resultante era el
+  // id completo sin sentido (ej. "1.i1737123456789-3"). Se usa ahora un
+  // índice correlativo real dentro del capítulo.
+  const mapPartidas = (arr: ItemItemizado[], capId: string) =>
+    arr.map((it, idx) => ({
       id: it.id,
-      codigo: `${c.id}.${String(idx + 1).padStart(3, "0")}`,
+      codigo: `${capId}.${String(idx + 1).padStart(3, "0")}`,
       descripcion: it.descripcion,
       unidad: it.unidad,
       cantidad: it.cantidadTotal,
       precioUnitario: it.precioUnitario,
       totalNeto: it.totalNeto,
-    })),
-  }));
+    }));
+
+  // ⚠ FIX (21-jul-2026, recorrido en vivo): antes SOLO se buscaban las claves
+  // canónicas "N. Nombre" de CAPITULOS_NCH1156. Los ítems provenientes de la
+  // planilla manual traen como capítulo su categoría ("Obras de Hormigón",
+  // "Terminaciones", …) — ninguna calzaba, TODAS las partidas se descartaban
+  // en silencio y el botón igual mostraba "✓ Enviado" (éxito falso).
+  // REGLA: ningún ítem del usuario se descarta jamás — todo capítulo no
+  // reconocido se agrega como capítulo adicional después de los NCh 1156.
+  const clavesUsadas = new Set<string>();
+  const capitulos = CAPITULOS_NCH1156.map((c) => {
+    const clave = `${c.id}. ${c.nombre}`;
+    const arr = capMap.get(clave) ?? [];
+    if (arr.length > 0) clavesUsadas.add(clave);
+    return { id: c.id, nombre: c.nombre, partidas: mapPartidas(arr, c.id) };
+  });
+  let extraId = CAPITULOS_NCH1156.length;
+  for (const [clave, arr] of capMap) {
+    if (clavesUsadas.has(clave) || arr.length === 0) continue;
+    const id = String(extraId++);
+    capitulos.push({ id, nombre: clave, partidas: mapPartidas(arr, id) });
+  }
 
   await estadoHerramientaService.guardar(
     proyectoId,
@@ -224,6 +242,7 @@ export async function enviarItemizadoAPresupuesto(
   // bloqueo F30-1) — leen todos de proyectos/{id}/presupuesto_partidas vía
   // presupuestoMaestroService. Sin este paso las partidas del itemizado
   // jamás llegaban al Presupuesto Maestro real ni eran facturables.
+  let partidasEscritas = 0;
   for (const c of capitulos) {
     for (const p of c.partidas) {
       await presupuestoMaestroService.savePartida(proyectoId, {
@@ -237,6 +256,10 @@ export async function enviarItemizadoAPresupuesto(
         itemId: "",
         avancePct: 0,
       });
+      partidasEscritas++;
     }
   }
+  // El llamador DEBE verificar este conteo: un envío que escribió 0
+  // partidas no es un éxito y no debe mostrarse como tal.
+  return { partidasEscritas };
 }

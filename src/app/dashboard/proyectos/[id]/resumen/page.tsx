@@ -41,6 +41,8 @@ interface ProyectoView {
   comuna?: string;
   region?: string;
   presupuesto: number;
+  /** Campo canónico escrito por /api/projects al crear la obra. */
+  presupuestoTotal?: number;
   avance: number;
   fechaInicio?: string;
   fechaTermino?: string;
@@ -208,7 +210,9 @@ export default function ProyectoResumenPage() {
         {/* ── METRICS GRID ── */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           {[
-            { label: "Presupuesto Asignado", value: formatCLP(proyecto.presupuesto || 0), icon: DollarSign },
+            // presupuestoTotal es el campo canónico (lo escribe /api/projects);
+            // `presupuesto` queda como fallback de documentos legados.
+            { label: "Presupuesto Asignado", value: formatCLP(proyecto.presupuestoTotal || proyecto.presupuesto || 0), icon: DollarSign },
             { label: "Avance Físico", value: `${proyecto.avance || 0}%`, icon: TrendingUp },
             { label: "Fuerza Laboral", value: stats.trabajadores, icon: Users },
             { 

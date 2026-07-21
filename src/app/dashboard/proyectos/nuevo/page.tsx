@@ -168,8 +168,8 @@ export default function NuevoProyectoPage() {
             </span>
           </h1>
           <p className="text-neutral-400 font-medium text-lg leading-relaxed">
-            {isLicitacion 
-              ? "Inicializa el entorno de la licitación. Activa los motores de Inteligencia Artificial y cálculo normativo para estructurar una oferta matemática y legalmente invencible." 
+            {isLicitacion
+              ? "Inicializa el entorno de la licitación: cubicación, presupuesto con cierre NCh 1156 y programación, con los motores de cálculo normativo del sistema."
               : "Registra una obra particular o ya adjudicada para comenzar su control financiero, bodega y avance en terreno inmediatamente."}
           </p>
         </motion.div>
@@ -304,7 +304,7 @@ export default function NuevoProyectoPage() {
                     <h4 className={cn("font-bold", autoApu ? "text-blue-400" : "text-white")}>Cubicación & APU</h4>
                     {autoApu && <span className="text-[9px] bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded-sm font-bold uppercase tracking-wider">Activo</span>}
                   </div>
-                  <p className="text-xs text-neutral-400 leading-relaxed font-medium">Enlaza tu presupuesto a la base de precios 2026 para reventar el precio sin destruir tu margen operativo.</p>
+                  <p className="text-xs text-neutral-400 leading-relaxed font-medium">Enlaza tu presupuesto a la base de precios referencial para partir la cubicación con valores editables por partida.</p>
                 </div>
               </div>
 

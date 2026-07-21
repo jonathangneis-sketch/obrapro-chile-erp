@@ -30,6 +30,8 @@ import { APURepository } from "@/lib/repositories/APURepository";
 import { APU } from "@/types/apu";
 import { useAuth } from "@/contexts/AuthContext";
 import { configuracionEconomicaService } from "@/lib/services/configuracionEconomicaService";
+import { PDFService } from "@/lib/services/pdfService";
+import type { Presupuesto } from "@/types/presupuestos";
 import {
   calcularCierreFinanciero,
   CONFIGURACION_ECONOMICA_DEFAULT,
@@ -94,10 +96,12 @@ function TabButton({
 function PartidasTab({
   partidas,
   proyectoId,
+  proyectoNombre,
   configEconomica,
 }: {
   partidas: Partida[];
   proyectoId: string;
+  proyectoNombre?: string;
   configEconomica: ConfiguracionEconomica | null;
 }) {
   const { sesion } = useAuth();
@@ -196,6 +200,49 @@ function PartidasTab({
           </p>
         </div>
         <div className="flex gap-2">
+          {partidas.length > 0 && (
+            <button
+              onClick={() => {
+                // Propuesta exportable — broche del wedge (21-jul-2026).
+                // Mapea partidas + cierre NCh1156 al contrato Presupuesto
+                // que consume PDFService.generateBudgetPDF.
+                void PDFService.generateBudgetPDF(
+                  {
+                    id: proyectoId,
+                    proyectoId,
+                    version: 1,
+                    items: partidas.map((p) => ({
+                      item: p.codigo,
+                      descripcion: p.descripcion,
+                      unidad: p.unidad,
+                      cantidad: p.cantidad,
+                      precioUnitario: p.precioUnitario,
+                      total: p.cantidad * p.precioUnitario,
+                    })),
+                    porcentajes: {
+                      gastosGenerales: cierre.gastosGenerales.pct,
+                      utilidad: cierre.utilidad.pct,
+                      imprevistos: cierre.imprevistos.pct,
+                      iva: cierre.ivaPct,
+                    },
+                    totales: {
+                      costoDirecto: cierre.costoDirecto,
+                      montoGastosGenerales: cierre.gastosGenerales.monto,
+                      montoUtilidad: cierre.utilidad.monto,
+                      montoImprevistos: cierre.imprevistos.monto,
+                      totalNeto: cierre.subtotalNeto,
+                      montoIva: cierre.montoIva,
+                      totalBruto: cierre.totalPresupuesto,
+                    },
+                  } as Presupuesto,
+                  proyectoNombre || "Proyecto",
+                );
+              }}
+              className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-emerald-500 transition-all"
+            >
+              <FileText size={14} /> Exportar Propuesta PDF
+            </button>
+          )}
           <button
             onClick={() => {
               setShowImportApu(true);
@@ -1063,6 +1110,7 @@ export function PanelPresupuestoMaestro({
             <PartidasTab
               partidas={partidas}
               proyectoId={proyectoId ?? ""}
+              proyectoNombre={proyectoNombre}
               configEconomica={configEconomica}
             />
           </motion.div>
