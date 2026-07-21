@@ -14,6 +14,7 @@
 import { APUEngine, type APUDetallado } from "@/lib/engines/apuEngine";
 import { estadoHerramientaService } from "./estadoHerramientaService";
 import type { ItemItemizado, ConfigCierre } from "./itemizadoService";
+import { CAPITULOS_NCH1156 } from "@/lib/data/apuData";
 
 interface EstadoItemizado {
   items: ItemItemizado[];
@@ -42,31 +43,45 @@ export interface ResultadoEnvioItemizado {
 export async function enviarAPUAItemizado(
   proyectoId: string,
   apu: APUDetallado,
-  leyesPct: number
+  leyesPct: number,
 ): Promise<ResultadoEnvioItemizado> {
-  if (!proyectoId) throw new Error("enviarAPUAItemizado: se requiere proyecto activo.");
+  if (!proyectoId)
+    throw new Error("enviarAPUAItemizado: se requiere proyecto activo.");
 
   // Recalcular siempre con el motor — nunca confiar en costos cacheados de UI.
   const calculado = APUEngine.calcularAPUDetallado(apu, leyesPct);
 
   const precioUnitario = calculado.precioUnitario ?? 0;
-  const cantidadTotal  = calculado.cantidad       ?? 1;
+  const cantidadTotal = calculado.cantidad ?? 1;
+
+  // El capítulo debe quedar en el mismo formato canónico "{id}. {nombre}"
+  // que usa toda la cadena Itemizado (select de capítulo, capMap de
+  // enviarItemizadoAPresupuesto, subtotales por capítulo en la UI). Antes se
+  // guardaba solo el id crudo (ej. "3") o el string "Otros", que nunca
+  // coincidía con ninguna clave real — el ítem quedaba invisible en los
+  // subtotales y, peor, se perdía silenciosamente al enviar al Presupuesto
+  // Maestro (capMap.get(`${c.id}. ${c.nombre}`) nunca lo encontraba).
+  const capId = calculado.codigo?.split(".")[0] ?? "";
+  const capInfo =
+    CAPITULOS_NCH1156.find((c) => c.id === capId) ??
+    CAPITULOS_NCH1156.find((c) => c.id === "4") ??
+    CAPITULOS_NCH1156[CAPITULOS_NCH1156.length - 1];
 
   const item: ItemItemizado = {
-    id:             crypto.randomUUID(),
-    filaId:         `apu_${apu.id ?? crypto.randomUUID()}`,
-    capitulo:       calculado.codigo?.split(".")[0] ?? "Otros",
-    descripcion:    calculado.descripcion || "Partida desde APU",
-    unidad:         calculado.unidad      ?? "gl",
+    id: crypto.randomUUID(),
+    filaId: `apu_${apu.id ?? crypto.randomUUID()}`,
+    capitulo: `${capInfo.id}. ${capInfo.nombre}`,
+    descripcion: calculado.descripcion || "Partida desde APU",
+    unidad: calculado.unidad ?? "gl",
     cantidadTotal,
     precioUnitario,
-    totalNeto:      cantidadTotal * precioUnitario,
+    totalNeto: cantidadTotal * precioUnitario,
   };
 
   // Cargar estado actual del itemizado (o vacío).
   const { estado } = await estadoHerramientaService.cargar<EstadoItemizado>(
     proyectoId,
-    "itemizado"
+    "itemizado",
   );
   const itemizado: EstadoItemizado = estado?.data
     ? { ...ESTADO_DEFAULT, ...estado.data, items: estado.data.items ?? [] }
@@ -78,7 +93,7 @@ export async function enviarAPUAItemizado(
     proyectoId,
     "itemizado",
     { ...itemizado, items },
-    `Partida "${item.descripcion}" enviada desde APU al Itemizado`
+    `Partida "${item.descripcion}" enviada desde APU al Itemizado`,
   );
 
   return { item, totalItems: items.length };

@@ -1,5 +1,17 @@
 import { db } from "../firebase";
-import { collection, doc, getDoc, getDocs, query, where, writeBatch, serverTimestamp, orderBy, limit, deleteDoc } from "firebase/firestore";
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  where,
+  writeBatch,
+  serverTimestamp,
+  orderBy,
+  limit,
+  deleteDoc,
+} from "firebase/firestore";
 import type { User } from "firebase/auth";
 import { APU, APUDetail } from "@/types/apu";
 import { Presupuesto } from "@/types/presupuestos";
@@ -10,7 +22,6 @@ const COLLECTION_NAME = "apus";
 const PRESUPUESTOS_COLLECTION = "presupuestos";
 
 export class APURepository {
-  
   /**
    * Obtiene un APU por su ID, reconstruyendo la subcolección de detalles
    */
@@ -18,12 +29,14 @@ export class APURepository {
     const docRef = doc(db, COLLECTION_NAME, id);
     const snap = await getDoc(docRef);
     if (!snap.exists()) return null;
-    
+
     const apuData = snap.data() as APU;
-    
-    const detallesSnap = await getDocs(collection(db, COLLECTION_NAME, id, "detalles"));
-    apuData.detalles = detallesSnap.docs.map(d => d.data() as APUDetail);
-    
+
+    const detallesSnap = await getDocs(
+      collection(db, COLLECTION_NAME, id, "detalles"),
+    );
+    apuData.detalles = detallesSnap.docs.map((d) => d.data() as APUDetail);
+
     return apuData;
   }
 
@@ -34,12 +47,24 @@ export class APURepository {
     const q = query(
       collection(db, COLLECTION_NAME),
       where("organizationId", "==", organizationId),
-      orderBy("actualizadoEn", "desc")
     );
     const snap = await getDocs(q);
-    // Nota: listByOrganization devuelve APUs sin cargar todos los detalles de subcolecciones 
+    // Nota: listByOrganization devuelve APUs sin cargar todos los detalles de subcolecciones
     // por rendimiento de la lista general. Si necesitan detalles, usan getById.
-    return snap.docs.map(d => ({ ...d.data(), detalles: [] } as unknown as APU));
+    const apus = snap.docs.map(
+      (d) => ({ ...d.data(), detalles: [] }) as unknown as APU,
+    );
+    // Ordenar en memoria para evitar errores de índice compuesto faltante en Firebase
+    return apus.sort((a, b) => {
+      const getMs = (val: any) => {
+        if (!val) return 0;
+        if (typeof val === "string") return new Date(val).getTime();
+        if (val.toMillis) return val.toMillis();
+        if (val.seconds) return val.seconds * 1000;
+        return 0;
+      };
+      return getMs(b.actualizadoEn) - getMs(a.actualizadoEn);
+    });
   }
 
   /**
@@ -49,11 +74,11 @@ export class APURepository {
     const { detalles, ...cabecera } = apu;
     const batch = writeBatch(db);
     const docRef = doc(db, COLLECTION_NAME, apu.id);
-    
+
     batch.set(docRef, {
       ...cabecera,
       creadoEn: serverTimestamp(),
-      actualizadoEn: serverTimestamp()
+      actualizadoEn: serverTimestamp(),
     });
 
     if (detalles && detalles.length > 0) {
@@ -78,7 +103,7 @@ export class APURepository {
     if (Object.keys(cabecera).length > 0) {
       batch.update(docRef, {
         ...cabecera,
-        actualizadoEn: serverTimestamp()
+        actualizadoEn: serverTimestamp(),
       });
     }
 
@@ -106,7 +131,7 @@ export class APURepository {
   async isResourceUsed(recursoId: string): Promise<boolean> {
     const q = query(
       collection(db, COLLECTION_NAME),
-      where("recursosIds", "array-contains", recursoId)
+      where("recursosIds", "array-contains", recursoId),
     );
     // Limit to 1, we just need to know if ANY exists
     const snap = await getDocs(query(q, limit(1)));
@@ -144,9 +169,14 @@ export class APURepository {
    *   futura entrada de auditoría/historial pueda sumarse al mismo batch
    *   atómico sin refactorizar la firma del método.
    */
-  async savePresupuesto(presupuesto: Presupuesto, user: User): Promise<Presupuesto> {
+  async savePresupuesto(
+    presupuesto: Presupuesto,
+    user: User,
+  ): Promise<Presupuesto> {
     if (!presupuesto.proyectoId) {
-      throw new Error("El presupuesto debe pertenecer a un proyecto (proyectoId requerido).");
+      throw new Error(
+        "El presupuesto debe pertenecer a un proyecto (proyectoId requerido).",
+      );
     }
 
     const organizationId = await getOrganizationId(user);

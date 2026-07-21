@@ -6,6 +6,7 @@ import {
   getClientIp,
   RATE_LIMIT_CONFIGS,
 } from "@/lib/infrastructure/rateLimiter";
+import { withRetry } from "@/lib/infrastructure/retry";
 
 /**
  * ObraPro Chile — Ruta de IA Académica (Gemini)
@@ -62,8 +63,8 @@ export async function POST(req: Request) {
 Estás ayudando con la asignatura: ${subject || "Ingeniería General"}.
 Responde de manera precisa y técnica, referenciando normativas chilenas cuando aplique (NCh, OGUC, RIDAA, RIC, DS N°066, etc).`;
 
-    const result = await model.generateContent(
-      `${systemPrompt}\n\nConsulta: ${prompt}`,
+    const result = await withRetry(() =>
+      model.generateContent(`${systemPrompt}\n\nConsulta: ${prompt}`),
     );
     const text = result.response.text();
 

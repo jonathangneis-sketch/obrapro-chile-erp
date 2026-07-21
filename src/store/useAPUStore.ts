@@ -65,13 +65,21 @@ function flushGuardadoPendiente(): Promise<void> {
     .then((guardado) => {
       useAPUStore.setState((state) =>
         state.presupuesto?.proyectoId === guardado.proyectoId
-          ? { presupuesto: guardado, isDirty: false, isSaving: false, lastSavedAt: guardado.actualizadoEn }
-          : { isSaving: false }
+          ? {
+              presupuesto: guardado,
+              isDirty: false,
+              isSaving: false,
+              lastSavedAt: guardado.actualizadoEn,
+            }
+          : { isSaving: false },
       );
     })
     .catch((err: unknown) => {
       console.error("[useAPUStore] Error guardando presupuesto (flush)", err);
-      useAPUStore.setState({ isSaving: false, error: "No se pudo guardar el presupuesto." });
+      useAPUStore.setState({
+        isSaving: false,
+        error: "No se pudo guardar el presupuesto.",
+      });
     });
 }
 
@@ -110,7 +118,9 @@ interface APUStoreState {
   setUser: (user: User | null) => void;
   cargarPresupuesto: (proyectoId: string) => Promise<void>;
   actualizarItems: (items: PresupuestoItem[]) => void;
-  actualizarPorcentajes: (porcentajes: Partial<Presupuesto["porcentajes"]>) => void;
+  actualizarPorcentajes: (
+    porcentajes: Partial<Presupuesto["porcentajes"]>,
+  ) => void;
   /** Fuerza el guardado inmediato, saltándose el debounce de 800ms. */
   guardarAhora: () => Promise<void>;
   reset: () => void;
@@ -198,12 +208,18 @@ export const useAPUStore = create<APUStoreState>((set, get) => ({
   },
 
   guardarAhora: async () => {
-    if (guardarTimer) { clearTimeout(guardarTimer); guardarTimer = null; }
+    if (guardarTimer) {
+      clearTimeout(guardarTimer);
+      guardarTimer = null;
+    }
     await flushGuardadoPendiente();
   },
 
   reset: () => {
-    if (guardarTimer) { clearTimeout(guardarTimer); guardarTimer = null; }
+    if (guardarTimer) {
+      clearTimeout(guardarTimer);
+      guardarTimer = null;
+    }
     pendingPresupuesto = null;
     pendingUser = null;
     set({
@@ -229,13 +245,19 @@ export const useAPUStore = create<APUStoreState>((set, get) => ({
 
     // Si quedó un guardado pendiente de OTRO proyecto (cambio rápido de
     // contexto), se fuerza antes de reemplazarlo — nunca se pierde un write.
-    if (pendingPresupuesto && pendingPresupuesto.proyectoId !== presupuesto.proyectoId) {
+    if (
+      pendingPresupuesto &&
+      pendingPresupuesto.proyectoId !== presupuesto.proyectoId
+    ) {
       void flushGuardadoPendiente();
     }
 
     pendingPresupuesto = presupuesto;
     pendingUser = currentUser;
     if (guardarTimer) clearTimeout(guardarTimer);
-    guardarTimer = setTimeout(() => void flushGuardadoPendiente(), GUARDAR_DEBOUNCE_MS);
+    guardarTimer = setTimeout(
+      () => void flushGuardadoPendiente(),
+      GUARDAR_DEBOUNCE_MS,
+    );
   },
 }));

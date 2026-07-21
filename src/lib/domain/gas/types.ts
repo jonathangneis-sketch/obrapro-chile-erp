@@ -4,15 +4,25 @@
  */
 
 // ── Re-exports del motor ─────────────────────────────────────────────────────
-export type { GasType, GasFittings, GasSection, GasSectionResult, GasAuditResult } from '@/lib/engines/gas';
+export type {
+  GasType,
+  GasFittings,
+  GasSection,
+  GasSectionResult,
+  GasAuditResult,
+} from "@/lib/engines/gas";
 
 // ── Tipo de instalación ──────────────────────────────────────────────────────
 
 /** Tipo de instalación GLP — determina limitaciones reglamentarias */
-export type TipoInstalacionGLP = 'CILINDROS_45KG' | 'TANQUE_120KG' | 'TANQUE_500KG' | 'TANQUE_1000KG';
+export type TipoInstalacionGLP =
+  | "CILINDROS_45KG"
+  | "TANQUE_120KG"
+  | "TANQUE_500KG"
+  | "TANQUE_1000KG";
 
 /** Método para calcular longitudes equivalentes de accesorios */
-export type MetodoFittings = 'TABLA_IX' | 'FACTOR_20PCT';
+export type MetodoFittings = "TABLA_IX" | "FACTOR_20PCT";
 
 // ── Artefacto de gas ─────────────────────────────────────────────────────────
 
@@ -31,10 +41,10 @@ export interface GasTramoDomainInput {
   nombre: string;
   longitudFisicaM: number;
   diametroInteriorMm: number;
-  material: 'Cobre Tipo L' | 'Cobre Tipo K' | 'Acero Sch 40' | 'PE SDR 11';
+  material: "Cobre Tipo L" | "Cobre Tipo K" | "Acero Sch 40" | "PE SDR 11";
   /** Caudal simultáneo que circula por este tramo (m³/h) */
   caudalM3h: number;
-  fittings: import('@/lib/engines/gas').GasFittings;
+  fittings: import("@/lib/engines/gas").GasFittings;
   /** Artefacto o punto de entrega al final del tramo (solo descriptivo) */
   artefacto?: string;
 }
@@ -43,21 +53,21 @@ export interface GasTramoDomainInput {
 
 export interface GasTramoResult {
   tramo: GasTramoDomainInput;
-  leqFittingsM: number;   // Longitud equivalente de accesorios (Tabla IX DS 66)
+  leqFittingsM: number; // Longitud equivalente de accesorios (Tabla IX DS 66)
   longitudEfectivaM: number; // L_fisico + L_eq_fittings
   deltaPMbar: number;
   deltaPPa: number;
   deltaPAcumMbar: number; // ΔP acumulada desde la fuente
   deltaPAcumPa: number;
   velocidadMs: number;
-  esCritico: boolean;     // true si es el punto final del camino crítico (max ΔP acumulada)
+  esCritico: boolean; // true si es el punto final del camino crítico (max ΔP acumulada)
   isValid: boolean;
   warnings: string[];
 }
 
 // ── Artefactos Tipo A — DS N°66 Art. 61, 62, 63 ─────────────────────────────
 
-export type TipoVentilacionTipoA = 'DIRECTA' | 'INDIRECTA';
+export type TipoVentilacionTipoA = "DIRECTA" | "INDIRECTA";
 
 export interface ArtefactoTipoAInput {
   potenciaKw: number;
@@ -97,7 +107,7 @@ export interface BateriaResult {
   potenciaTotalKw: number;
   caudalTotalM3h: number;
   temperaturaDisenoCelsius: number;
-  tasaVaporizacionKgh: number;    // kg/h por unidad al temp de diseño
+  tasaVaporizacionKgh: number; // kg/h por unidad al temp de diseño
   cantidadUnidades: number;
   cantidadMinimaPorRespaldo: number; // 2× para instalaciones críticas
   warnings: string[];
@@ -106,7 +116,7 @@ export interface BateriaResult {
 // ── Resultado red completa ────────────────────────────────────────────────────
 
 export interface GasNetworkResult {
-  gasType: import('@/lib/engines/gas').GasType;
+  gasType: import("@/lib/engines/gas").GasType;
   metodoFittings: MetodoFittings;
   comuna: string;
   temperaturaDisenoCelsius: number;

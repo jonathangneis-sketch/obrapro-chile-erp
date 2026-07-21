@@ -1,0 +1,141 @@
+import {
+  collection,
+  doc,
+  getDocs,
+  addDoc,
+  updateDoc,
+  query,
+  where,
+  serverTimestamp,
+} from "firebase/firestore";
+import { db } from "@/lib/firebase";
+
+export class LegalRepository {
+  // --- Recepciones DOM ---
+  async listRecepcionesDOM(orgId: string): Promise<any[]> {
+    const q = query(
+      collection(db, "recepciones_dom"),
+      where("organizationId", "==", orgId),
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  }
+
+  async saveRecepcionDOM(orgId: string, data: any) {
+    await addDoc(collection(db, "recepciones_dom"), {
+      ...data,
+      organizationId: orgId,
+      _ts: serverTimestamp(),
+    });
+  }
+
+  // --- Permisos DOM ---
+  async listPermisosDOM(orgId: string): Promise<any[]> {
+    const q = query(
+      collection(db, "permisos_dom"),
+      where("organizationId", "==", orgId),
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  }
+
+  async savePermisoDOM(orgId: string, data: any) {
+    const ref = await addDoc(collection(db, "permisos_dom"), {
+      ...data,
+      organizationId: orgId,
+      creadoEn: serverTimestamp(),
+    });
+    return { id: ref.id, ...data };
+  }
+
+  async updatePermisoHitos(permisoId: string, hitos: any[]) {
+    await updateDoc(doc(db, "permisos_dom", permisoId), { hitos });
+  }
+
+  async updatePermisoChecklist(
+    permisoId: string,
+    checklist: Record<string, boolean>,
+  ) {
+    await updateDoc(doc(db, "permisos_dom", permisoId), { checklist });
+  }
+
+  // --- Normativas ---
+  async listNormativas(orgId: string): Promise<any[]> {
+    const q = query(
+      collection(db, "legal_normativas"),
+      where("organizationId", "==", orgId),
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  }
+
+  async saveNormativa(orgId: string, data: any) {
+    const docRef = await addDoc(collection(db, "legal_normativas"), {
+      ...data,
+      organizationId: orgId,
+      creadoEn: serverTimestamp(),
+    });
+    return { id: docRef.id, ...data, organizationId: orgId };
+  }
+
+  // --- Auditorias ---
+  async listAuditorias(orgId: string): Promise<any[]> {
+    const q = query(
+      collection(db, "legal_auditorias"),
+      where("organizationId", "==", orgId),
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  }
+
+  async saveAuditoria(orgId: string, data: any) {
+    const docRef = await addDoc(collection(db, "legal_auditorias"), {
+      ...data,
+      organizationId: orgId,
+      creadoEn: serverTimestamp(),
+    });
+    return { id: docRef.id, ...data, organizationId: orgId };
+  }
+
+  async updateAuditoriaEstado(id: string, estado: string) {
+    await updateDoc(doc(db, "legal_auditorias", id), { estado });
+  }
+
+  // --- Informes ITO ---
+  async listInformesITO(orgId: string): Promise<any[]> {
+    const q = query(
+      collection(db, "ito_informes"),
+      where("organizationId", "==", orgId),
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  }
+
+  async saveInformeITO(orgId: string, data: any) {
+    await addDoc(collection(db, "ito_informes"), {
+      ...data,
+      organizationId: orgId,
+      _ts: serverTimestamp(),
+    });
+  }
+
+  // --- Expediente Técnico ---
+  async listExpedienteDocs(orgId: string): Promise<any[]> {
+    const q = query(
+      collection(db, "expediente_docs"),
+      where("organizationId", "==", orgId),
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  }
+
+  async saveExpedienteDoc(orgId: string, data: any) {
+    await addDoc(collection(db, "expediente_docs"), {
+      ...data,
+      organizationId: orgId,
+      createdAt: serverTimestamp(),
+    });
+  }
+}
+
+export const legalRepository = new LegalRepository();

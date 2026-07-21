@@ -1,4 +1,7 @@
-export type SanitaryNetworkType = "AGUA_FRIA" | "AGUA_CALIENTE" | "ALCANTARILLADO";
+export type SanitaryNetworkType =
+  | "AGUA_FRIA"
+  | "AGUA_CALIENTE"
+  | "ALCANTARILLADO";
 
 export interface SanitaryArtifact {
   id: string;
@@ -10,12 +13,48 @@ export interface SanitaryArtifact {
 
 export const SANITARY_ARTIFACTS: SanitaryArtifact[] = [
   { id: "wc", name: "WC", uehFria: 3, uehCaliente: 0, uehAlcantarillado: 3 },
-  { id: "lavamanos", name: "Lavamanos", uehFria: 1, uehCaliente: 1, uehAlcantarillado: 1 },
-  { id: "ducha", name: "Ducha", uehFria: 2, uehCaliente: 2, uehAlcantarillado: 2 },
-  { id: "tina", name: "Tina", uehFria: 3, uehCaliente: 3, uehAlcantarillado: 3 },
-  { id: "lavaplatos", name: "Lavaplatos", uehFria: 3, uehCaliente: 3, uehAlcantarillado: 3 },
-  { id: "lavadero", name: "Lavadero", uehFria: 3, uehCaliente: 3, uehAlcantarillado: 3 },
-  { id: "lavadora", name: "Lavadora", uehFria: 3, uehCaliente: 3, uehAlcantarillado: 3 },
+  {
+    id: "lavamanos",
+    name: "Lavamanos",
+    uehFria: 1,
+    uehCaliente: 1,
+    uehAlcantarillado: 1,
+  },
+  {
+    id: "ducha",
+    name: "Ducha",
+    uehFria: 2,
+    uehCaliente: 2,
+    uehAlcantarillado: 2,
+  },
+  {
+    id: "tina",
+    name: "Tina",
+    uehFria: 3,
+    uehCaliente: 3,
+    uehAlcantarillado: 3,
+  },
+  {
+    id: "lavaplatos",
+    name: "Lavaplatos",
+    uehFria: 3,
+    uehCaliente: 3,
+    uehAlcantarillado: 3,
+  },
+  {
+    id: "lavadero",
+    name: "Lavadero",
+    uehFria: 3,
+    uehCaliente: 3,
+    uehAlcantarillado: 3,
+  },
+  {
+    id: "lavadora",
+    name: "Lavadora",
+    uehFria: 3,
+    uehCaliente: 3,
+    uehAlcantarillado: 3,
+  },
 ];
 
 // ── Límites Normativos DS N°50 Art. 52 ──────────────────────────────────────
@@ -40,6 +79,7 @@ export interface SanitarySegment {
 
 export interface SegmentAuditResult {
   segmentId: string;
+  longitudCm: number; // metraje real del tramo (para BOM — ver sanitaryAdapter)
   ueh: number;
   qmpLmin: number;
   qmpLs: number;
@@ -77,22 +117,28 @@ export class SanitaryEngine {
     return 50;
   }
 
-  public static getDiametroComercial(material: string, internalDiamMm: number): number {
+  public static getDiametroComercial(
+    material: string,
+    internalDiamMm: number,
+  ): number {
     // Basic mapping for internal to nominal commercial diameter
     if (material === "PVC") {
       const standards = [20, 25, 32, 40, 50, 63, 75, 90, 110];
-      return standards.find(s => s >= internalDiamMm) || 110;
+      return standards.find((s) => s >= internalDiamMm) || 110;
     }
     if (material === "PPR") {
       const standards = [20, 25, 32, 40, 50, 63, 75, 90, 110];
-      return standards.find(s => s >= internalDiamMm * 1.3) || 110; // PPR is thick
+      return standards.find((s) => s >= internalDiamMm * 1.3) || 110; // PPR is thick
     }
     // Cobre
     const standards = [13, 19, 25, 32, 38, 50];
-    return standards.find(s => s >= internalDiamMm) || 50;
+    return standards.find((s) => s >= internalDiamMm) || 50;
   }
 
-  public static auditNetwork(type: SanitaryNetworkType, segments: SanitarySegment[]): NetworkAuditResult {
+  public static auditNetwork(
+    type: SanitaryNetworkType,
+    segments: SanitarySegment[],
+  ): NetworkAuditResult {
     const currentTotalUeh = 0;
     const segmentsAudit: SegmentAuditResult[] = [];
     let isValid = true;
@@ -103,7 +149,7 @@ export class SanitaryEngine {
     let totalUehNetwork = 0;
 
     for (const seg of segments) {
-      const art = SANITARY_ARTIFACTS.find(a => a.id === seg.artefactoId);
+      const art = SANITARY_ARTIFACTS.find((a) => a.id === seg.artefactoId);
       let uehBase = 0;
       if (art) {
         if (type === "AGUA_FRIA") uehBase = art.uehFria;
@@ -112,10 +158,10 @@ export class SanitaryEngine {
       }
       const segUeh = uehBase * seg.cantidad;
       totalUehNetwork += segUeh;
-      
+
       const qmpLmin = this.calculateQMP(segUeh);
       const qmpLs = qmpLmin / 60;
-      
+
       // Calculate Internal Diameter
       // V = Q / A => A = Q / V => pi*r^2 = Q / V => d = sqrt(4*Q / (pi*V))
       // Max Velocity RIDAA = 2.5 m/s. We design for 1.5 m/s for good measure.
@@ -123,17 +169,20 @@ export class SanitaryEngine {
       const qM3s = qmpLs / 1000;
       const dMetros = Math.sqrt((4 * qM3s) / (Math.PI * designVelocity));
       let dMmCalculated = dMetros * 1000;
-      
+
       if (type === "ALCANTARILLADO") {
         dMmCalculated = Math.max(dMmCalculated, 50); // Alcantarillado min 50mm typically
       } else {
         dMmCalculated = Math.max(dMmCalculated, 13); // Min 13mm
       }
 
-      const dMmComercial = this.getDiametroComercial(seg.material, dMmCalculated);
+      const dMmComercial = this.getDiametroComercial(
+        seg.material,
+        dMmCalculated,
+      );
 
       // Recalculate actual velocity with commercial diameter
-      const rM = (dMmComercial / 1000) / 2;
+      const rM = dMmComercial / 1000 / 2;
       const area = Math.PI * rM * rM;
       const actualVelocity = qM3s / area;
 
@@ -142,12 +191,15 @@ export class SanitaryEngine {
 
       const maxVel = VELOCIDAD_MAX_INTERIOR_MS;
       if (actualVelocity > maxVel && type !== "ALCANTARILLADO") {
-        warnings.push(`Velocidad excede ${maxVel}m/s (V=${actualVelocity.toFixed(2)} m/s). Aumente el diámetro.`);
+        warnings.push(
+          `Velocidad excede ${maxVel}m/s (V=${actualVelocity.toFixed(2)} m/s). Aumente el diámetro.`,
+        );
         segmentValid = false;
       }
 
       segmentsAudit.push({
         segmentId: seg.id,
+        longitudCm: seg.longitudCm,
         ueh: segUeh,
         qmpLmin,
         qmpLs,
@@ -155,7 +207,7 @@ export class SanitaryEngine {
         diametroCalculadoMm: dMmCalculated,
         diametroComercialMm: dMmComercial,
         isValid: segmentValid,
-        warnings
+        warnings,
       });
 
       if (!segmentValid) isValid = false;
@@ -169,7 +221,7 @@ export class SanitaryEngine {
       maxQmpLmin,
       medidorSugeridoMm: this.calculateMAP(maxQmpLmin),
       segmentsAudit,
-      isValid
+      isValid,
     };
   }
 }

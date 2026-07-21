@@ -4,26 +4,34 @@
  * Sin efectos secundarios. Sin imports de React ni estado.
  */
 
-import { CAPACIDADES_ALCANTARILLADO } from '@/lib/data/sanitaryData';
-import { medidoresJMAP } from '@/lib/data/sanitaryData';
+import { CAPACIDADES_ALCANTARILLADO } from "@/lib/data/sanitaryData";
+import { medidoresJMAP } from "@/lib/data/sanitaryData";
 import type {
-  ArtefactoAP, TramoAP, WaterMethod, FuenteTipo,
-  QMPResult, HeadLossResult, TramoAPResult, RedAPResult,
-  TramoAlcantarillado, TramoAlcantarilladoResult,
-  CamaraCI, CamaCIResult,
-} from './types';
+  ArtefactoAP,
+  TramoAP,
+  WaterMethod,
+  FuenteTipo,
+  QMPResult,
+  HeadLossResult,
+  TramoAPResult,
+  RedAPResult,
+  TramoAlcantarillado,
+  TramoAlcantarilladoResult,
+  CamaraCI,
+  CamaCIResult,
+} from "./types";
 
 // ── Constantes normativas ───────────────────────────────────────────────────
 
 /** Coeficientes Hazen-Williams por material — NCh 2485 / práctica chilena */
 const HW_C: Record<string, number> = {
-  'Cobre': 130,
-  'Cobre Tipo L': 130,
-  'Cobre Tipo K': 130,
-  'PPR': 150,
-  'PEX': 150,
-  'PVC': 140,
-  'PE': 140,
+  Cobre: 130,
+  "Cobre Tipo L": 130,
+  "Cobre Tipo K": 130,
+  PPR: 150,
+  PEX: 150,
+  PVC: 140,
+  PE: 140,
 };
 
 /** DS N°50 Art. 52 — velocidad máxima red interior (ductos dentro del edificio) */
@@ -54,20 +62,38 @@ export function calculateQMP(artefactos: ArtefactoAP[]): QMPResult {
   const sumQI = artefactos.reduce((s, a) => s + a.qi * a.cantidad, 0);
 
   if (totalCount === 0) {
-    return { qmp: 0, sumQI: 0, formulaQMP: 0, top2QI: 0, excepcion: 'UN_ARTEFACTO' };
+    return {
+      qmp: 0,
+      sumQI: 0,
+      formulaQMP: 0,
+      top2QI: 0,
+      excepcion: "UN_ARTEFACTO",
+    };
   }
   if (totalCount === 1) {
-    return { qmp: sumQI, sumQI, formulaQMP: 0, top2QI: 0, excepcion: 'UN_ARTEFACTO' };
+    return {
+      qmp: sumQI,
+      sumQI,
+      formulaQMP: 0,
+      top2QI: 0,
+      excepcion: "UN_ARTEFACTO",
+    };
   }
   if (totalCount === 2) {
-    return { qmp: sumQI, sumQI, formulaQMP: 0, top2QI: sumQI, excepcion: 'DOS_ARTEFACTOS' };
+    return {
+      qmp: sumQI,
+      sumQI,
+      formulaQMP: 0,
+      top2QI: sumQI,
+      excepcion: "DOS_ARTEFACTOS",
+    };
   }
 
   const formulaQMP = 1.7391 * Math.pow(sumQI, 0.6891);
 
   // Sum of the two highest individual QI values (expanded per quantity)
   const allQIs: number[] = [];
-  artefactos.forEach(a => {
+  artefactos.forEach((a) => {
     for (let i = 0; i < a.cantidad; i++) allQIs.push(a.qi);
   });
   allQIs.sort((a, b) => b - a);
@@ -79,14 +105,14 @@ export function calculateQMP(artefactos: ArtefactoAP[]): QMPResult {
     sumQI: Number(sumQI.toFixed(3)),
     formulaQMP: Number(formulaQMP.toFixed(3)),
     top2QI: Number(top2QI.toFixed(3)),
-    excepcion: qmp <= formulaQMP ? 'FORMULA' : 'TOP2',
+    excepcion: qmp <= formulaQMP ? "FORMULA" : "TOP2",
   };
 }
 
 /** Selecciona el medidor JMAP mínimo para el QMP calculado */
 export function calculateMedidorJMAP(qmpLmin: number): number {
-  const qm3d = qmpLmin * 1440 / 1000; // L/min → m³/día
-  const entry = medidoresJMAP.find(m => m.capacidadM3Dia >= qm3d);
+  const qm3d = (qmpLmin * 1440) / 1000; // L/min → m³/día
+  const entry = medidoresJMAP.find((m) => m.capacidadM3Dia >= qm3d);
   return entry ? entry.diametroMm : 50; // 50mm si supera todos
 }
 
@@ -97,30 +123,34 @@ export function calculateMedidorJMAP(qmpLmin: number): number {
  *   EQUIVALENT_LENGTH → L_eff = L × 1.5; sin accesorios individuales
  *   KINETIC           → L real + Jsing = ΣK × V²/19.62
  */
-export function calculateHeadLoss(tramo: TramoAP, method: WaterMethod): HeadLossResult {
-  const qLs = tramo.qmpLmin / 60;         // L/min → L/s
-  const qM3s = qLs / 1000;                // L/s → m³/s
+export function calculateHeadLoss(
+  tramo: TramoAP,
+  method: WaterMethod,
+): HeadLossResult {
+  const qLs = tramo.qmpLmin / 60; // L/min → L/s
+  const qM3s = qLs / 1000; // L/s → m³/s
   const dM = tramo.diametroInteriorMm / 1000;
-  const area = Math.PI * dM * dM / 4;
+  const area = (Math.PI * dM * dM) / 4;
   const velocidadMs = area > 0 && qM3s > 0 ? qM3s / area : 0;
   const C = HW_C[tramo.material] ?? 140;
 
   // Hazen-Williams: J (m.c.a./m) = 10.67 × Q^1.852 / (C^1.852 × D^4.87)
   const jTuberiaMcaM =
     qM3s > 0 && dM > 0
-      ? 10.67 * Math.pow(qM3s, 1.852) / (Math.pow(C, 1.852) * Math.pow(dM, 4.87))
+      ? (10.67 * Math.pow(qM3s, 1.852)) /
+        (Math.pow(C, 1.852) * Math.pow(dM, 4.87))
       : 0;
 
   let longitudEfectiva: number;
   let jSingular = 0;
 
-  if (method === 'EQUIVALENT_LENGTH') {
+  if (method === "EQUIVALENT_LENGTH") {
     // Factor 1.5 absorbe accesorios promedio de instalaciones interiores
     longitudEfectiva = tramo.longitudM * 1.5;
   } else {
     longitudEfectiva = tramo.longitudM;
     jSingular = (tramo.fittings ?? []).reduce((sum, f) => {
-      return sum + f.k * f.cantidad * (velocidadMs * velocidadMs) / 19.62;
+      return sum + (f.k * f.cantidad * (velocidadMs * velocidadMs)) / 19.62;
     }, 0);
   }
 
@@ -152,7 +182,7 @@ export function auditRedAP(
 ): RedAPResult {
   const qmpResult = calculateQMP(artefactos);
   const medidorJmapMm = calculateMedidorJMAP(qmpResult.qmp);
-  const pMin = fuente === 'BOMBA' ? P_MIN_BOMBA_MCA : P_MIN_GRAVEDAD_MCA;
+  const pMin = fuente === "BOMBA" ? P_MIN_BOMBA_MCA : P_MIN_GRAVEDAD_MCA;
   const globalWarnings: string[] = [];
 
   let presion = presionInicialMca;
@@ -171,11 +201,13 @@ export function auditRedAP(
     const isVelocidadOk = hl.velocidadMs <= vMax;
     if (!isVelocidadOk) {
       tw.push(
-        `VELOCIDAD_EXCEDIDA: ${hl.velocidadMs.toFixed(2)} m/s supera límite ${tramo.esInterior ? 'interior' : 'exterior'} de ${vMax} m/s — DS N°50 Art. 52`,
+        `VELOCIDAD_EXCEDIDA: ${hl.velocidadMs.toFixed(2)} m/s supera límite ${tramo.esInterior ? "interior" : "exterior"} de ${vMax} m/s — DS N°50 Art. 52`,
       );
     }
     if (hl.velocidadMs > 0 && hl.velocidadMs < 0.3) {
-      tw.push(`VELOCIDAD_BAJA: ${hl.velocidadMs.toFixed(2)} m/s puede generar incrustaciones (recomendado ≥ 0.3 m/s).`);
+      tw.push(
+        `VELOCIDAD_BAJA: ${hl.velocidadMs.toFixed(2)} m/s puede generar incrustaciones (recomendado ≥ 0.3 m/s).`,
+      );
     }
 
     const isPresionOk = presionFinal >= pMin;
@@ -185,7 +217,9 @@ export function auditRedAP(
       );
     }
     if (presionFinal > P_MAX_MCA) {
-      tw.push(`PRESION_EXCEDIDA: ${presionFinal.toFixed(2)} m.c.a. > máximo ${P_MAX_MCA} m.c.a. — instalar reductor.`);
+      tw.push(
+        `PRESION_EXCEDIDA: ${presionFinal.toFixed(2)} m.c.a. > máximo ${P_MAX_MCA} m.c.a. — instalar reductor.`,
+      );
     }
 
     tramoResults.push({
@@ -201,8 +235,16 @@ export function auditRedAP(
     presion = presionFinal;
   }
 
-  const isValid = tramoResults.every(r => r.isValid) && globalWarnings.length === 0;
-  return { method, qmpResult, medidorJmapMm, tramoResults, isValid, warnings: globalWarnings };
+  const isValid =
+    tramoResults.every((r) => r.isValid) && globalWarnings.length === 0;
+  return {
+    method,
+    qmpResult,
+    medidorJmapMm,
+    tramoResults,
+    isValid,
+    warnings: globalWarnings,
+  };
 }
 
 // ── Auditoría Alcantarillado (RIDAA Anexo N°5) ──────────────────────────────
@@ -215,10 +257,12 @@ export function auditTramosSewer(
   tramos: TramoAlcantarillado[],
 ): TramoAlcantarilladoResult[] {
   return tramos
-    .filter(t => t.longitudM > 0 && t.uehAcumuladas > 0)
-    .map(t => {
+    .filter((t) => t.longitudM > 0 && t.uehAcumuladas > 0)
+    .map((t) => {
       const warnings: string[] = [];
-      const cap = CAPACIDADES_ALCANTARILLADO.find(c => c.diametroMm === t.diametroMm);
+      const cap = CAPACIDADES_ALCANTARILLADO.find(
+        (c) => c.diametroMm === t.diametroMm,
+      );
       let capacidadUEH = 0;
 
       if (cap) {
@@ -227,7 +271,9 @@ export function auditTramosSewer(
         else if (t.pendientePercent >= 2) capacidadUEH = cap.pendiente2;
         else capacidadUEH = cap.pendiente1;
       } else {
-        warnings.push(`SIN_DATOS: Ø${t.diametroMm}mm no está en tabla RIDAA Anexo N°5.`);
+        warnings.push(
+          `SIN_DATOS: Ø${t.diametroMm}mm no está en tabla RIDAA Anexo N°5.`,
+        );
       }
 
       const isCapacidadOk = capacidadUEH > 0 && t.uehAcumuladas <= capacidadUEH;
@@ -237,21 +283,30 @@ export function auditTramosSewer(
         );
       }
       if (t.pendientePercent < 1.0)
-        warnings.push(`PENDIENTE_BAJA: ${t.pendientePercent}% < 1% mínimo — RIDAA Art. 5.4`);
+        warnings.push(
+          `PENDIENTE_BAJA: ${t.pendientePercent}% < 1% mínimo — RIDAA Art. 5.4`,
+        );
       if (t.pendientePercent > 15.0)
-        warnings.push(`PENDIENTE_ALTA: ${t.pendientePercent}% > 15% máximo — NCh 2702`);
+        warnings.push(
+          `PENDIENTE_ALTA: ${t.pendientePercent}% > 15% máximo — NCh 2702`,
+        );
 
       // Manning (PVC n = 0.009) sección circular llena
       const n = 0.009;
       const dM = t.diametroMm / 1000;
       const S = t.pendientePercent / 100;
-      const v = S > 0 ? (1 / n) * Math.pow(dM / 4, 2 / 3) * Math.pow(S, 0.5) : 0;
+      const v =
+        S > 0 ? (1 / n) * Math.pow(dM / 4, 2 / 3) * Math.pow(S, 0.5) : 0;
 
       const isVelocidadOk = v >= V_MIN_SEWER_MS && v <= V_MAX_SEWER_MS;
       if (v > 0 && v < V_MIN_SEWER_MS)
-        warnings.push(`VEL_AUTOLIMPIEZA: ${v.toFixed(2)} m/s < 0.6 m/s mínimo (riesgo sedimentación) — NCh 2702`);
+        warnings.push(
+          `VEL_AUTOLIMPIEZA: ${v.toFixed(2)} m/s < 0.6 m/s mínimo (riesgo sedimentación) — NCh 2702`,
+        );
       if (v > V_MAX_SEWER_MS)
-        warnings.push(`VEL_EROSION: ${v.toFixed(2)} m/s > 3.0 m/s máximo (riesgo erosión) — NCh 2702`);
+        warnings.push(
+          `VEL_EROSION: ${v.toFixed(2)} m/s > 3.0 m/s máximo (riesgo erosión) — NCh 2702`,
+        );
 
       return {
         tramo: t,
@@ -280,13 +335,13 @@ export function calculateCotasCI(
   camaras: CamaraCI[],
   cotaInicialCRS: number,
   saltoM = 0.02,
-  direction: 'downstream' | 'upstream' = 'downstream',
+  direction: "downstream" | "upstream" = "downstream",
 ): CamaCIResult[] {
   if (camaras.length === 0) return [];
 
   const results: CamaCIResult[] = new Array(camaras.length);
 
-  if (direction === 'downstream') {
+  if (direction === "downstream") {
     let crs = cotaInicialCRS;
 
     for (let i = 0; i < camaras.length; i++) {
@@ -296,10 +351,22 @@ export function calculateCotasCI(
       const cotaRadierSalida = crs - saltoM;
       const alturaM = cam.cotaTerreno - cotaRadierSalida;
 
-      if (alturaM < 0.60) warnings.push(`ALTURA_MINIMA: ${alturaM.toFixed(2)} m < 0.60 m — RIDAA`);
-      if (alturaM > 3.50) warnings.push(`ALTURA_EXCESIVA: ${alturaM.toFixed(2)} m > 3.50 m (revisar trazado).`);
-      if (cam.pendientePercent < 1.0) warnings.push(`PENDIENTE_BAJA: ${cam.pendientePercent}% < 1% — RIDAA Art. 5.4`);
-      if (cam.pendientePercent > 15.0) warnings.push(`PENDIENTE_ALTA: ${cam.pendientePercent}% > 15% — NCh 2702`);
+      if (alturaM < 0.6)
+        warnings.push(
+          `ALTURA_MINIMA: ${alturaM.toFixed(2)} m < 0.60 m — RIDAA`,
+        );
+      if (alturaM > 3.5)
+        warnings.push(
+          `ALTURA_EXCESIVA: ${alturaM.toFixed(2)} m > 3.50 m (revisar trazado).`,
+        );
+      if (cam.pendientePercent < 1.0)
+        warnings.push(
+          `PENDIENTE_BAJA: ${cam.pendientePercent}% < 1% — RIDAA Art. 5.4`,
+        );
+      if (cam.pendientePercent > 15.0)
+        warnings.push(
+          `PENDIENTE_ALTA: ${cam.pendientePercent}% > 15% — NCh 2702`,
+        );
 
       results[i] = {
         camara: cam,
@@ -324,10 +391,20 @@ export function calculateCotasCI(
       const cotaRadierEntrada = crs + saltoM;
       const alturaM = cam.cotaTerreno - cotaRadierSalida;
 
-      if (alturaM < 0.60) warnings.push(`ALTURA_MINIMA: ${alturaM.toFixed(2)} m < 0.60 m — RIDAA`);
-      if (alturaM > 3.50) warnings.push(`ALTURA_EXCESIVA: ${alturaM.toFixed(2)} m > 3.50 m.`);
-      if (cam.pendientePercent < 1.0) warnings.push(`PENDIENTE_BAJA: ${cam.pendientePercent}% < 1% — RIDAA Art. 5.4`);
-      if (cam.pendientePercent > 15.0) warnings.push(`PENDIENTE_ALTA: ${cam.pendientePercent}% > 15% — NCh 2702`);
+      if (alturaM < 0.6)
+        warnings.push(
+          `ALTURA_MINIMA: ${alturaM.toFixed(2)} m < 0.60 m — RIDAA`,
+        );
+      if (alturaM > 3.5)
+        warnings.push(`ALTURA_EXCESIVA: ${alturaM.toFixed(2)} m > 3.50 m.`);
+      if (cam.pendientePercent < 1.0)
+        warnings.push(
+          `PENDIENTE_BAJA: ${cam.pendientePercent}% < 1% — RIDAA Art. 5.4`,
+        );
+      if (cam.pendientePercent > 15.0)
+        warnings.push(
+          `PENDIENTE_ALTA: ${cam.pendientePercent}% > 15% — NCh 2702`,
+        );
 
       results[i] = {
         camara: cam,
@@ -340,7 +417,9 @@ export function calculateCotasCI(
 
       if (i > 0) {
         const prevCam = camaras[i - 1];
-        crs = cotaRadierEntrada + prevCam.longitudM * (prevCam.pendientePercent / 100);
+        crs =
+          cotaRadierEntrada +
+          prevCam.longitudM * (prevCam.pendientePercent / 100);
       }
     }
   }

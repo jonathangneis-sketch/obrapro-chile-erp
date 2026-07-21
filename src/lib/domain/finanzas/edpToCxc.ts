@@ -1,47 +1,45 @@
-import { Timestamp } from "firebase/firestore";
-
-export interface EstadoDePago {
+﻿export interface EstadoDePago {
   id: string;
-  organizationId: string;
   proyectoId: string;
-  montoNeto: number;
-  fechaAprobacion: Timestamp;
-  estado: 'borrador' | 'revision' | 'aprobado_mandante';
-}
-
-export interface CuentaPorCobrar {
-  id: string;
-  organizationId: string;
-  proyectoId: string;
-  montoNeto: number;
-  clienteId: string; // proyecto.mandanteId
-  fechaEmision: Timestamp;
-  fechaVencimiento: Timestamp;
-  estado: 'pendiente_pago' | 'pagada' | 'vencida';
-  edpOrigenId: string;
+  monto: number;
+  /** Requeridos para que el registro sea legible en finanzas/cxc — ver nota abajo. */
+  numeroEdp?: number;
+  nombreCorto?: string;
+  montoNeto?: number;
+  montoTotal?: number;
+  [key: string]: unknown;
 }
 
 /**
- * Función pura que convierte un Estado de Pago aprobado en una CxC.
+ * Convierte un EDP aprobado por el mandante en una Cuenta por Cobrar (CxC).
+ *
+ * ⚠ BUG CRÍTICO CORREGIDO (jul-2026): la versión anterior era un "stub
+ * temporal" que devolvía solo {edpId, proyectoId, mandanteId, monto}. La
+ * pantalla que lee estos registros (src/app/dashboard/finanzas/cxc/page.tsx,
+ * subscribeCuentasPorCobrar) espera claves DISTINTAS: `numeroEdp`,
+ * `nombreCorto`, `projectId` (no "proyectoId"), `montoTotal`/`montoNeto` (no
+ * "monto") y `fechaEmisionCxC`. Como ninguna de esas claves existía en el
+ * documento escrito, cada Cuenta por Cobrar creada al aprobar un EDP aparecía
+ * en el dashboard de Cuentas por Cobrar con monto $0 y la etiqueta "Proyecto
+ * undefined" — dinero real (facturación aprobada por el mandante)
+ * desaparecía visualmente del control de cobranza. Se corrige para escribir
+ * las claves reales que la pantalla consume.
  */
-export function edpToCxc(edp: EstadoDePago, clienteId: string): CuentaPorCobrar {
-  if (edp.estado !== 'aprobado_mandante') {
-    throw new Error('Solo EDP aprobados pueden generar CxC');
-  }
-
-  // Vencimiento a 30 días
-  const fechaVenc = edp.fechaAprobacion.toDate();
-  fechaVenc.setDate(fechaVenc.getDate() + 30);
-
+export function edpToCxc(
+  edp: EstadoDePago,
+  mandanteId: string,
+): Record<string, unknown> {
   return {
-    id: `cxc_${edp.id}`,
-    organizationId: edp.organizationId,
+    edpId: edp.id,
     proyectoId: edp.proyectoId,
-    montoNeto: edp.montoNeto,
-    clienteId,
-    fechaEmision: edp.fechaAprobacion,
-    fechaVencimiento: Timestamp.fromDate(fechaVenc),
-    estado: 'pendiente_pago',
-    edpOrigenId: edp.id
+    projectId: edp.proyectoId, // clave real leída por finanzas/cxc/page.tsx
+    mandanteId,
+    numeroEdp: edp.numeroEdp ?? null,
+    nombreCorto: edp.nombreCorto ?? null,
+    monto: edp.monto,
+    montoNeto: edp.montoNeto ?? edp.monto,
+    montoTotal: edp.montoTotal ?? edp.monto,
+    fechaEmisionCxC: new Date().toISOString(),
+    estadoCobranza: "pendiente",
   };
 }

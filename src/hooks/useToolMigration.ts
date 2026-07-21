@@ -1,24 +1,27 @@
-import { useEffect, useState } from 'react';
-import { saveToolState, ToolStatePayload } from '@/lib/services/toolStateService';
+import { useEffect, useState } from "react";
+import {
+  saveToolState,
+  ToolStatePayload,
+} from "@/lib/services/toolStateService";
 
 export function useToolMigration<T>(
   projectId: string,
   toolType: string,
   localStorageKey: string,
-  onMigrated?: (data: T) => void
+  onMigrated?: (data: T) => void,
 ) {
   const [isMigrating, setIsMigrating] = useState(false);
 
   useEffect(() => {
     const migrateAndLoad = async () => {
       if (!projectId) return;
-      
+
       const localData = localStorage.getItem(localStorageKey);
       if (localData) {
         setIsMigrating(true);
         try {
           const parsed = JSON.parse(localData);
-          
+
           // 3. Rescate: Subir a Firestore silenciosamente
           const payload: ToolStatePayload = {
             projectId,
@@ -26,11 +29,11 @@ export function useToolMigration<T>(
             data: parsed,
           };
           await saveToolState(payload);
-          
+
           // 4. Limpieza exitosa
           localStorage.removeItem(localStorageKey);
           console.log(`✅ Migrado ${toolType} de localStorage a Firestore`);
-          
+
           // 5. Actualizar estado en memoria
           if (onMigrated) {
             onMigrated(parsed);

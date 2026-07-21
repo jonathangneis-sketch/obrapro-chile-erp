@@ -1,7 +1,7 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
-import ExcelJS from 'exceljs';
-import { saveAs } from 'file-saver';
+import ExcelJS from "exceljs";
+import { saveAs } from "file-saver";
 import { Presupuesto } from "@/types/presupuestos";
 
 /**
@@ -12,14 +12,47 @@ import { Presupuesto } from "@/types/presupuestos";
 
 // ── Entrada para la Memoria Explicativa SEC (TE1) ──────────────────────────────
 export interface MemoriaSECInput {
-  proyecto: { nombre: string; ubicacion?: string; propietario?: string; proyectista?: string };
+  proyecto: {
+    nombre: string;
+    ubicacion?: string;
+    propietario?: string;
+    proyectista?: string;
+  };
   empalme: { tipo: string; tension: string; potenciaContratadaKW?: number };
-  demanda: { potenciaInstaladaKW: number; potenciaDemandadaKW: number; corrienteDisenoA: number; fp: number };
-  alimentador: { seccion: string; caidaPct: number; kt: number; ka: number; tempServicioC?: number };
-  protecciones: { disyuntorGeneralA: number; polos: string; diferencialmA?: number };
-  tierra?: { resistenciaOhm?: number | null; electrodo?: string; conductorMm2?: number };
+  demanda: {
+    potenciaInstaladaKW: number;
+    potenciaDemandadaKW: number;
+    corrienteDisenoA: number;
+    fp: number;
+  };
+  alimentador: {
+    seccion: string;
+    caidaPct: number;
+    kt: number;
+    ka: number;
+    tempServicioC?: number;
+  };
+  protecciones: {
+    disyuntorGeneralA: number;
+    polos: string;
+    diferencialmA?: number;
+  };
+  tierra?: {
+    resistenciaOhm?: number | null;
+    electrodo?: string;
+    conductorMm2?: number;
+  };
   balance: { L1kW: number; L2kW: number; L3kW: number; desbalancePct: number };
-  circuitos: Array<{ numero: number; nombre: string; potenciaW: number; corrienteA: number; seccion: string; disyuntorA: number; caidaPct: number; cumple: boolean }>;
+  circuitos: Array<{
+    numero: number;
+    nombre: string;
+    potenciaW: number;
+    corrienteA: number;
+    seccion: string;
+    disyuntorA: number;
+    caidaPct: number;
+    cumple: boolean;
+  }>;
   ducto?: { dn: number; ocupacionPct: number };
   cumpleGlobal: boolean;
 }
@@ -37,37 +70,47 @@ export const PDFService = {
       parameters?: (string | number)[][];
       integrityHash?: string;
     },
-    projectTitle: string
+    projectTitle: string,
   ) {
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
-    
+
     // Header Institucional (Navy Blue)
     doc.setFillColor(0, 32, 96); // Institucional Navy
     doc.rect(0, 0, pageWidth, 45, "F");
-    
+
     // Borde de acento Rojo
     doc.setFillColor(225, 29, 72); // Institucional Red
     doc.rect(0, 43, pageWidth, 2, "F");
-    
+
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(18);
     doc.setFont("helvetica", "bold");
     doc.text(data.titulo || "MEMORIA TÉCNICA EXPLICATIVA", 20, 22);
-    
+
     doc.setTextColor(200, 200, 200);
     doc.setFontSize(9);
     doc.setFont("helvetica", "bold");
     doc.text(`PROYECTO: ${projectTitle.toUpperCase()}`, 20, 32);
-    doc.text(`CÓDIGO DE AUDITORÍA: OP-SEC-${new Date().toISOString().slice(0,10).replace(/-/g,"")}`, 20, 37);
-    
+    doc.text(
+      `CÓDIGO DE AUDITORÍA: OP-SEC-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}`,
+      20,
+      37,
+    );
+
     doc.text(`FECHA: ${new Date().toLocaleDateString()}`, pageWidth - 60, 37);
 
     // Marca de Agua de Seguridad
     doc.setTextColor(200, 200, 200);
     doc.setFontSize(60);
     doc.saveGraphicsState();
-    doc.setGState(new (doc as unknown as { GState: new (options: { opacity: number }) => unknown }).GState({ opacity: 0.05 }));
+    doc.setGState(
+      new (
+        doc as unknown as {
+          GState: new (options: { opacity: number }) => unknown;
+        }
+      ).GState({ opacity: 0.05 }),
+    );
     doc.text("DOCUMENTO OFICIAL", 40, 150, { angle: 45 });
     doc.restoreGraphicsState();
 
@@ -75,15 +118,16 @@ export const PDFService = {
     doc.setTextColor(0, 32, 96);
     doc.setFontSize(14);
     doc.text("1. RESUMEN EJECUTIVO DE INGENIERÍA", 20, 60);
-    
+
     doc.setTextColor(60, 60, 60);
     doc.setFontSize(10);
     doc.setFont("helvetica", "normal");
-    const resumen = data.resumenEjecutivo || data.memo || "Sin resumen ejecutivo.";
+    const resumen =
+      data.resumenEjecutivo || data.memo || "Sin resumen ejecutivo.";
     const splitMemo = doc.splitTextToSize(resumen, pageWidth - 40);
     doc.text(splitMemo, 20, 70);
-    
-    let y = 70 + (splitMemo.length * 5) + 15;
+
+    let y = 70 + splitMemo.length * 5 + 15;
 
     // Tabla de Cálculos Determinísticos
     doc.setTextColor(0, 32, 96);
@@ -91,21 +135,35 @@ export const PDFService = {
     doc.text("2. PARÁMETROS TÉCNICOS Y VALIDACIÓN RIC/OGUC", 20, y);
     y += 8;
 
-    const body = data.datosTecnicos 
-      ? Object.entries(data.datosTecnicos).map(([key, val]) => [key.toUpperCase(), val, "-", "NORMATIVA VIGENTE"])
-      : (data.parameters || []);
+    const body = data.datosTecnicos
+      ? Object.entries(data.datosTecnicos).map(([key, val]) => [
+          key.toUpperCase(),
+          val,
+          "-",
+          "NORMATIVA VIGENTE",
+        ])
+      : data.parameters || [];
 
     autoTable(doc, {
       startY: y,
-      head: [['Parámetro Auditoría', 'Valor Obtenido', 'Unidad', 'Validación Normativa']],
+      head: [
+        [
+          "Parámetro Auditoría",
+          "Valor Obtenido",
+          "Unidad",
+          "Validación Normativa",
+        ],
+      ],
       body: body,
-      theme: 'grid',
+      theme: "grid",
       headStyles: { fillColor: [0, 32, 96], textColor: [255, 255, 255] },
       styles: { fontSize: 8, cellPadding: 3 },
-      margin: { left: 20, right: 20 }
+      margin: { left: 20, right: 20 },
     });
 
-    y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 15;
+    y =
+      (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable
+        .finalY + 15;
 
     // Hash de Integridad
     doc.setFillColor(245, 245, 245);
@@ -113,7 +171,8 @@ export const PDFService = {
     doc.setFontSize(7);
     doc.setTextColor(100, 100, 100);
     doc.setFont("courier", "normal");
-    const hash = data.integrityHash || "F3A8-B9C2-D1E0-F4G5-H6I7-J8K9-L0M1-N2O3";
+    const hash =
+      data.integrityHash || "F3A8-B9C2-D1E0-F4G5-H6I7-J8K9-L0M1-N2O3";
     doc.text(`HASH DE INTEGRIDAD DETERMINISTA (SHA-256):`, 25, y + 6);
     doc.text(`${hash}`, 25, y + 11);
 
@@ -121,7 +180,11 @@ export const PDFService = {
     const footerY = 275;
     doc.setFontSize(7);
     doc.setTextColor(150, 150, 150);
-    doc.text("Documento generado por ObraPro Chile v1.0 — Plataforma de Ingeniería.", 20, footerY);
+    doc.text(
+      "Documento generado por ObraPro Chile v1.0 — Plataforma de Ingeniería.",
+      20,
+      footerY,
+    );
     doc.text(`Página 1 de 1`, pageWidth - 40, footerY);
 
     doc.save(`MPV_MEMORIA_${Date.now()}.pdf`);
@@ -133,18 +196,18 @@ export const PDFService = {
   async generateBudgetPDF(presupuesto: Presupuesto, title: string) {
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
-    
+
     // Header
     doc.setFillColor(0, 32, 96);
     doc.rect(0, 0, pageWidth, 45, "F");
     doc.setFillColor(225, 29, 72);
     doc.rect(0, 43, pageWidth, 2, "F");
-    
+
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(18);
     doc.setFont("helvetica", "bold");
     doc.text("PRESUPUESTO TÉCNICO DE OBRA", 20, 22);
-    
+
     doc.setTextColor(200, 200, 200);
     doc.setFontSize(9);
     doc.text(`PROYECTO: ${title.toUpperCase()}`, 20, 32);
@@ -153,46 +216,50 @@ export const PDFService = {
     // Items Table
     autoTable(doc, {
       startY: 55,
-      head: [['Item', 'Descripción Técnica', 'Und', 'Cant', 'P. Unitario', 'Total']],
-      body: presupuesto.items.map(i => [
-        i.item || "-", 
-        i.descripcion, 
-        i.unidad, 
-        i.cantidad.toLocaleString('es-CL'), 
-        `$${Math.round(i.precioUnitario).toLocaleString('es-CL')}`, 
-        `$${Math.round(i.total).toLocaleString('es-CL')}`
+      head: [
+        ["Item", "Descripción Técnica", "Und", "Cant", "P. Unitario", "Total"],
+      ],
+      body: presupuesto.items.map((i) => [
+        i.item || "-",
+        i.descripcion,
+        i.unidad,
+        i.cantidad.toLocaleString("es-CL"),
+        `$${Math.round(i.precioUnitario).toLocaleString("es-CL")}`,
+        `$${Math.round(i.total).toLocaleString("es-CL")}`,
       ]),
-      theme: 'striped',
+      theme: "striped",
       headStyles: { fillColor: [0, 32, 96], textColor: [255, 255, 255] },
       styles: { fontSize: 8 },
       columnStyles: {
-        3: { halign: 'right' },
-        4: { halign: 'right' },
-        5: { halign: 'right', fontStyle: 'bold' },
+        3: { halign: "right" },
+        4: { halign: "right" },
+        5: { halign: "right", fontStyle: "bold" },
       },
-      margin: { left: 20, right: 20 }
+      margin: { left: 20, right: 20 },
     });
 
-    const y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
+    const y =
+      (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable
+        .finalY + 10;
 
     // Totals
     const t = presupuesto.totales;
     const totalsData = [
-      ["SUBTOTAL NETO", `$${Math.round(t.totalNeto).toLocaleString('es-CL')}`],
-      ["IVA (19%)", `$${Math.round(t.montoIva).toLocaleString('es-CL')}`],
-      ["TOTAL BRUTO", `$${Math.round(t.totalBruto).toLocaleString('es-CL')}`]
+      ["SUBTOTAL NETO", `$${Math.round(t.totalNeto).toLocaleString("es-CL")}`],
+      ["IVA (19%)", `$${Math.round(t.montoIva).toLocaleString("es-CL")}`],
+      ["TOTAL BRUTO", `$${Math.round(t.totalBruto).toLocaleString("es-CL")}`],
     ];
 
     autoTable(doc, {
       startY: y,
       body: totalsData,
-      theme: 'plain',
+      theme: "plain",
       styles: { fontSize: 9, cellPadding: 1 },
       columnStyles: {
-        0: { fontStyle: 'bold', halign: 'right', cellWidth: 140 },
-        1: { halign: 'right', fontStyle: 'bold', textColor: [225, 29, 72] }
+        0: { fontStyle: "bold", halign: "right", cellWidth: 140 },
+        1: { halign: "right", fontStyle: "bold", textColor: [225, 29, 72] },
       },
-      margin: { left: 20, right: 20 }
+      margin: { left: 20, right: 20 },
     });
 
     doc.save(`MPV_PRESUPUESTO_${Date.now()}.pdf`);
@@ -200,15 +267,21 @@ export const PDFService = {
 
   async exportToExcel(data: Record<string, unknown>[], filename: string) {
     const workbook = new ExcelJS.Workbook();
-    const ws = workbook.addWorksheet('Datos_Ingenieria');
+    const ws = workbook.addWorksheet("Datos_Ingenieria");
     if (data.length > 0) {
-      ws.columns = Object.keys(data[0]).map(key => ({ header: key, key, width: 20 }));
+      ws.columns = Object.keys(data[0]).map((key) => ({
+        header: key,
+        key,
+        width: 20,
+      }));
     }
     ws.addRows(data);
     const buffer = await workbook.xlsx.writeBuffer();
     saveAs(
-      new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
-      `MPV_EXPORT_${filename}_${Date.now()}.xlsx`
+      new Blob([buffer], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      }),
+      `MPV_EXPORT_${filename}_${Date.now()}.xlsx`,
     );
-  }
+  },
 };

@@ -41,13 +41,15 @@ interface WorkspaceContextType {
 }
 
 const WorkspaceContext = createContext<WorkspaceContextType>(
-  {} as WorkspaceContextType
+  {} as WorkspaceContextType,
 );
 
 export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const { user, sesion } = useAuth();
   const [workspaces, setWorkspaces] = useState<Organizacion[]>([]);
-  const [workspaceActivo, setWorkspaceActivo] = useState<Organizacion | null>(null);
+  const [workspaceActivo, setWorkspaceActivo] = useState<Organizacion | null>(
+    null,
+  );
   const [cargando, setCargando] = useState(false);
 
   // ── Cargar lista de workspaces cuando cambia el usuario ───────────────────
@@ -55,14 +57,16 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     if (!user || user.isAnonymous) {
       // Invitado: solo el workspace personal efímero
       if (sesion) {
-        setWorkspaces([{
-          id: sesion.organizationId,
-          tipo: "personal",
-          nombre: "Mi Espacio Personal",
-          members: { [user?.uid ?? ""]: "owner" },
-          creadoEn: new Date().toISOString(),
-          creadoPor: user?.uid ?? "",
-        }]);
+        setWorkspaces([
+          {
+            id: sesion.organizationId,
+            tipo: "personal",
+            nombre: "Mi Espacio Personal",
+            members: { [user?.uid ?? ""]: "owner" },
+            creadoEn: new Date().toISOString(),
+            creadoPor: user?.uid ?? "",
+          },
+        ]);
       }
       return;
     }
@@ -71,15 +75,16 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     try {
       const lista = await organizacionService.listarWorkspacesDeUsuario(
         user.uid,
-        user.displayName
+        user.displayName,
       );
       setWorkspaces(lista);
 
       // Sincronizar workspaceActivo con la sesión actual
-      const activo = lista.find(w => w.id === sesion?.organizationId)
-        ?? lista.find(w => w.id === orgPersonalId(user.uid))
-        ?? lista[0]
-        ?? null;
+      const activo =
+        lista.find((w) => w.id === sesion?.organizationId) ??
+        lista.find((w) => w.id === orgPersonalId(user.uid)) ??
+        lista[0] ??
+        null;
       setWorkspaceActivo(activo);
     } catch (err) {
       console.error("[WorkspaceContext] Error al cargar workspaces:", err);
@@ -93,54 +98,60 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   }, [cargarWorkspaces]);
 
   // ── Switch de workspace ────────────────────────────────────────────────────
-  const switchWorkspace = useCallback(async (orgId: string) => {
-    if (!user || orgId === sesion?.organizationId) return;
+  const switchWorkspace = useCallback(
+    async (orgId: string) => {
+      if (!user || orgId === sesion?.organizationId) return;
 
-    setCargando(true);
-    try {
-      // Actualizar el custom claim JWT en el servidor
-      const idToken = await user.getIdToken();
-      if (idToken) {
-        const res = await fetch("/api/auth/claims", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ idToken, organizationId: orgId }),
-        });
-        if (res.ok) {
-          // Refrescar el token local con el nuevo claim
-          await user.getIdToken(true);
+      setCargando(true);
+      try {
+        // Actualizar el custom claim JWT en el servidor
+        const idToken = await user.getIdToken();
+        if (idToken) {
+          const res = await fetch("/api/auth/claims", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ idToken, organizationId: orgId }),
+          });
+          if (res.ok) {
+            // Refrescar el token local con el nuevo claim
+            await user.getIdToken(true);
+          }
         }
+
+        // Actualizar el workspace activo localmente
+        const nuevo = workspaces.find((w) => w.id === orgId) ?? null;
+        setWorkspaceActivo(nuevo);
+
+        // Recargar la página para que todos los módulos usen el nuevo contexto
+        // (alternativa a propagar globalmente el nuevo organizationId)
+        window.location.reload();
+      } catch (err) {
+        console.error("[WorkspaceContext] Error al cambiar workspace:", err);
+      } finally {
+        setCargando(false);
       }
-
-      // Actualizar el workspace activo localmente
-      const nuevo = workspaces.find(w => w.id === orgId) ?? null;
-      setWorkspaceActivo(nuevo);
-
-      // Recargar la página para que todos los módulos usen el nuevo contexto
-      // (alternativa a propagar globalmente el nuevo organizationId)
-      window.location.reload();
-    } catch (err) {
-      console.error("[WorkspaceContext] Error al cambiar workspace:", err);
-    } finally {
-      setCargando(false);
-    }
-  }, [user, sesion, workspaces]);
+    },
+    [user, sesion, workspaces],
+  );
 
   // ── Crear empresa ──────────────────────────────────────────────────────────
-  const crearEmpresa = useCallback(async (datos: EmpresaDatos): Promise<Organizacion> => {
-    if (!user) throw new Error("No hay usuario autenticado");
+  const crearEmpresa = useCallback(
+    async (datos: EmpresaDatos): Promise<Organizacion> => {
+      if (!user) throw new Error("No hay usuario autenticado");
 
-    setCargando(true);
-    try {
-      const nueva = await organizacionService.crearEmpresa(user.uid, datos);
-      setWorkspaces(prev => [...prev, nueva]);
-      // Cambiar automáticamente al nuevo workspace
-      await switchWorkspace(nueva.id);
-      return nueva;
-    } finally {
-      setCargando(false);
-    }
-  }, [user, switchWorkspace]);
+      setCargando(true);
+      try {
+        const nueva = await organizacionService.crearEmpresa(user.uid, datos);
+        setWorkspaces((prev) => [...prev, nueva]);
+        // Cambiar automáticamente al nuevo workspace
+        await switchWorkspace(nueva.id);
+        return nueva;
+      } finally {
+        setCargando(false);
+      }
+    },
+    [user, switchWorkspace],
+  );
 
   return (
     <WorkspaceContext.Provider

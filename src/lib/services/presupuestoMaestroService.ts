@@ -1,7 +1,13 @@
 import { db } from "@/lib/firebase";
-import { 
-  collection, doc, getDocs, setDoc, deleteDoc, 
-  onSnapshot, query, orderBy 
+import {
+  collection,
+  doc,
+  getDocs,
+  setDoc,
+  deleteDoc,
+  onSnapshot,
+  query,
+  orderBy,
 } from "firebase/firestore";
 
 export interface Partida {
@@ -14,6 +20,12 @@ export interface Partida {
   subtotal: number;
   itemId: string;
   avancePct: number;
+
+  // Costos incurridos reales
+  costoIncurridoMateriales?: number;
+  costoIncurridoManoObra?: number;
+  costoIncurridoEquipos?: number;
+  costoIncurridoTotal?: number;
 }
 
 export interface EDPPartida {
@@ -41,36 +53,61 @@ export interface EDP {
 export const presupuestoMaestroService = {
   // ── PARTIDAS ──
 
-  subscribeToPartidas(proyectoId: string, callback: (partidas: Partida[]) => void) {
-    const q = query(collection(db, `proyectos/${proyectoId}/presupuesto_partidas`), orderBy("codigo"));
-    return onSnapshot(q, (snapshot) => {
-      const data = snapshot.docs.map(doc => doc.data() as Partida);
-      callback(data);
-    }, (error) => {
-      console.error("Error al suscribirse a partidas:", error);
-    });
+  subscribeToPartidas(
+    proyectoId: string,
+    callback: (partidas: Partida[]) => void,
+  ) {
+    const q = query(
+      collection(db, `proyectos/${proyectoId}/presupuesto_partidas`),
+      orderBy("codigo"),
+    );
+    return onSnapshot(
+      q,
+      (snapshot) => {
+        const data = snapshot.docs.map((doc) => doc.data() as Partida);
+        callback(data);
+      },
+      (error) => {
+        console.error("Error al suscribirse a partidas:", error);
+      },
+    );
   },
 
   async savePartida(proyectoId: string, partida: Partida) {
-    const docRef = doc(db, `proyectos/${proyectoId}/presupuesto_partidas`, partida.id);
+    const docRef = doc(
+      db,
+      `proyectos/${proyectoId}/presupuesto_partidas`,
+      partida.id,
+    );
     await setDoc(docRef, partida, { merge: true });
   },
 
   async deletePartida(proyectoId: string, partidaId: string) {
-    const docRef = doc(db, `proyectos/${proyectoId}/presupuesto_partidas`, partidaId);
+    const docRef = doc(
+      db,
+      `proyectos/${proyectoId}/presupuesto_partidas`,
+      partidaId,
+    );
     await deleteDoc(docRef);
   },
 
   // ── ESTADOS DE PAGO (EDP) ──
 
   subscribeToEDPs(proyectoId: string, callback: (edps: EDP[]) => void) {
-    const q = query(collection(db, `proyectos/${proyectoId}/edps`), orderBy("numero"));
-    return onSnapshot(q, (snapshot) => {
-      const data = snapshot.docs.map(doc => doc.data() as EDP);
-      callback(data);
-    }, (error) => {
-      console.error("Error al suscribirse a EDPs:", error);
-    });
+    const q = query(
+      collection(db, `proyectos/${proyectoId}/edps`),
+      orderBy("numero"),
+    );
+    return onSnapshot(
+      q,
+      (snapshot) => {
+        const data = snapshot.docs.map((doc) => doc.data() as EDP);
+        callback(data);
+      },
+      (error) => {
+        console.error("Error al suscribirse a EDPs:", error);
+      },
+    );
   },
 
   async saveEDP(proyectoId: string, edp: EDP) {
@@ -78,8 +115,12 @@ export const presupuestoMaestroService = {
     await setDoc(docRef, edp, { merge: true });
   },
 
-  async updateEDPEstado(proyectoId: string, edpId: string, estado: EDP["estado"]) {
+  async updateEDPEstado(
+    proyectoId: string,
+    edpId: string,
+    estado: EDP["estado"],
+  ) {
     const docRef = doc(db, `proyectos/${proyectoId}/edps`, edpId);
     await setDoc(docRef, { estado }, { merge: true });
-  }
+  },
 };

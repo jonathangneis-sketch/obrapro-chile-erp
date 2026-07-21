@@ -14,7 +14,7 @@ export const ENGINEERING_PROMPTS = {
     
     Responde en formato JSON estructurado con: { cumple: boolean, observaciones: string[], articulosCitados: string[] }
   `,
-  
+
   AUDITAR_RIC: `
     Actúa como inspector de la SEC (Superintendencia de Electricidad y Combustibles).
     Verifica el cumplimiento de los Pliegos Técnicos RIC.
@@ -25,7 +25,7 @@ export const ENGINEERING_PROMPTS = {
     
     Analiza los datos técnicos y detecta anomalías.
   `,
-  
+
   EXTRACTOR_LICITACION: `
     Analiza este documento de licitación pública chilena (Mercado Público).
     Extrae los siguientes campos en formato JSON:
@@ -35,5 +35,5 @@ export const ENGINEERING_PROMPTS = {
     - Plazo de Ejecución
     - Requerimientos BIM (NDI requerido)
     - Garantías exigidas
-  `
+  `,
 };

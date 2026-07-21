@@ -2,7 +2,7 @@ import { Timestamp } from "firebase/firestore";
 
 export interface Empresa {
   id: string;
-  organizationId: string;  // siempre presente
+  organizationId: string; // siempre presente
   razonSocial: string;
   rut: string;
   giroSII: string;

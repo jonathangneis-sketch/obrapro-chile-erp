@@ -40,7 +40,11 @@
 // ASISTENCIA DIARIA
 // ---------------------------------------------------------------------------
 
-export type EstadoAsistencia = "presente" | "ausente" | "licencia" | "vacaciones";
+export type EstadoAsistencia =
+  | "presente"
+  | "ausente"
+  | "licencia"
+  | "vacaciones";
 
 export interface AsistenciaDiaria {
   id: string;
@@ -65,6 +69,8 @@ export interface AsistenciaDiaria {
   estado: EstadoAsistencia;
   /** Multi-tenancy — inyectado server-side por HRRepository, nunca por el cliente. */
   organizationId: string;
+  /** Enlace a Centro de Costo / Partida de Presupuesto para trazar gasto real. */
+  partidaId?: string;
   /** ISO-8601 — última escritura del registro. */
   actualizadoEn: string;
 }
@@ -83,11 +89,23 @@ export interface DescuentoPrevisional {
   porcentaje: number;
   /** Monto resultante en CLP, redondeado al peso entero. */
   monto: number;
+  /** Institución al momento de la emisión (ej: "Habitat", "Fonasa") — snapshot trazable. */
+  institucion?: string;
 }
+
+/** Workflow de emisión — minúscula, consistente con EstadoTrabajador de @/types/rrhh. */
+export type EstadoLiquidacion = "borrador" | "emitida" | "pagada";
 
 export interface LiquidacionSueldo {
   id: string;
   trabajadorId: string;
+  /**
+   * Snapshot del trabajador AL MOMENTO DE EMITIR — una liquidación es un
+   * documento legal: si el trabajador cambia de nombre/estado después, el
+   * documento emitido no debe mutar. Nunca re-derivar desde `trabajadores`.
+   */
+  trabajadorNombre: string;
+  trabajadorRut: string;
   /** Periodo de devengo, formato "YYYY-MM" (ej: "2026-06"). */
   periodo: string;
 
@@ -103,6 +121,8 @@ export interface LiquidacionSueldo {
   // ── Haberes no imponibles ────────────────────────────────────────────
   asignacionMovilizacion: number;
   asignacionColacion: number;
+  /** Viáticos de obra (no imponibles) — habituales en construcción. */
+  viaticos?: number;
   totalNoImponible: number;
 
   /** totalImponible + totalNoImponible. */
@@ -120,11 +140,16 @@ export interface LiquidacionSueldo {
    * eso no se modela aquí.
    */
   descuentoSeguroCesantia: number;
+  /** Otros descuentos pactados (anticipos, préstamos, etc.) — Art. 58 CT. */
+  otrosDescuentos?: number;
   /** Suma de descuentoAFP.monto + descuentoSalud.monto + descuentoSeguroCesantia (+ otros). */
   totalDescuentos: number;
 
   /** totalHaberes - totalDescuentos. Monto final pagado al trabajador. */
   alcanceLiquido: number;
+
+  /** Workflow de emisión. */
+  estado: EstadoLiquidacion;
 
   /** Multi-tenancy — inyectado server-side por HRRepository, nunca por el cliente. */
   organizationId: string;

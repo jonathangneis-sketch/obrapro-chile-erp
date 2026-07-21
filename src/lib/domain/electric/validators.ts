@@ -13,8 +13,8 @@ import {
   type AlimentadorResult,
   type BPCResult,
   type IPResult,
-} from '@/lib/engines/electric';
-import { CONDUCTORES_RIC_4 } from '@/lib/data/electricData';
+} from "@/lib/engines/electric";
+import { CONDUCTORES_RIC_4 } from "@/lib/data/electricData";
 import type {
   CircuitRow,
   ConductorDomainInput,
@@ -22,24 +22,28 @@ import type {
   CaidaResult,
   IluminacionDomainInput,
   IlumResult,
-} from './types';
+} from "./types";
 
 // ── Constantes de dominio ────────────────────────────────────────────────────
 
 const RHO_COPPER = 0.021; // Ω·mm²/m
 
 /** Mínimos de iluminancia por tipo de recinto — DS 594 MINSAL */
-export const RECINTOS_LUX: Array<{ tipo: string; luxMin: number; norma: string }> = [
-  { tipo: 'Oficinas / Salas trabajo',   luxMin: 500, norma: 'DS 594 MINSAL' },
-  { tipo: 'Salas de reuniones',         luxMin: 300, norma: 'DS 594 MINSAL' },
-  { tipo: 'Aulas / Salas de clases',    luxMin: 300, norma: 'DS 594 MINSAL' },
-  { tipo: 'Recepción / Lobby',          luxMin: 200, norma: 'DS 594 MINSAL' },
-  { tipo: 'Pasillos / Circulaciones',   luxMin: 100, norma: 'DS 594 MINSAL' },
-  { tipo: 'Bodega / Almacenamiento',    luxMin: 150, norma: 'DS 594 MINSAL' },
-  { tipo: 'Taller / Maestranza',        luxMin: 300, norma: 'DS 594 MINSAL' },
-  { tipo: 'Baños / Vestuarios',         luxMin: 150, norma: 'DS 594 MINSAL' },
-  { tipo: 'Sala de máquinas',           luxMin: 200, norma: 'DS 594 MINSAL' },
-  { tipo: 'Estacionamiento cubierto',   luxMin: 75,  norma: 'DS 594 MINSAL' },
+export const RECINTOS_LUX: Array<{
+  tipo: string;
+  luxMin: number;
+  norma: string;
+}> = [
+  { tipo: "Oficinas / Salas trabajo", luxMin: 500, norma: "DS 594 MINSAL" },
+  { tipo: "Salas de reuniones", luxMin: 300, norma: "DS 594 MINSAL" },
+  { tipo: "Aulas / Salas de clases", luxMin: 300, norma: "DS 594 MINSAL" },
+  { tipo: "Recepción / Lobby", luxMin: 200, norma: "DS 594 MINSAL" },
+  { tipo: "Pasillos / Circulaciones", luxMin: 100, norma: "DS 594 MINSAL" },
+  { tipo: "Bodega / Almacenamiento", luxMin: 150, norma: "DS 594 MINSAL" },
+  { tipo: "Taller / Maestranza", luxMin: 300, norma: "DS 594 MINSAL" },
+  { tipo: "Baños / Vestuarios", luxMin: 150, norma: "DS 594 MINSAL" },
+  { tipo: "Sala de máquinas", luxMin: 200, norma: "DS 594 MINSAL" },
+  { tipo: "Estacionamiento cubierto", luxMin: 75, norma: "DS 594 MINSAL" },
 ];
 
 // ── 1. Tablero eléctrico ─────────────────────────────────────────────────────
@@ -57,10 +61,10 @@ export function validateTablero(
 ): TableroAuditResult | null {
   if (circuitos.length === 0) return null;
   return ElectricalEngine.auditTablero({
-    id: 'T1',
+    id: "T1",
     name: nombre,
     phases: fases,
-    circuits: circuitos.map(c => ({
+    circuits: circuitos.map((c) => ({
       id: c._lid,
       name: c.name,
       powerWatts: c.powerWatts,
@@ -85,19 +89,21 @@ export function validateConductorSimple(
 ): TableroAuditResult | null {
   if (input.potenciaW <= 0) return null;
   return ElectricalEngine.auditTablero({
-    id: 'TS',
-    name: 'Conductor Simple',
+    id: "TS",
+    name: "Conductor Simple",
     phases: input.fases,
-    circuits: [{
-      id: 'cs',
-      name: input.nombre,
-      powerWatts: input.potenciaW,
-      lengthMeters: input.longitudM,
-      cantidadCentros: 1,
-      type: input.tipo,
-      location: input.ubicacion,
-      phases: input.fases,
-    }],
+    circuits: [
+      {
+        id: "cs",
+        name: input.nombre,
+        powerWatts: input.potenciaW,
+        lengthMeters: input.longitudM,
+        cantidadCentros: 1,
+        type: input.tipo,
+        location: input.ubicacion,
+        phases: input.fases,
+      },
+    ],
   });
 }
 
@@ -109,12 +115,14 @@ export function validateConductorSimple(
  *   Límite total acumulado: ≤ 5%           — RIC N°3 Art. 5.1.3
  */
 export function validateCaida(input: CaidaDomainInput): CaidaResult | null {
-  if (input.seccionMm2 <= 0 || input.corrienteA <= 0 || input.longitudM <= 0) return null;
+  if (input.seccionMm2 <= 0 || input.corrienteA <= 0 || input.longitudM <= 0)
+    return null;
 
   const k = input.fases === 3 ? Math.sqrt(3) : 2;
-  const vDrop = (k * input.longitudM * input.corrienteA * RHO_COPPER) / input.seccionMm2;
+  const vDrop =
+    (k * input.longitudM * input.corrienteA * RHO_COPPER) / input.seccionMm2;
   const pct = (vDrop / input.voltaje) * 100;
-  const cond = CONDUCTORES_RIC_4.find(c => c.seccionMm2 === input.seccionMm2);
+  const cond = CONDUCTORES_RIC_4.find((c) => c.seccionMm2 === input.seccionMm2);
 
   return {
     vDrop: Number(vDrop.toFixed(4)),
@@ -132,7 +140,9 @@ export function validateCaida(input: CaidaDomainInput): CaidaResult | null {
  * RIC N°3 Table 3.1 — Factor de demanda por tipo de recinto.
  * Límite ΔV alimentador: ≤ 3% — RIC N°3 Art. 5.1.3.
  */
-export function validateAlimentador(input: AlimentadorInput): AlimentadorResult | null {
+export function validateAlimentador(
+  input: AlimentadorInput,
+): AlimentadorResult | null {
   if (input.potenciaTotalW <= 0) return null;
   return ElectricalEngine.calculateFeeder(input);
 }
@@ -166,16 +176,24 @@ export function validateBPC(input: BPCInput): BPCResult | null {
  * Dimensiona la cantidad de artefactos por el método de lúmenes.
  * Requisito mínimo: DS 594 MINSAL.
  */
-export function validateIluminacion(input: IluminacionDomainInput): IlumResult | null {
+export function validateIluminacion(
+  input: IluminacionDomainInput,
+): IlumResult | null {
   const area = input.largo * input.ancho;
   if (area <= 0 || input.flujoPorArtefactoLm <= 0) return null;
 
-  const recinto = RECINTOS_LUX.find(r => r.tipo === input.tipoRecinto) ?? RECINTOS_LUX[0];
+  const recinto =
+    RECINTOS_LUX.find((r) => r.tipo === input.tipoRecinto) ?? RECINTOS_LUX[0];
   const flujoNec =
-    (recinto.luxMin * area) / (input.factorUtilizacion * input.factorMantenimiento);
+    (recinto.luxMin * area) /
+    (input.factorUtilizacion * input.factorMantenimiento);
   const n = Math.ceil(flujoNec / input.flujoPorArtefactoLm);
   const luxReal =
-    (n * input.flujoPorArtefactoLm * input.factorUtilizacion * input.factorMantenimiento) / area;
+    (n *
+      input.flujoPorArtefactoLm *
+      input.factorUtilizacion *
+      input.factorMantenimiento) /
+    area;
 
   return {
     area: Number(area.toFixed(2)),

@@ -6,7 +6,10 @@
  */
 
 import { estadoHerramientaService } from "./estadoHerramientaService";
-import type { ExpedienteDOM, TipoPermisoDOM } from "@/lib/domain/permisos/tipos";
+import type {
+  ExpedienteDOM,
+  TipoPermisoDOM,
+} from "@/lib/domain/permisos/tipos";
 import { defaultExpedienteDOM } from "@/lib/domain/permisos/defaults";
 import { calcularFechaLimiteDOM } from "@/lib/kernel/normativa/ley-21718";
 import { PermisosError } from "@/lib/domain/permisos/tipos";
@@ -20,7 +23,7 @@ export const expedienteService = {
   async cargar(proyectoId: string): Promise<ExpedienteDOM | null> {
     const { estado } = await estadoHerramientaService.cargar<ExpedienteDOM>(
       proyectoId,
-      HERRAMIENTA
+      HERRAMIENTA,
     );
     return estado?.data ?? null;
   },
@@ -32,19 +35,28 @@ export const expedienteService = {
     proyectoId: string,
     organizationId: string,
     tipo: TipoPermisoDOM,
-    creadoPor: string
+    creadoPor: string,
   ): Promise<ExpedienteDOM> {
     const existente = await this.cargar(proyectoId);
     if (existente) {
-      throw new PermisosError("TRANSICION_INVALIDA", "general", "El proyecto ya tiene un expediente inicializado.");
+      throw new PermisosError(
+        "TRANSICION_INVALIDA",
+        "general",
+        "El proyecto ya tiene un expediente inicializado.",
+      );
     }
 
-    const nuevo = defaultExpedienteDOM(proyectoId, organizationId, tipo, creadoPor);
+    const nuevo = defaultExpedienteDOM(
+      proyectoId,
+      organizationId,
+      tipo,
+      creadoPor,
+    );
     await estadoHerramientaService.guardar<ExpedienteDOM>(
       proyectoId,
       HERRAMIENTA,
       nuevo,
-      "Expediente inicializado"
+      "Expediente inicializado",
     );
     return nuevo;
   },
@@ -58,21 +70,36 @@ export const expedienteService = {
     fechaIngreso: string,
     municipalidad: string,
     numeroExpediente: string,
-    userId: string
+    userId: string,
   ): Promise<ExpedienteDOM> {
     const expediente = await this.cargar(proyectoId);
     if (!expediente) throw new Error("Expediente no encontrado");
-    
-    if (expediente.estado === "INGRESADO" || expediente.estado === "EN_REVISION" || expediente.estado === "APROBADO") {
-      throw new PermisosError("TRANSICION_INVALIDA", "estado", "El expediente ya fue ingresado.");
+
+    if (
+      expediente.estado === "INGRESADO" ||
+      expediente.estado === "EN_REVISION" ||
+      expediente.estado === "APROBADO"
+    ) {
+      throw new PermisosError(
+        "TRANSICION_INVALIDA",
+        "estado",
+        "El expediente ya fue ingresado.",
+      );
     }
 
     if (!municipalidad) {
-      throw new PermisosError("MUNICIPALIDAD_REQUERIDA", "municipalidad", "Debes especificar la municipalidad.");
+      throw new PermisosError(
+        "MUNICIPALIDAD_REQUERIDA",
+        "municipalidad",
+        "Debes especificar la municipalidad.",
+      );
     }
 
     const fechaIngresoDate = new Date(fechaIngreso);
-    const limiteDate = calcularFechaLimiteDOM(fechaIngresoDate, expediente.tipoPermiso);
+    const limiteDate = calcularFechaLimiteDOM(
+      fechaIngresoDate,
+      expediente.tipoPermiso,
+    );
 
     const actualizado: ExpedienteDOM = {
       ...expediente,
@@ -84,14 +111,14 @@ export const expedienteService = {
       actualizadoEn: new Date().toISOString(),
       actualizadoPor: userId,
       razon: "Ingreso a DOM registrado",
-      version: expediente.version + 1
+      version: expediente.version + 1,
     };
 
     await estadoHerramientaService.guardar<ExpedienteDOM>(
       proyectoId,
       HERRAMIENTA,
       actualizado,
-      "Ingreso a DOM"
+      "Ingreso a DOM",
     );
 
     return actualizado;
@@ -104,7 +131,7 @@ export const expedienteService = {
     proyectoId: string,
     documentosActualizados: ExpedienteDOM["documentos"],
     userId: string,
-    razon: string
+    razon: string,
   ): Promise<ExpedienteDOM> {
     const expediente = await this.cargar(proyectoId);
     if (!expediente) throw new Error("Expediente no encontrado");
@@ -115,16 +142,16 @@ export const expedienteService = {
       actualizadoEn: new Date().toISOString(),
       actualizadoPor: userId,
       razon,
-      version: expediente.version + 1
+      version: expediente.version + 1,
     };
 
     await estadoHerramientaService.guardar<ExpedienteDOM>(
       proyectoId,
       HERRAMIENTA,
       actualizado,
-      razon
+      razon,
     );
 
     return actualizado;
-  }
+  },
 };

@@ -2,17 +2,17 @@ import { Partida } from "@/types/core";
 import { Timestamp } from "firebase/firestore";
 
 export interface TareaGantt {
-  id: string;                  // mismo id que Partida
-  partidaId: string;           // referencia bidireccional
+  id: string; // mismo id que Partida
+  partidaId: string; // referencia bidireccional
   nombre: string;
   inicio: Timestamp;
   termino: Timestamp;
   duracionDias: number;
   predecesoras: string[];
   responsableId?: string;
-  avanceProgramado: number;    // % según fecha actual
-  avanceReal: number;          // viene de parte diario (misma fuente que Partida)
-  estado: 'pendiente' | 'en_curso' | 'completada' | 'atrasada';
+  avanceProgramado: number; // % según fecha actual
+  avanceReal: number; // viene de parte diario (misma fuente que Partida)
+  estado: "pendiente" | "en_curso" | "completada" | "atrasada";
 }
 
 /**
@@ -34,6 +34,6 @@ export function partidaToTareaGantt(partida: Partida): TareaGantt {
     predecesoras: [],
     avanceProgramado: 0,
     avanceReal: partida.avanceReal, // REGLA CRITICA: son el MISMO campo en dominio
-    estado: 'pendiente',
+    estado: "pendiente",
   };
 }

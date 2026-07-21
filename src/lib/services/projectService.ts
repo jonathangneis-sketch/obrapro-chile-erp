@@ -7,7 +7,10 @@ import {
   collection,
   writeBatch,
 } from "firebase/firestore";
-import { ProjectRepository, ProjectRecord } from "@/lib/repositories/ProjectRepository";
+import {
+  ProjectRepository,
+  ProjectRecord,
+} from "@/lib/repositories/ProjectRepository";
 import type { Project } from "@/types";
 
 const COLLECTIONS = {
@@ -20,11 +23,20 @@ const COLLECTIONS = {
  * rechace la escritura COMPLETA de forma silenciosa. Se eliminan defensivamente
  * de todo payload de actualización.
  */
-const PROTECTED_FIELDS = ["userId", "organizationId", "id", "creadoEn"] as const;
+const PROTECTED_FIELDS = [
+  "userId",
+  "organizationId",
+  "id",
+  "creadoEn",
+] as const;
 
-type ProjectUpdatePayload = Partial<Omit<Project, "userId" | "id" | "creadoEn">>;
+type ProjectUpdatePayload = Partial<
+  Omit<Project, "userId" | "id" | "creadoEn">
+>;
 
-function stripProtectedFields<T extends Record<string, unknown>>(payload: T): Record<string, unknown> {
+function stripProtectedFields<T extends Record<string, unknown>>(
+  payload: T,
+): Record<string, unknown> {
   const clean: Record<string, unknown> = { ...payload };
   for (const field of PROTECTED_FIELDS) {
     delete clean[field];
@@ -49,10 +61,12 @@ export const projectService = {
    */
   async listByOrganization(
     organizationId: string,
-    legacyUserId?: string
+    legacyUserId?: string,
   ): Promise<ProjectRecord[]> {
     if (!organizationId) {
-      console.error("projectService.listByOrganization: organizationId requerido — query no acotada prohibida por las rules.");
+      console.error(
+        "projectService.listByOrganization: organizationId requerido — query no acotada prohibida por las rules.",
+      );
       return [];
     }
     try {
@@ -60,8 +74,11 @@ export const projectService = {
       if (!legacyUserId) return propios;
       // Puente legado [DEPRECATED→Paso 4]: docs aún sin organizationId
       const legados = await projectRepo.listByUserId(legacyUserId);
-      const ids = new Set(propios.map(p => p.id));
-      return [...propios, ...legados.filter(p => !ids.has(p.id) && !p.organizationId)];
+      const ids = new Set(propios.map((p) => p.id));
+      return [
+        ...propios,
+        ...legados.filter((p) => !ids.has(p.id) && !p.organizationId),
+      ];
     } catch (error) {
       console.error("Error fetching projects from Firestore:", error);
       return [];
@@ -74,7 +91,9 @@ export const projectService = {
    */
   async listByUser(userId: string): Promise<ProjectRecord[]> {
     if (!userId) {
-      console.error("projectService.listByUser: userId requerido — query no acotada prohibida por las rules.");
+      console.error(
+        "projectService.listByUser: userId requerido — query no acotada prohibida por las rules.",
+      );
       return [];
     }
     try {
@@ -108,13 +127,20 @@ export const projectService = {
    * Los campos protegidos (userId, creadoEn) se eliminan del payload:
    * incluirlos haría que las rules rechacen toda la escritura.
    */
-  async saveProjectDetails(projectId: string, projectData: ProjectUpdatePayload) {
+  async saveProjectDetails(
+    projectId: string,
+    projectData: ProjectUpdatePayload,
+  ) {
     try {
       const docRef = doc(db, COLLECTIONS.PROYECTOS, projectId);
-      await setDoc(docRef, {
-        ...stripProtectedFields(projectData as Record<string, unknown>),
-        actualizadoEn: serverTimestamp(),
-      }, { merge: true });
+      await setDoc(
+        docRef,
+        {
+          ...stripProtectedFields(projectData as Record<string, unknown>),
+          actualizadoEn: serverTimestamp(),
+        },
+        { merge: true },
+      );
       return true;
     } catch (error) {
       console.error("Error saving project details to Firestore:", error);
@@ -128,10 +154,14 @@ export const projectService = {
   async saveGasData(projectId: string, gasData: unknown) {
     try {
       const docRef = doc(db, COLLECTIONS.PROYECTOS, projectId);
-      await setDoc(docRef, {
-        gas_v3: gasData,
-        actualizadoEn: serverTimestamp(),
-      }, { merge: true });
+      await setDoc(
+        docRef,
+        {
+          gas_v3: gasData,
+          actualizadoEn: serverTimestamp(),
+        },
+        { merge: true },
+      );
       return true;
     } catch (error) {
       console.error("Error saving Gas data to Firestore:", error);
@@ -145,10 +175,14 @@ export const projectService = {
   async saveThermalData(projectId: string, thermalData: unknown) {
     try {
       const docRef = doc(db, COLLECTIONS.PROYECTOS, projectId);
-      await setDoc(docRef, {
-        termico_v1: thermalData,
-        actualizadoEn: serverTimestamp(),
-      }, { merge: true });
+      await setDoc(
+        docRef,
+        {
+          termico_v1: thermalData,
+          actualizadoEn: serverTimestamp(),
+        },
+        { merge: true },
+      );
       return true;
     } catch (error) {
       console.error("Error saving Thermal data to Firestore:", error);
@@ -162,13 +196,20 @@ export const projectService = {
    */
   async saveProjectSnapshot(
     projectId: string,
-    snapshot: { electrico?: unknown, gas?: unknown, termico?: unknown, geometrico?: unknown }
+    snapshot: {
+      electrico?: unknown;
+      gas?: unknown;
+      termico?: unknown;
+      geometrico?: unknown;
+    },
   ) {
     try {
       const batch = writeBatch(db);
       const docRef = doc(db, COLLECTIONS.PROYECTOS, projectId);
 
-      const payload: Record<string, unknown> = { actualizadoEn: serverTimestamp() };
+      const payload: Record<string, unknown> = {
+        actualizadoEn: serverTimestamp(),
+      };
 
       if (snapshot.electrico) payload.electrico_v1 = snapshot.electrico;
       if (snapshot.gas) payload.gas_v3 = snapshot.gas;
@@ -181,7 +222,9 @@ export const projectService = {
       const auditRef = doc(collection(db, `proyectos/${projectId}/audit_logs`));
       batch.set(auditRef, {
         action: "PROJECT_SNAPSHOT",
-        specialties: Object.keys(snapshot).filter(k => (snapshot as Record<string, unknown>)[k]),
+        specialties: Object.keys(snapshot).filter(
+          (k) => (snapshot as Record<string, unknown>)[k],
+        ),
         timestamp: serverTimestamp(),
       });
 

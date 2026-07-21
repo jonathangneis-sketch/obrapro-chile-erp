@@ -29,13 +29,16 @@ export function useProGate() {
     return sub.isPro;
   };
 
-  const requirePro = (action: () => void, feature: ProFeature = "pro"): void => {
+  const requirePro = (
+    action: () => void,
+    feature: ProFeature = "pro",
+  ): void => {
     if (allows(feature)) {
       action();
       return;
     }
     const irAPlanes = window.confirm(
-      "Esta función es parte del plan Pro. ¿Quieres ver los planes y actualizar?"
+      "Esta función es parte del plan Pro. ¿Quieres ver los planes y actualizar?",
     );
     if (irAPlanes) router.push("/dashboard/billing");
   };

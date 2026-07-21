@@ -24,10 +24,14 @@ import { ObraError } from "./tipos";
  */
 export function calcularMontosTotales(
   montoNeto: number,
-  ivaPct: number = 19
+  ivaPct: number = 19,
 ): Pick<EstadoDePago, "montoNeto" | "montoIVA" | "montoTotal"> {
   if (montoNeto < 0) {
-    throw new ObraError("DOTACION_INVALIDA", "montoNeto", "El monto neto no puede ser negativo.");
+    throw new ObraError(
+      "DOTACION_INVALIDA",
+      "montoNeto",
+      "El monto neto no puede ser negativo.",
+    );
   }
   const montoIVA = Math.round(montoNeto * (ivaPct / 100));
   return {

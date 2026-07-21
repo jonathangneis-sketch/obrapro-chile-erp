@@ -75,7 +75,9 @@ export interface SubcontratoMinimo {
  * Registra una Cuenta por Pagar desde un subcontrato activo.
  * Acción manual: el usuario decide cuándo emitir el documento de cobro.
  */
-export async function subcontratoToCxp(sub: SubcontratoMinimo): Promise<string> {
+export async function subcontratoToCxp(
+  sub: SubcontratoMinimo,
+): Promise<string> {
   if (!sub.organizationId) {
     throw new Error("El subcontrato no tiene un organizationId asociado.");
   }

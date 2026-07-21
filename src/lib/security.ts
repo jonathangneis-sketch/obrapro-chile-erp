@@ -45,7 +45,9 @@ export function sanitize(dirty: string): string {
  * Valida que un string no esté vacío y no supere un largo máximo.
  */
 export function validateRequired(val: string, maxLen = 2000): boolean {
-  return typeof val === "string" && val.trim().length > 0 && val.length <= maxLen;
+  return (
+    typeof val === "string" && val.trim().length > 0 && val.length <= maxLen
+  );
 }
 
 /**
@@ -66,7 +68,8 @@ export function validateRUT(rut: string): boolean {
   }
 
   const expected = 11 - (sum % 11);
-  const dvCalc = expected === 11 ? "0" : expected === 10 ? "K" : String(expected);
+  const dvCalc =
+    expected === 11 ? "0" : expected === 10 ? "K" : String(expected);
   return dvCalc === dv;
 }
 
@@ -97,7 +100,9 @@ export function sanitizeObject<T extends Record<string, unknown>>(obj: T): T {
   const result = { ...obj };
   for (const key in result) {
     if (typeof result[key] === "string") {
-      (result as Record<string, unknown>)[key] = sanitize(result[key] as string);
+      (result as Record<string, unknown>)[key] = sanitize(
+        result[key] as string,
+      );
     }
   }
   return result;

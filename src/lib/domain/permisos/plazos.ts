@@ -97,7 +97,7 @@ function esFeriado(fecha: Date): boolean {
     (f) =>
       f.getFullYear() === fecha.getFullYear() &&
       f.getMonth() === fecha.getMonth() &&
-      f.getDate() === fecha.getDate()
+      f.getDate() === fecha.getDate(),
   );
 }
 
@@ -114,7 +114,10 @@ export function esDiaHabil(fecha: Date): boolean {
  * @param diasHabiles - Número de días hábiles a agregar.
  * @returns Fecha resultante (último día hábil del plazo).
  */
-export function agregarDiasHabiles(fechaInicio: Date, diasHabiles: number): Date {
+export function agregarDiasHabiles(
+  fechaInicio: Date,
+  diasHabiles: number,
+): Date {
   let contados = 0;
   const fecha = new Date(fechaInicio);
   while (contados < diasHabiles) {
@@ -163,7 +166,7 @@ const PLAZO_POR_TIPO: Record<TipoPermisoDOM, PlazoDOMKey> = {
  */
 export function calcularFechaVencimiento(
   fechaIngreso: string,
-  tipoPermiso: TipoPermisoDOM
+  tipoPermiso: TipoPermisoDOM,
 ): string {
   const inicio = parsearFechaLocal(fechaIngreso);
   const diasHabiles = LEY_21718_PLAZOS_HABILES[PLAZO_POR_TIPO[tipoPermiso]];
@@ -187,13 +190,21 @@ export function calcularFechaVencimiento(
  *   - > 5 días:         OK (verde)
  */
 export function calcularAlertaVencimiento(
-  expediente: Pick<ExpedienteDOM, "estado" | "fechaVencimientoLegal">
+  expediente: Pick<ExpedienteDOM, "estado" | "fechaVencimientoLegal">,
 ): AlertaVencimientoDOM {
   if (!expediente.fechaVencimientoLegal) {
-    return { severidad: "SIN_FECHA", diasRestantes: null, mensaje: "Sin fecha de vencimiento asignada." };
+    return {
+      severidad: "SIN_FECHA",
+      diasRestantes: null,
+      mensaje: "Sin fecha de vencimiento asignada.",
+    };
   }
   if (ESTADOS_TERMINALES_DOM.has(expediente.estado)) {
-    return { severidad: "OK", diasRestantes: null, mensaje: `Trámite ${expediente.estado.toLowerCase()}.` };
+    return {
+      severidad: "OK",
+      diasRestantes: null,
+      mensaje: `Trámite ${expediente.estado.toLowerCase()}.`,
+    };
   }
 
   const hoy = new Date();
@@ -234,7 +245,10 @@ export function calcularAlertaVencimiento(
  * La DOM puede ir hacia atrás (ej: de INGRESADO a OBSERVADO); el solicitante
  * responde observaciones y vuelve a EN_REVISION.
  */
-const TRANSICIONES_VALIDAS: Record<EstadoTramiteDOM, readonly EstadoTramiteDOM[]> = {
+const TRANSICIONES_VALIDAS: Record<
+  EstadoTramiteDOM,
+  readonly EstadoTramiteDOM[]
+> = {
   EN_PREPARACION: ["INGRESADO", "DESISTIDO"],
   INGRESADO: ["EN_REVISION", "DESISTIDO"],
   EN_REVISION: ["OBSERVADO", "APROBADO", "RECHAZADO"],
@@ -253,13 +267,13 @@ const TRANSICIONES_VALIDAS: Record<EstadoTramiteDOM, readonly EstadoTramiteDOM[]
  */
 export function transicionarEstado(
   estadoActual: EstadoTramiteDOM,
-  estadoNuevo: EstadoTramiteDOM
+  estadoNuevo: EstadoTramiteDOM,
 ): EstadoTramiteDOM {
   if (ESTADOS_TERMINALES_DOM.has(estadoActual)) {
     throw new PermisosError(
       "ESTADO_TERMINAL",
       "estado",
-      `El expediente está en estado terminal "${estadoActual}" y no puede transicionar.`
+      `El expediente está en estado terminal "${estadoActual}" y no puede transicionar.`,
     );
   }
   const validos = TRANSICIONES_VALIDAS[estadoActual];
@@ -267,7 +281,7 @@ export function transicionarEstado(
     throw new PermisosError(
       "TRANSICION_INVALIDA",
       "estado",
-      `Transición inválida: "${estadoActual}" → "${estadoNuevo}". Válidas: ${validos.join(", ")}.`
+      `Transición inválida: "${estadoActual}" → "${estadoNuevo}". Válidas: ${validos.join(", ")}.`,
     );
   }
   return estadoNuevo;
@@ -282,11 +296,14 @@ export function transicionarEstado(
  * Útil para la barra de progreso del expediente en la UI.
  */
 export function calcularCompletitudExpediente(
-  documentos: DocumentoExpediente[]
+  documentos: DocumentoExpediente[],
 ): number {
   if (documentos.length === 0) return 0;
   const listos = documentos.filter(
-    (d) => d.estado === "LISTO" || d.estado === "ENTREGADO" || d.estado === "CORREGIDO"
+    (d) =>
+      d.estado === "LISTO" ||
+      d.estado === "ENTREGADO" ||
+      d.estado === "CORREGIDO",
   ).length;
   return Math.round((listos / documentos.length) * 100);
 }
@@ -297,7 +314,10 @@ export function calcularCompletitudExpediente(
  */
 export function expedienteListo(documentos: DocumentoExpediente[]): boolean {
   return documentos.every(
-    (d) => d.estado === "LISTO" || d.estado === "ENTREGADO" || d.estado === "CORREGIDO"
+    (d) =>
+      d.estado === "LISTO" ||
+      d.estado === "ENTREGADO" ||
+      d.estado === "CORREGIDO",
   );
 }
 
@@ -309,7 +329,7 @@ export function expedienteListo(documentos: DocumentoExpediente[]): boolean {
  * Verifica si existen observaciones abiertas (no cerradas) en el expediente.
  */
 export function tieneObservacionesAbiertas(
-  observaciones: ObservacionDOM[]
+  observaciones: ObservacionDOM[],
 ): boolean {
   return observaciones.some((o) => !o.cerrada);
 }

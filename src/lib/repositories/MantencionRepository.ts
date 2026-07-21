@@ -1,5 +1,12 @@
 import { db } from "../firebase";
-import { addDoc, collection, getDocs, query, serverTimestamp, where } from "firebase/firestore";
+import {
+  addDoc,
+  collection,
+  getDocs,
+  query,
+  serverTimestamp,
+  where,
+} from "firebase/firestore";
 
 /**
  * Repositorio de Mantenciones (Activos → Maquinaria → Mantenciones).
@@ -10,8 +17,17 @@ import { addDoc, collection, getDocs, query, serverTimestamp, where } from "fire
  * `firebase/firestore` para este módulo.
  */
 
-export type TipoMantencion = "Preventiva" | "Correctiva" | "Revisión Técnica" | "Cambio Aceite" | "Otro";
-export type EstadoMantencion = "Programada" | "En Curso" | "Completada" | "Vencida";
+export type TipoMantencion =
+  | "Preventiva"
+  | "Correctiva"
+  | "Revisión Técnica"
+  | "Cambio Aceite"
+  | "Otro";
+export type EstadoMantencion =
+  | "Programada"
+  | "En Curso"
+  | "Completada"
+  | "Vencida";
 
 export interface Maquinaria {
   id: string;
@@ -46,10 +62,13 @@ export class MantencionRepository {
   /** Lista las mantenciones de la organización, ordenadas por fecha programada ascendente. */
   async listByOrganization(organizationId: string): Promise<Mantencion[]> {
     const snap = await getDocs(
-      query(collection(db, MANTENCIONES_COLLECTION), where("organizationId", "==", organizationId))
+      query(
+        collection(db, MANTENCIONES_COLLECTION),
+        where("organizationId", "==", organizationId),
+      ),
     );
     return snap.docs
-      .map((d) => ({ id: d.id, ...d.data() } as Mantencion))
+      .map((d) => ({ id: d.id, ...d.data() }) as Mantencion)
       .sort((a, b) => a.fechaProgramada.localeCompare(b.fechaProgramada));
   }
 
@@ -64,9 +83,14 @@ export class MantencionRepository {
   }
 
   /** Maquinaria de la organización, para poblar el selector de equipos del formulario. */
-  async listMaquinariaByOrganization(organizationId: string): Promise<Maquinaria[]> {
+  async listMaquinariaByOrganization(
+    organizationId: string,
+  ): Promise<Maquinaria[]> {
     const snap = await getDocs(
-      query(collection(db, MAQUINARIA_COLLECTION), where("organizationId", "==", organizationId))
+      query(
+        collection(db, MAQUINARIA_COLLECTION),
+        where("organizationId", "==", organizationId),
+      ),
     );
     return snap.docs.map((d) => {
       const data = d.data() as Record<string, unknown>;

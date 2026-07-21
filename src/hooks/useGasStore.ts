@@ -1,39 +1,50 @@
-'use client';
+"use client";
 
 /**
  * Zustand store — Calculador de Gas DS N°66
  * Módulos: red de tuberías + batería GLP + QMS
  */
 
-import { create } from 'zustand';
+import { create } from "zustand";
 import type {
-  ArtefactoGas, GasTramoDomainInput, GasNetworkResult,
-  TipoInstalacionGLP, MetodoFittings,
-} from '@/lib/domain/gas/types';
-import type { GasType } from '@/lib/engines/gas';
+  ArtefactoGas,
+  GasTramoDomainInput,
+  GasNetworkResult,
+  TipoInstalacionGLP,
+  MetodoFittings,
+} from "@/lib/domain/gas/types";
+import type { GasType } from "@/lib/engines/gas";
 import {
   auditGasNetwork,
   getTempDiseno,
   renouardBPInverseDiameter,
   kwToM3h,
-} from '@/lib/domain/gas/validators';
-import { ARTEFACTOS_DEFAULT_GAS } from '@/lib/data/gasData';
+} from "@/lib/domain/gas/validators";
+import { ARTEFACTOS_DEFAULT_GAS } from "@/lib/data/gasData";
 
 // ── Estado inicial ────────────────────────────────────────────────────────────
 
-const ARTEFACTOS_INICIALES: ArtefactoGas[] = Object.entries(ARTEFACTOS_DEFAULT_GAS)
+const ARTEFACTOS_INICIALES: ArtefactoGas[] = Object.entries(
+  ARTEFACTOS_DEFAULT_GAS,
+)
   .slice(0, 3)
   .map(([nombre, potenciaKw], i) => ({ id: `a${i + 1}`, nombre, potenciaKw }));
 
 const TRAMO_INICIAL: GasTramoDomainInput = {
-  id: 't1',
-  nombre: 'Tramo principal medidor → cocina',
+  id: "t1",
+  nombre: "Tramo principal medidor → cocina",
   longitudFisicaM: 8,
   diametroInteriorMm: 13.84, // Cobre L 1/2"
-  material: 'Cobre Tipo L',
-  caudalM3h: kwToM3h(10, 'GLP'),
-  fittings: { codos90: 2, codos45: 0, teesFlujoDirecto: 0, teesFlujoDerivado: 0, llavesPaso: 1 },
-  artefacto: 'Cocina 4 Platos',
+  material: "Cobre Tipo L",
+  caudalM3h: kwToM3h(10, "GLP"),
+  fittings: {
+    codos90: 2,
+    codos45: 0,
+    teesFlujoDirecto: 0,
+    teesFlujoDerivado: 0,
+    llavesPaso: 1,
+  },
+  artefacto: "Cocina 4 Platos",
 };
 
 // ── Interfaz del store ────────────────────────────────────────────────────────
@@ -72,7 +83,7 @@ interface GasStore {
   calcDiametroMinimo: (
     Leq: number,
     caudalM3h: number,
-    material?: GasTramoDomainInput['material'],
+    material?: GasTramoDomainInput["material"],
   ) => ReturnType<typeof renouardBPInverseDiameter>;
 
   // ── Auditoría ────────────────────────────────────────────────────────────
@@ -89,11 +100,11 @@ const gid = () => `g${_seq++}`;
 // ── Store ─────────────────────────────────────────────────────────────────────
 
 export const useGasStore = create<GasStore>((set, get) => ({
-  gasType: 'GLP',
-  comuna: 'Santiago',
+  gasType: "GLP",
+  comuna: "Santiago",
   temperaturaManual: null,
-  metodoFittings: 'TABLA_IX',
-  tipoInstalacionGLP: 'CILINDROS_45KG',
+  metodoFittings: "TABLA_IX",
+  tipoInstalacionGLP: "CILINDROS_45KG",
   artefactos: ARTEFACTOS_INICIALES,
   tramos: [TRAMO_INICIAL],
   resultado: null,
@@ -109,7 +120,9 @@ export const useGasStore = create<GasStore>((set, get) => ({
   addArtefacto: (a) => set((s) => ({ artefactos: [...s.artefactos, a] })),
   updateArtefacto: (id, patch) =>
     set((s) => ({
-      artefactos: s.artefactos.map((a) => (a.id === id ? { ...a, ...patch } : a)),
+      artefactos: s.artefactos.map((a) =>
+        a.id === id ? { ...a, ...patch } : a,
+      ),
     })),
   removeArtefacto: (id) =>
     set((s) => ({ artefactos: s.artefactos.filter((a) => a.id !== id) })),
@@ -125,9 +138,15 @@ export const useGasStore = create<GasStore>((set, get) => ({
           nombre: `Tramo ${s.tramos.length + 1}`,
           longitudFisicaM: 5,
           diametroInteriorMm: 13.84,
-          material: 'Cobre Tipo L' as const,
+          material: "Cobre Tipo L" as const,
           caudalM3h: 1.0,
-          fittings: { codos90: 1, codos45: 0, teesFlujoDirecto: 0, teesFlujoDerivado: 0, llavesPaso: 1 },
+          fittings: {
+            codos90: 1,
+            codos45: 0,
+            teesFlujoDirecto: 0,
+            teesFlujoDerivado: 0,
+            llavesPaso: 1,
+          },
           ...partial,
         },
       ],
@@ -141,11 +160,17 @@ export const useGasStore = create<GasStore>((set, get) => ({
     set((s) => ({ tramos: s.tramos.filter((t) => t.id !== id) })),
 
   // ── Cálculo de diámetro mínimo (herramienta independiente) ──────────────
-  calcDiametroMinimo: (Leq, caudalM3h, material = 'Cobre Tipo L') => {
+  calcDiametroMinimo: (Leq, caudalM3h, material = "Cobre Tipo L") => {
     const s = get();
-    const props = { GN: 0.60, GLP: 1.52, GC: 0.80 }[s.gasType];
+    const props = { GN: 0.6, GLP: 1.52, GC: 0.8 }[s.gasType];
     const maxDeltaP = { GN: 1.176, GLP: 1.5, GC: 1.5 }[s.gasType];
-    return renouardBPInverseDiameter(props, Leq, caudalM3h, maxDeltaP, material);
+    return renouardBPInverseDiameter(
+      props,
+      Leq,
+      caudalM3h,
+      maxDeltaP,
+      material,
+    );
   },
 
   // ── Auditoría integral ────────────────────────────────────────────────────
@@ -171,11 +196,11 @@ export const useGasStore = create<GasStore>((set, get) => ({
   // ── Reset ─────────────────────────────────────────────────────────────────
   reset: () =>
     set({
-      gasType: 'GLP',
-      comuna: 'Santiago',
+      gasType: "GLP",
+      comuna: "Santiago",
       temperaturaManual: null,
-      metodoFittings: 'TABLA_IX',
-      tipoInstalacionGLP: 'CILINDROS_45KG',
+      metodoFittings: "TABLA_IX",
+      tipoInstalacionGLP: "CILINDROS_45KG",
       artefactos: ARTEFACTOS_INICIALES,
       tramos: [TRAMO_INICIAL],
       resultado: null,

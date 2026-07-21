@@ -22,6 +22,33 @@ const eslintConfig = defineConfig([
     // Claude Code internal directories
     ".claude/**",
   ]),
+  {
+    rules: {
+      "@typescript-eslint/no-explicit-any": "warn",
+      "@typescript-eslint/no-unused-vars": "warn",
+      "prefer-const": "warn",
+      // Guardián de diseño (CLAUDE.md §1): prohíbe colores estáticos de Tailwind.
+      // Usar variables CSS del sistema (var(--bg-surface), etc.). Nivel "warn"
+      // para no romper el build con la deuda existente; sube a "error" cuando
+      // el conteo llegue a 0.
+      "no-restricted-syntax": [
+        "warn",
+        {
+          selector:
+            "Literal[value=/\\b(bg-white|text-black|bg-gray-[0-9]|text-gray-[0-9]|bg-slate-[0-9]|text-slate-[0-9])\\b/]",
+          message:
+            "Color estático de Tailwind prohibido (CLAUDE.md §1). Usa variables CSS del sistema: var(--bg-surface), var(--text-primary), etc.",
+        },
+        {
+          // Solo hex/rgb hardcodeado dentro de arbitrary values (dark:bg-[#0B0F17]).
+          // NO marca dark:bg-[var(--...)] que es uso legítimo de tokens.
+          selector: "Literal[value=/(bg|text|border)-\\[#[0-9a-fA-F]/]",
+          message:
+            "Color hex hardcodeado en arbitrary value prohibido (CLAUDE.md §1). Usa tokens del design system: var(--bg-surface), etc.",
+        },
+      ],
+    },
+  }
 ]);
 
 export default eslintConfig;

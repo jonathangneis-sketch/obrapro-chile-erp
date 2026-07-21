@@ -1,9 +1,10 @@
 import { PDFPayloadV1 } from "@/types/engineering";
-import jsPDF from "jspdf";
+import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 
 /** Versión del motor normativo impresa en cada PDF generado. */
-export const ENGINE_VERSION = "ObraPro Chile v1.0 — Motores: RIC N°4 · DS66 · RIDAA NCh2485 · OGUC NCh853 · NCh433:2026";
+export const ENGINE_VERSION =
+  "ObraPro Chile v1.0 — Motores: RIC N°4 · DS66 · RIDAA NCh2485 · OGUC NCh853 · NCh433:2026";
 
 export abstract class BasePdfGenerator<TPayload = unknown> {
   protected doc: jsPDF;
@@ -31,7 +32,7 @@ export abstract class BasePdfGenerator<TPayload = unknown> {
   protected renderSections(payload: PDFPayloadV1, startY: number): void {
     let currentY = startY;
 
-    payload.sections.forEach(section => {
+    payload.sections.forEach((section) => {
       this.doc.setFont("helvetica", "bold");
       this.doc.setFontSize(14);
       this.doc.text(section.heading, 14, currentY);
@@ -45,19 +46,27 @@ export abstract class BasePdfGenerator<TPayload = unknown> {
         currentY += lines.length * 5 + 10;
       } else if (section.type === "table" && Array.isArray(section.content)) {
         const firstItem = section.content[0];
-        if (section.content.length > 0 && typeof firstItem === "object" && firstItem !== null) {
+        if (
+          section.content.length > 0 &&
+          typeof firstItem === "object" &&
+          firstItem !== null
+        ) {
           const keys = Object.keys(firstItem as Record<string, unknown>);
-          const data = (section.content as Record<string, unknown>[]).map((row) => keys.map(k => String(row[k])));
+          const data = (section.content as Record<string, unknown>[]).map(
+            (row) => keys.map((k) => String(row[k])),
+          );
 
           autoTable(this.doc, {
             startY: currentY,
-            head: [keys.map(k => k.toUpperCase())],
+            head: [keys.map((k) => k.toUpperCase())],
             body: data,
             theme: "grid",
             styles: { fontSize: 8, cellPadding: 2 },
-            headStyles: { fillColor: [41, 128, 185], textColor: 255 }
+            headStyles: { fillColor: [41, 128, 185], textColor: 255 },
           });
-          currentY = (this.doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 15;
+          currentY =
+            (this.doc as unknown as { lastAutoTable: { finalY: number } })
+              .lastAutoTable.finalY + 15;
         } else {
           this.doc.setFont("helvetica", "italic");
           this.doc.setFontSize(10);
@@ -76,9 +85,15 @@ export abstract class BasePdfGenerator<TPayload = unknown> {
   // Agrega un footer de disclaimer en TODAS las páginas del documento.
   // Debe llamarse después de generar todo el contenido, antes de save().
   protected applyDisclaimerFooter(): void {
-    const totalPages = this.doc.getNumberOfPages();
+    // getNumberOfPages() existe en jspdf 4.x — cast necesario por quirk de
+    // resolución de tipos con moduleResolution: "bundler"
+    const totalPages = (
+      this.doc as unknown as { getNumberOfPages(): number }
+    ).getNumberOfPages();
     const fecha = new Date().toLocaleDateString("es-CL", {
-      day: "2-digit", month: "long", year: "numeric",
+      day: "2-digit",
+      month: "long",
+      year: "numeric",
     });
 
     const disclaimer =
@@ -105,7 +120,7 @@ export abstract class BasePdfGenerator<TPayload = unknown> {
         `Generado: ${fecha}  |  Pag. ${i} de ${totalPages}`,
         pageWidth - 14,
         pageHeight - 24,
-        { align: "right" }
+        { align: "right" },
       );
 
       // Disclaimer en dos líneas
@@ -119,7 +134,7 @@ export abstract class BasePdfGenerator<TPayload = unknown> {
     this.doc.setTextColor(0, 0, 0);
   }
 
-  public abstract generate(data: TPayload): jsPDF;
+  public abstract generate(data: TPayload): InstanceType<typeof jsPDF>;
 
   public save(filename: string): void {
     this.applyDisclaimerFooter();
@@ -141,9 +156,7 @@ export abstract class BasePdfGenerator<TPayload = unknown> {
    * Aplica disclaimer footer antes de serializar (idempotente con output()).
    */
   public outputBuffer(): Buffer {
-    const dataUri = this.output("datauristring");
-    // dataUri = "data:application/pdf;filename=...;base64,<B64>"
-    const base64 = dataUri.split(",")[1];
-    return Buffer.from(base64, "base64");
+    this.applyDisclaimerFooter();
+    return Buffer.from(this.doc.output("arraybuffer"));
   }
 }

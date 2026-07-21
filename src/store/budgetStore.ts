@@ -27,4 +27,3 @@ export interface BudgetFooter {
   ivaValue: number;
   totalProyecto: number;
 }
-

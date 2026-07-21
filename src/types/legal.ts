@@ -8,7 +8,7 @@ export interface PermisoEdificacion {
   municipalidad: string;
   fechaIngreso: Timestamp;
   fechaAprobacion?: Timestamp;
-  estado: 'en_tramite' | 'aprobado' | 'observado' | 'rechazado';
+  estado: "en_tramite" | "aprobado" | "observado" | "rechazado";
   documentos: DocumentoAdjunto[];
   vencimiento?: Timestamp;
 }

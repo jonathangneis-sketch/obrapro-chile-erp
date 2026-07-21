@@ -8,17 +8,17 @@
  */
 
 export interface LosaResult {
-  espesorMinMm: number;    // e_mín = L/30 (NCh 430)
-  flechaMaxMm: number;     // L/250
-  momentoKNm: number;      // M = w·L²/8
-  cortanteKN: number;      // V = w·L/2
+  espesorMinMm: number; // e_mín = L/30 (NCh 430)
+  flechaMaxMm: number; // L/250
+  momentoKNm: number; // M = w·L²/8
+  cortanteKN: number; // V = w·L/2
   cumpleFlechaMin: boolean;
   observaciones: string[];
 }
 
 export interface VigaResult {
-  alturaMinMm: number;     // h_mín = L/12
-  baseRecomMm: number;     // b = h/2
+  alturaMinMm: number; // h_mín = L/12
+  baseRecomMm: number; // b = h/2
   momentoKNm: number;
   cortanteKN: number;
   armaduraPositiva_cm2: number;
@@ -28,53 +28,53 @@ export interface VigaResult {
 
 export interface PilarResult {
   cargaKN: number;
-  esbeltez: number;         // λ = L_ef / r
+  esbeltez: number; // λ = L_ef / r
   cargaCriticaEulerKN: number;
-  pAreaMinCm2: number;      // Área mínima hormigón
-  cumpleEsbeltez: boolean;  // λ ≤ 22 (NCh 430)
+  pAreaMinCm2: number; // Área mínima hormigón
+  cumpleEsbeltez: boolean; // λ ≤ 22 (NCh 430)
   observaciones: string[];
 }
 
 export interface ZapataResult {
-  areaMinM2: number;        // A = P / σ_adm
-  ladoMm: number;           // zapata cuadrada
-  alturaMinMm: number;      // h ≥ lado/2 aprox.
+  areaMinM2: number; // A = P / σ_adm
+  ladoMm: number; // zapata cuadrada
+  alturaMinMm: number; // h ≥ lado/2 aprox.
   observaciones: string[];
 }
 
 export interface SismoResult {
   zona: string;
-  Z: number;                // Factor de zona
-  I: number;                // Factor de importancia
-  C: number;                // Coeficiente sísmico
-  fuerzaBasalKN: number;    // F = Z·I·C·P simplificado
+  Z: number; // Factor de zona
+  I: number; // Factor de importancia
+  C: number; // Coeficiente sísmico
+  fuerzaBasalKN: number; // F = Z·I·C·P simplificado
   observaciones: string[];
 }
 
 // Zonas sísmicas por región — DS N°61 / NCh 433
 const ZONAS_SISMICAS: Record<string, { zona: string; Z: number }> = {
-  "Arica y Parinacota": { zona: "Z3", Z: 0.40 },
-  "Tarapacá":           { zona: "Z3", Z: 0.40 },
-  "Antofagasta":        { zona: "Z3", Z: 0.40 },
-  "Atacama":            { zona: "Z2", Z: 0.30 },
-  "Coquimbo":           { zona: "Z2", Z: 0.30 },
-  "Valparaíso":         { zona: "Z2", Z: 0.30 },
-  "Metropolitana":      { zona: "Z2", Z: 0.30 },
-  "O'Higgins":          { zona: "Z2", Z: 0.30 },
-  "Maule":              { zona: "Z2", Z: 0.30 },
-  "Ñuble":              { zona: "Z2", Z: 0.30 },
-  "Biobío":             { zona: "Z2", Z: 0.30 },
-  "La Araucanía":       { zona: "Z1", Z: 0.20 },
-  "Los Ríos":           { zona: "Z1", Z: 0.20 },
-  "Los Lagos":          { zona: "Z1", Z: 0.20 },
-  "Aysén":              { zona: "Z1", Z: 0.20 },
-  "Magallanes":         { zona: "Z1", Z: 0.20 },
+  "Arica y Parinacota": { zona: "Z3", Z: 0.4 },
+  Tarapacá: { zona: "Z3", Z: 0.4 },
+  Antofagasta: { zona: "Z3", Z: 0.4 },
+  Atacama: { zona: "Z2", Z: 0.3 },
+  Coquimbo: { zona: "Z2", Z: 0.3 },
+  Valparaíso: { zona: "Z2", Z: 0.3 },
+  Metropolitana: { zona: "Z2", Z: 0.3 },
+  "O'Higgins": { zona: "Z2", Z: 0.3 },
+  Maule: { zona: "Z2", Z: 0.3 },
+  Ñuble: { zona: "Z2", Z: 0.3 },
+  Biobío: { zona: "Z2", Z: 0.3 },
+  "La Araucanía": { zona: "Z1", Z: 0.2 },
+  "Los Ríos": { zona: "Z1", Z: 0.2 },
+  "Los Lagos": { zona: "Z1", Z: 0.2 },
+  Aysén: { zona: "Z1", Z: 0.2 },
+  Magallanes: { zona: "Z1", Z: 0.2 },
 };
 
 // Factor de importancia — NCh 433 Tabla 5.1
 const IMPORTANCIA: Record<string, number> = {
-  "Uso Normal (I=1.0)":      1.0,
-  "Uso Especial (I=1.2)":    1.2,
+  "Uso Normal (I=1.0)": 1.0,
+  "Uso Especial (I=1.2)": 1.2,
   "Infraestructura (I=1.5)": 1.5,
 };
 
@@ -86,7 +86,6 @@ const E_ACERO_MPA = 200000;
 const E_HORMIGON_MPA = 4700 * Math.sqrt(FC_MPA); // ≈ 23500 MPa
 
 export class StructuralEngine {
-
   // ── LOSA MACIZA ─────────────────────────────────────────────────────────────
 
   static calcLosa(luceM: number, wKNm2: number): LosaResult {
@@ -100,18 +99,31 @@ export class StructuralEngine {
     // Cortante máximo: V = w·L/2
     const cortanteKN = (wKNm2 * luceM) / 2;
 
-    if (espesorMinMm < 100) obs.push("Espesor mínimo absoluto 100mm — NCh 430 Art. 9.5.1");
-    if (wKNm2 > 10) obs.push("Sobrecarga alta. Verificar continuidad y armadura negativa.");
+    if (espesorMinMm < 100)
+      obs.push("Espesor mínimo absoluto 100mm — NCh 430 Art. 9.5.1");
+    if (wKNm2 > 10)
+      obs.push("Sobrecarga alta. Verificar continuidad y armadura negativa.");
 
     // Verificación flecha elástica simplificada (EI)
     const h = espesorMinMm / 1000;
     const I = (1 * h * h * h) / 12; // m4/m ancho
     const EI = E_HORMIGON_MPA * 1000 * I; // kN·m²
-    const flechaElasticaMm = ((5 * wKNm2 * Math.pow(luceM, 4)) / (384 * EI)) * 1000;
+    const flechaElasticaMm =
+      ((5 * wKNm2 * Math.pow(luceM, 4)) / (384 * EI)) * 1000;
     const cumpleFlechaMin = flechaElasticaMm <= flechaMaxMm;
-    if (!cumpleFlechaMin) obs.push(`Flecha elástica ${flechaElasticaMm.toFixed(1)}mm > ${flechaMaxMm.toFixed(1)}mm. Aumentar espesor.`);
+    if (!cumpleFlechaMin)
+      obs.push(
+        `Flecha elástica ${flechaElasticaMm.toFixed(1)}mm > ${flechaMaxMm.toFixed(1)}mm. Aumentar espesor.`,
+      );
 
-    return { espesorMinMm, flechaMaxMm, momentoKNm: Number(momentoKNm.toFixed(2)), cortanteKN: Number(cortanteKN.toFixed(2)), cumpleFlechaMin, observaciones: obs };
+    return {
+      espesorMinMm,
+      flechaMaxMm,
+      momentoKNm: Number(momentoKNm.toFixed(2)),
+      cortanteKN: Number(cortanteKN.toFixed(2)),
+      cumpleFlechaMin,
+      observaciones: obs,
+    };
   }
 
   // ── VIGA RECTANGULAR ────────────────────────────────────────────────────────
@@ -133,14 +145,17 @@ export class StructuralEngine {
     // NCh 430: ρ_mín = 0.18%
     const AsMinMm2 = 0.0018 * b * 1000 * d * 1000;
     const AsReqMm2 = Math.max(AsMm2, AsMinMm2);
-    const AsNegMm2 = AsReqMm2 * 0.50; // apoyo negativo ≈ 50% (simplificado)
+    const AsNegMm2 = AsReqMm2 * 0.5; // apoyo negativo ≈ 50% (simplificado)
 
     if (alturaMinMm < 200) obs.push("Altura mínima práctica 200mm");
     if (b < 200) obs.push("Ancho mínimo práctico 200mm");
-    obs.push(`ρ = ${((AsReqMm2 / (b * 1000 * d * 1000)) * 100).toFixed(3)}% — Verificar ρ_máx = 2.0% (NCh 430)`);
+    obs.push(
+      `ρ = ${((AsReqMm2 / (b * 1000 * d * 1000)) * 100).toFixed(3)}% — Verificar ρ_máx = 2.0% (NCh 430)`,
+    );
 
     return {
-      alturaMinMm, baseRecomMm,
+      alturaMinMm,
+      baseRecomMm,
       momentoKNm: Number(momentoKNm.toFixed(2)),
       cortanteKN: Number(cortanteKN.toFixed(2)),
       armaduraPositiva_cm2: Number((AsReqMm2 / 100).toFixed(2)),
@@ -151,7 +166,12 @@ export class StructuralEngine {
 
   // ── PILAR ────────────────────────────────────────────────────────────────────
 
-  static calcPilar(largoCm: number, anchoCm: number, altoM: number, PkN: number): PilarResult {
+  static calcPilar(
+    largoCm: number,
+    anchoCm: number,
+    altoM: number,
+    PkN: number,
+  ): PilarResult {
     const obs: string[] = [];
     const b = largoCm / 100; // m
     const h = anchoCm / 100;
@@ -163,20 +183,33 @@ export class StructuralEngine {
 
     // Carga crítica Euler: P_cr = π²·E·I / L_ef²
     const EI = E_HORMIGON_MPA * 1000 * I_min; // kN·m²
-    const PCrKN = (Math.PI ** 2 * EI) / (Lef ** 2);
+    const PCrKN = (Math.PI ** 2 * EI) / Lef ** 2;
 
     // Área mínima hormigón — NCh 430 Art. 21
     const pAreaMinCm2 = A * 10000 * 0.01; // 1% Ag mínimo acero
 
     const cumpleEsbeltez = esbeltez <= 22;
-    if (!cumpleEsbeltez) obs.push(`Esbeltez λ = ${esbeltez.toFixed(1)} > 22 — Considerar pandeo (NCh 430 Art. 21)`);
-    if (PkN > PCrKN) obs.push(`P (${PkN} kN) > P_cr Euler (${PCrKN.toFixed(0)} kN) — Pandeo crítico`);
-    if (PkN / (A * 1e4) > 0.40 * FC_MPA) obs.push("Tensión axial > 0.40·fc' — Aumentar sección");
-    obs.push(`Acero longit. ≥ ${pAreaMinCm2.toFixed(1)} cm² (1% Ag mín.) | ρ_máx = 2.0% = ${(A * 10000 * 0.02).toFixed(1)} cm²`);
+    if (!cumpleEsbeltez)
+      obs.push(
+        `Esbeltez λ = ${esbeltez.toFixed(1)} > 22 — Considerar pandeo (NCh 430 Art. 21)`,
+      );
+    if (PkN > PCrKN)
+      obs.push(
+        `P (${PkN} kN) > P_cr Euler (${PCrKN.toFixed(0)} kN) — Pandeo crítico`,
+      );
+    if (PkN / (A * 1e4) > 0.4 * FC_MPA)
+      obs.push("Tensión axial > 0.40·fc' — Aumentar sección");
+    obs.push(
+      `Acero longit. ≥ ${pAreaMinCm2.toFixed(1)} cm² (1% Ag mín.) | ρ_máx = 2.0% = ${(A * 10000 * 0.02).toFixed(1)} cm²`,
+    );
 
     return {
-      cargaKN: PkN, esbeltez: Number(esbeltez.toFixed(1)), cargaCriticaEulerKN: Number(PCrKN.toFixed(0)),
-      pAreaMinCm2: Number(pAreaMinCm2.toFixed(1)), cumpleEsbeltez, observaciones: obs,
+      cargaKN: PkN,
+      esbeltez: Number(esbeltez.toFixed(1)),
+      cargaCriticaEulerKN: Number(PCrKN.toFixed(0)),
+      pAreaMinCm2: Number(pAreaMinCm2.toFixed(1)),
+      cumpleEsbeltez,
+      observaciones: obs,
     };
   }
 
@@ -187,11 +220,15 @@ export class StructuralEngine {
     // A_mín = P / σ_adm
     const areaMinM2 = PkN / sigmaAdmKNm2;
     const ladoMm = Math.ceil(Math.sqrt(areaMinM2) * 1000);
-    const alturaMinMm = Math.ceil(ladoMm * 0.40); // h ≥ 40% del lado
+    const alturaMinMm = Math.ceil(ladoMm * 0.4); // h ≥ 40% del lado
 
-    if (alturaMinMm < 300) obs.push("Altura mínima zapata 300mm — NCh 2369 Art. 6");
-    if (sigmaAdmKNm2 < 50) obs.push("Capacidad portante muy baja. Verificar estudio de suelos.");
-    obs.push(`Revisar punzonamiento en interfaz pilar-zapata (NCh 430 Art. 15)`);
+    if (alturaMinMm < 300)
+      obs.push("Altura mínima zapata 300mm — NCh 2369 Art. 6");
+    if (sigmaAdmKNm2 < 50)
+      obs.push("Capacidad portante muy baja. Verificar estudio de suelos.");
+    obs.push(
+      `Revisar punzonamiento en interfaz pilar-zapata (NCh 430 Art. 15)`,
+    );
 
     return {
       areaMinM2: Number(areaMinM2.toFixed(3)),
@@ -203,33 +240,60 @@ export class StructuralEngine {
 
   // ── FUERZA SÍSMICA BASAL (simplificada) ────────────────────────────────────
 
-  static calcSismo(region: string, usoEdificio: string, pesoKN: number): SismoResult {
+  static calcSismo(
+    region: string,
+    usoEdificio: string,
+    pesoKN: number,
+  ): SismoResult {
     const obs: string[] = [];
-    const { zona, Z } = ZONAS_SISMICAS[region] ?? { zona: "Z2", Z: 0.30 };
+    const { zona, Z } = ZONAS_SISMICAS[region] ?? { zona: "Z2", Z: 0.3 };
     const I = IMPORTANCIA[usoEdificio] ?? 1.0;
     // Coeficiente sísmico base simplificado — NCh 433 (suelo tipo II)
     const C = 0.25; // C typical para T = 0.3–0.5s
     const fuerzaBasalKN = Z * I * C * pesoKN;
 
-    obs.push("Fuerza basal simplificada — Para proyecto ejecutivo usar método dinámico (NCh 433)");
-    obs.push(`F_basal = Z×I×C×P = ${Z}×${I}×${C}×${pesoKN} = ${fuerzaBasalKN.toFixed(1)} kN`);
-    obs.push("Distribuir fuerza basal por altura según distribución parabólica NCh 433");
+    obs.push(
+      "Fuerza basal simplificada — Para proyecto ejecutivo usar método dinámico (NCh 433)",
+    );
+    obs.push(
+      `F_basal = Z×I×C×P = ${Z}×${I}×${C}×${pesoKN} = ${fuerzaBasalKN.toFixed(1)} kN`,
+    );
+    obs.push(
+      "Distribuir fuerza basal por altura según distribución parabólica NCh 433",
+    );
 
-    return { zona, Z, I, C, fuerzaBasalKN: Number(fuerzaBasalKN.toFixed(1)), observaciones: obs };
+    return {
+      zona,
+      Z,
+      I,
+      C,
+      fuerzaBasalKN: Number(fuerzaBasalKN.toFixed(1)),
+      observaciones: obs,
+    };
   }
 
   // ── VERIFICACIÓN ARMADURA ────────────────────────────────────────────────────
 
-  static verificarArmadura(asCm2: number, bCm: number, dCm: number): { rho: number; cumpleMin: boolean; cumpleMax: boolean; mensaje: string } {
+  static verificarArmadura(
+    asCm2: number,
+    bCm: number,
+    dCm: number,
+  ): { rho: number; cumpleMin: boolean; cumpleMax: boolean; mensaje: string } {
     const rho = asCm2 / (bCm * dCm);
     const rhoMin = 0.0018; // NCh 430 Art. 10.5.2
-    const rhoMax = 0.020;  // NCh 430
+    const rhoMax = 0.02; // NCh 430
     return {
-      rho, cumpleMin: rho >= rhoMin, cumpleMax: rho <= rhoMax,
+      rho,
+      cumpleMin: rho >= rhoMin,
+      cumpleMax: rho <= rhoMax,
       mensaje: `ρ = ${(rho * 100).toFixed(3)}% | Mín: ${(rhoMin * 100).toFixed(2)}% | Máx: ${(rhoMax * 100).toFixed(2)}%`,
     };
   }
 
-  static getZonasSismicas() { return Object.keys(ZONAS_SISMICAS); }
-  static getUsoEdificios() { return Object.keys(IMPORTANCIA); }
+  static getZonasSismicas() {
+    return Object.keys(ZONAS_SISMICAS);
+  }
+  static getUsoEdificios() {
+    return Object.keys(IMPORTANCIA);
+  }
 }

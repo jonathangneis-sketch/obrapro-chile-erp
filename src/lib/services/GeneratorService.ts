@@ -17,7 +17,7 @@ export class GeneratorService {
   static async exportElementToPDF(
     elementId: string,
     filename: string = "reporte.pdf",
-    options: PDFOptions = {}
+    options: PDFOptions = {},
   ): Promise<void> {
     const element = document.getElementById(elementId);
     if (!element) {
@@ -81,7 +81,6 @@ export class GeneratorService {
 
       // 5. Descarga
       pdf.save(filename);
-      
     } catch (error) {
       console.error("Error al generar PDF:", error);
       throw new Error("No se pudo generar el documento PDF.");

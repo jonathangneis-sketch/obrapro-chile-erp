@@ -1,8 +1,13 @@
-import { useState, useMemo, useEffect } from 'react';
-import { calcularRutaCritica, simularEfectoDomino, NodoGantt, AlertaGantt } from '@/lib/domain/programacion/timelineEngine';
-import { estadoHerramientaService } from '@/lib/services/estadoHerramientaService';
-import { MotorGantt } from '@/lib/engines/motor-gantt';
-import type { Tarea, PuntoCurvaS } from '@/lib/engines/motor-gantt';
+import { useState, useMemo, useEffect } from "react";
+import {
+  calcularRutaCritica,
+  simularEfectoDomino,
+  NodoGantt,
+  AlertaGantt,
+} from "@/lib/domain/programacion/timelineEngine";
+import { estadoHerramientaService } from "@/lib/services/estadoHerramientaService";
+import { MotorGantt } from "@/lib/engines/motor-gantt";
+import type { Tarea, PuntoCurvaS } from "@/lib/engines/motor-gantt";
 
 type EstadoProgramacion = { tareas: NodoGantt[]; curvaS?: PuntoCurvaS[] };
 
@@ -18,13 +23,20 @@ export const useGanttSimulator = (proyectoId: string) => {
   const [curvaS, setCurvaS] = useState<PuntoCurvaS[]>([]);
   const [loading, setLoading] = useState(true);
   const [modoSimulacion, setModoSimulacion] = useState(false);
-  const [tareasSimuladas, setTareasSimuladas] = useState<{ tareaId: string; nuevaFecha: Date; diasAtraso: number }[]>([]);
-  const [impactoEstimado, setImpactoEstimado] = useState<ImpactoEstimado | null>(null);
+  const [tareasSimuladas, setTareasSimuladas] = useState<
+    { tareaId: string; nuevaFecha: Date; diasAtraso: number }[]
+  >([]);
+  const [impactoEstimado, setImpactoEstimado] =
+    useState<ImpactoEstimado | null>(null);
 
   useEffect(() => {
-    if (!proyectoId) { setLoading(false); return; }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (!proyectoId) {
+      setLoading(false);
+      return;
+    }
     void estadoHerramientaService
-      .cargar<EstadoProgramacion>(proyectoId, 'programacion')
+      .cargar<EstadoProgramacion>(proyectoId, "programacion")
       .then(({ estado }) => {
         if (estado?.data?.tareas?.length) setTareas(estado.data.tareas);
         if (estado?.data?.curvaS?.length) setCurvaS(estado.data.curvaS);
@@ -32,7 +44,10 @@ export const useGanttSimulator = (proyectoId: string) => {
       .finally(() => setLoading(false));
   }, [proyectoId]);
 
-  const guardarTareas = async (nuevasTareas: NodoGantt[], razon = 'Actualización de programación') => {
+  const guardarTareas = async (
+    nuevasTareas: NodoGantt[],
+    razon = "Actualización de programación",
+  ) => {
     // Calcular curva S con el motor CPM para persistirla junto a las tareas.
     let nuevaCurvaS: PuntoCurvaS[] = [];
     try {
@@ -56,9 +71,9 @@ export const useGanttSimulator = (proyectoId: string) => {
 
     await estadoHerramientaService.guardar<EstadoProgramacion>(
       proyectoId,
-      'programacion',
+      "programacion",
       { tareas: nuevasTareas, curvaS: nuevaCurvaS },
-      razon
+      razon,
     );
     setTareas(nuevasTareas);
     setCurvaS(nuevaCurvaS);
@@ -72,22 +87,30 @@ export const useGanttSimulator = (proyectoId: string) => {
   };
 
   const confirmarReplanificacion = async () => {
-    const tareasActualizadas = tareas.map(t => {
-      const sim = tareasSimuladas.find(s => s.tareaId === t.tareaId);
+    const tareasActualizadas = tareas.map((t) => {
+      const sim = tareasSimuladas.find((s) => s.tareaId === t.tareaId);
       if (!sim) return t;
       return {
         ...t,
         inicioEstimado: sim.nuevaFecha,
-        terminoEstimado: new Date(sim.nuevaFecha.getTime() + t.duracionDias * 86_400_000),
+        terminoEstimado: new Date(
+          sim.nuevaFecha.getTime() + t.duracionDias * 86_400_000,
+        ),
       };
     });
-    await guardarTareas(tareasActualizadas, 'Replanificación confirmada (efecto dominó)');
+    await guardarTareas(
+      tareasActualizadas,
+      "Replanificación confirmada (efecto dominó)",
+    );
     setModoSimulacion(false);
     setTareasSimuladas([]);
     setImpactoEstimado(null);
   };
 
-  const rutaCritica = useMemo(() => calcularRutaCritica(tareas).rutaCritica, [tareas]);
+  const rutaCritica = useMemo(
+    () => calcularRutaCritica(tareas).rutaCritica,
+    [tareas],
+  );
 
   return {
     tareas,
@@ -105,6 +128,6 @@ export const useGanttSimulator = (proyectoId: string) => {
       setTareasSimuladas([]);
       setImpactoEstimado(null);
       setModoSimulacion(false);
-    }
+    },
   };
 };

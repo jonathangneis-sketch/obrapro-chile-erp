@@ -8,7 +8,7 @@ export function defaultParteDiario(
   proyectoId: string,
   organizationId: string,
   fecha: string,
-  creadoPor: string = "sistema"
+  creadoPor: string = "sistema",
 ): ParteDiario {
   const ahora = new Date().toISOString();
   return {
@@ -36,7 +36,7 @@ export function defaultEstadoDePago(
   proyectoId: string,
   organizationId: string,
   numero: number,
-  creadoPor: string = "sistema"
+  creadoPor: string = "sistema",
 ): EstadoDePago {
   const ahora = new Date().toISOString();
   return {

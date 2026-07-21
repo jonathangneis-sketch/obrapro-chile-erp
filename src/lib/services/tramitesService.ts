@@ -1,10 +1,22 @@
 import { db } from "../firebase";
 import {
-  collection, doc, getDoc, getDocs, setDoc, deleteDoc,
-  query, where, serverTimestamp, updateDoc
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+  deleteDoc,
+  query,
+  where,
+  serverTimestamp,
+  updateDoc,
 } from "firebase/firestore";
 
-export type EstadoTramite = "pendiente" | "en_tramitacion" | "aprobado" | "rechazado";
+export type EstadoTramite =
+  | "pendiente"
+  | "en_tramitacion"
+  | "aprobado"
+  | "rechazado";
 
 export interface Tramite {
   id: string;
@@ -25,9 +37,12 @@ const BASE_COLLECTION = "tramites_dom";
 export class TramitesService {
   /** Obtiene todos los trámites asociados a un proyecto */
   async listByProyecto(proyectoId: string): Promise<Tramite[]> {
-    const q = query(collection(db, BASE_COLLECTION), where("proyectoId", "==", proyectoId));
+    const q = query(
+      collection(db, BASE_COLLECTION),
+      where("proyectoId", "==", proyectoId),
+    );
     const snap = await getDocs(q);
-    return snap.docs.map(d => ({ id: d.id, ...d.data() } as Tramite));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Tramite);
   }
 
   /** Crea o actualiza un trámite */
@@ -38,13 +53,13 @@ export class TramitesService {
     if (snap.exists()) {
       await updateDoc(ref, {
         ...tramite,
-        actualizadoEn: serverTimestamp()
+        actualizadoEn: serverTimestamp(),
       });
     } else {
       await setDoc(ref, {
         ...tramite,
         creadoEn: serverTimestamp(),
-        actualizadoEn: serverTimestamp()
+        actualizadoEn: serverTimestamp(),
       });
     }
   }

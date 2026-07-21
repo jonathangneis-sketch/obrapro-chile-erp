@@ -23,7 +23,11 @@ import {
 } from "@/lib/services/pdf/generators/ElectricalMemoGenerator";
 import { BOMService } from "@/lib/services/bomService";
 import type { TableroAuditResult } from "@/lib/engines/electric";
-import type { ProjectInfo, CircuitCalculated, ProjectSummary } from "./useElectricalState";
+import type {
+  ProjectInfo,
+  CircuitCalculated,
+  ProjectSummary,
+} from "./useElectricalState";
 import { ComplianceStatus } from "./useElectricalState";
 
 // ─── Format helpers (local, no side effects) ─────────────────────────────────
@@ -39,9 +43,9 @@ function fmtKW(watts: number): string {
 }
 
 const STATUS_LABEL: Record<ComplianceStatus, string> = {
-  [ComplianceStatus.OK]:         "CUMPLE",
-  [ComplianceStatus.WARNING]:    "ADVERTENCIA",
-  [ComplianceStatus.CRITICAL]:   "INFRACCIÓN",
+  [ComplianceStatus.OK]: "CUMPLE",
+  [ComplianceStatus.WARNING]: "ADVERTENCIA",
+  [ComplianceStatus.CRITICAL]: "INFRACCIÓN",
   [ComplianceStatus.INCOMPLETE]: "INCOMPLETO",
 };
 
@@ -62,7 +66,6 @@ export function useElectricalPdf({
   rawAudit,
   unilinealUri,
 }: UseElectricalPdfOptions) {
-
   /**
    * Construye el payload completo para el generador de memorias.
    * Incluye la extracción del BOM desde el motor eléctrico.
@@ -71,10 +74,10 @@ export function useElectricalPdf({
     const bomData = BOMService.extractFromElectrical(rawAudit);
     return {
       projectName: projectInfo.nombre,
-      clientName:  projectInfo.propietario,
+      clientName: projectInfo.propietario,
       location: {
-        lat:     "-33.45",
-        lng:     "-70.66",
+        lat: "-33.45",
+        lng: "-70.66",
         address: projectInfo.ubicacion,
       },
       auditResult: rawAudit,
@@ -89,7 +92,7 @@ export function useElectricalPdf({
         permisoEdificacion: projectInfo.permisoEdificacion,
         profesionalResponsable: projectInfo.profesionalResponsable,
       },
-      unilinealDataUri: unilinealUri
+      unilinealDataUri: unilinealUri,
     };
   }, [projectInfo, rawAudit, unilinealUri]);
 
@@ -99,7 +102,9 @@ export function useElectricalPdf({
    */
   const handleExportPlanillaPDF = useCallback(async () => {
     try {
-      const { jsPDF } = await import("jspdf");
+      // Con moduleResolution: "bundler", el named export { jsPDF } puede no
+      // resolverse bien desde dynamic import — usar default es más robusto.
+      const { default: jsPDF } = await import("jspdf");
       const { default: autoTable } = await import("jspdf-autotable");
       const doc = new jsPDF();
 
@@ -114,7 +119,8 @@ export function useElectricalPdf({
       doc.text("REGULACIÓN: REGLAMENTO DE SEGURIDAD SEC (PLIEGOS RIC)", 14, 26);
       doc.text(
         `TIPO DE INSTALACIÓN: MONOFÁSICO 220V // FECHA: ${new Date().toLocaleDateString("es-CL")}`,
-        14, 31
+        14,
+        31,
       );
 
       doc.setDrawColor(226, 6, 19);
@@ -128,20 +134,36 @@ export function useElectricalPdf({
       doc.text("DATOS DE LA INSTALACIÓN:", 14, 43);
 
       doc.setFont("Helvetica", "normal");
-      doc.text(`Nombre Proyecto: ${projectInfo.nombre.toUpperCase()}`,          14,  48);
-      doc.text(`Propietario / Mandante: ${projectInfo.propietario.toUpperCase()}`, 14, 53);
-      doc.text(`Profesional a Cargo: ${projectInfo.profesional.toUpperCase()}`, 110, 48);
-      doc.text(`Dirección / Ubicación: ${projectInfo.ubicacion.toUpperCase()}`, 110, 53);
+      doc.text(`Nombre Proyecto: ${projectInfo.nombre.toUpperCase()}`, 14, 48);
+      doc.text(
+        `Propietario / Mandante: ${projectInfo.propietario.toUpperCase()}`,
+        14,
+        53,
+      );
+      doc.text(
+        `Profesional a Cargo: ${projectInfo.profesional.toUpperCase()}`,
+        110,
+        48,
+      );
+      doc.text(
+        `Dirección / Ubicación: ${projectInfo.ubicacion.toUpperCase()}`,
+        110,
+        53,
+      );
 
       doc.setDrawColor(220, 220, 220);
       doc.line(14, 57, 196, 57);
 
       // ── Summary row ──────────────────────────────────────────────────────
       doc.setFont("Helvetica", "bold");
-      doc.text(`Potencia Instalada: ${fmtKW(summary.totalInstalledW)}`,      14,  64);
-      doc.text(`Demanda Máxima (RIC 03): ${fmtKW(summary.maxDemandW)}`,      14,  69);
-      doc.text(`Corriente Total: ${fmt(summary.totalCurrentA)} A`,            110, 64);
-      doc.text(`Estado Cumplimiento: ${STATUS_LABEL[summary.overallStatus]}`, 110, 69);
+      doc.text(`Potencia Instalada: ${fmtKW(summary.totalInstalledW)}`, 14, 64);
+      doc.text(`Demanda Máxima (RIC 03): ${fmtKW(summary.maxDemandW)}`, 14, 69);
+      doc.text(`Corriente Total: ${fmt(summary.totalCurrentA)} A`, 110, 64);
+      doc.text(
+        `Estado Cumplimiento: ${STATUS_LABEL[summary.overallStatus]}`,
+        110,
+        69,
+      );
 
       doc.setDrawColor(226, 6, 19);
       doc.line(14, 73, 196, 73);
@@ -162,8 +184,19 @@ export function useElectricalPdf({
       ]);
 
       const headers = [
-        ["#", "Uso Circuito", "Cant", "P. Unit", "Longitud",
-         "P. Inst", "Corr", "Secc", "Disyuntor", "ΔV%", "Cumple"],
+        [
+          "#",
+          "Uso Circuito",
+          "Cant",
+          "P. Unit",
+          "Longitud",
+          "P. Inst",
+          "Corr",
+          "Secc",
+          "Disyuntor",
+          "ΔV%",
+          "Cumple",
+        ],
       ];
 
       autoTable(doc, {
@@ -171,7 +204,11 @@ export function useElectricalPdf({
         body: tableRows,
         startY: 78,
         theme: "grid",
-        headStyles: { fillColor: [27, 54, 93], textColor: [255, 255, 255], fontStyle: "bold" },
+        headStyles: {
+          fillColor: [27, 54, 93],
+          textColor: [255, 255, 255],
+          fontStyle: "bold",
+        },
         styles: { fontSize: 8, font: "Helvetica" },
       });
 
@@ -192,7 +229,7 @@ export function useElectricalPdf({
       const generator = new ElectricalMemoGenerator();
       const doc = generator.generate(buildMemoPayload());
       const blob = doc.output("blob");
-      const url  = URL.createObjectURL(blob);
+      const url = URL.createObjectURL(blob);
       window.open(url, "_blank");
     } catch (err) {
       console.error("[useElectricalPdf] Error en preview de memoria:", err);
@@ -211,7 +248,7 @@ export function useElectricalPdf({
       }.pdf`;
       doc.save(filename);
     } catch (err) {
-      console.error("[useElectricalPdf] Error exportando memoria:", err);
+      console.error("[useElectricalPdf] Error exportando memoria PDF:", err);
     }
   }, [buildMemoPayload, projectInfo.nombre]);
 

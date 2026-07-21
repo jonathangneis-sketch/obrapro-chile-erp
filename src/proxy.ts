@@ -1,6 +1,6 @@
-import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
-import { verifyFirebaseToken } from '@/lib/auth/verifySession';
+import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { verifyFirebaseToken } from "@/lib/auth/verifySession";
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  ObraPro Chile — Proxy (Middleware Next 16+)
@@ -21,7 +21,12 @@ function getRateLimit(pathname: string) {
 }
 
 function getClientIP(req: NextRequest): string {
-  return req.headers.get("x-real-ip") || req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+  return (
+    req.headers.get("x-real-ip") ||
+    req.headers.get("cf-connecting-ip") ||
+    req.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+    "unknown"
+  );
 }
 
 function checkRateLimit(ip: string, pathname: string): boolean {
@@ -65,34 +70,50 @@ export async function proxy(request: NextRequest) {
   if (pathname.startsWith("/api")) {
     if (!checkRateLimit(ip, pathname)) {
       const { windowMs } = getRateLimit(pathname);
-      return new NextResponse(JSON.stringify({ error: "Too Many Requests. Intenta de nuevo." }), {
-        status: 429, headers: { "Content-Type": "application/json", "Retry-After": String(Math.ceil(windowMs / 1000)) }
-      });
+      return new NextResponse(
+        JSON.stringify({ error: "Too Many Requests. Intenta de nuevo." }),
+        {
+          status: 429,
+          headers: {
+            "Content-Type": "application/json",
+            "Retry-After": String(Math.ceil(windowMs / 1000)),
+          },
+        },
+      );
     }
   }
 
   // 3. Archivos sensibles
-  const BLOCKED_PATHS = ["/.env", "/.git", "/serviceAccountKey", "/firebase-adminsdk", "/wp-admin", "/phpmyadmin", "/.htaccess"];
-  if (BLOCKED_PATHS.some(p => pathname.includes(p))) return new NextResponse("Not Found", { status: 404 });
+  const BLOCKED_PATHS = [
+    "/.env",
+    "/.git",
+    "/serviceAccountKey",
+    "/firebase-adminsdk",
+    "/wp-admin",
+    "/phpmyadmin",
+    "/.htaccess",
+  ];
+  if (BLOCKED_PATHS.some((p) => pathname.includes(p)))
+    return new NextResponse("Not Found", { status: 404 });
 
   let res = NextResponse.next();
 
   // 4. Autenticación en /dashboard
-  if (pathname.startsWith('/dashboard')) {
-    const token = request.cookies.get('__session')?.value;
+  if (pathname.startsWith("/dashboard")) {
+    const token = request.cookies.get("__session")?.value;
     if (!token) {
-      const loginUrl = new URL('/login', request.url);
-      loginUrl.searchParams.set('callbackUrl', pathname);
+      const loginUrl = new URL("/login", request.url);
+      loginUrl.searchParams.set("callbackUrl", pathname);
       res = NextResponse.redirect(loginUrl);
     } else {
       const isValid = await verifyFirebaseToken(token);
       if (!isValid) {
-        const loginUrl = new URL('/login', request.url);
-        loginUrl.searchParams.set('callbackUrl', pathname);
+        const loginUrl = new URL("/login", request.url);
+        loginUrl.searchParams.set("callbackUrl", pathname);
         res = NextResponse.redirect(loginUrl);
-        res.cookies.delete('__session');
-        res.cookies.delete('session_active');
-        res.cookies.delete('guest_session');
+        res.cookies.delete("__session");
+        res.cookies.delete("session_active");
+        res.cookies.delete("guest_session");
       }
     }
   }
@@ -107,5 +128,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|manifest.json).*)'],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.json).*)"],
 };

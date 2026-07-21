@@ -18,7 +18,13 @@
 
 "use client";
 
-import { useState, useEffect, useCallback, useMemo, startTransition } from "react";
+import {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  startTransition,
+} from "react";
 import { ElectricalEngine, RICTableroInput } from "@/lib/engines/electric";
 
 // ─── Domain constants ────────────────────────────────────────────────────────
@@ -37,9 +43,9 @@ export const DUCTO_OPTIONS = [
   { id: "pvc_20", label: "PVC 20mm" },
   { id: "pvc_25", label: "PVC 25mm" },
   { id: "pvc_32", label: "PVC 32mm" },
-  { id: "emt_12", label: "EMT 1/2\"" },
-  { id: "emt_34", label: "EMT 3/4\"" },
-  { id: "emt_1",  label: "EMT 1\"" },
+  { id: "emt_12", label: 'EMT 1/2"' },
+  { id: "emt_34", label: 'EMT 3/4"' },
+  { id: "emt_1", label: 'EMT 1"' },
 ] as const;
 
 // ─── Enums ───────────────────────────────────────────────────────────────────
@@ -175,12 +181,36 @@ interface ProjectDetailRecord {
 // ─── Conductor specs (RIC 04) ─────────────────────────────────────────────────
 
 export const CONDUCTOR_SPECS: Record<CircuitType, ConductorSpec> = {
-  [CircuitType.Iluminacion]:       { sectionMm2: 1.5, breakerLabel: "1x10A",  breakerAmperes: 10 },
-  [CircuitType.EnchufesNormales]:  { sectionMm2: 2.5, breakerLabel: "1x16A",  breakerAmperes: 16 },
-  [CircuitType.Climatizacion]:     { sectionMm2: 2.5, breakerLabel: "1x16A",  breakerAmperes: 16 },
-  [CircuitType.Fuerza]:            { sectionMm2: 4.0, breakerLabel: "1x20A",  breakerAmperes: 20 },
-  [CircuitType.Empalme]:           { sectionMm2: 4.0, breakerLabel: "2x25A",  breakerAmperes: 25 },
-  [CircuitType.CircuitoEspecial]:  { sectionMm2: 4.0, breakerLabel: "1x20A",  breakerAmperes: 20 },
+  [CircuitType.Iluminacion]: {
+    sectionMm2: 1.5,
+    breakerLabel: "1x10A",
+    breakerAmperes: 10,
+  },
+  [CircuitType.EnchufesNormales]: {
+    sectionMm2: 2.5,
+    breakerLabel: "1x16A",
+    breakerAmperes: 16,
+  },
+  [CircuitType.Climatizacion]: {
+    sectionMm2: 2.5,
+    breakerLabel: "1x16A",
+    breakerAmperes: 16,
+  },
+  [CircuitType.Fuerza]: {
+    sectionMm2: 4.0,
+    breakerLabel: "1x20A",
+    breakerAmperes: 20,
+  },
+  [CircuitType.Empalme]: {
+    sectionMm2: 4.0,
+    breakerLabel: "2x25A",
+    breakerAmperes: 25,
+  },
+  [CircuitType.CircuitoEspecial]: {
+    sectionMm2: 4.0,
+    breakerLabel: "1x20A",
+    breakerAmperes: 20,
+  },
 };
 
 // ─── Pure math utilities ──────────────────────────────────────────────────────
@@ -199,7 +229,10 @@ function calcMaxDemand(totalW: number): number {
   );
 }
 
-function calcCurrent(powerW: number, voltage: number = SYSTEM_VOLTAGE_MONO): number {
+function calcCurrent(
+  powerW: number,
+  voltage: number = SYSTEM_VOLTAGE_MONO,
+): number {
   return powerW / voltage;
 }
 
@@ -208,7 +241,7 @@ function calcVoltageDrop(
   sectionMm2: number,
   currentA: number,
   circuitType: CircuitType,
-  systemVoltage: number = SYSTEM_VOLTAGE_MONO
+  systemVoltage: number = SYSTEM_VOLTAGE_MONO,
 ): VoltageDropResult {
   const lengthM = lengthCm / 100;
   const deltaV = ((COPPER_RESISTIVITY * lengthM) / sectionMm2) * currentA * 2;
@@ -224,24 +257,24 @@ function calcVoltageDrop(
 
 function usoToCircuitType(uso: string): CircuitType {
   const map: Record<string, CircuitType> = {
-    Alumbrado:    CircuitType.Iluminacion,
-    "Iluminación": CircuitType.Iluminacion,
-    Enchufes:     CircuitType.EnchufesNormales,
-    Fuerza:       CircuitType.Fuerza,
-    Clima:        CircuitType.Climatizacion,
-    "Climatización": CircuitType.Climatizacion,
-    Empalme:      CircuitType.Empalme,
+    Alumbrado: CircuitType.Iluminacion,
+    Iluminación: CircuitType.Iluminacion,
+    Enchufes: CircuitType.EnchufesNormales,
+    Fuerza: CircuitType.Fuerza,
+    Clima: CircuitType.Climatizacion,
+    Climatización: CircuitType.Climatizacion,
+    Empalme: CircuitType.Empalme,
   };
   return map[uso] ?? CircuitType.CircuitoEspecial;
 }
 
 function circuitTypeToUso(type: CircuitType): string {
   const map: Record<CircuitType, string> = {
-    [CircuitType.Iluminacion]:      "Alumbrado",
+    [CircuitType.Iluminacion]: "Alumbrado",
     [CircuitType.EnchufesNormales]: "Enchufes",
-    [CircuitType.Climatizacion]:    "Clima",
-    [CircuitType.Fuerza]:           "Fuerza",
-    [CircuitType.Empalme]:          "Empalme",
+    [CircuitType.Climatizacion]: "Clima",
+    [CircuitType.Fuerza]: "Fuerza",
+    [CircuitType.Empalme]: "Empalme",
     [CircuitType.CircuitoEspecial]: "Fuerza",
   };
   return map[type];
@@ -249,13 +282,13 @@ function circuitTypeToUso(type: CircuitType): string {
 
 function filaToCircuitRow(fila: FilaCargas): CircuitRow {
   return {
-    id:       fila.id,
-    type:     usoToCircuitType(fila.uso),
+    id: fila.id,
+    type: usoToCircuitType(fila.uso),
     quantity: String(fila.cantidad),
-    powerW:   String(fila.potenciaW),
+    powerW: String(fila.potenciaW),
     lengthCm: "1500",
-    phases:   (fila.fasesCount === 3 ? 3 : 1) as 1 | 3,
-    ductoId:  "pvc_20",
+    phases: (fila.fasesCount === 3 ? 3 : 1) as 1 | 3,
+    ductoId: "pvc_20",
     numConductoresAgrupados: 3,
   };
 }
@@ -264,16 +297,18 @@ function circuitRowToFila(row: CircuitRow, original?: FilaCargas): FilaCargas {
   const cantidad = parseFloat(row.quantity);
   const potenciaW = parseFloat(row.powerW);
   return {
-    id:         row.id,
-    circuito:   original?.circuito ?? row.id.slice(-4).toUpperCase(),
-    nombre:     original?.nombre   ?? row.type,
-    uso:        circuitTypeToUso(row.type),
-    potenciaW:  Number.isFinite(potenciaW) ? potenciaW : original?.potenciaW ?? 0,
-    cantidad:   Number.isFinite(cantidad)  ? cantidad  : original?.cantidad  ?? 1,
-    fp:         original?.fp         ?? 0.93,
-    fdPercent:  original?.fdPercent  ?? 100,
+    id: row.id,
+    circuito: original?.circuito ?? row.id.slice(-4).toUpperCase(),
+    nombre: original?.nombre ?? row.type,
+    uso: circuitTypeToUso(row.type),
+    potenciaW: Number.isFinite(potenciaW)
+      ? potenciaW
+      : (original?.potenciaW ?? 0),
+    cantidad: Number.isFinite(cantidad) ? cantidad : (original?.cantidad ?? 1),
+    fp: original?.fp ?? 0.93,
+    fdPercent: original?.fdPercent ?? 100,
     fasesCount: original?.fasesCount ?? 1,
-    tableroId:  original?.tableroId  ?? "",
+    tableroId: original?.tableroId ?? "",
   };
 }
 
@@ -286,21 +321,47 @@ function generateRowId(): string {
   return `circuit_${Date.now()}_${_rowCounter}`;
 }
 
-export function createEmptyRow(type: CircuitType = CircuitType.Iluminacion): CircuitRow {
-  return { id: generateRowId(), type, quantity: "", powerW: "", lengthCm: "", phases: 1, ductoId: "pvc_20", numConductoresAgrupados: 3 };
+export function createEmptyRow(
+  type: CircuitType = CircuitType.Iluminacion,
+): CircuitRow {
+  return {
+    id: generateRowId(),
+    type,
+    quantity: "",
+    powerW: "",
+    lengthCm: "",
+    phases: 1,
+    ductoId: "pvc_20",
+    numConductoresAgrupados: 3,
+  };
 }
 
 const DEFAULT_ROWS: CircuitRow[] = [
-  { ...createEmptyRow(CircuitType.Iluminacion),      quantity: "4", powerW: "60",   lengthCm: "1500" },
-  { ...createEmptyRow(CircuitType.EnchufesNormales), quantity: "6", powerW: "200",  lengthCm: "2000" },
-  { ...createEmptyRow(CircuitType.Empalme),          quantity: "1", powerW: "4000", lengthCm: "300"  },
+  {
+    ...createEmptyRow(CircuitType.Iluminacion),
+    quantity: "4",
+    powerW: "60",
+    lengthCm: "1500",
+  },
+  {
+    ...createEmptyRow(CircuitType.EnchufesNormales),
+    quantity: "6",
+    powerW: "200",
+    lengthCm: "2000",
+  },
+  {
+    ...createEmptyRow(CircuitType.Empalme),
+    quantity: "1",
+    powerW: "4000",
+    lengthCm: "300",
+  },
 ];
 
 const DEFAULT_PROJECT_INFO: ProjectInfo = {
-  nombre:      "EDIFICIO DE AUDITORÍA ALPHA",
+  nombre: "EDIFICIO DE AUDITORÍA ALPHA",
   propietario: "SOPORTE INDUSTRIAL SA",
   profesional: "ING. JONATHAN VALDÉS",
-  ubicacion:   "METROPOLITANA / SANTIAGO",
+  ubicacion: "METROPOLITANA / SANTIAGO",
 };
 
 import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
@@ -320,11 +381,12 @@ export function useElectricalState(externalProjectId?: string) {
   const projectId = externalProjectId || "demo";
 
   // En modo sandbox/demo, pasamos "demo" para que degrade graceful a localStorage
-  const { estado, setEstado } = useEstadoHerramienta<EstadoHerramientaElectrico>(
-    projectId,
-    "electrico",
-    DEFAULT_ESTADO
-  );
+  const { estado, setEstado } =
+    useEstadoHerramienta<EstadoHerramientaElectrico>(
+      projectId,
+      "electrico",
+      DEFAULT_ESTADO,
+    );
 
   // Migración automática desde la key de localStorage antigua (ej: obrapro_sec_cargas_legacy)
   useToolMigration<EstadoHerramientaElectrico>(
@@ -333,7 +395,7 @@ export function useElectricalState(externalProjectId?: string) {
     "obrapro_sec_cargas_legacy",
     (migratedData) => {
       setEstado(migratedData, "Migración automática desde localStorage");
-    }
+    },
   );
 
   const { rows, projectInfo } = estado;
@@ -341,48 +403,76 @@ export function useElectricalState(externalProjectId?: string) {
   // ── Row mutations ─────────────────────────────────────────────────────────
 
   const persistRows = (next: CircuitRow[]) => {
-    setEstado(prev => ({ ...prev, rows: next }), "Actualización masiva de circuitos");
+    setEstado(
+      (prev) => ({ ...prev, rows: next }),
+      "Actualización masiva de circuitos",
+    );
   };
 
   const handleAddRow = () => {
-    setEstado(prev => ({ ...prev, rows: [...prev.rows, createEmptyRow()] }), "Nuevo circuito agregado");
+    setEstado(
+      (prev) => ({ ...prev, rows: [...prev.rows, createEmptyRow()] }),
+      "Nuevo circuito agregado",
+    );
   };
 
-  const handleUpdateRow = (id: string, field: keyof CircuitRow, value: string) => {
-    setEstado(prev => ({
-      ...prev,
-      rows: prev.rows.map(r => r.id === id ? { ...r, [field]: value } : r)
-    }), `Actualización de circuito ${id.split('_').pop()}`);
+  const handleUpdateRow = (
+    id: string,
+    field: keyof CircuitRow,
+    value: string,
+  ) => {
+    setEstado(
+      (prev) => ({
+        ...prev,
+        rows: prev.rows.map((r) =>
+          r.id === id ? { ...r, [field]: value } : r,
+        ),
+      }),
+      `Actualización de circuito ${id.split("_").pop()}`,
+    );
   };
 
   const handleRemoveRow = (id: string) => {
-    setEstado(prev => ({
-      ...prev,
-      rows: prev.rows.filter(r => r.id !== id)
-    }), "Eliminación de circuito");
+    setEstado(
+      (prev) => ({
+        ...prev,
+        rows: prev.rows.filter((r) => r.id !== id),
+      }),
+      "Eliminación de circuito",
+    );
   };
 
   const saveProjectInfo = (info: ProjectInfo) => {
-    setEstado(prev => ({ ...prev, projectInfo: info }), "Actualización de datos del proyecto");
+    setEstado(
+      (prev) => ({ ...prev, projectInfo: info }),
+      "Actualización de datos del proyecto",
+    );
   };
 
   // ── Deterministic computation (memoized) ──────────────────────────────────
 
   const { calculatedCircuits, summary, rawAudit } = useMemo(() => {
     // Determinar si hay algún circuito trifásico → sistema 380V
-    const hasTrifasico = rows.some(r => r.phases === 3);
-    const systemVoltage = hasTrifasico ? SYSTEM_VOLTAGE_TRI : SYSTEM_VOLTAGE_MONO;
-    const systemType = hasTrifasico ? "Trifásico" as const : "Monofásico" as const;
+    const hasTrifasico = rows.some((r) => r.phases === 3);
+    const systemVoltage = hasTrifasico
+      ? SYSTEM_VOLTAGE_TRI
+      : SYSTEM_VOLTAGE_MONO;
+    const systemType = hasTrifasico
+      ? ("Trifásico" as const)
+      : ("Monofásico" as const);
 
     // Build engine input — tipado estricto sin cast
     const engineInput: RICTableroInput = {
       id: "main-tablero",
       name: "Tablero Principal",
       phases: (hasTrifasico ? 3 : 1) as 1 | 3,
-      circuits: rows.map(r => ({
+      circuits: rows.map((r) => ({
         id: r.id,
         name: `C-${r.id.slice(-4).toUpperCase()}`,
-        type: r.type === CircuitType.Iluminacion ? "ALUMBRADO" as const : "ENCHUFES" as const,
+        type:
+          r.type === CircuitType.Iluminacion
+            ? ("ALUMBRADO" as const)
+            : ("ENCHUFES" as const),
         powerWatts: parseInputSafe(r.powerW) * parseInputSafe(r.quantity),
         lengthMeters: parseInputSafe(r.lengthCm) / 100,
         location: "INTERIOR" as const,
@@ -393,45 +483,62 @@ export function useElectricalState(externalProjectId?: string) {
 
     const audit = ElectricalEngine.auditTablero(engineInput);
 
-    const calcCircs: CircuitCalculated[] = rows.map(r => {
+    const calcCircs: CircuitCalculated[] = rows.map((r) => {
       const q = parseInputSafe(r.quantity);
       const p = parseInputSafe(r.powerW);
       const l = parseInputSafe(r.lengthCm);
       const invalid = q < 1 || p <= 0 || l < 0;
 
-      const comp = audit.computedTablero.circuits.find(c => c.id === r.id);
-      const res  = audit.circuitResults.find(c => c.circuitId === r.id);
+      const comp = audit.computedTablero.circuits.find((c) => c.id === r.id);
+      const res = audit.circuitResults.find((c) => c.circuitId === r.id);
 
       if (invalid || !comp || !res) {
         return {
-          id: r.id, type: r.type,
-          quantity: Math.max(0, q), powerW: Math.max(0, p), lengthCm: Math.max(0, l),
-          totalPowerW: 0, currentA: 0,
+          id: r.id,
+          type: r.type,
+          quantity: Math.max(0, q),
+          powerW: Math.max(0, p),
+          lengthCm: Math.max(0, l),
+          totalPowerW: 0,
+          currentA: 0,
           spec: CONDUCTOR_SPECS[r.type],
           voltageDrop: null,
-          validation: { status: ComplianceStatus.INCOMPLETE, alerts: ["Datos incompletos"] },
+          validation: {
+            status: ComplianceStatus.INCOMPLETE,
+            alerts: ["Datos incompletos"],
+          },
         };
       }
 
       const dropPct = res.voltageDropPercent;
-      const maxPct  = r.type === CircuitType.Empalme ? MAX_VOLTAGE_DROP_SUPPLY_PCT : MAX_VOLTAGE_DROP_CIRCUIT_PCT;
+      const maxPct =
+        r.type === CircuitType.Empalme
+          ? MAX_VOLTAGE_DROP_SUPPLY_PCT
+          : MAX_VOLTAGE_DROP_CIRCUIT_PCT;
       const exceeds = dropPct > maxPct;
 
       const status = exceeds ? ComplianceStatus.CRITICAL : ComplianceStatus.OK;
       const alerts: string[] = [];
-      if (exceeds) alerts.push(`RIC 10: Caída de tensión (${dropPct.toFixed(2)}%) supera el máximo del ${maxPct}%.`);
+      if (exceeds)
+        alerts.push(
+          `RIC 10: Caída de tensión (${dropPct.toFixed(2)}%) supera el máximo del ${maxPct}%.`,
+        );
 
       return {
-        id: r.id, type: r.type, quantity: q, powerW: p, lengthCm: l,
+        id: r.id,
+        type: r.type,
+        quantity: q,
+        powerW: p,
+        lengthCm: l,
         totalPowerW: comp.powerWatts,
         currentA: res.currentIn,
         spec: {
-          sectionMm2:     comp.sectionMm2,
-          breakerLabel:   `${comp.disyuntorAmp}A`,
+          sectionMm2: comp.sectionMm2,
+          breakerLabel: `${comp.disyuntorAmp}A`,
           breakerAmperes: comp.disyuntorAmp,
         },
         voltageDrop: {
-          deltaV:        0,
+          deltaV: 0,
           dropPct,
           maxAllowedPct: maxPct,
           exceeds,
@@ -441,13 +548,17 @@ export function useElectricalState(externalProjectId?: string) {
     });
 
     const totalInstalledW = audit.potenciaTotalWatts;
-    const maxDemandW      = calcMaxDemand(totalInstalledW);
-    const circuitVoltage  = systemVoltage;
-    const totalCurrentA   = hasTrifasico
+    const maxDemandW = calcMaxDemand(totalInstalledW);
+    const circuitVoltage = systemVoltage;
+    const totalCurrentA = hasTrifasico
       ? maxDemandW / (Math.sqrt(3) * circuitVoltage * 0.93)
       : calcCurrent(maxDemandW, circuitVoltage);
-    const criticalAlerts  = calcCircs.filter(c => c.validation.status === ComplianceStatus.CRITICAL).length;
-    const activeAlerts    = calcCircs.filter(c => c.validation.status !== ComplianceStatus.OK).length;
+    const criticalAlerts = calcCircs.filter(
+      (c) => c.validation.status === ComplianceStatus.CRITICAL,
+    ).length;
+    const activeAlerts = calcCircs.filter(
+      (c) => c.validation.status !== ComplianceStatus.OK,
+    ).length;
 
     const summary: ProjectSummary = {
       totalInstalledW,
@@ -455,11 +566,12 @@ export function useElectricalState(externalProjectId?: string) {
       totalCurrentA,
       activeAlerts,
       criticalAlerts,
-      overallStatus: criticalAlerts > 0
-        ? ComplianceStatus.CRITICAL
-        : activeAlerts > 0
-        ? ComplianceStatus.WARNING
-        : ComplianceStatus.OK,
+      overallStatus:
+        criticalAlerts > 0
+          ? ComplianceStatus.CRITICAL
+          : activeAlerts > 0
+            ? ComplianceStatus.WARNING
+            : ComplianceStatus.OK,
       systemVoltage: circuitVoltage as 220 | 380,
       systemType,
     };
@@ -469,9 +581,13 @@ export function useElectricalState(externalProjectId?: string) {
 
   // ─── Voltage drop helper (exposed for PDF / external use) ────────────────
   const computeCircuitVoltageDrop = useCallback(
-    (lengthCm: number, sectionMm2: number, currentA: number, type: CircuitType) =>
-      calcVoltageDrop(lengthCm, sectionMm2, currentA, type),
-    []
+    (
+      lengthCm: number,
+      sectionMm2: number,
+      currentA: number,
+      type: CircuitType,
+    ) => calcVoltageDrop(lengthCm, sectionMm2, currentA, type),
+    [],
   );
 
   return {

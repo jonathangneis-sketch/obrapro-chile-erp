@@ -1,6 +1,11 @@
 import { Timestamp } from "firebase/firestore";
 
-export type EstadoTrabajador = "activo" | "inactivo" | "finiquitado" | "licencia" | "suspendido";
+export type EstadoTrabajador =
+  | "activo"
+  | "inactivo"
+  | "finiquitado"
+  | "licencia"
+  | "suspendido";
 export type CodigoAsistencia = "P" | "F" | "L" | "V" | "S"; // P: Presente, F: Falta, L: Licencia, V: Vacaciones, S: Suspendido
 
 export interface Trabajador {
@@ -11,21 +16,21 @@ export interface Trabajador {
   apellidos: string;
   cargoId: string;
   proyectoId?: string;
-  tipoContrato: 'indefinido' | 'plazo_fijo' | 'por_faena' | 'subcontrato';
+  tipoContrato: "indefinido" | "plazo_fijo" | "por_faena" | "subcontrato";
   fechaIngreso: Timestamp;
   fechaTermino?: Timestamp;
   sueldoBase: number;
   afp: string;
-  prevision: 'isapre' | 'fonasa';
-  mutual: 'achs' | 'ist' | 'isl';
+  prevision: "isapre" | "fonasa";
+  mutual: "achs" | "ist" | "isl";
   estado: EstadoTrabajador;
-  
+
   // Prevención de Riesgos (Mantenido de la versión original)
   tieneODI?: boolean;
   fechaEntregaEPP?: Timestamp;
   tallaRopa?: string;
   numeroCalzado?: string;
-  
+
   // Auditoría (Mantenido de la versión original)
   urlContratoAdjunto?: string;
   creadoPor?: string;
@@ -51,7 +56,7 @@ export interface Finiquito {
   id: string;
   organizationId: string;
   trabajadorId: string;
-  causal: '159_1' | '159_2' | '159_4' | '160' | '161';
+  causal: "159_1" | "159_2" | "159_4" | "160" | "161";
   fechaTermino: Timestamp;
   indemnizacion: number;
   feriado: number;
@@ -65,15 +70,15 @@ export interface RegistroAsistenciaMensual {
   id: string; // Formato: YYYY-MM
   organizationId: string;
   projectId: string;
-  
+
   mesCorte: string; // YYYY-MM
-  
+
   // Matriz llave-valor: { rutTrabajador: { "YYYY-MM-DD": "P", ... } }
   matriz: Record<string, Record<string, CodigoAsistencia>>;
-  
+
   // Horas Extras: { rutTrabajador: { "YYYY-MM-DD": 2, ... } }
   horasExtras: Record<string, Record<string, number>>;
-  
+
   actualizadoPor: string;
   _ts?: unknown;
 }

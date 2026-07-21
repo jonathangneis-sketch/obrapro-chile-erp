@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
-import { collection, query, where, getDocs } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
-import { useAuth } from '@/contexts/AuthContext';
+import { useState, useEffect } from "react";
+import { db } from "@/lib/firebase";
+import { DashboardRepository } from "@/lib/repositories/DashboardRepository";
+import { useAuth } from "@/contexts/AuthContext";
 
 export interface FinanzasDashboard {
   ingresosRealesMes: number;
@@ -25,7 +25,10 @@ const EMPTY: FinanzasDashboard = {
 
 export function useFinanzasDashboard(): FinanzasDashboard {
   const { user, sesion, loading: authLoading } = useAuth();
-  const [data, setData] = useState<FinanzasDashboard>({ ...EMPTY, loading: true });
+  const [data, setData] = useState<FinanzasDashboard>({
+    ...EMPTY,
+    loading: true,
+  });
 
   useEffect(() => {
     if (authLoading) return;
@@ -37,7 +40,7 @@ export function useFinanzasDashboard(): FinanzasDashboard {
           return;
         }
 
-        const isGuest = user.isAnonymous || user.uid.startsWith('demo-');
+        const isGuest = user.isAnonymous || user.uid.startsWith("demo-");
         if (isGuest) {
           setData({ ...EMPTY, loading: false });
           return;
@@ -49,12 +52,8 @@ export function useFinanzasDashboard(): FinanzasDashboard {
           return;
         }
 
-        const snap = await getDocs(
-          query(
-            collection(db, 'finanzas_facturacion'),
-            where('organizationId', '==', organizationId)
-          )
-        );
+        const facturasData =
+          await DashboardRepository.getFinanzasFacturacion(organizationId);
 
         const hoy = new Date();
         const mesActual = hoy.getMonth();
@@ -69,23 +68,25 @@ export function useFinanzasDashboard(): FinanzasDashboard {
         let facturasPendientesCount = 0;
         let facturasVencidasCount = 0;
 
-        snap.docs.forEach(doc => {
-          const f = doc.data();
-          const monto: number = typeof f.monto === 'number' ? f.monto : 0;
-          const tipo: string = f.tipo ?? '';
-          const estado: string = f.estado ?? '';
+        facturasData.forEach((f: any) => {
+          const monto: number = typeof f.monto === "number" ? f.monto : 0;
+          const tipo: string = f.tipo ?? "";
+          const estado: string = f.estado ?? "";
 
-          if (tipo === 'Emitida') {
-            if (estado === 'Pagada') {
+          if (tipo === "Emitida") {
+            if (estado === "Pagada") {
               ingresosTotales += monto;
               // Filtrar por mes actual
               if (f.fechaEmision) {
                 const fecha = new Date(f.fechaEmision);
-                if (fecha.getMonth() === mesActual && fecha.getFullYear() === anioActual) {
+                if (
+                  fecha.getMonth() === mesActual &&
+                  fecha.getFullYear() === anioActual
+                ) {
                   ingresosRealesMes += monto;
                 }
               }
-            } else if (estado === 'Pendiente') {
+            } else if (estado === "Pendiente") {
               ingresosTotales += monto;
               pendienteCobro += monto;
               facturasPendientesCount++;
@@ -97,13 +98,16 @@ export function useFinanzasDashboard(): FinanzasDashboard {
                 }
               }
             }
-          } else if (tipo === 'Recibida') {
-            if (estado === 'Pagada') {
+          } else if (tipo === "Recibida") {
+            if (estado === "Pagada") {
               gastosTotales += monto;
               // Filtrar por mes actual
               if (f.fechaEmision) {
                 const fecha = new Date(f.fechaEmision);
-                if (fecha.getMonth() === mesActual && fecha.getFullYear() === anioActual) {
+                if (
+                  fecha.getMonth() === mesActual &&
+                  fecha.getFullYear() === anioActual
+                ) {
                   totalGastosMes += monto;
                 }
               }
@@ -127,14 +131,14 @@ export function useFinanzasDashboard(): FinanzasDashboard {
           loading: false,
         });
       } catch (error) {
-        const msg = error instanceof Error ? error.message : '';
+        const msg = error instanceof Error ? error.message : "";
         const isPermission =
-          msg.toLowerCase().includes('permission') ||
-          msg.toLowerCase().includes('insufficient');
+          msg.toLowerCase().includes("permission") ||
+          msg.toLowerCase().includes("insufficient");
         if (isPermission) {
           setData({ ...EMPTY, loading: false });
         } else {
-          console.error('useFinanzasDashboard error:', error);
+          console.error("useFinanzasDashboard error:", error);
           setData({ ...EMPTY, loading: false });
         }
       }

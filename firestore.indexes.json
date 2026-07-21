@@ -4,46 +4,98 @@
       "collectionGroup": "recursos",
       "queryScope": "COLLECTION",
       "fields": [
-        {
-          "fieldPath": "tenantId",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "activo",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "actualizadoEn",
-          "order": "DESCENDING"
-        }
+        { "fieldPath": "tenantId",      "order": "ASCENDING" },
+        { "fieldPath": "activo",        "order": "ASCENDING" },
+        { "fieldPath": "actualizadoEn", "order": "DESCENDING" }
       ]
     },
     {
       "collectionGroup": "apus",
       "queryScope": "COLLECTION",
       "fields": [
-        {
-          "fieldPath": "tenantId",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "actualizadoEn",
-          "order": "DESCENDING"
-        }
+        { "fieldPath": "tenantId",      "order": "ASCENDING" },
+        { "fieldPath": "actualizadoEn", "order": "DESCENDING" }
       ]
     },
     {
       "collectionGroup": "partes_diarios",
       "queryScope": "COLLECTION",
       "fields": [
-        {
-          "fieldPath": "organizationId",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "fecha",
-          "order": "DESCENDING"
-        }
+        { "fieldPath": "organizationId", "order": "ASCENDING" },
+        { "fieldPath": "fecha",          "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "marcajes_asistencia",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "organizationId", "order": "ASCENDING" },
+        { "fieldPath": "fechaISO",       "order": "ASCENDING" },
+        { "fieldPath": "timestamp",      "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "marcajes_asistencia",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "organizationId", "order": "ASCENDING" },
+        { "fieldPath": "fechaISO",       "order": "ASCENDING" },
+        { "fieldPath": "proyectoId",     "order": "ASCENDING" },
+        { "fieldPath": "timestamp",      "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "marcajes_asistencia",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "organizationId", "order": "ASCENDING" },
+        { "fieldPath": "trabajadorId",   "order": "ASCENDING" },
+        { "fieldPath": "timestamp",      "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "marcajes_asistencia",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "organizationId", "order": "ASCENDING" },
+        { "fieldPath": "trabajadorId",   "order": "ASCENDING" },
+        { "fieldPath": "fechaISO",       "order": "ASCENDING" },
+        { "fieldPath": "timestamp",      "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "resumen_jornada",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "organizationId", "order": "ASCENDING" },
+        { "fieldPath": "fecha",          "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "resumen_jornada",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "organizationId", "order": "ASCENDING" },
+        { "fieldPath": "fecha",          "order": "ASCENDING" },
+        { "fieldPath": "proyectoId",     "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "qr_tokens",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "organizationId", "order": "ASCENDING" },
+        { "fieldPath": "proyectoId",     "order": "ASCENDING" },
+        { "fieldPath": "activo",         "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "crm_clientes",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "organizationId", "order": "ASCENDING" },
+        { "fieldPath": "archivado",      "order": "ASCENDING" },
+        { "fieldPath": "creadoEn",       "order": "DESCENDING" }
       ]
     }
   ],

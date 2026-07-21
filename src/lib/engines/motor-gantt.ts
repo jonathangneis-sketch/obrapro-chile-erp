@@ -5,32 +5,32 @@
  */
 
 export interface Tarea {
-  id:             string;
-  nombre:         string;
-  inicio:         Date;          // fecha inicio planificada
-  duracion:       number;        // duración en días
-  dependencias:   string[];      // IDs de tareas predecesoras
-  responsable?:   string;
-  avance:         number;        // 0–100 (porcentaje completado)
-  peso?:          number;        // peso relativo para Curva S (default=duracion)
-  cantidadTotal?: number;        // opcional: cantidad física total para vincular con Parte Diario
-  unidad?:        string;        // opcional: unidad física (ej: m3, ml, un)
+  id: string;
+  nombre: string;
+  inicio: Date; // fecha inicio planificada
+  duracion: number; // duración en días
+  dependencias: string[]; // IDs de tareas predecesoras
+  responsable?: string;
+  avance: number; // 0–100 (porcentaje completado)
+  peso?: number; // peso relativo para Curva S (default=duracion)
+  cantidadTotal?: number; // opcional: cantidad física total para vincular con Parte Diario
+  unidad?: string; // opcional: unidad física (ej: m3, ml, un)
 }
 
 export interface TareaCalculada extends Tarea {
-  fin:             Date;          // inicio + duracion
-  inicioTemprano:  Date;          // ES — Early Start (forward pass)
-  finTemprano:     Date;          // EF — Early Finish
-  inicioTardio:    Date;          // LS — Late Start (backward pass)
-  finTardio:       Date;          // LF — Late Finish
-  holgura:         number;        // days — TF = LF - EF
-  esRutaCritica:   boolean;       // holgura === 0
-  avancePlanif?:   number;        // % progreso esperado a hoy
+  fin: Date; // inicio + duracion
+  inicioTemprano: Date; // ES — Early Start (forward pass)
+  finTemprano: Date; // EF — Early Finish
+  inicioTardio: Date; // LS — Late Start (backward pass)
+  finTardio: Date; // LF — Late Finish
+  holgura: number; // days — TF = LF - EF
+  esRutaCritica: boolean; // holgura === 0
+  avancePlanif?: number; // % progreso esperado a hoy
 }
 
 export interface PuntoCurvaS {
-  fecha:      Date;
-  avancePct:  number;  // 0–100 — avance ponderado acumulado
+  fecha: Date;
+  avancePct: number; // 0–100 — avance ponderado acumulado
 }
 
 // ── Helpers de fecha ─────────────────────────────────────────────────────────
@@ -63,12 +63,15 @@ export class MotorGantt {
    */
   static integrarAvanceFisico(
     tareas: Tarea[],
-    avancesDiccionary: Record<string, { totalEjecutado: number }>
+    avancesDiccionary: Record<string, { totalEjecutado: number }>,
   ): void {
     for (const t of tareas) {
       if (avancesDiccionary[t.id] && t.cantidadTotal && t.cantidadTotal > 0) {
         const ejecutado = avancesDiccionary[t.id].totalEjecutado;
-        t.avance = Math.min(100, Math.round((ejecutado / t.cantidadTotal) * 100));
+        t.avance = Math.min(
+          100,
+          Math.round((ejecutado / t.cantidadTotal) * 100),
+        );
       }
     }
   }
@@ -87,12 +90,12 @@ export class MotorGantt {
       map.set(t.id, {
         ...t,
         fin,
-        inicioTemprano:  new Date(t.inicio),
-        finTemprano:     fin,
-        inicioTardio:    new Date(t.inicio),
-        finTardio:       fin,
-        holgura:         0,
-        esRutaCritica:   false,
+        inicioTemprano: new Date(t.inicio),
+        finTemprano: fin,
+        inicioTardio: new Date(t.inicio),
+        finTardio: fin,
+        holgura: 0,
+        esRutaCritica: false,
       });
     }
 
@@ -105,20 +108,19 @@ export class MotorGantt {
         const dep = map.get(depId);
         if (dep) predFinTempranos.push(dep.finTemprano);
       }
-      const esMin = predFinTempranos.length > 0
-        ? maxFecha(predFinTempranos)
-        : tarea.inicio;
+      const esMin =
+        predFinTempranos.length > 0 ? maxFecha(predFinTempranos) : tarea.inicio;
       // Respetar inicio planificado como mínimo
       tarea.inicioTemprano = esMin > tarea.inicio ? esMin : tarea.inicio;
-      tarea.finTemprano    = addDias(tarea.inicioTemprano, tarea.duracion);
+      tarea.finTemprano = addDias(tarea.inicioTemprano, tarea.duracion);
     }
 
     // ── BACKWARD PASS: LF = min(LS de sucesores); LS = LF - duración ─────────
     // Fin del proyecto = máximo EF
-    const finProyecto = maxFecha([...map.values()].map(t => t.finTemprano));
+    const finProyecto = maxFecha([...map.values()].map((t) => t.finTemprano));
 
     for (const tarea of map.values()) {
-      tarea.finTardio    = new Date(finProyecto);
+      tarea.finTardio = new Date(finProyecto);
       tarea.inicioTardio = addDias(finProyecto, -tarea.duracion);
     }
 
@@ -133,14 +135,14 @@ export class MotorGantt {
         }
       }
       if (sucIniciosTardios.length > 0) {
-        tarea.finTardio    = minFecha(sucIniciosTardios);
+        tarea.finTardio = minFecha(sucIniciosTardios);
         tarea.inicioTardio = addDias(tarea.finTardio, -tarea.duracion);
       }
     }
 
     // ── Holgura y ruta crítica ────────────────────────────────────────────────
     for (const tarea of map.values()) {
-      tarea.holgura       = diffDias(tarea.finTemprano, tarea.finTardio);
+      tarea.holgura = diffDias(tarea.finTemprano, tarea.finTardio);
       tarea.esRutaCritica = tarea.holgura === 0;
     }
 
@@ -151,7 +153,7 @@ export class MotorGantt {
    * Retorna los IDs de las tareas en la ruta crítica (holgura=0).
    */
   static calcularRutaCritica(tareas: TareaCalculada[]): string[] {
-    return tareas.filter(t => t.esRutaCritica).map(t => t.id);
+    return tareas.filter((t) => t.esRutaCritica).map((t) => t.id);
   }
 
   /**
@@ -162,13 +164,13 @@ export class MotorGantt {
    */
   static calcularCurvaS(
     tareas: TareaCalculada[],
-    intervalosDias = 7
+    intervalosDias = 7,
   ): PuntoCurvaS[] {
     if (tareas.length === 0) return [];
 
-    const inicioProyecto = minFecha(tareas.map(t => t.inicioTemprano));
-    const finProyecto    = maxFecha(tareas.map(t => t.finTemprano));
-    const durTotal       = Math.max(1, diffDias(inicioProyecto, finProyecto));
+    const inicioProyecto = minFecha(tareas.map((t) => t.inicioTemprano));
+    const finProyecto = maxFecha(tareas.map((t) => t.finTemprano));
+    const durTotal = Math.max(1, diffDias(inicioProyecto, finProyecto));
 
     const pesoTotal = tareas.reduce((s, t) => s + (t.peso ?? t.duracion), 0);
     if (pesoTotal === 0) return [];
@@ -188,8 +190,11 @@ export class MotorGantt {
       }
 
       puntos.push({
-        fecha:     fechaActual,
-        avancePct: Math.min(100, Math.round((avancePonderado / pesoTotal) * 10000) / 100),
+        fecha: fechaActual,
+        avancePct: Math.min(
+          100,
+          Math.round((avancePonderado / pesoTotal) * 10000) / 100,
+        ),
       });
     }
 
@@ -205,8 +210,8 @@ export class MotorGantt {
 
   private static _ordenTopologico(tareas: Tarea[]): string[] {
     const gradoEntrada = new Map<string, number>();
-    const adyacencia   = new Map<string, string[]>();
-    const ids = tareas.map(t => t.id);
+    const adyacencia = new Map<string, string[]>();
+    const ids = tareas.map((t) => t.id);
 
     for (const id of ids) {
       gradoEntrada.set(id, 0);
@@ -222,7 +227,7 @@ export class MotorGantt {
       }
     }
 
-    const cola = ids.filter(id => (gradoEntrada.get(id) ?? 0) === 0);
+    const cola = ids.filter((id) => (gradoEntrada.get(id) ?? 0) === 0);
     const orden: string[] = [];
 
     while (cola.length > 0) {

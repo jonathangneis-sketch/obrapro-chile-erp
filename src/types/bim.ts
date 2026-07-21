@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from "zod";
 
 /**
  * ESTUDIOS MPV — ESQUEMA DE ENTIDADES BIM (PlanBIM Chile)
@@ -9,12 +9,12 @@ import { z } from 'zod';
 // 1. NIVELES DE INFORMACIÓN (NDI)
 // ══════════════════════════════════════════════════════
 export const NDIVector = z.enum([
-  'NDI-1', // Requerimientos de Información (OI)
-  'NDI-2', // Perfil / Idea
-  'NDI-3', // Anteproyecto / Diseño Básico
-  'NDI-4', // Proyecto / Diseño Detallado
-  'NDI-5', // Ejecución / Construcción
-  'NDI-6', // Operación / As-Built
+  "NDI-1", // Requerimientos de Información (OI)
+  "NDI-2", // Perfil / Idea
+  "NDI-3", // Anteproyecto / Diseño Básico
+  "NDI-4", // Proyecto / Diseño Detallado
+  "NDI-5", // Ejecución / Construcción
+  "NDI-6", // Operación / As-Built
 ]);
 
 export type NDI = z.infer<typeof NDIVector>;
@@ -90,7 +90,9 @@ export const BIMProjectSchema = z.object({
   id: z.string(),
   nombre: z.string(),
   ubicacion: z.string(),
-  especialidades: z.array(z.enum(['Arquitectura', 'Estructura', 'MEP', 'Electrico', 'Sanitario'])),
+  especialidades: z.array(
+    z.enum(["Arquitectura", "Estructura", "MEP", "Electrico", "Sanitario"]),
+  ),
   entidades: z.array(BIMEntitySchema),
   fechaCreacion: z.date(),
   ultimaActualizacion: z.date(),

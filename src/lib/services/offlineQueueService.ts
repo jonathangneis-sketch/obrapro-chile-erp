@@ -1,4 +1,4 @@
-import localforage from 'localforage';
+import localforage from "localforage";
 import {
   collection,
   addDoc,
@@ -7,14 +7,14 @@ import {
   serverTimestamp,
   doc,
   getDoc,
-} from 'firebase/firestore';
-import { db } from '@/lib/firebase';
-import { auth } from '@/lib/firebase';
+} from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { auth } from "@/lib/firebase";
 
-if (typeof window !== 'undefined') {
+if (typeof window !== "undefined") {
   localforage.config({
-    name: 'ObraProOfflineDB',
-    storeName: 'sync_queue',
+    name: "ObraProOfflineDB",
+    storeName: "sync_queue",
     driver: localforage.INDEXEDDB,
   });
 }
@@ -24,10 +24,10 @@ const MAX_RETRIES = 3;
 // ── Tipos de accion ────────────────────────────────────────────────────────────
 
 export type QueuedActionType =
-  | 'parte_diario'
-  | 'avance_partida'
-  | 'material_consumido'
-  | 'nc_obra';
+  | "parte_diario"
+  | "avance_partida"
+  | "material_consumido"
+  | "nc_obra";
 
 export interface QueuedAction {
   id: string;
@@ -70,7 +70,7 @@ export interface NcObraPayload {
   titulo: string;
   descripcion: string;
   especialidad: string;
-  nivel: 'critica' | 'mayor' | 'menor';
+  nivel: "critica" | "mayor" | "menor";
   partidaId?: string;
   fotoUrls?: string[];
   registradoPor: string;
@@ -80,22 +80,23 @@ export interface NcObraPayload {
 // ── Helpers internos ──────────────────────────────────────────────────────────
 
 async function resolveOrgId(uid: string): Promise<string> {
-  const userDoc = await getDoc(doc(db, 'users', uid));
+  const userDoc = await getDoc(doc(db, "users", uid));
   const orgId = userDoc.data()?.organizationId as string | undefined;
-  if (!orgId) throw new Error('Sin organizacion - completa el onboarding primero.');
+  if (!orgId)
+    throw new Error("Sin organizacion - completa el onboarding primero.");
   return orgId;
 }
 
 function resolveCollection(type: QueuedActionType, projectId: string) {
   switch (type) {
-    case 'parte_diario':
-      return collection(db, 'proyectos', projectId, 'partes_diarios');
-    case 'avance_partida':
-      return collection(db, 'proyectos', projectId, 'avances_partida');
-    case 'material_consumido':
-      return collection(db, 'proyectos', projectId, 'movimientos_bodega');
-    case 'nc_obra':
-      return collection(db, 'proyectos', projectId, 'no_conformidades');
+    case "parte_diario":
+      return collection(db, "proyectos", projectId, "partes_diarios");
+    case "avance_partida":
+      return collection(db, "proyectos", projectId, "avances_partida");
+    case "material_consumido":
+      return collection(db, "proyectos", projectId, "movimientos_bodega");
+    case "nc_obra":
+      return collection(db, "proyectos", projectId, "no_conformidades");
   }
 }
 
@@ -111,10 +112,10 @@ function resolveCollection(type: QueuedActionType, projectId: string) {
  */
 async function syncAvancePartida(
   action: QueuedAction,
-  organizationId: string
+  organizationId: string,
 ): Promise<void> {
   const p = action.payload as AvancePartidaPayload;
-  const col = resolveCollection('avance_partida', action.projectId);
+  const col = resolveCollection("avance_partida", action.projectId);
 
   // 1. Registro de historial — siempre addDoc, sin conflicto posible
   await addDoc(col, {
@@ -128,10 +129,10 @@ async function syncAvancePartida(
   // 2. Actualización del campo avanceReal en la partida con OCC
   const partidaRef = doc(
     db,
-    'proyectos',
+    "proyectos",
     action.projectId,
-    'partidas',
-    p.partidaId
+    "partidas",
+    p.partidaId,
   );
 
   await runTransaction(db, async (tx) => {
@@ -154,14 +155,14 @@ async function syncAvancePartida(
         _version: currentVersion + 1,
         _updatedAt: serverTimestamp(),
         _conflictResolved: true,
-        _conflictResolutionStrategy: 'max_progress',
+        _conflictResolutionStrategy: "max_progress",
         _conflictAt: new Date().toISOString(),
       });
     } else {
       // ── Sin conflicto: escritura normal ───────────────────────────────────
       tx.update(partidaRef, {
         avanceReal: p.avanceReal,
-        _version: (currentVersion) + 1,
+        _version: currentVersion + 1,
         _updatedAt: serverTimestamp(),
       });
     }
@@ -171,10 +172,15 @@ async function syncAvancePartida(
 // ── API publica ───────────────────────────────────────────────────────────────
 
 export async function addToOfflineQueue(
-  action: Omit<QueuedAction, 'id' | 'timestamp'>
+  action: Omit<QueuedAction, "id" | "timestamp">,
 ) {
   const id = crypto.randomUUID();
-  const queued: QueuedAction = { ...action, id, timestamp: Date.now(), retries: 0 };
+  const queued: QueuedAction = {
+    ...action,
+    id,
+    timestamp: Date.now(),
+    retries: 0,
+  };
   await localforage.setItem(id, queued);
   return id;
 }
@@ -183,7 +189,6 @@ export async function processOfflineQueue() {
   const keys = await localforage.keys();
   if (keys.length === 0) return { synced: 0, failed: 0, abandoned: 0 };
 
-  
   const user = auth.currentUser;
   if (!user) return { synced: 0, failed: 0, abandoned: 0 };
 
@@ -208,7 +213,7 @@ export async function processOfflineQueue() {
       abandoned++;
       console.warn(
         `[offlineQueue] Acción ${action.id} (${action.type}) superó ${MAX_RETRIES} reintentos.`,
-        'Requiere resolución manual.'
+        "Requiere resolución manual.",
       );
       continue;
     }
@@ -216,7 +221,7 @@ export async function processOfflineQueue() {
     try {
       const col = resolveCollection(action.type, action.projectId);
 
-      if (action.type === 'avance_partida') {
+      if (action.type === "avance_partida") {
         await syncAvancePartida(action, organizationId);
       } else {
         // Tipos append-only: no hay conflicto posible
@@ -246,17 +251,16 @@ export async function processOfflineQueue() {
 }
 
 export async function smartSave(
-  action: Omit<QueuedAction, 'id' | 'timestamp'>
-): Promise<{ status: 'online' | 'queued'; success: boolean }> {
-  if (typeof navigator !== 'undefined' && navigator.onLine) {
+  action: Omit<QueuedAction, "id" | "timestamp">,
+): Promise<{ status: "online" | "queued"; success: boolean }> {
+  if (typeof navigator !== "undefined" && navigator.onLine) {
     try {
-      
       const user = auth.currentUser;
-      if (!user) throw new Error('No autenticado');
+      if (!user) throw new Error("No autenticado");
 
       const organizationId = await resolveOrgId(user.uid);
 
-      if (action.type === 'avance_partida') {
+      if (action.type === "avance_partida") {
         // Crear acción temporal con id para reutilizar syncAvancePartida
         const tempAction: QueuedAction = {
           ...action,
@@ -276,14 +280,14 @@ export async function smartSave(
         });
       }
 
-      return { status: 'online', success: true };
+      return { status: "online", success: true };
     } catch {
       await addToOfflineQueue(action);
-      return { status: 'queued', success: true };
+      return { status: "queued", success: true };
     }
   } else {
     await addToOfflineQueue(action);
-    return { status: 'queued', success: true };
+    return { status: "queued", success: true };
   }
 }
 

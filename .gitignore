@@ -47,6 +47,7 @@ next-env.d.ts
 # Playwright / testing artifacts
 /playwright-report/
 /test-results/
+/playwright/.auth/
 check_*.mjs
 screenshot_*.mjs
 
@@ -80,6 +81,7 @@ scripts/serviceAccountKey.json
 # -- Claves privadas � NUNCA en Git ----------------
 scripts/serviceAccountKey.json
 serviceAccountKey.json
+service-account.json
 *-firebase-adminsdk-*.json
 *.pem
 *.p12

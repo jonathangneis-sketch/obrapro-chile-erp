@@ -20,9 +20,12 @@ import {
 // Helper function for SHA-256 hash using Web Crypto API (supported on client & server)
 async function sha256(message: string): Promise<string> {
   const msgBuffer = new TextEncoder().encode(message);
-  const hashBuffer = await globalThis.crypto.subtle.digest("SHA-256", msgBuffer);
+  const hashBuffer = await globalThis.crypto.subtle.digest(
+    "SHA-256",
+    msgBuffer,
+  );
   const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
+  return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 // ---------------------------------------------------------------------------
@@ -32,17 +35,21 @@ async function sha256(message: string): Promise<string> {
 export const Validators = {
   validateAPUItem(item: APUItem): void {
     if (!item.descripcion?.trim()) {
-      throw new CalculationError("CAMPO_REQUERIDO", "descripcion", "El ítem de APU requiere descripción.");
+      throw new CalculationError(
+        "CAMPO_REQUERIDO",
+        "descripcion",
+        "El ítem de APU requiere descripción.",
+      );
     }
 
     if (item.cantidad <= 0 || item.cantidad > CALCULATION_LIMITS.CANTIDAD_MAX) {
       throw new CalculationError(
         "CANTIDAD_INVALIDA",
         "cantidad",
-        `Cantidad fuera de rango (0 - ${CALCULATION_LIMITS.CANTIDAD_MAX.toLocaleString()}).`
+        `Cantidad fuera de rango (0 - ${CALCULATION_LIMITS.CANTIDAD_MAX.toLocaleString()}).`,
       );
     }
-  }
+  },
 };
 
 export interface APUCalculationResult {
@@ -63,8 +70,11 @@ export class CalculationEngine {
    * Calcula automáticamente el costo unitario y total de una partida del catálogo ONDAC.
    * La fórmula calcula el costo directo puro.
    */
-  public static calcularPartidaAutomatica(itemId: string, cantidad: number): APUCalculationResult | null {
-    const item = insumosDB.find(x => x.id === itemId);
+  public static calcularPartidaAutomatica(
+    itemId: string,
+    cantidad: number,
+  ): APUCalculationResult | null {
+    const item = insumosDB.find((x) => x.id === itemId);
     if (!item) return null;
 
     let precioMaterial = 0;
@@ -93,7 +103,7 @@ export class CalculationEngine {
       precioManoObra,
       precioEquipo,
       precioUnitario: Math.round(precioUnitario),
-      costoDirecto: Math.round(costoDirecto)
+      costoDirecto: Math.round(costoDirecto),
     };
   }
 
@@ -105,7 +115,7 @@ export class CalculationEngine {
       throw new Error("Presupuesto no proveído");
     }
 
-    const itemsCalculados = (presupuesto.items || []).map(item => {
+    const itemsCalculados = (presupuesto.items || []).map((item) => {
       const cantidad = item.cantidad || 0;
       const precioUnitario = item.precioUnitario || 0;
       const total = Math.round(cantidad * precioUnitario);
@@ -117,7 +127,10 @@ export class CalculationEngine {
       };
     });
 
-    const costoDirecto = itemsCalculados.reduce((sum, item) => sum + item.total, 0);
+    const costoDirecto = itemsCalculados.reduce(
+      (sum, item) => sum + item.total,
+      0,
+    );
 
     // Cierre financiero DELEGADO al motor unificado (NCh 1156, dominio economía).
     // Bases configurables: usa las del snapshot del presupuesto si existen;
@@ -160,7 +173,11 @@ export class CalculationEngine {
   /**
    * Genera una entrada de registro de auditoría firmada criptográficamente.
    */
-  public static async generateAuditLog(action: string, userId: string, reason: string): Promise<AuditLogEntry> {
+  public static async generateAuditLog(
+    action: string,
+    userId: string,
+    reason: string,
+  ): Promise<AuditLogEntry> {
     const timestamp = new Date().toISOString();
     const payload = `${action}|${userId}|${timestamp}|${reason}`;
     const integrityHash = await sha256(payload);
@@ -181,27 +198,31 @@ export class CalculationEngine {
   public static async generateTechnicalMemo(
     tipo: TechnicalMemo["tipo"],
     datos: Record<string, string | number>,
-    _userId: string
+    _userId: string,
   ): Promise<TechnicalMemo> {
     const timestamp = new Date().toISOString();
     const hash = await sha256(`${tipo}|${JSON.stringify(datos)}|${timestamp}`);
-    
+
     const titles: Record<string, string> = {
       RIC_ELECTRICO: "Memoria Técnica Eléctrica (RIC)",
       RIDDA_SANITARIO: "Memoria Técnica Sanitaria (RIDDA)",
       TC6_GAS: "Memoria Técnica de Gas (TC6)",
-      OGUC_TERMICO: "Memoria Técnica Térmica (OGUC)"
+      OGUC_TERMICO: "Memoria Técnica Térmica (OGUC)",
     };
 
     return {
       id: crypto.randomUUID(),
       tipo,
       titulo: titles[tipo] || "Memoria Técnica",
-      resumenEjecutivo: "Validación normativa realizada por Motor de Cálculo ObraPro.",
+      resumenEjecutivo:
+        "Validación normativa realizada por Motor de Cálculo ObraPro.",
       datosTecnicos: datos,
-      conclusiones: ["Diseño cumple con normativa vigente.", "Integridad validada por hash SHA-256."],
+      conclusiones: [
+        "Diseño cumple con normativa vigente.",
+        "Integridad validada por hash SHA-256.",
+      ],
       generadoEn: timestamp,
-      integrityHash: hash
+      integrityHash: hash,
     };
   }
 }

@@ -1,7 +1,14 @@
 import { db } from "../firebase";
 import {
-  collection, doc, getDoc, getDocs, deleteDoc,
-  query, where, orderBy, limit,
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  deleteDoc,
+  query,
+  where,
+  orderBy,
+  limit,
 } from "firebase/firestore";
 
 const COLLECTION = "proyectos";
@@ -27,10 +34,10 @@ export class ProjectRepository {
   async listByOrganization(organizationId: string): Promise<ProjectRecord[]> {
     const q = query(
       collection(db, COLLECTION),
-      where("organizationId", "==", organizationId)
+      where("organizationId", "==", organizationId),
     );
     const snap = await getDocs(q);
-    return snap.docs.map(d => ({ id: d.id, ...d.data() } as ProjectRecord));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as ProjectRecord);
   }
 
   /**
@@ -40,22 +47,27 @@ export class ProjectRepository {
   async listByUserId(userId: string): Promise<ProjectRecord[]> {
     const q = query(collection(db, COLLECTION), where("userId", "==", userId));
     const snap = await getDocs(q);
-    return snap.docs.map(d => ({ id: d.id, ...d.data() } as ProjectRecord));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as ProjectRecord);
   }
 
-  async searchByUserId(userId: string, maxResults = 20): Promise<ProjectRecord[]> {
+  async searchByUserId(
+    userId: string,
+    maxResults = 20,
+  ): Promise<ProjectRecord[]> {
     const q = query(
       collection(db, COLLECTION),
       where("userId", "==", userId),
-      limit(maxResults)
+      limit(maxResults),
     );
     const snap = await getDocs(q);
-    return snap.docs.map(d => ({ id: d.id, ...d.data() } as ProjectRecord));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as ProjectRecord);
   }
 
   async getById(id: string): Promise<ProjectRecord | null> {
     const snap = await getDoc(doc(db, COLLECTION, id));
-    return snap.exists() ? ({ id: snap.id, ...snap.data() } as ProjectRecord) : null;
+    return snap.exists()
+      ? ({ id: snap.id, ...snap.data() } as ProjectRecord)
+      : null;
   }
 
   /**
@@ -66,7 +78,7 @@ export class ProjectRepository {
   async create(_data: Omit<ProjectRecord, "id">): Promise<string> {
     void _data;
     throw new Error(
-      "ProjectRepository.create está deshabilitado: crea proyectos vía POST /api/projects (enforcement de plan)."
+      "ProjectRepository.create está deshabilitado: crea proyectos vía POST /api/projects (enforcement de plan).",
     );
   }
 

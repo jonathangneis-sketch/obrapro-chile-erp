@@ -79,7 +79,11 @@ export interface LineaDotacion {
 // EQUIPOS Y MAQUINARIA
 // ---------------------------------------------------------------------------
 
-export type EstadoEquipo = "OPERATIVO" | "EN_MANTENCIÓN" | "DETENIDO" | "RETIRADO";
+export type EstadoEquipo =
+  | "OPERATIVO"
+  | "EN_MANTENCIÓN"
+  | "DETENIDO"
+  | "RETIRADO";
 
 /** Línea de registro de equipo o maquinaria en el parte. */
 export interface LineaEquipo {
@@ -212,9 +216,9 @@ export class ObraError extends Error {
       | "DOTACION_INVALIDA"
       | "RAZON_REQUERIDA",
     public field: string,
-    message: string
+    message: string,
   ) {
     super(message);
-    this.name = 'ParteDiarioError';
+    this.name = "ParteDiarioError";
   }
 }

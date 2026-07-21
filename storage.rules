@@ -1,0 +1,71 @@
+rules_version = '2';
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  ObraPro Chile — Storage Security Rules
+//
+//  Corregido 03-07-2026: la versión anterior exigía el custom claim
+//  request.auth.token.empresaId, pero el código (api/auth/claims/route.ts,
+//  api/org/join/route.ts) solo setea `organizationId` — el claim `empresaId`
+//  NUNCA existe, así que todo Storage fallaba con "permission denied" siempre,
+//  sin importar el usuario. Además dependía de que el cliente refresque su ID
+//  token después de setear el claim (getIdToken(true)), un timing frágil.
+//
+//  Fix: en vez de custom claims, se usa firestore.exists()/firestore.get()
+//  para verificar membresía contra las MISMAS colecciones que ya usa
+//  firestore.rules (organizaciones/{orgId}/miembros/{uid}). Una sola fuente
+//  de verdad para "quién pertenece a qué organización".
+// ─────────────────────────────────────────────────────────────────────────────
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAuth() {
+      return request.auth != null;
+    }
+
+    /** ¿Es miembro de la organización? Consulta directa a Firestore. */
+    function isMiembro(orgId) {
+      return isAuth() &&
+        firestore.exists(/databases/(default)/documents/organizaciones/$(orgId)/miembros/$(request.auth.uid));
+    }
+
+    /** organizationId del proyecto padre (para rutas ancladas a proyectos/{id}/...). */
+    function orgDelProyecto(proyectoId) {
+      return firestore.get(/databases/(default)/documents/proyectos/$(proyectoId)).data.organizationId;
+    }
+
+    function isValidImage() {
+      let isImage = request.resource.contentType.matches('image/jpeg')
+                 || request.resource.contentType.matches('image/png')
+                 || request.resource.contentType.matches('image/webp');
+      let isSizeValid = request.resource.size <= 5 * 1024 * 1024; // 5 MB
+      return isImage && isSizeValid;
+    }
+
+    // Default deny
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    // Parte Diario — Estructura: obras/{empresaId}/{proyectoId}/parte-diario/{date}/{fotoId}.jpg
+    // {empresaId} aquí ES el organizationId real (mismo valor, igual que en firestore.rules).
+    match /obras/{empresaId}/{proyectoId}/parte-diario/{date}/{fileName} {
+      allow read: if isMiembro(empresaId);
+      allow create: if isMiembro(empresaId) && isValidImage();
+      allow update, delete: if isMiembro(empresaId);
+    }
+
+    // CDE (Control Documental de Entrega) — proyectos/{proyectoId}/cde/{folderId}/{archivo}
+    // Antes no tenía ninguna regla — caía siempre en el "Default deny" de arriba.
+    match /proyectos/{proyectoId}/cde/{folderId}/{fileName} {
+      allow read, write: if isMiembro(orgDelProyecto(proyectoId));
+    }
+
+    // Avatares de perfil — avatars/{uid}_{timestamp}
+    // Lectura pública (se muestran en la UI a otros miembros), escritura solo autenticado.
+    match /avatars/{fileName} {
+      allow read: if true;
+      allow write: if isAuth();
+    }
+  }
+}

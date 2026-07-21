@@ -37,6 +37,6 @@ export const colors = {
       text: "text-blue-600 dark:text-blue-400",
       bg: "bg-blue-50 dark:bg-blue-500/10",
       border: "border-blue-200 dark:border-blue-500/20",
-    }
-  }
+    },
+  },
 };

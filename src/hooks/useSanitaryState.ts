@@ -1,17 +1,22 @@
-'use client';
+"use client";
 
-import { create } from 'zustand';
+import { create } from "zustand";
 import type {
-  WaterMethod, FuenteTipo,
-  ArtefactoAP, TramoAP,
-  TramoAlcantarillado, CamaraCI,
-  RedAPResult, TramoAlcantarilladoResult, CamaCIResult,
-} from '@/lib/domain/sanitary/types';
+  WaterMethod,
+  FuenteTipo,
+  ArtefactoAP,
+  TramoAP,
+  TramoAlcantarillado,
+  CamaraCI,
+  RedAPResult,
+  TramoAlcantarilladoResult,
+  CamaCIResult,
+} from "@/lib/domain/sanitary/types";
 import {
   auditRedAP,
   auditTramosSewer,
   calculateCotasCI,
-} from '@/lib/domain/sanitary/validators';
+} from "@/lib/domain/sanitary/validators";
 
 interface SanitaryStore {
   // ── Agua Potable input ──────────────────────────────────────────────────
@@ -25,7 +30,7 @@ interface SanitaryStore {
   tramosAlcantarillado: TramoAlcantarillado[];
   camarasCI: CamaraCI[];
   cotaInicialCI: number;
-  directionCI: 'downstream' | 'upstream';
+  directionCI: "downstream" | "upstream";
   saltoCI: number; // salto hidráulico dentro de cámara (m) — típico 0.02 a 0.04
 
   // ── Resultados (calculados por runAudit) ─────────────────────────────────
@@ -55,7 +60,7 @@ interface SanitaryStore {
   removeCamaraCI: (id: string) => void;
 
   setCotaInicialCI: (v: number) => void;
-  setDirectionCI: (d: 'downstream' | 'upstream') => void;
+  setDirectionCI: (d: "downstream" | "upstream") => void;
   setSaltoCI: (v: number) => void;
 
   runAudit: () => void;
@@ -63,15 +68,15 @@ interface SanitaryStore {
 }
 
 export const useSanitaryState = create<SanitaryStore>((set, get) => ({
-  method: 'EQUIVALENT_LENGTH',
-  fuente: 'GRAVEDAD',
+  method: "EQUIVALENT_LENGTH",
+  fuente: "GRAVEDAD",
   presionInicialMca: 20,
   artefactos: [],
   tramosAP: [],
   tramosAlcantarillado: [],
   camarasCI: [],
-  cotaInicialCI: 100.00,
-  directionCI: 'downstream',
+  cotaInicialCI: 100.0,
+  directionCI: "downstream",
   saltoCI: 0.02,
   redAPResult: null,
   sewerResults: null,
@@ -135,32 +140,47 @@ export const useSanitaryState = create<SanitaryStore>((set, get) => ({
   // ── Auditoría integral ──────────────────────────────────────────────────
   runAudit: () => {
     const {
-      method, fuente, presionInicialMca,
-      artefactos, tramosAP,
-      tramosAlcantarillado, camarasCI,
-      cotaInicialCI, directionCI, saltoCI,
+      method,
+      fuente,
+      presionInicialMca,
+      artefactos,
+      tramosAP,
+      tramosAlcantarillado,
+      camarasCI,
+      cotaInicialCI,
+      directionCI,
+      saltoCI,
     } = get();
 
     const redAPResult = auditRedAP(
-      artefactos, tramosAP, method, fuente, presionInicialMca,
+      artefactos,
+      tramosAP,
+      method,
+      fuente,
+      presionInicialMca,
     );
     const sewerResults = auditTramosSewer(tramosAlcantarillado);
-    const camaraResults = calculateCotasCI(camarasCI, cotaInicialCI, saltoCI, directionCI);
+    const camaraResults = calculateCotasCI(
+      camarasCI,
+      cotaInicialCI,
+      saltoCI,
+      directionCI,
+    );
 
     set({ redAPResult, sewerResults, camaraResults });
   },
 
   reset: () =>
     set({
-      method: 'EQUIVALENT_LENGTH',
-      fuente: 'GRAVEDAD',
+      method: "EQUIVALENT_LENGTH",
+      fuente: "GRAVEDAD",
       presionInicialMca: 20,
       artefactos: [],
       tramosAP: [],
       tramosAlcantarillado: [],
       camarasCI: [],
-      cotaInicialCI: 100.00,
-      directionCI: 'downstream',
+      cotaInicialCI: 100.0,
+      directionCI: "downstream",
       saltoCI: 0.02,
       redAPResult: null,
       sewerResults: null,

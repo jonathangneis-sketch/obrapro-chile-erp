@@ -1,88 +1,109 @@
-import { db } from "@/lib/firebase";
-import { writeBatch, doc, getDoc, increment, collection } from "firebase/firestore";
+import {
+  doc,
+  writeBatch,
+  increment,
+  serverTimestamp,
+} from "firebase/firestore";
+import { db } from "../firebase";
 
-export interface ParteDiario {
-  id: string;
-  proyectoId: string;
-  fecha: string; // YYYY-MM-DD
-  avances: Array<{
-    partidaId: string;
-    porcentajeRegistrado: number; // Ej: 5.5 (%)
-  }>;
-  consumos: Array<{
-    materialId: string;
-    cantidadConsumida: number;
-  }>;
-  trabajadores: Array<{
+export interface ParteDiarioData {
+  asistencia: {
     trabajadorId: string;
-    hhNormales: number;
-    hhExtras: number;
-  }>;
+    nombre: string;
+    rut: string;
+    cargo: string;
+    estado: string; // "presente" | "ausente" | "licencia"
+  }[];
+  avance: {
+    partidaId: string;
+    nombre: string;
+    unidad: string;
+    cantidadHoy: number;
+  }[];
+  clima: {
+    condicion: string | null;
+    fotosUrls: string[];
+    novedades: {
+      id: string;
+      texto: string;
+      tipo: string;
+      hora: string;
+    }[];
+  };
 }
 
-export async function procesarParteDiario(
-  parte: ParteDiario,
-  organizationId: string
+/**
+ * Guarda el reporte del Parte Diario en Firestore (soporta modo Offline).
+ * Ruta de guardado: obras/{empresaId}/proyectos/{proyectoId}/partes_diarios/{fechaYYYYMMDD}
+ */
+export async function guardarParteDiario(
+  empresaId: string,
+  proyectoId: string,
+  fechaStr: string, // Formato YYYY-MM-DD
+  data: ParteDiarioData,
 ): Promise<void> {
+  if (!empresaId || !proyectoId || !fechaStr) {
+    throw new Error("Faltan identificadores para guardar el parte diario");
+  }
+
+  // Generamos la referencia al documento del parte diario del día en el schema V3
   const batch = writeBatch(db);
 
-  // 1. Guardar el documento del parte diario como inmutable
-  const parteRef = doc(db, `partes_diarios`, parte.id);
-  batch.set(parteRef, {
-    ...parte,
-    organizationId,
-    estado: 'aprobado',
-    procesadoEn: new Date(),
-  });
+  const docRef = doc(
+    db,
+    "obras",
+    empresaId,
+    "proyectos",
+    proyectoId,
+    "partes_diarios",
+    fechaStr,
+  );
 
-  // DESTINO A — AVANCE (Gantt + Itemizado)
-  for (const avance of parte.avances) {
-    // Actualiza en itemizado
-    const partidaRef = doc(db, `partidas`, avance.partidaId);
-    batch.update(partidaRef, {
-      avanceReal: increment(avance.porcentajeRegistrado)
-    });
+  const payload = {
+    ...data,
+    fecha: fechaStr,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
 
-    // Actualiza en gantt (espejo)
-    // Asumimos que la TareaGantt tiene el mismo ID que la Partida o un campo que lo linkea
-    const tareaGanttRef = doc(db, `tareas_gantt`, avance.partidaId);
-    batch.update(tareaGanttRef, {
-      avanceReal: increment(avance.porcentajeRegistrado)
-    });
+  // 1. Guardar el Parte Diario (con merge por si hay reportes paralelos)
+  batch.set(docRef, payload, { merge: true });
+
+  // 2. Consolidar el avance en el hogar canónico de Partida
+  //
+  // El avance físico reportado a diario se acumula en
+  // "proyectos/{id}/presupuesto_partidas/{partidaId}.cantidadEjecutada", que es
+  // lo que lee edpService.generarBorradorEDP() para determinar cuánto se puede
+  // facturar (cantidadEjecutada - cantidadFacturada) y lo que alimenta
+  // presupuestoMaestroService/PanelPresupuestoMaestro y BIM 5D.
+  //
+  // ⚠ UNIFICACIÓN (jul-2026): antes esto hacía DOBLE escritura — también
+  // actualizaba el esquema legado "obras/{empresaId}/proyectos/{id}/partidas",
+  // que estaba desconectado del motor de facturación. Ese write legacy se
+  // eliminó porque CubicacionRepository (el único lector de esa colección, vía
+  // el picker de avance de esta misma página) ya fue repuntado al canon
+  // presupuesto_partidas. Se usa set+merge (no update) porque la partida podría
+  // no existir aún en presupuesto_partidas cuando se reporta el primer avance.
+  for (const item of data.avance) {
+    if (item.cantidadHoy > 0) {
+      const partidaCanonicaRef = doc(
+        db,
+        "proyectos",
+        proyectoId,
+        "presupuesto_partidas",
+        item.partidaId,
+      );
+      batch.set(
+        partidaCanonicaRef,
+        {
+          cantidadEjecutada: increment(item.cantidadHoy),
+          _ts: serverTimestamp(),
+        },
+        { merge: true },
+      );
+    }
   }
 
-  // DESTINO B — BODEGA (Inventario)
-  // Nota: Para verificar stockMinimo en un Batch, deberíamos leer los docs primero, 
-  // pero Firestore increment no devuelve el nuevo valor. 
-  // Para generar alertas precisas, se recomienda hacerlo con una Cloud Function trigger 
-  // o haciendo getDoc antes del batch. Aquí hacemos el update transaccional.
-  for (const consumo of parte.consumos) {
-    const inventarioRef = doc(db, `inventario`, consumo.materialId);
-    batch.update(inventarioRef, {
-      stockActual: increment(-consumo.cantidadConsumida)
-    });
-    // La alerta de STOCK_MINIMO idealmente se levanta desde un trigger de BD, 
-    // o leyendo el stock actual antes de este batch.
-  }
-
-  // DESTINO C — RRHH (Horas trabajadas)
-  for (const t of parte.trabajadores) {
-    const mes = parte.fecha.substring(0, 7); // YYYY-MM
-    const hhRef = doc(db, `hh_trabajador`, `${t.trabajadorId}_${mes}`);
-    
-    // Set con merge por si es el primer registro del mes
-    batch.set(hhRef, {
-      organizationId,
-      trabajadorId: t.trabajadorId,
-      mes,
-      horasNormales: increment(t.hhNormales),
-      horasExtra: increment(t.hhExtras),
-      proyectos: {
-        [parte.proyectoId]: increment(t.hhNormales + t.hhExtras)
-      }
-    }, { merge: true });
-  }
-
-  // EJECUTAR BATCH (Atomicidad total)
+  // Ejecución atómica (Offline-First compatible)
   await batch.commit();
 }

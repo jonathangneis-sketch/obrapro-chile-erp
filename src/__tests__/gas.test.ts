@@ -17,7 +17,13 @@ const TRAMO_CORTO: GasSection = {
   lengthPhysicalMeters: 5,
   diameterMm: 20,
   flowRateM3h: 2,
-  fittings: { codos90: 1, codos45: 0, teesFlujoDirecto: 0, teesFlujoDerivado: 0, llavesPaso: 1 },
+  fittings: {
+    codos90: 1,
+    codos45: 0,
+    teesFlujoDirecto: 0,
+    teesFlujoDerivado: 0,
+    llavesPaso: 1,
+  },
 };
 
 // ── Fixture: tramo largo (genera ΔP elevada) ─────────────────────────────────
@@ -25,13 +31,18 @@ const TRAMO_LARGO: GasSection = {
   id: "T2",
   name: "Tramo largo",
   lengthPhysicalMeters: 50,
-  diameterMm: 12,   // diámetro pequeño → mayor ΔP
+  diameterMm: 12, // diámetro pequeño → mayor ΔP
   flowRateM3h: 3,
-  fittings: { codos90: 2, codos45: 0, teesFlujoDirecto: 0, teesFlujoDerivado: 1, llavesPaso: 1 },
+  fittings: {
+    codos90: 2,
+    codos45: 0,
+    teesFlujoDirecto: 0,
+    teesFlujoDerivado: 1,
+    llavesPaso: 1,
+  },
 };
 
 describe("GasEngine — Límites Normativos DS N°66", () => {
-
   // ────────────────────────────────────────────────────────────────────────────
   // TEST 1: Límites de pérdida DS N°66 Art. 72 correctamente definidos
   // ────────────────────────────────────────────────────────────────────────────
@@ -39,7 +50,7 @@ describe("GasEngine — Límites Normativos DS N°66", () => {
     expect(GAS_PROPERTIES.GLP.maxLossPa).toBe(150);
     expect(GAS_PROPERTIES.GN.maxLossPa).toBe(120);
     expect(GAS_PROPERTIES.GLP.maxLossMbar).toBeCloseTo(1.5, 2);
-    expect(GAS_PROPERTIES.GN.maxLossMbar).toBeCloseTo(1.200, 2); // DS N°66 Art.72: 120 Pa ÷ 100 Pa/mbar
+    expect(GAS_PROPERTIES.GN.maxLossMbar).toBeCloseTo(1.2, 2); // DS N°66 Art.72: 120 Pa ÷ 100 Pa/mbar
   });
 
   // ────────────────────────────────────────────────────────────────────────────
@@ -48,7 +59,9 @@ describe("GasEngine — Límites Normativos DS N°66", () => {
   it("Tramo corto GLP 5m/DN20/2m³h → ΔP acumulado < 150 Pa, red válida", () => {
     const result = GasEngine.auditNetwork([TRAMO_CORTO], "GLP");
     expect(result.isValid).toBe(true);
-    expect(result.totalPressureDropPa).toBeLessThan(GAS_PROPERTIES.GLP.maxLossPa);
+    expect(result.totalPressureDropPa).toBeLessThan(
+      GAS_PROPERTIES.GLP.maxLossPa,
+    );
     expect(result.sections[0].pressureDropPa).toBeGreaterThan(0);
   });
 

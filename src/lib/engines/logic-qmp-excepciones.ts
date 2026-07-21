@@ -11,34 +11,37 @@
 
 /** Caudales individuales QI por tipo de artefacto — NCh2485 Tabla 3 (L/min) */
 export const QI_ARTEFACTOS: Record<string, number> = {
-  wc:          6.0,   // Inodoro de cisterna
-  lavamanos:   3.0,   // Lavamanos / Lave manos
-  ducha:       6.0,   // Ducha individual
-  tina:        9.0,   // Bañera / Tina
-  lavaplatos:  6.0,   // Lavaplatos doméstico
-  lavadero:    6.0,   // Lavadero / Pila de lavar
-  lavadora:    6.0,   // Lavadora doméstica
+  wc: 6.0, // Inodoro de cisterna
+  lavamanos: 3.0, // Lavamanos / Lave manos
+  ducha: 6.0, // Ducha individual
+  tina: 9.0, // Bañera / Tina
+  lavaplatos: 6.0, // Lavaplatos doméstico
+  lavadero: 6.0, // Lavadero / Pila de lavar
+  lavadora: 6.0, // Lavadora doméstica
   // Aliases habituales
   lavamanos_publico: 4.5,
-  urinario:    3.0,
-  bebedero:    1.5,
+  urinario: 3.0,
+  bebedero: 1.5,
 };
 
 export interface ArtefactoInput {
-  id:       string;   // debe matchear key de QI_ARTEFACTOS
-  cantidad: number;   // cantidad de ese artefacto
-  qi?:      number;   // QI manual si el id no está en la tabla
+  id: string; // debe matchear key de QI_ARTEFACTOS
+  cantidad: number; // cantidad de ese artefacto
+  qi?: number; // QI manual si el id no está en la tabla
 }
 
-export type ReglaNch2485 = "1_artefacto" | "2_artefactos" | "3_o_mas_artefactos";
+export type ReglaNch2485 =
+  | "1_artefacto"
+  | "2_artefactos"
+  | "3_o_mas_artefactos";
 
 export interface ResultadoQMPExcepcion {
-  qmpLmin:          number;     // QMP resultante (L/min)
-  qmpLs:            number;     // QMP en L/s
-  reglaAplicada:    ReglaNch2485;
+  qmpLmin: number; // QMP resultante (L/min)
+  qmpLs: number; // QMP en L/s
+  reglaAplicada: ReglaNch2485;
   descripcionRegla: string;
-  totalArtefactos:  number;     // conteo total de instancias de artefactos
-  detalle:          { id: string; qi: number; incluido: boolean }[];
+  totalArtefactos: number; // conteo total de instancias de artefactos
+  detalle: { id: string; qi: number; incluido: boolean }[];
 }
 
 export class LogicQMPExcepciones {
@@ -76,20 +79,28 @@ export class LogicQMPExcepciones {
     let qmpLmin: number;
     let regla: ReglaNch2485;
     let descripcion: string;
-    const detalle = instancias.map(inst => ({ id: inst.id, qi: inst.qi, incluido: false }));
+    const detalle = instancias.map((inst) => ({
+      id: inst.id,
+      qi: inst.qi,
+      incluido: false,
+    }));
 
     if (total === 1) {
       // Regla 1: QMP = QI del único artefacto
       qmpLmin = ordenadas[0].qi;
       regla = "1_artefacto";
       descripcion = "NCh2485 Art.5.2.1 — 1 artefacto: QMP = QI del artefacto";
-      detalle.forEach(d => { d.incluido = true; });
+      detalle.forEach((d) => {
+        d.incluido = true;
+      });
     } else if (total === 2) {
       // Regla 2: QMP = QI₁ + QI₂
       qmpLmin = ordenadas[0].qi + ordenadas[1].qi;
       regla = "2_artefactos";
       descripcion = "NCh2485 Art.5.2.1 — 2 artefactos: QMP = QI₁ + QI₂";
-      detalle.forEach(d => { d.incluido = true; });
+      detalle.forEach((d) => {
+        d.incluido = true;
+      });
     } else {
       // Regla 3: QMP = suma de los 2 mayores QI individuales
       qmpLmin = ordenadas[0].qi + ordenadas[1].qi;
@@ -101,15 +112,21 @@ export class LogicQMPExcepciones {
       const incluirIds = new Set<number>();
       ordenadas.slice(0, 2).forEach((inst, idx) => {
         const globalIdx = instancias.findIndex(
-          (original, i) => original.id === inst.id && original.qi === inst.qi && !incluirIds.has(i)
+          (original, i) =>
+            original.id === inst.id &&
+            original.qi === inst.qi &&
+            !incluirIds.has(i),
         );
-        if (globalIdx >= 0) { incluirIds.add(globalIdx); detalle[globalIdx].incluido = true; }
+        if (globalIdx >= 0) {
+          incluirIds.add(globalIdx);
+          detalle[globalIdx].incluido = true;
+        }
       });
     }
 
     return {
       qmpLmin: Math.round(qmpLmin * 100) / 100,
-      qmpLs:   Math.round((qmpLmin / 60) * 10000) / 10000,
+      qmpLs: Math.round((qmpLmin / 60) * 10000) / 10000,
       reglaAplicada: regla,
       descripcionRegla: descripcion,
       totalArtefactos: total,

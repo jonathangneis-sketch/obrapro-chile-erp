@@ -5,7 +5,9 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
  * Regla de oro: degradar a `free` ante cualquier duda; nunca conceder Pro por defecto.
  */
 const h = vi.hoisted(() => {
-  const store: { subscriptions: Record<string, Record<string, unknown>> } = { subscriptions: {} };
+  const store: { subscriptions: Record<string, Record<string, unknown>> } = {
+    subscriptions: {},
+  };
   const adminDb = () => ({
     collection: (c: string) => ({
       doc: (id: string) => ({
@@ -16,11 +18,16 @@ const h = vi.hoisted(() => {
       }),
     }),
   });
-  const reset = () => { store.subscriptions = {}; };
+  const reset = () => {
+    store.subscriptions = {};
+  };
   return { store, adminDb, reset };
 });
 
-vi.mock("@/lib/firebaseAdmin", () => ({ adminDb: h.adminDb, adminAuth: () => ({}) }));
+vi.mock("@/lib/firebaseAdmin", () => ({
+  adminDb: h.adminDb,
+  adminAuth: () => ({}),
+}));
 
 import { getActivePlan } from "@/lib/services/planService";
 
@@ -35,17 +42,29 @@ describe("getActivePlan", () => {
   });
 
   it("pro si la suscripción está activa y no vencida", async () => {
-    h.store.subscriptions["org_A"] = { plan: "pro", estado: "active", venceEn: FUTURO };
+    h.store.subscriptions["org_A"] = {
+      plan: "pro",
+      estado: "active",
+      venceEn: FUTURO,
+    };
     expect(await getActivePlan("org_A")).toBe("pro");
   });
 
   it("free si la suscripción está vencida (aunque estado siga 'active')", async () => {
-    h.store.subscriptions["org_A"] = { plan: "pro", estado: "active", venceEn: PASADO };
+    h.store.subscriptions["org_A"] = {
+      plan: "pro",
+      estado: "active",
+      venceEn: PASADO,
+    };
     expect(await getActivePlan("org_A")).toBe("free");
   });
 
   it("free si el estado no es 'active' (past_due/cancelled)", async () => {
-    h.store.subscriptions["org_A"] = { plan: "pro", estado: "past_due", venceEn: FUTURO };
+    h.store.subscriptions["org_A"] = {
+      plan: "pro",
+      estado: "past_due",
+      venceEn: FUTURO,
+    };
     expect(await getActivePlan("org_A")).toBe("free");
   });
 });

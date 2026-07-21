@@ -35,7 +35,9 @@ function circuitoOk(over: Partial<CircuitoInput> = {}): CircuitoInput {
   };
 }
 
-function proyectoOk(over: Partial<ProyectoElectricoInput> = {}): ProyectoElectricoInput {
+function proyectoOk(
+  over: Partial<ProyectoElectricoInput> = {},
+): ProyectoElectricoInput {
   return {
     nombre: "Vivienda Test",
     destino: "vivienda",
@@ -102,7 +104,10 @@ describe("Destino de instalación", () => {
 
   it("rechaza destino no válido", () => {
     const r = validarProyectoElectrico(
-      proyectoOk({ destino: "bodega_marciana" as unknown as ProyectoElectricoInput["destino"] }),
+      proyectoOk({
+        destino:
+          "bodega_marciana" as unknown as ProyectoElectricoInput["destino"],
+      }),
     );
     expect(r.ok).toBe(false);
     if (!r.ok) {
@@ -116,7 +121,9 @@ describe("Destino de instalación", () => {
 describe("Rechazo de valores negativos / cero / no-finitos", () => {
   it("rechaza potencia instalada ≤ 0", () => {
     const r = validarProyectoElectrico(
-      proyectoOk({ empalme: { tipo: "mono", tensionV: 220, potenciaInstaladaW: 0 } }),
+      proyectoOk({
+        empalme: { tipo: "mono", tensionV: 220, potenciaInstaladaW: 0 },
+      }),
     );
     expect(r.ok).toBe(false);
   });
@@ -129,25 +136,35 @@ describe("Rechazo de valores negativos / cero / no-finitos", () => {
   });
 
   it("rechaza fp fuera de (0,1]", () => {
-    const r1 = validarProyectoElectrico(proyectoOk({ circuitos: [circuitoOk({ fp: 0 })] }));
-    const r2 = validarProyectoElectrico(proyectoOk({ circuitos: [circuitoOk({ fp: 1.4 })] }));
+    const r1 = validarProyectoElectrico(
+      proyectoOk({ circuitos: [circuitoOk({ fp: 0 })] }),
+    );
+    const r2 = validarProyectoElectrico(
+      proyectoOk({ circuitos: [circuitoOk({ fp: 1.4 })] }),
+    );
     expect(r1.ok).toBe(false);
     expect(r2.ok).toBe(false);
   });
 
   it("rechaza potencia de circuito Infinity (bridge anti 0/∞)", () => {
-    const r = validarProyectoElectrico(proyectoOk({ circuitos: [circuitoOk({ potenciaW: Infinity })] }));
+    const r = validarProyectoElectrico(
+      proyectoOk({ circuitos: [circuitoOk({ potenciaW: Infinity })] }),
+    );
     expect(r.ok).toBe(false);
   });
 
   it("rechaza cantidad no entera", () => {
-    const r = validarProyectoElectrico(proyectoOk({ circuitos: [circuitoOk({ cantidad: 2.5 })] }));
+    const r = validarProyectoElectrico(
+      proyectoOk({ circuitos: [circuitoOk({ cantidad: 2.5 })] }),
+    );
     expect(r.ok).toBe(false);
   });
 
   it("rechaza temperatura fuera de rango físico", () => {
     const r = validarProyectoElectrico(
-      proyectoOk({ ambiente: { temperaturaC: 200, agrupamiento: 3, metodo: "B2" } }),
+      proyectoOk({
+        ambiente: { temperaturaC: 200, agrupamiento: 3, metodo: "B2" },
+      }),
     );
     expect(r.ok).toBe(false);
   });
@@ -159,24 +176,34 @@ describe("Reglas de circuitos", () => {
   it("rechaza lista de circuitos vacía", () => {
     const r = validarProyectoElectrico(proyectoOk({ circuitos: [] }));
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.errores.some((e) => e.codigo === "INPUT-CIRCUITOS")).toBe(true);
+    if (!r.ok)
+      expect(r.errores.some((e) => e.codigo === "INPUT-CIRCUITOS")).toBe(true);
   });
 
   it("exige fase en circuito monofásico", () => {
-    const errs = validarCircuito(circuitoOk({ conexion: "mono", fase: undefined }), 0);
+    const errs = validarCircuito(
+      circuitoOk({ conexion: "mono", fase: undefined }),
+      0,
+    );
     expect(errs.some((e) => e.codigo === "INPUT-FASE")).toBe(true);
   });
 
   it("no exige fase en trifásico", () => {
-    const errs = validarCircuito(circuitoOk({ conexion: "tri", fase: undefined }), 0);
+    const errs = validarCircuito(
+      circuitoOk({ conexion: "tri", fase: undefined }),
+      0,
+    );
     expect(errs.some((e) => e.codigo === "INPUT-FASE")).toBe(false);
   });
 
   it("detecta IDs duplicados", () => {
     const r = validarProyectoElectrico(
-      proyectoOk({ circuitos: [circuitoOk({ id: "x" }), circuitoOk({ id: "x" })] }),
+      proyectoOk({
+        circuitos: [circuitoOk({ id: "x" }), circuitoOk({ id: "x" })],
+      }),
     );
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.errores.some((e) => e.codigo === "INPUT-ID-DUP")).toBe(true);
+    if (!r.ok)
+      expect(r.errores.some((e) => e.codigo === "INPUT-ID-DUP")).toBe(true);
   });
 });

@@ -34,12 +34,14 @@ export type HerramientaId =
   | "termico"
   | "alcantarillado"
   | "estructural"
+  | "estructural-matricial"
   | "mecanica-suelos"
   | "libroobra"
   | "memoria-electrico"
   | "memoria-gas"
   | "memoria-sanitario"
   | "memoria-termico"
+  | "memoria-estructural"
   | "gas-proyecto"
   | "sanitario-proyecto"
   | "termico-proyecto"
@@ -76,13 +78,13 @@ function usuarioActual(): string {
 export const estadoHerramientaService = {
   async cargar<T>(
     proyectoId: string,
-    herramienta: HerramientaId
+    herramienta: HerramientaId,
   ): Promise<ResultadoCarga<T>> {
     if (!isFirebaseReady) return { estado: null, origen: "ninguno" };
 
     try {
       const snap = await getDoc(
-        doc(db, "proyectos", proyectoId, "herramientas", herramienta)
+        doc(db, "proyectos", proyectoId, "herramientas", herramienta),
       );
       if (!snap.exists()) return { estado: null, origen: "ninguno" };
       const estado = snap.data() as EstadoHerramienta<T>;
@@ -93,7 +95,10 @@ export const estadoHerramientaService = {
       // pero el fallback a localStorage ya maneja el estado sin datos remotos.
       const code = (error as { code?: string }).code;
       if (code !== "permission-denied") {
-        console.error(`[estadoHerramientaService] Error cargando ${herramienta}:`, error);
+        console.error(
+          `[estadoHerramientaService] Error cargando ${herramienta}:`,
+          error,
+        );
       }
       return { estado: null, origen: "ninguno" };
     }
@@ -103,12 +108,13 @@ export const estadoHerramientaService = {
     proyectoId: string,
     herramienta: HerramientaId,
     data: T,
-    razon: string = `Actualizacion de ${herramienta}`
+    razon: string = `Actualizacion de ${herramienta}`,
   ): Promise<EstadoHerramienta<T>> {
-
     const payloadSize = JSON.stringify(data).length;
     if (payloadSize > 800000) {
-      throw new Error(`PAYLOAD_TOO_LARGE: El payload de la herramienta ${herramienta} excede los 800KB (${Math.round(payloadSize / 1024)}KB). Debe particionarse en subcolecciones.`);
+      throw new Error(
+        `PAYLOAD_TOO_LARGE: El payload de la herramienta ${herramienta} excede los 800KB (${Math.round(payloadSize / 1024)}KB). Debe particionarse en subcolecciones.`,
+      );
     }
 
     const previo = await this.cargar<T>(proyectoId, herramienta);
@@ -117,7 +123,7 @@ export const estadoHerramientaService = {
     const auditLog = await CalculationEngine.generateAuditLog(
       `UPDATE_${herramienta.toUpperCase()}`,
       userId,
-      razon
+      razon,
     );
 
     const estado: EstadoHerramienta<T> = {
@@ -125,7 +131,9 @@ export const estadoHerramientaService = {
       version: (previo.estado?.version ?? 0) + 1,
       actualizadoEn: new Date().toISOString(),
       actualizadoPor: userId,
-      ...(userId !== "anonimo" ? { organizationId: orgPersonalId(userId) } : {}),
+      ...(userId !== "anonimo"
+        ? { organizationId: orgPersonalId(userId) }
+        : {}),
       razon,
       integrityHash: auditLog.integrityHash,
     };
@@ -147,7 +155,10 @@ export const estadoHerramientaService = {
       });
       await batch.commit();
     } catch (error) {
-      console.error(`[estadoHerramientaService] Error guardando ${herramienta} en Firestore:`, error);
+      console.error(
+        `[estadoHerramientaService] Error guardando ${herramienta} en Firestore:`,
+        error,
+      );
       throw error;
     }
     return estado;

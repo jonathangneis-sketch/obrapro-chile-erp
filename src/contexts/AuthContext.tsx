@@ -108,7 +108,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [sesion, setSesion] = useState<SesionActiva | null>(null);
   const [error, setError] = useState<string | null>(null);
   const isFirebaseConfigured = !!(process.env.NEXT_PUBLIC_FIREBASE_API_KEY) && !!auth.app;
+  // Fail-closed (mejor práctica de seguridad, jul-2026): el modo demo —que
+  // concede una sesión sin backend real— SOLO se permite fuera de producción.
+  // Si en un despliegue de producción faltara la config de Firebase (error de
+  // despliegue), la app NO debe caer silenciosamente en demo concediendo acceso
+  // a cualquiera: debe fallar fuerte. En ese caso allowDemoMode=false y el login
+  // procede al Firebase real, que lanza error → sesión denegada (fail-closed).
+  const allowDemoMode =
+    !isFirebaseConfigured && process.env.NODE_ENV !== "production";
   const [loading, setLoading] = useState<boolean>(isFirebaseConfigured);
+
+  useEffect(() => {
+    if (sesion) {
+      import("@sentry/nextjs").then((Sentry) => {
+        Sentry.setUser({ id: sesion.uid, empresaId: sesion.organizationId, rol: sesion.rol });
+      });
+    } else {
+      import("@sentry/nextjs").then((Sentry) => {
+        Sentry.setUser(null);
+      });
+    }
+  }, [sesion]);
 
   useEffect(() => {
     if (!isFirebaseConfigured) {
@@ -296,7 +316,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signInWithEmail = async (email: string, pass: string) => {
     setError(null);
     try {
-      if (!isFirebaseConfigured) {
+      if (allowDemoMode) {
         console.warn("[AuthContext] Modo demo activado (Login por email simulado).");
         const demoUser = {
           uid: `demo-local-${Date.now()}`,
@@ -310,11 +330,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       await signInWithEmailAndPassword(auth, email, pass);
     } catch (err: unknown) {
+      // No distinguir "usuario no existe" de "contraseña incorrecta": revelar
+      // cuál de las dos cosas falló permite a un atacante enumerar correos
+      // registrados en el sistema (account enumeration). Mensaje único para
+      // ambos casos — solo se diferencian internamente en el log, nunca al cliente.
       console.error("[AuthContext] Error en Email Sign-In:", err);
       const code = (err as { code?: string })?.code ?? "";
-      let errMsg = "No se pudo iniciar sesión. Verifica tus credenciales.";
-      if (code === "auth/invalid-credential" || code === "auth/wrong-password") errMsg = "Credenciales incorrectas.";
-      if (code === "auth/user-not-found") errMsg = "Usuario no encontrado.";
+      let errMsg = "Correo o contraseña incorrectos.";
+      if (code === "auth/too-many-requests")
+        errMsg = "Demasiados intentos. Espera unos minutos antes de volver a intentar.";
+      if (code === "auth/user-disabled")
+        errMsg = "Esta cuenta ha sido deshabilitada. Contacta a soporte.";
       setError(errMsg);
       throw new Error(errMsg);
     }
@@ -323,7 +349,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signUpWithEmail = async (email: string, pass: string, name: string) => {
     setError(null);
     try {
-      if (!isFirebaseConfigured) {
+      if (allowDemoMode) {
         console.warn("[AuthContext] Modo demo activado (Registro por email simulado).");
         const demoUser = {
           uid: `demo-local-${Date.now()}`,
@@ -356,12 +382,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!isFirebaseConfigured) {
         throw new Error("Modo local activo: No se puede enviar correo de recuperación.");
       }
-      await sendPasswordResetEmail(auth, email);
+      // Llamar a nuestra API personalizada para que Resend envíe el correo Premium
+      const res = await fetch("/api/auth/reset-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      
+      // /api/auth/reset-password siempre responde success:true si el correo
+      // existe o no (protección anti-enumeración implementada server-side).
+      // Solo llega aquí un error real: rate limit, formato inválido o falla
+      // de infraestructura — nunca "correo no encontrado".
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "No se pudo enviar el correo de recuperación.");
+      }
     } catch (err: unknown) {
       console.error("[AuthContext] Error en Password Reset:", err);
-      const code = (err as { code?: string })?.code ?? "";
-      let errMsg = "No se pudo enviar el correo de recuperación.";
-      if (code === "auth/user-not-found") errMsg = "Usuario no encontrado.";
+      const errMsg =
+        err instanceof Error && err.message
+          ? err.message
+          : "No se pudo enviar el correo de recuperación.";
       setError(errMsg);
       throw new Error(errMsg);
     }

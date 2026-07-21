@@ -158,7 +158,7 @@ export class PermisosError extends Error {
       | "MUNICIPALIDAD_REQUERIDA"
       | "RAZON_REQUERIDA",
     public field: string,
-    message: string
+    message: string,
   ) {
     super(message);
     this.name = "PermisosError";

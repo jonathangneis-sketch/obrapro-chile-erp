@@ -14,10 +14,25 @@ import type {
 // RECURSOS
 // ---------------------------------------------------------------------------
 
-export type ResourceCategory = "material" | "labor" | "equipment" | "subcontract";
+export type ResourceCategory =
+  | "material"
+  | "labor"
+  | "equipment"
+  | "subcontract";
 
 export type UnitCode =
-  | "m" | "m2" | "m3" | "kg" | "un" | "gl" | "ton" | "lts" | "día" | "hr" | "mes" | "global";
+  | "m"
+  | "m2"
+  | "m3"
+  | "kg"
+  | "un"
+  | "gl"
+  | "ton"
+  | "lts"
+  | "día"
+  | "hr"
+  | "mes"
+  | "global";
 
 export interface PriceRecord {
   price: number;
@@ -49,10 +64,10 @@ export interface APUItem {
   precioUnitario: number; // Precio unitario final calculado del recurso
   perdida: number; // Expresado como fracción (0.05 = 5%)
   precioComercial?: number; // Precio comercial base del recurso
-  valorUnitario?: number;   // Valor unitario calculado para el APU (afectado por mermas, leyes sociales o desgaste)
+  valorUnitario?: number; // Valor unitario calculado para el APU (afectado por mermas, leyes sociales o desgaste)
   tipoComponente?: ResourceCategory | string; // Tipo de componente ("material", "labor", "equipment", "subcontract")
-  leyesSociales?: number;   // Factor de leyes sociales para mano de obra (ej: 0.20 = 20%)
-  factorDesgaste?: number;  // Factor de desgaste para herramientas (ej: 0.001 - 0.005)
+  leyesSociales?: number; // Factor de leyes sociales para mano de obra (ej: 0.20 = 20%)
+  factorDesgaste?: number; // Factor de desgaste para herramientas (ej: 0.001 - 0.005)
   subtotal?: number; // Calculado: (precio * cantidad * rendimiento) * (1 + perdida)
 }
 
@@ -72,20 +87,20 @@ export interface APU {
 // ---------------------------------------------------------------------------
 
 export interface CubicacionItem {
-  id?: string;          // Campo UI — clave de fila en el editor
-  codigo?: string;      // Código de la partida
-  partida?: string;     // Nombre/descripción de la partida
+  id?: string; // Campo UI — clave de fila en el editor
+  codigo?: string; // Código de la partida
+  partida?: string; // Nombre/descripción de la partida
   unidad?: UnitCode | string; // Unidad de medida (m, m2, m3, un, etc.)
   descripcion?: string; // Campo UI — descripción de la medición
-  eje?: string;         // Eje de ubicación
-  tramo?: string;       // Tramo de ubicación
-  largo?: number;       // Medida de largo
-  ancho?: number;       // Medida de ancho
-  alto?: number;        // Medida de alto
-  cantidad: number;     // Cantidad calculada
+  eje?: string; // Eje de ubicación
+  tramo?: string; // Tramo de ubicación
+  largo?: number; // Medida de largo
+  ancho?: number; // Medida de ancho
+  alto?: number; // Medida de alto
+  cantidad: number; // Cantidad calculada
   precioUnitario?: number; // Precio unitario de la partida
-  perdida?: number;     // Porcentaje de pérdida/merma (ej. 0.05 = 5%)
-  total: number;        // Total de la cubicación
+  perdida?: number; // Porcentaje de pérdida/merma (ej. 0.05 = 5%)
+  total: number; // Total de la cubicación
 }
 
 export interface Cubicacion {
@@ -231,20 +246,31 @@ export interface AuditLogEntry {
 // ---------------------------------------------------------------------------
 
 export interface APUItemUI extends Partial<APUItem> {
-  id?: string;        // Clave React local (generada en el cliente)
-  tipo?: string;      // Categoría visual (material / mano de obra / equipo)
+  id?: string; // Clave React local (generada en el cliente)
+  tipo?: string; // Categoría visual (material / mano de obra / equipo)
   descripcion: string; // Requerido visualmente en el editor
-  unidad: string;     // Requerido para mostrar la unidad
-  cantidad: number;   // Requerido para el cálculo de totales
+  unidad: string; // Requerido para mostrar la unidad
+  cantidad: number; // Requerido para el cálculo de totales
   precioUnitario: number; // Requerido para el cálculo de totales
-  total?: number;     // Total calculado en el editor (precio * cantidad)
+  total?: number; // Total calculado en el editor (precio * cantidad)
 }
 
 export class CalculationError extends Error {
   constructor(
-    public code: "RENDIMIENTO_CERO" | "RENDIMIENTO_NEGATIVO" | "PRECIO_NEGATIVO" | "CANTIDAD_INVALIDA" | "PORCENTAJE_INVALIDO" | "ITEMS_VACIOS" | "PERDIDA_FUERA_DE_RANGO" | "CAMPO_REQUERIDO" | "INVALID_DATA" | "OUT_OF_BOUNDS" | "INVALID_NUMERIC",
+    public code:
+      | "RENDIMIENTO_CERO"
+      | "RENDIMIENTO_NEGATIVO"
+      | "PRECIO_NEGATIVO"
+      | "CANTIDAD_INVALIDA"
+      | "PORCENTAJE_INVALIDO"
+      | "ITEMS_VACIOS"
+      | "PERDIDA_FUERA_DE_RANGO"
+      | "CAMPO_REQUERIDO"
+      | "INVALID_DATA"
+      | "OUT_OF_BOUNDS"
+      | "INVALID_NUMERIC",
     public field: string,
-    message: string
+    message: string,
   ) {
     super(message);
     this.name = "CalculationError";

@@ -11,7 +11,9 @@ export abstract class BaseEngineeringEngine<I, O> {
   public execute(input: I): O {
     const validation = this.validate(input);
     if (!validation.isValid) {
-      throw new Error(`Engine Validation Failed: ${validation.errors.join(", ")}`);
+      throw new Error(
+        `Engine Validation Failed: ${validation.errors.join(", ")}`,
+      );
     }
     return this.calculate(input);
   }

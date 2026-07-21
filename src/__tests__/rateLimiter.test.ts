@@ -47,7 +47,7 @@ describe("Estudios MVP - Rate Limiter (Phase 2 Light)", () => {
 
     // Request 1
     rateLimiter.checkLimit(key, config);
-    
+
     // Inmediately blocked
     expect(rateLimiter.checkLimit(key, config).allowed).toBe(false);
 

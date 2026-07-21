@@ -16,6 +16,7 @@ import { calcularCubicacion } from "@/lib/services/cubicacionService";
 import { CubicacionRepository } from "@/lib/repositories/CubicacionRepository";
 import { Partida } from "@/types/core";
 import { useAuth } from "@/contexts/AuthContext";
+import { CATALOGO_PERFILES_ACERO } from "@/lib/data/aceroData";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -100,6 +101,68 @@ const formSchema = z.discriminatedUnion("tipo", [
     cantidadBarras: z.coerce.number().min(1),
     traslapePorcentaje: z.coerce.number().min(0).max(100),
     perdidaPorcentaje: z.coerce.number().min(0).max(100),
+  }),
+  // ── LOTE 1: OBRAS CIVILES ──────────────────────────────────────────
+  baseSchema.extend({
+    tipo: z.literal("radier"),
+    largo: z.coerce.number().min(0.001),
+    ancho: z.coerce.number().min(0.001),
+    espesorCapaM: z.coerce.number().min(0.001),
+    mallaKgM2: z.coerce.number().min(0).optional(),
+    multiplicador: z.coerce.number().default(1),
+  }),
+  baseSchema.extend({
+    tipo: z.literal("muro_contencion"),
+    largo: z.coerce.number().min(0.001),
+    alturaPantallaM: z.coerce.number().min(0.001),
+    espesorPantallaM: z.coerce.number().min(0.001),
+    anchoZapataM: z.coerce.number().min(0.001),
+    altoZapataM: z.coerce.number().min(0.001),
+    multiplicador: z.coerce.number().default(1),
+  }),
+  baseSchema.extend({
+    tipo: z.literal("escalera_hormigon"),
+    huellaM: z.coerce.number().min(0.001),
+    contrahuellaM: z.coerce.number().min(0.001),
+    nPeldanos: z.coerce.number().min(1),
+    anchoEscaleraM: z.coerce.number().min(0.001),
+    espesorLosaM: z.coerce.number().min(0.001),
+    multiplicador: z.coerce.number().default(1),
+  }),
+  baseSchema.extend({
+    tipo: z.literal("excavacion_zanja"),
+    largo: z.coerce.number().min(0.001),
+    ancho: z.coerce.number().min(0.001),
+    profundidadM: z.coerce.number().min(0.001),
+    factorEsponjamiento: z.coerce.number().min(1).default(1.25),
+    multiplicador: z.coerce.number().default(1),
+  }),
+  baseSchema.extend({
+    tipo: z.literal("pavimento_capa"),
+    largo: z.coerce.number().min(0.001),
+    ancho: z.coerce.number().min(0.001),
+    espesorCapaM: z.coerce.number().min(0.001),
+    tipoBase: z.enum(["base_granular", "sub_base", "carpeta_asfaltica", "solado"]).default("base_granular"),
+    multiplicador: z.coerce.number().default(1),
+  }),
+  baseSchema.extend({
+    tipo: z.literal("movimiento_tierra_perfiles"),
+    multiplicador: z.coerce.number().default(1),
+    secciones: z.array(z.object({
+      corteM2: z.coerce.number().min(0),
+      rellenoM2: z.coerce.number().min(0),
+      distM: z.coerce.number().min(0)
+    })).default([])
+  }),
+  // ── LOTE 2: ACERO ESTRUCTURAL ──────────────────────────────────────
+  baseSchema.extend({
+    tipo: z.literal("acero_estructural_perfil"),
+    largo: z.coerce.number().min(0.001),
+    designacionPerfil: z.string().optional(),
+    pesoLinealKgM: z.coerce.number().min(0).optional(),
+    desarrolloM: z.coerce.number().min(0).optional(),
+    espesorPerfilM: z.coerce.number().min(0).optional(),
+    multiplicador: z.coerce.number().default(1),
   }),
 ]);
 
@@ -371,6 +434,15 @@ export default function CubicacionesPage() {
                           <SelectItem value="ENFIERRADURA">
                             Acero NCh 204 (Kg)
                           </SelectItem>
+                          {/* LOTE 1 */}
+                          <SelectItem value="radier">Radier (Lote 1)</SelectItem>
+                          <SelectItem value="muro_contencion">Muro de Contención (Lote 1)</SelectItem>
+                          <SelectItem value="escalera_hormigon">Escalera de Hormigón (Lote 1)</SelectItem>
+                          <SelectItem value="excavacion_zanja">Excavación Zanja (Lote 1)</SelectItem>
+                          <SelectItem value="pavimento_capa">Pavimento por Capa (Lote 1)</SelectItem>
+                          <SelectItem value="movimiento_tierra_perfiles">Mov. Tierra (Perfiles) (Lote 1)</SelectItem>
+                          {/* LOTE 2 */}
+                          <SelectItem value="acero_estructural_perfil">Acero Estructural (Perfiles) (Lote 2)</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -660,6 +732,165 @@ export default function CubicacionesPage() {
                           </FormItem>
                         )}
                       />
+                    </div>
+                  </div>
+                )}
+
+                {/* ── LOTE 1 ── */}
+                {watchTipo === "radier" && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <FormField control={form.control} name="largo" render={({ field }: { field: any }) => (
+                      <FormItem><FormLabel>Largo (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
+                    )} />
+                    <FormField control={form.control} name="ancho" render={({ field }: { field: any }) => (
+                      <FormItem><FormLabel>Ancho (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
+                    )} />
+                    <FormField control={form.control} name="espesorCapaM" render={({ field }: { field: any }) => (
+                      <FormItem><FormLabel>Espesor (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
+                    )} />
+                    <FormField control={form.control} name="mallaKgM2" render={({ field }: { field: any }) => (
+                      <FormItem><FormLabel>Malla ACMA (kg/m²) opcional</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
+                    )} />
+                  </div>
+                )}
+
+                {watchTipo === "muro_contencion" && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <FormField control={form.control} name="largo" render={({ field }: { field: any }) => (
+                      <FormItem><FormLabel>Largo del Muro (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
+                    )} />
+                    <div className="col-span-2 text-xs font-bold mt-2 border-b pb-1">Pantalla</div>
+                    <FormField control={form.control} name="alturaPantallaM" render={({ field }: { field: any }) => (
+                      <FormItem><FormLabel>Altura (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
+                    )} />
+                    <FormField control={form.control} name="espesorPantallaM" render={({ field }: { field: any }) => (
+                      <FormItem><FormLabel>Espesor (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
+                    )} />
+                    <div className="col-span-2 text-xs font-bold mt-2 border-b pb-1">Zapata</div>
+                    <FormField control={form.control} name="anchoZapataM" render={({ field }: { field: any }) => (
+                      <FormItem><FormLabel>Ancho (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
+                    )} />
+                    <FormField control={form.control} name="altoZapataM" render={({ field }: { field: any }) => (
+                      <FormItem><FormLabel>Alto/Espesor (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
+                    )} />
+                  </div>
+                )}
+
+                {watchTipo === "escalera_hormigon" && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <FormField control={form.control} name="nPeldanos" render={({ field }: { field: any }) => (
+                      <FormItem><FormLabel>Nº Peldaños</FormLabel><FormControl><Input type="number" {...field} /></FormControl></FormItem>
+                    )} />
+                    <FormField control={form.control} name="anchoEscaleraM" render={({ field }: { field: any }) => (
+                      <FormItem><FormLabel>Ancho Útil (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
+                    )} />
+                    <FormField control={form.control} name="huellaM" render={({ field }: { field: any }) => (
+                      <FormItem><FormLabel>Huella (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
+                    )} />
+                    <FormField control={form.control} name="contrahuellaM" render={({ field }: { field: any }) => (
+                      <FormItem><FormLabel>Contrahuella (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
+                    )} />
+                    <FormField control={form.control} name="espesorLosaM" render={({ field }: { field: any }) => (
+                      <FormItem><FormLabel>Espesor Losa (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
+                    )} />
+                  </div>
+                )}
+
+                {watchTipo === "excavacion_zanja" && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <FormField control={form.control} name="largo" render={({ field }: { field: any }) => (
+                      <FormItem><FormLabel>Largo (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
+                    )} />
+                    <FormField control={form.control} name="ancho" render={({ field }: { field: any }) => (
+                      <FormItem><FormLabel>Ancho (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
+                    )} />
+                    <FormField control={form.control} name="profundidadM" render={({ field }: { field: any }) => (
+                      <FormItem><FormLabel>Profundidad (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
+                    )} />
+                    <FormField control={form.control} name="factorEsponjamiento" render={({ field }: { field: any }) => (
+                      <FormItem><FormLabel>Esponjamiento</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
+                    )} />
+                  </div>
+                )}
+
+                {watchTipo === "pavimento_capa" && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <FormField control={form.control} name="tipoBase" render={({ field }: { field: any }) => (
+                      <FormItem className="col-span-2"><FormLabel>Capa</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                          <SelectContent>
+                            <SelectItem value="base_granular">Base Granular</SelectItem>
+                            <SelectItem value="sub_base">Sub-base</SelectItem>
+                            <SelectItem value="carpeta_asfaltica">Carpeta Asfáltica</SelectItem>
+                            <SelectItem value="solado">Solado</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </FormItem>
+                    )} />
+                    <FormField control={form.control} name="largo" render={({ field }: { field: any }) => (
+                      <FormItem><FormLabel>Largo (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
+                    )} />
+                    <FormField control={form.control} name="ancho" render={({ field }: { field: any }) => (
+                      <FormItem><FormLabel>Ancho (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
+                    )} />
+                    <FormField control={form.control} name="espesorCapaM" render={({ field }: { field: any }) => (
+                      <FormItem><FormLabel>Espesor (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
+                    )} />
+                  </div>
+                )}
+
+                {watchTipo === "movimiento_tierra_perfiles" && (
+                  <div className="text-sm p-4 bg-[var(--bg-surface)] border rounded">
+                    Esta función requiere secciones transversales. Por ahora, utiliza "VOLUMEN" o "excavacion_zanja".
+                  </div>
+                )}
+
+                {/* ── LOTE 2 ── */}
+                {watchTipo === "acero_estructural_perfil" && (
+                  <div className="space-y-4">
+                    <FormField control={form.control} name="designacionPerfil" render={({ field }: { field: any }) => (
+                      <FormItem>
+                        <FormLabel>Designación (Catálogo)</FormLabel>
+                        <Select
+                          onValueChange={(val) => {
+                            field.onChange(val);
+                            if (val && val !== "otro" && CATALOGO_PERFILES_ACERO[val]) {
+                              form.setValue("pesoLinealKgM", CATALOGO_PERFILES_ACERO[val].pesoLinealKgM);
+                            }
+                          }}
+                          value={field.value || ""}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Seleccione Perfil o escriba otro" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="otro">Otro (Manual)</SelectItem>
+                            {Object.values(CATALOGO_PERFILES_ACERO).map((perfil) => (
+                              <SelectItem key={perfil.designacion} value={perfil.designacion}>
+                                {perfil.designacion} ({perfil.pesoLinealKgM} kg/m)
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </FormItem>
+                    )} />
+                    <div className="grid grid-cols-2 gap-2">
+                      <FormField control={form.control} name="largo" render={({ field }: { field: any }) => (
+                        <FormItem><FormLabel>Largo Total (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
+                      )} />
+                      <FormField control={form.control} name="pesoLinealKgM" render={({ field }: { field: any }) => (
+                        <FormItem><FormLabel>Peso (kg/m) tabulado</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
+                      )} />
+                      <div className="col-span-2 text-xs text-blue-600 mt-1">O usar geometría (si kg/m es vacío):</div>
+                      <FormField control={form.control} name="desarrolloM" render={({ field }: { field: any }) => (
+                        <FormItem><FormLabel>Desarrollo (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
+                      )} />
+                      <FormField control={form.control} name="espesorPerfilM" render={({ field }: { field: any }) => (
+                        <FormItem><FormLabel>Espesor Chapa (m)</FormLabel><FormControl><Input type="number" step="0.001" {...field} /></FormControl></FormItem>
+                      )} />
                     </div>
                   </div>
                 )}

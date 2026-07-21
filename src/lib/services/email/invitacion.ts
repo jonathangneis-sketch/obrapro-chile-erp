@@ -10,10 +10,10 @@
  */
 
 interface InvitacionEmailParams {
-  destinatario: string;       // email del invitado
+  destinatario: string; // email del invitado
   organizacionNombre: string;
-  link: string;               // /unirse?token=UUID
-  expiresAt: string;          // ISO string
+  link: string; // /unirse?token=UUID
+  expiresAt: string; // ISO string
 }
 
 interface EmailResult {
@@ -26,9 +26,16 @@ interface EmailResult {
  * Genera el HTML del email de invitación.
  * Diseño minimalista corporativo — coherente con la identidad ObraPro.
  */
-function buildHtml({ destinatario, organizacionNombre, link, expiresAt }: InvitacionEmailParams): string {
+function buildHtml({
+  destinatario,
+  organizacionNombre,
+  link,
+  expiresAt,
+}: InvitacionEmailParams): string {
   const fechaExp = new Date(expiresAt).toLocaleDateString("es-CL", {
-    day: "numeric", month: "long", year: "numeric",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
   });
 
   return `<!DOCTYPE html>
@@ -107,12 +114,18 @@ function buildHtml({ destinatario, organizacionNombre, link, expiresAt }: Invita
  * Envía el email de invitación vía Resend.
  * Si RESEND_API_KEY no está configurada o falla, retorna ok:false sin lanzar excepción.
  */
-export async function sendEmailInvitacion(params: InvitacionEmailParams): Promise<EmailResult> {
+export async function sendEmailInvitacion(
+  params: InvitacionEmailParams,
+): Promise<EmailResult> {
   const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM_EMAIL ?? "ObraPro <invitaciones@obrapro.cl>";
+  const from =
+    process.env.RESEND_FROM_EMAIL ?? "ObraPro <invitaciones@obrapro.cl>";
 
   if (!apiKey || apiKey === "PENDIENTE") {
-    console.warn("[email] RESEND_API_KEY no configurada — link de invitación:", params.link);
+    console.warn(
+      "[email] RESEND_API_KEY no configurada — link de invitación:",
+      params.link,
+    );
     return { ok: false, error: "RESEND_API_KEY no configurada" };
   }
 

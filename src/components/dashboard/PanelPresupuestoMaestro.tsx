@@ -201,7 +201,7 @@ function PartidasTab({
               setShowImportApu(true);
               loadApus();
             }}
-            className="flex items-center gap-2 px-5 py-2.5 bg-zinc-800 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-zinc-700 transition-all"
+            className="flex items-center gap-2 px-5 py-2.5 bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-default)] rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[var(--bg-elevated)] transition-all"
           >
             <Download size={14} /> Importar APU
           </button>
@@ -332,7 +332,7 @@ function PartidasTab({
                       </p>
                       {p.avancePct > 0 && (
                         <div className="flex items-center gap-2 mt-1">
-                          <div className="w-16 h-1 rounded-full bg-zinc-700 overflow-hidden">
+                          <div className="w-16 h-1 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
                             <div
                               className="h-full bg-blue-500 rounded-full"
                               style={{ width: `${p.avancePct}%` }}
@@ -479,7 +479,7 @@ function PartidasTab({
                     {apusCatalog.map((apu) => (
                       <div
                         key={apu.id}
-                        className="flex items-center justify-between p-4 bg-zinc-800/50 border border-zinc-700/50 rounded-xl hover:bg-zinc-800 transition-colors"
+                        className="flex items-center justify-between p-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl hover:bg-[var(--bg-elevated)] transition-colors"
                       >
                         <div>
                           <div className="flex items-center gap-2 mb-1">
@@ -1008,7 +1008,7 @@ export function PanelPresupuestoMaestro({
               {avanceFinanciero}%
             </p>
           </div>
-          <div className="w-24 h-2 rounded-full bg-zinc-700 overflow-hidden">
+          <div className="w-24 h-2 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
             <motion.div
               className="h-full bg-blue-500 rounded-full"
               animate={{ width: `${avanceFinanciero}%` }}

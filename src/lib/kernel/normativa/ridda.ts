@@ -5,11 +5,11 @@
 
 export const RIDDA_TABLES = {
   ARTEFACTOS: [
-    { id: 'wc_est', nombre: 'WC c/Estanque', ueh: 3, diamMin: 110 },
-    { id: 'wc_val', nombre: 'WC c/Válvula', ueh: 6, diamMin: 110 },
-    { id: 'lo', nombre: 'Lavamanos', ueh: 1, diamMin: 40 },
-    { id: 'do', nombre: 'Ducha', ueh: 2, diamMin: 50 },
-    { id: 'lp', nombre: 'Lavaplatos', ueh: 3, diamMin: 50 },
+    { id: "wc_est", nombre: "WC c/Estanque", ueh: 3, diamMin: 110 },
+    { id: "wc_val", nombre: "WC c/Válvula", ueh: 6, diamMin: 110 },
+    { id: "lo", nombre: "Lavamanos", ueh: 1, diamMin: 40 },
+    { id: "do", nombre: "Ducha", ueh: 2, diamMin: 50 },
+    { id: "lp", nombre: "Lavaplatos", ueh: 3, diamMin: 50 },
   ],
   CAPACIDAD_RAMALES: [
     { diam: 40, p3: 2, p4: 2 },
@@ -23,6 +23,6 @@ export const RIDDA_TABLES = {
   PENDIENTES_LIMITES: {
     MIN_SMALL: 3, // 3% para Ø <= 100mm
     MIN_LARGE: 1, // 1% para Ø >= 110mm
-    MAX: 15,      // 15% límite general de diseño (referencial)
-  }
+    MAX: 15, // 15% límite general de diseño (referencial)
+  },
 } as const;

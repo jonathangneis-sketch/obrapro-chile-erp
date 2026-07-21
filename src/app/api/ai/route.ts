@@ -5,6 +5,7 @@ import {
   getClientIp,
   RATE_LIMIT_CONFIGS,
 } from "@/lib/infrastructure/rateLimiter";
+import { withRetry } from "@/lib/infrastructure/retry";
 import { jwtVerify, createRemoteJWKSet } from "jose";
 
 /**
@@ -136,7 +137,7 @@ export async function POST(req: Request) {
       `[CONTEXTO DEL PROYECTO — solo como referencia]\n${safeContext}\n[FIN CONTEXTO]\n\n` +
       `[CONSULTA]\n${safeQuery}\n[FIN CONSULTA]`;
 
-    const result = await model.generateContent(userContent);
+    const result = await withRetry(() => model.generateContent(userContent));
     const response = await result.response;
     const text = response.text();
 

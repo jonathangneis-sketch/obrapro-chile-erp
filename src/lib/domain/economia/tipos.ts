@@ -23,8 +23,8 @@
  * otra base (ej: utilidad sobre CD+GG+Imprevistos), se configura por proyecto.
  */
 export type BaseCalculo =
-  | "CD"                 // Costo Directo
-  | "CD_GG"              // Costo Directo + Gastos Generales
+  | "CD" // Costo Directo
+  | "CD_GG" // Costo Directo + Gastos Generales
   | "CD_GG_IMPREVISTOS"; // Costo Directo + GG + Imprevistos
 
 /** Porcentaje parametrizable con su base de cálculo. */
@@ -113,7 +113,12 @@ export interface CierreFinancieroDetallado {
   /** Snapshot de la configuración usada (reproducibilidad). */
   configuracionAplicada: Pick<
     ConfiguracionEconomica,
-    "version" | "ambito" | "gastosGenerales" | "imprevistos" | "utilidad" | "ivaPct"
+    | "version"
+    | "ambito"
+    | "gastosGenerales"
+    | "imprevistos"
+    | "utilidad"
+    | "ivaPct"
   >;
 }
 
@@ -130,7 +135,7 @@ export class ConfiguracionEconomicaError extends Error {
       | "RAZON_REQUERIDA"
       | "COSTO_DIRECTO_INVALIDO",
     public field: string,
-    message: string
+    message: string,
   ) {
     super(message);
     this.name = "ConfiguracionEconomicaError";

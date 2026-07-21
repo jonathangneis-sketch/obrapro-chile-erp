@@ -1,34 +1,63 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Parte Diario Mobile', () => {
+/**
+ * Camino del dinero (parte 2): Parte Diario en terreno.
+ *
+ * El spec original apuntaba a una ruta inexistente
+ * (/dashboard/proyectos/test-project/herramientas/parte-diario) y a una UI
+ * ("Dotación" + botón "Guardar Parte Diario" + select "Maestro") que no
+ * coincide con el componente actual. Verificado contra
+ * src/app/dashboard/proyectos/[id]/ejecucion/parte-diario/page.tsx:
+ *  - Ruta real: /dashboard/proyectos/{id}/ejecucion/parte-diario
+ *  - Tabs reales: Asistencia, Avance, Clima
+ *  - Botón real: "Guardar" (no "Guardar Parte Diario")
+ *
+ * La tab de Asistencia depende de trabajadores RRHH ya asignados al
+ * proyecto (RRHHDocumentosRepository.listTrabajadoresPorProyecto) — un
+ * proyecto recién creado por este test no tiene ninguno, así que probar
+ * "agregar dotación" requeriría además sembrar un trabajador vía el módulo
+ * RRHH (fuera de alcance de este spec). Se prueba en cambio el tab Clima,
+ * que no depende de datos sembrados, ejercitando el guardado real del
+ * parte diario end-to-end.
+ *
+ * Como no existe un proyecto fijo de prueba, este spec crea el suyo propio
+ * usando el mismo flujo real de /dashboard/proyectos/nuevo.
+ */
 
-  test('Cargar interfaz de parte diario, agregar dotación y guardar', async ({ page }) => {
-    // 1. Navegar a Parte Diario
-    await page.goto('/dashboard/proyectos/test-project/herramientas/parte-diario');
+test.describe('Parte Diario — camino del dinero', () => {
+  test('Crear proyecto, abrir Parte Diario, registrar clima y guardar', async ({ page }) => {
+    const nombreProyecto = `Proyecto E2E Parte Diario ${Date.now()}`;
 
-    // 2. Verificar que cargó la UI principal
-    await expect(page.getByText('Datos Generales')).toBeVisible();
-    await expect(page.getByText('Dotación')).toBeVisible();
-    
-    // 3. Añadir dotación
-    // El botón PlusCircle está junto a "Dotación"
-    const btnDotacion = page.locator('section').filter({ hasText: 'Dotación' }).locator('button').first();
-    await btnDotacion.click();
+    // 1. Crear un proyecto propio (no depende de datos preexistentes).
+    await page.goto('/dashboard/proyectos/nuevo');
+    await page.fill('input[name="nombre"]', nombreProyecto);
+    await page.fill('input[name="cliente"]', 'Cliente E2E SPA');
+    await page.fill('input[name="region"]', 'Metropolitana');
+    await page.fill('input[name="comuna"]', 'Santiago');
+    await page.getByRole('button', { name: /DESPLEGAR ESTRATEGIA DE OFERTA/i }).click();
+    await page.waitForURL(/\/dashboard\/proyectos\/?$/, { timeout: 15_000 });
 
-    // Verificamos que aparece la línea de dotación (select y number input)
-    await expect(page.locator('select').filter({ hasText: /Maestro/ })).toBeVisible();
+    // 2. Ubicar el proyecto recién creado en el portafolio para obtener su ID real.
+    await page.goto('/dashboard/proyectos/portafolio');
+    const filaProyecto = page.getByText(nombreProyecto, { exact: true });
+    await expect(filaProyecto).toBeVisible({ timeout: 15_000 });
+    await filaProyecto.click();
+    await page.waitForURL(/\/dashboard\/proyectos\/([^/]+)\/resumen/, { timeout: 15_000 });
+    const match = page.url().match(/\/dashboard\/proyectos\/([^/]+)\/resumen/);
+    const proyectoId = match?.[1];
+    expect(proyectoId, 'No se pudo extraer el ID del proyecto creado').toBeTruthy();
 
-    // Cambiar cantidad
-    const inputCantidad = page.locator('input[type="number"]').first();
-    await inputCantidad.fill('5');
+    // 3. Ir a Parte Diario del proyecto real.
+    await page.goto(`/dashboard/proyectos/${proyectoId}/ejecucion/parte-diario`);
+    await expect(page.getByText(nombreProyecto)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('tab', { name: /Clima/i })).toBeVisible();
 
-    // 4. Guardar
-    const btnGuardar = page.getByRole('button', { name: /Guardar Parte Diario/i });
-    await btnGuardar.click();
+    // 4. Registrar condición climática (tab que no depende de datos RRHH sembrados).
+    await page.getByRole('tab', { name: /Clima/i }).click();
+    await page.getByRole('button', { name: /Despejado/i }).click();
 
-    // No testeamos la alerta de success de window.alert fácilmente en playwright 
-    // a menos que intercepte el dialog.
-    page.on('dialog', dialog => dialog.accept());
+    // 5. Guardar el parte diario.
+    await page.getByRole('button', { name: /^Guardar$/ }).click();
+    await expect(page.getByText(/Guardado/i)).toBeVisible({ timeout: 15_000 });
   });
-
 });

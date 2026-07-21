@@ -5,14 +5,16 @@ describe("structural.ts", () => {
   describe("calcLosa", () => {
     it("case 1: standard load and length", () => {
       const res = StructuralEngine.calcLosa(5, 2);
-      expect(res.espesorMinMm).toBe(Math.ceil((5/30)*1000));
+      expect(res.espesorMinMm).toBe(Math.ceil((5 / 30) * 1000));
       expect(res.momentoKNm).toBeCloseTo((2 * 5 * 5) / 8);
     });
 
     it("case 2: heavy load and larger length", () => {
       const res = StructuralEngine.calcLosa(10, 15);
       expect(res.cortanteKN).toBeCloseTo((15 * 10) / 2);
-      expect(res.observaciones).toEqual(expect.arrayContaining([expect.stringContaining("Sobrecarga alta")]));
+      expect(res.observaciones).toEqual(
+        expect.arrayContaining([expect.stringContaining("Sobrecarga alta")]),
+      );
     });
 
     it("case 3 (edge): 0 length and load", () => {
@@ -58,7 +60,7 @@ describe("structural.ts", () => {
     it("regression guard: minimal height logic", () => {
       const res = StructuralEngine.calcViga(6, 10);
       expect(res.momentoKNm).toBe(45);
-      expect(res.alturaMinMm).toBe(Math.ceil((6/12)*1000));
+      expect(res.alturaMinMm).toBe(Math.ceil((6 / 12) * 1000));
     });
   });
 
@@ -72,7 +74,9 @@ describe("structural.ts", () => {
     it("case 2: tall pillar fails esbeltez", () => {
       const res = StructuralEngine.calcPilar(20, 20, 6, 1000);
       expect(res.cumpleEsbeltez).toBe(false);
-      expect(res.observaciones).toEqual(expect.arrayContaining([expect.stringContaining("Esbeltez")]));
+      expect(res.observaciones).toEqual(
+        expect.arrayContaining([expect.stringContaining("Esbeltez")]),
+      );
     });
 
     it("case 3 (edge): 0 dimensions", () => {
@@ -99,7 +103,11 @@ describe("structural.ts", () => {
 
     it("case 2: low bearing capacity", () => {
       const res = StructuralEngine.calcZapata(1000, 40);
-      expect(res.observaciones).toEqual(expect.arrayContaining([expect.stringContaining("Capacidad portante muy baja")]));
+      expect(res.observaciones).toEqual(
+        expect.arrayContaining([
+          expect.stringContaining("Capacidad portante muy baja"),
+        ]),
+      );
     });
 
     it("case 3 (edge): 0 load", () => {
@@ -121,30 +129,50 @@ describe("structural.ts", () => {
 
   describe("calcSismo", () => {
     it("case 1: standard sismo", () => {
-      const res = StructuralEngine.calcSismo("Metropolitana", "Uso Normal (I=1.0)", 1000);
-      expect(res.Z).toBe(0.30);
+      const res = StructuralEngine.calcSismo(
+        "Metropolitana",
+        "Uso Normal (I=1.0)",
+        1000,
+      );
+      expect(res.Z).toBe(0.3);
       expect(res.I).toBe(1.0);
       expect(res.C).toBe(0.25);
     });
 
     it("case 2: Arica and Uso Especial", () => {
-      const res = StructuralEngine.calcSismo("Arica y Parinacota", "Uso Especial (I=1.2)", 1000);
-      expect(res.Z).toBe(0.40);
+      const res = StructuralEngine.calcSismo(
+        "Arica y Parinacota",
+        "Uso Especial (I=1.2)",
+        1000,
+      );
+      expect(res.Z).toBe(0.4);
       expect(res.I).toBe(1.2);
     });
 
     it("case 3 (edge): unknown region uses defaults", () => {
-      const res = StructuralEngine.calcSismo("UnknownRegion", "Uso Normal (I=1.0)", 1000);
-      expect(res.Z).toBe(0.30);
+      const res = StructuralEngine.calcSismo(
+        "UnknownRegion",
+        "Uso Normal (I=1.0)",
+        1000,
+      );
+      expect(res.Z).toBe(0.3);
     });
 
     it("case 4 (edge): unknown use uses defaults", () => {
-      const res = StructuralEngine.calcSismo("Metropolitana", "UnknownUse", 1000);
+      const res = StructuralEngine.calcSismo(
+        "Metropolitana",
+        "UnknownUse",
+        1000,
+      );
       expect(res.I).toBe(1.0);
     });
 
     it("regression guard: basal force matches simplified formula", () => {
-      const res = StructuralEngine.calcSismo("Metropolitana", "Uso Normal (I=1.0)", 1000);
+      const res = StructuralEngine.calcSismo(
+        "Metropolitana",
+        "Uso Normal (I=1.0)",
+        1000,
+      );
       expect(res.fuerzaBasalKN).toBe(1000 * 0.3 * 1.0 * 0.25);
     });
   });

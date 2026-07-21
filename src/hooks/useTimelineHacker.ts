@@ -1,5 +1,5 @@
-import { useState, useMemo } from 'react';
-import { TareaGantt } from '@/types/programacion';
+import { useState, useMemo } from "react";
+import { TareaGantt } from "@/types/programacion";
 
 export const useTimelineHacker = (tareasOriginales: TareaGantt[]) => {
   const [isSandboxMode, setIsSandboxMode] = useState(false);
@@ -8,7 +8,7 @@ export const useTimelineHacker = (tareasOriginales: TareaGantt[]) => {
   // Activa el mundo paralelo
   const triggerSandbox = () => {
     // Clonación profunda básica
-    setTareasHacker(JSON.parse(JSON.stringify(tareasOriginales))); 
+    setTareasHacker(JSON.parse(JSON.stringify(tareasOriginales)));
     setIsSandboxMode(true);
   };
 
@@ -18,29 +18,36 @@ export const useTimelineHacker = (tareasOriginales: TareaGantt[]) => {
   };
 
   // Motor de efecto dominó (Ruta Crítica Simplificada)
-  const aplicarTensionCronologica = (tareaId: string, diasDesplazamiento: number) => {
+  const aplicarTensionCronologica = (
+    tareaId: string,
+    diasDesplazamiento: number,
+  ) => {
     if (diasDesplazamiento === 0) return;
 
-    setTareasHacker(prevTareas => {
-      const nuevasTareas = JSON.parse(JSON.stringify(prevTareas)) as TareaGantt[];
-      
+    setTareasHacker((prevTareas) => {
+      const nuevasTareas = JSON.parse(
+        JSON.stringify(prevTareas),
+      ) as TareaGantt[];
+
       const moverRecursivo = (id: string, dias: number) => {
-        const idx = nuevasTareas.findIndex(t => t.id === id);
+        const idx = nuevasTareas.findIndex((t) => t.id === id);
         if (idx === -1) return;
 
         // Desplazar fechas de esta tarea
-        const inicio = new Date(nuevasTareas[idx].fechaInicio);
-        const fin = new Date(nuevasTareas[idx].fechaFin);
-        
+        const inicio = new Date(nuevasTareas[idx].fechaInicioPlanificada);
+        const fin = new Date(nuevasTareas[idx].fechaFinPlanificada);
+
         inicio.setDate(inicio.getDate() + dias);
         fin.setDate(fin.getDate() + dias);
 
-        nuevasTareas[idx].fechaInicio = inicio.toISOString().split('T')[0];
-        nuevasTareas[idx].fechaFin = fin.toISOString().split('T')[0];
+        nuevasTareas[idx].fechaInicioPlanificada = inicio
+          .toISOString()
+          .split("T")[0];
+        nuevasTareas[idx].fechaFinPlanificada = fin.toISOString().split("T")[0];
 
         // Encontrar hijos (tareas que dependen de esta)
-        const hijos = nuevasTareas.filter(t => t.dependencias?.includes(id));
-        hijos.forEach(hijo => moverRecursivo(hijo.id, dias));
+        const hijos = nuevasTareas.filter((t) => t.predecesoras?.includes(id));
+        hijos.forEach((hijo) => moverRecursivo(hijo.id, dias));
       };
 
       moverRecursivo(tareaId, diasDesplazamiento);
@@ -50,13 +57,18 @@ export const useTimelineHacker = (tareasOriginales: TareaGantt[]) => {
 
   // Cálculo de Sangrado Financiero
   const metricasSandbox = useMemo(() => {
-    if (!isSandboxMode || tareasOriginales.length === 0 || tareasHacker.length === 0) return null;
+    if (
+      !isSandboxMode ||
+      tareasOriginales.length === 0 ||
+      tareasHacker.length === 0
+    )
+      return null;
 
     // Encontrar el último día original vs hacker
     const getMaxDate = (arr: TareaGantt[]) => {
       let max = 0;
-      arr.forEach(t => {
-        const tTime = new Date(t.fechaFin).getTime();
+      arr.forEach((t) => {
+        const tTime = new Date(t.fechaFinPlanificada).getTime();
         if (tTime > max) max = tTime;
       });
       return max;
@@ -64,7 +76,7 @@ export const useTimelineHacker = (tareasOriginales: TareaGantt[]) => {
 
     const finOriginal = getMaxDate(tareasOriginales);
     const finHacker = getMaxDate(tareasHacker);
-    
+
     // Diferencia en días
     const diffMs = finHacker - finOriginal;
     const diasRetraso = Math.round(diffMs / (1000 * 60 * 60 * 24));
@@ -77,7 +89,7 @@ export const useTimelineHacker = (tareasOriginales: TareaGantt[]) => {
       diasRetraso,
       impactoFinanciero,
       isRetrasado: diasRetraso > 0,
-      isAdelantado: diasRetraso < 0
+      isAdelantado: diasRetraso < 0,
     };
   }, [isSandboxMode, tareasHacker, tareasOriginales]);
 

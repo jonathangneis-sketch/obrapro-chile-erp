@@ -7,7 +7,7 @@ export interface APU {
   codigo: string;
   descripcion: string;
   unidad: UnidadMedida;
-  estado: 'borrador' | 'aprobado';
+  estado: "borrador" | "aprobado";
   costoDirectoTotal: number;
 }
 
@@ -16,8 +16,10 @@ export interface APU {
  * Si el APU no está aprobado, lanza un error o retorna null.
  */
 export function apuToPartida(apu: APU, cantidadEstimada: number = 1): Partida {
-  if (apu.estado !== 'aprobado') {
-    throw new Error('Solo se pueden generar partidas a partir de APUs aprobados.');
+  if (apu.estado !== "aprobado") {
+    throw new Error(
+      "Solo se pueden generar partidas a partir de APUs aprobados.",
+    );
   }
 
   return {

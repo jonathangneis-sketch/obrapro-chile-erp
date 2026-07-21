@@ -17,7 +17,9 @@ import { createHmac } from "crypto";
 const h = vi.hoisted(() => {
   type Doc = Record<string, unknown>;
   const store: Record<string, Record<string, Doc>> = {
-    organizaciones: {}, billing_orders: {}, subscriptions: {},
+    organizaciones: {},
+    billing_orders: {},
+    subscriptions: {},
   };
   let auto = 0;
 
@@ -33,7 +35,9 @@ const h = vi.hoisted(() => {
       get: async () => docSnap(coll, id),
       set: async (v: Doc, opts?: { merge?: boolean }) => {
         store[coll] ??= {};
-        store[coll][id] = opts?.merge ? { ...(store[coll][id] ?? {}), ...v } : v;
+        store[coll][id] = opts?.merge
+          ? { ...(store[coll][id] ?? {}), ...v }
+          : v;
       },
       update: async (v: Doc) => {
         store[coll] ??= {};
@@ -44,14 +48,18 @@ const h = vi.hoisted(() => {
   type Filter = { f: string; v: unknown };
   function makeQuery(coll: string, filters: Filter[], lim?: number) {
     return {
-      where: (f: string, _op: string, v: unknown) => makeQuery(coll, [...filters, { f, v }], lim),
+      where: (f: string, _op: string, v: unknown) =>
+        makeQuery(coll, [...filters, { f, v }], lim),
       limit: (n: number) => makeQuery(coll, filters, n),
       get: async () => {
         let entries = Object.entries(store[coll] ?? {}).filter(([, d]) =>
-          filters.every((fl) => (d as Doc)[fl.f] === fl.v)
+          filters.every((fl) => (d as Doc)[fl.f] === fl.v),
         );
         if (lim) entries = entries.slice(0, lim);
-        return { empty: entries.length === 0, docs: entries.map(([id]) => docSnap(coll, id)) };
+        return {
+          empty: entries.length === 0,
+          docs: entries.map(([id]) => docSnap(coll, id)),
+        };
       },
     };
   }
@@ -62,9 +70,19 @@ const h = vi.hoisted(() => {
   const batch = () => {
     const ops: Array<() => Promise<void>> = [];
     return {
-      update: (ref: { update: (v: Doc) => Promise<void> }, v: Doc) => { ops.push(() => ref.update(v)); },
-      set: (ref: { set: (v: Doc, o?: { merge?: boolean }) => Promise<void> }, v: Doc, o?: { merge?: boolean }) => { ops.push(() => ref.set(v, o)); },
-      commit: async () => { for (const op of ops) await op(); },
+      update: (ref: { update: (v: Doc) => Promise<void> }, v: Doc) => {
+        ops.push(() => ref.update(v));
+      },
+      set: (
+        ref: { set: (v: Doc, o?: { merge?: boolean }) => Promise<void> },
+        v: Doc,
+        o?: { merge?: boolean },
+      ) => {
+        ops.push(() => ref.set(v, o));
+      },
+      commit: async () => {
+        for (const op of ops) await op();
+      },
     };
   };
 
@@ -73,13 +91,19 @@ const h = vi.hoisted(() => {
     verifyIdToken: async (t: string) => {
       if (!t || t === "bad") throw new Error("invalid token");
       const [uid, org, email] = t.split("|");
-      return { uid, organizationId: org || undefined, email: email || undefined };
+      return {
+        uid,
+        organizationId: org || undefined,
+        email: email || undefined,
+      };
     },
   });
 
   const flow = {
     createFlowPayment: vi.fn(async () => ({
-      token: "flowtok-1", url: "https://sandbox.flow.cl/pay", redirectUrl: "https://sandbox.flow.cl/pay?token=flowtok-1",
+      token: "flowtok-1",
+      url: "https://sandbox.flow.cl/pay",
+      redirectUrl: "https://sandbox.flow.cl/pay?token=flowtok-1",
     })),
     getFlowPaymentStatus: vi.fn(),
     flowConfigured: vi.fn(() => true),
@@ -96,7 +120,10 @@ const h = vi.hoisted(() => {
   return { store, adminDb, adminAuth, flow, reset };
 });
 
-vi.mock("@/lib/firebaseAdmin", () => ({ adminAuth: h.adminAuth, adminDb: h.adminDb }));
+vi.mock("@/lib/firebaseAdmin", () => ({
+  adminAuth: h.adminAuth,
+  adminDb: h.adminDb,
+}));
 vi.mock("@/lib/services/flowService", () => ({
   createFlowPayment: h.flow.createFlowPayment,
   getFlowPaymentStatus: h.flow.getFlowPaymentStatus,
@@ -124,7 +151,10 @@ const webhookReq = (body: string) =>
 const checkoutReq = (body: unknown) =>
   new NextRequest("http://localhost/api/billing/checkout", {
     method: "POST",
-    headers: { "content-type": "application/json", origin: "https://app.obrapro.cl" },
+    headers: {
+      "content-type": "application/json",
+      origin: "https://app.obrapro.cl",
+    },
     body: JSON.stringify(body),
   });
 
@@ -134,30 +164,44 @@ beforeAll(() => {
 
 beforeEach(() => {
   h.reset();
-  h.store.organizaciones["org_A"] = { id: "org_A", nombre: "Constructora A", members: { uid_owner: "owner" } };
+  h.store.organizaciones["org_A"] = {
+    id: "org_A",
+    nombre: "Constructora A",
+    members: { uid_owner: "owner" },
+  };
 });
 
 // ── Checkout ─────────────────────────────────────────────────────────────────
 describe("POST /api/billing/checkout", () => {
   it("503 si Flow no está configurado", async () => {
     h.flow.flowConfigured.mockReturnValueOnce(false);
-    const res = await checkout(checkoutReq({ idToken: "uid_owner|org_A|o@y.cl", plan: "pro" }));
+    const res = await checkout(
+      checkoutReq({ idToken: "uid_owner|org_A|o@y.cl", plan: "pro" }),
+    );
     expect(res.status).toBe(503);
   });
 
   it("400 si el plan no es pagable (free)", async () => {
-    const res = await checkout(checkoutReq({ idToken: "uid_owner|org_A|o@y.cl", plan: "free" }));
+    const res = await checkout(
+      checkoutReq({ idToken: "uid_owner|org_A|o@y.cl", plan: "free" }),
+    );
     expect(res.status).toBe(400);
   });
 
   it("crea la orden pendiente y devuelve la URL de redirección de Flow", async () => {
-    const res = await checkout(checkoutReq({ idToken: "uid_owner|org_A|o@y.cl", plan: "pro" }));
+    const res = await checkout(
+      checkoutReq({ idToken: "uid_owner|org_A|o@y.cl", plan: "pro" }),
+    );
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.redirectUrl).toContain("flow.cl");
     const orders = Object.values(h.store.billing_orders);
     expect(orders).toHaveLength(1);
-    expect(orders[0]).toMatchObject({ orgId: "org_A", plan: "pro", estado: "pending" });
+    expect(orders[0]).toMatchObject({
+      orgId: "org_A",
+      plan: "pro",
+      estado: "pending",
+    });
   });
 });
 
@@ -165,21 +209,37 @@ describe("POST /api/billing/checkout", () => {
 describe("POST /api/billing/webhook", () => {
   beforeEach(() => {
     h.store.billing_orders["OP-1"] = {
-      commerceOrder: "OP-1", orgId: "org_A", uid: "uid_owner", plan: "pro",
-      amount: 29990, flowToken: "flowtok-1", estado: "pending",
+      commerceOrder: "OP-1",
+      orgId: "org_A",
+      uid: "uid_owner",
+      plan: "pro",
+      amount: 29990,
+      flowToken: "flowtok-1",
+      estado: "pending",
     };
   });
 
   it("activa la suscripción cuando Flow confirma pago por el monto correcto", async () => {
-    h.flow.getFlowPaymentStatus.mockResolvedValueOnce({ status: 2, amount: 29990, commerceOrder: "OP-1" });
+    h.flow.getFlowPaymentStatus.mockResolvedValueOnce({
+      status: 2,
+      amount: 29990,
+      commerceOrder: "OP-1",
+    });
     const res = await webhook(webhookReq(signedBody({ token: "flowtok-1" })));
     expect(res.status).toBe(200);
-    expect(h.store.subscriptions["org_A"]).toMatchObject({ plan: "pro", estado: "active" });
+    expect(h.store.subscriptions["org_A"]).toMatchObject({
+      plan: "pro",
+      estado: "active",
+    });
     expect(h.store.billing_orders["OP-1"].estado).toBe("paid");
   });
 
   it("NO activa si el monto pagado es menor al del plan (anti-fraude)", async () => {
-    h.flow.getFlowPaymentStatus.mockResolvedValueOnce({ status: 2, amount: 1000, commerceOrder: "OP-1" });
+    h.flow.getFlowPaymentStatus.mockResolvedValueOnce({
+      status: 2,
+      amount: 1000,
+      commerceOrder: "OP-1",
+    });
     const res = await webhook(webhookReq(signedBody({ token: "flowtok-1" })));
     expect(res.status).toBe(200);
     expect(h.store.subscriptions["org_A"]).toBeUndefined();
@@ -187,7 +247,11 @@ describe("POST /api/billing/webhook", () => {
   });
 
   it("rechaza firma HMAC inválida sin activar nada", async () => {
-    h.flow.getFlowPaymentStatus.mockResolvedValueOnce({ status: 2, amount: 29990, commerceOrder: "OP-1" });
+    h.flow.getFlowPaymentStatus.mockResolvedValueOnce({
+      status: 2,
+      amount: 29990,
+      commerceOrder: "OP-1",
+    });
     const body = "token=flowtok-1&s=firma-falsa";
     const res = await webhook(webhookReq(body));
     expect(res.status).toBe(200);
@@ -198,14 +262,22 @@ describe("POST /api/billing/webhook", () => {
 
   it("idempotencia: una orden ya pagada no se reprocesa", async () => {
     h.store.billing_orders["OP-1"].estado = "paid";
-    h.flow.getFlowPaymentStatus.mockResolvedValueOnce({ status: 2, amount: 29990, commerceOrder: "OP-1" });
+    h.flow.getFlowPaymentStatus.mockResolvedValueOnce({
+      status: 2,
+      amount: 29990,
+      commerceOrder: "OP-1",
+    });
     const res = await webhook(webhookReq(signedBody({ token: "flowtok-1" })));
     expect(res.status).toBe(200);
     expect(h.store.subscriptions["org_A"]).toBeUndefined(); // no se vuelve a crear
   });
 
   it("pago rechazado (status 3) marca la orden rejected sin suscripción", async () => {
-    h.flow.getFlowPaymentStatus.mockResolvedValueOnce({ status: 3, amount: 29990, commerceOrder: "OP-1" });
+    h.flow.getFlowPaymentStatus.mockResolvedValueOnce({
+      status: 3,
+      amount: 29990,
+      commerceOrder: "OP-1",
+    });
     const res = await webhook(webhookReq(signedBody({ token: "flowtok-1" })));
     expect(res.status).toBe(200);
     expect(h.store.subscriptions["org_A"]).toBeUndefined();

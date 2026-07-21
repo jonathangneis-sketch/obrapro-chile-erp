@@ -1,0 +1,28 @@
+[debug] [2026-07-03T05:53:10.118Z] ----------------------------------------------------------------------
+[debug] [2026-07-03T05:53:10.121Z] Command:       /usr/bin/node /sessions/nifty-cool-fermat/mnt/Estudios MVP/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --only firestore echo EMULATOR_OK
+[debug] [2026-07-03T05:53:10.121Z] CLI Version:   15.22.4
+[debug] [2026-07-03T05:53:10.121Z] Platform:      linux
+[debug] [2026-07-03T05:53:10.122Z] Node Version:  v22.22.3
+[debug] [2026-07-03T05:53:10.122Z] Detected Agent: unknown
+[debug] [2026-07-03T05:53:10.123Z] Time:          Fri Jul 03 2026 01:53:10 GMT-0400 (Chile Standard Time)
+[debug] [2026-07-03T05:53:10.123Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-07-03T05:53:10.126Z] >>> [apiv2][query] GET https://firebase-public.firebaseio.com/cli.json [none]
+[debug] [2026-07-03T05:53:19.462Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-07-03T05:53:19.511Z] <<< [apiv2][status] GET https://firebase-public.firebaseio.com/cli.json 403
+[debug] [2026-07-03T05:53:19.512Z] <<< [apiv2][body] GET https://firebase-public.firebaseio.com/cli.json "Connection blocked by network allowlist"
+[warn] ⚠  Unable to fetch the CLI MOTD and remote config. This is not a fatal error, but may indicate an issue with your network connection. 
+[debug] [2026-07-03T05:53:19.515Z] Failed to fetch MOTD FirebaseError: Unable to parse JSON: SyntaxError: Unexpected token 'C', "Connection"... is not valid JSON
+[debug] Failed to authenticate, have you run firebase login?
+[warn] ⚠  emulators: You are not currently authenticated so some features may not work correctly. Please run firebase login to authenticate the CLI. 
+[debug] [2026-07-03T05:53:19.624Z] openjdk version "11.0.31" 2026-04-21
+
+[debug] [2026-07-03T05:53:19.625Z] OpenJDK Runtime Environment (build 11.0.31+11-post-1ubuntu1-22.04.2-Ubuntu)
+OpenJDK 64-Bit Server VM (build 11.0.31+11-post-1ubuntu1-22.04.2-Ubuntu, mixed mode, sharing)
+
+[debug] [2026-07-03T05:53:19.632Z] Parsed Java major version: 11
+[debug] [2026-07-03T05:53:19.636Z] Could not find VSCode notification endpoint: FetchError: request to http://localhost:40001/vscode/notify failed, reason: connect ECONNREFUSED 127.0.0.1:40001. If you are not running the Firebase SQL Connect VSCode extension, this is expected and not an issue.
+[info] i  emulators: Shutting down emulators. {"metadata":{"emulator":{"name":"hub"},"message":"Shutting down emulators."}}
+[debug] [2026-07-03T05:53:19.640Z] Could not find VSCode notification endpoint: FetchError: request to http://localhost:40001/vscode/notify failed, reason: connect ECONNREFUSED 127.0.0.1:40001. If you are not running the Firebase SQL Connect VSCode extension, this is expected and not an issue.
+[error] 
+[error] Error: firebase-tools no longer supports Java version before 21. Please install a JDK at version 21 or above to get a compatible runtime.

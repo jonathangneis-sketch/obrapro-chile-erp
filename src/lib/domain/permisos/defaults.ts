@@ -20,7 +20,7 @@ import {
  * con todos en estado PENDIENTE. Usa los requeridos de la Ley 21.718.
  */
 export function documentosDefaultParaTipo(
-  tipo: TipoPermisoDOM
+  tipo: TipoPermisoDOM,
 ): DocumentoExpediente[] {
   const ahora = new Date().toISOString();
   return DOCUMENTOS_REQUERIDOS[tipo].map((nombre, idx) => ({
@@ -40,7 +40,7 @@ export function defaultExpedienteDOM(
   proyectoId: string,
   organizationId: string,
   tipo: TipoPermisoDOM = "PERMISO_EDIFICACION",
-  creadoPor: string = "sistema"
+  creadoPor: string = "sistema",
 ): ExpedienteDOM {
   const ahora = new Date().toISOString();
   return {

@@ -12,7 +12,11 @@
  * Importar en UI via: import { buscarAPUSeed, seedToAPUDetallado } from '@/lib/services/catalogoBridge'
  */
 
-import type { APUSeed, RecursoCatalogo, RendimientoMO } from "@/lib/data/catalogo-maestro-seed";
+import type {
+  APUSeed,
+  RecursoCatalogo,
+  RendimientoMO,
+} from "@/lib/data/catalogo-maestro-seed";
 import {
   APUS_NUÑOA_2024,
   RENDIMIENTOS_MO_REFERENCIALES,
@@ -27,9 +31,13 @@ import type {
   HerramientaAPU,
   PartidaAPU,
 } from "@/lib/engines/apuEngine";
+import type { APU as APUReal } from "@/types/apu";
 
 // Catálogo unificado: Ñuñoa 2024 (edificio altura) + Biblioteca Nacional 2026
-const CATALOGO_APU_UNIFICADO: APUSeed[] = [...APUS_NUÑOA_2024, ...APUS_BIBLIOTECA_2026];
+const CATALOGO_APU_UNIFICADO: APUSeed[] = [
+  ...APUS_NUÑOA_2024,
+  ...APUS_BIBLIOTECA_2026,
+];
 
 // ─── Contador de IDs locales ──────────────────────────────────────────────────
 let _bridgeUid = 0;
@@ -96,7 +104,8 @@ function seedToManoObra(seed: APUSeed): ManoObraAPU[] {
       id: bid(),
       cargo: r.descripcion,
       // precio_clp para MO = precio por jornada (HD)
-      sueldoDiarioCLP: r.precio_clp > 0 ? r.precio_clp : sueldoDiarioPorCargo(r.descripcion),
+      sueldoDiarioCLP:
+        r.precio_clp > 0 ? r.precio_clp : sueldoDiarioPorCargo(r.descripcion),
       // seed.cantidad para MO = HD por unidad de APU (rendimiento directo)
       rendimientoHD: r.cantidad > 0 ? r.cantidad : 1,
     }));
@@ -158,7 +167,10 @@ export function seedToAPUDetallado(seed: APUSeed): APUDetallado {
  * Convierte un APUSeed en PartidaAPU para uso directo en /herramientas/presupuesto.
  * Usa precio_unitario_clp del seed (precio real del proyecto Ñuñoa 2024).
  */
-export function seedToPartidaAPU(seed: APUSeed, capituloId: string): PartidaAPU {
+export function seedToPartidaAPU(
+  seed: APUSeed,
+  capituloId: string,
+): PartidaAPU {
   return {
     id: bid(),
     codigo: `${capituloId}.${seed.codigo}`,
@@ -191,7 +203,7 @@ export function recursoToMaterial(r: RecursoCatalogo): MaterialAPU {
  */
 export function rendimientoToManoObra(
   r: RendimientoMO,
-  sueldoDiarioOverride?: number
+  sueldoDiarioOverride?: number,
 ): ManoObraAPU[] {
   return r.rendimientos.map((item) => ({
     id: bid(),
@@ -200,6 +212,78 @@ export function rendimientoToManoObra(
     // HD_por_unidad es rendimiento directo (HD por unidad de partida).
     rendimientoHD: item.HD_por_unidad > 0 ? item.HD_por_unidad : 0,
   }));
+}
+
+/**
+ * Convierte un APU real del catálogo dinámico del usuario (/api/apus, types/apu.ts)
+ * en un APUDetallado para usarlo en /presupuesto/apu.
+ *
+ * Puente agregado 03-07-2026: hasta ahora "Desde Catálogo" en /presupuesto/apu solo
+ * ofrecía el seed estático (APUS_NUÑOA_2024 + Biblioteca 2026) — los APUs que el usuario
+ * arma en /dashboard/apus (catálogo dinámico real, Firestore, organizationId) no tenían
+ * forma de llegar al presupuesto de un proyecto. Este conversor cierra ese círculo.
+ *
+ * factorAjuste (merma/eficiencia, 1.00 = 0%) se pliega dentro del rendimiento/consumo
+ * porque MaterialAPU/ManoObraAPU/HerramientaAPU no tienen un campo de ajuste separado —
+ * el producto rendimiento×factorAjuste preserva el mismo subtotal que en el APU original.
+ */
+export function apuRealToAPUDetallado(apu: APUReal): APUDetallado {
+  const materiales: MaterialAPU[] = [];
+  const manoObra: ManoObraAPU[] = [];
+  const herramientas: HerramientaAPU[] = [];
+  const subcontratos: import("@/lib/engines/apuEngine").SubcontratoAPU[] = [];
+
+  for (const d of apu.detalles) {
+    const consumoAjustado = d.rendimiento * d.factorAjuste;
+    switch (d.recurso.categoria) {
+      case "MATERIAL":
+        materiales.push({
+          id: bid(),
+          descripcion: d.recurso.descripcion,
+          unidad: d.recurso.unidad,
+          precioComercial: d.recurso.precioSnapshot,
+          consumo: consumoAjustado,
+        });
+        break;
+      case "MANO_OBRA":
+        manoObra.push({
+          id: bid(),
+          cargo: d.recurso.descripcion,
+          sueldoDiarioCLP: d.recurso.precioSnapshot,
+          rendimientoHD: consumoAjustado,
+        });
+        break;
+      case "EQUIPO":
+        herramientas.push({
+          id: bid(),
+          descripcion: d.recurso.descripcion,
+          precioHerramienta: d.recurso.precioSnapshot,
+          factorDesgaste: consumoAjustado,
+        });
+        break;
+      case "SUBCONTRATO":
+        subcontratos.push({
+          id: bid(),
+          descripcion: d.recurso.descripcion,
+          unidad: d.recurso.unidad,
+          cantidad: consumoAjustado,
+          precioUnitario: d.recurso.precioSnapshot,
+        });
+        break;
+    }
+  }
+
+  return {
+    id: bid(),
+    codigo: apu.codigo,
+    descripcion: apu.descripcion,
+    unidad: apu.unidad,
+    cantidad: 1,
+    materiales,
+    manoObra,
+    herramientas,
+    subcontratos: subcontratos.length > 0 ? subcontratos : undefined,
+  };
 }
 
 // =============================================================================
@@ -246,7 +330,7 @@ export function getCapitulosDisponibles(): string[] {
 /** Busca recursos del catálogo por descripción o código. Máx. 20 resultados. */
 export function buscarRecursoCatalogo(
   query: string,
-  tipo?: RecursoCatalogo["tipo"]
+  tipo?: RecursoCatalogo["tipo"],
 ): RecursoCatalogo[] {
   const fuente = tipo
     ? CATALOGO_RECURSOS.filter((r) => r.tipo === tipo)
@@ -254,19 +338,30 @@ export function buscarRecursoCatalogo(
   if (!query.trim()) return fuente.slice(0, 20);
   const q = norm(query);
   return fuente
-    .filter((r) => norm(r.descripcion).includes(q) || norm(r.codigo).includes(q))
+    .filter(
+      (r) => norm(r.descripcion).includes(q) || norm(r.codigo).includes(q),
+    )
     .slice(0, 20);
 }
 
 /** Devuelve el precio SC referencial de una descripción (para Presupuesto directo). */
 export function precioPorDescripcionSC(descripcion: string): number | null {
   const q = norm(descripcion);
-  const match = PRECIOS_SC_MO_AGO2024.find((p) => norm(p.descripcion).includes(q));
+  const match = PRECIOS_SC_MO_AGO2024.find((p) =>
+    norm(p.descripcion).includes(q),
+  );
   return match ? match.precio_neto_clp : null;
 }
 
 // =============================================================================
 // Re-exports — para que la UI no importe directamente del seed
 // =============================================================================
-export { APUS_NUÑOA_2024, APUS_BIBLIOTECA_2026, CATALOGO_APU_UNIFICADO, PRECIOS_SC_MO_AGO2024, RENDIMIENTOS_MO_REFERENCIALES, CATALOGO_RECURSOS };
+export {
+  APUS_NUÑOA_2024,
+  APUS_BIBLIOTECA_2026,
+  CATALOGO_APU_UNIFICADO,
+  PRECIOS_SC_MO_AGO2024,
+  RENDIMIENTOS_MO_REFERENCIALES,
+  CATALOGO_RECURSOS,
+};
 export type { APUSeed, RecursoCatalogo, RendimientoMO };

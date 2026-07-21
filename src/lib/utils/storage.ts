@@ -37,7 +37,9 @@ export function setActiveProject(project: ActiveProject): void {
   try {
     localStorage.setItem(LS_KEY_ACTIVE, JSON.stringify(project));
   } catch {
-    console.warn("[storage] No se pudo guardar el proyecto activo en localStorage.");
+    console.warn(
+      "[storage] No se pudo guardar el proyecto activo en localStorage.",
+    );
   }
 }
 

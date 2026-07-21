@@ -19,11 +19,11 @@ describe("calcularCierreFinanciero — default NCh 1156 (todo sobre CD)", () => 
   it("calcula la cascada CD → GG 12% → Impr 3% → Util 8% → IVA 19%", () => {
     const r = calcularCierreFinanciero(10_000_000, CFG);
     expect(r.costoDirecto).toBe(10_000_000);
-    expect(r.gastosGenerales.monto).toBe(1_200_000);  // 12% CD
-    expect(r.imprevistos.monto).toBe(300_000);        // 3% CD
-    expect(r.utilidad.monto).toBe(800_000);           // 8% CD
+    expect(r.gastosGenerales.monto).toBe(1_200_000); // 12% CD
+    expect(r.imprevistos.monto).toBe(300_000); // 3% CD
+    expect(r.utilidad.monto).toBe(800_000); // 8% CD
     expect(r.subtotalNeto).toBe(12_300_000);
-    expect(r.montoIva).toBe(2_337_000);               // 19% DL 825
+    expect(r.montoIva).toBe(2_337_000); // 19% DL 825
     expect(r.totalPresupuesto).toBe(14_637_000);
   });
 
@@ -33,8 +33,12 @@ describe("calcularCierreFinanciero — default NCh 1156 (todo sobre CD)", () => 
   });
 
   it("rechaza costo directo negativo o no finito", () => {
-    expect(() => calcularCierreFinanciero(-1, CFG)).toThrow(ConfiguracionEconomicaError);
-    expect(() => calcularCierreFinanciero(NaN, CFG)).toThrow(ConfiguracionEconomicaError);
+    expect(() => calcularCierreFinanciero(-1, CFG)).toThrow(
+      ConfiguracionEconomicaError,
+    );
+    expect(() => calcularCierreFinanciero(NaN, CFG)).toThrow(
+      ConfiguracionEconomicaError,
+    );
   });
 
   it("guarda snapshot de la configuración aplicada (trazabilidad)", () => {
@@ -81,28 +85,31 @@ describe("validarConfiguracionEconomica — reglas de dominio", () => {
 
   it("rechaza leyes sociales fuera de rango (CChC 20%–85%)", () => {
     expect(() =>
-      validarConfiguracionEconomica({ ...CFG, leyesSocialesPct: 0.1 })
+      validarConfiguracionEconomica({ ...CFG, leyesSocialesPct: 0.1 }),
     ).toThrow(/fuera de rango/);
     expect(() =>
-      validarConfiguracionEconomica({ ...CFG, leyesSocialesPct: 0.9 })
+      validarConfiguracionEconomica({ ...CFG, leyesSocialesPct: 0.9 }),
     ).toThrow(/fuera de rango/);
   });
 
   it("rechaza IVA distinto de 0 o 19 (DL 825)", () => {
-    expect(() =>
-      validarConfiguracionEconomica({ ...CFG, ivaPct: 10 })
-    ).toThrow(/IVA/);
+    expect(() => validarConfiguracionEconomica({ ...CFG, ivaPct: 10 })).toThrow(
+      /IVA/,
+    );
   });
 
   it("exige razón de cambio (auditoría)", () => {
     expect(() =>
-      validarConfiguracionEconomica({ ...CFG, razon: "  " })
+      validarConfiguracionEconomica({ ...CFG, razon: "  " }),
     ).toThrow(/razón/i);
   });
 
   it("rechaza porcentajes de cierre fuera de 0–60%", () => {
     expect(() =>
-      validarConfiguracionEconomica({ ...CFG, utilidad: { pct: 75, base: "CD" } })
+      validarConfiguracionEconomica({
+        ...CFG,
+        utilidad: { pct: 75, base: "CD" },
+      }),
     ).toThrow(/fuera de rango/);
   });
 });

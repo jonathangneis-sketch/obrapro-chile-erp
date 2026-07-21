@@ -13,15 +13,22 @@ interface ProjectContextValue {
   switchGlobalProject: (project: ActiveProject) => void;
 }
 
-export const ProjectContext = createContext<ProjectContextValue | undefined>(undefined);
+export const ProjectContext = createContext<ProjectContextValue | undefined>(
+  undefined,
+);
 
 const LS_KEY = "obraproActiveProject";
 
-export const ProjectProvider: React.FC<{ children: React.ReactNode, proyectoActivo?: ActiveProject | null }> = ({ children, proyectoActivo: inicial = null }) => {
+export const ProjectProvider: React.FC<{
+  children: React.ReactNode;
+  proyectoActivo?: ActiveProject | null;
+}> = ({ children, proyectoActivo: inicial = null }) => {
   const params = useParams();
   const projectIdParam = params?.id as string | undefined;
-  
-  const [activeProject, setActiveProject] = useState<ActiveProject | null>(inicial);
+
+  const [activeProject, setActiveProject] = useState<ActiveProject | null>(
+    inicial,
+  );
 
   // Sincronización determinista y fallback a caché
   useEffect(() => {
@@ -41,13 +48,34 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode, proyectoActi
             setTimeout(() => setActiveProject(parsed), 0);
           } else {
             // El caché no coincide con la URL. La URL manda.
-            setTimeout(() => setActiveProject({ id: projectIdParam, nombre: "Cargando..." } as ActiveProject), 0);
+            setTimeout(
+              () =>
+                setActiveProject({
+                  id: projectIdParam,
+                  nombre: "Cargando...",
+                } as ActiveProject),
+              0,
+            );
           }
         } catch {
-          setTimeout(() => setActiveProject({ id: projectIdParam, nombre: "Cargando..." } as ActiveProject), 0);
+          setTimeout(
+            () =>
+              setActiveProject({
+                id: projectIdParam,
+                nombre: "Cargando...",
+              } as ActiveProject),
+            0,
+          );
         }
       } else {
-        setTimeout(() => setActiveProject({ id: projectIdParam, nombre: "Cargando..." } as ActiveProject), 0);
+        setTimeout(
+          () =>
+            setActiveProject({
+              id: projectIdParam,
+              nombre: "Cargando...",
+            } as ActiveProject),
+          0,
+        );
       }
     } else {
       // 2. La URL NO indica ningún proyecto (Rutas neutras como /herramientas/*)
@@ -55,7 +83,10 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode, proyectoActi
       const raw = localStorage.getItem(LS_KEY);
       if (raw) {
         try {
-          setTimeout(() => setActiveProject(JSON.parse(raw) as ActiveProject), 0);
+          setTimeout(
+            () => setActiveProject(JSON.parse(raw) as ActiveProject),
+            0,
+          );
         } catch {
           setTimeout(() => setActiveProject(null), 0);
         }
@@ -70,26 +101,34 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode, proyectoActi
   }, [projectIdParam]);
 
   // Permite forzar la caché y reflejarla de inmediato (ej. después de guardar datos)
-  const syncProjectCache = React.useCallback((project: ActiveProject) => {
-    localStorage.setItem(LS_KEY, JSON.stringify(project));
-    if (!projectIdParam || project.id === projectIdParam) {
-      setActiveProject(project);
-    }
-  }, [projectIdParam]);
+  const syncProjectCache = React.useCallback(
+    (project: ActiveProject) => {
+      localStorage.setItem(LS_KEY, JSON.stringify(project));
+      if (!projectIdParam || project.id === projectIdParam) {
+        setActiveProject(project);
+      }
+    },
+    [projectIdParam],
+  );
 
   // Cambia el proyecto globalmente, escribe el objeto completo y notifica a otros hooks
   const switchGlobalProject = React.useCallback((project: ActiveProject) => {
     localStorage.setItem(LS_KEY, JSON.stringify(project));
     setActiveProject(project);
-    const event = new CustomEvent("obrapro:proyecto-activo", { detail: project });
+    const event = new CustomEvent("obrapro:proyecto-activo", {
+      detail: project,
+    });
     window.dispatchEvent(event);
   }, []);
 
-  const contextValue = React.useMemo(() => ({
-    activeProject,
-    syncProjectCache,
-    switchGlobalProject
-  }), [activeProject, syncProjectCache, switchGlobalProject]);
+  const contextValue = React.useMemo(
+    () => ({
+      activeProject,
+      syncProjectCache,
+      switchGlobalProject,
+    }),
+    [activeProject, syncProjectCache, switchGlobalProject],
+  );
 
   return (
     <ProjectContext.Provider value={contextValue}>

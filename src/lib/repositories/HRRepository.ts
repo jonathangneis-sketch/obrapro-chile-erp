@@ -10,21 +10,32 @@ import {
   limit,
   writeBatch,
   serverTimestamp,
+  increment,
 } from "firebase/firestore";
 import type { User } from "firebase/auth";
 import { getOrganizationId } from "./base";
-import type { AsistenciaDiaria, LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
+import type {
+  AsistenciaDiaria,
+  LiquidacionSueldo,
+} from "@/lib/domain/hr/remuneracionesTypes";
 
 const ASISTENCIA_COLLECTION = "asistencia_diaria";
 const LIQUIDACIONES_COLLECTION = "liquidaciones_sueldo";
 
 /** Datos de entrada para registrar asistencia — el resto lo completa el repositorio. */
-type RegistroAsistenciaInput = Omit<AsistenciaDiaria, "id" | "organizationId" | "actualizadoEn"> & {
+type RegistroAsistenciaInput = Omit<
+  AsistenciaDiaria,
+  "id" | "organizationId" | "actualizadoEn"
+> & {
   id?: string;
+  sueldoBase?: number; // Para cálculo de costo
 };
 
 /** Datos de entrada para generar una liquidación — el resto lo completa el repositorio. */
-type LiquidacionInput = Omit<LiquidacionSueldo, "id" | "organizationId" | "generadaEn"> & {
+type LiquidacionInput = Omit<
+  LiquidacionSueldo,
+  "id" | "organizationId" | "generadaEn"
+> & {
   id?: string;
 };
 
@@ -40,7 +51,11 @@ export class HRRepository {
    * — nunca se acepta un organizationId enviado por el cliente, así el
    * multi-tenancy queda estanco también para datos de RRHH.
    */
-  async registrarAsistencia(registro: RegistroAsistenciaInput, user: User): Promise<AsistenciaDiaria> {
+  async registrarAsistencia(
+    registro: RegistroAsistenciaInput,
+    proyectoId: string,
+    user: User,
+  ): Promise<AsistenciaDiaria> {
     const organizationId = await getOrganizationId(user);
     const id = registro.id || `${registro.trabajadorId}_${registro.fecha}`;
 
@@ -53,7 +68,72 @@ export class HRRepository {
 
     const batch = writeBatch(db);
     const docRef = doc(db, ASISTENCIA_COLLECTION, id);
+
+    // Lógica para acumulación de costo (simplificada)
+    // Para no hacer esto muy largo, delegamos el cálculo masivo al batch masivo o lo hacemos aquí.
+    let oldCost = 0;
+    let oldPartida = "";
+    const snap = await getDoc(docRef);
+    if (snap.exists()) {
+      const oldData = snap.data() as AsistenciaDiaria;
+      oldPartida = oldData.partidaId || "";
+      if (oldData.estado === "presente") {
+        // approx (asumiremos que sueldoBase viene inyectado si es conocido)
+        oldCost = (registro.sueldoBase || 0) / 30;
+      }
+    }
+
+    const newCost =
+      registro.estado === "presente" ? (registro.sueldoBase || 0) / 30 : 0;
+
     batch.set(docRef, { ...payload, _syncedAt: serverTimestamp() });
+
+    // Impactar presupuesto si hubo cambio de costo o partida
+    if (registro.partidaId === oldPartida) {
+      if (registro.partidaId && newCost - oldCost !== 0) {
+        const pRef = doc(
+          db,
+          "proyectos",
+          proyectoId,
+          "presupuesto_partidas",
+          registro.partidaId,
+        );
+        batch.update(pRef, {
+          costoIncurridoManoObra: increment(newCost - oldCost),
+          costoIncurridoTotal: increment(newCost - oldCost),
+        });
+      }
+    } else {
+      // Revertir en partida vieja
+      if (oldPartida && oldCost > 0) {
+        const pRef = doc(
+          db,
+          "proyectos",
+          proyectoId,
+          "presupuesto_partidas",
+          oldPartida,
+        );
+        batch.update(pRef, {
+          costoIncurridoManoObra: increment(-oldCost),
+          costoIncurridoTotal: increment(-oldCost),
+        });
+      }
+      // Sumar en partida nueva
+      if (registro.partidaId && newCost > 0) {
+        const pRef = doc(
+          db,
+          "proyectos",
+          proyectoId,
+          "presupuesto_partidas",
+          registro.partidaId,
+        );
+        batch.update(pRef, {
+          costoIncurridoManoObra: increment(newCost),
+          costoIncurridoTotal: increment(newCost),
+        });
+      }
+    }
+
     await batch.commit();
 
     return payload;
@@ -69,8 +149,9 @@ export class HRRepository {
    * inyecta server-side igual que en `registrarAsistencia`.
    */
   async registrarAsistenciaDiaMasivo(
+    proyectoId: string,
     registros: RegistroAsistenciaInput[],
-    user: User
+    user: User,
   ): Promise<AsistenciaDiaria[]> {
     if (registros.length === 0) return [];
 
@@ -78,7 +159,15 @@ export class HRRepository {
     const ahora = new Date().toISOString();
     const batch = writeBatch(db);
 
-    const payloads: AsistenciaDiaria[] = registros.map((registro) => {
+    // Leer todos los registros existentes primero para calcular el delta
+    const docs = await Promise.all(
+      registros.map((r) => {
+        const id = r.id || `${r.trabajadorId}_${r.fecha}`;
+        return getDoc(doc(db, ASISTENCIA_COLLECTION, id));
+      }),
+    );
+
+    const payloads: AsistenciaDiaria[] = registros.map((registro, idx) => {
       const id = registro.id || `${registro.trabajadorId}_${registro.fecha}`;
       const payload: AsistenciaDiaria = {
         ...registro,
@@ -88,6 +177,65 @@ export class HRRepository {
       };
       const docRef = doc(db, ASISTENCIA_COLLECTION, id);
       batch.set(docRef, { ...payload, _syncedAt: serverTimestamp() });
+
+      // Impactar presupuesto
+      const snap = docs[idx];
+      let oldCost = 0;
+      let oldPartida = "";
+      if (snap.exists()) {
+        const oldData = snap.data() as AsistenciaDiaria;
+        oldPartida = oldData.partidaId || "";
+        if (oldData.estado === "presente") {
+          oldCost = (registro.sueldoBase || 0) / 30;
+        }
+      }
+
+      const newCost =
+        registro.estado === "presente" ? (registro.sueldoBase || 0) / 30 : 0;
+
+      if (registro.partidaId === oldPartida) {
+        if (registro.partidaId && newCost - oldCost !== 0) {
+          const pRef = doc(
+            db,
+            "proyectos",
+            proyectoId,
+            "presupuesto_partidas",
+            registro.partidaId,
+          );
+          batch.update(pRef, {
+            costoIncurridoManoObra: increment(newCost - oldCost),
+            costoIncurridoTotal: increment(newCost - oldCost),
+          });
+        }
+      } else {
+        if (oldPartida && oldCost > 0) {
+          const pRef = doc(
+            db,
+            "proyectos",
+            proyectoId,
+            "presupuesto_partidas",
+            oldPartida,
+          );
+          batch.update(pRef, {
+            costoIncurridoManoObra: increment(-oldCost),
+            costoIncurridoTotal: increment(-oldCost),
+          });
+        }
+        if (registro.partidaId && newCost > 0) {
+          const pRef = doc(
+            db,
+            "proyectos",
+            proyectoId,
+            "presupuesto_partidas",
+            registro.partidaId,
+          );
+          batch.update(pRef, {
+            costoIncurridoManoObra: increment(newCost),
+            costoIncurridoTotal: increment(newCost),
+          });
+        }
+      }
+
       return payload;
     });
 
@@ -96,7 +244,10 @@ export class HRRepository {
   }
 
   /** Obtiene un registro de asistencia puntual por trabajador y fecha (YYYY-MM-DD). */
-  async getAsistencia(trabajadorId: string, fecha: string): Promise<AsistenciaDiaria | null> {
+  async getAsistencia(
+    trabajadorId: string,
+    fecha: string,
+  ): Promise<AsistenciaDiaria | null> {
     const docRef = doc(db, ASISTENCIA_COLLECTION, `${trabajadorId}_${fecha}`);
     const snap = await getDoc(docRef);
     if (!snap.exists()) return null;
@@ -104,13 +255,16 @@ export class HRRepository {
   }
 
   /** Lista la asistencia de un trabajador dentro de un periodo "YYYY-MM" (para liquidar el mes). */
-  async getAsistenciaPorTrabajadorYPeriodo(trabajadorId: string, periodo: string): Promise<AsistenciaDiaria[]> {
+  async getAsistenciaPorTrabajadorYPeriodo(
+    trabajadorId: string,
+    periodo: string,
+  ): Promise<AsistenciaDiaria[]> {
     const q = query(
       collection(db, ASISTENCIA_COLLECTION),
       where("trabajadorId", "==", trabajadorId),
       where("fecha", ">=", `${periodo}-01`),
       where("fecha", "<=", `${periodo}-31`),
-      orderBy("fecha", "asc")
+      orderBy("fecha", "asc"),
     );
     const snap = await getDocs(q);
     return snap.docs.map((d) => d.data() as AsistenciaDiaria);
@@ -125,9 +279,13 @@ export class HRRepository {
    * `registrarAsistencia` — el cliente nunca decide a qué organización
    * pertenece la liquidación que está guardando.
    */
-  async saveLiquidacion(liquidacion: LiquidacionInput, user: User): Promise<LiquidacionSueldo> {
+  async saveLiquidacion(
+    liquidacion: LiquidacionInput,
+    user: User,
+  ): Promise<LiquidacionSueldo> {
     const organizationId = await getOrganizationId(user);
-    const id = liquidacion.id || `${liquidacion.trabajadorId}_${liquidacion.periodo}`;
+    const id =
+      liquidacion.id || `${liquidacion.trabajadorId}_${liquidacion.periodo}`;
 
     const payload: LiquidacionSueldo = {
       ...liquidacion,
@@ -145,20 +303,43 @@ export class HRRepository {
   }
 
   /** Obtiene la liquidación de un trabajador en un periodo "YYYY-MM" puntual. */
-  async getLiquidacion(trabajadorId: string, periodo: string): Promise<LiquidacionSueldo | null> {
-    const docRef = doc(db, LIQUIDACIONES_COLLECTION, `${trabajadorId}_${periodo}`);
+  async getLiquidacion(
+    trabajadorId: string,
+    periodo: string,
+  ): Promise<LiquidacionSueldo | null> {
+    const docRef = doc(
+      db,
+      LIQUIDACIONES_COLLECTION,
+      `${trabajadorId}_${periodo}`,
+    );
     const snap = await getDoc(docRef);
     if (!snap.exists()) return null;
     return snap.data() as LiquidacionSueldo;
   }
 
+  /** Lista todas las liquidaciones de la organización (archivo histórico, vista de nómina). */
+  async listLiquidaciones(
+    organizationId: string,
+  ): Promise<LiquidacionSueldo[]> {
+    const q = query(
+      collection(db, LIQUIDACIONES_COLLECTION),
+      where("organizationId", "==", organizationId),
+      limit(500),
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => d.data() as LiquidacionSueldo);
+  }
+
   /** Lista todas las liquidaciones de una organización para un periodo "YYYY-MM" (nómina del mes). */
-  async listLiquidacionesPorPeriodo(organizationId: string, periodo: string): Promise<LiquidacionSueldo[]> {
+  async listLiquidacionesPorPeriodo(
+    organizationId: string,
+    periodo: string,
+  ): Promise<LiquidacionSueldo[]> {
     const q = query(
       collection(db, LIQUIDACIONES_COLLECTION),
       where("organizationId", "==", organizationId),
       where("periodo", "==", periodo),
-      limit(500)
+      limit(500),
     );
     const snap = await getDocs(q);
     return snap.docs.map((d) => d.data() as LiquidacionSueldo);

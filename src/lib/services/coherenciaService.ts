@@ -31,9 +31,15 @@ export const coherenciaService = {
     }
 
     const [cub, apu, pre, configEconomica] = await Promise.all([
-      estadoHerramientaService.cargar<EstadoCubicacionesCoherencia>(proyectoId, "cubicaciones"),
+      estadoHerramientaService.cargar<EstadoCubicacionesCoherencia>(
+        proyectoId,
+        "cubicaciones",
+      ),
       estadoHerramientaService.cargar<EstadoAPUCoherencia>(proyectoId, "apu"),
-      estadoHerramientaService.cargar<EstadoPresupuestoCoherencia>(proyectoId, "presupuesto"),
+      estadoHerramientaService.cargar<EstadoPresupuestoCoherencia>(
+        proyectoId,
+        "presupuesto",
+      ),
       configuracionEconomicaService.getVigente(proyectoId),
     ]);
 

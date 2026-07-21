@@ -19,9 +19,19 @@
 // ── Tipos compartidos ─────────────────────────────────────────────────────────
 
 export type DiametroAcero = 6 | 8 | 10 | 12 | 14 | 16 | 18 | 20 | 22 | 25 | 32;
-export type TipoTerreno   = "tierra_comun" | "tierra_arcillosa" | "roca_blanda" | "roca_dura" | "arena" | "grava";
-export type TipoLadrillo  = "princesa" | "fiscal" | "estructural" | "perforado";
-export type TipoBase      = "base_granular" | "sub_base" | "carpeta_asfaltica" | "solado";
+export type TipoTerreno =
+  | "tierra_comun"
+  | "tierra_arcillosa"
+  | "roca_blanda"
+  | "roca_dura"
+  | "arena"
+  | "grava";
+export type TipoLadrillo = "princesa" | "fiscal" | "estructural" | "perforado";
+export type TipoBase =
+  | "base_granular"
+  | "sub_base"
+  | "carpeta_asfaltica"
+  | "solado";
 
 // ── NCh204:2006 — Acero ───────────────────────────────────────────────────────
 
@@ -30,13 +40,13 @@ export type TipoBase      = "base_granular" | "sub_base" | "carpeta_asfaltica" |
  * Fórmula base: m = φ²/162.2 para φ en mm; valores de tabla oficial.
  */
 export const KG_POR_ML_ACERO: Record<DiametroAcero, number> = {
-  6:  0.222,
-  8:  0.395,
+  6: 0.222,
+  8: 0.395,
   10: 0.617,
   12: 0.888,
   14: 1.208,
   16: 1.578,
-  18: 2.000,
+  18: 2.0,
   20: 2.466,
   22: 2.984,
   25: 3.854,
@@ -47,16 +57,29 @@ export const KG_POR_ML_ACERO: Record<DiametroAcero, number> = {
 export const MERMA_ENFIERRADURA = 0.12;
 
 /**
+ * Densidad nominal del acero estructural (kg/m³). Valor físico universal usado
+ * por CINTAC / ICHA para calcular el "peso teórico" de cualquier perfil:
+ *   peso_lineal (kg/m) = área_sección (m²) × 7850
+ *                      = desarrollo_plancha (m) × espesor (m) × 7850   (plegados)
+ * Fuente: NCh203 / práctica siderúrgica (CAP-CINTAC). Permite cubicar acero sin
+ * depender de un catálogo pagado: basta la geometría de la sección.
+ */
+export const DENSIDAD_ACERO_KG_M3 = 7850;
+
+/** Merma de acero estructural por despuntes de fabricación (práctica CL): 5%. */
+export const MERMA_ACERO_ESTRUCTURAL = 0.05;
+
+/**
  * Cuantías referenciales de armadura por elemento (kg/m³) — NCh430 / práctica
  * de diseño CL. Son valores de ESTIMACIÓN para cubicación temprana; el cálculo
  * definitivo lo da el proyecto de cálculo estructural (NCh433).
  */
 export const ARMADURA_KG_M3 = {
-  losa:      85,   // losa maciza bidireccional
-  viga:      120,  // viga rectangular
-  pilar:     150,  // pilar cuadrado
-  fundacion: 80,   // fundación corrida
-  zapata:    60,   // zapata aislada
+  losa: 85, // losa maciza bidireccional
+  viga: 120, // viga rectangular
+  pilar: 150, // pilar cuadrado
+  fundacion: 80, // fundación corrida
+  zapata: 60, // zapata aislada
 } as const;
 
 // ── NCh353:2000 — Albañilería y ley de vanos ─────────────────────────────────
@@ -66,10 +89,10 @@ export const UMBRAL_VANO_M2 = 3.0;
 
 /** NCh353 Tabla 1 — Unidades de ladrillo por m² de muro (aparejo normal, junta 1 cm). */
 export const LADRILLOS_POR_M2: Record<TipoLadrillo, number> = {
-  princesa:    32,
-  fiscal:      38,
+  princesa: 32,
+  fiscal: 38,
   estructural: 28,
-  perforado:   36,
+  perforado: 36,
 };
 
 /**
@@ -92,7 +115,7 @@ export const MERMA_MINIMA_NCH353 = 0.05;
 export const MERMA_HORMIGON = 0.05;
 
 /** Merma de revestimiento cerámico por cortes (práctica CL): 10% */
-export const MERMA_CERAMICO = 0.10;
+export const MERMA_CERAMICO = 0.1;
 
 /** Merma de ladrillo por cortes (práctica CL, ≥ mínimo NCh353): 5% */
 export const MERMA_LADRILLO = 0.05;
@@ -104,12 +127,12 @@ export const MERMA_LADRILLO = 0.05;
  * Aplicar sobre volumen banco (neto) para obtener volumen suelto de retiro.
  */
 export const FACTOR_ESPONJAMIENTO: Record<TipoTerreno, number> = {
-  tierra_comun:     1.25,
-  tierra_arcillosa: 1.30,
-  roca_blanda:      1.40,
-  roca_dura:        1.60,
-  arena:            1.15,
-  grava:            1.20,
+  tierra_comun: 1.25,
+  tierra_arcillosa: 1.3,
+  roca_blanda: 1.4,
+  roca_dura: 1.6,
+  arena: 1.15,
+  grava: 1.2,
 };
 
 /** Esponjamiento por defecto cuando no se declara terreno: tierra común (MOP §3.7). */
@@ -120,10 +143,10 @@ export const ESPONJAMIENTO_DEFAULT = FACTOR_ESPONJAMIENTO.tierra_comun;
  * El material en pozo/cantera viene suelto y se compacta en obra.
  */
 export const FACTOR_COMPACTACION: Record<TipoBase, number> = {
-  base_granular:     1.30,
-  sub_base:          1.25,
-  carpeta_asfaltica: 1.20,
-  solado:            1.15,
+  base_granular: 1.3,
+  sub_base: 1.25,
+  carpeta_asfaltica: 1.2,
+  solado: 1.15,
 };
 
 // ── OGUC Art.5.7.5 — Cubiertas ────────────────────────────────────────────────
@@ -144,4 +167,4 @@ export function anguloAPendientePct(anguloGrados: number): number {
 }
 
 /** Traslapo de compra en cubiertas (práctica CL): +10% */
-export const TRASLAPO_CUBIERTA = 0.10;
+export const TRASLAPO_CUBIERTA = 0.1;

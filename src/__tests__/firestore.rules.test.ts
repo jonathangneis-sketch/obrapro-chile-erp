@@ -6,496 +6,565 @@ import {
 } from "@firebase/rules-unit-testing";
 import { readFileSync } from "fs";
 import { resolve } from "path";
-import { describe, it, beforeAll, afterAll, beforeEach } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 
-/**
- * ObraPro Chile — Tests de Firestore Security Rules v3.0
- *
- * Modelo: tenancy por custom claim `empresaId` en el JWT.
- *   - "organizationId" está prohibido. El atributo maestro es empresaId.
- *   - Las reglas NO leen el mapa `members` para autorizar (cero get() en hot paths).
- *   - RBAC real: ADMIN_EMPRESA | OFICINA_TECNICA | JEFE_TERRENO | SUBCONTRATO.
- *
- * Para correr estos tests necesitas el emulador de Firestore activo:
- *   firebase emulators:start --only firestore --project demo-obrapro-chile
- *   $env:FIREBASE_EMULATOR_HOST="127.0.0.1:8080"; npm run test
- *
- * Fixtures de usuarios:
- *   adminA        → { empresaId: "emp_A", role: "ADMIN_EMPRESA" }
- *   oficA         → { empresaId: "emp_A", role: "OFICINA_TECNICA" }
- *   jefeTerrenoA  → { empresaId: "emp_A", role: "JEFE_TERRENO" }
- *   subcontratoA  → { empresaId: "emp_A", role: "SUBCONTRATO" }
- *   adminB        → { empresaId: "emp_B", role: "ADMIN_EMPRESA" }
- *   sinEmpresa    → {} (sin claim — pre-onboarding)
- *   anonimo       → no autenticado
- */
-
-// El emulador debe correr en 127.0.0.1:8080.
-// Si FIREBASE_EMULATOR_HOST no está definida, la suite se salta con mensaje claro
-// (no falla el CI de otros módulos).
-// Para forzar la ejecución: $env:FIREBASE_EMULATOR_HOST="127.0.0.1:8080"
-const EMULATOR_AVAILABLE = !!process.env.FIREBASE_EMULATOR_HOST;
-const itRules = EMULATOR_AVAILABLE ? it : it.skip;
-
-const EMP_A = "emp_A";
-const EMP_B = "emp_B";
+// ─────────────────────────────────────────────────────────────────────────────
+// Requiere el emulador de Firestore + Java 21 corriendo localmente:
+//   npm run test:rules
+// (wrapper que levanta `firebase emulators:exec` y corre solo este archivo).
+//
+// Modelo probado (verificado 03-07-2026 contra src/ — ver firestore.rules):
+//   - Membresía real: organizaciones/{orgId}.members (mapa uid → rol).
+//   - Las reglas confían en el custom claim del ID token
+//     { organizationId, role }, sincronizado server-side por /api/auth/claims.
+//     En los tests, ese claim se simula pasándolo como segundo argumento de
+//     `testEnv.authenticatedContext(uid, { organizationId, role })`.
+//   - Roles: "owner" | "editor" | "lector" (src/types/organizacion.ts).
+//     "lector" es de solo lectura en todo el sistema.
+// ─────────────────────────────────────────────────────────────────────────────
 
 let testEnv: RulesTestEnvironment;
 
-// ─── Contextos de usuario ─────────────────────────────────────────────────────
-const adminA       = () => testEnv.authenticatedContext("uid_admin_a",   { empresaId: EMP_A, role: "ADMIN_EMPRESA"   }).firestore();
-const oficA        = () => testEnv.authenticatedContext("uid_ofic_a",    { empresaId: EMP_A, role: "OFICINA_TECNICA" }).firestore();
-const jefeTerrenoA = () => testEnv.authenticatedContext("uid_jefe_a",    { empresaId: EMP_A, role: "JEFE_TERRENO"    }).firestore();
-const subcontratoA = () => testEnv.authenticatedContext("uid_sub_a",     { empresaId: EMP_A, role: "SUBCONTRATO"     }).firestore();
-const adminB       = () => testEnv.authenticatedContext("uid_admin_b",   { empresaId: EMP_B, role: "ADMIN_EMPRESA"   }).firestore();
-const sinEmpresa   = () => testEnv.authenticatedContext("uid_sin_emp",   {}                                          ).firestore();
-const anonimo      = () => testEnv.unauthenticatedContext().firestore();
-
-// ─── Ciclo de vida del emulador ───────────────────────────────────────────────
 beforeAll(async () => {
   testEnv = await initializeTestEnvironment({
-    projectId: "demo-obrapro-chile",
+    projectId: "estudios-mvp",
     firestore: {
       rules: readFileSync(resolve(__dirname, "../../firestore.rules"), "utf8"),
-      host: "127.0.0.1",
-      port: 8080,
     },
   });
 });
 
-// Limpia Firestore COMPLETO antes de cada test (sin contaminación de estado)
 beforeEach(async () => {
   await testEnv.clearFirestore();
-
-  // Seed de fixtures base usando reglas desactivadas
-  await testEnv.withSecurityRulesDisabled(async (ctx) => {
-    const db = ctx.firestore();
-
-    // Empresas
-    await db.doc("empresas/emp_A").set({
-      id: EMP_A, nombre: "Constructora A", creadoPor: "uid_admin_a",
-      members: { uid_admin_a: "owner", uid_ofic_a: "OFICINA_TECNICA", uid_jefe_a: "JEFE_TERRENO" },
-    });
-    await db.doc("empresas/emp_B").set({
-      id: EMP_B, nombre: "Constructora B", creadoPor: "uid_admin_b",
-      members: { uid_admin_b: "owner" },
-    });
-
-    // Proyectos
-    await db.doc("proyectos/proj_A").set({ empresaId: EMP_A, nombre: "Edificio Los Olivos" });
-    await db.doc("proyectos/proj_B").set({ empresaId: EMP_B, nombre: "Mall Plaza Sur" });
-
-    // APU
-    await db.doc("apus/apu_A").set({ empresaId: EMP_A, costoDirecto: 1000000 });
-
-    // Presupuesto (mismo ID que proyectoId)
-    await db.doc("presupuestos/proj_A").set({ empresaId: EMP_A, total: 50000000 });
-
-    // Subcollection herramientas
-    await db.doc("proyectos/proj_A/herramientas/cubicaciones").set({
-      empresaId: EMP_A, data: { items: [] }, version: 1,
-    });
-
-    // Subcollection presupuesto_partidas
-    await db.doc("proyectos/proj_A/presupuesto_partidas/partida_1").set({
-      empresaId: EMP_A, descripcion: "Hormigón H25", cantidad: 50, unidad: "m3",
-    });
-
-    // Subcollection gastos (financiero — JEFE_TERRENO bloqueado)
-    await db.doc("proyectos/proj_A/gastos/gasto_1").set({
-      empresaId: EMP_A, monto: 1500000, descripcion: "Fierro corrugado",
-    });
-
-    // Subcollection partes_diarios (JEFE_TERRENO puede escribir)
-    await db.doc("proyectos/proj_A/partes_diarios/parte_1").set({
-      empresaId: EMP_A, fecha: "2026-06-26", avanceFisico: 42,
-    });
-
-    // EDP del subcontratista (campo subcontratoUid)
-    await db.doc("proyectos/proj_A/estados_de_pago/edp_sub_A").set({
-      empresaId: EMP_A, montoTotal: 5000000, subcontratoUid: "uid_sub_a",
-    });
-    await db.doc("proyectos/proj_A/estados_de_pago/edp_otro").set({
-      empresaId: EMP_A, montoTotal: 3000000, subcontratoUid: "uid_sub_otro",
-    });
-
-    // EDP global
-    await db.doc("estados_pago/ep_A").set({
-      empresaId: EMP_A, montoTotal: 8000000, subcontratoUid: "uid_sub_a",
-    });
-
-    // Subcontrato accesos
-    await db.doc("subcontrato_accesos/uid_sub_a").set({
-      empresaId: EMP_A,
-      proyectoIds: ["proj_A"],
-      subcontratoIds: ["sub_001"],
-    });
-
-    // Invitación
-    await db.doc("invitaciones/inv_1").set({
-      token: "token-secreto-abc", empresaId: EMP_A,
-      email: "nuevo@constructoraa.cl", rol: "OFICINA_TECNICA", estado: "pendiente",
-    });
-
-    // Abastecimiento
-    await db.doc("ordenes_compra/oc_A").set({ empresaId: EMP_A, estado: "borrador" });
-
-    // Finanzas (JEFE_TERRENO bloqueado)
-    await db.doc("finanzas_facturacion/fac_A").set({ empresaId: EMP_A, monto: 990000 });
-  });
 });
 
 afterAll(async () => {
   await testEnv.cleanup();
 });
 
-// ════════════════════════════════════════════════════════════════════════════
-// 1. AISLAMIENTO CROSS-TENANT — El corazón del modelo multi-tenant
-// ════════════════════════════════════════════════════════════════════════════
-describe("RBAC v3 — Aislamiento cross-tenant (empresaId)", () => {
+const ORG_A = "org-alfa";
+const ORG_B = "org-beta";
+const OWNER_A = "user-owner-a";
+const EDITOR_A = "user-editor-a";
+const LECTOR_A = "user-lector-a";
+const OUTSIDER = "user-forastero";
 
-  itRules("ADMIN_EMPRESA lee proyecto de su empresa", async () => {
-    await assertSucceeds(adminA().doc("proyectos/proj_A").get());
-  });
+const ctxOwnerA = () =>
+  testEnv
+    .authenticatedContext(OWNER_A, { organizationId: ORG_A, role: "owner" })
+    .firestore();
+const ctxEditorA = () =>
+  testEnv
+    .authenticatedContext(EDITOR_A, { organizationId: ORG_A, role: "editor" })
+    .firestore();
+const ctxLectorA = () =>
+  testEnv
+    .authenticatedContext(LECTOR_A, { organizationId: ORG_A, role: "lector" })
+    .firestore();
+const ctxOutsider = () => testEnv.authenticatedContext(OUTSIDER).firestore();
+const ctxNoClaim = () =>
+  testEnv.authenticatedContext("user-sin-claim").firestore();
+const ctxAnon = () => testEnv.unauthenticatedContext().firestore();
 
-  itRules("ADMIN_EMPRESA de emp_B NO puede leer proyecto de emp_A", async () => {
-    await assertFails(adminB().doc("proyectos/proj_A").get());
-  });
-
-  itRules("ADMIN_EMPRESA lee APU de su empresa", async () => {
-    await assertSucceeds(adminA().doc("apus/apu_A").get());
-  });
-
-  itRules("ADMIN_EMPRESA de emp_B NO puede leer APU de emp_A", async () => {
-    await assertFails(adminB().doc("apus/apu_A").get());
-  });
-
-  itRules("ADMIN_EMPRESA NO puede crear proyecto directo desde cliente (paywall)", async () => {
-    await assertFails(adminA().doc("proyectos/proj_nuevo").set({
-      empresaId: EMP_A, nombre: "Proyecto Ilegal",
-    }));
-  });
-
-  itRules("ADMIN_EMPRESA NO puede inyectar empresaId ajeno en un APU", async () => {
-    await assertFails(adminB().doc("apus/apu_intruso").set({
-      empresaId: EMP_A, costoDirecto: 1,
-    }));
-  });
-
-  itRules("NO se puede transferir tenancy cambiando el empresaId de un proyecto", async () => {
-    await assertFails(adminA().doc("proyectos/proj_A").update({ empresaId: EMP_B }));
-  });
-
-  itRules("delete siempre denegado — soft-delete en la app", async () => {
-    await assertFails(adminA().doc("proyectos/proj_A").delete());
-  });
-
-  itRules("usuario sin claim no puede leer ningún documento de negocio", async () => {
-    await assertFails(sinEmpresa().doc("proyectos/proj_A").get());
-  });
-
-  itRules("usuario anónimo bloqueado en todo", async () => {
-    await assertFails(anonimo().doc("proyectos/proj_A").get());
-    await assertFails(anonimo().doc("apus/apu_A").get());
-  });
-});
-
-// ════════════════════════════════════════════════════════════════════════════
-// 2. RBAC — JEFE_TERRENO (Solo Ejecución, bloqueado en Finanzas/Presupuesto)
-// ════════════════════════════════════════════════════════════════════════════
-describe("RBAC v3 — JEFE_TERRENO", () => {
-
-  itRules("JEFE_TERRENO puede leer el proyecto de su empresa", async () => {
-    await assertSucceeds(jefeTerrenoA().doc("proyectos/proj_A").get());
-  });
-
-  itRules("JEFE_TERRENO puede leer una subcollection herramientas (ingeniería)", async () => {
-    await assertSucceeds(
-      jefeTerrenoA().doc("proyectos/proj_A/herramientas/cubicaciones").get()
-    );
-  });
-
-  itRules("JEFE_TERRENO puede CREAR un parte diario (escritura ejecución)", async () => {
-    await assertSucceeds(
-      jefeTerrenoA().doc("proyectos/proj_A/partes_diarios/parte_nuevo").set({
-        empresaId: EMP_A, fecha: "2026-06-27", avanceFisico: 50,
-      })
-    );
-  });
-
-  itRules("JEFE_TERRENO NO puede leer gastos del proyecto (módulo financiero)", async () => {
-    await assertFails(
-      jefeTerrenoA().doc("proyectos/proj_A/gastos/gasto_1").get()
-    );
-  });
-
-  itRules("JEFE_TERRENO NO puede leer presupuesto_partidas", async () => {
-    await assertFails(
-      jefeTerrenoA().doc("proyectos/proj_A/presupuesto_partidas/partida_1").get()
-    );
-  });
-
-  itRules("JEFE_TERRENO NO puede escribir en herramientas (ingeniería — solo lectura)", async () => {
-    await assertFails(
-      jefeTerrenoA().doc("proyectos/proj_A/herramientas/cubicaciones").set({
-        empresaId: EMP_A, data: { items: [{ hack: true }] }, version: 99,
-      })
-    );
-  });
-
-  itRules("JEFE_TERRENO NO puede leer finanzas_facturacion", async () => {
-    await assertFails(jefeTerrenoA().doc("finanzas_facturacion/fac_A").get());
-  });
-
-  itRules("JEFE_TERRENO NO puede leer ordenes_compra", async () => {
-    await assertFails(jefeTerrenoA().doc("ordenes_compra/oc_A").get());
-  });
-
-  itRules("JEFE_TERRENO NO puede leer presupuestos de su empresa", async () => {
-    await assertFails(jefeTerrenoA().doc("presupuestos/proj_A").get());
-  });
-});
-
-// ════════════════════════════════════════════════════════════════════════════
-// 3. RBAC — OFICINA_TECNICA (Ingeniería, Presupuesto, Abastecimiento)
-// ════════════════════════════════════════════════════════════════════════════
-describe("RBAC v3 — OFICINA_TECNICA", () => {
-
-  itRules("OFICINA_TECNICA puede leer y actualizar proyecto de su empresa", async () => {
-    await assertSucceeds(oficA().doc("proyectos/proj_A").get());
-    await assertSucceeds(oficA().doc("proyectos/proj_A").update({ nombre: "Edificio v2" }));
-  });
-
-  itRules("OFICINA_TECNICA puede leer APU de su empresa", async () => {
-    await assertSucceeds(oficA().doc("apus/apu_A").get());
-  });
-
-  itRules("OFICINA_TECNICA puede crear APU en su empresa", async () => {
-    await assertSucceeds(oficA().doc("apus/apu_nuevo").set({
-      empresaId: EMP_A, costoDirecto: 750000,
-    }));
-  });
-
-  itRules("OFICINA_TECNICA puede leer presupuestos de su empresa", async () => {
-    await assertSucceeds(oficA().doc("presupuestos/proj_A").get());
-  });
-
-  itRules("OFICINA_TECNICA puede escribir en herramientas (ingeniería)", async () => {
-    await assertSucceeds(
-      oficA().doc("proyectos/proj_A/herramientas/cubicaciones").set({
-        empresaId: EMP_A, data: { items: [{ id: "1", nombre: "Cielo raso" }] }, version: 2,
-      })
-    );
-  });
-
-  itRules("OFICINA_TECNICA puede leer y crear ordenes_compra", async () => {
-    await assertSucceeds(oficA().doc("ordenes_compra/oc_A").get());
-    await assertSucceeds(oficA().doc("ordenes_compra/oc_nueva").set({
-      empresaId: EMP_A, estado: "borrador", monto: 200000,
-    }));
-  });
-
-  itRules("OFICINA_TECNICA NO puede acceder a empresa de emp_B", async () => {
-    await assertFails(oficA().doc("proyectos/proj_B").get());
-  });
-});
-
-// ════════════════════════════════════════════════════════════════════════════
-// 4. RBAC — SUBCONTRATO (Solo sus propios EDPs)
-// ════════════════════════════════════════════════════════════════════════════
-describe("RBAC v3 — SUBCONTRATO", () => {
-
-  itRules("SUBCONTRATO puede leer su propio EDP global (subcontratoUid == uid)", async () => {
-    await assertSucceeds(subcontratoA().doc("estados_pago/ep_A").get());
-  });
-
-  itRules("SUBCONTRATO puede leer su EDP de subcollection del proyecto que tiene acceso", async () => {
-    await assertSucceeds(
-      subcontratoA().doc("proyectos/proj_A/estados_de_pago/edp_sub_A").get()
-    );
-  });
-
-  itRules("SUBCONTRATO NO puede leer EDP de otro subcontratista", async () => {
-    await assertFails(
-      subcontratoA().doc("proyectos/proj_A/estados_de_pago/edp_otro").get()
-    );
-  });
-
-  itRules("SUBCONTRATO sin acceso asignado NO puede leer proyectos", async () => {
-    // subcontratoA tiene proj_A en su lista de acceso — este test usa un sub distinto sin acceso
-    const subSinAcceso = testEnv.authenticatedContext("uid_sub_sin_acceso", { empresaId: EMP_A, role: "SUBCONTRATO" }).firestore();
-    // No tiene documento en subcontrato_accesos → subcontratoCanAccessProject falla → deny
-    await assertFails(subSinAcceso.doc("proyectos/proj_A").get());
-  });
-
-  itRules("SUBCONTRATO NO puede leer APUs", async () => {
-    await assertFails(subcontratoA().doc("apus/apu_A").get());
-  });
-
-  itRules("SUBCONTRATO NO puede leer ordenes_compra", async () => {
-    await assertFails(subcontratoA().doc("ordenes_compra/oc_A").get());
-  });
-
-  itRules("SUBCONTRATO NO puede escribir en herramientas del proyecto", async () => {
-    await assertFails(
-      subcontratoA().doc("proyectos/proj_A/herramientas/cubicaciones").set({
-        empresaId: EMP_A, hack: true,
-      })
-    );
-  });
-});
-
-// ════════════════════════════════════════════════════════════════════════════
-// 5. SUBCOLLECTIONS — Protección por empresa del proyecto padre
-// ════════════════════════════════════════════════════════════════════════════
-describe("RBAC v3 — Subcollections protegidas por empresa del proyecto padre", () => {
-
-  itRules("ADMIN_EMPRESA lee subcollection herramientas de su proyecto", async () => {
-    await assertSucceeds(
-      adminA().doc("proyectos/proj_A/herramientas/cubicaciones").get()
-    );
-  });
-
-  itRules("ADMIN_EMPRESA de emp_B NO puede leer subcollection de proyecto de emp_A (fuga cerrada)", async () => {
-    await assertFails(
-      adminB().doc("proyectos/proj_A/herramientas/cubicaciones").get()
-    );
-  });
-
-  itRules("ADMIN_EMPRESA puede escribir gastos de su proyecto", async () => {
-    await assertSucceeds(
-      adminA().doc("proyectos/proj_A/gastos/gasto_nuevo").set({
-        empresaId: EMP_A, monto: 500000, descripcion: "Cemento A24",
-      })
-    );
-  });
-
-  itRules("ADMIN_EMPRESA de emp_B NO puede escribir en subcollection ajena", async () => {
-    await assertFails(
-      adminB().doc("proyectos/proj_A/gastos/gasto_intruso").set({
-        empresaId: EMP_B, monto: 1,
-      })
-    );
-  });
-
-  itRules("usuario sin claim NO puede acceder a ninguna subcollection", async () => {
-    await assertFails(
-      sinEmpresa().doc("proyectos/proj_A/herramientas/cubicaciones").get()
-    );
-  });
-
-  itRules("delete denegado en subcollections", async () => {
-    await assertFails(
-      adminA().doc("proyectos/proj_A/gastos/gasto_1").delete()
-    );
-  });
-});
-
-// ════════════════════════════════════════════════════════════════════════════
-// 6. INVITACIONES — Sin lectura desde el cliente (prevención de enumeración)
-// ════════════════════════════════════════════════════════════════════════════
-describe("RBAC v3 — Invitaciones (tokens de enlace)", () => {
-
-  itRules("anónimo NO puede leer invitaciones", async () => {
-    await assertFails(anonimo().doc("invitaciones/inv_1").get());
-  });
-
-  itRules("ADMIN_EMPRESA autenticado NO puede leer invitaciones desde el cliente", async () => {
-    await assertFails(adminA().doc("invitaciones/inv_1").get());
-  });
-
-  itRules("ADMIN_EMPRESA puede crear invitación para su empresa", async () => {
-    await assertSucceeds(adminA().doc("invitaciones/inv_nueva").set({
-      token: "token-xyz", empresaId: EMP_A,
-      email: "nuevo@test.cl", rol: "OFICINA_TECNICA", estado: "pendiente",
-    }));
-  });
-
-  itRules("ADMIN_EMPRESA de emp_B NO puede crear invitación para emp_A", async () => {
-    await assertFails(adminB().doc("invitaciones/inv_hack").set({
-      token: "token-hack", empresaId: EMP_A,
-      email: "hack@test.cl", rol: "ADMIN_EMPRESA", estado: "pendiente",
-    }));
-  });
-
-  itRules("UPDATE de invitación denegado desde cliente (aceptación va por /api/org/join)", async () => {
-    await assertFails(adminA().doc("invitaciones/inv_1").update({ estado: "aceptada" }));
-  });
-});
-
-// ════════════════════════════════════════════════════════════════════════════
-// 7. ONBOARDING — users/ y bootstrap de empresas/
-// ════════════════════════════════════════════════════════════════════════════
-describe("RBAC v3 — Onboarding (pre-claim)", () => {
-
-  itRules("usuario sin claim puede leer/escribir su propio doc users/", async () => {
-    await assertSucceeds(sinEmpresa().doc("users/uid_sin_emp").set({ displayName: "Nuevo" }));
-  });
-
-  itRules("usuario sin claim NO puede escribir el doc de otro usuario", async () => {
-    await assertFails(sinEmpresa().doc("users/uid_admin_a").set({ role: "hack" }));
-  });
-
-  itRules("bootstrap: usuario sin claim crea su empresa quedando como owner", async () => {
-    await assertSucceeds(sinEmpresa().doc("empresas/empresa_uid_sin_emp").set({
-      id: "empresa_uid_sin_emp", nombre: "Mi Constructora", creadoPor: "uid_sin_emp",
-      members: { uid_sin_emp: "owner" },
-    }));
-  });
-
-  itRules("bootstrap inválido: usuario no puede crear empresa donde otro es owner", async () => {
-    await assertFails(sinEmpresa().doc("empresas/empresa_falsa").set({
-      id: "empresa_falsa", nombre: "Falsa", creadoPor: "uid_sin_emp",
-      members: { uid_admin_a: "owner" },
-    }));
-  });
-});
-
-// ════════════════════════════════════════════════════════════════════════════
-// 8. BILLING — Inmutable desde cliente (solo Admin SDK)
-// ════════════════════════════════════════════════════════════════════════════
-describe("RBAC v3 — Billing (protección paywall)", () => {
-
-  itRules("ADMIN_EMPRESA puede leer su subscripción", async () => {
-    await testEnv.withSecurityRulesDisabled(async (ctx) => {
-      await ctx.firestore().doc("subscriptions/emp_A").set({
-        empresaId: EMP_A, plan: "pro", estado: "active",
+/** Crea el documento organizaciones/{ORG_A} con members reales, saltándose las reglas. */
+async function seedOrg() {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx
+      .firestore()
+      .collection("organizaciones")
+      .doc(ORG_A)
+      .set({
+        nombre: "Constructora Alfa",
+        members: {
+          [OWNER_A]: "owner",
+          [EDITOR_A]: "editor",
+          [LECTOR_A]: "lector",
+        },
       });
+    await ctx.firestore().collection("organizaciones").doc(ORG_B).set({
+      nombre: "Constructora Beta",
+      members: {},
     });
-    await assertSucceeds(adminA().doc("subscriptions/emp_A").get());
+  });
+}
+
+describe("ObraPro Firestore Security Rules", () => {
+  beforeEach(seedOrg);
+
+  describe("organizaciones/{orgId} — lectura, bootstrap y actualización", () => {
+    it("permite leer a cualquier miembro (owner/editor/lector)", async () => {
+      await assertSucceeds(
+        ctxOwnerA().collection("organizaciones").doc(ORG_A).get(),
+      );
+      await assertSucceeds(
+        ctxEditorA().collection("organizaciones").doc(ORG_A).get(),
+      );
+      await assertSucceeds(
+        ctxLectorA().collection("organizaciones").doc(ORG_A).get(),
+      );
+    });
+
+    it("RECHAZA la lectura a quien no es miembro", async () => {
+      await assertFails(
+        ctxOutsider().collection("organizaciones").doc(ORG_A).get(),
+      );
+      await assertFails(
+        ctxAnon().collection("organizaciones").doc(ORG_A).get(),
+      );
+    });
+
+    it("RECHAZA la lectura a un usuario autenticado sin claim de organización todavía", async () => {
+      await assertFails(
+        ctxNoClaim().collection("organizaciones").doc(ORG_A).get(),
+      );
+    });
+
+    it("permite el bootstrap: un usuario autenticado crea su propia organización como owner único", async () => {
+      await assertSucceeds(
+        testEnv
+          .authenticatedContext("user-nuevo")
+          .firestore()
+          .collection("organizaciones")
+          .doc("org_user-nuevo")
+          .set({ nombre: "Mi Espacio", members: { "user-nuevo": "owner" } }),
+      );
+    });
+
+    it("RECHAZA el bootstrap si se autoasigna un rol distinto de owner o incluye a otro uid", async () => {
+      await assertFails(
+        testEnv
+          .authenticatedContext("user-hack")
+          .firestore()
+          .collection("organizaciones")
+          .doc("org_user-hack")
+          .set({ nombre: "Hack", members: { "user-hack": "editor" } }),
+      );
+      await assertFails(
+        testEnv
+          .authenticatedContext("user-hack")
+          .firestore()
+          .collection("organizaciones")
+          .doc("org_intruso")
+          .set({
+            nombre: "Hack",
+            members: { "user-hack": "owner", "otro-uid": "owner" },
+          }),
+      );
+    });
+
+    it("permite a owner/editor actualizar campos que no sean members", async () => {
+      await assertSucceeds(
+        ctxOwnerA()
+          .collection("organizaciones")
+          .doc(ORG_A)
+          .set({ nombre: "Nuevo nombre" }, { merge: true }),
+      );
+      await assertSucceeds(
+        ctxEditorA()
+          .collection("organizaciones")
+          .doc(ORG_A)
+          .set({ rut: "76.111.222-3" }, { merge: true }),
+      );
+    });
+
+    it("RECHAZA que lector actualice el perfil de la organización", async () => {
+      await assertFails(
+        ctxLectorA()
+          .collection("organizaciones")
+          .doc(ORG_A)
+          .set({ nombre: "Hackeado" }, { merge: true }),
+      );
+    });
+
+    it("RECHAZA cambiar el mapa members desde el cliente (solo vía Admin SDK)", async () => {
+      await assertFails(
+        ctxOwnerA()
+          .collection("organizaciones")
+          .doc(ORG_A)
+          .set(
+            { members: { [OWNER_A]: "owner", intruso: "owner" } },
+            { merge: true },
+          ),
+      );
+    });
+
+    it("RECHAZA delete siempre", async () => {
+      await assertFails(
+        ctxOwnerA().collection("organizaciones").doc(ORG_A).delete(),
+      );
+    });
   });
 
-  itRules("ADMIN_EMPRESA de emp_B NO puede leer subscripción de emp_A", async () => {
-    await testEnv.withSecurityRulesDisabled(async (ctx) => {
-      await ctx.firestore().doc("subscriptions/emp_A").set({
-        empresaId: EMP_A, plan: "pro", estado: "active",
+  describe("Colecciones raíz planas con campo organizationId (apus, crm_clientes, partes_diarios, etc.)", () => {
+    it("permite a cualquier miembro leer un documento de su propia organización", async () => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await ctx
+          .firestore()
+          .collection("apus")
+          .doc("apu-1")
+          .set({ organizationId: ORG_A });
       });
+      await assertSucceeds(ctxLectorA().collection("apus").doc("apu-1").get());
     });
-    await assertFails(adminB().doc("subscriptions/emp_A").get());
+
+    it("RECHAZA la lectura si el documento pertenece a otra organización", async () => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await ctx
+          .firestore()
+          .collection("apus")
+          .doc("apu-2")
+          .set({ organizationId: ORG_B });
+      });
+      await assertFails(ctxOwnerA().collection("apus").doc("apu-2").get());
+    });
+
+    it("permite crear a owner/editor con organizationId propio, RECHAZA a lector", async () => {
+      await assertSucceeds(
+        ctxEditorA()
+          .collection("crm_clientes")
+          .doc("c1")
+          .set({ organizationId: ORG_A, nombre: "Cliente" }),
+      );
+      await assertFails(
+        ctxLectorA()
+          .collection("crm_clientes")
+          .doc("c2")
+          .set({ organizationId: ORG_A, nombre: "Cliente" }),
+      );
+    });
+
+    it("RECHAZA crear con el organizationId de otra organización", async () => {
+      await assertFails(
+        ctxOwnerA()
+          .collection("crm_clientes")
+          .doc("c3")
+          .set({ organizationId: ORG_B, nombre: "Ajeno" }),
+      );
+    });
+
+    it("RECHAZA cambiar el organizationId de un documento existente (anti org-hopping)", async () => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await ctx
+          .firestore()
+          .collection("finanzas_facturacion")
+          .doc("f1")
+          .set({ organizationId: ORG_A, monto: 100 });
+      });
+      await assertFails(
+        ctxOwnerA()
+          .collection("finanzas_facturacion")
+          .doc("f1")
+          .update({ organizationId: ORG_B }),
+      );
+      await assertSucceeds(
+        ctxOwnerA()
+          .collection("finanzas_facturacion")
+          .doc("f1")
+          .update({ monto: 200 }),
+      );
+    });
+
+    it("permite leer partes_diarios de la propia organización (bug corregido 03-07-2026)", async () => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await ctx
+          .firestore()
+          .collection("partes_diarios")
+          .doc("pd1")
+          .set({ organizationId: ORG_A, fecha: "2026-07-01" });
+      });
+      await assertSucceeds(
+        ctxOwnerA().collection("partes_diarios").doc("pd1").get(),
+      );
+    });
+
+    it("RECHAZA cualquier acceso de un usuario sin organización", async () => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await ctx
+          .firestore()
+          .collection("apus")
+          .doc("apu-3")
+          .set({ organizationId: ORG_A });
+      });
+      await assertFails(ctxOutsider().collection("apus").doc("apu-3").get());
+    });
   });
 
-  itRules("NADIE puede escribir subscriptions desde el cliente", async () => {
-    await assertFails(adminA().doc("subscriptions/emp_A").set({ plan: "enterprise" }));
+  describe("proyectos/{id} y sus subcolecciones (presupuesto_partidas, edps, etc.)", () => {
+    it("permite leer el proyecto y su presupuesto_partidas a cualquier miembro", async () => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await ctx
+          .firestore()
+          .collection("proyectos")
+          .doc("p1")
+          .set({ organizationId: ORG_A, nombre: "Edificio A" });
+      });
+      await assertSucceeds(
+        ctxLectorA().collection("proyectos").doc("p1").get(),
+      );
+      await assertSucceeds(
+        ctxEditorA()
+          .collection("proyectos")
+          .doc("p1")
+          .collection("presupuesto_partidas")
+          .doc("pt1")
+          .set({ codigo: "1.1" }),
+      );
+    });
+
+    it("RECHAZA que lector escriba en subcolecciones del proyecto", async () => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await ctx
+          .firestore()
+          .collection("proyectos")
+          .doc("p1b")
+          .set({ organizationId: ORG_A });
+      });
+      await assertFails(
+        ctxLectorA()
+          .collection("proyectos")
+          .doc("p1b")
+          .collection("presupuesto_partidas")
+          .doc("pt1")
+          .set({ codigo: "1.1" }),
+      );
+    });
+
+    it("RECHAZA leer partidas de un proyecto de otra organización", async () => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await ctx
+          .firestore()
+          .collection("proyectos")
+          .doc("p2")
+          .set({ organizationId: ORG_B });
+        await ctx
+          .firestore()
+          .collection("proyectos")
+          .doc("p2")
+          .collection("presupuesto_partidas")
+          .doc("pt1")
+          .set({ codigo: "1.1" });
+      });
+      await assertFails(
+        ctxOwnerA()
+          .collection("proyectos")
+          .doc("p2")
+          .collection("presupuesto_partidas")
+          .doc("pt1")
+          .get(),
+      );
+    });
   });
 
-  itRules("NADIE puede escribir billing_orders desde el cliente", async () => {
-    await assertFails(adminA().doc("billing_orders/order_123").set({
-      empresaId: EMP_A, amount: 0,
-    }));
+  describe("tramites_dom (resuelve organizationId vía el proyecto padre)", () => {
+    it("permite leer un trámite cuyo proyecto es de su organización", async () => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await ctx
+          .firestore()
+          .collection("proyectos")
+          .doc("p3")
+          .set({ organizationId: ORG_A });
+        await ctx
+          .firestore()
+          .collection("tramites_dom")
+          .doc("t1")
+          .set({ proyectoId: "p3" });
+      });
+      await assertSucceeds(
+        ctxOwnerA().collection("tramites_dom").doc("t1").get(),
+      );
+    });
+
+    it("RECHAZA leer un trámite de un proyecto de otra organización", async () => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await ctx
+          .firestore()
+          .collection("proyectos")
+          .doc("p4")
+          .set({ organizationId: ORG_B });
+        await ctx
+          .firestore()
+          .collection("tramites_dom")
+          .doc("t2")
+          .set({ proyectoId: "p4" });
+      });
+      await assertFails(ctxOwnerA().collection("tramites_dom").doc("t2").get());
+    });
   });
-});
 
-// ════════════════════════════════════════════════════════════════════════════
-// 9. DEFAULT DENY — Colecciones no declaradas
-// ════════════════════════════════════════════════════════════════════════════
-describe("RBAC v3 — Default deny", () => {
+  describe("Modelos paralelos: organizaciones/*/proyectos anidado, empresas/, obras/, alertas/", () => {
+    it("permite a owner/editor leer/escribir programacion_tareas anidado; RECHAZA a lector escribir", async () => {
+      await assertSucceeds(
+        ctxOwnerA()
+          .collection("organizaciones")
+          .doc(ORG_A)
+          .collection("proyectos")
+          .doc("proj1")
+          .collection("programacion_tareas")
+          .doc("t1")
+          .set({ nombre: "Excavación" }),
+      );
+      await assertFails(
+        ctxLectorA()
+          .collection("organizaciones")
+          .doc(ORG_A)
+          .collection("proyectos")
+          .doc("proj1")
+          .collection("programacion_tareas")
+          .doc("t2")
+          .set({ nombre: "Hormigonado" }),
+      );
+    });
 
-  itRules("colección no declarada queda bloqueada para cualquier usuario", async () => {
-    await assertFails(adminA().doc("coleccion_inexistente/doc1").get());
-    await assertFails(adminA().doc("coleccion_inexistente/doc1").set({ x: 1 }));
+    it("RECHAZA lo mismo si no es miembro de esa organización", async () => {
+      await assertFails(
+        ctxOutsider()
+          .collection("organizaciones")
+          .doc(ORG_A)
+          .collection("proyectos")
+          .doc("proj1")
+          .collection("programacion_tareas")
+          .doc("t1")
+          .set({ nombre: "Excavación" }),
+      );
+    });
+
+    it("empresas/{orgId}/counters/oc — permite a owner, rechaza a lector y a un ajeno", async () => {
+      await assertSucceeds(
+        ctxOwnerA()
+          .collection("empresas")
+          .doc(ORG_A)
+          .collection("counters")
+          .doc("oc")
+          .set({ numero: 1 }),
+      );
+      await assertFails(
+        ctxLectorA()
+          .collection("empresas")
+          .doc(ORG_A)
+          .collection("counters")
+          .doc("oc")
+          .set({ numero: 2 }),
+      );
+      await assertFails(
+        ctxOutsider()
+          .collection("empresas")
+          .doc(ORG_A)
+          .collection("counters")
+          .doc("oc")
+          .get(),
+      );
+    });
+
+    it("obras/{empresaId}/proyectos/{id}/partidas — permite al miembro con permiso, rechaza al ajeno", async () => {
+      await assertSucceeds(
+        ctxEditorA()
+          .collection("obras")
+          .doc(ORG_A)
+          .collection("proyectos")
+          .doc("pr1")
+          .collection("partidas")
+          .doc("pa1")
+          .set({ cantidad: 10 }),
+      );
+      await assertFails(
+        ctxOutsider()
+          .collection("obras")
+          .doc(ORG_A)
+          .collection("proyectos")
+          .doc("pr1")
+          .collection("partidas")
+          .doc("pa1")
+          .get(),
+      );
+    });
+
+    it("alertas/{orgId}/items/{id} — sin campo organizationId propio, tenancy por path", async () => {
+      await assertSucceeds(
+        ctxOwnerA()
+          .collection("alertas")
+          .doc(ORG_A)
+          .collection("items")
+          .doc("a1")
+          .set({ tipo: "STOCK_MINIMO", resuelta: false }),
+      );
+      await assertSucceeds(
+        ctxLectorA()
+          .collection("alertas")
+          .doc(ORG_A)
+          .collection("items")
+          .doc("a1")
+          .get(),
+      );
+      await assertFails(
+        ctxOutsider()
+          .collection("alertas")
+          .doc(ORG_A)
+          .collection("items")
+          .doc("a1")
+          .get(),
+      );
+    });
   });
 
-  itRules("anónimo bloqueado en colección no declarada", async () => {
-    await assertFails(anonimo().doc("coleccion_inexistente/doc1").get());
+  describe("users/{uid} y usuarios/{uid} (perfil propio)", () => {
+    it("permite al dueño escribir su propio perfil en ambas colecciones", async () => {
+      const db = testEnv.authenticatedContext(OWNER_A).firestore();
+      await assertSucceeds(
+        db.collection("users").doc(OWNER_A).set({ nombre: "A" }),
+      );
+      await assertSucceeds(
+        db.collection("usuarios").doc(OWNER_A).set({ nombre: "A" }),
+      );
+    });
+
+    it("RECHAZA que otro usuario escriba el perfil ajeno", async () => {
+      await assertFails(
+        ctxOutsider()
+          .collection("users")
+          .doc(OWNER_A)
+          .set({ nombre: "Hackeado" }),
+      );
+    });
+  });
+
+  describe("qr_tokens (lectura pública, creación/revocación solo owner/editor) y fallback", () => {
+    it("permite lectura pública de un qr_token sin autenticación", async () => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await ctx
+          .firestore()
+          .collection("qr_tokens")
+          .doc("tok1")
+          .set({ organizationId: ORG_A, activo: true });
+      });
+      await assertSucceeds(ctxAnon().collection("qr_tokens").doc("tok1").get());
+    });
+
+    it("permite a owner/editor crear un qr_token; RECHAZA a lector", async () => {
+      await assertSucceeds(
+        ctxOwnerA().collection("qr_tokens").doc("tok2").set({
+          organizationId: ORG_A,
+          proyectoId: "p1",
+          activo: true,
+          geocerca: null,
+        }),
+      );
+      await assertFails(
+        ctxLectorA().collection("qr_tokens").doc("tok3").set({
+          organizationId: ORG_A,
+          proyectoId: "p1",
+          activo: true,
+          geocerca: null,
+        }),
+      );
+    });
+
+    it("RECHAZA cualquier acceso a una colección no reconocida (fallback deny-all)", async () => {
+      await assertFails(
+        ctxOwnerA()
+          .collection("coleccion_inventada_xyz")
+          .doc("x")
+          .set({ a: 1 }),
+      );
+    });
   });
 });

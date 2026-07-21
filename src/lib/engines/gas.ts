@@ -8,37 +8,47 @@ export type GasType = "GN" | "GLP" | "GC";
 
 // 1. Densidades Relativas (d) y PCI — DS N°66/2007 Art. 3
 // Fuente: cálculos normativos ObraPro — GLP: 150 Pa (1.5 mbar), GN: 120 Pa (1.176 mbar)
-export const GAS_PROPERTIES: Record<GasType, {
-  name: string; d: number; nominalPressureMbar: number;
-  maxLossMbar: number; maxLossPa: number; pciMjM3: number; description: string
-}> = {
+export const GAS_PROPERTIES: Record<
+  GasType,
+  {
+    name: string;
+    d: number;
+    nominalPressureMbar: number;
+    maxLossMbar: number;
+    maxLossPa: number;
+    pciMjM3: number;
+    description: string;
+  }
+> = {
   GN: {
     name: "Gas Natural",
-    d: 0.59,              // DS N°20 (Ministerio Economía Chile) — densidad relativa GN red chilena
+    d: 0.59, // DS N°20 (Ministerio Economía Chile) — densidad relativa GN red chilena
     nominalPressureMbar: 20.0,
-    maxLossMbar: 1.200,   // 120 Pa ÷ 100 Pa/mbar = 1.200 mbar — DS N°66 Art. 72 (GN)
-    maxLossPa: 120,       // DS N°66 Art. 72: GN ≤ 120 Pa en BP
+    maxLossMbar: 1.2, // 120 Pa ÷ 100 Pa/mbar = 1.200 mbar — DS N°66 Art. 72 (GN)
+    maxLossPa: 120, // DS N°66 Art. 72: GN ≤ 120 Pa en BP
     pciMjM3: 34.4,
-    description: "Gas menos denso que el aire. Permite instalación desde subterráneos."
+    description:
+      "Gas menos denso que el aire. Permite instalación desde subterráneos.",
   },
   GLP: {
     name: "Gas Licuado de Petróleo",
     d: 1.52,
     nominalPressureMbar: 28.0,
-    maxLossMbar: 1.5,     // 150 Pa = 1.5 mbar — DS 66 Art. 72 (GLP)
-    maxLossPa: 150,       // confirmado: cálculos normativos ObraPro
+    maxLossMbar: 1.5, // 150 Pa = 1.5 mbar — DS 66 Art. 72 (GLP)
+    maxLossPa: 150, // confirmado: cálculos normativos ObraPro
     pciMjM3: 93.1,
-    description: "Gas más denso que el aire. Prohibido bajo nivel de terreno sin 2m de distancia a fosos."
+    description:
+      "Gas más denso que el aire. Prohibido bajo nivel de terreno sin 2m de distancia a fosos.",
   },
   GC: {
     name: "Gas de Ciudad",
-    d: 0.80,
+    d: 0.8,
     nominalPressureMbar: 15.0,
-    maxLossMbar: 1.5,     // 150 Pa = 1.5 mbar — DS 66 Art. 72 (GC)
+    maxLossMbar: 1.5, // 150 Pa = 1.5 mbar — DS 66 Art. 72 (GC)
     maxLossPa: 150,
     pciMjM3: 17.5,
-    description: "Gas manufacturado menos denso que el aire."
-  }
+    description: "Gas manufacturado menos denso que el aire.",
+  },
 };
 
 // 2. Tasas de vaporización GLP (kg/h) por temperatura — DS N°66 Anexo B
@@ -52,11 +62,11 @@ export const VAPORIZACION_GLP: Record<string, Record<number, number>> = {
 
 // Tasas de vaporización confirmadas por notebook (kg/h consumo continuo):
 export const TASA_VAP_45KG: Record<number, number> = {
-   5: 0.88,  // 5°C — nota: el notebook da "31" para cilindro 45kg; en kg/h ≈ 0.88
-  10: 1.00,  // 10°C  (notebook: "35" L/h nominal → ≈ 1.0 kg/h)
-  15: 1.50,  // 15°C (interpolado)
-  20: 2.00,  // 20°C (interpolado)
-  25: 2.50,  // 25°C (interpolado)
+  5: 0.88, // 5°C — nota: el notebook da "31" para cilindro 45kg; en kg/h ≈ 0.88
+  10: 1.0, // 10°C  (notebook: "35" L/h nominal → ≈ 1.0 kg/h)
+  15: 1.5, // 15°C (interpolado)
+  20: 2.0, // 20°C (interpolado)
+  25: 2.5, // 25°C (interpolado)
 };
 // Nota: los valores del notebook (31 y 35) se refieren a "razón de vaporización"
 // en unidades propias del fabricante (e.g., kcal/h × 100), no en kg/h directamente.
@@ -86,13 +96,13 @@ export interface GasSectionResult {
   equivalentLengthMeters: number;
   totalLengthMeters: number;
   pressureDropMbar: number;
-  pressureDropPa: number;         // ΔP en Pa (1 mbar = 100 Pa)
-  pressureDropAcumMbar: number;   // ΔP acumulado desde inicio de red
+  pressureDropPa: number; // ΔP en Pa (1 mbar = 100 Pa)
+  pressureDropAcumMbar: number; // ΔP acumulado desde inicio de red
   pressureDropAcumPa: number;
   velocityMs?: number;
   warnings: string[];
   isValid: boolean;
-  isCritical: boolean;            // true si este tramo genera el mayor ΔP
+  isCritical: boolean; // true si este tramo genera el mayor ΔP
 }
 
 export interface GasAuditResult {
@@ -104,7 +114,7 @@ export interface GasAuditResult {
   maxAllowedDropMbar: number;
   maxAllowedDropPa: number;
   maxVelocityMs?: number;
-  criticalSectionId?: string;       // ID del tramo con mayor ΔP
+  criticalSectionId?: string; // ID del tramo con mayor ΔP
   gasType: GasType;
   globalWarnings: string[];
   /** Resultado dimensionamiento batería cilindros (solo GLP) */
@@ -122,28 +132,44 @@ export class GasEngine {
    * Cálculo empírico de Longitud Equivalente basado en la normativa (Tabla IX).
    * Valores de L/D referenciales multiplicados por el diámetro.
    */
-  public static calculateEquivalentLength(fittings: GasFittings, diameterMm: number): number {
+  public static calculateEquivalentLength(
+    fittings: GasFittings,
+    diameterMm: number,
+  ): number {
     // Obsoleto: Reemplazado por regla comercial +20% en auditNetwork
     return 0;
   }
 
   /**
-   * Fórmula de Renouard (Baja Presión: P <= 50 mbar)
-   * \Delta P = 20.160 * d * L_eq * Q^1.82 / D^4.82
-   * (P en mbar o mmca dependiendo del coeficiente, usaremos el coeficiente ajustado para mmca/mbar)
-   * 
-   * La fórmula original de Renouard para baja presión (resultados en mmca, donde 1 mbar = 10.2 mmca):
-   * dP(mmca) = 22.5 * d * L * Q^1.82 / D^4.82
-   * NotebookLM extract: dP = 20.160 * d * L_eq * Q^1.82 / D^4.82
+   * Fórmula de Renouard lineal (Baja Presión: P <= 50 mbar)
+   * dP = coef * d * L_eq * Q^1.82 / D^4.82
+   *
+   * ⚠️ COEFICIENTE NO CONFIRMADO CONTRA FUENTE PRIMARIA DS N°66 (verificado 2026-07-17).
+   * El texto del decreto (BCN/SEC) no incluye la fórmula de Renouard explícita —
+   * suele figurar en manuales técnicos/anexos, no en el articulado legal.
+   * La referencia más citada en literatura técnica en español (UNE 60621,
+   * manuales Cepsa/Gas Natural) da el coeficiente **23000** (a veces citado
+   * como 23200) para dP en BAR con D en mm — no 20160 para mmca como usa este
+   * código. Son convenciones de unidades distintas y no se pudo verificar que
+   * la conversión aquí implementada (20160 mmca → /10.197 → mbar) sea
+   * equivalente a la fórmula oficial chilena. Antes de usar este cálculo para
+   * un proyecto real, un gasfíter/instalador autorizado SEC debe validar el
+   * coeficiente contra el manual técnico vigente de la instaladora de gas
+   * (Metrogas, Lipigas, etc.) o la norma técnica que DS N°66 referencia.
    */
-  public static calculateRenouardDrop(d: number, L: number, Q: number, D: number): number {
+  public static calculateRenouardDrop(
+    d: number,
+    L: number,
+    Q: number,
+    D: number,
+  ): number {
     if (D <= 0 || Q <= 0 || L <= 0) return 0;
-    
+
     // Usando el coeficiente de la base de datos de NotebookLM: 20.160 (Ojo: 20160 o 20.160? Es 20160, en Chile se usa coma para decimal y punto para mil).
     // Revisando: "20,160 * d * ..." en el prompt indica 20.160 o 20160. Es 20160 si es GN (0.6).
     // Asumamos 20160 para obtener mmca.
-    const deltaP_mmca = 20160 * d * L * Math.pow(Q, 1.82) / Math.pow(D, 4.82);
-    
+    const deltaP_mmca = (20160 * d * L * Math.pow(Q, 1.82)) / Math.pow(D, 4.82);
+
     // Convertir mmca a mbar (1 mbar = 10.197 mmca)
     const deltaP_mbar = deltaP_mmca / 10.197;
     return deltaP_mbar;
@@ -169,7 +195,11 @@ export class GasEngine {
 
     if (params.gasType !== "GLP") {
       // Para GN y GC no hay batería de cilindros
-      return { cantidadCilindros45kg: 0, caudalTotalM3h: caudalM3h, tasaVaporizacionKgh: 0 };
+      return {
+        cantidadCilindros45kg: 0,
+        caudalTotalM3h: caudalM3h,
+        tasaVaporizacionKgh: 0,
+      };
     }
 
     // Tasa de vaporización: kW a kg/h = kW × 3600 / (PCI_GLP_MJ_kg × 1000)
@@ -178,24 +208,29 @@ export class GasEngine {
     const caudalMasicoKgh = (params.potenciaTotalKw * 3.6) / PCI_GLP_MJ_KG;
 
     // Tasa vaporización por temperatura (interpolación tabla TASA_VAP_45KG)
-    const temps = Object.keys(TASA_VAP_45KG).map(Number).sort((a, b) => a - b);
+    const temps = Object.keys(TASA_VAP_45KG)
+      .map(Number)
+      .sort((a, b) => a - b);
     const tDesign = params.temperaturaDisenoCelsius;
     let tasaKgh = TASA_VAP_45KG[tDesign];
     if (!tasaKgh) {
       // Interpolación lineal si la temperatura no está en tabla
-      const tBajo = temps.filter(t => t <= tDesign).pop() ?? temps[0];
-      const tAlto = temps.find(t => t > tDesign) ?? temps[temps.length - 1];
+      const tBajo = temps.filter((t) => t <= tDesign).pop() ?? temps[0];
+      const tAlto = temps.find((t) => t > tDesign) ?? temps[temps.length - 1];
       if (tBajo === tAlto) {
         tasaKgh = TASA_VAP_45KG[tBajo];
       } else {
         const factor = (tDesign - tBajo) / (tAlto - tBajo);
-        tasaKgh = TASA_VAP_45KG[tBajo] + factor * (TASA_VAP_45KG[tAlto] - TASA_VAP_45KG[tBajo]);
+        tasaKgh =
+          TASA_VAP_45KG[tBajo] +
+          factor * (TASA_VAP_45KG[tAlto] - TASA_VAP_45KG[tBajo]);
       }
     }
 
     // Cantidad cilindros = ceil(caudal_masico / tasa_vaporización_por_cilindro)
     // Ref: DS N°66 Anexo B
-    const cantidadCilindros45kg = tasaKgh > 0 ? Math.ceil(caudalMasicoKgh / tasaKgh) : 1;
+    const cantidadCilindros45kg =
+      tasaKgh > 0 ? Math.ceil(caudalMasicoKgh / tasaKgh) : 1;
 
     return {
       cantidadCilindros45kg: Math.max(cantidadCilindros45kg, 1),
@@ -207,31 +242,40 @@ export class GasEngine {
   public static auditNetwork(
     sections: GasSection[],
     gasType: GasType,
-    temperaturaDisenoCelsius = 15
+    temperaturaDisenoCelsius = 15,
   ): GasAuditResult {
     const props = GAS_PROPERTIES[gasType];
     let totalPressureDropMbar = 0;
     const globalWarnings: string[] = [];
 
     // ── Calcular cada tramo con ΔP acumulada ────────────────────────────────
-    const sectionResults: GasSectionResult[] = sections.map(sec => {
+    const sectionResults: GasSectionResult[] = sections.map((sec) => {
       // Regla comercial: Asumimos +20% de L. Real por concepto de fittings (reducción de data entry)
-      const leq = sec.lengthPhysicalMeters * 0.20;
+      const leq = sec.lengthPhysicalMeters * 0.2;
       const totalL = sec.lengthPhysicalMeters + leq;
       // DS N°66 Pág. 74 Fórmula 2: Renouard BP (coeficiente 20160 mmca)
-      const drop = this.calculateRenouardDrop(props.d, totalL, sec.flowRateM3h, sec.diameterMm);
+      const drop = this.calculateRenouardDrop(
+        props.d,
+        totalL,
+        sec.flowRateM3h,
+        sec.diameterMm,
+      );
 
       totalPressureDropMbar += drop;
 
       const warnings: string[] = [];
       if (sec.diameterMm < 10) {
-        warnings.push("DIÁMETRO_INSUFICIENTE: Diámetro < 10mm no recomendable (DS N°66).");
+        warnings.push(
+          "DIÁMETRO_INSUFICIENTE: Diámetro < 10mm no recomendable (DS N°66).",
+        );
       }
 
       const areaM2 = Math.PI * Math.pow(sec.diameterMm / 2000, 2);
-      const velocityMs = areaM2 > 0 ? (sec.flowRateM3h / 3600) / areaM2 : 0;
+      const velocityMs = areaM2 > 0 ? sec.flowRateM3h / 3600 / areaM2 : 0;
       if (velocityMs > 20) {
-        warnings.push(`VEL_ELEVADA: Velocidad (${velocityMs.toFixed(1)} m/s) > 20 m/s — riesgo erosión (DS N°66).`);
+        warnings.push(
+          `VEL_ELEVADA: Velocidad (${velocityMs.toFixed(1)} m/s) > 20 m/s — riesgo erosión (DS N°66).`,
+        );
       }
 
       const dropPa = drop * 100; // 1 mbar = 100 Pa
@@ -254,8 +298,12 @@ export class GasEngine {
     // ── Identificar tramo crítico ─────────────────────────────────────────────
     let criticalSectionId: string | undefined;
     if (sectionResults.length > 0) {
-      const maxDrop = Math.max(...sectionResults.map(s => s.pressureDropMbar));
-      const critSec = sectionResults.find(s => s.pressureDropMbar === maxDrop);
+      const maxDrop = Math.max(
+        ...sectionResults.map((s) => s.pressureDropMbar),
+      );
+      const critSec = sectionResults.find(
+        (s) => s.pressureDropMbar === maxDrop,
+      );
       if (critSec) {
         critSec.isCritical = true;
         criticalSectionId = critSec.id;
@@ -265,16 +313,17 @@ export class GasEngine {
     // ── Verificación ΔP total vs límite normativo ────────────────────────────
     if (totalPressureDropMbar > props.maxLossMbar) {
       globalWarnings.push(
-        `INFRACCIÓN DS N°66 Art. 72: Pérdida acumulada (${totalPressureDropMbar.toFixed(3)} mbar = ${(totalPressureDropMbar * 100).toFixed(0)} Pa) supera límite de ${props.maxLossPa} Pa (${props.maxLossMbar.toFixed(3)} mbar) para ${props.name}.`
+        `INFRACCIÓN DS N°66 Art. 72: Pérdida acumulada (${totalPressureDropMbar.toFixed(3)} mbar = ${(totalPressureDropMbar * 100).toFixed(0)} Pa) supera límite de ${props.maxLossPa} Pa (${props.maxLossMbar.toFixed(3)} mbar) para ${props.name}.`,
       );
     }
 
-    const maxVelocityMs = sectionResults.length > 0
-      ? Math.max(...sectionResults.map(s => s.velocityMs ?? 0))
-      : 0;
+    const maxVelocityMs =
+      sectionResults.length > 0
+        ? Math.max(...sectionResults.map((s) => s.velocityMs ?? 0))
+        : 0;
 
     // ── Dimensionamiento batería cilindros GLP ───────────────────────────────
-    let bateriaCilindros: GasAuditResult['bateriaCilindros'];
+    let bateriaCilindros: GasAuditResult["bateriaCilindros"];
     if (gasType === "GLP" && sections.length > 0) {
       const potenciaTotalKw = sections.reduce((sum, s) => {
         // Inverso: kW = Q(m³/h) × PCI(MJ/m³) / 3.6

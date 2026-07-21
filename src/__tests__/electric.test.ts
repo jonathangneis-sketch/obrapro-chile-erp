@@ -8,14 +8,20 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { ElectricalEngine, LIMITES_RIC, type RICTableroInput } from "../lib/engines/electric";
+import {
+  ElectricalEngine,
+  LIMITES_RIC,
+  type RICTableroInput,
+} from "../lib/engines/electric";
 
 // ── Límites de referencia normativa ─────────────────────────────────────────
 const LIMITE_TERMINAL_PCT = 3.0; // RIC N°3 Art. 5.1.3
-const LIMITE_TOTAL_PCT    = 5.0; // RIC N°3 Art. 5.1.3
+const LIMITE_TOTAL_PCT = 5.0; // RIC N°3 Art. 5.1.3
 
 // ── Helper: tablero mínimo para un circuito ──────────────────────────────────
-function buildTablero(circuito: RICTableroInput["circuits"][0]): RICTableroInput {
+function buildTablero(
+  circuito: RICTableroInput["circuits"][0],
+): RICTableroInput {
   return {
     id: "T1",
     name: "Tablero Test",
@@ -25,7 +31,6 @@ function buildTablero(circuito: RICTableroInput["circuits"][0]): RICTableroInput
 }
 
 describe("ElectricalEngine — Límites Normativos RIC", () => {
-
   // ────────────────────────────────────────────────────────────────────────────
   // TEST 1: Constantes del módulo coinciden con la norma
   // ────────────────────────────────────────────────────────────────────────────
@@ -52,7 +57,9 @@ describe("ElectricalEngine — Límites Normativos RIC", () => {
     });
     const result = ElectricalEngine.auditTablero(tablero);
     const circResult = result.circuitResults[0];
-    expect(circResult.voltageDropPercent).toBeLessThanOrEqual(LIMITE_TERMINAL_PCT);
+    expect(circResult.voltageDropPercent).toBeLessThanOrEqual(
+      LIMITE_TERMINAL_PCT,
+    );
   });
 
   // ────────────────────────────────────────────────────────────────────────────
@@ -75,7 +82,9 @@ describe("ElectricalEngine — Límites Normativos RIC", () => {
     // Id < In
     expect(circResult.currentIn).toBeLessThan(circResult.disyuntorAmpNominal);
     // In ≤ Iz
-    expect(circResult.disyuntorAmpNominal).toBeLessThanOrEqual(circResult.cableAmpacityCorregida);
+    expect(circResult.disyuntorAmpNominal).toBeLessThanOrEqual(
+      circResult.cableAmpacityCorregida,
+    );
   });
 
   // ────────────────────────────────────────────────────────────────────────────
@@ -121,7 +130,16 @@ describe("ElectricalEngine — Límites Normativos RIC", () => {
       name: "Tablero Industrial",
       phases: 3,
       circuits: [
-        { id: "C4", name: "Motor 3F", powerWatts: 15000, lengthMeters: 20, cantidadCentros: 1, type: "FUERZA", location: "INTERIOR", phases: 3 },
+        {
+          id: "C4",
+          name: "Motor 3F",
+          powerWatts: 15000,
+          lengthMeters: 20,
+          cantidadCentros: 1,
+          type: "FUERZA",
+          location: "INTERIOR",
+          phases: 3,
+        },
       ],
     };
     const result = ElectricalEngine.auditTablero(tablero);
@@ -133,12 +151,12 @@ describe("ElectricalEngine — Límites Normativos RIC", () => {
   // ────────────────────────────────────────────────────────────────────────────
   it("Demanda vivienda 80m² (potencia instalada 3000W) → 3000 VA/W (RIC N°3 Tabla 3.4)", () => {
     const result = ElectricalEngine.calculateFeeder({
-      tipoEdificio: 'VIVIENDA',
+      tipoEdificio: "VIVIENDA",
       potenciaTotalW: 3000,
       longitudM: 20,
       fases: 1,
       temperaturaAmbC: 25,
-      numCondDucto: 2
+      numCondDucto: 2,
     });
     // Vivienda de 80m2 corresponde a potencia mínima instalada de 3000W.
     // Primeros 3kW se demandan al 100%. Resultado debe ser 3000 VA (W).

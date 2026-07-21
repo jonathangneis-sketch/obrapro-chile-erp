@@ -22,11 +22,14 @@ export class ResourceService {
       categoria: resource.categoria,
       unidad: resource.unidad,
       codigoClasificacion: resource.codigoClasificacion,
-      precioSnapshot: resource.precioBase
+      precioSnapshot: resource.precioBase,
     };
   }
 
-  async getResource(organizationId: string, id: string): Promise<Resource | null> {
+  async getResource(
+    organizationId: string,
+    id: string,
+  ): Promise<Resource | null> {
     return await this.repo.getById(organizationId, id);
   }
 
@@ -38,12 +41,17 @@ export class ResourceService {
     return await this.repo.listInactiveByOrganization(organizationId);
   }
 
-  async createResource(resource: Omit<Resource, "codigo" | "activo">): Promise<Resource> {
-    const codigo = await this.repo.getNextCode(resource.organizationId, resource.categoria);
+  async createResource(
+    resource: Omit<Resource, "codigo" | "activo">,
+  ): Promise<Resource> {
+    const codigo = await this.repo.getNextCode(
+      resource.organizationId,
+      resource.categoria,
+    );
     const newResource: Resource = {
       ...resource,
       codigo,
-      activo: true
+      activo: true,
     };
     await this.repo.create(newResource);
     return newResource;
@@ -52,13 +60,19 @@ export class ResourceService {
   /**
    * Actualiza un recurso protegiendo campos estructurales si ya está en uso.
    */
-  async updateResource(organizationId: string, id: string, updates: Partial<Resource>): Promise<void> {
+  async updateResource(
+    organizationId: string,
+    id: string,
+    updates: Partial<Resource>,
+  ): Promise<void> {
     const isUsed = await this.apuRepo.isResourceUsed(id);
-    
+
     if (isUsed) {
       // Si está en uso, no se puede cambiar nombre, unidad, ni categoría.
       if (updates.descripcion || updates.unidad || updates.categoria) {
-        throw new Error("RECURSO_EN_USO: No se pueden modificar campos estructurales de un recurso que ya forma parte de un APU. Debes crear un recurso nuevo.");
+        throw new Error(
+          "RECURSO_EN_USO: No se pueden modificar campos estructurales de un recurso que ya forma parte de un APU. Debes crear un recurso nuevo.",
+        );
       }
     }
 

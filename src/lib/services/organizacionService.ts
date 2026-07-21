@@ -13,8 +13,14 @@
 
 import { db, isFirebaseReady } from "@/lib/firebase";
 import {
-  doc, getDoc, setDoc, serverTimestamp,
-  collection, query, where, getDocs
+  doc,
+  getDoc,
+  setDoc,
+  serverTimestamp,
+  collection,
+  query,
+  where,
+  getDocs,
 } from "firebase/firestore";
 import type { User } from "firebase/auth";
 import {
@@ -27,7 +33,9 @@ import { safeGetItem, safeSetItem } from "@/lib/utils/storage";
 
 const cacheKey = (uid: string) => `obrapro_org_${uid}`;
 
-function orgPersonal(user: Pick<User, "uid" | "displayName" | "isAnonymous">): Organizacion {
+function orgPersonal(
+  user: Pick<User, "uid" | "displayName" | "isAnonymous">,
+): Organizacion {
   return {
     id: orgPersonalId(user.uid),
     tipo: "personal",
@@ -47,7 +55,7 @@ export const organizacionService = {
    * Se invoca en cada login; solo escribe si el documento no existe.
    */
   async asegurarOrgPersonal(
-    user: Pick<User, "uid" | "displayName" | "isAnonymous">
+    user: Pick<User, "uid" | "displayName" | "isAnonymous">,
   ): Promise<SesionActiva> {
     const org = orgPersonal(user);
     const sesion: SesionActiva = {
@@ -73,7 +81,7 @@ export const organizacionService = {
       console.warn(
         "[organizacionService] No se pudo asegurar la organización personal. " +
           "Se continúa con sesión local; el proxy revalidará.",
-        error
+        error,
       );
     }
     return sesion;
@@ -107,7 +115,7 @@ export const organizacionService = {
    */
   async listarWorkspacesDeUsuario(
     uid: string,
-    displayName: string | null
+    displayName: string | null,
   ): Promise<Organizacion[]> {
     const personalId = orgPersonalId(uid);
     const fallback: Organizacion = {
@@ -125,11 +133,11 @@ export const organizacionService = {
       // Buscar todas las orgs donde el uid es miembro
       const q = query(
         collection(db, "organizaciones"),
-        where(`members.${uid}`, "!=", null)
+        where(`members.${uid}`, "!=", null),
       );
       const snap = await getDocs(q);
       const orgs = snap.docs
-        .map(d => ({ ...(d.data() as Organizacion), id: d.id }))
+        .map((d) => ({ ...(d.data() as Organizacion), id: d.id }))
         .sort((a, b) => {
           // Personal siempre primero
           if (a.id === personalId) return -1;
@@ -138,7 +146,7 @@ export const organizacionService = {
         });
 
       // Si no tiene org personal en Firestore, la agregamos igual
-      if (!orgs.find(o => o.id === personalId)) {
+      if (!orgs.find((o) => o.id === personalId)) {
         orgs.unshift(fallback);
       }
       return orgs;
@@ -151,10 +159,7 @@ export const organizacionService = {
    * Crea un nuevo workspace de empresa.
    * RUT es opcional — no bloquea la creación si no existe.
    */
-  async crearEmpresa(
-    uid: string,
-    datos: EmpresaDatos
-  ): Promise<Organizacion> {
+  async crearEmpresa(uid: string, datos: EmpresaDatos): Promise<Organizacion> {
     const id = `empresa_${uid}_${Date.now()}`;
     const org: Organizacion = {
       id,
@@ -163,16 +168,18 @@ export const organizacionService = {
       members: { [uid]: "owner" },
       creadoEn: new Date().toISOString(),
       creadoPor: uid,
-      ...(datos.rut       ? { rut: datos.rut }             : {}),
+      ...(datos.rut ? { rut: datos.rut } : {}),
       ...(datos.razonSocial ? { razonSocial: datos.razonSocial } : {}),
-      ...(datos.giro      ? { giro: datos.giro }           : {}),
+      ...(datos.giro ? { giro: datos.giro } : {}),
     };
 
     if (isFirebaseReady) {
-      await setDoc(doc(db, "organizaciones", id), { ...org, _ts: serverTimestamp() });
+      await setDoc(doc(db, "organizaciones", id), {
+        ...org,
+        _ts: serverTimestamp(),
+      });
     }
     safeSetItem(cacheKey(id), org);
     return org;
   },
 };
-

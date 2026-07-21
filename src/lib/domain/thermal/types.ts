@@ -4,30 +4,48 @@
  */
 
 // ── Re-exports del motor legado ──────────────────────────────────────────────
-export type { ZonaClimatica, MaterialLayer, ThermalComplex, ThermalAuditResult } from '@/lib/engines/thermal';
+export type {
+  ZonaClimatica,
+  MaterialLayer,
+  ThermalComplex,
+  ThermalAuditResult,
+} from "@/lib/engines/thermal";
 
 // ── Zona térmica Res. 1636 (9 zonas) ─────────────────────────────────────────
-export type ZonaTermicaLetra = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I';
+export type ZonaTermicaLetra =
+  | "A"
+  | "B"
+  | "C"
+  | "D"
+  | "E"
+  | "F"
+  | "G"
+  | "H"
+  | "I";
 
 // ── Tipos de elemento constructivo ───────────────────────────────────────────
-export type TipoElemento = 'MURO' | 'TECHO' | 'PISO' | 'VENTANA';
+export type TipoElemento = "MURO" | "TECHO" | "PISO" | "VENTANA";
 
 // ── Tipo de solución constructiva ─────────────────────────────────────────────
-export type TipoSolucion = 'HOMOGENEA' | 'HETEROGENEA';
+export type TipoSolucion = "HOMOGENEA" | "HETEROGENEA";
 
 // ── Orientación de fachada ────────────────────────────────────────────────────
-export type OrientacionFachada = 'NORTE' | 'SUR' | 'ORIENTE_PONIENTE' | 'GLOBAL';
+export type OrientacionFachada =
+  | "NORTE"
+  | "SUR"
+  | "ORIENTE_PONIENTE"
+  | "GLOBAL";
 
 // ── Dirección de flujo de calor (determina RSi) ───────────────────────────────
-export type DireccionFlujoCalor = 'HORIZONTAL' | 'ASCENDENTE' | 'DESCENDENTE';
+export type DireccionFlujoCalor = "HORIZONTAL" | "ASCENDENTE" | "DESCENDENTE";
 
 // ── Capa de elemento homogéneo ────────────────────────────────────────────────
 
 export interface CapaHomogenea {
   id: string;
   nombre: string;
-  espesormM: number;     // Espesor en metros
-  lambdaWmK: number;    // Conductividad térmica W/(m·K)
+  espesormM: number; // Espesor en metros
+  lambdaWmK: number; // Conductividad térmica W/(m·K)
 }
 
 // ── Sección de elemento heterogéneo (capas en paralelo) ──────────────────────
@@ -41,9 +59,9 @@ export interface CapaHomogenea {
 export interface SeccionHeterogenea {
   id: string;
   nombre: string;
-  fraccion: number;      // 0.0–1.0 (fracción de la superficie total)
-  espesormM: number;     // Espesor de la capa (mismo para todas las secciones)
-  lambdaWmK: number;    // Conductividad térmica W/(m·K)
+  fraccion: number; // 0.0–1.0 (fracción de la superficie total)
+  espesormM: number; // Espesor de la capa (mismo para todas las secciones)
+  lambdaWmK: number; // Conductividad térmica W/(m·K)
 }
 
 // ── Elemento constructivo ─────────────────────────────────────────────────────
@@ -91,11 +109,11 @@ export interface VidriazaFachadaResult {
   superficieVentanasM2: number;
   porcentajeReal: number;
   porcentajeMaximoPct: number;
-  uVentanaPromedio: number;     // U promedio ponderado de las ventanas (W/m²K)
-  uVentanaMaximaZona: number;  // U máxima admisible según zona
+  uVentanaPromedio: number; // U promedio ponderado de las ventanas (W/m²K)
+  uVentanaMaximaZona: number; // U máxima admisible según zona
   cumplePorcentaje: boolean;
   cumpleU: boolean;
-  cumple: boolean;              // true solo si ambos checks pasan
+  cumple: boolean; // true solo si ambos checks pasan
   warnings: string[];
 }
 

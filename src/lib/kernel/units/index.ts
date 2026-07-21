@@ -16,4 +16,4 @@ export const UNITS = {
   PORCENTAJE: "%",
 } as const;
 
-export type StandardUnit = typeof UNITS[keyof typeof UNITS];
+export type StandardUnit = (typeof UNITS)[keyof typeof UNITS];

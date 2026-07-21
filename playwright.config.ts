@@ -37,8 +37,19 @@ export default defineConfig({
   /* Configure projects for major browsers */
   projects: [
     {
+      // Corre primero: autentica una cuenta E2E real y guarda storageState.
+      // Ver e2e/auth.setup.ts para el porqué (Auth Emulator no es viable
+      // porque src/proxy.ts valida contra la JWKS real de Google).
+      name: 'setup',
+      testMatch: /auth\.setup\.ts/,
+    },
+    {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: path.resolve(process.cwd(), 'playwright/.auth/user.json'),
+      },
+      dependencies: ['setup'],
     },
     // {
     //   name: 'firefox',

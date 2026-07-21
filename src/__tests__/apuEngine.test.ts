@@ -1,12 +1,16 @@
 import { describe, it, expect, vi } from "vitest";
 import { APUService } from "../lib/services/APUService";
 import { APUDetail, ResourceSnapshot } from "../types/apu";
-import { LEYES_SOCIALES_PCT, LEYES_SOCIALES, APUEngine } from "../lib/engines/apuEngine";
+import {
+  LEYES_SOCIALES_PCT,
+  LEYES_SOCIALES,
+  APUEngine,
+} from "../lib/engines/apuEngine";
 
 vi.mock("../lib/firebase", () => ({
   db: {},
   auth: {},
-  storage: {}
+  storage: {},
 }));
 
 describe("ObraPro Chile - APU Calculation Engine", () => {
@@ -21,11 +25,11 @@ describe("ObraPro Chile - APU Calculation Engine", () => {
         precioSnapshot: 1000,
         codigo: "M01",
         descripcion: "Cemento",
-        unidad: "bolsa"
+        unidad: "bolsa",
       },
       rendimiento: 2,
       factorAjuste: 1,
-      subtotal: 0
+      subtotal: 0,
     };
 
     const cost = apuService.calculateDetailCost(detail, 0);
@@ -41,11 +45,11 @@ describe("ObraPro Chile - APU Calculation Engine", () => {
         precioSnapshot: 1000,
         codigo: "M02",
         descripcion: "Arena",
-        unidad: "m3"
+        unidad: "m3",
       },
       rendimiento: 10,
       factorAjuste: 1.05, // 5% de merma
-      subtotal: 0
+      subtotal: 0,
     };
 
     const cost = apuService.calculateDetailCost(detail, 0);
@@ -63,11 +67,11 @@ describe("ObraPro Chile - APU Calculation Engine", () => {
         precioSnapshot: 50000,
         codigo: "E01",
         descripcion: "Retroexcavadora",
-        unidad: "día"
+        unidad: "día",
       },
       rendimiento: 1,
-      factorAjuste: 1.10, // 10% pérdida de eficiencia
-      subtotal: 0
+      factorAjuste: 1.1, // 10% pérdida de eficiencia
+      subtotal: 0,
     };
 
     const cost = apuService.calculateDetailCost(detail, 0);
@@ -85,14 +89,14 @@ describe("ObraPro Chile - APU Calculation Engine", () => {
         precioSnapshot: 40000,
         codigo: "MO01",
         descripcion: "Albañil",
-        unidad: "día"
+        unidad: "día",
       },
       rendimiento: 2,
       factorAjuste: 1,
-      subtotal: 0
+      subtotal: 0,
     };
 
-    const costMO = apuService.calculateDetailCost(detailManoObra, 0.40); // 40% Leyes Sociales
+    const costMO = apuService.calculateDetailCost(detailManoObra, 0.4); // 40% Leyes Sociales
     // Base = 2 * 40000 = 80000
     // + 40% Leyes Sociales = 80000 * 1.4 = 112000
     expect(costMO).toBe(112000);
@@ -105,14 +109,14 @@ describe("ObraPro Chile - APU Calculation Engine", () => {
         precioSnapshot: 40000,
         codigo: "E02",
         descripcion: "Generador",
-        unidad: "día"
+        unidad: "día",
       },
       rendimiento: 2,
       factorAjuste: 1,
-      subtotal: 0
+      subtotal: 0,
     };
 
-    const costEQ = apuService.calculateDetailCost(detailEquipoIncorrecto, 0.40);
+    const costEQ = apuService.calculateDetailCost(detailEquipoIncorrecto, 0.4);
     // Base = 2 * 40000 = 80000. No se aplican leyes sociales.
     expect(costEQ).toBe(80000);
   });
@@ -120,31 +124,46 @@ describe("ObraPro Chile - APU Calculation Engine", () => {
   // ── Tests normativos leyes sociales ──────────────────────────────────────
 
   it("LEYES_SOCIALES_PCT default debe ser ≥ 60% (mínimo profesional CChC/ONDAC)", () => {
-    expect(LEYES_SOCIALES_PCT).toBeGreaterThanOrEqual(LEYES_SOCIALES.minProfesional);
+    expect(LEYES_SOCIALES_PCT).toBeGreaterThanOrEqual(
+      LEYES_SOCIALES.minProfesional,
+    );
     // El 30% y 20% son valores académicos — inaceptables en presupuestos reales
-    expect(LEYES_SOCIALES_PCT).not.toBe(0.30);
-    expect(LEYES_SOCIALES_PCT).not.toBe(0.20);
+    expect(LEYES_SOCIALES_PCT).not.toBe(0.3);
+    expect(LEYES_SOCIALES_PCT).not.toBe(0.2);
   });
 
   it("LEYES_SOCIALES.minProfesional debe ser 0.60", () => {
-    expect(LEYES_SOCIALES.minProfesional).toBe(0.60);
+    expect(LEYES_SOCIALES.minProfesional).toBe(0.6);
   });
 
   it("APUEngine aplica leyes sociales correctamente con MO HD/UO", () => {
     // Maestro 1ª: $60.000/jornada, 0.50 HD/m² → 2 m²/jornada
     // Costo MO por m² = 60000 × 0.50 × (1 + 0.65) = 49500
-    const mo = APUEngine.calcularManoObra([{
-      id: "mo1", cargo: "Maestro", sueldoDiarioCLP: 60000, rendimientoHD: 0.50
-    }], 0.65);
+    const mo = APUEngine.calcularManoObra(
+      [
+        {
+          id: "mo1",
+          cargo: "Maestro",
+          sueldoDiarioCLP: 60000,
+          rendimientoHD: 0.5,
+        },
+      ],
+      0.65,
+    );
     expect(mo[0].costoUnitario).toBeCloseTo(49500, 0);
   });
 
   it("APUEngine con LS 0.65: costo MO mayor que con 0.30 (validación regresión)", () => {
-    const moBase = [{
-      id: "mo1", cargo: "Maestro", sueldoDiarioCLP: 50000, rendimientoHD: 1.0
-    }];
+    const moBase = [
+      {
+        id: "mo1",
+        cargo: "Maestro",
+        sueldoDiarioCLP: 50000,
+        rendimientoHD: 1.0,
+      },
+    ];
     const con65 = APUEngine.calcularManoObra(moBase, 0.65)[0].costoUnitario!;
-    const con30 = APUEngine.calcularManoObra(moBase, 0.30)[0].costoUnitario!;
+    const con30 = APUEngine.calcularManoObra(moBase, 0.3)[0].costoUnitario!;
     expect(con65).toBeGreaterThan(con30);
     expect(con65).toBeCloseTo(82500, 0); // 50000 × 1 × 1.65
     expect(con30).toBeCloseTo(65000, 0); // 50000 × 1 × 1.30
@@ -160,7 +179,7 @@ describe("ObraPro Chile - APU Calculation Engine", () => {
       creadoEn: "now",
       actualizadoEn: "now",
       rendimientoDiario: 1,
-      leyesSocialesPct: 0.40, // 40% leyes sociales global
+      leyesSocialesPct: 0.4, // 40% leyes sociales global
       version: 1,
       estado: "VIGENTE",
       recursosIds: [],
@@ -168,19 +187,33 @@ describe("ObraPro Chile - APU Calculation Engine", () => {
       detalles: [
         {
           id: "d_1",
-          recurso: { recursoId: "m_1", categoria: "MATERIAL", precioSnapshot: 5000, codigo: "x", descripcion: "x", unidad: "x" },
+          recurso: {
+            recursoId: "m_1",
+            categoria: "MATERIAL",
+            precioSnapshot: 5000,
+            codigo: "x",
+            descripcion: "x",
+            unidad: "x",
+          },
           rendimiento: 10,
           factorAjuste: 1.05, // 5% merma -> 10.5 * 5000 = 52500
-          subtotal: 0
+          subtotal: 0,
         },
         {
           id: "d_2",
-          recurso: { recursoId: "mo_1", categoria: "MANO_OBRA", precioSnapshot: 30000, codigo: "y", descripcion: "y", unidad: "y" },
+          recurso: {
+            recursoId: "mo_1",
+            categoria: "MANO_OBRA",
+            precioSnapshot: 30000,
+            codigo: "y",
+            descripcion: "y",
+            unidad: "y",
+          },
           rendimiento: 2,
           factorAjuste: 1,
-          subtotal: 0
-        }
-      ]
+          subtotal: 0,
+        },
+      ],
     });
 
     expect(apuCalculado.detalles[0].subtotal).toBe(52500);

@@ -10,7 +10,10 @@
  */
 
 import { estadoHerramientaService } from "./estadoHerramientaService";
-import type { ExpedienteDOM, EstadoTramiteDOM } from "@/lib/domain/permisos/tipos";
+import type {
+  ExpedienteDOM,
+  EstadoTramiteDOM,
+} from "@/lib/domain/permisos/tipos";
 import { PermisosError } from "@/lib/domain/permisos/tipos";
 import {
   defaultExpedienteDOM,
@@ -41,7 +44,7 @@ export const permisosService = {
   async cargar(proyectoId: string): Promise<ExpedienteDOM | null> {
     const { estado } = await estadoHerramientaService.cargar<ExpedienteDOM>(
       proyectoId,
-      HERRAMIENTA
+      HERRAMIENTA,
     );
     return estado?.data ?? null;
   },
@@ -59,13 +62,13 @@ export const permisosService = {
     organizationId: string,
     tipoPermiso: TipoPermisoDOM,
     municipalidad: string,
-    creadoPor: string
+    creadoPor: string,
   ): Promise<ExpedienteDOM> {
     if (!municipalidad.trim()) {
       throw new PermisosError(
         "MUNICIPALIDAD_REQUERIDA",
         "municipalidad",
-        "La municipalidad es requerida para crear el expediente."
+        "La municipalidad es requerida para crear el expediente.",
       );
     }
 
@@ -73,7 +76,7 @@ export const permisosService = {
       proyectoId,
       organizationId,
       tipoPermiso,
-      creadoPor
+      creadoPor,
     );
     expediente.municipalidad = municipalidad;
 
@@ -81,7 +84,7 @@ export const permisosService = {
       proyectoId,
       HERRAMIENTA,
       expediente,
-      "Expediente DOM creado"
+      "Expediente DOM creado",
     );
     return expediente;
   },
@@ -99,15 +102,23 @@ export const permisosService = {
     proyectoId: string,
     nuevoEstado: EstadoTramiteDOM,
     razon: string,
-    fechaIngreso?: string
+    fechaIngreso?: string,
   ): Promise<ExpedienteDOM> {
     if (!razon.trim()) {
-      throw new PermisosError("RAZON_REQUERIDA", "razon", "Se requiere una razón para el cambio de estado.");
+      throw new PermisosError(
+        "RAZON_REQUERIDA",
+        "razon",
+        "Se requiere una razón para el cambio de estado.",
+      );
     }
 
     const expediente = await this.cargar(proyectoId);
     if (!expediente) {
-      throw new PermisosError("FECHA_REQUERIDA", "expediente", "No existe expediente DOM para este proyecto.");
+      throw new PermisosError(
+        "FECHA_REQUERIDA",
+        "expediente",
+        "No existe expediente DOM para este proyecto.",
+      );
     }
 
     // Valida la transición (lanza PermisosError si inválida)
@@ -126,13 +137,13 @@ export const permisosService = {
         throw new PermisosError(
           "FECHA_REQUERIDA",
           "fechaIngreso",
-          "Se requiere la fecha de ingreso para calcular el plazo legal."
+          "Se requiere la fecha de ingreso para calcular el plazo legal.",
         );
       }
       actualizado.fechaIngreso = fechaIngreso;
       actualizado.fechaVencimientoLegal = calcularFechaVencimiento(
         fechaIngreso,
-        expediente.tipoPermiso
+        expediente.tipoPermiso,
       );
     }
 
@@ -140,7 +151,7 @@ export const permisosService = {
       proyectoId,
       HERRAMIENTA,
       actualizado,
-      razon
+      razon,
     );
     return actualizado;
   },
@@ -155,18 +166,27 @@ export const permisosService = {
   async actualizarDocumento(
     proyectoId: string,
     documentoId: string,
-    updates: Partial<Pick<ExpedienteDOM["documentos"][0], "estado" | "urlDescarga" | "observacion">>,
-    razon: string
+    updates: Partial<
+      Pick<
+        ExpedienteDOM["documentos"][0],
+        "estado" | "urlDescarga" | "observacion"
+      >
+    >,
+    razon: string,
   ): Promise<ExpedienteDOM> {
     const expediente = await this.cargar(proyectoId);
     if (!expediente) {
-      throw new PermisosError("FECHA_REQUERIDA", "expediente", "No existe expediente para este proyecto.");
+      throw new PermisosError(
+        "FECHA_REQUERIDA",
+        "expediente",
+        "No existe expediente para este proyecto.",
+      );
     }
 
     const documentos = expediente.documentos.map((d) =>
       d.id === documentoId
         ? { ...d, ...updates, actualizadoEn: new Date().toISOString() }
-        : d
+        : d,
     );
 
     const actualizado: ExpedienteDOM = {
@@ -180,7 +200,7 @@ export const permisosService = {
       proyectoId,
       HERRAMIENTA,
       actualizado,
-      razon
+      razon,
     );
     return actualizado;
   },
@@ -193,11 +213,15 @@ export const permisosService = {
     proyectoId: string,
     descripcion: string,
     documentosAfectados: string[],
-    normaCitada?: string
+    normaCitada?: string,
   ): Promise<ExpedienteDOM> {
     const expediente = await this.cargar(proyectoId);
     if (!expediente) {
-      throw new PermisosError("FECHA_REQUERIDA", "expediente", "No existe expediente.");
+      throw new PermisosError(
+        "FECHA_REQUERIDA",
+        "expediente",
+        "No existe expediente.",
+      );
     }
 
     const nuevaObs = {
@@ -222,7 +246,7 @@ export const permisosService = {
       proyectoId,
       HERRAMIENTA,
       actualizado,
-      actualizado.razon
+      actualizado.razon,
     );
     return actualizado;
   },

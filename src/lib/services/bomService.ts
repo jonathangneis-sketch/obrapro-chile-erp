@@ -2,7 +2,10 @@ import { BOMItemV1 } from "@/types/engineering";
 import { TableroAuditResult } from "../engines/electric";
 import { TramoAPResult, ArranqueResult } from "../engines/hydraulic";
 import { GasSection, GasType, GasAuditResult } from "../engines/gas";
-import type { GasTramoDomainInput, GasNetworkResult } from "../domain/gas/types";
+import type {
+  GasTramoDomainInput,
+  GasNetworkResult,
+} from "../domain/gas/types";
 
 import { estadoHerramientaService } from "./estadoHerramientaService";
 import { PartidaAPU } from "@/lib/engines/apuEngine";
@@ -32,14 +35,20 @@ export class BOMService {
    * Sincroniza un listado de materiales (BOM V1) con el presupuesto del proyecto (Capítulo 3).
    * Persiste la integración directamente en Firestore como fuente de verdad.
    */
-  public static async syncToBudget(projectId: string, bomItems: BOMItemV1[]): Promise<void> {
+  public static async syncToBudget(
+    projectId: string,
+    bomItems: BOMItemV1[],
+  ): Promise<void> {
     if (!projectId) return;
 
     try {
       // 1. Cargar estado actual de Presupuesto
-      const result = await estadoHerramientaService.cargar<EstadoPresupuesto>(projectId, "presupuesto");
+      const result = await estadoHerramientaService.cargar<EstadoPresupuesto>(
+        projectId,
+        "presupuesto",
+      );
       const estado = result.estado?.data;
-      
+
       // Si el presupuesto no existe, lo inicializamos con lo mínimo
       const presupuesto: EstadoPresupuesto = estado || {
         capitulos: [
@@ -51,20 +60,22 @@ export class BOMService {
         ],
         cierre: { gastosGeneralesPct: 12, utilidadPct: 8, imprevistosPct: 3 },
         mandante: "Mandante",
-        contratista: "Contratista"
+        contratista: "Contratista",
       };
 
       // 2. Buscar o crear el capítulo 3 (Instalaciones)
-      let cap3 = presupuesto.capitulos.find(c => c.id === "3");
+      let cap3 = presupuesto.capitulos.find((c) => c.id === "3");
       if (!cap3) {
         cap3 = { id: "3", nombre: "Instalaciones", partidas: [] };
         presupuesto.capitulos.push(cap3);
       }
 
       // 3. Inyectar / actualizar partidas del BOM
-      bomItems.forEach(item => {
-        const existing = cap3!.partidas.find(p => p.descripcion === item.description);
-        
+      bomItems.forEach((item) => {
+        const existing = cap3!.partidas.find(
+          (p) => p.descripcion === item.description,
+        );
+
         if (existing) {
           existing.cantidad = item.quantity;
           existing.totalNeto = existing.cantidad * existing.precioUnitario;
@@ -81,11 +92,15 @@ export class BOMService {
           });
         }
       });
-      
-      // 4. Guardar en Firestore
-      await estadoHerramientaService.guardar(projectId, "presupuesto", presupuesto, "Integración desde Módulo BOM");
 
-    } catch(e) {
+      // 4. Guardar en Firestore
+      await estadoHerramientaService.guardar(
+        projectId,
+        "presupuesto",
+        presupuesto,
+        "Integración desde Módulo BOM",
+      );
+    } catch (e) {
       console.error("[BOMService] Error syncing to APU budget:", e);
       throw new Error("No se pudo sincronizar con Firestore.");
     }
@@ -106,7 +121,7 @@ export class BOMService {
       code: "TAB-01",
       unit: "UN",
       quantity: 1,
-      description: `Tablero de Distribución ${t.tipoEmpalme} (In= ${t.disyuntorGeneralAmp}A)`
+      description: `Tablero de Distribución ${t.tipoEmpalme} (In= ${t.disyuntorGeneralAmp}A)`,
     });
 
     // 2. Disyuntor General
@@ -115,23 +130,23 @@ export class BOMService {
       code: "DIS-GEN",
       unit: "UN",
       quantity: 1,
-      description: `Disyuntor Termomagnético General Curva C ${t.phases}x${t.disyuntorGeneralAmp}A`
+      description: `Disyuntor Termomagnético General Curva C ${t.phases}x${t.disyuntorGeneralAmp}A`,
     });
 
     // 3. Diferenciales
     t.diferenciales?.forEach((dif, i) => {
       bom.push({
         category: "Eléctrico",
-        code: `DIF-${String(i + 1).padStart(2, '0')}`,
+        code: `DIF-${String(i + 1).padStart(2, "0")}`,
         unit: "UN",
         quantity: 1,
-        description: `Interruptor Diferencial ${dif.capacidadAmp}A / ${dif.sensibilidadMa}mA`
+        description: `Interruptor Diferencial ${dif.capacidadAmp}A / ${dif.sensibilidadMa}mA`,
       });
     });
 
     // 4. Disyuntores de Circuitos
     const breakerCounts: Record<string, number> = {};
-    t.circuits.forEach(c => {
+    t.circuits.forEach((c) => {
       const bKey = `${c.phases}x${c.disyuntorAmp}A`;
       breakerCounts[bKey] = (breakerCounts[bKey] || 0) + 1;
     });
@@ -142,16 +157,17 @@ export class BOMService {
         code: "DIS-CIR",
         unit: "UN",
         quantity: qty,
-        description: `Disyuntor Termomagnético Curva C ${bKey}`
+        description: `Disyuntor Termomagnético Curva C ${bKey}`,
       });
     });
 
     // 5. Conductores (agrupando por sección y tipo)
     const wireLengths: Record<string, number> = {};
-    t.circuits.forEach(c => {
+    t.circuits.forEach((c) => {
       const wKey = `${c.sectionMm2}mm2 ${c.conductorTipo}`;
-      const multiplicadorCables = c.numConductores + 1; 
-      wireLengths[wKey] = (wireLengths[wKey] || 0) + (c.lengthMeters * multiplicadorCables);
+      const multiplicadorCables = c.numConductores + 1;
+      wireLengths[wKey] =
+        (wireLengths[wKey] || 0) + c.lengthMeters * multiplicadorCables;
     });
 
     Object.entries(wireLengths).forEach(([wKey, lengthM]) => {
@@ -160,13 +176,13 @@ export class BOMService {
         code: "CABLE",
         unit: "M",
         quantity: Math.ceil(lengthM * 1.1), // 10% pérdida
-        description: `Conductor Eléctrico ${wKey}`
+        description: `Conductor Eléctrico ${wKey}`,
       });
     });
 
     // 6. Canalizaciones (Ductos)
     const ductLengths: Record<string, number> = {};
-    t.circuits.forEach(c => {
+    t.circuits.forEach((c) => {
       const dKey = c.canalizacionId;
       ductLengths[dKey] = (ductLengths[dKey] || 0) + c.lengthMeters;
     });
@@ -177,7 +193,7 @@ export class BOMService {
         code: "DUCTO",
         unit: "M",
         quantity: Math.ceil(lengthM * 1.05), // 5% pérdida
-        description: `Canalización ${dKey.replace('_', ' ').toUpperCase()}`
+        description: `Canalización ${dKey.replace("_", " ").toUpperCase()}`,
       });
     });
 
@@ -185,10 +201,15 @@ export class BOMService {
     //    Se calcula la longitud total de conductor PE (verde/amarillo)
     //    siguiendo la misma ruta que los conductores activos.
     //    Sección mínima según RIC N°18: 4 mm² para circuitos ≤16A.
-    const totalPELengthM = t.circuits.reduce((acc, c) => acc + c.lengthMeters, 0);
+    const totalPELengthM = t.circuits.reduce(
+      (acc, c) => acc + c.lengthMeters,
+      0,
+    );
     if (totalPELengthM > 0) {
       // Determinar sección PE según la mayor sección de fase
-      const maxPhaseSectionMm2 = Math.max(...t.circuits.map(c => c.sectionMm2));
+      const maxPhaseSectionMm2 = Math.max(
+        ...t.circuits.map((c) => c.sectionMm2),
+      );
       const peSectionMm2 = maxPhaseSectionMm2 <= 4 ? 4 : maxPhaseSectionMm2;
 
       bom.push({
@@ -196,29 +217,35 @@ export class BOMService {
         code: "CABLE-PE",
         unit: "M",
         quantity: Math.ceil(totalPELengthM * 1.1), // 10% pérdida
-        description: `Cable Tierra TW ${peSectionMm2}mm² verde/amarillo (PE — RIC N°18)`
+        description: `Cable Tierra TW ${peSectionMm2}mm² verde/amarillo (PE — RIC N°18)`,
       });
     }
 
     // 8. Gabinete de Tablero (Caja)
     // Cálculo de polos DIN
     const polosGeneral = t.phases === 3 ? 4 : 2; // Asumimos corte omnipolar para empalme/general (4 polos trif, 2 polos mono)
-    const polosDiferenciales = (t.diferenciales?.length || 0) * (t.phases === 3 ? 4 : 2);
-    const polosCircuitos = t.circuits.reduce((acc, c) => acc + (c.phases === 3 ? 3 : 1), 0);
-    
+    const polosDiferenciales =
+      (t.diferenciales?.length || 0) * (t.phases === 3 ? 4 : 2);
+    const polosCircuitos = t.circuits.reduce(
+      (acc, c) => acc + (c.phases === 3 ? 3 : 1),
+      0,
+    );
+
     // Dejamos un 20% de reserva según RIC N°2
-    const totalPolosRequeridos = Math.ceil((polosGeneral + polosDiferenciales + polosCircuitos) * 1.2);
-    
+    const totalPolosRequeridos = Math.ceil(
+      (polosGeneral + polosDiferenciales + polosCircuitos) * 1.2,
+    );
+
     // Tamaños comerciales de tableros
     const commercialSizes = [8, 12, 18, 24, 36, 48, 72, 96];
-    const size = commercialSizes.find(s => s >= totalPolosRequeridos) || 96;
+    const size = commercialSizes.find((s) => s >= totalPolosRequeridos) || 96;
 
     bom.push({
       category: "Eléctrico",
       code: "TAB-GAB",
       unit: "UN",
       quantity: 1,
-      description: `Gabinete Tablero Eléctrico Superficie IP54 - ${size} Módulos DIN (Reserva 20% incl.)`
+      description: `Gabinete Tablero Eléctrico Superficie IP54 - ${size} Módulos DIN (Reserva 20% incl.)`,
     });
 
     return bom;
@@ -227,7 +254,10 @@ export class BOMService {
   /**
    * Genera un listado de materiales a partir de la red hidráulica interior.
    */
-  public static extractFromHydraulic(tramos: TramoAPResult[], arranque?: ArranqueResult): BOMItemV1[] {
+  public static extractFromHydraulic(
+    tramos: TramoAPResult[],
+    arranque?: ArranqueResult,
+  ): BOMItemV1[] {
     const bom: BOMItemV1[] = [];
 
     if (arranque) {
@@ -236,13 +266,13 @@ export class BOMService {
         code: "MED-01",
         unit: "UN",
         quantity: 1,
-        description: `Medidor de Agua Potable ${arranque.nombreMedidor} (D= ${arranque.diametroMedidorMm}mm)`
+        description: `Medidor de Agua Potable ${arranque.nombreMedidor} (D= ${arranque.diametroMedidorMm}mm)`,
       });
     }
 
     // Tuberías agrupadas por material y diámetro
     const tubeLengths: Record<string, number> = {};
-    tramos.forEach(t => {
+    tramos.forEach((t) => {
       const key = `${t.tramo.material} - ${t.tramo.diametroNominal}`;
       tubeLengths[key] = (tubeLengths[key] || 0) + t.tramo.longitudM;
     });
@@ -253,18 +283,18 @@ export class BOMService {
         code: "TUB",
         unit: "M",
         quantity: Math.ceil(lengthM * 1.05), // 5% pérdida
-        description: `Tubería Agua Potable ${key}`
+        description: `Tubería Agua Potable ${key}`,
       });
     });
 
     // Fittings
     const fittingsCounts: Record<string, number> = {};
-    tramos.forEach(t => {
+    tramos.forEach((t) => {
       if (t.tramo.fittings) {
         Object.entries(t.tramo.fittings).forEach(([fittingKey, count]) => {
-          if (typeof count === 'number' && count > 0) {
-             const key = `${fittingKey} - ${t.tramo.diametroNominal} (${t.tramo.material})`;
-             fittingsCounts[key] = (fittingsCounts[key] || 0) + count;
+          if (typeof count === "number" && count > 0) {
+            const key = `${fittingKey} - ${t.tramo.diametroNominal} (${t.tramo.material})`;
+            fittingsCounts[key] = (fittingsCounts[key] || 0) + count;
           }
         });
       }
@@ -276,7 +306,7 @@ export class BOMService {
         code: "FIT",
         unit: "UN",
         quantity: count,
-        description: `Pieza Especial AP: ${key}`
+        description: `Pieza Especial AP: ${key}`,
       });
     });
 
@@ -286,12 +316,16 @@ export class BOMService {
   /**
    * Genera un listado de materiales a partir de la red de Gas (Tuberías, Fittings, Cilindros).
    */
-  public static extractFromGas(sections: GasSection[], gasType: GasType, auditResult?: GasAuditResult): BOMItemV1[] {
+  public static extractFromGas(
+    sections: GasSection[],
+    gasType: GasType,
+    auditResult?: GasAuditResult,
+  ): BOMItemV1[] {
     const bom: BOMItemV1[] = [];
 
     // 1. Tuberías (Agrupadas por diámetro)
     const tubeLengths: Record<string, number> = {};
-    sections.forEach(s => {
+    sections.forEach((s) => {
       const key = `${s.diameterMm}mm`;
       tubeLengths[key] = (tubeLengths[key] || 0) + s.lengthPhysicalMeters;
     });
@@ -302,20 +336,30 @@ export class BOMService {
         code: `TUB-GAS-${key}`,
         unit: "M",
         quantity: Math.ceil(length * 1.05), // 5% pérdida
-        description: `Tubería Cobre Tipo L Gas Diám. ${key}`
+        description: `Tubería Cobre Tipo L Gas Diám. ${key}`,
       });
     });
 
     // 2. Fittings
     const fittingsCounts: Record<string, number> = {};
-    sections.forEach(s => {
+    sections.forEach((s) => {
       const d = s.diameterMm;
-      if (s.fittings.codos90 > 0) fittingsCounts[`Codo 90° Cu L ${d}mm`] = (fittingsCounts[`Codo 90° Cu L ${d}mm`] || 0) + s.fittings.codos90;
-      if (s.fittings.codos45 > 0) fittingsCounts[`Codo 45° Cu L ${d}mm`] = (fittingsCounts[`Codo 45° Cu L ${d}mm`] || 0) + s.fittings.codos45;
+      if (s.fittings.codos90 > 0)
+        fittingsCounts[`Codo 90° Cu L ${d}mm`] =
+          (fittingsCounts[`Codo 90° Cu L ${d}mm`] || 0) + s.fittings.codos90;
+      if (s.fittings.codos45 > 0)
+        fittingsCounts[`Codo 45° Cu L ${d}mm`] =
+          (fittingsCounts[`Codo 45° Cu L ${d}mm`] || 0) + s.fittings.codos45;
       if (s.fittings.teesFlujoDirecto > 0 || s.fittings.teesFlujoDerivado > 0) {
-        fittingsCounts[`Tee Cu L ${d}mm`] = (fittingsCounts[`Tee Cu L ${d}mm`] || 0) + s.fittings.teesFlujoDirecto + s.fittings.teesFlujoDerivado;
+        fittingsCounts[`Tee Cu L ${d}mm`] =
+          (fittingsCounts[`Tee Cu L ${d}mm`] || 0) +
+          s.fittings.teesFlujoDirecto +
+          s.fittings.teesFlujoDerivado;
       }
-      if (s.fittings.llavesPaso > 0) fittingsCounts[`Llave de Paso Gas ${d}mm`] = (fittingsCounts[`Llave de Paso Gas ${d}mm`] || 0) + s.fittings.llavesPaso;
+      if (s.fittings.llavesPaso > 0)
+        fittingsCounts[`Llave de Paso Gas ${d}mm`] =
+          (fittingsCounts[`Llave de Paso Gas ${d}mm`] || 0) +
+          s.fittings.llavesPaso;
     });
 
     Object.entries(fittingsCounts).forEach(([desc, count]) => {
@@ -324,7 +368,7 @@ export class BOMService {
         code: "FIT-GAS",
         unit: "UN",
         quantity: count,
-        description: desc
+        description: desc,
       });
     });
 
@@ -336,21 +380,21 @@ export class BOMService {
         code: "CIL-45",
         unit: "UN",
         quantity: qty,
-        description: `Cilindro GLP 45kg (Equipamiento)`
+        description: `Cilindro GLP 45kg (Equipamiento)`,
       });
       bom.push({
         category: "Gas",
         code: "REG-GLP",
         unit: "UN",
         quantity: 1, // 1 regulador general
-        description: `Regulador GLP Primera Etapa para ${qty} cilindros`
+        description: `Regulador GLP Primera Etapa para ${qty} cilindros`,
       });
       bom.push({
         category: "Gas",
         code: "COL-GLP",
         unit: "UN",
         quantity: 1, // 1 manifold
-        description: `Manifold/Colector para ${qty} cilindros GLP 45kg`
+        description: `Manifold/Colector para ${qty} cilindros GLP 45kg`,
       });
     } else if (gasType === "GN") {
       bom.push({
@@ -358,7 +402,7 @@ export class BOMService {
         code: "MED-GN",
         unit: "UN",
         quantity: 1,
-        description: `Medidor de Gas Natural (Empalme)`
+        description: `Medidor de Gas Natural (Empalme)`,
       });
     }
 
@@ -377,17 +421,25 @@ export class BOMService {
     const bom: BOMItemV1[] = [];
 
     // 1. Tuberías agrupadas por material + diámetro
-    const tubMap: Record<string, { length: number; material: string; diam: number }> = {};
-    tramos.forEach(t => {
+    const tubMap: Record<
+      string,
+      { length: number; material: string; diam: number }
+    > = {};
+    tramos.forEach((t) => {
       const key = `${t.material}-${t.diametroInteriorMm}mm`;
-      if (!tubMap[key]) tubMap[key] = { length: 0, material: t.material, diam: t.diametroInteriorMm };
+      if (!tubMap[key])
+        tubMap[key] = {
+          length: 0,
+          material: t.material,
+          diam: t.diametroInteriorMm,
+        };
       tubMap[key].length += t.longitudFisicaM;
     });
     Object.entries(tubMap).forEach(([, v]) => {
       bom.push({
-        category: 'Gas',
+        category: "Gas",
         code: `TUB-GAS-${v.diam}mm`,
-        unit: 'M',
+        unit: "M",
         quantity: Math.ceil(v.length * 1.05),
         description: `Tubería ${v.material} Gas Ø ${v.diam} mm (int.)`,
       });
@@ -395,27 +447,65 @@ export class BOMService {
 
     // 2. Accesorios por tipo y diámetro
     const fitMap: Record<string, number> = {};
-    tramos.forEach(t => {
+    tramos.forEach((t) => {
       const d = t.diametroInteriorMm;
       const f = t.fittings;
-      if (f.codos90 > 0)          fitMap[`Codo 90° ${t.material} Ø${d}mm`]  = (fitMap[`Codo 90° ${t.material} Ø${d}mm`]  || 0) + f.codos90;
-      if (f.codos45 > 0)          fitMap[`Codo 45° ${t.material} Ø${d}mm`]  = (fitMap[`Codo 45° ${t.material} Ø${d}mm`]  || 0) + f.codos45;
+      if (f.codos90 > 0)
+        fitMap[`Codo 90° ${t.material} Ø${d}mm`] =
+          (fitMap[`Codo 90° ${t.material} Ø${d}mm`] || 0) + f.codos90;
+      if (f.codos45 > 0)
+        fitMap[`Codo 45° ${t.material} Ø${d}mm`] =
+          (fitMap[`Codo 45° ${t.material} Ø${d}mm`] || 0) + f.codos45;
       const tees = f.teesFlujoDirecto + f.teesFlujoDerivado;
-      if (tees > 0)               fitMap[`Tee ${t.material} Ø${d}mm`]        = (fitMap[`Tee ${t.material} Ø${d}mm`]        || 0) + tees;
-      if (f.llavesPaso > 0)       fitMap[`Llave de Paso Gas Ø${d}mm`]        = (fitMap[`Llave de Paso Gas Ø${d}mm`]        || 0) + f.llavesPaso;
+      if (tees > 0)
+        fitMap[`Tee ${t.material} Ø${d}mm`] =
+          (fitMap[`Tee ${t.material} Ø${d}mm`] || 0) + tees;
+      if (f.llavesPaso > 0)
+        fitMap[`Llave de Paso Gas Ø${d}mm`] =
+          (fitMap[`Llave de Paso Gas Ø${d}mm`] || 0) + f.llavesPaso;
     });
     Object.entries(fitMap).forEach(([desc, count]) => {
-      bom.push({ category: 'Gas', code: 'FIT-GAS', unit: 'UN', quantity: count, description: desc });
+      bom.push({
+        category: "Gas",
+        code: "FIT-GAS",
+        unit: "UN",
+        quantity: count,
+        description: desc,
+      });
     });
 
     // 3. Batería GLP (del nuevo motor DDD)
-    if (gasType === 'GLP' && networkResult?.bateriaResult) {
+    if (gasType === "GLP" && networkResult?.bateriaResult) {
       const qty = networkResult.bateriaResult.cantidadMinimaPorRespaldo;
-      bom.push({ category: 'Gas', code: 'CIL-45', unit: 'UN', quantity: qty, description: `Cilindro GLP 45kg — sistema batería doble` });
-      bom.push({ category: 'Gas', code: 'REG-GLP', unit: 'UN', quantity: 1, description: `Regulador GLP 1ª etapa para ${qty} cilindros` });
-      bom.push({ category: 'Gas', code: 'COL-GLP', unit: 'UN', quantity: 1, description: `Colector/Manifold GLP ${qty} cilindros` });
-    } else if (gasType === 'GN') {
-      bom.push({ category: 'Gas', code: 'MED-GN', unit: 'UN', quantity: 1, description: 'Medidor Gas Natural (empalme)' });
+      bom.push({
+        category: "Gas",
+        code: "CIL-45",
+        unit: "UN",
+        quantity: qty,
+        description: `Cilindro GLP 45kg — sistema batería doble`,
+      });
+      bom.push({
+        category: "Gas",
+        code: "REG-GLP",
+        unit: "UN",
+        quantity: 1,
+        description: `Regulador GLP 1ª etapa para ${qty} cilindros`,
+      });
+      bom.push({
+        category: "Gas",
+        code: "COL-GLP",
+        unit: "UN",
+        quantity: 1,
+        description: `Colector/Manifold GLP ${qty} cilindros`,
+      });
+    } else if (gasType === "GN") {
+      bom.push({
+        category: "Gas",
+        code: "MED-GN",
+        unit: "UN",
+        quantity: 1,
+        description: "Medidor Gas Natural (empalme)",
+      });
     }
 
     return bom;

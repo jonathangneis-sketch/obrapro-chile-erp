@@ -18,11 +18,17 @@ export function roundMoney(value: number): number {
 }
 
 /** Calcula cantidad * precioUnitario y redondea a peso entero. */
-export function calcularSubtotal(cantidad: number, precioUnitario: number): number {
+export function calcularSubtotal(
+  cantidad: number,
+  precioUnitario: number,
+): number {
   return roundMoney(cantidad * precioUnitario);
 }
 
 /** Suma una lista de montos redondeando el acumulado en cada paso. */
 export function sumarMontos(valores: number[]): number {
-  return valores.reduce((acumulado, valor) => roundMoney(acumulado + roundMoney(valor)), 0);
+  return valores.reduce(
+    (acumulado, valor) => roundMoney(acumulado + roundMoney(valor)),
+    0,
+  );
 }

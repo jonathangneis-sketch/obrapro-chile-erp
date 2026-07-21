@@ -20,5 +20,8 @@ export interface IRateLimiter {
    * @param key Identificador único (Ej: IP, UID)
    * @param config Configuración de límites (maxRequests, windowMs)
    */
-  checkLimit(key: string, config: RateLimitConfig): Promise<RateLimitResult> | RateLimitResult;
+  checkLimit(
+    key: string,
+    config: RateLimitConfig,
+  ): Promise<RateLimitResult> | RateLimitResult;
 }

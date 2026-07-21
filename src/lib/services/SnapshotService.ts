@@ -13,7 +13,15 @@
  *     NUNCA lee localStorage.
  */
 
-import { doc, setDoc, collection, query, getDocs, orderBy, limit } from "firebase/firestore";
+import {
+  doc,
+  setDoc,
+  collection,
+  query,
+  getDocs,
+  orderBy,
+  limit,
+} from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
 /** Error tipado para fallas de escritura en Firestore. */
@@ -77,7 +85,9 @@ export class SnapshotService {
    * Obtiene el historial de snapshots del proyecto desde Firestore.
    * Retorna [] si la consulta falla — no lee localStorage.
    */
-  static async getProjectHistory(projectId: string): Promise<ProjectSnapshot[]> {
+  static async getProjectHistory(
+    projectId: string,
+  ): Promise<ProjectSnapshot[]> {
     try {
       const q = query(
         collection(db, "proyectos", projectId, "snapshots"),
@@ -85,7 +95,7 @@ export class SnapshotService {
         limit(50),
       );
       const querySnapshot = await getDocs(q);
-      return querySnapshot.docs.map(d => d.data() as ProjectSnapshot);
+      return querySnapshot.docs.map((d) => d.data() as ProjectSnapshot);
     } catch (error) {
       // FASE 1: Sin fallback a localStorage. Log + lista vacía.
       // El caller debe tratar [] como "historial no disponible".

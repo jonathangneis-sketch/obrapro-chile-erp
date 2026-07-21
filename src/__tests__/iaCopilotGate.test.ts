@@ -9,14 +9,21 @@ import { NextRequest } from "next/server";
 const h = vi.hoisted(() => ({ getActivePlan: vi.fn() }));
 
 vi.mock("@/lib/auth/apiAuth", () => ({
-  verifyRequestAuth: async () => ({ uid: "u1", organizationId: "org_A", payload: {}, error: null }),
+  verifyRequestAuth: async () => ({
+    uid: "u1",
+    organizationId: "org_A",
+    payload: {},
+    error: null,
+  }),
 }));
 vi.mock("@/lib/infrastructure/rateLimiter", () => ({
   checkRateLimit: async () => ({ allowed: true, resetInMs: 0 }),
   getClientIp: () => "test-ip",
   RATE_LIMIT_CONFIGS: { DEFAULT: { maxRequests: 20, windowMs: 60_000 } },
 }));
-vi.mock("@/lib/services/planService", () => ({ getActivePlan: h.getActivePlan }));
+vi.mock("@/lib/services/planService", () => ({
+  getActivePlan: h.getActivePlan,
+}));
 
 import { POST as copilot } from "@/app/api/ia/copilot/route";
 

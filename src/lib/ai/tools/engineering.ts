@@ -17,24 +17,30 @@ async function executeVoltageDrop(params: VoltageDropParams) {
     id: "IA-TABLERO",
     name: "Tablero IA",
     phases: parseInt(params.fases) as 1 | 3,
-    circuits: [{
-      id: "IA-CALC",
-      name: "Cálculo IA",
-      powerWatts: params.watts,
-      lengthMeters: params.distancia,
-      cantidadCentros: 1,
-      type: "FUERZA",
-      location: "INTERIOR",
-      phases: parseInt(params.fases) as 1 | 3,
-    }]
+    circuits: [
+      {
+        id: "IA-CALC",
+        name: "Cálculo IA",
+        powerWatts: params.watts,
+        lengthMeters: params.distancia,
+        cantidadCentros: 1,
+        type: "FUERZA",
+        location: "INTERIOR",
+        phases: parseInt(params.fases) as 1 | 3,
+      },
+    ],
   });
 }
 
 export const engineeringTools = {
-   
   // AI SDK v6: tool() transforms `parameters` → `inputSchema` internally;
   // the public overload for `{ parameters, execute }` does not surface in .d.ts,
   // so TypeScript picks the wrong overload without this cast.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  calculateVoltageDrop: tool({ description: "Calcula la caída de tensión en un circuito eléctrico según RIC SEC.", parameters: voltageDropSchema, execute: executeVoltageDrop } as any),
+  calculateVoltageDrop: tool({
+    description:
+      "Calcula la caída de tensión en un circuito eléctrico según RIC SEC.",
+    parameters: voltageDropSchema,
+    execute: executeVoltageDrop,
+  } as any),
 };

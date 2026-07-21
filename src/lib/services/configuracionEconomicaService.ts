@@ -34,7 +34,7 @@ import { CalculationEngine } from "@/lib/engines/CalculationEngine";
 import { safeGetItem, safeSetItem } from "@/lib/utils/storage";
 
 const COL_GLOBAL = "configuracion_economica"; // doc "global"
-const SUBCOL_PROYECTO = "configuracion";      // doc "economica"
+const SUBCOL_PROYECTO = "configuracion"; // doc "economica"
 const SUBCOL_HISTORIAL = "historial";
 
 const cacheKeyGlobal = () => "obrapro_config_economica_global";
@@ -46,7 +46,9 @@ export const configuracionEconomicaService = {
    * Configuración vigente para un proyecto (override → global → semilla).
    * Cachea el resultado en localStorage para lecturas offline.
    */
-  async getVigente(proyectoId?: string | null): Promise<ConfiguracionEconomica> {
+  async getVigente(
+    proyectoId?: string | null,
+  ): Promise<ConfiguracionEconomica> {
     if (proyectoId) {
       const propia = await this.getDeProyecto(proyectoId);
       if (propia) return propia;
@@ -72,16 +74,18 @@ export const configuracionEconomicaService = {
     }
   },
 
-  async getDeProyecto(proyectoId: string): Promise<ConfiguracionEconomica | null> {
+  async getDeProyecto(
+    proyectoId: string,
+  ): Promise<ConfiguracionEconomica | null> {
     if (!isFirebaseReady) {
       return safeGetItem<ConfiguracionEconomica | null>(
         cacheKeyProyecto(proyectoId),
-        null
+        null,
       );
     }
     try {
       const snap = await getDoc(
-        doc(db, "proyectos", proyectoId, SUBCOL_PROYECTO, "economica")
+        doc(db, "proyectos", proyectoId, SUBCOL_PROYECTO, "economica"),
       );
       if (!snap.exists()) return null;
       const cfg = snap.data() as ConfiguracionEconomica;
@@ -90,7 +94,7 @@ export const configuracionEconomicaService = {
     } catch {
       return safeGetItem<ConfiguracionEconomica | null>(
         cacheKeyProyecto(proyectoId),
-        null
+        null,
       );
     }
   },
@@ -103,7 +107,7 @@ export const configuracionEconomicaService = {
   async guardar(
     nueva: Omit<ConfiguracionEconomica, "version" | "vigenciaDesde">,
     userId: string,
-    razon: string
+    razon: string,
   ): Promise<ConfiguracionEconomica> {
     const anterior =
       nueva.ambito === "proyecto" && nueva.proyectoId
@@ -133,13 +137,19 @@ export const configuracionEconomicaService = {
     const auditLog = await CalculationEngine.generateAuditLog(
       "UPDATE_CONFIG_ECONOMICA",
       userId,
-      razon
+      razon,
     );
 
     const batch = writeBatch(db);
     const vigenteRef =
       versionada.ambito === "proyecto" && versionada.proyectoId
-        ? doc(db, "proyectos", versionada.proyectoId, SUBCOL_PROYECTO, "economica")
+        ? doc(
+            db,
+            "proyectos",
+            versionada.proyectoId,
+            SUBCOL_PROYECTO,
+            "economica",
+          )
         : doc(db, COL_GLOBAL, "global");
 
     batch.set(vigenteRef, { ...versionada, _ts: serverTimestamp() });
@@ -151,7 +161,7 @@ export const configuracionEconomicaService = {
     if (versionada.ambito === "proyecto" && versionada.proyectoId) {
       batch.set(
         doc(collection(db, "proyectos", versionada.proyectoId, "audit_logs")),
-        { ...auditLog, timestamp: serverTimestamp() }
+        { ...auditLog, timestamp: serverTimestamp() },
       );
     }
     await batch.commit();
@@ -168,21 +178,20 @@ export const configuracionEconomicaService = {
   /** Historial de versiones (más reciente primero). */
   async getHistorial(
     proyectoId?: string | null,
-    max = 20
+    max = 20,
   ): Promise<ConfiguracionEconomica[]> {
     if (!isFirebaseReady) return [];
     try {
-      const base =
-        proyectoId
-          ? doc(db, "proyectos", proyectoId, SUBCOL_PROYECTO, "economica")
-          : doc(db, COL_GLOBAL, "global");
+      const base = proyectoId
+        ? doc(db, "proyectos", proyectoId, SUBCOL_PROYECTO, "economica")
+        : doc(db, COL_GLOBAL, "global");
       const q = query(
         collection(base, SUBCOL_HISTORIAL),
         orderBy("version", "desc"),
-        limit(max)
+        limit(max),
       );
       const snap = await getDocs(q);
-      return snap.docs.map(d => d.data() as ConfiguracionEconomica);
+      return snap.docs.map((d) => d.data() as ConfiguracionEconomica);
     } catch {
       return [];
     }

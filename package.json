@@ -10,18 +10,24 @@
     "lint": "eslint",
     "status": "npx ts-node --esm --transpile-only scripts/status.ts",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:rules": "firebase emulators:exec --only firestore \"vitest run -c vitest.rules.config.ts\"",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui"
   },
   "dependencies": {
     "@ai-sdk/google": "^3.0.73",
     "@base-ui/react": "^1.5.0",
     "@ducanh2912/next-pwa": "^10.2.9",
     "@google/generative-ai": "^0.24.1",
+    "@hookform/resolvers": "^5.4.0",
     "@radix-ui/react-dialog": "^1.1.16",
+    "@radix-ui/react-label": "^2.1.10",
     "@radix-ui/react-progress": "^1.1.9",
     "@sentry/nextjs": "^10.57.0",
     "@types/papaparse": "^5.5.2",
     "ai": "^6.0.182",
+    "browser-image-compression": "^2.0.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
@@ -43,6 +49,7 @@
     "papaparse": "^5.5.4",
     "react": "19.2.4",
     "react-dom": "19.2.4",
+    "react-hook-form": "^7.80.0",
     "react-leaflet": "^5.0.0",
     "recharts": "^3.8.1",
     "resend": "^4.8.0",
@@ -59,8 +66,9 @@
     "@playwright/test": "^1.60.0",
     "@tailwindcss/postcss": "^4",
     "@types/file-saver": "^2.0.7",
+    "@types/jspdf": "^1.3.3",
     "@types/leaflet": "^1.9.21",
-    "@types/node": "^20",
+    "@types/node": "^20.19.43",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/uuid": "^10.0.0",
@@ -68,7 +76,11 @@
     "dotenv": "^17.4.2",
     "eslint": "^9",
     "eslint-config-next": "16.2.4",
-    "firebase-admin": "^14.0.0",
+    "firebase-admin": "^14.1.0",
     "firebase-tools": "^15.19.1",
     "playwright": "^1.60.0",
-    "tailwindcss"
+    "tailwindcss": "^4",
+    "typescript": "^5.9.3",
+    "vitest": "^1.6.0"
+  }
+}

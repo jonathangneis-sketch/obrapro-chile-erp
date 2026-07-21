@@ -22,9 +22,24 @@ const MURO_BIEN_AISLADO: ThermalComplex = {
   rsi: 0.13,
   rse: 0.04,
   layers: [
-    { id: "L1", name: "Hormigón 15cm",     thicknessMeters: 0.15, conductivityLambda: 1.75 },
-    { id: "L2", name: "EPS 150mm",         thicknessMeters: 0.15, conductivityLambda: 0.035 },
-    { id: "L3", name: "Placa yeso 13mm",   thicknessMeters: 0.013, conductivityLambda: 0.22 },
+    {
+      id: "L1",
+      name: "Hormigón 15cm",
+      thicknessMeters: 0.15,
+      conductivityLambda: 1.75,
+    },
+    {
+      id: "L2",
+      name: "EPS 150mm",
+      thicknessMeters: 0.15,
+      conductivityLambda: 0.035,
+    },
+    {
+      id: "L3",
+      name: "Placa yeso 13mm",
+      thicknessMeters: 0.013,
+      conductivityLambda: 0.22,
+    },
   ],
 };
 
@@ -33,15 +48,19 @@ const TECHO_MAL_AISLADO: ThermalComplex = {
   id: "TC1",
   name: "Techo sin aislación",
   type: "techo",
-  rsi: 0.10,
+  rsi: 0.1,
   rse: 0.04,
   layers: [
-    { id: "L1", name: "Teja de arcilla 25mm", thicknessMeters: 0.025, conductivityLambda: 0.90 },
+    {
+      id: "L1",
+      name: "Teja de arcilla 25mm",
+      thicknessMeters: 0.025,
+      conductivityLambda: 0.9,
+    },
   ],
 };
 
 describe("ThermalEngine — Transmitancia U y Límites OGUC 4.1.10", () => {
-
   // ────────────────────────────────────────────────────────────────────────────
   // TEST 1: Fórmula U = 1/Rt básica — verificación manual
   // Rt = 0.13 + (0.15/1.75) + (0.10/0.035) + (0.013/0.22) + 0.04
@@ -49,10 +68,11 @@ describe("ThermalEngine — Transmitancia U y Límites OGUC 4.1.10", () => {
   // U  = 1/3.17 ≈ 0.315 W/m²K
   // ────────────────────────────────────────────────────────────────────────────
   it("U = 1/Rt para muro con EPS 100mm ≈ 0.30-0.35 W/m²K (NCh 853)", () => {
-    const { uValue, rtTotal } = ThermalEngine.calculateTransmitance(MURO_BIEN_AISLADO);
+    const { uValue, rtTotal } =
+      ThermalEngine.calculateTransmitance(MURO_BIEN_AISLADO);
     expect(rtTotal).toBeGreaterThan(2.5);
     expect(uValue).toBeGreaterThan(0);
-    expect(uValue).toBeLessThan(0.40);
+    expect(uValue).toBeLessThan(0.4);
   });
 
   // ────────────────────────────────────────────────────────────────────────────
@@ -71,7 +91,9 @@ describe("ThermalEngine — Transmitancia U y Límites OGUC 4.1.10", () => {
   it("Techo sin aislación viola Zona H (U >> U_max=0.25 — OGUC 4.1.10)", () => {
     const result = ThermalEngine.auditProject([TECHO_MAL_AISLADO], "H");
     expect(result.complexResults[0].isValid).toBe(false);
-    expect(result.complexResults[0].uValue).toBeGreaterThan(ZONAS_CLIMATICAS_OGUC.H.techo);
+    expect(result.complexResults[0].uValue).toBeGreaterThan(
+      ZONAS_CLIMATICAS_OGUC.H.techo,
+    );
     expect(result.globalWarnings.length).toBeGreaterThan(0);
   });
 
@@ -80,8 +102,12 @@ describe("ThermalEngine — Transmitancia U y Límites OGUC 4.1.10", () => {
   // U_techo_A = 0.84 > U_techo_H = 0.25
   // ────────────────────────────────────────────────────────────────────────────
   it("Zona A tiene U_máx techo más permisivo que Zona H (OGUC 4.1.10)", () => {
-    expect(ZONAS_CLIMATICAS_OGUC.A.techo).toBeGreaterThan(ZONAS_CLIMATICAS_OGUC.H.techo);
-    expect(ZONAS_CLIMATICAS_OGUC.A.muro).toBeGreaterThan(ZONAS_CLIMATICAS_OGUC.H.muro);
+    expect(ZONAS_CLIMATICAS_OGUC.A.techo).toBeGreaterThan(
+      ZONAS_CLIMATICAS_OGUC.H.techo,
+    );
+    expect(ZONAS_CLIMATICAS_OGUC.A.muro).toBeGreaterThan(
+      ZONAS_CLIMATICAS_OGUC.H.muro,
+    );
   });
 
   // ────────────────────────────────────────────────────────────────────────────
@@ -95,7 +121,12 @@ describe("ThermalEngine — Transmitancia U y Límites OGUC 4.1.10", () => {
       rsi: 0.13,
       rse: 0.04,
       layers: [
-        { id: "L1", name: "Aire", thicknessMeters: 0.05, conductivityLambda: 0 },
+        {
+          id: "L1",
+          name: "Aire",
+          thicknessMeters: 0.05,
+          conductivityLambda: 0,
+        },
       ],
     };
     const { uValue, rtTotal } = ThermalEngine.calculateTransmitance(complejo);
@@ -109,9 +140,9 @@ describe("ThermalEngine — Transmitancia U y Límites OGUC 4.1.10", () => {
   // ────────────────────────────────────────────────────────────────────────────
   it("Límites Zona A correctamente definidos en constantes OGUC 4.1.10", () => {
     expect(ZONAS_CLIMATICAS_OGUC.A.techo).toBe(0.84);
-    expect(ZONAS_CLIMATICAS_OGUC.A.muro).toBe(2.10);
+    expect(ZONAS_CLIMATICAS_OGUC.A.muro).toBe(2.1);
     expect(ZONAS_CLIMATICAS_OGUC.H.techo).toBe(0.25);
-    expect(ZONAS_CLIMATICAS_OGUC.H.muro).toBe(0.30);
+    expect(ZONAS_CLIMATICAS_OGUC.H.muro).toBe(0.3);
   });
 
   // ────────────────────────────────────────────────────────────────────────────
@@ -121,7 +152,7 @@ describe("ThermalEngine — Transmitancia U y Límites OGUC 4.1.10", () => {
     // En Chile, Iquique corresponde a Zona A (clima cálido) y Punta Arenas a Zona G (clima frío/austral)
     const uMaxIquique = ZONAS_CLIMATICAS_OGUC.A.techo;
     const uMaxPuntaArenas = ZONAS_CLIMATICAS_OGUC.G.techo;
-    
+
     // Iquique (A) tiene exigencias térmicas menores, por ende un límite U máximo más alto
     expect(uMaxIquique).toBeGreaterThan(uMaxPuntaArenas);
     expect(uMaxIquique).toBe(0.84); // Límite normativo exacto para ZT1/A

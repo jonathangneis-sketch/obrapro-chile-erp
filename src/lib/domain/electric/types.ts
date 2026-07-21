@@ -23,16 +23,16 @@ export type {
   BPCResult,
   IPResult,
   TipoEdificio,
-} from '@/lib/engines/electric';
+} from "@/lib/engines/electric";
 
 // ── Tabs del calculador ──────────────────────────────────────────────────────
 export type TabActiva =
-  | 'tablero'
-  | 'conductor'
-  | 'caida'
-  | 'iluminacion'
-  | 'alimentador'
-  | 'ip_bpc';
+  | "tablero"
+  | "conductor"
+  | "caida"
+  | "iluminacion"
+  | "alimentador"
+  | "ip_bpc";
 
 // ── Tablero ──────────────────────────────────────────────────────────────────
 
@@ -44,8 +44,8 @@ export interface CircuitRow {
   powerWatts: number;
   lengthMeters: number;
   cantidadCentros: number;
-  type: import('@/lib/engines/electric').RICType;
-  location: 'INTERIOR' | 'EXTERIOR' | 'BNUP';
+  type: import("@/lib/engines/electric").RICType;
+  location: "INTERIOR" | "EXTERIOR" | "BNUP";
   phases: 1 | 3;
 }
 
@@ -53,11 +53,11 @@ export interface CircuitRow {
 
 export interface ConductorDomainInput {
   nombre: string;
-  tipo: import('@/lib/engines/electric').RICType;
+  tipo: import("@/lib/engines/electric").RICType;
   potenciaW: number;
   longitudM: number;
   fases: 1 | 3;
-  ubicacion: 'INTERIOR' | 'EXTERIOR' | 'BNUP';
+  ubicacion: "INTERIOR" | "EXTERIOR" | "BNUP";
 }
 
 // ── Caída de tensión ─────────────────────────────────────────────────────────
@@ -114,8 +114,8 @@ export interface ElectricInputState {
   conductor: ConductorDomainInput;
   caida: CaidaDomainInput;
   iluminacion: IluminacionDomainInput;
-  alimentador: import('@/lib/engines/electric').AlimentadorInput;
-  bpc: import('@/lib/engines/electric').BPCInput;
+  alimentador: import("@/lib/engines/electric").AlimentadorInput;
+  bpc: import("@/lib/engines/electric").BPCInput;
   ipDust: number;
   ipWater: number;
 }

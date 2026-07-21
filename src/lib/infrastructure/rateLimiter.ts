@@ -11,7 +11,10 @@ export const rateLimiter = createRateLimiter();
  * Shorthand funcional para rutas existentes.
  * Soporta implementaciones síncronas y asíncronas.
  */
-export async function checkRateLimit(key: string, config: RateLimitConfig): Promise<RateLimitResult> {
+export async function checkRateLimit(
+  key: string,
+  config: RateLimitConfig,
+): Promise<RateLimitResult> {
   return rateLimiter.checkLimit(key, config);
 }
 
@@ -19,10 +22,21 @@ export async function checkRateLimit(key: string, config: RateLimitConfig): Prom
  * Extrae la IP del cliente desde los headers de Next.js.
  * Usa x-forwarded-for (proxies/CDN) con fallback a x-real-ip.
  */
-export function getClientIp(req: Request): string {
+export function getClientIp(req: Request | any): string {
+  // En Vercel u otros entornos Next.js serverless, `req.ip` es la fuente segura y protegida.
+  if (req.ip) return req.ip;
+  
+  // Como fallback (ej. local o VPS), leemos x-forwarded-for pero con cuidado.
+  // OJO: Si estás detrás de un proxy/CDN, asegúrate de que reescriba estos headers,
+  // de lo contrario un atacante podría hacer spoofing enviando un header falso.
   const forwarded = req.headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0].trim();
-  return req.headers.get("x-real-ip") ?? "unknown";
+  if (forwarded) {
+    // Si hay múltiples IPs (proxy chain), usualmente la primera es la original,
+    // pero si no confías en el proxy, la última añadida por tu proxy de confianza es la segura.
+    // Para simplificar y asumiendo que Vercel setea req.ip:
+    return forwarded.split(",")[0].trim();
+  }
+  return req.headers.get("x-real-ip") ?? "127.0.0.1";
 }
 
 /**

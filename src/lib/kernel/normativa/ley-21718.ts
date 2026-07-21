@@ -116,60 +116,61 @@ export const ESTADOS_TERMINALES_DOM: ReadonlySet<EstadoTramiteDOM> = new Set([
  * La DOM local puede exigir documentos adicionales.
  * Fuente: OGUC Art. 5.1.6 y ss.
  */
-export const DOCUMENTOS_REQUERIDOS: Record<TipoPermisoDOM, readonly string[]> = {
-  PERMISO_EDIFICACION: [
-    "Formulario Único de Edificación (FUE)",
-    "Planos de arquitectura (plantas, cortes, elevaciones)",
-    "Especificaciones técnicas de arquitectura",
-    "Cuadro de superficies",
-    "Certificado de Informaciones Previas (CIP) vigente",
-    "Planos de estructura (firmados por calculista)",
-    "Memoria de cálculo estructural",
-    "Planos instalaciones eléctricas (SEC)",
-    "Planos instalaciones sanitarias (SISS)",
-    "Planos instalaciones gas (SEC)",
-    "Informe de mecánica de suelos (cuando aplique)",
-    "Estudio de impacto sobre el sistema de transporte urbano (EISTU) (cuando aplique)",
-  ],
-  PERMISO_EDIFICACION_RI: [
-    "Formulario Único de Edificación (FUE)",
-    "Informe Revisor Independiente (RI) — aprobado",
-    "Planos de arquitectura",
-    "Especificaciones técnicas",
-    "Cuadro de superficies",
-    "Certificado de Informaciones Previas (CIP) vigente",
-  ],
-  RECEPCION_FINAL: [
-    "Formulario Único de Edificación (FUE) — solicitud recepción",
-    "Permiso de edificación vigente",
-    "Certificado de dotación de agua potable",
-    "Certificado de instalación eléctrica (SEC)",
-    "Certificado de instalación gas (SEC, cuando aplique)",
-    "Certificado de instalación sanitaria",
-    "Libro de Obras (firmado)",
-  ],
-  RECEPCION_PARCIAL: [
-    "FUE — solicitud recepción parcial",
-    "Permiso de edificación vigente",
-    "Plano con etapas claramente definidas",
-  ],
-  PERMISO_DEMOLICION: [
-    "FUE — solicitud demolición",
-    "Plano de emplazamiento",
-    "Certificado de dominio vigente",
-    "Plan de gestión de residuos de demolición",
-  ],
-  CERTIFICADO_INFORMACIONES_PREVIAS: [
-    "Formulario solicitud CIP",
-    "Plano de ubicación / emplazamiento",
-  ],
-  ANTEPROYECTO: [
-    "FUE — anteproyecto",
-    "Planos esquemáticos de arquitectura",
-    "Cuadro de superficies preliminar",
-    "Certificado de Informaciones Previas (CIP) vigente",
-  ],
-} as const;
+export const DOCUMENTOS_REQUERIDOS: Record<TipoPermisoDOM, readonly string[]> =
+  {
+    PERMISO_EDIFICACION: [
+      "Formulario Único de Edificación (FUE)",
+      "Planos de arquitectura (plantas, cortes, elevaciones)",
+      "Especificaciones técnicas de arquitectura",
+      "Cuadro de superficies",
+      "Certificado de Informaciones Previas (CIP) vigente",
+      "Planos de estructura (firmados por calculista)",
+      "Memoria de cálculo estructural",
+      "Planos instalaciones eléctricas (SEC)",
+      "Planos instalaciones sanitarias (SISS)",
+      "Planos instalaciones gas (SEC)",
+      "Informe de mecánica de suelos (cuando aplique)",
+      "Estudio de impacto sobre el sistema de transporte urbano (EISTU) (cuando aplique)",
+    ],
+    PERMISO_EDIFICACION_RI: [
+      "Formulario Único de Edificación (FUE)",
+      "Informe Revisor Independiente (RI) — aprobado",
+      "Planos de arquitectura",
+      "Especificaciones técnicas",
+      "Cuadro de superficies",
+      "Certificado de Informaciones Previas (CIP) vigente",
+    ],
+    RECEPCION_FINAL: [
+      "Formulario Único de Edificación (FUE) — solicitud recepción",
+      "Permiso de edificación vigente",
+      "Certificado de dotación de agua potable",
+      "Certificado de instalación eléctrica (SEC)",
+      "Certificado de instalación gas (SEC, cuando aplique)",
+      "Certificado de instalación sanitaria",
+      "Libro de Obras (firmado)",
+    ],
+    RECEPCION_PARCIAL: [
+      "FUE — solicitud recepción parcial",
+      "Permiso de edificación vigente",
+      "Plano con etapas claramente definidas",
+    ],
+    PERMISO_DEMOLICION: [
+      "FUE — solicitud demolición",
+      "Plano de emplazamiento",
+      "Certificado de dominio vigente",
+      "Plan de gestión de residuos de demolición",
+    ],
+    CERTIFICADO_INFORMACIONES_PREVIAS: [
+      "Formulario solicitud CIP",
+      "Plano de ubicación / emplazamiento",
+    ],
+    ANTEPROYECTO: [
+      "FUE — anteproyecto",
+      "Planos esquemáticos de arquitectura",
+      "Cuadro de superficies preliminar",
+      "Certificado de Informaciones Previas (CIP) vigente",
+    ],
+  } as const;
 
 // ---------------------------------------------------------------------------
 // FERIADOS IRRENUNCIABLES (Chile) — para cómputo de días hábiles
@@ -198,8 +199,8 @@ export const FERIADOS_FIJOS_CHILE: readonly string[] = [
 
 /**
  * Verifica si una fecha es día hábil (lunes a viernes, no feriado fijo).
- * NOTA: Para producción real, se debe cruzar con una API de feriados móviles o 
- * un algoritmo completo (ej. pascua). Para el alcance actual, excluye fines de 
+ * NOTA: Para producción real, se debe cruzar con una API de feriados móviles o
+ * un algoritmo completo (ej. pascua). Para el alcance actual, excluye fines de
  * semana y feriados fijos chilenos.
  */
 export function isDiaHabil(fecha: Date): boolean {
@@ -237,7 +238,10 @@ export function sumarDiasHabiles(fechaInicio: Date, diasHabiles: number): Date {
 /**
  * Calcula la fecha estimada de respuesta de la DOM.
  */
-export function calcularFechaLimiteDOM(fechaIngreso: Date, tipoPermiso: TipoPermisoDOM): Date {
+export function calcularFechaLimiteDOM(
+  fechaIngreso: Date,
+  tipoPermiso: TipoPermisoDOM,
+): Date {
   const plazo = LEY_21718_PLAZOS_HABILES[tipoPermiso];
   return sumarDiasHabiles(fechaIngreso, plazo);
 }

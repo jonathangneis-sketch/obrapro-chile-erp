@@ -59,7 +59,7 @@ export interface AuthError {
  *          AuthError con una respuesta 401 lista si el token es inválido o falta.
  */
 export async function verifyRequestAuth(
-  req: Request
+  req: Request,
 ): Promise<AuthResult | AuthError> {
   const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
 
@@ -70,7 +70,7 @@ export async function verifyRequestAuth(
       payload: null,
       error: NextResponse.json(
         { error: "Error de configuración del servidor." },
-        { status: 500 }
+        { status: 500 },
       ),
     };
   }
@@ -82,7 +82,7 @@ export async function verifyRequestAuth(
       payload: null,
       error: NextResponse.json(
         { error: "No autorizado. Token de acceso requerido." },
-        { status: 401 }
+        { status: 401 },
       ),
     };
   }
@@ -102,14 +102,15 @@ export async function verifyRequestAuth(
         payload: null,
         error: NextResponse.json(
           { error: "Token inválido: sin identificador de usuario." },
-          { status: 401 }
+          { status: 401 },
         ),
       };
     }
 
     return {
       uid,
-      organizationId: (payload.organizationId as string | undefined) ?? undefined,
+      organizationId:
+        (payload.organizationId as string | undefined) ?? undefined,
       role: (payload.role as string | undefined) ?? undefined,
       payload,
       error: null,
@@ -121,7 +122,7 @@ export async function verifyRequestAuth(
       payload: null,
       error: NextResponse.json(
         { error: "No autorizado. Token inválido o expirado." },
-        { status: 401 }
+        { status: 401 },
       ),
     };
   }
@@ -145,7 +146,7 @@ export interface AuthContext {
 
 type AuthedHandler = (
   req: Request,
-  auth: AuthContext
+  auth: AuthContext,
 ) => Promise<NextResponse> | NextResponse;
 
 /**
@@ -169,10 +170,10 @@ type AuthedHandler = (
  * Si retorna null, el acceso de escritura está permitido.
  */
 export function denyIfReadOnly(role: string | undefined): NextResponse | null {
-  if (role === 'lector') {
+  if (role === "lector") {
     return NextResponse.json(
-      { error: 'No autorizado: tu rol es de solo lectura.' },
-      { status: 403 }
+      { error: "No autorizado: tu rol es de solo lectura." },
+      { status: 403 },
     );
   }
   return null;
@@ -196,9 +197,13 @@ export function denyIfReadOnly(role: string | undefined): NextResponse | null {
  */
 export function withOrganizationId<T extends Record<string, unknown>>(
   payload: T,
-  organizationId: string
+  organizationId: string,
 ): Omit<T, "tenantId" | "organizationId"> & { organizationId: string } {
-  const { tenantId: _tenantId, organizationId: _organizationId, ...rest } = payload as T & {
+  const {
+    tenantId: _tenantId,
+    organizationId: _organizationId,
+    ...rest
+  } = payload as T & {
     tenantId?: unknown;
     organizationId?: unknown;
   };

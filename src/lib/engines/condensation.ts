@@ -8,8 +8,8 @@ export interface MaterialLayerC {
   id: string;
   nombre: string;
   espesorM: number;
-  lambda: number;        // W/(m·K) — conductividad térmica
-  mu: number;            // Resistencia a la difusión de vapor (adimensional)
+  lambda: number; // W/(m·K) — conductividad térmica
+  mu: number; // Resistencia a la difusión de vapor (adimensional)
   // mu típicos: hormigón=80, ladrillo=10, EPS=60, lana vidrio=1, yeso=8, madera=50
 }
 
@@ -18,8 +18,8 @@ export interface CondensationResult {
   hasCondensationRisk: boolean;
   requiresVaporBarrier: boolean;
   criticalLayerName: string | null;
-  uValue: number;        // W/(m²K)
-  rtTotal: number;       // m²K/W
+  uValue: number; // W/(m²K)
+  rtTotal: number; // m²K/W
   warnings: string[];
   /** Datos para gráfico de curvas Pv_sat vs Pv_real por capa */
   chartData: ChartPoint[];
@@ -31,11 +31,11 @@ export interface CondensationResult {
 
 export interface LayerCondResult {
   layerName: string;
-  tempC: number;         // Temperatura en la interfaz (°C)
-  pvSat: number;         // Presión de saturación (Pa) — Magnus
-  pvActual: number;      // Presión de vapor real (Pa)
+  tempC: number; // Temperatura en la interfaz (°C)
+  pvSat: number; // Presión de saturación (Pa) — Magnus
+  pvActual: number; // Presión de vapor real (Pa)
   hasCondensation: boolean;
-  sdThickness: number;   // Espesor de aire equivalente Sd = mu * e (m)
+  sdThickness: number; // Espesor de aire equivalente Sd = mu * e (m)
   /** Posición normalizada 0→1 (para gráfico de curvas Pv_sat vs Pv_real) */
   posNorm: number;
 }
@@ -56,9 +56,9 @@ export interface ChartPoint {
 //   - Techo (flujo ascendente en invierno): Rsi=0.10, Rse=0.04
 //   - Piso ventilado (flujo descendente): Rsi=0.17, Rse=0.04
 export const RSI_DEFAULT = {
-  muro: 0.12,   // m²K/W — NCh 853:2021 Tabla 7, flujo horizontal
-  techo: 0.10,  // m²K/W — NCh 853:2021 Tabla 7, flujo ascendente
-  piso: 0.17,   // m²K/W — NCh 853:2021 Tabla 7, flujo descendente
+  muro: 0.12, // m²K/W — NCh 853:2021 Tabla 7, flujo horizontal
+  techo: 0.1, // m²K/W — NCh 853:2021 Tabla 7, flujo ascendente
+  piso: 0.17, // m²K/W — NCh 853:2021 Tabla 7, flujo descendente
 };
 export const RSE_DEFAULT = 0.05; // m²K/W — sin viento (< 10 km/h) per notebook
 
@@ -79,7 +79,7 @@ export function tempInterface(
   tInt: number,
   tExt: number,
   rAcum: number,
-  rTotal: number
+  rTotal: number,
 ): number {
   if (rTotal <= 0) return tInt;
   return tInt - (rAcum / rTotal) * (tInt - tExt);
@@ -97,11 +97,11 @@ export function tempInterface(
  */
 export function calcularCondensacion(
   layers: MaterialLayerC[],
-  tipoElemento: 'muro' | 'techo' | 'piso',
+  tipoElemento: "muro" | "techo" | "piso",
   tInterior = 20,
   tExterior = 5,
   hrInterior = 0.65,
-  hrExterior = 0.80
+  hrExterior = 0.8,
 ): CondensationResult {
   if (layers.length === 0) {
     return {
@@ -111,7 +111,7 @@ export function calcularCondensacion(
       criticalLayerName: null,
       uValue: 0,
       rtTotal: 0,
-      warnings: ['Sin capas definidas'],
+      warnings: ["Sin capas definidas"],
       chartData: [],
       tInterior,
       tExterior,
@@ -122,7 +122,10 @@ export function calcularCondensacion(
   const rse = RSE_DEFAULT;
 
   // Resistencia total
-  const sumRcapas = layers.reduce((s, l) => s + (l.lambda > 0 ? l.espesorM / l.lambda : 0), 0);
+  const sumRcapas = layers.reduce(
+    (s, l) => s + (l.lambda > 0 ? l.espesorM / l.lambda : 0),
+    0,
+  );
   const rtTotal = rsi + sumRcapas + rse;
   const uValue = rtTotal > 0 ? 1 / rtTotal : 0;
 
@@ -153,16 +156,15 @@ export function calcularCondensacion(
     const tempC = tempInterface(tInterior, tExterior, rAcum, rtTotal);
     const pvSat = pvSaturacion(tempC);
     // Presión de vapor real en esta interfaz (interpolación lineal por Sd)
-    const pvActual = sdTotal > 0
-      ? pvInt - (sdAcum / sdTotal) * (pvInt - pvExt)
-      : pvInt;
+    const pvActual =
+      sdTotal > 0 ? pvInt - (sdAcum / sdTotal) * (pvInt - pvExt) : pvInt;
 
     const hasCondensation = pvActual > pvSat;
     if (hasCondensation) {
       hasCondensationRisk = true;
       if (!criticalLayerName) criticalLayerName = layer.nombre;
       warnings.push(
-        `CONDENSACIÓN EN "${layer.nombre}": Pv real (${pvActual.toFixed(0)} Pa) > Pv sat (${pvSat.toFixed(0)} Pa) a ${tempC.toFixed(1)}°C`
+        `CONDENSACIÓN EN "${layer.nombre}": Pv real (${pvActual.toFixed(0)} Pa) > Pv sat (${pvSat.toFixed(0)} Pa) a ${tempC.toFixed(1)}°C`,
       );
     }
 
@@ -183,21 +185,33 @@ export function calcularCondensacion(
   const requiresVaporBarrier = hasCondensationRisk;
   if (requiresVaporBarrier) {
     warnings.push(
-      '⚠ BARRERA DE VAPOR requerida: instalar polietileno 200μ (Sd ≥ 20 m) en el lado caliente del punto crítico. Ref: NCh 1973:2014 Art. 6.2.'
+      "⚠ BARRERA DE VAPOR requerida: instalar polietileno 200μ (Sd ≥ 20 m) en el lado caliente del punto crítico. Ref: NCh 1973:2014 Art. 6.2.",
     );
   }
 
   // Datos para gráfico de curvas (incluyendo puntos interior y exterior)
   const chartData: ChartPoint[] = [
-    { label: 'Superficie interior', pvSat: pvSaturacion(tInterior), pvActual: pvInt, tempC: tInterior, hasCondensation: false },
-    ...layerResults.map(r => ({
+    {
+      label: "Superficie interior",
+      pvSat: pvSaturacion(tInterior),
+      pvActual: pvInt,
+      tempC: tInterior,
+      hasCondensation: false,
+    },
+    ...layerResults.map((r) => ({
       label: r.layerName,
       pvSat: r.pvSat,
       pvActual: r.pvActual,
       tempC: r.tempC,
       hasCondensation: r.hasCondensation,
     })),
-    { label: 'Superficie exterior', pvSat: pvSaturacion(tExterior), pvActual: pvExt, tempC: tExterior, hasCondensation: false },
+    {
+      label: "Superficie exterior",
+      pvSat: pvSaturacion(tExterior),
+      pvActual: pvExt,
+      tempC: tExterior,
+      hasCondensation: false,
+    },
   ];
 
   return {
@@ -216,21 +230,21 @@ export function calcularCondensacion(
 
 // Catálogo de materiales con resistencia al vapor (mu)
 export const MATERIALES_CONDENSA = [
-  { nombre: 'Hormigón Armado',        lambda: 1.63, mu: 80  },
-  { nombre: 'Mortero de Cemento',     lambda: 1.40, mu: 25  },
-  { nombre: 'Ladrillo Cerámico',      lambda: 0.70, mu: 10  },
-  { nombre: 'Bloque Hormigón',        lambda: 0.99, mu: 10  },
-  { nombre: 'EPS (Poliestireno exp.)',lambda: 0.04, mu: 60  },
-  { nombre: 'XPS (Poliestireno ext.)',lambda: 0.03, mu: 150 },
-  { nombre: 'Lana de Vidrio',         lambda: 0.04, mu: 1   },
-  { nombre: 'Lana de Roca',           lambda: 0.04, mu: 1   },
-  { nombre: 'Poliuretano (PUR)',      lambda: 0.025,mu: 60  },
-  { nombre: 'Volcanita / Yeso',       lambda: 0.24, mu: 8   },
-  { nombre: 'OSB / Madera Tablero',   lambda: 0.13, mu: 200 },
-  { nombre: 'Madera Pino Radiata',    lambda: 0.12, mu: 50  },
-  { nombre: 'Estuco Exterior',        lambda: 1.00, mu: 25  },
-  { nombre: 'Cámara de Aire 20mm',    lambda: 0.18, mu: 1   },
-  { nombre: 'Pizarreño Fibrocemento',lambda: 0.35, mu: 30  },
-  { nombre: 'Policarbonato (panel)',  lambda: 0.19, mu: 2500},
-  { nombre: 'Barrera de Vapor PE',    lambda: 0.5,  mu: 50000},
+  { nombre: "Hormigón Armado", lambda: 1.63, mu: 80 },
+  { nombre: "Mortero de Cemento", lambda: 1.4, mu: 25 },
+  { nombre: "Ladrillo Cerámico", lambda: 0.7, mu: 10 },
+  { nombre: "Bloque Hormigón", lambda: 0.99, mu: 10 },
+  { nombre: "EPS (Poliestireno exp.)", lambda: 0.04, mu: 60 },
+  { nombre: "XPS (Poliestireno ext.)", lambda: 0.03, mu: 150 },
+  { nombre: "Lana de Vidrio", lambda: 0.04, mu: 1 },
+  { nombre: "Lana de Roca", lambda: 0.04, mu: 1 },
+  { nombre: "Poliuretano (PUR)", lambda: 0.025, mu: 60 },
+  { nombre: "Volcanita / Yeso", lambda: 0.24, mu: 8 },
+  { nombre: "OSB / Madera Tablero", lambda: 0.13, mu: 200 },
+  { nombre: "Madera Pino Radiata", lambda: 0.12, mu: 50 },
+  { nombre: "Estuco Exterior", lambda: 1.0, mu: 25 },
+  { nombre: "Cámara de Aire 20mm", lambda: 0.18, mu: 1 },
+  { nombre: "Pizarreño Fibrocemento", lambda: 0.35, mu: 30 },
+  { nombre: "Policarbonato (panel)", lambda: 0.19, mu: 2500 },
+  { nombre: "Barrera de Vapor PE", lambda: 0.5, mu: 50000 },
 ];

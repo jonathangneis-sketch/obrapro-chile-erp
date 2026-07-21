@@ -4,7 +4,7 @@ export interface FacturaEmitida {
   montoNeto: number;
   montoIVA: number;
   montoTotal: number;
-  estado: 'borrador' | 'emitida_sii';
+  estado: "borrador" | "emitida_sii";
   mesContable: string; // YYYY-MM
 }
 
@@ -16,15 +16,15 @@ export interface RegistroF29Mes {
 }
 
 /**
- * Función que actualiza el estado del F29 del mes en memoria 
+ * Función que actualiza el estado del F29 del mes en memoria
  * al emitir una factura (el estado real viviría en BD).
  */
 export function acumularFacturaEnF29(
   f29Actual: RegistroF29Mes | null,
-  factura: FacturaEmitida
+  factura: FacturaEmitida,
 ): RegistroF29Mes {
-  if (factura.estado !== 'emitida_sii') {
-    throw new Error('Solo facturas emitidas en el SII afectan el F29');
+  if (factura.estado !== "emitida_sii") {
+    throw new Error("Solo facturas emitidas en el SII afectan el F29");
   }
 
   const base: RegistroF29Mes = f29Actual || {

@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.json",
+  "include": ["src/app/dashboard/proyectos/[id]/ingenieria/page.tsx", "src/app/dashboard/proyectos/[id]/presupuesto/page.tsx", "src/app/dashboard/proyectos/[id]/presupuesto/general/page.tsx", "src/app/dashboard/proyectos/[id]/ingenieria/bim/page.tsx"]
+}

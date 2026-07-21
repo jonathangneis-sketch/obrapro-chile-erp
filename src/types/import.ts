@@ -25,4 +25,4 @@ export interface ImportResult {
   duration: number; // ms
 }
 
-export type ResourceType = 'material' | 'mano_obra' | 'equipo' | 'servicio';
+export type ResourceType = "material" | "mano_obra" | "equipo" | "servicio";

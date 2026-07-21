@@ -15,7 +15,6 @@ import {
 } from "../lib/engines/sanitary";
 
 describe("SanitaryEngine — Fórmula QMP y Límites NCh 2485 / RIDAA", () => {
-
   // ────────────────────────────────────────────────────────────────────────────
   // TEST 1: QMP(0) = 0 — sin artefactos no hay caudal
   // ────────────────────────────────────────────────────────────────────────────
@@ -81,9 +80,30 @@ describe("SanitaryEngine — Fórmula QMP y Límites NCh 2485 / RIDAA", () => {
   // ────────────────────────────────────────────────────────────────────────────
   it("UEH total: WC(3)+Ducha(2)+Lavamanos(1) = 6 UEH agua fría (NCh 2485)", () => {
     const segmentos: SanitarySegment[] = [
-      { id: "s1", tramo: "T1", artefactoId: "wc",       cantidad: 1, longitudCm: 300, material: "PVC" },
-      { id: "s2", tramo: "T2", artefactoId: "ducha",    cantidad: 1, longitudCm: 300, material: "PVC" },
-      { id: "s3", tramo: "T3", artefactoId: "lavamanos",cantidad: 1, longitudCm: 300, material: "PVC" },
+      {
+        id: "s1",
+        tramo: "T1",
+        artefactoId: "wc",
+        cantidad: 1,
+        longitudCm: 300,
+        material: "PVC",
+      },
+      {
+        id: "s2",
+        tramo: "T2",
+        artefactoId: "ducha",
+        cantidad: 1,
+        longitudCm: 300,
+        material: "PVC",
+      },
+      {
+        id: "s3",
+        tramo: "T3",
+        artefactoId: "lavamanos",
+        cantidad: 1,
+        longitudCm: 300,
+        material: "PVC",
+      },
     ];
     const result = SanitaryEngine.auditNetwork("AGUA_FRIA", segmentos);
     expect(result.totalUeh).toBe(6);

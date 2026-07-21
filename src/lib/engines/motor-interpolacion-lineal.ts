@@ -5,7 +5,7 @@
  */
 
 export interface PuntoAbsorcion {
-  tiempoMin: number;    // tiempo de percolación (minutos)
+  tiempoMin: number; // tiempo de percolación (minutos)
   absorcionLm2: number; // tasa de absorción (L/m²/día)
 }
 
@@ -19,16 +19,16 @@ export const TABLA_ABSORCION: PuntoAbsorcion[] = [
   { tiempoMin: 60, absorcionLm2: 320 },
 ];
 
-export const TIEMPO_MIN = 10;  // minutos — límite inferior rango válido
-export const TIEMPO_MAX = 60;  // minutos — límite superior rango válido
+export const TIEMPO_MIN = 10; // minutos — límite inferior rango válido
+export const TIEMPO_MAX = 60; // minutos — límite superior rango válido
 
 export interface ResultadoInterpolacion {
-  tiempoMin:          number;
-  absorcionLm2:       number;   // L/m²/día interpolada
-  metodoCalculo:      "tabla_exacta" | "interpolado";
-  puntoInferior:      PuntoAbsorcion;
-  puntoSuperior:      PuntoAbsorcion;
-  areaPozoM2?:        number;   // área pozo si se entrega caudal
+  tiempoMin: number;
+  absorcionLm2: number; // L/m²/día interpolada
+  metodoCalculo: "tabla_exacta" | "interpolado";
+  puntoInferior: PuntoAbsorcion;
+  puntoSuperior: PuntoAbsorcion;
+  areaPozoM2?: number; // área pozo si se entrega caudal
 }
 
 export class MotorInterpolacionLineal {
@@ -38,18 +38,22 @@ export class MotorInterpolacionLineal {
    * @param caudal_Lpd Caudal de diseño (L/día) — opcional, para calcular área pozo
    * @throws Error si tiempoMin está fuera del rango [10, 60]
    */
-  static interpolar(tiempoMin: number, caudal_Lpd?: number): ResultadoInterpolacion {
+  static interpolar(
+    tiempoMin: number,
+    caudal_Lpd?: number,
+  ): ResultadoInterpolacion {
     if (tiempoMin < TIEMPO_MIN || tiempoMin > TIEMPO_MAX) {
       throw new Error(
         `Tiempo de percolación ${tiempoMin} min fuera del rango válido [${TIEMPO_MIN}–${TIEMPO_MAX}] min. ` +
-        "Verificar ensayo de percolación según NCh2485/MINSAL ORD.3828."
+          "Verificar ensayo de percolación según NCh2485/MINSAL ORD.3828.",
       );
     }
 
     // Buscar punto exacto en tabla
-    const exacto = TABLA_ABSORCION.find(p => p.tiempoMin === tiempoMin);
+    const exacto = TABLA_ABSORCION.find((p) => p.tiempoMin === tiempoMin);
     if (exacto) {
-      const areaPozoM2 = caudal_Lpd != null ? caudal_Lpd / exacto.absorcionLm2 : undefined;
+      const areaPozoM2 =
+        caudal_Lpd != null ? caudal_Lpd / exacto.absorcionLm2 : undefined;
       return {
         tiempoMin,
         absorcionLm2: exacto.absorcionLm2,
@@ -65,7 +69,10 @@ export class MotorInterpolacionLineal {
     let superior = TABLA_ABSORCION[TABLA_ABSORCION.length - 1];
 
     for (let i = 0; i < TABLA_ABSORCION.length - 1; i++) {
-      if (TABLA_ABSORCION[i].tiempoMin <= tiempoMin && tiempoMin <= TABLA_ABSORCION[i + 1].tiempoMin) {
+      if (
+        TABLA_ABSORCION[i].tiempoMin <= tiempoMin &&
+        tiempoMin <= TABLA_ABSORCION[i + 1].tiempoMin
+      ) {
         inferior = TABLA_ABSORCION[i];
         superior = TABLA_ABSORCION[i + 1];
         break;
@@ -75,10 +82,12 @@ export class MotorInterpolacionLineal {
     // y = y₀ + [(x - x₀) / (x₁ - x₀)] × (y₁ - y₀)
     const absorcionLm2 =
       inferior.absorcionLm2 +
-      ((tiempoMin - inferior.tiempoMin) / (superior.tiempoMin - inferior.tiempoMin)) *
+      ((tiempoMin - inferior.tiempoMin) /
+        (superior.tiempoMin - inferior.tiempoMin)) *
         (superior.absorcionLm2 - inferior.absorcionLm2);
 
-    const areaPozoM2 = caudal_Lpd != null ? caudal_Lpd / absorcionLm2 : undefined;
+    const areaPozoM2 =
+      caudal_Lpd != null ? caudal_Lpd / absorcionLm2 : undefined;
 
     return {
       tiempoMin,

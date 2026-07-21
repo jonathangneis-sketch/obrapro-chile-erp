@@ -15,10 +15,10 @@ export interface Tarea {
   responsable?: string;
   avance: number; // 0–100 (porcentaje completado)
   peso?: number; // peso relativo para Curva S (por defecto es igual a duracion)
-  
+
   // Para futura integración con NCh11566
-  codigoNch?: string; 
-  rendimiento?: number; 
+  codigoNch?: string;
+  rendimiento?: number;
 }
 
 export interface TareaCalculada extends Tarea {

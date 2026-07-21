@@ -23,7 +23,7 @@ export function createRateLimiter(): IRateLimiter {
   if (process.env.NODE_ENV === "production") {
     console.warn(
       "[RateLimiter] UPSTASH_REDIS_REST_URL/TOKEN no configurados — usando InMemory. " +
-      "El rate limiting no funcionará correctamente en producción multi-instancia."
+        "El rate limiting no funcionará correctamente en producción multi-instancia.",
     );
   }
 

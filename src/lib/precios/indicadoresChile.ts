@@ -11,16 +11,16 @@
  */
 
 export interface IndicadoresChile {
-  uf: number;        // Unidad de Fomento (CLPs)
-  utm: number;       // Unidad Tributaria Mensual (CLPs)
-  usd: number;       // Dólar observado (CLPs)
-  eur: number;       // Euro (CLPs)
-  ipc: number;       // IPC mensual (%)
+  uf: number; // Unidad de Fomento (CLPs)
+  utm: number; // Unidad Tributaria Mensual (CLPs)
+  usd: number; // Dólar observado (CLPs)
+  eur: number; // Euro (CLPs)
+  ipc: number; // IPC mensual (%)
   fechaActualizacion: string; // ISO date YYYY-MM-DD
   fuente: string;
 }
 
-const CACHE_KEY = 'obrapro_indicadores_chile';
+const CACHE_KEY = "obrapro_indicadores_chile";
 const CACHE_TTL_MS = 4 * 60 * 60 * 1000; // 4 horas
 
 interface CacheEntry {
@@ -30,7 +30,7 @@ interface CacheEntry {
 
 function getCache(): IndicadoresChile | null {
   try {
-    if (typeof window === 'undefined') return null;
+    if (typeof window === "undefined") return null;
     const raw = sessionStorage.getItem(CACHE_KEY);
     if (!raw) return null;
     const entry: CacheEntry = JSON.parse(raw) as CacheEntry;
@@ -43,7 +43,7 @@ function getCache(): IndicadoresChile | null {
 
 function setCache(data: IndicadoresChile): void {
   try {
-    if (typeof window === 'undefined') return;
+    if (typeof window === "undefined") return;
     const entry: CacheEntry = { data, ts: Date.now() };
     sessionStorage.setItem(CACHE_KEY, JSON.stringify(entry));
   } catch {
@@ -53,13 +53,14 @@ function setCache(data: IndicadoresChile): void {
 
 async function fetchIndicador(codigo: string): Promise<number> {
   const res = await fetch(`https://mindicador.cl/api/${codigo}`, {
-    headers: { Accept: 'application/json' },
+    headers: { Accept: "application/json" },
     next: { revalidate: 14400 }, // Next.js cache 4h
   });
   if (!res.ok) throw new Error(`mindicador.cl: ${codigo} → ${res.status}`);
-  const json = await res.json() as { serie?: { valor: number }[] };
+  const json = (await res.json()) as { serie?: { valor: number }[] };
   const valor = json.serie?.[0]?.valor;
-  if (typeof valor !== 'number') throw new Error(`Valor inesperado para ${codigo}`);
+  if (typeof valor !== "number")
+    throw new Error(`Valor inesperado para ${codigo}`);
   return valor;
 }
 
@@ -69,11 +70,11 @@ export async function obtenerIndicadoresChile(): Promise<IndicadoresChile> {
   if (cached) return cached;
 
   const [uf, utm, usd, eur, ipc] = await Promise.all([
-    fetchIndicador('uf'),
-    fetchIndicador('utm'),
-    fetchIndicador('dolar'),
-    fetchIndicador('euro'),
-    fetchIndicador('ipc'),
+    fetchIndicador("uf"),
+    fetchIndicador("utm"),
+    fetchIndicador("dolar"),
+    fetchIndicador("euro"),
+    fetchIndicador("ipc"),
   ]);
 
   const indicadores: IndicadoresChile = {
@@ -82,8 +83,8 @@ export async function obtenerIndicadoresChile(): Promise<IndicadoresChile> {
     usd,
     eur,
     ipc,
-    fechaActualizacion: new Date().toISOString().split('T')[0],
-    fuente: 'mindicador.cl (Banco Central de Chile)',
+    fechaActualizacion: new Date().toISOString().split("T")[0],
+    fuente: "mindicador.cl (Banco Central de Chile)",
   };
 
   setCache(indicadores);
@@ -102,5 +103,5 @@ export function utmAPesos(utm: number, valorUTM: number): number {
 
 /** Formatea un número como pesos chilenos: $ 1.234.567 */
 export function formatCLP(valor: number): string {
-  return `$ ${valor.toLocaleString('es-CL')}`;
+  return `$ ${valor.toLocaleString("es-CL")}`;
 }

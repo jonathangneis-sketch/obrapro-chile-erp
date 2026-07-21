@@ -7,18 +7,22 @@ export interface GasInputPayload {
   gasType: GasType;
 }
 
-export class GasEngineAdapter extends BaseEngineeringEngine<GasInputPayload, GasAuditResult> {
+export class GasEngineAdapter extends BaseEngineeringEngine<
+  GasInputPayload,
+  GasAuditResult
+> {
   validate(input: GasInputPayload): ValidationResult {
     const errors: string[] = [];
     if (!input || !input.sections || input.sections.length === 0) {
       errors.push("La red de gas no tiene tramos ingresados.");
     }
-    input.sections.forEach(s => {
-      if (s.lengthPhysicalMeters <= 0) errors.push(`Tramo ${s.name}: Longitud inválida.`);
+    input.sections.forEach((s) => {
+      if (s.lengthPhysicalMeters <= 0)
+        errors.push(`Tramo ${s.name}: Longitud inválida.`);
     });
     return {
       isValid: errors.length === 0,
-      errors
+      errors,
     };
   }
 
@@ -33,8 +37,8 @@ export class GasEngineAdapter extends BaseEngineeringEngine<GasInputPayload, Gas
         code: seg.id + "_pipe",
         description: `Tubería Gas Cobre/Acero Ø${seg.equivalentLengthMeters}mm`, // using as placeholder
         category: "Materiales Gas",
-        quantity: seg.totalLengthMeters, 
-        unit: "m"
+        quantity: seg.totalLengthMeters,
+        unit: "m",
       });
     });
     return bom;

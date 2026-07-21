@@ -17,7 +17,10 @@ export class UpstashRateLimiter implements IRateLimiter {
     private readonly token: string,
   ) {}
 
-  async checkLimit(key: string, config: RateLimitConfig): Promise<RateLimitResult> {
+  async checkLimit(
+    key: string,
+    config: RateLimitConfig,
+  ): Promise<RateLimitResult> {
     const redisKey = `obrapro:rl:${key}`;
     const windowSeconds = Math.ceil(config.windowMs / 1000);
 
@@ -41,7 +44,10 @@ export class UpstashRateLimiter implements IRateLimiter {
       if (!res.ok) throw new Error(`Upstash error: ${res.status}`);
 
       // Response: [{ result: "OK" | null }, { result: count }]
-      const data = await res.json() as [{ result: unknown }, { result: number }];
+      const data = (await res.json()) as [
+        { result: unknown },
+        { result: number },
+      ];
       const count = data[1]?.result ?? 1;
 
       if (count > config.maxRequests) {
@@ -68,7 +74,7 @@ export class UpstashRateLimiter implements IRateLimiter {
         headers: { Authorization: `Bearer ${this.token}` },
       });
       if (!res.ok) return 60;
-      const data = await res.json() as { result: number };
+      const data = (await res.json()) as { result: number };
       return Math.max(data.result ?? 60, 0);
     } catch {
       return 60;

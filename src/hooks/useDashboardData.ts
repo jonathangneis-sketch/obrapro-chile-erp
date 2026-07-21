@@ -12,17 +12,10 @@
  * Regla de tenancy: siempre filtra por organizationId de useAuth().sesion.
  */
 
-import { useState, useEffect, useCallback } from 'react';
-import {
-  collection,
-  query,
-  where,
-  getDocs,
-  orderBy,
-  limit,
-} from 'firebase/firestore';
-import { db } from '@/lib/firebase';
-import { useAuth } from '@/contexts/AuthContext';
+import { useState, useEffect, useCallback } from "react";
+import { db } from "@/lib/firebase";
+import { DashboardRepository } from "@/lib/repositories/DashboardRepository";
+import { useAuth } from "@/contexts/AuthContext";
 
 // ── Tipos públicos del hook ───────────────────────────────────────────────────
 
@@ -44,7 +37,7 @@ export interface AlertaPlazo {
   nombre: string;
   /** Días restantes hasta el vencimiento DOM (puede ser negativo = vencido). */
   diasRestantes: number;
-  tipo: 'observaciones_dom';
+  tipo: "observaciones_dom";
 }
 
 export interface DashboardData {
@@ -96,12 +89,12 @@ export function useDashboardData(): DashboardData {
     if (authLoading) return;
 
     if (!user) {
-      setData({ ...EMPTY_STATE, error: 'No autenticado' });
+      setData({ ...EMPTY_STATE, error: "No autenticado" });
       return;
     }
 
     // Invitado/demo: mostrar vacío sin tocar Firestore
-    const isGuest = user.isAnonymous || user.uid.startsWith('demo-');
+    const isGuest = user.isAnonymous || user.uid.startsWith("demo-");
     if (isGuest) {
       setData(EMPTY_STATE);
       return;
@@ -109,18 +102,14 @@ export function useDashboardData(): DashboardData {
 
     const organizationId = sesion?.organizationId;
     if (!organizationId) {
-      setData({ ...EMPTY_STATE, error: 'Sin organización asignada' });
+      setData({ ...EMPTY_STATE, error: "Sin organización asignada" });
       return;
     }
 
     try {
       // ── CONSULTA 1: Proyectos de la organización ─────────────────────────
-      const proyectosSnap = await getDocs(
-        query(
-          collection(db, 'proyectos'),
-          where('organizationId', '==', organizationId)
-        )
-      );
+      const proyectosDocs =
+        await DashboardRepository.getDashboardProyectos(organizationId);
 
       let proyectosActivos = 0;
       let proyectosEnEstudio = 0;
@@ -130,26 +119,26 @@ export function useDashboardData(): DashboardData {
 
       const todosLosProyectos: ProyectoResumen[] = [];
 
-      for (const docSnap of proyectosSnap.docs) {
-        const p = docSnap.data();
-        const fase: string = p.fase ?? '';
-        const presupuesto: number = typeof p.presupuesto === 'number' ? p.presupuesto : 0;
-        const avance: number = typeof p.avance === 'number' ? p.avance : 0;
+      for (const p of proyectosDocs) {
+        const fase: string = p.fase ?? "";
+        const presupuesto: number =
+          typeof p.presupuesto === "number" ? p.presupuesto : 0;
+        const avance: number = typeof p.avance === "number" ? p.avance : 0;
 
         // Conteo por fase (campos canónicos del tipo Project)
-        if (fase === 'ejecucion') {
+        if (fase === "ejecucion") {
           proyectosActivos++;
           avanceSum += avance;
           avanceCount++;
-        } else if (fase === 'estudio' || fase === 'licitacion') {
+        } else if (fase === "estudio" || fase === "licitacion") {
           proyectosEnEstudio++;
         }
 
         presupuestoTotal += presupuesto;
 
         todosLosProyectos.push({
-          id: docSnap.id,
-          nombre: p.nombre ?? 'Sin nombre',
+          id: p.id,
+          nombre: p.nombre ?? "Sin nombre",
           presupuesto,
           avance,
           fase,
@@ -162,44 +151,26 @@ export function useDashboardData(): DashboardData {
       // ── CONSULTA 2: Último parte diario por proyecto ─────────────────────
       // Obtenemos los últimos 200 partes de la org (ordenados desc por fecha)
       // y luego localmente resolvemos el máximo por proyecto.
-      let partesSnap;
-      try {
-        partesSnap = await getDocs(
-          query(
-            collection(db, 'partes_diarios'),
-            where('organizationId', '==', organizationId),
-            orderBy('fecha', 'desc'),
-            limit(200)
-          )
-        );
-      } catch (partesErr) {
-        console.warn('[useDashboardData] Índice construyéndose, usando fallback sin ordenar:', partesErr);
-        // Fallback sin orderBy para no bloquear el dashboard mientras se construye el índice
-        partesSnap = await getDocs(
-          query(
-            collection(db, 'partes_diarios'),
-            where('organizationId', '==', organizationId),
-            limit(200)
-          )
-        );
-      }
+      const partesData =
+        await DashboardRepository.getUltimosPartesDiarios(organizationId);
 
       // Map: proyectoId → fechaMáxima
       const ultimaFechaPorProyecto = new Map<string, string>();
-      for (const docSnap of partesSnap.docs) {
-        const pd = docSnap.data();
-        const pId: string = pd.proyectoId ?? '';
-        const fecha: string = pd.fecha ?? '';
+      for (const pd of partesData) {
+        const pId: string = pd.proyectoId ?? "";
+        const fecha: string = pd.fecha ?? "";
         if (pId && fecha && !ultimaFechaPorProyecto.has(pId)) {
           ultimaFechaPorProyecto.set(pId, fecha);
         }
       }
 
       // Enriquecer proyectos con ultimaParte
-      const proyectosEnriquecidos: ProyectoResumen[] = todosLosProyectos.map(p => ({
-        ...p,
-        ultimaParte: ultimaFechaPorProyecto.get(p.id) ?? null,
-      }));
+      const proyectosEnriquecidos: ProyectoResumen[] = todosLosProyectos.map(
+        (p) => ({
+          ...p,
+          ultimaParte: ultimaFechaPorProyecto.get(p.id) ?? null,
+        }),
+      );
 
       // Top 5 por presupuesto (para "Obras Activas")
       const topProyectos = proyectosEnriquecidos
@@ -207,18 +178,13 @@ export function useDashboardData(): DashboardData {
         .slice(0, 5);
 
       // ── CONSULTA 3: APUs vigentes — suma costoDirecto ────────────────────
-      const apusSnap = await getDocs(
-        query(
-          collection(db, 'apus'),
-          where('organizationId', '==', organizationId),
-          where('estado', '==', 'VIGENTE')
-        )
-      );
+      const apusData =
+        await DashboardRepository.getApusVigentes(organizationId);
 
       let totalCostoDirectoAPUs = 0;
-      for (const docSnap of apusSnap.docs) {
-        const apu = docSnap.data();
-        const costo: number = typeof apu.costoDirecto === 'number' ? apu.costoDirecto : 0;
+      for (const apu of apusData) {
+        const costo: number =
+          typeof apu.costoDirecto === "number" ? apu.costoDirecto : 0;
         totalCostoDirectoAPUs += costo;
       }
 
@@ -238,17 +204,19 @@ export function useDashboardData(): DashboardData {
         error: null,
       });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Error desconocido';
+      const msg = err instanceof Error ? err.message : "Error desconocido";
       const isPermission =
-        msg.toLowerCase().includes('permission') ||
-        msg.toLowerCase().includes('insufficient');
+        msg.toLowerCase().includes("permission") ||
+        msg.toLowerCase().includes("insufficient");
 
       if (isPermission) {
-        console.warn('[useDashboardData] Permisos insuficientes en Firestore. Mostrando vacío.');
+        console.warn(
+          "[useDashboardData] Permisos insuficientes en Firestore. Mostrando vacío.",
+        );
         setData(EMPTY_STATE);
       } else {
-        console.error('[useDashboardData] Error al cargar dashboard:', err);
-        setData(prev => ({ ...prev, loading: false, error: msg }));
+        console.error("[useDashboardData] Error al cargar dashboard:", err);
+        setData((prev) => ({ ...prev, loading: false, error: msg }));
       }
     }
   }, [user, sesion, authLoading]);

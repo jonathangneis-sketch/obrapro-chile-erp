@@ -27,7 +27,8 @@ export function construirChecklistRIC19(
   // ── 1. Validación de entrada (dura) ───────────────────────────────────────
   items.push({
     id: "entrada-valida",
-    descripcion: "Datos de entrada válidos (sin valores absurdos ni faltantes).",
+    descripcion:
+      "Datos de entrada válidos (sin valores absurdos ni faltantes).",
     requerido: true,
     cumplido: resumen.entradaValida,
     severidad: "error",
@@ -51,7 +52,8 @@ export function construirChecklistRIC19(
   const circAmpMal = resumen.circuitos.filter((c) => !c.cumpleAmpacidad);
   items.push({
     id: "ampacidad",
-    descripcion: "Ampacidad corregida suficiente (Ib ≤ Iz) en todos los circuitos.",
+    descripcion:
+      "Ampacidad corregida suficiente (Ib ≤ Iz) en todos los circuitos.",
     requerido: true,
     cumplido: circAmpMal.length === 0,
     severidad: "error",

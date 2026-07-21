@@ -61,7 +61,8 @@ import {
  * @deprecated Usar configuracionEconomicaService.getVigente().leyesSocialesPct.
  * Se mantiene solo como fallback de la configuración de dominio versionada.
  */
-export const LEYES_SOCIALES_PCT = CONFIGURACION_ECONOMICA_DEFAULT.leyesSocialesPct;
+export const LEYES_SOCIALES_PCT =
+  CONFIGURACION_ECONOMICA_DEFAULT.leyesSocialesPct;
 
 /**
  * @deprecated Usar RANGO_LEYES_SOCIALES de @/lib/domain/economia.
@@ -79,8 +80,8 @@ export interface MaterialAPU {
   id: string;
   descripcion: string;
   unidad: string;
-  precioComercial: number;    // Precio en mercado (CLP) por unidad del insumo
-  consumo: number;            // Unidades de insumo por unidad de partida (incluye merma)
+  precioComercial: number; // Precio en mercado (CLP) por unidad del insumo
+  consumo: number; // Unidades de insumo por unidad de partida (incluye merma)
   // Calculado: costo_material = precioComercial × consumo
   costoUnitario?: number;
 }
@@ -91,10 +92,10 @@ export interface MaterialAPU {
 export interface ManoObraAPU {
   id: string;
   cargo: "oficial" | "ayudante" | "capataz" | "operador" | string;
-  sueldoDiarioCLP?: number;    // Precio de la jornada (HD) bruto, sin leyes sociales
+  sueldoDiarioCLP?: number; // Precio de la jornada (HD) bruto, sin leyes sociales
   costoHoraHombreCLP?: number; // Alternativa: Costo por Hora Hombre (HH)
-  rendimientoHD?: number;      // HD por unidad de partida
-  rendimientoHH?: number;      // Alternativa: HH por unidad de partida
+  rendimientoHD?: number; // HD por unidad de partida
+  rendimientoHH?: number; // Alternativa: HH por unidad de partida
   // Calculado: costo_mo = bruto × rendimiento × (1 + LEYES_SOCIALES)
   costoUnitario?: number;
 }
@@ -113,8 +114,8 @@ export interface SubcontratoAPU {
 export interface HerramientaAPU {
   id: string;
   descripcion: string;
-  precioHerramienta: number;  // Precio comercial de la herramienta
-  factorDesgaste: number;     // Factor de desgaste por unidad (0.001 → 0.04)
+  precioHerramienta: number; // Precio comercial de la herramienta
+  factorDesgaste: number; // Factor de desgaste por unidad (0.001 → 0.04)
   // Calculado: desgaste = precioHerramienta × factorDesgaste
   costoUnitario?: number;
 }
@@ -133,11 +134,11 @@ export interface APUDetallado {
   subcontratos?: SubcontratoAPU[]; // Agregado formato MINVU/MOP
   // Calculados
   costoMateriales?: number;
-  costoManoObra?: number;       // Ya incluye leyes sociales (LEYES_SOCIALES_PCT aplicado)
+  costoManoObra?: number; // Ya incluye leyes sociales (LEYES_SOCIALES_PCT aplicado)
   costoHerramientas?: number;
   costoSubcontratos?: number;
-  precioUnitario?: number;      // Total = mat + MO + herr + sub
-  totalNeto?: number;           // precio × cantidad
+  precioUnitario?: number; // Total = mat + MO + herr + sub
+  totalNeto?: number; // precio × cantidad
 }
 
 export interface PartidaAPU {
@@ -199,9 +200,9 @@ export class APUEngine {
    * Ref: NCh 1156 — estructura APU chilena
    */
   public static calcularMateriales(mats: MaterialAPU[]): MaterialAPU[] {
-    return mats.map(m => ({
+    return mats.map((m) => ({
       ...m,
-      costoUnitario: m.consumo > 0 ? m.precioComercial * m.consumo : 0
+      costoUnitario: m.consumo > 0 ? m.precioComercial * m.consumo : 0,
     }));
   }
 
@@ -209,15 +210,22 @@ export class APUEngine {
    * Calcula el costo de mano de obra incluyendo leyes sociales.
    * Soporta estructura de cuadrilla real: HD (Horas Día) o HH (Horas Hombre)
    */
-  public static calcularManoObra(mo: ManoObraAPU[], leyesPct: number = LEYES_SOCIALES_PCT): ManoObraAPU[] {
-    return mo.map(m => {
-      const costoDiario = m.sueldoDiarioCLP ? (m.sueldoDiarioCLP * (m.rendimientoHD || 0)) : 0;
-      const costoPorHora = m.costoHoraHombreCLP ? (m.costoHoraHombreCLP * (m.rendimientoHH || 0)) : 0;
+  public static calcularManoObra(
+    mo: ManoObraAPU[],
+    leyesPct: number = LEYES_SOCIALES_PCT,
+  ): ManoObraAPU[] {
+    return mo.map((m) => {
+      const costoDiario = m.sueldoDiarioCLP
+        ? m.sueldoDiarioCLP * (m.rendimientoHD || 0)
+        : 0;
+      const costoPorHora = m.costoHoraHombreCLP
+        ? m.costoHoraHombreCLP * (m.rendimientoHH || 0)
+        : 0;
       const costoBruto = costoDiario || costoPorHora;
-      
+
       return {
         ...m,
-        costoUnitario: costoBruto > 0 ? costoBruto * (1 + leyesPct) : 0
+        costoUnitario: costoBruto > 0 ? costoBruto * (1 + leyesPct) : 0,
       };
     });
   }
@@ -229,19 +237,21 @@ export class APUEngine {
    * Ref: cálculos normativos ObraPro
    */
   public static calcularHerramientas(herr: HerramientaAPU[]): HerramientaAPU[] {
-    return herr.map(h => ({
+    return herr.map((h) => ({
       ...h,
-      costoUnitario: h.precioHerramienta * h.factorDesgaste
+      costoUnitario: h.precioHerramienta * h.factorDesgaste,
     }));
   }
 
   /**
    * Calcula el costo de los subcontratos.
    */
-  public static calcularSubcontratos(subs: SubcontratoAPU[] = []): SubcontratoAPU[] {
-    return subs.map(s => ({
+  public static calcularSubcontratos(
+    subs: SubcontratoAPU[] = [],
+  ): SubcontratoAPU[] {
+    return subs.map((s) => ({
       ...s,
-      costoUnitario: s.cantidad * s.precioUnitario
+      costoUnitario: s.cantidad * s.precioUnitario,
     }));
   }
 
@@ -249,18 +259,31 @@ export class APUEngine {
    * Calcula el precio unitario completo de una partida APU.
    * precio_partida = Σmat + Σmo(+LS) + Σherr + Σsubcontratos
    */
-  public static calcularAPUDetallado(partida: APUDetallado, leyesPct: number = LEYES_SOCIALES_PCT): APUDetallado {
+  public static calcularAPUDetallado(
+    partida: APUDetallado,
+    leyesPct: number = LEYES_SOCIALES_PCT,
+  ): APUDetallado {
     const mats = this.calcularMateriales(partida.materiales);
     const mo = this.calcularManoObra(partida.manoObra, leyesPct);
     const herr = this.calcularHerramientas(partida.herramientas);
     const subc = this.calcularSubcontratos(partida.subcontratos);
 
-    const costoMateriales = mats.reduce((s, m) => s + (m.costoUnitario ?? 0), 0);
+    const costoMateriales = mats.reduce(
+      (s, m) => s + (m.costoUnitario ?? 0),
+      0,
+    );
     const costoManoObra = mo.reduce((s, m) => s + (m.costoUnitario ?? 0), 0);
-    const costoHerramientas = herr.reduce((s, h) => s + (h.costoUnitario ?? 0), 0);
-    const costoSubcontratos = subc.reduce((s, x) => s + (x.costoUnitario ?? 0), 0);
-    
-    const precioUnitario = costoMateriales + costoManoObra + costoHerramientas + costoSubcontratos;
+    const costoHerramientas = herr.reduce(
+      (s, h) => s + (h.costoUnitario ?? 0),
+      0,
+    );
+    const costoSubcontratos = subc.reduce(
+      (s, x) => s + (x.costoUnitario ?? 0),
+      0,
+    );
+
+    const precioUnitario =
+      costoMateriales + costoManoObra + costoHerramientas + costoSubcontratos;
     const totalNeto = precioUnitario * partida.cantidad;
 
     return {
@@ -270,7 +293,7 @@ export class APUEngine {
       herramientas: herr,
       subcontratos: subc,
       costoMateriales,
-      costoManoObra,  // Ya incluye leyes sociales (leyesPct aplicado)
+      costoManoObra, // Ya incluye leyes sociales (leyesPct aplicado)
       costoHerramientas,
       costoSubcontratos,
       precioUnitario,
@@ -281,29 +304,50 @@ export class APUEngine {
   /**
    * Procesa un arreglo de APU detallados y calcula totales.
    */
-  public static calcularPresupuestoDetallado(partidas: APUDetallado[], leyesPct: number = LEYES_SOCIALES_PCT): {
+  public static calcularPresupuestoDetallado(
+    partidas: APUDetallado[],
+    leyesPct: number = LEYES_SOCIALES_PCT,
+  ): {
     partidasCalculadas: APUDetallado[];
     costoDirectoTotal: number;
     totalMateriales: number;
     totalManoObra: number;
     totalHerramientas: number;
   } {
-    const partidasCalculadas = partidas.map(p => this.calcularAPUDetallado(p, leyesPct));
+    const partidasCalculadas = partidas.map((p) =>
+      this.calcularAPUDetallado(p, leyesPct),
+    );
     return {
       partidasCalculadas,
-      costoDirectoTotal: partidasCalculadas.reduce((s, p) => s + (p.totalNeto ?? 0), 0),
-      totalMateriales:   partidasCalculadas.reduce((s, p) => s + (p.costoMateriales ?? 0) * p.cantidad, 0),
-      totalManoObra:     partidasCalculadas.reduce((s, p) => s + (p.costoManoObra ?? 0) * p.cantidad, 0),
-      totalHerramientas: partidasCalculadas.reduce((s, p) => s + (p.costoHerramientas ?? 0) * p.cantidad, 0),
+      costoDirectoTotal: partidasCalculadas.reduce(
+        (s, p) => s + (p.totalNeto ?? 0),
+        0,
+      ),
+      totalMateriales: partidasCalculadas.reduce(
+        (s, p) => s + (p.costoMateriales ?? 0) * p.cantidad,
+        0,
+      ),
+      totalManoObra: partidasCalculadas.reduce(
+        (s, p) => s + (p.costoManoObra ?? 0) * p.cantidad,
+        0,
+      ),
+      totalHerramientas: partidasCalculadas.reduce(
+        (s, p) => s + (p.costoHerramientas ?? 0) * p.cantidad,
+        0,
+      ),
     };
   }
 
   /** Mapea BOM de ingeniería a partidas de presupuesto (integración módulos) */
-  public static mapBOMToBudget(bomArray: Record<string, unknown>[]): BudgetItem[] {
+  public static mapBOMToBudget(
+    bomArray: Record<string, unknown>[],
+  ): BudgetItem[] {
     return bomArray.map((bom, index) => ({
       id: String(bom.id ?? `bom_${index}`),
       itemizado: String(bom.codigo ?? `3.1.${index + 1}`),
-      descripcion: String(bom.descripcion ?? bom.material ?? "Material Desconocido"),
+      descripcion: String(
+        bom.descripcion ?? bom.material ?? "Material Desconocido",
+      ),
       unidad: String(bom.unidad ?? "un"),
       cantidadNeta: Number(bom.cantidad) || 0,
       mermaPercent: 0,
@@ -312,11 +356,17 @@ export class APUEngine {
   }
 
   /** Calcula totales con merma incluida */
-  public static calculateTotalQuantity(cantidadNeta: number, mermaPercent: number): number {
+  public static calculateTotalQuantity(
+    cantidadNeta: number,
+    mermaPercent: number,
+  ): number {
     return cantidadNeta * (1 + mermaPercent / 100);
   }
 
-  public static calculateSubtotal(cantidadTotal: number, precioUnitario: number): number {
+  public static calculateSubtotal(
+    cantidadTotal: number,
+    precioUnitario: number,
+  ): number {
     return cantidadTotal * precioUnitario;
   }
 
@@ -327,7 +377,7 @@ export class APUEngine {
    */
   public static calculateFooter(
     items: BudgetItem[],
-    config: ConfiguracionEconomica
+    config: ConfiguracionEconomica,
   ): CierreFinancieroDetallado {
     const costoDirecto = items.reduce((s, i) => {
       const qty = this.calculateTotalQuantity(i.cantidadNeta, i.mermaPercent);
@@ -345,17 +395,17 @@ export class APUEngine {
     costoDirectoTotal: number;
   } {
     let costoDirectoTotal = 0;
-    
-    const partidasCalculadas = partidas.map(p => {
+
+    const partidasCalculadas = partidas.map((p) => {
       const totalNeto = (p.cantidad || 0) * (p.precioUnitario || 0);
       costoDirectoTotal += totalNeto;
       return { ...p, totalNeto };
     });
 
     const subtotalesPorId: Record<string, number> = {};
-    CAPITULOS_NCH1156.forEach(c => subtotalesPorId[c.id] = 0);
+    CAPITULOS_NCH1156.forEach((c) => (subtotalesPorId[c.id] = 0));
 
-    partidasCalculadas.forEach(p => {
+    partidasCalculadas.forEach((p) => {
       if (p.codigo) {
         const capId = p.codigo.split(".")[0];
         if (subtotalesPorId[capId] !== undefined) {
@@ -368,13 +418,14 @@ export class APUEngine {
       }
     });
 
-    const resumenCapitulos = CAPITULOS_NCH1156.map(c => {
+    const resumenCapitulos = CAPITULOS_NCH1156.map((c) => {
       const subtotalNeto = subtotalesPorId[c.id] || 0;
       return {
         id: c.id,
         nombre: `${c.id}. ${c.nombre}`,
         subtotalNeto,
-        porcentajeDelTotal: costoDirectoTotal > 0 ? (subtotalNeto / costoDirectoTotal) * 100 : 0
+        porcentajeDelTotal:
+          costoDirectoTotal > 0 ? (subtotalNeto / costoDirectoTotal) * 100 : 0,
       };
     });
 
@@ -389,7 +440,7 @@ export class APUEngine {
    */
   public static calcularCierreFinanciero(
     costoDirectoNeto: number,
-    config: ConfiguracionCierre
+    config: ConfiguracionCierre,
   ): CierreFinanciero {
     const cierre = calcularCierreFinanciero(costoDirectoNeto, {
       ...CONFIGURACION_ECONOMICA_DEFAULT,
@@ -412,26 +463,35 @@ export class APUEngine {
   /**
    * Helper para sugerir automáticamente el siguiente código dentro de un capítulo
    */
-  public static getSiguienteCodigo(capituloId: string, partidas: PartidaAPU[]): string {
-    const partidasCapitulo = partidas.filter(p => p.codigo.startsWith(capituloId + "."));
+  public static getSiguienteCodigo(
+    capituloId: string,
+    partidas: PartidaAPU[],
+  ): string {
+    const partidasCapitulo = partidas.filter((p) =>
+      p.codigo.startsWith(capituloId + "."),
+    );
     return `${capituloId}.${partidasCapitulo.length + 1}`;
   }
 
-  /** 
+  /**
    * VINCLUACIÓN DIRECTA: CUBICACIÓN -> APU -> PRESUPUESTO
-   * Cierra el flujo roto detectado: Toma el total geométrico y lo inyecta a un APU maestro 
+   * Cierra el flujo roto detectado: Toma el total geométrico y lo inyecta a un APU maestro
    * para generar una línea de presupuesto final lista para PresupuestoMaestro.
    */
   public static generarPartidaDesdeCubicacion(
-    cubicacionResult: { unidad: string, totalConMerma: number, nombreOpcional?: string },
+    cubicacionResult: {
+      unidad: string;
+      totalConMerma: number;
+      nombreOpcional?: string;
+    },
     apuBase: APUDetallado,
-    codigoPresupuesto: string
+    codigoPresupuesto: string,
   ): PartidaAPU {
     // 1. Inyectar cantidad volumétrica exacta en el APU
     const apuActualizado: APUDetallado = {
       ...apuBase,
       cantidad: cubicacionResult.totalConMerma,
-      unidad: cubicacionResult.unidad
+      unidad: cubicacionResult.unidad,
     };
 
     // 2. Recalcular el motor de APU completo con la nueva cantidad
@@ -445,7 +505,7 @@ export class APUEngine {
       unidad: cubicacionResult.unidad,
       cantidad: cubicacionResult.totalConMerma,
       precioUnitario: apuCalculado.precioUnitario || 0,
-      totalNeto: apuCalculado.totalNeto || 0
+      totalNeto: apuCalculado.totalNeto || 0,
     };
   }
 }

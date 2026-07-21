@@ -92,7 +92,9 @@ describe("agregarDiasHabiles", () => {
     const resultado = agregarDiasHabiles(inicio, 30);
     expect(resultado > inicio).toBe(true);
     // 30 días hábiles desde un martes sin feriados: ~6 semanas calendario
-    const diasCal = Math.round((resultado.getTime() - inicio.getTime()) / 86400000);
+    const diasCal = Math.round(
+      (resultado.getTime() - inicio.getTime()) / 86400000,
+    );
     expect(diasCal).toBeGreaterThanOrEqual(30);
     expect(diasCal).toBeLessThanOrEqual(50);
   });
@@ -106,21 +108,30 @@ describe("contarDiasHabiles", () => {
   it("de lunes (excl) a viernes = 4 días hábiles (inicio exclusivo)", () => {
     // lun 9 (excluido) → mar 10, mié 11, jue 12, vie 13 = 4
     expect(
-      contarDiasHabiles(parsearFechaLocal("2025-06-09"), parsearFechaLocal("2025-06-13"))
+      contarDiasHabiles(
+        parsearFechaLocal("2025-06-09"),
+        parsearFechaLocal("2025-06-13"),
+      ),
     ).toBe(4);
   });
 
   it("de domingo (excl) a viernes = 5 días hábiles", () => {
     // dom 8 (excluido) → lun 9, mar 10, mié 11, jue 12, vie 13 = 5
     expect(
-      contarDiasHabiles(parsearFechaLocal("2025-06-08"), parsearFechaLocal("2025-06-13"))
+      contarDiasHabiles(
+        parsearFechaLocal("2025-06-08"),
+        parsearFechaLocal("2025-06-13"),
+      ),
     ).toBe(5);
   });
 
   it("semana con feriado 18-sep cuenta un día menos", () => {
     // lun 15-sep → vie 19-sep: hay 18-sep y 19-sep feriados → solo 15, 16, 17 = 3 hábiles
     expect(
-      contarDiasHabiles(parsearFechaLocal("2025-09-14"), parsearFechaLocal("2025-09-19"))
+      contarDiasHabiles(
+        parsearFechaLocal("2025-09-14"),
+        parsearFechaLocal("2025-09-19"),
+      ),
     ).toBe(3);
   });
 });
@@ -137,8 +148,14 @@ describe("calcularFechaVencimiento", () => {
   });
 
   it("CERTIFICADO_INFORMACIONES_PREVIAS = 7 días hábiles (más corto)", () => {
-    const vencCIP = calcularFechaVencimiento("2025-06-10", "CERTIFICADO_INFORMACIONES_PREVIAS");
-    const vencPE = calcularFechaVencimiento("2025-06-10", "PERMISO_EDIFICACION");
+    const vencCIP = calcularFechaVencimiento(
+      "2025-06-10",
+      "CERTIFICADO_INFORMACIONES_PREVIAS",
+    );
+    const vencPE = calcularFechaVencimiento(
+      "2025-06-10",
+      "PERMISO_EDIFICACION",
+    );
     expect(new Date(vencCIP) < new Date(vencPE)).toBe(true);
   });
 });
@@ -149,12 +166,18 @@ describe("calcularFechaVencimiento", () => {
 
 describe("calcularAlertaVencimiento", () => {
   it("sin fecha → SIN_FECHA", () => {
-    const alerta = calcularAlertaVencimiento({ estado: "INGRESADO", fechaVencimientoLegal: null });
+    const alerta = calcularAlertaVencimiento({
+      estado: "INGRESADO",
+      fechaVencimientoLegal: null,
+    });
     expect(alerta.severidad).toBe("SIN_FECHA");
   });
 
   it("estado APROBADO → OK sin fecha relevante", () => {
-    const alerta = calcularAlertaVencimiento({ estado: "APROBADO", fechaVencimientoLegal: "2025-01-01" });
+    const alerta = calcularAlertaVencimiento({
+      estado: "APROBADO",
+      fechaVencimientoLegal: "2025-01-01",
+    });
     expect(alerta.severidad).toBe("OK");
   });
 
@@ -201,11 +224,15 @@ describe("transicionarEstado", () => {
   });
 
   it("APROBADO no puede transicionar → lanza PermisosError", () => {
-    expect(() => transicionarEstado("APROBADO", "EN_REVISION")).toThrow(PermisosError);
+    expect(() => transicionarEstado("APROBADO", "EN_REVISION")).toThrow(
+      PermisosError,
+    );
   });
 
   it("transición inválida lanza PermisosError", () => {
-    expect(() => transicionarEstado("EN_PREPARACION", "APROBADO")).toThrow(PermisosError);
+    expect(() => transicionarEstado("EN_PREPARACION", "APROBADO")).toThrow(
+      PermisosError,
+    );
   });
 });
 
@@ -215,10 +242,34 @@ describe("transicionarEstado", () => {
 
 describe("calcularCompletitudExpediente", () => {
   const docs: DocumentoExpediente[] = [
-    { id: "1", nombre: "Doc A", estado: "LISTO", generadoPorHerramienta: null, actualizadoEn: "" },
-    { id: "2", nombre: "Doc B", estado: "PENDIENTE", generadoPorHerramienta: null, actualizadoEn: "" },
-    { id: "3", nombre: "Doc C", estado: "ENTREGADO", generadoPorHerramienta: null, actualizadoEn: "" },
-    { id: "4", nombre: "Doc D", estado: "PENDIENTE", generadoPorHerramienta: null, actualizadoEn: "" },
+    {
+      id: "1",
+      nombre: "Doc A",
+      estado: "LISTO",
+      generadoPorHerramienta: null,
+      actualizadoEn: "",
+    },
+    {
+      id: "2",
+      nombre: "Doc B",
+      estado: "PENDIENTE",
+      generadoPorHerramienta: null,
+      actualizadoEn: "",
+    },
+    {
+      id: "3",
+      nombre: "Doc C",
+      estado: "ENTREGADO",
+      generadoPorHerramienta: null,
+      actualizadoEn: "",
+    },
+    {
+      id: "4",
+      nombre: "Doc D",
+      estado: "PENDIENTE",
+      generadoPorHerramienta: null,
+      actualizadoEn: "",
+    },
   ];
 
   it("2 de 4 listos = 50%", () => {
@@ -237,16 +288,40 @@ describe("calcularCompletitudExpediente", () => {
 describe("expedienteListo", () => {
   it("todos LISTO → true", () => {
     const docs: DocumentoExpediente[] = [
-      { id: "1", nombre: "A", estado: "LISTO", generadoPorHerramienta: null, actualizadoEn: "" },
-      { id: "2", nombre: "B", estado: "ENTREGADO", generadoPorHerramienta: null, actualizadoEn: "" },
+      {
+        id: "1",
+        nombre: "A",
+        estado: "LISTO",
+        generadoPorHerramienta: null,
+        actualizadoEn: "",
+      },
+      {
+        id: "2",
+        nombre: "B",
+        estado: "ENTREGADO",
+        generadoPorHerramienta: null,
+        actualizadoEn: "",
+      },
     ];
     expect(expedienteListo(docs)).toBe(true);
   });
 
   it("un doc PENDIENTE → false", () => {
     const docs: DocumentoExpediente[] = [
-      { id: "1", nombre: "A", estado: "LISTO", generadoPorHerramienta: null, actualizadoEn: "" },
-      { id: "2", nombre: "B", estado: "PENDIENTE", generadoPorHerramienta: null, actualizadoEn: "" },
+      {
+        id: "1",
+        nombre: "A",
+        estado: "LISTO",
+        generadoPorHerramienta: null,
+        actualizadoEn: "",
+      },
+      {
+        id: "2",
+        nombre: "B",
+        estado: "PENDIENTE",
+        generadoPorHerramienta: null,
+        actualizadoEn: "",
+      },
     ];
     expect(expedienteListo(docs)).toBe(false);
   });
@@ -258,8 +333,22 @@ describe("expedienteListo", () => {
 
 describe("tieneObservacionesAbiertas", () => {
   const obs: ObservacionDOM[] = [
-    { numero: 1, descripcion: "Obs 1", documentosAfectados: [], emitidaEn: "", respondidaEn: null, cerrada: true },
-    { numero: 2, descripcion: "Obs 2", documentosAfectados: [], emitidaEn: "", respondidaEn: null, cerrada: false },
+    {
+      numero: 1,
+      descripcion: "Obs 1",
+      documentosAfectados: [],
+      emitidaEn: "",
+      respondidaEn: null,
+      cerrada: true,
+    },
+    {
+      numero: 2,
+      descripcion: "Obs 2",
+      documentosAfectados: [],
+      emitidaEn: "",
+      respondidaEn: null,
+      cerrada: false,
+    },
   ];
 
   it("hay una observación abierta → true", () => {
@@ -278,7 +367,12 @@ describe("tieneObservacionesAbiertas", () => {
 
 describe("defaultExpedienteDOM", () => {
   it("genera expediente con documentos del tipo solicitado", () => {
-    const expediente = defaultExpedienteDOM("proy-1", "org-1", "PERMISO_EDIFICACION", "uid-1");
+    const expediente = defaultExpedienteDOM(
+      "proy-1",
+      "org-1",
+      "PERMISO_EDIFICACION",
+      "uid-1",
+    );
     expect(expediente.tipoPermiso).toBe("PERMISO_EDIFICACION");
     expect(expediente.estado).toBe("EN_PREPARACION");
     expect(expediente.documentos.length).toBeGreaterThan(0);

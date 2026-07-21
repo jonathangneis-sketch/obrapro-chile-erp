@@ -6,7 +6,13 @@ import {
 } from "../data/electricData";
 
 // --- V3 ENTERPRISE TYPES ---
-export type RICType = 'ALUMBRADO' | 'ENCHUFES' | 'FUERZA' | 'IRVE' | 'INDUSTRIAL' | 'EMERGENCIA';
+export type RICType =
+  | "ALUMBRADO"
+  | "ENCHUFES"
+  | "FUERZA"
+  | "IRVE"
+  | "INDUSTRIAL"
+  | "EMERGENCIA";
 
 export const LIMITES_RIC = {
   /** ΔV máximo del alimentador o subalimentador — RIC N°3 Art. 5.1.3 */
@@ -24,7 +30,7 @@ export interface RICCircuitInput {
   lengthMeters: number;
   cantidadCentros: number;
   type: RICType;
-  location: 'INTERIOR' | 'EXTERIOR' | 'BNUP';
+  location: "INTERIOR" | "EXTERIOR" | "BNUP";
   phases: 1 | 3;
 }
 
@@ -64,16 +70,16 @@ export interface CircuitAuditResult {
   circuitId: string;
   isValid: boolean;
   voltageDropPercent: number;
-  currentIn: number;               // Id — corriente de diseño (A)
-  cableAmpacityCorregida: number;  // Iz_corr — ampacidad corregida (A)
-  disyuntorAmpNominal: number;     // In — nominal del disyuntor (A)
-  ocupacionDuctoPct: number;       // % ocupación del ducto interior
-  ductoAreaInteriorMm2: number;    // Área interior ducto seleccionado (mm²)
+  currentIn: number; // Id — corriente de diseño (A)
+  cableAmpacityCorregida: number; // Iz_corr — ampacidad corregida (A)
+  disyuntorAmpNominal: number; // In — nominal del disyuntor (A)
+  ocupacionDuctoPct: number; // % ocupación del ducto interior
+  ductoAreaInteriorMm2: number; // Área interior ducto seleccionado (mm²)
   conductoresAreaTotalMm2: number; // Área total de conductores en ducto (mm²)
-  reglaOroOk: boolean;             // Id < In ≤ Iz_corr (Regla de Oro RIC N°4)
+  reglaOroOk: boolean; // Id < In ≤ Iz_corr (Regla de Oro RIC N°4)
   ipRating: string;
   ikRating: string;
-  warnings: string[];              // Advertencias con cita normativa
+  warnings: string[]; // Advertencias con cita normativa
   groundWireMm2: number;
   /** Cita normativa de cada infracción detectada */
   normativeRefs: string[];
@@ -92,7 +98,11 @@ export interface TableroAuditResult {
   complianceSummary: {
     totalCircuits: number;
     compliantCircuits: number;
-    infractions: Array<{ circuitName: string; infraction: string; ref: string }>;
+    infractions: Array<{
+      circuitName: string;
+      infraction: string;
+      ref: string;
+    }>;
   };
   /** Caída de tensión acumulada del alimentador + circuito más desfavorable */
   caidaTotalMaxPct: number;
@@ -104,7 +114,11 @@ export interface TableroAuditResult {
 
 // ── Nuevas interfaces — Alimentador, IP, BPC ─────────────────────────────────
 
-export type TipoEdificio = 'VIVIENDA' | 'COMERCIO' | 'INDUSTRIAL' | 'LUGAR_REUNION';
+export type TipoEdificio =
+  | "VIVIENDA"
+  | "COMERCIO"
+  | "INDUSTRIAL"
+  | "LUGAR_REUNION";
 
 export interface AlimentadorInput {
   tipoEdificio: TipoEdificio;
@@ -156,18 +170,26 @@ export interface IPResult {
 }
 
 const CONDUCTOR_OD_TABLE: Record<number, number> = {
-  1.5: 5.5, 2.5: 6.5, 4: 7.5, 6: 9.0, 10: 11.0, 16: 13.5, 25: 16.5, 35: 19.0, 50: 22.5,
+  1.5: 5.5,
+  2.5: 6.5,
+  4: 7.5,
+  6: 9.0,
+  10: 11.0,
+  16: 13.5,
+  25: 16.5,
+  35: 19.0,
+  50: 22.5,
 };
 
 const CANALIZACIONES_AREA: { id: string; areaInteriorMm2: number }[] = [
-  { id: "pvc_16",  areaInteriorMm2: Math.PI * (13.0 / 2) ** 2  },
-  { id: "pvc_20",  areaInteriorMm2: Math.PI * (16.8 / 2) ** 2  },
-  { id: "pvc_25",  areaInteriorMm2: Math.PI * (21.6 / 2) ** 2  },
-  { id: "pvc_32",  areaInteriorMm2: Math.PI * (28.0 / 2) ** 2  },
-  { id: "emt_12",  areaInteriorMm2: Math.PI * (15.8 / 2) ** 2  },
-  { id: "emt_34",  areaInteriorMm2: Math.PI * (20.9 / 2) ** 2  },
-  { id: "emt_1",   areaInteriorMm2: Math.PI * (26.6 / 2) ** 2  },
-  { id: "emt_114", areaInteriorMm2: Math.PI * (35.1 / 2) ** 2  },
+  { id: "pvc_16", areaInteriorMm2: Math.PI * (13.0 / 2) ** 2 },
+  { id: "pvc_20", areaInteriorMm2: Math.PI * (16.8 / 2) ** 2 },
+  { id: "pvc_25", areaInteriorMm2: Math.PI * (21.6 / 2) ** 2 },
+  { id: "pvc_32", areaInteriorMm2: Math.PI * (28.0 / 2) ** 2 },
+  { id: "emt_12", areaInteriorMm2: Math.PI * (15.8 / 2) ** 2 },
+  { id: "emt_34", areaInteriorMm2: Math.PI * (20.9 / 2) ** 2 },
+  { id: "emt_1", areaInteriorMm2: Math.PI * (26.6 / 2) ** 2 },
+  { id: "emt_114", areaInteriorMm2: Math.PI * (35.1 / 2) ** 2 },
 ];
 
 export class ElectricalEngine {
@@ -176,41 +198,53 @@ export class ElectricalEngine {
 
   private static getTempFactor(temp: number): number {
     if (temp <= 30) return 1.0;
-    const factorObj = FACTORES_TEMPERATURA_RIC4.find(f => temp >= f.tempMin && temp <= f.tempMax);
+    const factorObj = FACTORES_TEMPERATURA_RIC4.find(
+      (f) => temp >= f.tempMin && temp <= f.tempMax,
+    );
     return factorObj ? factorObj.factor : 0.5;
   }
 
   private static getAgrupamientoFactor(numCond: number): number {
     if (numCond < 4) return 1.0;
-    const factorObj = FACTORES_AGRUPAMIENTO_RIC4.find(f => numCond >= f.numConductoresMin && numCond <= f.numConductoresMax);
+    const factorObj = FACTORES_AGRUPAMIENTO_RIC4.find(
+      (f) => numCond >= f.numConductoresMin && numCond <= f.numConductoresMax,
+    );
     return factorObj ? factorObj.factor : 0.5;
   }
 
   public static calculateDemandedPower(installedWatts: number): number {
     if (installedWatts <= 0) return 0;
     if (installedWatts <= 1000) return installedWatts;
-    return 1000 + (installedWatts - 1000) * 0.50; // RIC N°4 Art. 4.4.1
+    return 1000 + (installedWatts - 1000) * 0.5; // RIC N°4 Art. 4.4.1
   }
 
-  private static calcularDucto(sectionMm2: number, numConductores: number): string {
-    const od = CONDUCTOR_OD_TABLE[sectionMm2] ?? (Math.sqrt(sectionMm2) * 2.5 + 2);
+  private static calcularDucto(
+    sectionMm2: number,
+    numConductores: number,
+  ): string {
+    const od =
+      CONDUCTOR_OD_TABLE[sectionMm2] ?? Math.sqrt(sectionMm2) * 2.5 + 2;
     const areaCondutor = Math.PI * (od / 2) ** 2;
 
     const groundMm2 = sectionMm2 > 16 ? sectionMm2 / 2 : sectionMm2;
-    const odTierra = CONDUCTOR_OD_TABLE[groundMm2] ?? (Math.sqrt(groundMm2) * 2.5 + 2);
+    const odTierra =
+      CONDUCTOR_OD_TABLE[groundMm2] ?? Math.sqrt(groundMm2) * 2.5 + 2;
     const areaTierra = Math.PI * (odTierra / 2) ** 2;
 
     const totalConductores = numConductores + 1;
     const totalArea = areaCondutor * numConductores + areaTierra;
     // RIC N°4 Art. 6.3: 1 cond→53% · 2 cond→31% · ≥3 cond→33% (ductos/conduit)
     // Bandejas portaconductores usan límite independiente del 40% — ver calcBPC()
-    const fillFactor = totalConductores === 1 ? 0.53 : totalConductores === 2 ? 0.31 : 0.33;
+    const fillFactor =
+      totalConductores === 1 ? 0.53 : totalConductores === 2 ? 0.31 : 0.33;
     const minDuctoArea = totalArea / fillFactor;
 
-    const candidatos = CANALIZACIONES_AREA.filter(c => c.id.startsWith("pvc_"));
+    const candidatos = CANALIZACIONES_AREA.filter((c) =>
+      c.id.startsWith("pvc_"),
+    );
     const seleccionado = candidatos
       .sort((a, b) => a.areaInteriorMm2 - b.areaInteriorMm2)
-      .find(c => c.areaInteriorMm2 >= minDuctoArea);
+      .find((c) => c.areaInteriorMm2 >= minDuctoArea);
 
     return seleccionado?.id ?? "pvc_32";
   }
@@ -223,16 +257,18 @@ export class ElectricalEngine {
    * 3. Voltage drop <= limit
    */
   private static automagicCircuit(input: RICCircuitInput): RICCircuitComputed {
-    const fp = input.type === 'ALUMBRADO' ? 0.93 : 0.90;
+    const fp = input.type === "ALUMBRADO" ? 0.93 : 0.9;
     const voltage = input.phases === 3 ? 380 : 220;
-    const Id = input.powerWatts / (voltage * (input.phases === 3 ? Math.sqrt(3) : 1) * fp);
+    const Id =
+      input.powerWatts /
+      (voltage * (input.phases === 3 ? Math.sqrt(3) : 1) * fp);
 
     const standardBreakers = [10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125];
     const standardSections = [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50];
 
-    const minSectionByType = input.type === 'ALUMBRADO' ? 1.5 : 2.5;
+    const minSectionByType = input.type === "ALUMBRADO" ? 1.5 : 2.5;
     const numCond = input.phases === 3 ? 4 : 2; // Fases + Neutro (sin contar tierra explícita en factor de ocupación térmica en algunos casos, pero aquí asumimos 2 o 4 activos)
-    
+
     let selectedBreaker = 10;
     let selectedSection = minSectionByType;
     const conductorTipo = "H07Z1-K"; // Obligamos libre de halógenos enterprise
@@ -240,19 +276,27 @@ export class ElectricalEngine {
     // Encontrar el par (Breaker, Sección) que cumple
     for (const section of standardSections) {
       if (section < minSectionByType) continue;
-      
-      const condSpec = CONDUCTORES_RIC_4.find(c => c.seccionMm2 === section && c.tipo === conductorTipo);
-      const izBase = condSpec ? condSpec.capacidadAmp : 15;
-      const izCorregido = izBase * this.getTempFactor(this.TEMP_AMBIENTE_DEFAULT) * this.getAgrupamientoFactor(numCond);
 
-      const breaker = standardBreakers.find(In => In >= Id && In <= izCorregido);
-      
+      const condSpec = CONDUCTORES_RIC_4.find(
+        (c) => c.seccionMm2 === section && c.tipo === conductorTipo,
+      );
+      const izBase = condSpec ? condSpec.capacidadAmp : 15;
+      const izCorregido =
+        izBase *
+        this.getTempFactor(this.TEMP_AMBIENTE_DEFAULT) *
+        this.getAgrupamientoFactor(numCond);
+
+      const breaker = standardBreakers.find(
+        (In) => In >= Id && In <= izCorregido,
+      );
+
       if (breaker) {
         // Verificar caída de tensión
         const factor = input.phases === 1 ? 2 : Math.sqrt(3);
-        const vDrop = (factor * input.lengthMeters * Id * this.RHO_COPPER) / section;
+        const vDrop =
+          (factor * input.lengthMeters * Id * this.RHO_COPPER) / section;
         const vDropPct = (vDrop / voltage) * 100;
-        
+
         // Circuito terminal: diseño conservador ≤3% (presupuesto alimentador reservado)
         // El límite absoluto es 5% total; sin datos del alimentador se usa 3% como margen.
         if (vDropPct <= LIMITES_RIC.caidaTensionAlimentadorMaxPct) {
@@ -263,7 +307,7 @@ export class ElectricalEngine {
       }
     }
 
-    if (selectedSection < 2.5 && input.type !== 'ALUMBRADO') {
+    if (selectedSection < 2.5 && input.type !== "ALUMBRADO") {
       selectedSection = 2.5;
       if (selectedBreaker < 16) selectedBreaker = 16;
     }
@@ -278,41 +322,46 @@ export class ElectricalEngine {
       canalizacionId: ducto,
       numConductores: numCond,
       conductorTipo,
-      idDiferencialAsociado: "" // Se asignará en el tablero
+      idDiferencialAsociado: "", // Se asignará en el tablero
     };
   }
 
   public static auditTablero(input: RICTableroInput): TableroAuditResult {
     const warnings: string[] = [];
-    
+
     // 1. Calcular automáticamente todos los circuitos
-    const computedCircuits = input.circuits.map(c => this.automagicCircuit(c));
+    const computedCircuits = input.circuits.map((c) =>
+      this.automagicCircuit(c),
+    );
 
     // 2. Agrupamiento de Diferenciales (Max 3 circuitos por dif - RIC 05)
     const diferenciales: RICDiferencial[] = [];
     let currentDifCircuits: RICCircuitComputed[] = [];
-    
+
     const finalizeDiferencial = () => {
       if (currentDifCircuits.length > 0) {
         // RIC: capacidad diferencial ≥ SUMA de disyuntores aguas abajo (no solo el máximo)
-        const sumBreakers = currentDifCircuits.reduce((acc, c) => acc + c.disyuntorAmp, 0);
+        const sumBreakers = currentDifCircuits.reduce(
+          (acc, c) => acc + c.disyuntorAmp,
+          0,
+        );
         const standardDifSizes = [25, 40, 63, 80, 100];
-        const difCap = standardDifSizes.find(s => s >= sumBreakers) || 100;
+        const difCap = standardDifSizes.find((s) => s >= sumBreakers) || 100;
         const id = `DIF-${diferenciales.length + 1}`;
-        
-        currentDifCircuits.forEach(c => c.idDiferencialAsociado = id);
-        
+
+        currentDifCircuits.forEach((c) => (c.idDiferencialAsociado = id));
+
         diferenciales.push({
           id,
           capacidadAmp: difCap,
           sensibilidadMa: 30, // 30mA estándar residencial/comercial
-          circuitIds: currentDifCircuits.map(c => c.id)
+          circuitIds: currentDifCircuits.map((c) => c.id),
         });
         currentDifCircuits = [];
       }
     };
 
-    computedCircuits.forEach(c => {
+    computedCircuits.forEach((c) => {
       currentDifCircuits.push(c);
       if (currentDifCircuits.length === 3) {
         finalizeDiferencial();
@@ -321,20 +370,28 @@ export class ElectricalEngine {
     finalizeDiferencial(); // Flushear los remanentes
 
     // 3. Empalme Automático
-    const potenciaTotalWatts = computedCircuits.reduce((sum, c) => sum + c.powerWatts, 0);
-    const potenciaDemandadaWatts = this.calculateDemandedPower(potenciaTotalWatts);
-    
-    let tipoEmpalme: "Monofásico" | "Trifásico" = input.phases === 3 ? "Trifásico" : "Monofásico";
-    if (potenciaDemandadaWatts > 9000) { // Límite típico empalme monofásico en Chile
+    const potenciaTotalWatts = computedCircuits.reduce(
+      (sum, c) => sum + c.powerWatts,
+      0,
+    );
+    const potenciaDemandadaWatts =
+      this.calculateDemandedPower(potenciaTotalWatts);
+
+    let tipoEmpalme: "Monofásico" | "Trifásico" =
+      input.phases === 3 ? "Trifásico" : "Monofásico";
+    if (potenciaDemandadaWatts > 9000) {
+      // Límite típico empalme monofásico en Chile
       tipoEmpalme = "Trifásico";
     }
 
     const voltage = tipoEmpalme === "Trifásico" ? 380 : 220;
     const factor = tipoEmpalme === "Trifásico" ? Math.sqrt(3) : 1;
-    const corrienteTotalAmp = potenciaDemandadaWatts / (voltage * factor * 0.93);
+    const corrienteTotalAmp =
+      potenciaDemandadaWatts / (voltage * factor * 0.93);
 
     const standardGeneralBreakers = [25, 32, 40, 50, 63, 80, 100, 125, 160];
-    const empalmeAmp = standardGeneralBreakers.find(In => In >= corrienteTotalAmp) || 160;
+    const empalmeAmp =
+      standardGeneralBreakers.find((In) => In >= corrienteTotalAmp) || 160;
 
     // 4. Armar resultado
     const computedTablero: RICTableroComputed = {
@@ -344,16 +401,19 @@ export class ElectricalEngine {
       diferenciales,
       empalmeAmp,
       tipoEmpalme,
-      disyuntorGeneralAmp: empalmeAmp
+      disyuntorGeneralAmp: empalmeAmp,
     };
 
-    const circuitResults: CircuitAuditResult[] = computedCircuits.map(c => {
+    const circuitResults: CircuitAuditResult[] = computedCircuits.map((c) => {
       const V = voltage;
       const factorF = c.phases === 1 ? 2 : Math.sqrt(3);
-      const Id = c.powerWatts / (V * (c.phases === 3 ? Math.sqrt(3) : 1) * c.fp);
+      const Id =
+        c.powerWatts / (V * (c.phases === 3 ? Math.sqrt(3) : 1) * c.fp);
 
       // ── Ampacidad corregida real (RIC N°4 Tabla 4.1) ────────────────────────
-      const condSpec = CONDUCTORES_RIC_4.find(s => s.seccionMm2 === c.sectionMm2 && s.tipo === c.conductorTipo);
+      const condSpec = CONDUCTORES_RIC_4.find(
+        (s) => s.seccionMm2 === c.sectionMm2 && s.tipo === c.conductorTipo,
+      );
       const izBase = condSpec ? condSpec.capacidadAmp : 15;
       const fTemp = this.getTempFactor(this.TEMP_AMBIENTE_DEFAULT);
       const fAgrup = this.getAgrupamientoFactor(c.numConductores + 1); // +1 incluye tierra
@@ -361,24 +421,32 @@ export class ElectricalEngine {
 
       // ── Caída de tensión (RIC N°3 Art. 5.1.3) ──────────────────────────────
       // ΔV = ρ · L · I · factor / S   (ρ=0.021 Ω·mm²/m para Cu)
-      const vDrop = (factorF * c.lengthMeters * Id * this.RHO_COPPER) / c.sectionMm2;
+      const vDrop =
+        (factorF * c.lengthMeters * Id * this.RHO_COPPER) / c.sectionMm2;
       const vDropPct = (vDrop / V) * 100;
 
       // ── Ocupación de ducto (RIC N°4 Art. 6.3) ──────────────────────────────
       // ≤ 33% para ≥ 3 conductores, ≤ 50% para 1 conductor
-      const odFase = CONDUCTOR_OD_TABLE[c.sectionMm2] ?? (Math.sqrt(c.sectionMm2) * 2.5 + 2);
+      const odFase =
+        CONDUCTOR_OD_TABLE[c.sectionMm2] ?? Math.sqrt(c.sectionMm2) * 2.5 + 2;
       const groundMm2 = c.sectionMm2 > 16 ? c.sectionMm2 / 2 : c.sectionMm2;
-      const odTierra = CONDUCTOR_OD_TABLE[groundMm2] ?? (Math.sqrt(groundMm2) * 2.5 + 2);
+      const odTierra =
+        CONDUCTOR_OD_TABLE[groundMm2] ?? Math.sqrt(groundMm2) * 2.5 + 2;
       const areaFase = Math.PI * (odFase / 2) ** 2;
       const areaTierra = Math.PI * (odTierra / 2) ** 2;
       const conductoresAreaTotal = areaFase * c.numConductores + areaTierra;
       const totalCond = c.numConductores + 1; // incluye conductor de tierra
       const fillLimit = totalCond >= 3 ? 0.33 : totalCond === 2 ? 0.31 : 0.53;
 
-      const ductoData = CANALIZACIONES_AREA.find(a => a.id === c.canalizacionId);
-      const ductoAreaInterior = ductoData?.areaInteriorMm2 ?? (Math.PI * (13 / 2) ** 2);
-      const ocupacionPct = ductoAreaInterior > 0
-        ? (conductoresAreaTotal / ductoAreaInterior) * 100 : 0;
+      const ductoData = CANALIZACIONES_AREA.find(
+        (a) => a.id === c.canalizacionId,
+      );
+      const ductoAreaInterior =
+        ductoData?.areaInteriorMm2 ?? Math.PI * (13 / 2) ** 2;
+      const ocupacionPct =
+        ductoAreaInterior > 0
+          ? (conductoresAreaTotal / ductoAreaInterior) * 100
+          : 0;
 
       // ── Regla de Oro: Id < In ≤ Iz_corregida (RIC N°4 Art. 4.2) ───────────
       const reglaOroOk = Id < c.disyuntorAmp && c.disyuntorAmp <= izCorregida;
@@ -389,9 +457,9 @@ export class ElectricalEngine {
 
       if (!reglaOroOk) {
         warnings.push(
-          `INFRACCIÓN RIC N°4 Art. 4.2: Id(${Id.toFixed(1)}A) < In(${c.disyuntorAmp}A) ≤ Iz_corr(${izCorregida.toFixed(1)}A) no se cumple.`
+          `INFRACCIÓN RIC N°4 Art. 4.2: Id(${Id.toFixed(1)}A) < In(${c.disyuntorAmp}A) ≤ Iz_corr(${izCorregida.toFixed(1)}A) no se cumple.`,
         );
-        normativeRefs.push('RIC N°4 Art. 4.2 — Regla de Oro de Protecciones');
+        normativeRefs.push("RIC N°4 Art. 4.2 — Regla de Oro de Protecciones");
       }
 
       // RIC N°3 Art. 5.1.3 — Regla de dos umbrales:
@@ -401,21 +469,23 @@ export class ElectricalEngine {
       //        ya supera el 5%, es infracción independientemente del alimentador.
       if (vDropPct > LIMITES_RIC.caidaTensionTotalMaxPct) {
         warnings.push(
-          `INFRACCIÓN RIC N°3 Art. 5.1.3: Caída de tensión terminal (${vDropPct.toFixed(2)}%) supera el límite total de 5.0%. El total (alimentador + terminal) excederá el máximo normativo.`
+          `INFRACCIÓN RIC N°3 Art. 5.1.3: Caída de tensión terminal (${vDropPct.toFixed(2)}%) supera el límite total de 5.0%. El total (alimentador + terminal) excederá el máximo normativo.`,
         );
-        normativeRefs.push('RIC N°3 Art. 5.1.3 — ΔV total acumulado máx. 5%');
+        normativeRefs.push("RIC N°3 Art. 5.1.3 — ΔV total acumulado máx. 5%");
       } else if (vDropPct > LIMITES_RIC.caidaTensionAlimentadorMaxPct) {
         warnings.push(
-          `ADVERTENCIA RIC N°3 Art. 5.1.3: Caída de tensión terminal (${vDropPct.toFixed(2)}%) supera 3.0%. El presupuesto total es 5%; el alimentador debe aportar ≤ ${(LIMITES_RIC.caidaTensionTotalMaxPct - vDropPct).toFixed(2)}%.`
+          `ADVERTENCIA RIC N°3 Art. 5.1.3: Caída de tensión terminal (${vDropPct.toFixed(2)}%) supera 3.0%. El presupuesto total es 5%; el alimentador debe aportar ≤ ${(LIMITES_RIC.caidaTensionTotalMaxPct - vDropPct).toFixed(2)}%.`,
         );
-        normativeRefs.push('RIC N°3 Art. 5.1.3 — Advertencia presupuesto ΔV total');
+        normativeRefs.push(
+          "RIC N°3 Art. 5.1.3 — Advertencia presupuesto ΔV total",
+        );
       }
 
       if (ocupacionPct > fillLimit * 100) {
         warnings.push(
-          `INFRACCIÓN RIC N°4 Art. 6.3: Ocupación ducto (${ocupacionPct.toFixed(1)}%) supera límite de ${(fillLimit * 100).toFixed(0)}% para ${totalCond} conductores.`
+          `INFRACCIÓN RIC N°4 Art. 6.3: Ocupación ducto (${ocupacionPct.toFixed(1)}%) supera límite de ${(fillLimit * 100).toFixed(0)}% para ${totalCond} conductores.`,
         );
-        normativeRefs.push('RIC N°4 Art. 6.3 — Ocupación máx. ductos');
+        normativeRefs.push("RIC N°4 Art. 6.3 — Ocupación máx. ductos");
       }
 
       return {
@@ -429,11 +499,11 @@ export class ElectricalEngine {
         ductoAreaInteriorMm2: ductoAreaInterior,
         conductoresAreaTotalMm2: conductoresAreaTotal,
         reglaOroOk,
-        ipRating: c.location === 'INTERIOR' ? 'IP44' : 'IP54',
-        ikRating: 'IK08',
+        ipRating: c.location === "INTERIOR" ? "IP44" : "IP54",
+        ikRating: "IK08",
         warnings,
         normativeRefs,
-        groundWireMm2: groundMm2
+        groundWireMm2: groundMm2,
       };
     });
 
@@ -441,14 +511,16 @@ export class ElectricalEngine {
     let desequilibrioFasesPct = 0;
     if (tipoEmpalme === "Trifásico" && computedCircuits.length > 0) {
       const powers = [0, 0, 0];
-      computedCircuits.forEach((c, idx) => powers[idx % 3] += c.powerWatts);
+      computedCircuits.forEach((c, idx) => (powers[idx % 3] += c.powerWatts));
       const avgP = (powers[0] + powers[1] + powers[2]) / 3;
       if (avgP > 0) {
         const maxP = Math.max(...powers);
         const minP = Math.min(...powers);
         desequilibrioFasesPct = ((maxP - minP) / avgP) * 100;
         if (desequilibrioFasesPct > 15) {
-          warnings.push(`El desequilibrio de fases (${desequilibrioFasesPct.toFixed(1)}%) supera el 15%.`);
+          warnings.push(
+            `El desequilibrio de fases (${desequilibrioFasesPct.toFixed(1)}%) supera el 15%.`,
+          );
         }
       }
     }
@@ -457,49 +529,56 @@ export class ElectricalEngine {
     // Sin datos del alimentador (calculado por separado en calculateFeeder),
     // reportamos el peor ΔV de circuito terminal para que el proyectista
     // sume su alimentador. Si el terminal solo ya supera 5%, es infracción directa.
-    const caidaMaxTerminalPct = circuitResults.length > 0
-      ? Math.max(...circuitResults.map(r => r.voltageDropPercent))
-      : 0;
+    const caidaMaxTerminalPct =
+      circuitResults.length > 0
+        ? Math.max(...circuitResults.map((r) => r.voltageDropPercent))
+        : 0;
     // caidaTotalMaxPct expone el peor terminal; el total real = alimentadorΔV + caidaMaxTerminalPct.
     const caidaTotalMaxPct = caidaMaxTerminalPct;
 
     if (caidaMaxTerminalPct > LIMITES_RIC.caidaTensionTotalMaxPct) {
       warnings.push(
-        `INFRACCIÓN RIC N°3 Art. 5.1.3: Circuito terminal más desfavorable (${caidaMaxTerminalPct.toFixed(2)}%) ya supera el límite total de 5.0% sin incluir la caída del alimentador.`
+        `INFRACCIÓN RIC N°3 Art. 5.1.3: Circuito terminal más desfavorable (${caidaMaxTerminalPct.toFixed(2)}%) ya supera el límite total de 5.0% sin incluir la caída del alimentador.`,
       );
     }
 
     // ── Resumen de cumplimiento normativo ─────────────────────────────────────
     const infractions = circuitResults
-      .filter(r => !r.isValid)
-      .flatMap(r => r.warnings.map((w, i) => ({
-        circuitName: computedCircuits.find(c => c.id === r.circuitId)?.name ?? r.circuitId,
-        infraction: w,
-        ref: r.normativeRefs[i] ?? 'RIC Decreto 08'
-      })));
+      .filter((r) => !r.isValid)
+      .flatMap((r) =>
+        r.warnings.map((w, i) => ({
+          circuitName:
+            computedCircuits.find((c) => c.id === r.circuitId)?.name ??
+            r.circuitId,
+          infraction: w,
+          ref: r.normativeRefs[i] ?? "RIC Decreto 08",
+        })),
+      );
 
     const complianceSummary = {
       totalCircuits: circuitResults.length,
-      compliantCircuits: circuitResults.filter(r => r.isValid).length,
-      infractions
+      compliantCircuits: circuitResults.filter((r) => r.isValid).length,
+      infractions,
     };
 
-    const allCircuitsValid = circuitResults.every(r => r.isValid);
+    const allCircuitsValid = circuitResults.every((r) => r.isValid);
 
     // ── Omnipolar y auditoría de diferenciales ─────────────────────────────
     const requiresOmnipolar = computedCircuits.length >= 4;
     const diferentialWarnings: string[] = [];
     if (requiresOmnipolar) {
       diferentialWarnings.push(
-        'RIC N°2 Art. 4.3: ≥4 circuitos → obligatorio interruptor de corte omnipolar (fase+neutro) en cabecera del tablero.'
+        "RIC N°2 Art. 4.3: ≥4 circuitos → obligatorio interruptor de corte omnipolar (fase+neutro) en cabecera del tablero.",
       );
     }
-    diferenciales.forEach(dif => {
-      const downstream = computedCircuits.filter(c => c.idDiferencialAsociado === dif.id);
+    diferenciales.forEach((dif) => {
+      const downstream = computedCircuits.filter(
+        (c) => c.idDiferencialAsociado === dif.id,
+      );
       const sumA = downstream.reduce((s, c) => s + c.disyuntorAmp, 0);
       if (dif.capacidadAmp < sumA) {
         diferentialWarnings.push(
-          `${dif.id}: capacidad ${dif.capacidadAmp}A < Σ disyuntores ${sumA}A — diferencial subdimensionado.`
+          `${dif.id}: capacidad ${dif.capacidadAmp}A < Σ disyuntores ${sumA}A — diferencial subdimensionado.`,
         );
       }
     });
@@ -525,25 +604,27 @@ export class ElectricalEngine {
     let demandedW: number;
     let normRef: string;
     switch (input.tipoEdificio) {
-      case 'VIVIENDA':
-        demandedW = input.potenciaTotalW <= 3000
-          ? input.potenciaTotalW
-          : 3000 + (input.potenciaTotalW - 3000) * 0.35;
-        normRef = 'RIC N°3 Tabla 3.1 — Vivienda: 100% primeros 3 kW + 35% excedente';
+      case "VIVIENDA":
+        demandedW =
+          input.potenciaTotalW <= 3000
+            ? input.potenciaTotalW
+            : 3000 + (input.potenciaTotalW - 3000) * 0.35;
+        normRef =
+          "RIC N°3 Tabla 3.1 — Vivienda: 100% primeros 3 kW + 35% excedente";
         break;
-      case 'COMERCIO':
+      case "COMERCIO":
         if (input.potenciaTotalW <= 3000) {
           demandedW = input.potenciaTotalW;
         } else if (input.potenciaTotalW <= 10000) {
           demandedW = 3000 + (input.potenciaTotalW - 3000) * 0.75;
         } else {
-          demandedW = 3000 + 7000 * 0.75 + (input.potenciaTotalW - 10000) * 0.50;
+          demandedW = 3000 + 7000 * 0.75 + (input.potenciaTotalW - 10000) * 0.5;
         }
-        normRef = 'RIC N°3 Tabla 3.1 — Comercio: 100%/75%/50% por tramo';
+        normRef = "RIC N°3 Tabla 3.1 — Comercio: 100%/75%/50% por tramo";
         break;
       default:
         demandedW = input.potenciaTotalW;
-        normRef = 'RIC N°3 — Industrial/Lugar Reunión: sin reducción (100%)';
+        normRef = "RIC N°3 — Industrial/Lugar Reunión: sin reducción (100%)";
     }
     const factorDemanda = demandedW / Math.max(input.potenciaTotalW, 1);
 
@@ -551,91 +632,115 @@ export class ElectricalEngine {
     const phFactor = input.fases === 3 ? Math.sqrt(3) : 1;
     const Id = demandedW / (voltage * phFactor * 0.93);
 
-    const fTemp  = this.getTempFactor(input.temperaturaAmbC);
+    const fTemp = this.getTempFactor(input.temperaturaAmbC);
     const fAgrup = this.getAgrupamientoFactor(input.numCondDucto);
     const kFactor = input.fases === 1 ? 2 : Math.sqrt(3);
 
-    const sections  = [2.5, 4, 6, 10, 16, 25, 35, 50];
-    const breakers  = [16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160];
+    const sections = [2.5, 4, 6, 10, 16, 25, 35, 50];
+    const breakers = [16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160];
 
     let selSection = 2.5;
     let selBreaker = 16;
     for (const section of sections) {
-      const spec = CONDUCTORES_RIC_4.find(c => c.seccionMm2 === section);
-      const iz   = (spec?.capacidadAmp ?? 15) * fTemp * fAgrup;
-      const bk   = breakers.find(In => In >= Id && In <= iz);
+      const spec = CONDUCTORES_RIC_4.find((c) => c.seccionMm2 === section);
+      const iz = (spec?.capacidadAmp ?? 15) * fTemp * fAgrup;
+      const bk = breakers.find((In) => In >= Id && In <= iz);
       if (bk) {
-        const vdPct = ((kFactor * input.longitudM * Id * this.RHO_COPPER) / section / voltage) * 100;
-        if (vdPct <= 3.0) { selSection = section; selBreaker = bk; break; }
+        const vdPct =
+          ((kFactor * input.longitudM * Id * this.RHO_COPPER) /
+            section /
+            voltage) *
+          100;
+        if (vdPct <= 3.0) {
+          selSection = section;
+          selBreaker = bk;
+          break;
+        }
       }
     }
 
-    const spec = CONDUCTORES_RIC_4.find(c => c.seccionMm2 === selSection);
+    const spec = CONDUCTORES_RIC_4.find((c) => c.seccionMm2 === selSection);
     const izCorregidaA = (spec?.capacidadAmp ?? 15) * fTemp * fAgrup;
-    const vDropV = (kFactor * input.longitudM * Id * this.RHO_COPPER) / selSection;
+    const vDropV =
+      (kFactor * input.longitudM * Id * this.RHO_COPPER) / selSection;
     const voltageDropPct = (vDropV / voltage) * 100;
 
     const warnings: string[] = [];
-    if (input.tipoEdificio === 'LUGAR_REUNION') {
-      warnings.push('LUGAR DE REUNIÓN — RIC N°4: obligatorio conductor Libre de Halógenos (RZ1-K o H07Z1-K). Cables PVC/THHN prohibidos.');
+    if (input.tipoEdificio === "LUGAR_REUNION") {
+      warnings.push(
+        "LUGAR DE REUNIÓN — RIC N°4: obligatorio conductor Libre de Halógenos (RZ1-K o H07Z1-K). Cables PVC/THHN prohibidos.",
+      );
     }
     if (voltageDropPct > 3.0) {
-      warnings.push(`INFRACCIÓN RIC N°3 Art. 5.1.3: ΔV alimentador ${voltageDropPct.toFixed(2)}% > 3%. Aumentar sección.`);
+      warnings.push(
+        `INFRACCIÓN RIC N°3 Art. 5.1.3: ΔV alimentador ${voltageDropPct.toFixed(2)}% > 3%. Aumentar sección.`,
+      );
     }
     if (input.temperaturaAmbC > 30) {
-      warnings.push(`Temperatura ${input.temperaturaAmbC}°C > 30°C → f_t = ${fTemp.toFixed(2)} aplicado — RIC N°4 Tabla 4.2.`);
+      warnings.push(
+        `Temperatura ${input.temperaturaAmbC}°C > 30°C → f_t = ${fTemp.toFixed(2)} aplicado — RIC N°4 Tabla 4.2.`,
+      );
     }
     if (input.numCondDucto >= 4) {
-      warnings.push(`Agrupamiento: ${input.numCondDucto} conductores en ducto → f_n = ${fAgrup.toFixed(2)} — RIC N°4 Tabla 4.3.`);
+      warnings.push(
+        `Agrupamiento: ${input.numCondDucto} conductores en ducto → f_n = ${fAgrup.toFixed(2)} — RIC N°4 Tabla 4.3.`,
+      );
     }
 
     return {
-      factorDemanda, potenciaDemandadaW: demandedW,
-      corrienteA: Id, seccionMm2: selSection,
-      conductorTipo: 'RZ1-K', disyuntorAmp: selBreaker,
-      voltageDropPct, izCorregidaA,
+      factorDemanda,
+      potenciaDemandadaW: demandedW,
+      corrienteA: Id,
+      seccionMm2: selSection,
+      conductorTipo: "RZ1-K",
+      disyuntorAmp: selBreaker,
+      voltageDropPct,
+      izCorregidaA,
       cumpleVDrop: voltageDropPct <= 3.0,
-      warnings, normRef,
+      warnings,
+      normRef,
     };
   }
 
   // ── Calculadora IP — IEC 60529 ─────────────────────────────────────────────
   public static calcIP(dust: number, water: number): IPResult {
     const dustDesc: Record<number, string> = {
-      0: 'Sin protección contra sólidos',
-      1: 'Cuerpos sólidos > 50 mm (mano)',
-      2: 'Cuerpos sólidos > 12.5 mm (dedo)',
-      3: 'Cuerpos sólidos > 2.5 mm (herramienta)',
-      4: 'Cuerpos sólidos > 1 mm (alambre fino)',
-      5: 'Protegido contra polvo (no estanco)',
-      6: 'Totalmente estanco al polvo',
+      0: "Sin protección contra sólidos",
+      1: "Cuerpos sólidos > 50 mm (mano)",
+      2: "Cuerpos sólidos > 12.5 mm (dedo)",
+      3: "Cuerpos sólidos > 2.5 mm (herramienta)",
+      4: "Cuerpos sólidos > 1 mm (alambre fino)",
+      5: "Protegido contra polvo (no estanco)",
+      6: "Totalmente estanco al polvo",
     };
     const waterDesc: Record<number, string> = {
-      0: 'Sin protección contra agua',
-      1: 'Gotas de agua verticales',
-      2: 'Gotas de agua hasta 15° de la vertical',
-      3: 'Lluvia hasta 60° de la vertical',
-      4: 'Proyección de agua en todas direcciones',
-      5: 'Chorro de baja presión (todas direcc.)',
-      6: 'Chorro de agua potente',
-      7: 'Inmersión temporal — 1 m / 30 min',
-      8: 'Inmersión continua (condiciones convenidas)',
+      0: "Sin protección contra agua",
+      1: "Gotas de agua verticales",
+      2: "Gotas de agua hasta 15° de la vertical",
+      3: "Lluvia hasta 60° de la vertical",
+      4: "Proyección de agua en todas direcciones",
+      5: "Chorro de baja presión (todas direcc.)",
+      6: "Chorro de agua potente",
+      7: "Inmersión temporal — 1 m / 30 min",
+      8: "Inmersión continua (condiciones convenidas)",
     };
     const appsMap: Partial<Record<string, string[]>> = {
-      'IP20': ['Tableros interiores secos (interior de edificios)'],
-      'IP44': ['Uso general en interiores — protección básica contra agua'],
-      'IP54': ['Exterior bajo cubierta, zonas húmedas, baños industriales'],
-      'IP55': ['Lavado a presión, plantas industriales'],
-      'IP65': ['Exterior, polvo fino — luminarias viales, fachadas'],
-      'IP66': ['Chorro potente — plantas de proceso, lavados intensivos'],
-      'IP67': ['Inmersión temporal — sótanos inundables, pozos'],
-      'IP68': ['Inmersión continua — piscinas, cámaras subacuáticas'],
+      IP20: ["Tableros interiores secos (interior de edificios)"],
+      IP44: ["Uso general en interiores — protección básica contra agua"],
+      IP54: ["Exterior bajo cubierta, zonas húmedas, baños industriales"],
+      IP55: ["Lavado a presión, plantas industriales"],
+      IP65: ["Exterior, polvo fino — luminarias viales, fachadas"],
+      IP66: ["Chorro potente — plantas de proceso, lavados intensivos"],
+      IP67: ["Inmersión temporal — sótanos inundables, pozos"],
+      IP68: ["Inmersión continua — piscinas, cámaras subacuáticas"],
     };
     const codigo = `IP${dust}${water}`;
     return {
       codigo,
-      descripcion: `${dustDesc[dust] ?? '?'} · ${waterDesc[water] ?? '?'}`,
-      aplicaciones: appsMap[codigo] ?? [`Grado de protección personalizado — ${codigo}`],
+      descripcion: `${dustDesc[dust] ?? "?"} · ${waterDesc[water] ?? "?"}`,
+      aplicaciones: appsMap[codigo] ?? [
+        `Grado de protección personalizado — ${codigo}`,
+      ],
     };
   }
 
@@ -643,16 +748,18 @@ export class ElectricalEngine {
   public static calcBPC(input: BPCInput): BPCResult {
     let areaTotalMm2 = 0;
     for (const c of input.conductores) {
-      const od = CONDUCTOR_OD_TABLE[c.seccionMm2] ?? (Math.sqrt(c.seccionMm2) * 2.5 + 2);
+      const od =
+        CONDUCTOR_OD_TABLE[c.seccionMm2] ?? Math.sqrt(c.seccionMm2) * 2.5 + 2;
       areaTotalMm2 += Math.PI * (od / 2) ** 2 * c.cantidad;
     }
     const areaTransversalMm2 = input.anchoBandejaMm * input.altoBandejaMm;
-    const ocupacionPct = areaTransversalMm2 > 0 ? (areaTotalMm2 / areaTransversalMm2) * 100 : 0;
+    const ocupacionPct =
+      areaTransversalMm2 > 0 ? (areaTotalMm2 / areaTransversalMm2) * 100 : 0;
     const cumple = ocupacionPct <= 40;
     const warnings: string[] = [];
     if (!cumple) {
       warnings.push(
-        `INFRACCIÓN RIC N°4 Art. 6.3: ocupación BPC ${ocupacionPct.toFixed(1)}% > 40%. Aumentar sección de bandeja o reducir cantidad de conductores.`
+        `INFRACCIÓN RIC N°4 Art. 6.3: ocupación BPC ${ocupacionPct.toFixed(1)}% > 40%. Aumentar sección de bandeja o reducir cantidad de conductores.`,
       );
     }
     return { areaTotalMm2, areaTransversalMm2, ocupacionPct, cumple, warnings };

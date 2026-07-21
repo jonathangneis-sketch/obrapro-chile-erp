@@ -1,36 +1,45 @@
+﻿/**
+ * src/lib/memoria-template.ts
+ * Tipo compartido para memorias de calculo de especialidades (electrico, sanitario, gas).
+ * Usado por: CuadroCargasSEC, MemoriaGas, MemoriaSanitaria, exportDOCX.
+ */
+
+export interface ProyectoMemoria {
+  nombre: string;
+  propietario?: string;
+  arquitecto?: string;
+  profesionalResponsable?: string;
+  proyectista?: string;
+  rolAvaluo?: string;
+  permisoEdificacion?: string;
+  ubicacion?: string;
+  comuna?: string;
+  destinoEdificacion?: string;
+  superficieM2?: number;
+  fecha?: string;
+  revision?: string;
+}
+
+export interface ResultadoCalculo {
+  descripcion: string;
+  valor: number | string;
+  unidad: string;
+  limiteNormativo: string;
+  normativa: string;
+  cumple: boolean;
+}
+
 export interface MemoriaExplicativa {
-  proyecto: {
-    nombre: string;
-    ubicacion: string;
-    propietario: string;
-    proyectista: string;
-    fecha: string;
-    revision: string;
-    rolAvaluo?: string;
-    arquitecto?: string;
-    comuna?: string;
-    destinoEdificacion?: string;
-    superficieM2?: number;
-    permisoEdificacion?: string;
-    profesionalResponsable?: string;
-  };
-  especialidad: "electrico" | "sanitario" | "gas" | "termico";
-  normativaAplicable: string[];  // ej: ["RIC N°4", "DS N°50"]
+  especialidad: string;
   descripcionProyecto: string;
-  parametrosDiseno: Record<string, string | number>;
-  resultadosCalculo: {
-    descripcion: string;
-    valor: number | string;
-    unidad: string;
-    limiteNormativo: string;
-    normativa: string;
-    cumple: boolean;
-  }[];
-  conclusiones: string;
-  tablasMateriales?: {
-    item: string;
-    descripcion: string;
-    cantidad: number;
-    unidad: string;
-  }[];
+  normativaAplicable: string[];
+  proyecto: ProyectoMemoria;
+  resultadosCalculo: ResultadoCalculo[];
+  /** Parametros de diseno de la especialidad (electrico, gas, sanitario, etc.) */
+  parametrosDiseno?: Record<string, unknown>;
+  /** Conclusiones al final del documento */
+  conclusiones?: string;
+  titulo?: string;
+  descripcion?: string;
+  secciones?: Array<{ nombre: string; contenido: string }>;
 }

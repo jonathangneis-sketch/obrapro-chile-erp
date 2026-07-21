@@ -164,6 +164,17 @@ UI (components/) → Hooks/Context → Services (lib/services/) → Repositories
 - Los servicios son stateless
 - Los repositorios encapsulan toda la lógica de persistencia
 
+### Contrato de datos — LEER `DATA_MODEL.md` antes de crear colecciones
+
+Tres niveles: **global** (`catalogo/*`, `indicadores/*`), **organización**
+(colecciones planas raíz + campo `organizationId` — patrón canónico) y
+**proyecto** (`proyectos/{id}/...`). Reglas duras: un solo hogar por entidad,
+documentos legales como snapshots inmutables, `organizationId` server-side,
+ids determinísticos con clave natural, estados en minúscula, campos camelCase.
+Entidades canónicas: `Trabajador` (`@/types/rrhh`, colección `trabajadores`) y
+`LiquidacionSueldo` (`@/lib/domain/hr/remuneracionesTypes`, colección
+`liquidaciones_sueldo` vía `HRRepository`).
+
 ### TypeScript
 
 - Tipos globales en `src/types/`

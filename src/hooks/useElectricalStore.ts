@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * Zustand store — Calculador Eléctrico (6 módulos)
@@ -10,16 +10,27 @@
  *   - La página llama runAudit() para obtener los 7 resultados de una vez
  */
 
-import { create } from 'zustand';
+import { create } from "zustand";
 import type {
-  TabActiva, CircuitRow,
-  ConductorDomainInput, CaidaDomainInput, CaidaResult,
-  IluminacionDomainInput, IlumResult,
-  TableroAuditResult, AlimentadorResult, BPCResult, IPResult,
-} from '@/lib/domain/electric/types';
+  TabActiva,
+  CircuitRow,
+  ConductorDomainInput,
+  CaidaDomainInput,
+  CaidaResult,
+  IluminacionDomainInput,
+  IlumResult,
+  TableroAuditResult,
+  AlimentadorResult,
+  BPCResult,
+  IPResult,
+} from "@/lib/domain/electric/types";
 import type {
-  AlimentadorInput, BPCInput, BPCConductor, TipoEdificio, RICType,
-} from '@/lib/engines/electric';
+  AlimentadorInput,
+  BPCInput,
+  BPCConductor,
+  TipoEdificio,
+  RICType,
+} from "@/lib/engines/electric";
 import {
   validateTablero,
   validateConductorSimple,
@@ -29,7 +40,7 @@ import {
   validateBPC,
   validateIluminacion,
   RECINTOS_LUX,
-} from '@/lib/domain/electric/validators';
+} from "@/lib/domain/electric/validators";
 
 // ── ID generator ─────────────────────────────────────────────────────────────
 
@@ -39,18 +50,48 @@ const gid = () => `e${_seq++}`;
 // ── Estado inicial ────────────────────────────────────────────────────────────
 
 const CIRCUITOS_INICIALES: CircuitRow[] = [
-  { _lid: gid(), id: 'c1', name: 'Alumbrado General',  powerWatts: 800,  lengthMeters: 15, cantidadCentros: 8, type: 'ALUMBRADO', location: 'INTERIOR', phases: 1 },
-  { _lid: gid(), id: 'c2', name: 'Enchufes Sala',       powerWatts: 1500, lengthMeters: 20, cantidadCentros: 4, type: 'ENCHUFES',  location: 'INTERIOR', phases: 1 },
-  { _lid: gid(), id: 'c3', name: 'Fuerza Cocina',       powerWatts: 4000, lengthMeters: 8,  cantidadCentros: 1, type: 'FUERZA',    location: 'INTERIOR', phases: 1 },
+  {
+    _lid: gid(),
+    id: "c1",
+    name: "Alumbrado General",
+    powerWatts: 800,
+    lengthMeters: 15,
+    cantidadCentros: 8,
+    type: "ALUMBRADO",
+    location: "INTERIOR",
+    phases: 1,
+  },
+  {
+    _lid: gid(),
+    id: "c2",
+    name: "Enchufes Sala",
+    powerWatts: 1500,
+    lengthMeters: 20,
+    cantidadCentros: 4,
+    type: "ENCHUFES",
+    location: "INTERIOR",
+    phases: 1,
+  },
+  {
+    _lid: gid(),
+    id: "c3",
+    name: "Fuerza Cocina",
+    powerWatts: 4000,
+    lengthMeters: 8,
+    cantidadCentros: 1,
+    type: "FUERZA",
+    location: "INTERIOR",
+    phases: 1,
+  },
 ];
 
 const CONDUCTOR_DEFAULT: ConductorDomainInput = {
-  nombre: 'Circuito muestra',
-  tipo: 'ENCHUFES' as RICType,
+  nombre: "Circuito muestra",
+  tipo: "ENCHUFES" as RICType,
   potenciaW: 2000,
   longitudM: 25,
   fases: 1,
-  ubicacion: 'INTERIOR',
+  ubicacion: "INTERIOR",
 };
 
 const CAIDA_DEFAULT: CaidaDomainInput = {
@@ -68,11 +109,11 @@ const ILUM_DEFAULT: IluminacionDomainInput = {
   alturaUtil: 2.2,
   flujoPorArtefactoLm: 3200,
   factorUtilizacion: 0.65,
-  factorMantenimiento: 0.80,
+  factorMantenimiento: 0.8,
 };
 
 const ALIMENTADOR_DEFAULT: AlimentadorInput = {
-  tipoEdificio: 'VIVIENDA' as TipoEdificio,
+  tipoEdificio: "VIVIENDA" as TipoEdificio,
   potenciaTotalW: 8000,
   longitudM: 20,
   fases: 1,
@@ -84,8 +125,8 @@ const BPC_DEFAULT: BPCInput = {
   anchoBandejaMm: 150,
   altoBandejaMm: 50,
   conductores: [
-    { seccionMm2: 6,   cantidad: 3, descripcion: 'Alimentador 3F+N' },
-    { seccionMm2: 2.5, cantidad: 6, descripcion: 'Circuitos terminales' },
+    { seccionMm2: 6, cantidad: 3, descripcion: "Alimentador 3F+N" },
+    { seccionMm2: 2.5, cantidad: 6, descripcion: "Circuitos terminales" },
   ] as BPCConductor[],
 };
 
@@ -121,7 +162,10 @@ interface ElectricalStore {
   setNombreTablero: (name: string) => void;
   setFasesTablero: (f: 1 | 3) => void;
   addCircuito: () => void;
-  updateCircuito: (lid: string, patch: Partial<Omit<CircuitRow, '_lid'>>) => void;
+  updateCircuito: (
+    lid: string,
+    patch: Partial<Omit<CircuitRow, "_lid">>,
+  ) => void;
   removeCircuito: (lid: string) => void;
 
   // ── Acciones — módulos ──────────────────────────────────────────────────────
@@ -142,8 +186,8 @@ interface ElectricalStore {
 
 export const useElectricalStore = create<ElectricalStore>((set, get) => ({
   // ── Estado inicial ──────────────────────────────────────────────────────────
-  tabActivo: 'tablero',
-  nombreTablero: 'Tablero Distribución Principal',
+  tabActivo: "tablero",
+  nombreTablero: "Tablero Distribución Principal",
   fasesTablero: 1,
   circuitos: CIRCUITOS_INICIALES,
   conductor: CONDUCTOR_DEFAULT,
@@ -183,8 +227,8 @@ export const useElectricalStore = create<ElectricalStore>((set, get) => ({
             powerWatts: 1000,
             lengthMeters: 15,
             cantidadCentros: 4,
-            type: 'ENCHUFES' as RICType,
-            location: 'INTERIOR' as const,
+            type: "ENCHUFES" as RICType,
+            location: "INTERIOR" as const,
             phases: 1 as const,
           },
         ],
@@ -202,10 +246,13 @@ export const useElectricalStore = create<ElectricalStore>((set, get) => ({
     set((s) => ({ circuitos: s.circuitos.filter((c) => c._lid !== lid) })),
 
   // ── Módulos ─────────────────────────────────────────────────────────────────
-  setConductor: (patch) => set((s) => ({ conductor: { ...s.conductor, ...patch } })),
+  setConductor: (patch) =>
+    set((s) => ({ conductor: { ...s.conductor, ...patch } })),
   setCaida: (patch) => set((s) => ({ caida: { ...s.caida, ...patch } })),
-  setIluminacion: (patch) => set((s) => ({ iluminacion: { ...s.iluminacion, ...patch } })),
-  setAlimentador: (patch) => set((s) => ({ alimentador: { ...s.alimentador, ...patch } })),
+  setIluminacion: (patch) =>
+    set((s) => ({ iluminacion: { ...s.iluminacion, ...patch } })),
+  setAlimentador: (patch) =>
+    set((s) => ({ alimentador: { ...s.alimentador, ...patch } })),
   setBPC: (patch) => set((s) => ({ bpc: { ...s.bpc, ...patch } })),
   setIPDust: (v) => set({ ipDust: v }),
   setIPWater: (v) => set({ ipWater: v }),
@@ -214,21 +261,25 @@ export const useElectricalStore = create<ElectricalStore>((set, get) => ({
   runAudit: () => {
     const s = get();
     set({
-      tableroResult:     validateTablero(s.circuitos, s.nombreTablero, s.fasesTablero),
-      conductorResult:   validateConductorSimple(s.conductor),
-      caidaResult:       validateCaida(s.caida),
+      tableroResult: validateTablero(
+        s.circuitos,
+        s.nombreTablero,
+        s.fasesTablero,
+      ),
+      conductorResult: validateConductorSimple(s.conductor),
+      caidaResult: validateCaida(s.caida),
       alimentadorResult: validateAlimentador(s.alimentador),
-      bpcResult:         validateBPC(s.bpc),
-      ipResult:          validateIP(s.ipDust, s.ipWater),
-      ilumResult:        validateIluminacion(s.iluminacion),
+      bpcResult: validateBPC(s.bpc),
+      ipResult: validateIP(s.ipDust, s.ipWater),
+      ilumResult: validateIluminacion(s.iluminacion),
     });
   },
 
   // ── Reset ────────────────────────────────────────────────────────────────────
   reset: () =>
     set({
-      tabActivo: 'tablero',
-      nombreTablero: 'Tablero Distribución Principal',
+      tabActivo: "tablero",
+      nombreTablero: "Tablero Distribución Principal",
       fasesTablero: 1,
       circuitos: CIRCUITOS_INICIALES,
       conductor: CONDUCTOR_DEFAULT,

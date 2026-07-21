@@ -74,27 +74,27 @@ export interface CircuitoInput {
   conexion: Conexion;
   /** Obligatoria en monofásico para balance de fases; ignorada en trifásico. */
   fase?: Fase;
-  potenciaW: number;   // > 0
-  cantidad: number;    // entero ≥ 1
-  longitudM: number;   // > 0
-  fp: number;          // 0 < fp ≤ 1
+  potenciaW: number; // > 0
+  cantidad: number; // entero ≥ 1
+  longitudM: number; // > 0
+  fp: number; // 0 < fp ≤ 1
 }
 
 export interface EmpalmeInput {
   tipo: Conexion;
   tensionV: 220 | 380;
-  potenciaInstaladaW: number;       // > 0
-  potenciaContratadaW?: number;     // opcional; si se da, > 0
+  potenciaInstaladaW: number; // > 0
+  potenciaContratadaW?: number; // opcional; si se da, > 0
 }
 
 export interface AmbienteInput {
-  temperaturaC: number;             // rango físico razonable
-  agrupamiento: number;             // entero ≥ 1
+  temperaturaC: number; // rango físico razonable
+  agrupamiento: number; // entero ≥ 1
   metodo: MetodoInstalacion;
 }
 
 export interface AlimentadorInput {
-  longitudM: number;                // > 0
+  longitudM: number; // > 0
   material: "Cu" | "Al";
 }
 
@@ -107,11 +107,11 @@ export interface TierraInput {
 /** Contrato de entrada completo del proyecto eléctrico. */
 export interface ProyectoElectricoInput {
   nombre: string;
-  destino: DestinoInstalacion;      // ← obligatorio
+  destino: DestinoInstalacion; // ← obligatorio
   empalme: EmpalmeInput;
   ambiente: AmbienteInput;
   alimentador: AlimentadorInput;
-  circuitos: CircuitoInput[];       // al menos 1
+  circuitos: CircuitoInput[]; // al menos 1
   tierra?: TierraInput;
 }
 
@@ -183,7 +183,7 @@ export interface ResultadoCircuitoRIC {
 export type Trazabilidad = "verificada" | "conservadora" | "hipotesis";
 
 export interface ReglaActivada {
-  codigo: string;          // "RIC11" o "RIC11-X.Y" cuando haya cita exacta
+  codigo: string; // "RIC11" o "RIC11-X.Y" cuando haya cita exacta
   pliego: "RIC11" | "RIC12" | "RIC13";
   destino: DestinoInstalacion;
   descripcion: string;
@@ -205,7 +205,7 @@ export interface ReglaActivada {
 export interface ChecklistItemRIC19 {
   id: string;
   descripcion: string;
-  requerido: boolean;       // si true y !cumplido ⇒ bloquea
+  requerido: boolean; // si true y !cumplido ⇒ bloquea
   cumplido: boolean;
   severidad: Severidad;
   detalle?: string;
@@ -213,8 +213,8 @@ export interface ChecklistItemRIC19 {
 
 export interface ChecklistRIC19 {
   items: ChecklistItemRIC19[];
-  completo: boolean;            // todos los `requerido` cumplidos
-  bloqueaExportacion: boolean;  // !completo
+  completo: boolean; // todos los `requerido` cumplidos
+  bloqueaExportacion: boolean; // !completo
 }
 
 /**
@@ -224,7 +224,11 @@ export interface ChecklistRIC19 {
  */
 export interface ResumenCumplimiento {
   entradaValida: boolean;
-  circuitos: Array<{ nombre: string; cumpleTerminal: boolean; cumpleAmpacidad: boolean }>;
+  circuitos: Array<{
+    nombre: string;
+    cumpleTerminal: boolean;
+    cumpleAmpacidad: boolean;
+  }>;
   caidaTotalMaxPct: number;
   balanceCumple: boolean;
   reglasDestino: ReglaActivada[];
@@ -235,7 +239,7 @@ export interface BalanceFases {
   L2kW: number;
   L3kW: number;
   desbalancePct: number;
-  cumple: boolean;       // ≤ 10%
+  cumple: boolean; // ≤ 10%
 }
 
 export interface ResultadoMotorRIC {
@@ -252,6 +256,6 @@ export interface ResultadoMotorRIC {
   balanceFases: BalanceFases;
   circuitos: ResultadoCircuitoRIC[];
   reglasDestino: ReglaActivada[];
-  validaciones: ValidacionRIC[];   // globales
+  validaciones: ValidacionRIC[]; // globales
   cumpleGlobal: boolean;
 }

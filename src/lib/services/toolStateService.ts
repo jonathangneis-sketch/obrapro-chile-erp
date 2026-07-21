@@ -1,10 +1,10 @@
-import { doc, setDoc, getDoc, collection } from 'firebase/firestore';
-import { db, auth } from '@/lib/firebase';
-import { type User } from 'firebase/auth';
+import { doc, setDoc, getDoc, collection } from "firebase/firestore";
+import { db, auth } from "@/lib/firebase";
+import { type User } from "firebase/auth";
 
 export interface ToolStatePayload {
   projectId: string;
-  toolType: 'cuadro_cargas_sec' | 'ridda' | 'memoria_gas' | 'memoria_sanitaria';
+  toolType: "cuadro_cargas_sec" | "ridda" | "memoria_gas" | "memoria_sanitaria";
   data: Record<string, unknown>;
 }
 
@@ -28,38 +28,49 @@ async function resolveOrgId(user: User): Promise<string> {
 
   // Intento 3: fallback al documento /users/{uid} en Firestore
   if (!organizationId) {
-    const userSnap = await getDoc(doc(db, 'users', user.uid));
+    const userSnap = await getDoc(doc(db, "users", user.uid));
     organizationId = userSnap.data()?.organizationId as string | undefined;
   }
 
   if (!organizationId) {
-    throw new Error('Sin organización: el usuario no tiene un organizationId asociado.');
+    throw new Error(
+      "Sin organización: el usuario no tiene un organizationId asociado.",
+    );
   }
 
   return organizationId;
 }
 
 export async function saveToolState(payload: ToolStatePayload) {
-  
   const user = auth.currentUser;
-  if (!user) throw new Error('Usuario no autenticado');
+  if (!user) throw new Error("Usuario no autenticado");
 
   const organizationId = await resolveOrgId(user);
 
-  const docRef = doc(db, 'proyectos', payload.projectId, 'herramientas', payload.toolType);
+  const docRef = doc(
+    db,
+    "proyectos",
+    payload.projectId,
+    "herramientas",
+    payload.toolType,
+  );
 
-  await setDoc(docRef, {
-    ...payload.data,
-    organizationId,
-    projectId: payload.projectId,
-    toolType: payload.toolType,
-    updatedAt: new Date().toISOString(),
-    updatedBy: user.uid,
-  }, { merge: true });
+  await setDoc(
+    docRef,
+    {
+      ...payload.data,
+      organizationId,
+      projectId: payload.projectId,
+      toolType: payload.toolType,
+      updatedAt: new Date().toISOString(),
+      updatedBy: user.uid,
+    },
+    { merge: true },
+  );
 }
 
 export async function getToolState(projectId: string, toolType: string) {
-  const docRef = doc(db, 'proyectos', projectId, 'herramientas', toolType);
+  const docRef = doc(db, "proyectos", projectId, "herramientas", toolType);
   const snapshot = await getDoc(docRef);
 
   if (snapshot.exists()) {

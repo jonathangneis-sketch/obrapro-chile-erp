@@ -1,7 +1,14 @@
 import { z } from "zod";
 
 // --- PlanBIM Chile Enums ---
-export const NDIVersion = z.enum(["NDI-1", "NDI-2", "NDI-3", "NDI-4", "NDI-5", "NDI-6"]);
+export const NDIVersion = z.enum([
+  "NDI-1",
+  "NDI-2",
+  "NDI-3",
+  "NDI-4",
+  "NDI-5",
+  "NDI-6",
+]);
 
 // --- Electric Schema (RIC SEC) ---
 export const ConductorSchema = z.object({

@@ -74,10 +74,10 @@ export const DOCUMENTOS_ACREDITACION_SUBCONTRATO: readonly string[] = [
 // ---------------------------------------------------------------------------
 
 export type TipoSubcontrato =
-  | "ESPECIALIDAD_OBRA"       // Subcontrato de especialidad (eléctrico, sanitario, etc.)
-  | "MANO_OBRA_GENERAL"       // Subcontrato de mano de obra general (cuadrilla)
-  | "SUMINISTRO_INSTALACION"  // Suministro e instalación (p.ej. ventanas, ascensor)
-  | "SERVICIOS_TERRENO";      // Servicios en terreno (bodegaje, grúa, etc.)
+  | "ESPECIALIDAD_OBRA" // Subcontrato de especialidad (eléctrico, sanitario, etc.)
+  | "MANO_OBRA_GENERAL" // Subcontrato de mano de obra general (cuadrilla)
+  | "SUMINISTRO_INSTALACION" // Suministro e instalación (p.ej. ventanas, ascensor)
+  | "SERVICIOS_TERRENO"; // Servicios en terreno (bodegaje, grúa, etc.)
 
 export const TIPO_SUBCONTRATO_LABELS: Record<TipoSubcontrato, string> = {
   ESPECIALIDAD_OBRA: "Especialidad de obra",

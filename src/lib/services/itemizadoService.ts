@@ -15,6 +15,7 @@ import {
 } from "@/lib/engines/cubicacion";
 import { CAPITULOS_NCH1156 } from "@/lib/data/apuData";
 import { estadoHerramientaService } from "./estadoHerramientaService";
+import { presupuestoMaestroService } from "./presupuestoMaestroService";
 
 // ── Contratos ────────────────────────────────────────────────────────────────
 
@@ -27,13 +28,13 @@ export interface FilaCubicacion {
 
 export interface ItemItemizado {
   id: string;
-  filaId: string;          // referencia a FilaCubicacion.id
+  filaId: string; // referencia a FilaCubicacion.id
   capitulo: string;
   descripcion: string;
   unidad: string;
-  cantidadTotal: number;   // con merma aplicada (NCh 353)
-  precioUnitario: number;  // editable por usuario
-  totalNeto: number;       // calculado
+  cantidadTotal: number; // con merma aplicada (NCh 353)
+  precioUnitario: number; // editable por usuario
+  totalNeto: number; // calculado
 }
 
 export interface ConfigCierre {
@@ -50,28 +51,35 @@ export interface ConfigCierre {
 //   analizar la partida en la herramienta APU y enviarla al Presupuesto
 //   Maestro vía presupuestoMaestroBridge (cadena Cubicación → APU → Presupuesto).
 export const PRECIO_REF_2024: Record<TipoElement, number> = {
-  losa_hormigon:                185_000,  // H25 losa, m³
-  viga_hormigon:                210_000,  // H25 viga, m³
-  pilar_hormigon:               230_000,  // H25 pilar, m³
-  fundacion_corrida:            220_000,  // H25 fundación, m³
-  zapata:                       200_000,  // H25 zapata, m³
-  albanileria_ladrillo:          45_000,  // Ladrillo 12cm, m²
-  albanileria_bloque:            38_000,  // Bloque hormigón 20cm, m²
-  revestimiento_ceramico:        35_000,  // Cerámico interior, m²
-  revestimiento_pintura:          8_500,  // Pintura látex 2 manos, m²
-  movimiento_tierra_excavacion:  14_000,  // Excavación manual, m³
-  movimiento_tierra_relleno:     22_000,  // Relleno comp. máquina, m³
-  techumbre_inclinada:           85_000,  // Cubierta metaldeck, m²
-  moldaje:                       18_000,  // Moldaje madera pino, m²
+  losa_hormigon: 185_000,
+  viga_hormigon: 210_000,
+  pilar_hormigon: 230_000,
+  fundacion_corrida: 220_000,
+  zapata: 200_000,
+  albanileria_ladrillo: 45_000,
+  albanileria_bloque: 38_000,
+  revestimiento_ceramico: 35_000,
+  revestimiento_pintura: 8_500,
+  movimiento_tierra_excavacion: 14_000,
+  movimiento_tierra_relleno: 22_000,
+  techumbre_inclinada: 85_000,
+  moldaje: 18_000,
+  radier: 42_000,
+  muro_contencion: 240_000,
+  escalera_hormigon: 260_000,
+  excavacion_zanja: 16_000,
+  pavimento_capa: 28_000,
+  movimiento_tierra_perfiles: 3_500,
+  acero_estructural_perfil: 2_800,
 };
 
 // ── Casos de uso ─────────────────────────────────────────────────────────────
 
 /** Re-calcula cubicaciones (CubicacionEngine) y genera ítems con precio ref. */
 export function construirItemsDesdeCubicaciones(
-  filas: FilaCubicacion[]
+  filas: FilaCubicacion[],
 ): ItemItemizado[] {
-  return filas.map(f => {
+  return filas.map((f) => {
     const res = CubicacionEngine.calcular(f.params);
     const precio = PRECIO_REF_2024[f.params.tipo] ?? 0;
     return {
@@ -89,7 +97,7 @@ export function construirItemsDesdeCubicaciones(
 
 /** Lee las cubicaciones del proyecto (Firestore → caché) y construye ítems. */
 export async function cargarItemsDesdeCubicaciones(
-  proyectoId: string
+  proyectoId: string,
 ): Promise<ItemItemizado[] | null> {
   const { estado } = await estadoHerramientaService.cargar<{
     filas?: FilaCubicacion[];
@@ -107,7 +115,11 @@ export async function enviarItemizadoAPresupuesto(
   proyectoId: string,
   items: ItemItemizado[],
   cierre: ConfigCierre,
-  encabezado: { nombreProyecto: string; mandante: string; contratista?: string }
+  encabezado: {
+    nombreProyecto: string;
+    mandante: string;
+    contratista?: string;
+  },
 ): Promise<void> {
   const capMap = new Map<string, ItemItemizado[]>();
   for (const it of items) {
@@ -116,12 +128,19 @@ export async function enviarItemizadoAPresupuesto(
     else capMap.set(it.capitulo, [it]);
   }
 
-  const capitulos = CAPITULOS_NCH1156.map(c => ({
+  const capitulos = CAPITULOS_NCH1156.map((c) => ({
     id: c.id,
     nombre: c.nombre,
-    partidas: (capMap.get(`${c.id}. ${c.nombre}`) ?? []).map(it => ({
+    // Código correlativo por capítulo (ej. "1.001", "1.002"). Antes se
+    // intentaba derivar el correlativo de it.filaId quitando el prefijo
+    // "item_", pero el id real generado en la página de cubicación tiene
+    // formato "i<timestamp>-<n>" (ver ingenieria/cubicacion/page.tsx, uid()),
+    // por lo que el replace() nunca coincidía y el código resultante era el
+    // id completo sin sentido (ej. "1.i1737123456789-3"). Se usa ahora un
+    // índice correlativo real dentro del capítulo.
+    partidas: (capMap.get(`${c.id}. ${c.nombre}`) ?? []).map((it, idx) => ({
       id: it.id,
-      codigo: `${c.id}.${it.filaId.replace("item_", "").padStart(3, "0")}`,
+      codigo: `${c.id}.${String(idx + 1).padStart(3, "0")}`,
       descripcion: it.descripcion,
       unidad: it.unidad,
       cantidad: it.cantidadTotal,
@@ -140,6 +159,30 @@ export async function enviarItemizadoAPresupuesto(
       mandante: encabezado.mandante,
       contratista: encabezado.contratista ?? "Contratista",
     },
-    "Envío de itemizado al Presupuesto Maestro"
+    "Envío de itemizado al Presupuesto Maestro",
   );
+
+  // ── Persistencia en la colección REAL del Presupuesto Maestro ──────────
+  // El paso anterior solo deja el envío en el blob "presupuesto" de
+  // estadoHerramientaService, que nada más en la app consulta. La página
+  // "Presupuesto General" (PanelPresupuestoMaestro.tsx) — y con ella Gantt,
+  // BIM 5D, Bodega, RRHH y el motor legal de Estados de Pago (retención +
+  // bloqueo F30-1) — leen todos de proyectos/{id}/presupuesto_partidas vía
+  // presupuestoMaestroService. Sin este paso las partidas del itemizado
+  // jamás llegaban al Presupuesto Maestro real ni eran facturables.
+  for (const c of capitulos) {
+    for (const p of c.partidas) {
+      await presupuestoMaestroService.savePartida(proyectoId, {
+        id: p.id,
+        codigo: p.codigo,
+        descripcion: p.descripcion,
+        unidad: p.unidad,
+        cantidad: p.cantidad,
+        precioUnitario: p.precioUnitario,
+        subtotal: p.totalNeto,
+        itemId: "",
+        avancePct: 0,
+      });
+    }
+  }
 }

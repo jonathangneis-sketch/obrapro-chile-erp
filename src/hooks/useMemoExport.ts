@@ -20,7 +20,7 @@
  */
 
 import { useState, useCallback } from "react";
-import { auth } from '@/lib/firebase';
+import { auth } from "@/lib/firebase";
 
 export type MemoEspecialidad = "sanitario" | "gas" | "termico";
 
@@ -31,7 +31,9 @@ interface UseMemoExportReturn {
   clearError: () => void;
 }
 
-export function useMemoExport(especialidad: MemoEspecialidad): UseMemoExportReturn {
+export function useMemoExport(
+  especialidad: MemoEspecialidad,
+): UseMemoExportReturn {
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
 
@@ -63,7 +65,10 @@ export function useMemoExport(especialidad: MemoEspecialidad): UseMemoExportRetu
         if (!res.ok) {
           const ct = res.headers.get("Content-Type") ?? "";
           if (ct.includes("application/json")) {
-            const err = (await res.json()) as { error?: string; upgrade?: boolean };
+            const err = (await res.json()) as {
+              error?: string;
+              upgrade?: boolean;
+            };
             if (res.status === 403 && err.upgrade) {
               // Plan insuficiente — redirigir a billing
               window.location.href = "/dashboard/billing";
@@ -94,7 +99,7 @@ export function useMemoExport(especialidad: MemoEspecialidad): UseMemoExportRetu
         setExporting(false);
       }
     },
-    [especialidad]
+    [especialidad],
   );
 
   const clearError = useCallback(() => setExportError(null), []);

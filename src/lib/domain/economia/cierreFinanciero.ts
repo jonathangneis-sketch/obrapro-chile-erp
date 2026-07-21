@@ -34,7 +34,7 @@ function resolverBase(
   base: BaseCalculo,
   costoDirecto: number,
   montoGG: number,
-  montoImprevistos: number
+  montoImprevistos: number,
 ): number {
   switch (base) {
     case "CD":
@@ -48,7 +48,7 @@ function resolverBase(
 
 function calcularLinea(
   param: ParametroPorcentual,
-  montoBase: number
+  montoBase: number,
 ): LineaCierre {
   return {
     pct: param.pct,
@@ -71,13 +71,13 @@ function calcularLinea(
  */
 export function calcularCierreFinanciero(
   costoDirecto: number,
-  config: ConfiguracionEconomica
+  config: ConfiguracionEconomica,
 ): CierreFinancieroDetallado {
   if (!Number.isFinite(costoDirecto) || costoDirecto < 0) {
     throw new ConfiguracionEconomicaError(
       "COSTO_DIRECTO_INVALIDO",
       "costoDirecto",
-      `Costo directo inválido: ${costoDirecto}.`
+      `Costo directo inválido: ${costoDirecto}.`,
     );
   }
   validarConfiguracionEconomica(config);
@@ -85,13 +85,18 @@ export function calcularCierreFinanciero(
   // 1. Gastos Generales — base efectiva siempre CD (es la primera línea).
   const gastosGenerales = calcularLinea(
     { ...config.gastosGenerales, base: "CD" },
-    costoDirecto
+    costoDirecto,
   );
 
   // 2. Imprevistos — base configurable (CD o CD+GG).
   const imprevistos = calcularLinea(
     config.imprevistos,
-    resolverBase(config.imprevistos.base, costoDirecto, gastosGenerales.monto, 0)
+    resolverBase(
+      config.imprevistos.base,
+      costoDirecto,
+      gastosGenerales.monto,
+      0,
+    ),
   );
 
   // 3. Utilidad — base configurable (CD, CD+GG o CD+GG+Imprevistos).
@@ -101,8 +106,8 @@ export function calcularCierreFinanciero(
       config.utilidad.base,
       costoDirecto,
       gastosGenerales.monto,
-      imprevistos.monto
-    )
+      imprevistos.monto,
+    ),
   );
 
   // 4. Subtotal Neto → IVA → Total (DL 825).
@@ -140,7 +145,7 @@ export function calcularCierreFinanciero(
  */
 export function aplicarLeyesSociales(
   costoBase: number,
-  leyesSocialesPct: number
+  leyesSocialesPct: number,
 ): number {
   return costoBase * (1 + leyesSocialesPct);
 }

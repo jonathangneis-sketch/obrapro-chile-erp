@@ -1,676 +1,345 @@
 rules_version = '2';
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  ObraPro Chile — Firestore Security Rules
+//
+//  Modelo de tenancy REAL (verificado 03-07-2026 contra el código de src/):
+//    - Fuente de verdad de membresía: organizaciones/{orgId}.members (mapa
+//      uid → "owner"|"editor"|"lector", ver src/types/organizacion.ts).
+//    - Las reglas NO leen esa membresía con get()/exists() en cada request:
+//      /api/auth/claims (Admin SDK) la verifica UNA vez y la copia al custom
+//      claim del ID token ({ organizationId, role }). AuthContext.ensureOrgClaim()
+//      garantiza ese claim en cada login (Google, email, anónimo/invitado) y
+//      lo re-sincroniza si detecta un mismatch. Por eso estas reglas confían
+//      en request.auth.token.organizationId / .role — es más barato (cero
+//      lecturas extra) y es el diseño que el resto del código ya asume
+//      (ver comentarios "Rules v2" en AuthContext.tsx y api/auth/claims/route.ts).
+//    - ANTES estas reglas revisaban una subcolección organizaciones/{orgId}/
+//      miembros/{uid} que NINGÚN código de la app escribe jamás → isMiembro()
+//      siempre daba false para usuarios reales → "Missing or insufficient
+//      permissions" en absolutamente todo. Ese era el bug raíz.
+//
+//  Auth providers: Google OAuth / email-password (uid real + claims),
+//  Firebase Anonymous (guest_session e invitados sin cuenta vía QR).
+//
+//  Resolución Exenta N°38 DT — Cumplimiento:
+//    - qr_tokens: lectura pública (trabajadores sin cuenta pueden escanear QR)
+//    - marcajes_asistencia: SOLO addDoc (append-only). Nunca update/delete.
+//      Se crea desde una sesión anónima SIN claim de organización (el
+//      trabajador no es miembro) — por eso solo exige isAuth(), no isMiembro().
+//    - audit_log_asistencia: SOLO addDoc. Nunca update/delete.
+//    - resumen_jornada: lectura para miembro org, escritura solo autenticados
+// ─────────────────────────────────────────────────────────────────────────────
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // ════════════════════════════════════════════════════════════════════════
-    //  ObraPro Chile · Firestore Security Rules v3.0
-    //  Modelo: Multi-Tenant por custom claim `empresaId` en el JWT.
-    //
-    //  Arquitectura de seguridad:
-    //   1. NUNCA se usa organizationId — el atributo maestro es empresaId.
-    //   2. Las reglas NO leen el mapa `members` para autorizar (cero get()
-    //      en hot paths). Solo se usa get() en subcollections de proyectos
-    //      para derivar el empresaId del doc padre.
-    //   3. El RBAC por rol está en los custom claims del JWT:
-    //        ADMIN_EMPRESA    → acceso total lectura/escritura en su empresa.
-    //        OFICINA_TECNICA  → ingeniería, presupuestos, abastecimiento.
-    //        JEFE_TERRENO     → solo ejecución (parte diario, asistencia).
-    //                          Bloqueado en presupuestos y finanzas.
-    //        SUBCONTRATO      → solo sus propios EDPs y avances asignados.
-    //   4. La creación de proyectos es SIEMPRE por /api/projects (Admin SDK)
-    //      para respetar límites de plan. Nunca desde el cliente.
-    //   5. delete: if false — soft-delete siempre en la aplicación.
-    // ════════════════════════════════════════════════════════════════════════
+    // ── Helpers ──────────────────────────────────────────────────────────────
 
-    // ── Helpers base ─────────────────────────────────────────────────────────
-    function isSignedIn() {
+    /** ¿Está el usuario autenticado (incluyendo anónimos)? */
+    function isAuth() {
       return request.auth != null;
     }
 
-    // isAuth(): usuario con empresaId claim resuelto.
-    // Requerido para TODOS los documentos de negocio.
-    // users/ y bootstrap de empresas/ usan isSignedIn() (ocurren pre-claim).
-    function isAuth() {
-      return request.auth != null && request.auth.token.empresaId != null;
+    /**
+     * ¿Es miembro (cualquier rol: owner/editor/lector) de la organización?
+     * Fuente: custom claim del ID token, sincronizado por /api/auth/claims
+     * contra organizaciones/{orgId}.members (fuente de verdad real).
+     */
+    function isMiembro(orgId) {
+      return isAuth() && request.auth.token.organizationId == orgId;
     }
 
-    // Retorna el empresaId del JWT del usuario en sesión.
-    function myEmpresaId() {
-      return request.auth.token.empresaId;
+
+    /**
+     * ¿Puede editar? (owner o editor — mismo criterio que puedeEditar() en
+     * src/types/organizacion.ts). "lector" queda excluido de toda escritura,
+     * tal como se anuncia en la UI de Equipo ("Lector: Solo visualización").
+     */
+    function esOwnerOEditor(orgId) {
+      return isMiembro(orgId) && request.auth.token.role in ['owner', 'editor'];
     }
 
-    // Compara el campo empresaId del documento existente con el claim.
-    function myEmpresa(data) {
-      return data.empresaId == myEmpresaId();
+    /** ¿Es el propio documento del usuario? */
+    function isSelf(uid) {
+      return isAuth() && request.auth.uid == uid;
     }
 
-    // Compara el campo empresaId del documento ENTRANTE con el claim.
-    // Previene inyección de empresaId ajeno en create/update.
-    function myEmpresaReq() {
-      return request.resource.data.empresaId == myEmpresaId();
+    // ── Organizaciones ────────────────────────────────────────────────────────
+
+    match /organizaciones/{orgId} {
+      allow read: if isMiembro(orgId);
+
+      // Bootstrap: cualquier usuario autenticado puede crear una organización
+      // NUEVA autonombrándose único owner (org personal al primer login, o
+      // "crear empresa" desde el selector de workspaces). `allow create` solo
+      // dispara si el documento NO existe todavía, así que esto nunca permite
+      // secuestrar una organización ajena — solo crear una propia desde cero.
+      // Ver login/page.tsx, onboarding/page.tsx y organizacionService.crearEmpresa().
+      allow create: if isAuth()
+        && request.resource.data.members.keys().hasOnly([request.auth.uid])
+        && request.resource.data.members[request.auth.uid] == 'owner';
+
+      // Update: solo owner/editor, y NUNCA tocando el mapa members desde el
+      // cliente — la membresía (invitar/unirse/revocar) es exclusivamente
+      // server-side vía Admin SDK (/api/org/invite, /api/org/join,
+      // /api/org/invitations/revoke), que salta estas reglas a propósito.
+      allow update: if esOwnerOEditor(orgId)
+        && request.resource.data.members == resource.data.members;
+
+      allow delete: if false;
+
+      /**
+       * trabajadores/{rut} — nómina de la organización, anidada (usada por el
+       * flujo de marcaje QR en marca-asistencia/[token]/page.tsx).
+       */
+      match /trabajadores/{rut} {
+        allow read: if isMiembro(orgId) || isAuth(); // anónimos leen nómina del QR
+        allow write: if esOwnerOEditor(orgId);
+      }
+
+      // ── ASISTENCIA ─────────────────────────────────────────────────────────
+
+      /**
+       * marcajes_asistencia — append-only (Res. Exenta N°38)
+       * - Cualquier usuario autenticado (incluyendo anónimo, SIN claim de
+       *   organización — el trabajador que escanea el QR no es miembro) puede
+       *   crear marcajes.
+       * - NADIE puede update ni delete (inmutabilidad legal).
+       * - Lectura solo para miembros de la organización.
+       */
+      match /marcajes_asistencia/{marcajeId} {
+        allow read: if isMiembro(orgId);
+        allow create: if isAuth()
+          && request.resource.data.organizationId == orgId
+          && request.resource.data.keys().hasAll([
+               'trabajadorId', 'tipo', 'timestamp', 'metodo',
+               'hashPrevio', 'hash', 'estado', 'proyectoId'
+             ]);
+        allow update: if false; // INMUTABLE — nunca modificar
+        allow delete: if false; // INMUTABLE — nunca borrar
+      }
+
+      /**
+       * audit_log_asistencia — append-only (trazabilidad legal)
+       * Solo usuarios autenticados pueden crear entradas.
+       * NADIE puede update ni delete.
+       */
+      match /audit_log_asistencia/{auditId} {
+        allow read: if esOwnerOEditor(orgId);
+        allow create: if isAuth();
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      /**
+       * resumen_jornada — calculado automáticamente al registrar marcajes.
+       * Lectura para todos los miembros. Escritura para autenticados (el repositorio
+       * valida la lógica antes de llamar a setDoc).
+       */
+      match /resumen_jornada/{resumenId} {
+        allow read: if isMiembro(orgId);
+        allow write: if isAuth();
+      }
+
+      // ── Resto de subcollections de organización (cualquier profundidad) ────
+      //  Ej: organizaciones/{orgId}/proyectos/{projectId}/programacion_tareas/{id},
+      //  organizaciones/{orgId}/recursos/{id}.
+      //  Lectura para cualquier miembro; escritura restringida a owner/editor
+      //  (lector es de solo lectura, como anuncia la UI de Equipo).
+
+      match /{path=**} {
+        allow read: if isMiembro(orgId);
+        allow write: if esOwnerOEditor(orgId);
+      }
     }
 
-    // Verifica que el doc padre del proyecto pertenezca a la empresa del usuario.
-    // Uso exclusivo en subcollections — un único get() controlado por path.
-    function parentProjectBelongsToMyEmpresa(proyectoId) {
-      return get(/databases/$(database)/documents/proyectos/$(proyectoId))
-               .data.empresaId == myEmpresaId();
+    // ── QR Tokens (top-level, lookup O(1) por UUID) ───────────────────────────
+
+    /**
+     * qr_tokens/{token}
+     * Lectura PÚBLICA — cualquier persona con el enlace QR puede leer su token.
+     * El token es un UUID v4 (128 bits de entropía), imposible de adivinar.
+     * Solo owner/editor puede crear o revocar tokens (via update activo=false).
+     * NUNCA se borran — solo se desactivan (trazabilidad legal).
+     */
+    match /qr_tokens/{token} {
+      allow read: if true;
+      allow create: if esOwnerOEditor(request.resource.data.organizationId)
+        && request.resource.data.keys().hasAll(['organizationId', 'proyectoId', 'activo', 'geocerca']);
+      allow update: if esOwnerOEditor(resource.data.organizationId)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['activo', 'creadoEn', 'creadoPor', 'geocerca', 'proyectoNombre']);
+      allow delete: if false;
     }
 
-    // ── Helpers RBAC ─────────────────────────────────────────────────────────
-    // El claim `role` lo setea /api/auth/claims tras verificar membresía.
+    // ── Colecciones de usuarios ───────────────────────────────────────────────
 
-    function myRole() {
-      return request.auth.token.role;
+    match /usuarios/{uid} {
+      allow read: if isSelf(uid) || isAuth();
+      allow write: if isSelf(uid);
     }
 
-    // ADMIN_EMPRESA: acceso total de lectura/escritura en su empresa.
-    function isAdmin() {
-      return isAuth() && myRole() == 'ADMIN_EMPRESA';
+    /**
+     * users/{uid} — colección paralela en inglés (legado), usada por
+     * AuthContext, login, onboarding, ProfileSettingsModal, offlineQueueService,
+     * toolStateService y persistTheme. Mismo contrato que usuarios/{uid}.
+     */
+    match /users/{uid} {
+      allow read: if isSelf(uid) || isAuth();
+      allow write: if isSelf(uid);
     }
 
-    // OFICINA_TECNICA: acceso completo a ingeniería, presupuesto, abastecimiento.
-    // NO es JEFE_TERRENO ni SUBCONTRATO.
-    function isOficinaTecnica() {
-      return isAuth() && myRole() == 'OFICINA_TECNICA';
+    // ── Colecciones raíz con tenancy plana (campo organizationId) ─────────────
+    //
+    //  Encontrado 03-07-2026: estas colecciones se usan en toda la app
+    //  (finanzas, CRM, activos, licitación/APU, RRHH, calidad, legal,
+    //  abastecimiento) con el patrón raíz + campo organizationId en cada
+    //  documento — NO con el modelo organizaciones/{orgId}/... del resto de
+    //  este archivo. Nunca tuvieron reglas propias, así que caían en el
+    //  fallback "denegar todo" de más abajo. Esto bloqueaba la gran mayoría
+    //  de las pantallas del dashboard (incluido el Panel de Presupuesto/BIM,
+    //  vía presupuestoMaestroService, y la página de Facturación).
+    //
+    //  'partes_diarios' se agregó 03-07-2026: usada por useDashboardData.ts y
+    //  /api/copiloto con exactamente este patrón (where organizationId ==) y
+    //  ya tenía su índice compuesto en firestore.indexes.json, pero faltaba
+    //  en esta lista — el dashboard fallaba silenciosamente al leerla.
+    //
+    //  'alertas' se SACÓ de esta lista 03-07-2026: los documentos reales viven
+    //  en alertas/{orgId}/items/{id} (ver alertasService.ts / useAlertas.ts)
+    //  SIN campo organizationId propio — es tenancy por path, no por campo.
+    //  Tiene su propia regla dedicada más abajo.
+    //
+    //  'liquidaciones' se SACÓ 03-07-2026 (FORK 2 resuelto): colección plana
+    //  deprecada con 0 documentos. La canónica es 'liquidaciones_sueldo'
+    //  vía HRRepository (ver DATA_MODEL.md).
+    //
+    function esColeccionPlanaConTenancy(collectionId) {
+      return collectionId in [
+        'activos_inventario', 'activos_maquinaria', 'apus',
+        'asistencia_diaria', 'audit_logs', 'configuracion_parametros',
+        'configuracion_usuarios', 'contratos_trabajo', 'crm_clientes',
+        'crm_contratos', 'cuentas_por_cobrar', 'expediente_docs',
+        'finanzas_facturacion', 'finanzas_presupuestos', 'finiquitos',
+        'ito_informes', 'legal_auditorias', 'legal_normativas',
+        'liquidaciones_sueldo', 'mantenciones',
+        'memoria_tecnica', 'no_conformidades', 'ordenes_compra',
+        'partes_diarios', 'permisos_dom', 'presupuestos',
+        'presupuestos_historial', 'proyectos', 'quality_checklists', 'rdis',
+        'recepciones_dom', 'resources', 'sence_capacitaciones', 'subcontratos',
+        'trabajadores', 'vacaciones'
+      ];
     }
 
-    // JEFE_TERRENO: solo puede escribir en módulos de ejecución.
-    // Lectura bloqueada en presupuestos y finanzas.
-    function isJefeTerreno() {
-      return isAuth() && myRole() == 'JEFE_TERRENO';
+    /**
+     * orgIdDeDocumento was removed because it prevents Firestore from
+     * evaluating dynamic queries statically using 'where' clauses.
+     * We explicitly check 'organizationId' and 'empresaId' now.
+     */
+
+    match /{collectionId}/{docId} {
+      allow read: if esColeccionPlanaConTenancy(collectionId)
+        && (
+          ('organizationId' in resource.data && !('empresaId' in resource.data) && isMiembro(resource.data.organizationId)) ||
+          ('empresaId' in resource.data && !('organizationId' in resource.data) && isMiembro(resource.data.empresaId))
+        );
+      allow create: if esColeccionPlanaConTenancy(collectionId)
+        && (
+          ('organizationId' in request.resource.data && !('empresaId' in request.resource.data) && esOwnerOEditor(request.resource.data.organizationId)) ||
+          ('empresaId' in request.resource.data && !('organizationId' in request.resource.data) && esOwnerOEditor(request.resource.data.empresaId))
+        );
+      allow update: if esColeccionPlanaConTenancy(collectionId)
+        && (
+          ('organizationId' in resource.data && !('empresaId' in resource.data) && esOwnerOEditor(resource.data.organizationId)) ||
+          ('empresaId' in resource.data && !('organizationId' in resource.data) && esOwnerOEditor(resource.data.empresaId))
+        )
+        && (
+          ('organizationId' in request.resource.data && !('empresaId' in request.resource.data) && request.resource.data.organizationId == resource.data.organizationId) ||
+          ('empresaId' in request.resource.data && !('organizationId' in request.resource.data) && request.resource.data.empresaId == resource.data.empresaId)
+        );
+      allow delete: if esColeccionPlanaConTenancy(collectionId)
+        && (
+          ('organizationId' in resource.data && !('empresaId' in resource.data) && esOwnerOEditor(resource.data.organizationId)) ||
+          ('empresaId' in resource.data && !('organizationId' in resource.data) && esOwnerOEditor(resource.data.empresaId))
+        );
     }
 
-    // SUBCONTRATO: acceso limitado solo a sus propios EDPs.
-    function isSubcontrato() {
-      return isAuth() && myRole() == 'SUBCONTRATO';
+    // ── Subcolecciones de proyectos/{proyectoId}/** ────────────────────────────
+    //  presupuesto_partidas, edps, gastos, bodega, movimientosBodega,
+    //  herramientas (estado de herramientas de ingeniería),
+    //  configuracion/economica, configuracion/economica/historial, etc.
+    //  Heredan el organizationId del documento padre del proyecto.
+    match /proyectos/{proyectoId}/{path=**} {
+      allow read: if isMiembro(
+        get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
+      );
+      allow write: if esOwnerOEditor(
+        get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId
+      );
     }
 
-    // Rol de terreno para módulos de ejecución (parte diario, asistencia).
-    // Tanto JEFE_TERRENO como ADMIN_EMPRESA y OFICINA_TECNICA pueden escribir.
-    function puedeEscribirEjecucion() {
-      return isAuth() &&
-        (myRole() == 'ADMIN_EMPRESA' ||
-         myRole() == 'OFICINA_TECNICA' ||
-         myRole() == 'JEFE_TERRENO');
+    // ── tramites_dom — sin campo organizationId propio, se filtra por proyectoId ──
+    //  El organizationId se resuelve desde el proyecto padre (proyectos/{proyectoId}).
+    match /tramites_dom/{tramiteId} {
+      allow read: if isMiembro(
+        get(/databases/$(database)/documents/proyectos/$(resource.data.proyectoId)).data.organizationId
+      );
+      allow update, delete: if esOwnerOEditor(
+        get(/databases/$(database)/documents/proyectos/$(resource.data.proyectoId)).data.organizationId
+      );
+      allow create: if esOwnerOEditor(
+        get(/databases/$(database)/documents/proyectos/$(request.resource.data.proyectoId)).data.organizationId
+      );
     }
 
-    // Puede leer/escribir Ingeniería y Presupuesto.
-    function puedeIngenieria() {
-      return isAuth() &&
-        (myRole() == 'ADMIN_EMPRESA' || myRole() == 'OFICINA_TECNICA');
+    /**
+     * empresas/{orgId}/** — modelo paralelo usado solo por abastecimientoRepository
+     * (contador correlativo de OC). Aquí {orgId} SÍ es el organizationId real
+     * (mismo valor que organizaciones/{orgId}), es literal en la ruta, no un campo.
+     */
+    match /empresas/{orgId}/{path=**} {
+      allow read: if isMiembro(orgId);
+      allow write: if esOwnerOEditor(orgId);
     }
 
-    // Puede leer/escribir Abastecimiento.
-    function puedeAbastecimiento() {
-      return isAuth() &&
-        (myRole() == 'ADMIN_EMPRESA' || myRole() == 'OFICINA_TECNICA');
+    /**
+     * alertas/{orgId}/items/{itemId} — notificaciones internas (stock mínimo,
+     * partidas atrasadas, etc). {orgId} es el organizationId real, literal en
+     * la ruta — los documentos NO llevan campo organizationId propio (ver
+     * alertasService.ts / useAlertas.ts). Cualquier miembro puede leer y
+     * marcar como resuelta; la generación es automática (server logic /
+     * triggers), así que se permite a cualquier miembro con permiso de editar.
+     */
+    match /alertas/{orgId}/{path=**} {
+      allow read: if isMiembro(orgId);
+      allow write: if esOwnerOEditor(orgId);
     }
 
-    // Puede leer/escribir módulos financieros. JEFE_TERRENO BLOQUEADO.
-    function puedeFinanzas() {
-      return isAuth() &&
-        (myRole() == 'ADMIN_EMPRESA' || myRole() == 'OFICINA_TECNICA');
+    /**
+     * obras/{empresaId}/proyectos/{proyectoId}/** — modelo paralelo legado
+     * usado por Parte Diario, EDP y Cubicaciones (cubicacionService,
+     * parteDiarioService). {empresaId} es el organizationId real, literal
+     * en la ruta (igual que "empresas" arriba, distinto nombre de raíz).
+     */
+    match /obras/{empresaId}/{path=**} {
+      allow read: if isMiembro(empresaId);
+      allow write: if esOwnerOEditor(empresaId);
     }
 
-    // Miembro pleno de la empresa: cualquier rol excepto SUBCONTRATO.
-    // Cubre ADMIN_EMPRESA, OFICINA_TECNICA, JEFE_TERRENO.
-    function isEmpresaMember() {
-      return isAuth() && myRole() != 'SUBCONTRATO';
+    // ── configuracion_economica/global — valores por defecto de referencia ────
+    //  Documento único, no pertenece a ninguna organización. Cualquier usuario
+    //  autenticado puede leerlo (son valores de referencia, no datos sensibles).
+    //  Sin escritura desde cliente — se administra vía script/Admin SDK.
+    match /configuracion_economica/{docId} {
+      allow read: if isAuth();
+      allow write: if false;
     }
 
-    // El subcontrato tiene acceso autorizado a un proyecto específico.
-    // La colección subcontrato_accesos/{uid} se escribe SOLO por Admin SDK.
-    function subcontratoCanAccessProject(proyectoId) {
-      return isSubcontrato() &&
-        get(/databases/$(database)/documents/subcontrato_accesos/$(request.auth.uid))
-          .data.proyectoIds.hasAny([proyectoId]);
-    }
+    // ── Fallback: denegar todo lo demás ──────────────────────────────────────
 
-    // ── Validación de strings para prevenir payload abuse ────────────────────
-    function validString(val, maxLen) {
-      return val is string && val.size() <= maxLen;
-    }
-
-    // ════════════════════════════════════════════════════════════════════════
-    //  DEFAULT DENY — Bloquea todo lo no declarado explícitamente
-    // ════════════════════════════════════════════════════════════════════════
     match /{document=**} {
       allow read, write: if false;
     }
-
-    // ════════════════════════════════════════════════════════════════════════
-    //  users/{userId}
-    // ════════════════════════════════════════════════════════════════════════
-    // Usa isSignedIn(): el doc del usuario se lee/escribe en onboarding,
-    // antes de que exista el claim de empresa.
-    match /users/{userId} {
-      allow read, write: if isSignedIn() && request.auth.uid == userId;
-    }
-
-    // ════════════════════════════════════════════════════════════════════════
-    //  empresas/{empresaId}
-    // ════════════════════════════════════════════════════════════════════════
-    // read:   cualquier miembro (claim == este empresaId).
-    // create: bootstrap — el fundador se registra como owner antes del claim.
-    //         El doc real de negocio se crea server-side con Admin SDK.
-    // update: solo ADMIN_EMPRESA (owner verificado en el doc existente).
-    match /empresas/{empresaId} {
-      allow read: if isSignedIn() && (
-        empresaId == myEmpresaId() ||
-        empresaId == ('empresa_' + request.auth.uid) ||
-        (resource != null && resource.data.members[request.auth.uid] != null)
-      );
-      allow create: if isSignedIn()
-        && request.resource.data.creadoPor == request.auth.uid
-        && request.resource.data.members[request.auth.uid] == 'owner';
-      allow update: if isAuth()
-        && resource.data.members[request.auth.uid] == 'owner';
-      allow delete: if false;
-
-      // recursos/{recursoId} — catálogo de materiales/MO/equipos de la empresa.
-      match /recursos/{recursoId} {
-        allow read:           if isAuth() && empresaId == myEmpresaId();
-        allow create, update: if puedeAbastecimiento() && empresaId == myEmpresaId();
-        allow delete:         if false;
-      }
-
-      // counters/{counterId} — contadores transaccionales.
-      match /counters/{counterId} {
-        allow read, write: if isAuth() && empresaId == myEmpresaId();
-      }
-
-      // crm_oportunidades como subcolección de empresa.
-      match /crm_oportunidades/{opId} {
-        allow read:           if isAuth() && empresaId == myEmpresaId();
-        allow create, update: if puedeFinanzas() && empresaId == myEmpresaId();
-        allow delete:         if false;
-      }
-    }
-
-    // ════════════════════════════════════════════════════════════════════════
-    //  invitaciones/{invId}
-    // ════════════════════════════════════════════════════════════════════════
-    // Lectura SIEMPRE DENEGADA desde el cliente (previene enumeración de tokens).
-    // La verificación del token ocurre server-side en /api/org/invite/preview.
-    match /invitaciones/{invId} {
-      allow read:             if false;
-      allow create:           if isAuth() && request.resource.data.empresaId == myEmpresaId();
-      allow update, delete:   if false;
-    }
-
-    // ════════════════════════════════════════════════════════════════════════
-    //  subcontrato_accesos/{uid}
-    // ════════════════════════════════════════════════════════════════════════
-    // Escrito SOLO por Admin SDK. El subcontratista puede leer su propio doc.
-    match /subcontrato_accesos/{uid} {
-      allow read:                    if isAuth() && request.auth.uid == uid;
-      allow create, update, delete:  if false;
-    }
-
-    // ════════════════════════════════════════════════════════════════════════
-    //  proyectos/{proyectoId} + subcollections
-    // ════════════════════════════════════════════════════════════════════════
-    // create: SOLO por /api/projects (Admin SDK). Protege el paywall de plan.
-    match /proyectos/{proyectoId} {
-      allow read:   if (isEmpresaMember() && (resource == null || myEmpresa(resource.data)))
-                    || subcontratoCanAccessProject(proyectoId);
-      allow create: if false;
-      allow update: if isEmpresaMember() && myEmpresa(resource.data)
-                    // Previene transferencia de tenancy: el empresaId no puede cambiar
-                    && (!request.resource.data.keys().hasAny(['empresaId'])
-                        || request.resource.data.empresaId == resource.data.empresaId);
-      allow delete: if false;
-
-      // herramientas/** — estados de ingeniería y cálculos guardados.
-      // JEFE_TERRENO: solo lectura. OFICINA_TECNICA/ADMIN: lectura+escritura.
-      match /herramientas/{documento=**} {
-        allow read:  if isAuth() && parentProjectBelongsToMyEmpresa(proyectoId);
-        allow write: if puedeIngenieria() && parentProjectBelongsToMyEmpresa(proyectoId);
-      }
-
-      // presupuesto_partidas — BLOQUEADO para JEFE_TERRENO.
-      match /presupuesto_partidas/{partidaId} {
-        allow read, write: if puedeIngenieria() && parentProjectBelongsToMyEmpresa(proyectoId);
-      }
-
-      // edps — Subcontrato: solo sus propios EDPs.
-      match /edps/{edpId} {
-        allow read: if (puedeIngenieria() && parentProjectBelongsToMyEmpresa(proyectoId))
-                    || (isSubcontrato() && subcontratoCanAccessProject(proyectoId)
-                        && resource.data.subcontratoUid == request.auth.uid);
-        allow create, update: if puedeIngenieria() && parentProjectBelongsToMyEmpresa(proyectoId);
-        allow delete:         if false;
-      }
-
-      // cde_documentos — acceso general de empresa excepto SUBCONTRATO.
-      match /cde_documentos/{docId} {
-        allow read, write: if isEmpresaMember() && parentProjectBelongsToMyEmpresa(proyectoId);
-      }
-
-      // partes_diarios — escritura habilitada para JEFE_TERRENO.
-      match /partes_diarios/{parteId} {
-        allow read:           if isAuth() && parentProjectBelongsToMyEmpresa(proyectoId);
-        allow create, update: if puedeEscribirEjecucion() && parentProjectBelongsToMyEmpresa(proyectoId);
-        allow delete:         if false;
-      }
-
-      // gastos — solo finanzas/oficina (JEFE_TERRENO bloqueado).
-      match /gastos/{gastoId} {
-        allow read:           if puedeFinanzas() && parentProjectBelongsToMyEmpresa(proyectoId);
-        allow create, update: if puedeFinanzas() && parentProjectBelongsToMyEmpresa(proyectoId);
-        allow delete:         if false;
-      }
-
-      // estados_de_pago — Subcontrato: solo sus propios EDPs.
-      match /estados_de_pago/{edpId} {
-        allow read: if (puedeFinanzas() && parentProjectBelongsToMyEmpresa(proyectoId))
-                    || (isSubcontrato() && subcontratoCanAccessProject(proyectoId)
-                        && resource.data.subcontratoUid == request.auth.uid);
-        allow create, update: if puedeFinanzas() && parentProjectBelongsToMyEmpresa(proyectoId);
-        allow delete:         if false;
-      }
-
-      // aprobaciones_pago — solo finanzas.
-      match /aprobaciones_pago/{aprobId} {
-        allow read:           if puedeFinanzas() && parentProjectBelongsToMyEmpresa(proyectoId);
-        allow create, update: if puedeFinanzas() && parentProjectBelongsToMyEmpresa(proyectoId);
-        allow delete:         if false;
-      }
-
-      // audit_logs — append-only, lectura de empresa.
-      match /audit_logs/{logId} {
-        allow read:           if isEmpresaMember() && parentProjectBelongsToMyEmpresa(proyectoId);
-        allow create:         if isEmpresaMember() && parentProjectBelongsToMyEmpresa(proyectoId);
-        allow update, delete: if false;
-      }
-
-      // snapshots — inmutables.
-      match /snapshots/{snapId} {
-        allow read:           if isEmpresaMember() && parentProjectBelongsToMyEmpresa(proyectoId);
-        allow create:         if isEmpresaMember() && parentProjectBelongsToMyEmpresa(proyectoId);
-        allow update, delete: if false;
-      }
-    }
-
-    // ════════════════════════════════════════════════════════════════════════
-    //  apus/{apuId}  — Análisis de Precios Unitarios
-    // ════════════════════════════════════════════════════════════════════════
-    // JEFE_TERRENO: bloqueado. Solo OFICINA_TECNICA/ADMIN.
-    match /apus/{apuId} {
-      allow read:           if puedeIngenieria() && myEmpresa(resource.data);
-      allow create, update: if puedeIngenieria() && myEmpresaReq();
-      allow delete:         if isAdmin() && myEmpresa(resource.data);
-
-      match /detalles/{detalleId} {
-        allow read, write: if puedeIngenieria() &&
-          get(/databases/$(database)/documents/apus/$(apuId)).data.empresaId == myEmpresaId();
-      }
-    }
-
-    // ════════════════════════════════════════════════════════════════════════
-    //  presupuestos/{presupuestoId}
-    // ════════════════════════════════════════════════════════════════════════
-    // JEFE_TERRENO bloqueado. El presupuesto es información financiera sensible.
-    match /presupuestos/{presupuestoId} {
-      allow read, create, update: if puedeIngenieria() && parentProjectBelongsToMyEmpresa(presupuestoId);
-      allow delete:               if false;
-    }
-
-    // ════════════════════════════════════════════════════════════════════════
-    //  apu_catalogo/{apuId}
-    // ════════════════════════════════════════════════════════════════════════
-    match /apu_catalogo/{apuId} {
-      allow read:           if puedeIngenieria() && myEmpresa(resource.data);
-      allow create, update: if puedeIngenieria() && myEmpresaReq();
-      allow delete:         if isAdmin() && myEmpresa(resource.data);
-    }
-
-    // ════════════════════════════════════════════════════════════════════════
-    //  RRHH — trabajadores, liquidaciones, contratos, finiquitos
-    //  BLOQUEADO para SUBCONTRATO: datos confidenciales de empleados.
-    //  JEFE_TERRENO puede leer pero no modificar registros de RRHH sensibles.
-    // ════════════════════════════════════════════════════════════════════════
-    match /trabajadores/{trabajadorId} {
-      allow read:           if isEmpresaMember() && myEmpresa(resource.data);
-      allow create, update: if puedeIngenieria() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    match /liquidaciones/{liquidacionId} {
-      allow read:           if puedeFinanzas() && myEmpresa(resource.data);
-      allow create, update: if puedeFinanzas() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    match /contratos_trabajo/{contratoId} {
-      allow read:           if isEmpresaMember() && myEmpresa(resource.data);
-      allow create, update: if puedeIngenieria() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    match /finiquitos/{finiquitoId} {
-      allow read:           if puedeFinanzas() && myEmpresa(resource.data);
-      allow create, update: if puedeFinanzas() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    // ════════════════════════════════════════════════════════════════════════
-    //  Ejecución — asistencia, vacaciones, sence
-    //  JEFE_TERRENO tiene acceso de escritura.
-    // ════════════════════════════════════════════════════════════════════════
-    match /asistencia/{asistenciaId} {
-      allow read:           if isEmpresaMember() && myEmpresa(resource.data);
-      allow create, update: if puedeEscribirEjecucion() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    match /vacaciones/{vacacionId} {
-      allow read:           if isEmpresaMember() && myEmpresa(resource.data);
-      allow create, update: if puedeIngenieria() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    match /sence_capacitaciones/{senceId} {
-      allow read:           if isEmpresaMember() && myEmpresa(resource.data);
-      allow create, update: if puedeIngenieria() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    // ════════════════════════════════════════════════════════════════════════
-    //  Finanzas — estados_pago, cuentas_por_cobrar, facturas
-    //  JEFE_TERRENO BLOQUEADO completamente.
-    //  SUBCONTRATO: solo sus propios EDPs (subcontratoUid == uid).
-    // ════════════════════════════════════════════════════════════════════════
-    match /estados_pago/{epId} {
-      allow read: if (puedeFinanzas() && myEmpresa(resource.data))
-                  || (isSubcontrato() && myEmpresa(resource.data)
-                      && resource.data.subcontratoUid == request.auth.uid);
-      allow create, update: if puedeFinanzas() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    match /cuentas_por_cobrar/{cxcId} {
-      allow read:           if puedeFinanzas() && myEmpresa(resource.data);
-      allow create, update: if puedeFinanzas() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    match /facturas/{facturaId} {
-      allow read:           if puedeFinanzas() && myEmpresa(resource.data);
-      allow create, update: if puedeFinanzas() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    match /finanzas_facturacion/{facturaId} {
-      allow read:           if puedeFinanzas() && myEmpresa(resource.data);
-      allow create, update: if puedeFinanzas() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    match /finanzas_presupuestos/{presupuestoId} {
-      allow read:           if puedeFinanzas() && myEmpresa(resource.data);
-      allow create, update: if puedeFinanzas() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    // ════════════════════════════════════════════════════════════════════════
-    //  Ejecución / Obra — Colecciones globales
-    // ════════════════════════════════════════════════════════════════════════
-    match /rdis/{rdiId} {
-      allow read:           if isEmpresaMember() && myEmpresa(resource.data);
-      allow create, update: if puedeEscribirEjecucion() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    // libro_obras: hardened — campos validados, asientos firmados inmutables.
-    match /libro_obras/{libroId} {
-      allow read: if isEmpresaMember() && myEmpresa(resource.data);
-
-      allow create: if puedeEscribirEjecucion() && myEmpresaReq()
-        && request.resource.data.firmado == false
-        && validString(request.resource.data.contenido, 10000)
-        && validString(request.resource.data.autor, 200)
-        && request.resource.data.keys().hasOnly([
-             'empresaId', 'numero', 'tipo', 'fecha', 'hora',
-             'contenido', 'autor', 'cargoAutor', 'proyectoNombre',
-             'proyectoId', 'condicionClima', 'firmado', 'fotos', 'creadoEn'
-           ]);
-
-      allow update: if isEmpresaMember() && myEmpresa(resource.data) && (
-        (resource.data.firmado == false && myEmpresaReq())
-        ||
-        (resource.data.firmado == false
-         && request.resource.data.firmado == true
-         && request.resource.data.firma.firmadoUID == request.auth.uid
-         && request.resource.data.keys().hasAll(['firmado', 'firma']))
-      );
-
-      allow delete: if false;
-    }
-
-    match /no_conformidades/{ncId} {
-      allow read:           if isEmpresaMember() && myEmpresa(resource.data);
-      allow create, update: if puedeEscribirEjecucion() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    match /interferencias_bim/{intId} {
-      allow read:           if isEmpresaMember() && myEmpresa(resource.data);
-      allow create, update: if puedeIngenieria() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    match /curva_avance/{curvaId} {
-      allow read:           if isEmpresaMember() && myEmpresa(resource.data);
-      allow create, update: if puedeIngenieria() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    match /partes_diarios/{parteId} {
-      allow read:           if isEmpresaMember() && myEmpresa(resource.data);
-      allow create, update: if puedeEscribirEjecucion() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    // ════════════════════════════════════════════════════════════════════════
-    //  Abastecimiento — JEFE_TERRENO bloqueado.
-    // ════════════════════════════════════════════════════════════════════════
-    match /abastecimiento_oc/{ocId} {
-      allow read:           if puedeAbastecimiento() && myEmpresa(resource.data);
-      allow create, update: if puedeAbastecimiento() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    match /ordenes_compra/{ocId} {
-      allow read:           if puedeAbastecimiento() && myEmpresa(resource.data);
-      allow create, update: if puedeAbastecimiento() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    match /abastecimiento_proveedores/{provId} {
-      allow read:           if puedeAbastecimiento() && myEmpresa(resource.data);
-      allow create, update: if puedeAbastecimiento() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    match /bodega_movimientos/{movId} {
-      allow read:           if puedeAbastecimiento() && myEmpresa(resource.data);
-      allow create, update: if puedeAbastecimiento() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    // ════════════════════════════════════════════════════════════════════════
-    //  Inventario y Activos
-    // ════════════════════════════════════════════════════════════════════════
-    match /inventario/{itemId} {
-      allow read:           if isEmpresaMember() && myEmpresa(resource.data);
-      allow create, update: if puedeAbastecimiento() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    match /activos_inventario/{itemId} {
-      allow read:           if isEmpresaMember() && myEmpresa(resource.data);
-      allow create, update: if puedeAbastecimiento() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    match /activos_maquinaria/{maqId} {
-      allow read:           if isEmpresaMember() && myEmpresa(resource.data);
-      allow create, update: if puedeAbastecimiento() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    match /activos/{activoId} {
-      allow read:           if isEmpresaMember() && myEmpresa(resource.data);
-      allow create, update: if puedeAbastecimiento() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    match /mantenciones/{mantencionId} {
-      allow read:           if isEmpresaMember() && myEmpresa(resource.data);
-      allow create, update: if puedeAbastecimiento() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    // ════════════════════════════════════════════════════════════════════════
-    //  Subcontratos — Subcontrato: solo su propio doc.
-    // ════════════════════════════════════════════════════════════════════════
-    match /subcontratos/{subcontratoId} {
-      allow read: if (isEmpresaMember() && myEmpresa(resource.data))
-                  || (isSubcontrato() && myEmpresa(resource.data)
-                      && resource.data.subcontratoUid == request.auth.uid);
-      allow create, update: if puedeIngenieria() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    // ════════════════════════════════════════════════════════════════════════
-    //  Legal / DOM
-    // ════════════════════════════════════════════════════════════════════════
-    match /permisos_dom/{permisoId} {
-      allow read:           if isEmpresaMember() && myEmpresa(resource.data);
-      allow create, update: if puedeIngenieria() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    match /legal_normativas/{normaId} {
-      allow read:           if isEmpresaMember() && myEmpresa(resource.data);
-      allow create, update: if puedeIngenieria() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    match /legal_auditorias/{audId} {
-      allow read:           if isEmpresaMember() && myEmpresa(resource.data);
-      allow create, update: if puedeIngenieria() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    match /expedientes/{expedienteId} {
-      allow read:           if isEmpresaMember() && myEmpresa(resource.data);
-      allow create, update: if puedeIngenieria() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    match /expediente_docs/{docId} {
-      allow read:           if isEmpresaMember() && myEmpresa(resource.data);
-      allow create, update: if puedeIngenieria() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    match /recepciones_dom/{recepcionId} {
-      allow read:           if isEmpresaMember() && myEmpresa(resource.data);
-      allow create, update: if puedeIngenieria() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    match /ito_informes/{infoId} {
-      allow read:           if isEmpresaMember() && myEmpresa(resource.data);
-      allow create, update: if puedeIngenieria() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    // ════════════════════════════════════════════════════════════════════════
-    //  CRM
-    // ════════════════════════════════════════════════════════════════════════
-    match /crm_clientes/{clienteId} {
-      allow read:           if isEmpresaMember() && myEmpresa(resource.data);
-      allow create, update: if puedeIngenieria() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    match /crm_contratos/{contratoId} {
-      allow read:           if isEmpresaMember() && myEmpresa(resource.data);
-      allow create, update: if puedeIngenieria() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    match /crm_oportunidades/{opId} {
-      allow read:           if isEmpresaMember() && myEmpresa(resource.data);
-      allow create, update: if puedeIngenieria() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    // ════════════════════════════════════════════════════════════════════════
-    //  Billing — Solo lectura para miembros. Escritura SOLO por Admin SDK.
-    // ════════════════════════════════════════════════════════════════════════
-    match /subscriptions/{empresaId} {
-      allow read:                    if isAuth() && empresaId == myEmpresaId();
-      allow create, update, delete:  if false;
-    }
-
-    match /billing_orders/{orderId} {
-      allow read:                    if isAuth() && resource.data.empresaId == myEmpresaId();
-      allow create, update, delete:  if false;
-    }
-
-    // ════════════════════════════════════════════════════════════════════════
-    //  Configuración y Estado de Herramientas
-    // ════════════════════════════════════════════════════════════════════════
-    match /resources/{resourceId} {
-      allow read:           if isAuth() && myEmpresa(resource.data);
-      allow create, update: if puedeAbastecimiento() && myEmpresaReq();
-      allow delete:         if isAdmin() && myEmpresa(resource.data);
-    }
-
-    match /configuracion_usuarios/{confId} {
-      allow read:           if isAuth() && myEmpresa(resource.data);
-      allow create, update: if isAuth() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    match /configuracion_parametros/{paramId} {
-      allow read:           if isAuth() && myEmpresa(resource.data);
-      allow create, update: if isAdmin() && myEmpresaReq();
-      allow delete:         if false;
-    }
-
-    match /tool_states/{toolId} {
-      allow read:           if isAuth() && myEmpresa(resource.data);
-      allow create, update: if isEmpresaMember() && myEmpresaReq();
-      allow delete:         if isAdmin() && myEmpresa(resource.data);
-    }
-
-    // ════════════════════════════════════════════════════════════════════════
-    //  Alertas — por empresaId en el path.
-    // ════════════════════════════════════════════════════════════════════════
-    match /alertas/{empresaId}/items/{itemId} {
-      allow read:           if isAuth() && empresaId == myEmpresaId();
-      allow create, update: if isAuth() && empresaId == myEmpresaId();
-      allow delete:         if isAuth() && empresaId == myEmpresaId();
-    }
-
-    // ════════════════════════════════════════════════════════════════════════
-    //  Memoria Técnica SEC — bloqueada para SUBCONTRATO y JEFE_TERRENO.
-    // ════════════════════════════════════════════════════════════════════════
-    match /memoria_tecnica/{memoriaId} {
-      allow read:           if puedeIngenieria() && myEmpresa(resource.data);
-      allow create, update: if puedeIngenieria() && myEmpresaReq()
-        && request.resource.data.empresaId == myEmpresaId()
-        && request.resource.data.keys().hasAll(['empresaId', 'propietario', 'emplazamiento', 'instalacion'])
-        && validString(request.resource.data.propietario.nombre, 200)
-        && validString(request.resource.data.emplazamiento.calle, 200);
-      allow delete: if false;
-    }
-
   }
 }

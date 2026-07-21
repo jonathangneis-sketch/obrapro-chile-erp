@@ -34,6 +34,21 @@ jobs:
       - name: Unit tests (Vitest)
         run: npm run test -- --run
 
+      # ── Tests de Firestore Security Rules ────────────────────────────────────
+      # Requieren el emulador de Firestore, que a su vez requiere Java 21+
+      # (firebase-tools ya no soporta versiones anteriores). Corren aparte de
+      # los tests unitarios de arriba (ver vitest.config.ts / vitest.rules.config.ts)
+      # porque necesitan el emulador arriba — sin este job nunca se ejecutaban
+      # de verdad y las reglas podían romperse sin que CI lo detectara.
+      - name: Setup Java 21 (para el emulador de Firestore)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Firestore Security Rules tests
+        run: npm run test:rules
+
       # ── Build de producción ──────────────────────────────────────────────────
       # Las variables NEXT_PUBLIC_* son necesarias para que Next.js no falle
       # al compilar los imports de Firebase en el cliente.

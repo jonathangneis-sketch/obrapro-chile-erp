@@ -6,7 +6,10 @@
 import { describe, it, expect } from "vitest";
 import { reglasPorDestino } from "../lib/electrico/ricRules";
 import { construirChecklistRIC19 } from "../lib/electrico/ricChecklist";
-import type { ResumenCumplimiento, ReglaActivada } from "../lib/electrico/types";
+import type {
+  ResumenCumplimiento,
+  ReglaActivada,
+} from "../lib/electrico/types";
 
 // ── reglasPorDestino ────────────────────────────────────────────────────────
 
@@ -47,18 +50,30 @@ describe("reglasPorDestino — activación por destino", () => {
 
   it("ninguna regla inventa número de artículo (codigo = pliego)", () => {
     const todas = (
-      ["vivienda", "comercial", "oficinas", "industrial", "recinto_medico", "estacionamiento", "lugar_concurrencia"] as const
+      [
+        "vivienda",
+        "comercial",
+        "oficinas",
+        "industrial",
+        "recinto_medico",
+        "estacionamiento",
+        "lugar_concurrencia",
+      ] as const
     ).flatMap((d) => reglasPorDestino(d));
     for (const r of todas) {
       expect(["RIC11", "RIC12", "RIC13"]).toContain(r.codigo);
-      expect(["verificada", "conservadora", "hipotesis"]).toContain(r.trazabilidad);
+      expect(["verificada", "conservadora", "hipotesis"]).toContain(
+        r.trazabilidad,
+      );
     }
   });
 });
 
 // ── construirChecklistRIC19 ──────────────────────────────────────────────────
 
-function resumenOk(over: Partial<ResumenCumplimiento> = {}): ResumenCumplimiento {
+function resumenOk(
+  over: Partial<ResumenCumplimiento> = {},
+): ResumenCumplimiento {
   return {
     entradaValida: true,
     circuitos: [{ nombre: "C1", cumpleTerminal: true, cumpleAmpacidad: true }],
@@ -83,7 +98,11 @@ describe("construirChecklistRIC19 — bloqueo de exportación", () => {
 
   it("bloquea si un circuito excede ΔV terminal", () => {
     const ck = construirChecklistRIC19(
-      resumenOk({ circuitos: [{ nombre: "C1", cumpleTerminal: false, cumpleAmpacidad: true }] }),
+      resumenOk({
+        circuitos: [
+          { nombre: "C1", cumpleTerminal: false, cumpleAmpacidad: true },
+        ],
+      }),
     );
     expect(ck.bloqueaExportacion).toBe(true);
     expect(ck.items.find((i) => i.id === "dv-terminal")?.cumplido).toBe(false);
@@ -101,31 +120,52 @@ describe("construirChecklistRIC19 — bloqueo de exportación", () => {
 
   it("una regla DURA pendiente (cumple=null) bloquea hasta confirmación", () => {
     const reglaDura: ReglaActivada = {
-      codigo: "RIC11", pliego: "RIC11", destino: "recinto_medico",
-      descripcion: "Sala médica", exigencia: "RCD 30mA",
-      trazabilidad: "conservadora", cumple: null, esDura: true,
+      codigo: "RIC11",
+      pliego: "RIC11",
+      destino: "recinto_medico",
+      descripcion: "Sala médica",
+      exigencia: "RCD 30mA",
+      trazabilidad: "conservadora",
+      cumple: null,
+      esDura: true,
     };
-    const ck = construirChecklistRIC19(resumenOk({ reglasDestino: [reglaDura] }));
+    const ck = construirChecklistRIC19(
+      resumenOk({ reglasDestino: [reglaDura] }),
+    );
     expect(ck.bloqueaExportacion).toBe(true);
   });
 
   it("una regla DURA confirmada (cumple=true) no bloquea", () => {
     const reglaDura: ReglaActivada = {
-      codigo: "RIC11", pliego: "RIC11", destino: "recinto_medico",
-      descripcion: "Sala médica", exigencia: "RCD 30mA",
-      trazabilidad: "conservadora", cumple: true, esDura: true,
+      codigo: "RIC11",
+      pliego: "RIC11",
+      destino: "recinto_medico",
+      descripcion: "Sala médica",
+      exigencia: "RCD 30mA",
+      trazabilidad: "conservadora",
+      cumple: true,
+      esDura: true,
     };
-    const ck = construirChecklistRIC19(resumenOk({ reglasDestino: [reglaDura] }));
+    const ck = construirChecklistRIC19(
+      resumenOk({ reglasDestino: [reglaDura] }),
+    );
     expect(ck.bloqueaExportacion).toBe(false);
   });
 
   it("una regla NO dura pendiente NO bloquea (solo advierte)", () => {
     const reglaBlanda: ReglaActivada = {
-      codigo: "RIC12", pliego: "RIC12", destino: "industrial",
-      descripcion: "Posible Ex", exigencia: "Confirmar zonas",
-      trazabilidad: "hipotesis", cumple: null, esDura: false,
+      codigo: "RIC12",
+      pliego: "RIC12",
+      destino: "industrial",
+      descripcion: "Posible Ex",
+      exigencia: "Confirmar zonas",
+      trazabilidad: "hipotesis",
+      cumple: null,
+      esDura: false,
     };
-    const ck = construirChecklistRIC19(resumenOk({ reglasDestino: [reglaBlanda] }));
+    const ck = construirChecklistRIC19(
+      resumenOk({ reglasDestino: [reglaBlanda] }),
+    );
     expect(ck.bloqueaExportacion).toBe(false);
     expect(ck.items.some((i) => i.severidad === "advertencia")).toBe(true);
   });

@@ -1,5 +1,10 @@
 import { BaseEngineeringEngine } from "../engines/base.engine";
-import { SanitaryEngine, SanitaryNetworkType, SanitarySegment, NetworkAuditResult } from "../engines/sanitary";
+import {
+  SanitaryEngine,
+  SanitaryNetworkType,
+  SanitarySegment,
+  NetworkAuditResult,
+} from "../engines/sanitary";
 import { SewerEngine, CamaraSewer, CamaraSewerResult } from "../engines/sewer";
 import { BOMItemV1, ValidationResult } from "@/types/engineering";
 import { FittingCount, fittingsToBOMItems } from "../data/equivalentLengthData";
@@ -26,19 +31,24 @@ export interface SanitaryModuleBOMOutput {
   meter: BOMItemV1 | null;
 }
 
-export class SanitaryEngineAdapter extends BaseEngineeringEngine<SanitaryNetworkInput, NetworkAuditResult> {
+export class SanitaryEngineAdapter extends BaseEngineeringEngine<
+  SanitaryNetworkInput,
+  NetworkAuditResult
+> {
   validate(input: SanitaryNetworkInput): ValidationResult {
     const errors: string[] = [];
     if (!input.segments || input.segments.length === 0) {
       errors.push("La red sanitaria no tiene tramos ingresados.");
     }
-    input.segments.forEach(s => {
-      if (s.cantidad <= 0) errors.push(`Tramo ${s.tramo}: La cantidad debe ser mayor a cero.`);
-      if (s.longitudCm <= 0) errors.push(`Tramo ${s.tramo}: Longitud inválida.`);
+    input.segments.forEach((s) => {
+      if (s.cantidad <= 0)
+        errors.push(`Tramo ${s.tramo}: La cantidad debe ser mayor a cero.`);
+      if (s.longitudCm <= 0)
+        errors.push(`Tramo ${s.tramo}: Longitud inválida.`);
     });
     return {
       isValid: errors.length === 0,
-      errors
+      errors,
     };
   }
 
@@ -63,7 +73,7 @@ export class SanitaryEngineAdapter extends BaseEngineeringEngine<SanitaryNetwork
   toBOMFromAudit(
     output: NetworkAuditResult,
     fittingsMap: Record<string, FittingCount>,
-    sewerResults?: CamaraSewerResult[]
+    sewerResults?: CamaraSewerResult[],
   ): BOMItemV1[] {
     const bom: BOMItemV1[] = [];
 
@@ -72,13 +82,18 @@ export class SanitaryEngineAdapter extends BaseEngineeringEngine<SanitaryNetwork
     const pipeMap = new Map<string, { description: string; totalM: number }>();
     output.segmentsAudit.forEach((seg) => {
       const key = `pipe_${seg.diametroComercialMm}mm`;
+      // Metraje real del tramo (longitudCm → m), con 5% de merma por corte/
+      // empalme — antes se sumaba "+1" por tramo (contaba tramos, no metros),
+      // lo que subestimaba masivamente la cañería real de cualquier proyecto
+      // con tramos de más de 1m.
+      const largoM = (seg.longitudCm / 100) * 1.05;
       const existing = pipeMap.get(key);
       if (existing) {
-        existing.totalM += 1; // Each segment is 1 unit; TODO: use actual length from segment
+        existing.totalM += largoM;
       } else {
         pipeMap.set(key, {
           description: `Tubería Sanitaria Ø${seg.diametroComercialMm}mm`,
-          totalM: 1
+          totalM: largoM,
         });
       }
     });
@@ -88,26 +103,29 @@ export class SanitaryEngineAdapter extends BaseEngineeringEngine<SanitaryNetwork
         description: val.description,
         category: "Materiales Sanitarios — Cañería",
         quantity: val.totalM,
-        unit: "m"
+        unit: "m",
       });
     });
 
     // ── FITTINGS (Piezas Especiales) ──
-    const fittingConsolidated = new Map<string, { description: string; qty: number }>();
+    const fittingConsolidated = new Map<
+      string,
+      { description: string; qty: number }
+    >();
     for (const [segId, fittings] of Object.entries(fittingsMap)) {
       // Find the segment to get the diameter
-      const segAudit = output.segmentsAudit.find(s => s.segmentId === segId);
+      const segAudit = output.segmentsAudit.find((s) => s.segmentId === segId);
       const diam = segAudit?.diametroComercialMm || 0;
       const items = fittingsToBOMItems(fittings, diam);
-      items.forEach(item => {
-        const key = `fitting_${item.nombre.replace(/\s+/g, '_')}_${item.diametroMm}mm`;
+      items.forEach((item) => {
+        const key = `fitting_${item.nombre.replace(/\s+/g, "_")}_${item.diametroMm}mm`;
         const existing = fittingConsolidated.get(key);
         if (existing) {
           existing.qty += item.cantidad;
         } else {
           fittingConsolidated.set(key, {
             description: `${item.nombre} Ø${item.diametroMm}mm`,
-            qty: item.cantidad
+            qty: item.cantidad,
           });
         }
       });
@@ -118,7 +136,7 @@ export class SanitaryEngineAdapter extends BaseEngineeringEngine<SanitaryNetwork
         description: val.description,
         category: "Materiales Sanitarios — Piezas Especiales",
         quantity: val.qty,
-        unit: "un"
+        unit: "un",
       });
     });
 
@@ -126,7 +144,7 @@ export class SanitaryEngineAdapter extends BaseEngineeringEngine<SanitaryNetwork
     if (sewerResults && sewerResults.length > 0) {
       // Classify chambers by depth range
       const depthClasses: Record<string, number> = {};
-      sewerResults.forEach(cr => {
+      sewerResults.forEach((cr) => {
         const depthM = cr.alturaMm / 1000;
         let depthClass: string;
         if (depthM <= 1.0) depthClass = "CI hasta 1.0m";
@@ -139,11 +157,11 @@ export class SanitaryEngineAdapter extends BaseEngineeringEngine<SanitaryNetwork
 
       Object.entries(depthClasses).forEach(([cls, qty]) => {
         bom.push({
-          code: `chamber_${cls.replace(/\s+/g, '_')}`,
+          code: `chamber_${cls.replace(/\s+/g, "_")}`,
           description: `Cámara de Inspección ${cls}`,
           category: "Materiales Sanitarios — Alcantarillado",
           quantity: qty,
-          unit: "un"
+          unit: "un",
         });
       });
     }

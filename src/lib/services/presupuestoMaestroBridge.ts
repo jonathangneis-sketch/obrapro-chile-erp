@@ -15,9 +15,14 @@
  * unitario YA calculados por el motor APU (leyes sociales incluidas en MO).
  */
 
-import { APUEngine, type APUDetallado, type PartidaAPU } from "@/lib/engines/apuEngine";
+import {
+  APUEngine,
+  type APUDetallado,
+  type PartidaAPU,
+} from "@/lib/engines/apuEngine";
 import { CAPITULOS_NCH1156 } from "@/lib/data/apuData";
 import { estadoHerramientaService } from "./estadoHerramientaService";
+import { presupuestoMaestroService } from "./presupuestoMaestroService";
 
 // Forma del estado de la herramienta "presupuesto" (la define su página).
 interface CapituloPresupuesto {
@@ -28,14 +33,22 @@ interface CapituloPresupuesto {
 
 interface EstadoPresupuesto {
   capitulos: CapituloPresupuesto[];
-  cierre: { gastosGeneralesPct: number; utilidadPct: number; imprevistosPct: number };
+  cierre: {
+    gastosGeneralesPct: number;
+    utilidadPct: number;
+    imprevistosPct: number;
+  };
   mandante: string;
   contratista: string;
   nombreProyecto?: string;
 }
 
 const ESTADO_PRESUPUESTO_BASE: EstadoPresupuesto = {
-  capitulos: CAPITULOS_NCH1156.map(c => ({ id: c.id, nombre: c.nombre, partidas: [] })),
+  capitulos: CAPITULOS_NCH1156.map((c) => ({
+    id: c.id,
+    nombre: c.nombre,
+    partidas: [],
+  })),
   cierre: { gastosGeneralesPct: 12, utilidadPct: 8, imprevistosPct: 3 },
   mandante: "Mandante",
   contratista: "Contratista",
@@ -58,7 +71,7 @@ export interface ResultadoEnvio {
 export async function enviarAPUAPresupuesto(
   proyectoId: string,
   apu: APUDetallado,
-  leyesPct: number
+  leyesPct: number,
 ): Promise<ResultadoEnvio> {
   if (!proyectoId) {
     throw new Error("enviarAPUAPresupuesto: se requiere un proyecto activo.");
@@ -70,7 +83,7 @@ export async function enviarAPUAPresupuesto(
   // 2. Cargar estado actual del presupuesto (o base NCh 1156 vacía).
   const { estado } = await estadoHerramientaService.cargar<EstadoPresupuesto>(
     proyectoId,
-    "presupuesto"
+    "presupuesto",
   );
   const presupuesto: EstadoPresupuesto = estado?.data
     ? {
@@ -85,13 +98,16 @@ export async function enviarAPUAPresupuesto(
   // 3. Resolver capítulo destino desde el código del APU ("3.2" → capítulo "3").
   const capituloId = calculado.codigo?.split(".")[0] ?? "";
   const capitulo =
-    presupuesto.capitulos.find(c => c.id === capituloId) ??
+    presupuesto.capitulos.find((c) => c.id === capituloId) ??
     // Fallback NCh 1156: Obras Complementarias / Otros.
-    presupuesto.capitulos.find(c => c.id === "4") ??
+    presupuesto.capitulos.find((c) => c.id === "4") ??
     presupuesto.capitulos[presupuesto.capitulos.length - 1];
 
   // 4. Código único dentro del capítulo (no pisar partidas existentes).
-  const codigoAsignado = APUEngine.getSiguienteCodigo(capitulo.id, capitulo.partidas);
+  const codigoAsignado = APUEngine.getSiguienteCodigo(
+    capitulo.id,
+    capitulo.partidas,
+  );
 
   const partida: PartidaAPU = {
     id: crypto.randomUUID(),
@@ -104,16 +120,37 @@ export async function enviarAPUAPresupuesto(
   };
 
   // 5. Merge-append inmutable + persistencia con auditoría.
-  const capitulos = presupuesto.capitulos.map(c =>
-    c.id === capitulo.id ? { ...c, partidas: [...c.partidas, partida] } : c
+  const capitulos = presupuesto.capitulos.map((c) =>
+    c.id === capitulo.id ? { ...c, partidas: [...c.partidas, partida] } : c,
   );
 
   await estadoHerramientaService.guardar<EstadoPresupuesto>(
     proyectoId,
     "presupuesto",
     { ...presupuesto, capitulos },
-    `Partida "${partida.descripcion}" enviada desde herramienta APU (${codigoAsignado})`
+    `Partida "${partida.descripcion}" enviada desde herramienta APU (${codigoAsignado})`,
   );
+
+  // ── Persistencia en la colección REAL del Presupuesto Maestro ──────────
+  // El bloque anterior solo actualiza el blob "presupuesto" de
+  // estadoHerramientaService, que NADA más en la app lee. La página
+  // "Presupuesto General" (PanelPresupuestoMaestro.tsx) — y con ella el
+  // Gantt (programacionService.ts), BIM 5D, Bodega, RRHH y el motor legal
+  // de Estados de Pago (edpService.ts, con retención y bloqueo F30-1) —
+  // leen todos de proyectos/{id}/presupuesto_partidas vía
+  // presupuestoMaestroService. Sin este paso la partida enviada desde APU
+  // jamás aparecía en el Presupuesto Maestro real ni era facturable.
+  await presupuestoMaestroService.savePartida(proyectoId, {
+    id: partida.id,
+    codigo: partida.codigo,
+    descripcion: partida.descripcion,
+    unidad: partida.unidad,
+    cantidad: partida.cantidad,
+    precioUnitario: partida.precioUnitario,
+    subtotal: partida.totalNeto ?? partida.cantidad * partida.precioUnitario,
+    itemId: apu.id ?? "",
+    avancePct: 0,
+  });
 
   return { capituloId: capitulo.id, codigoAsignado, partida };
 }

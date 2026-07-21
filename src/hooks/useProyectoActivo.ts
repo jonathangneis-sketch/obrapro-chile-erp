@@ -55,7 +55,9 @@ export type ProyectoActivoMeta = ProyectoActivo;
 const LS_KEY = "obraproActiveProject";
 
 /** Normaliza datos legados (estructura plana antigua) al contrato único. */
-function normalizar(raw: Record<string, unknown> | null): ProyectoActivo | null {
+function normalizar(
+  raw: Record<string, unknown> | null,
+): ProyectoActivo | null {
   if (!raw || typeof raw.id !== "string" || typeof raw.nombre !== "string") {
     return null;
   }

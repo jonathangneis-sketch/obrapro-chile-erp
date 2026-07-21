@@ -6,7 +6,7 @@
 // 1. ESTRUCTURA NCh 1156: Jerarquía de Capítulos con Subcapítulos
 // Fuente: NCh 1156 Of.2022 + estructura MINVU/MOP estándar para presupuestos públicos
 export interface SubcapituloNCh {
-  id: string;     // Ej: "1.3"
+  id: string; // Ej: "1.3"
   nombre: string; // Ej: "Hormigones Estructurales"
 }
 
@@ -18,7 +18,8 @@ export interface CapituloNCh {
 
 export const CAPITULOS_NCH1156: CapituloNCh[] = [
   {
-    id: "0", nombre: "Obras Previas",
+    id: "0",
+    nombre: "Obras Previas",
     subcapitulos: [
       { id: "0.1", nombre: "Instalación de Faenas" },
       { id: "0.2", nombre: "Movimiento de Tierras" },
@@ -26,7 +27,8 @@ export const CAPITULOS_NCH1156: CapituloNCh[] = [
     ],
   },
   {
-    id: "1", nombre: "Obra Gruesa",
+    id: "1",
+    nombre: "Obra Gruesa",
     subcapitulos: [
       { id: "1.1", nombre: "Emplantillado y Fundaciones" },
       { id: "1.2", nombre: "Enfierraduras" },
@@ -38,7 +40,8 @@ export const CAPITULOS_NCH1156: CapituloNCh[] = [
     ],
   },
   {
-    id: "2", nombre: "Terminaciones",
+    id: "2",
+    nombre: "Terminaciones",
     subcapitulos: [
       { id: "2.1", nombre: "Tabiquería Interior" },
       { id: "2.2", nombre: "Revestimientos de Piso" },
@@ -49,7 +52,8 @@ export const CAPITULOS_NCH1156: CapituloNCh[] = [
     ],
   },
   {
-    id: "3", nombre: "Instalaciones",
+    id: "3",
+    nombre: "Instalaciones",
     subcapitulos: [
       { id: "3.1", nombre: "Instalaciones Eléctricas" },
       { id: "3.2", nombre: "Instalaciones Sanitarias AP/AC" },
@@ -60,7 +64,8 @@ export const CAPITULOS_NCH1156: CapituloNCh[] = [
     ],
   },
   {
-    id: "4", nombre: "Obras Complementarias",
+    id: "4",
+    nombre: "Obras Complementarias",
     subcapitulos: [
       { id: "4.1", nombre: "Pavimentos Exteriores" },
       { id: "4.2", nombre: "Jardín y Paisajismo" },
@@ -72,7 +77,7 @@ export const CAPITULOS_NCH1156: CapituloNCh[] = [
 
 export function getCapituloNombre(codigo: string): string {
   const capId = codigo.split(".")[0];
-  const cap = CAPITULOS_NCH1156.find(c => c.id === capId);
+  const cap = CAPITULOS_NCH1156.find((c) => c.id === capId);
   return cap ? `${cap.id}. ${cap.nombre}` : "Desconocido";
 }
 
@@ -82,21 +87,31 @@ export function getSubcapituloNombre(codigo: string): string {
   if (parts.length < 2) return "";
   const capId = parts[0];
   const subId = `${parts[0]}.${parts[1]}`;
-  const cap = CAPITULOS_NCH1156.find(c => c.id === capId);
-  const sub = cap?.subcapitulos.find(s => s.id === subId);
+  const cap = CAPITULOS_NCH1156.find((c) => c.id === capId);
+  const sub = cap?.subcapitulos.find((s) => s.id === subId);
   return sub ? sub.nombre : "";
 }
 
 // 2. FACTORES NCh 353: Mermas, Esponjamiento
 //    Leyes Sociales → ver LEYES_SOCIALES en apuEngine.ts (fuente única)
 export const FACTORES_NCH353 = {
-  mermaMin: 0.05,            // 5%  — NCh 353 Art. 3 mínimo
-  mermaMax: 0.10,            // 10% — NCh 353 Art. 3 máximo referencial
-  esponjamientoTierra: 1.20, // 20% aumento volumen por excavación — NCh 353 Art. 4
+  mermaMin: 0.05, // 5%  — NCh 353 Art. 3 mínimo
+  mermaMax: 0.1, // 10% — NCh 353 Art. 3 máximo referencial
+  esponjamientoTierra: 1.2, // 20% aumento volumen por excavación — NCh 353 Art. 4
   // leyesSocialesMinimo ELIMINADO: el valor correcto (0.65) está en apuEngine.ts.
   //    El 0.20 era académico y generaba presupuestos subvalorados.
 };
 
 export const UNIDADES_MEDIDA = [
-  "Gl", "m", "m2", "m3", "kg", "ton", "un", "litro", "hora", "dia", "mes"
+  "Gl",
+  "m",
+  "m2",
+  "m3",
+  "kg",
+  "ton",
+  "un",
+  "litro",
+  "hora",
+  "dia",
+  "mes",
 ];

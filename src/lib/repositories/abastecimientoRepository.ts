@@ -7,15 +7,31 @@
  */
 
 import {
-  collection, doc, getDoc, getDocs, addDoc, updateDoc, setDoc,
-  query, where, orderBy, serverTimestamp, runTransaction, Timestamp,
-} from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  addDoc,
+  updateDoc,
+  setDoc,
+  query,
+  where,
+  orderBy,
+  serverTimestamp,
+  runTransaction,
+  Timestamp,
+  onSnapshot,
+} from "firebase/firestore";
+import { db } from "@/lib/firebase";
 import type {
-  Proveedor, ProveedorInput,
-  OrdenCompra, OrdenCompraInput,
-  EstadoProveedor, EspecialidadProveedor, EstadoOC,
-} from '@/types/abastecimiento';
+  Proveedor,
+  ProveedorInput,
+  OrdenCompra,
+  OrdenCompraInput,
+  EstadoProveedor,
+  EspecialidadProveedor,
+  EstadoOC,
+} from "@/types/abastecimiento";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -25,46 +41,59 @@ function toDate(v: unknown): Date {
   return new Date(v as string);
 }
 
-function proveedorFromDoc(id: string, data: Record<string, unknown>): Proveedor {
+function proveedorFromDoc(
+  id: string,
+  data: Record<string, unknown>,
+): Proveedor {
   return {
     id,
-    organizationId:   data.organizationId as string,
-    razonSocial:      data.razonSocial as string,
-    rut:              data.rut as string,
-    giro:             data.giro as string,
-    especialidades:   (data.especialidades as EspecialidadProveedor[]) ?? [],
-    contacto:         (data.contacto as Proveedor['contacto']) ?? { nombre: '', telefono: '', email: '' },
-    direccion:        (data.direccion as Proveedor['direccion']) ?? { calle: '', comuna: '', region: '' },
-    condicionesPago:  (data.condicionesPago as string) ?? '',
-    evaluacion:       (data.evaluacion as number) ?? 0,
-    nEvaluaciones:    (data.nEvaluaciones as number) ?? 0,
-    estado:           (data.estado as EstadoProveedor) ?? 'activo',
-    creadoEn:         toDate(data.creadoEn),
-    actualizadoEn:    toDate(data.actualizadoEn),
+    organizationId: data.organizationId as string,
+    razonSocial: data.razonSocial as string,
+    rut: data.rut as string,
+    giro: data.giro as string,
+    especialidades: (data.especialidades as EspecialidadProveedor[]) ?? [],
+    contacto: (data.contacto as Proveedor["contacto"]) ?? {
+      nombre: "",
+      telefono: "",
+      email: "",
+    },
+    direccion: (data.direccion as Proveedor["direccion"]) ?? {
+      calle: "",
+      comuna: "",
+      region: "",
+    },
+    condicionesPago: (data.condicionesPago as string) ?? "",
+    evaluacion: (data.evaluacion as number) ?? 0,
+    nEvaluaciones: (data.nEvaluaciones as number) ?? 0,
+    estado: (data.estado as EstadoProveedor) ?? "activo",
+    creadoEn: toDate(data.creadoEn),
+    actualizadoEn: toDate(data.actualizadoEn),
   };
 }
 
 function ocFromDoc(id: string, data: Record<string, unknown>): OrdenCompra {
   return {
     id,
-    organizationId:        data.organizationId as string,
-    proyectoId:            data.proyectoId as string,
-    proveedorId:           data.proveedorId as string,
-    proveedorNombre:       data.proveedorNombre as string,
-    numero:                data.numero as string,
-    estado:                data.estado as EstadoOC,
-    items:                 (data.items as OrdenCompra['items']) ?? [],
-    subtotal:              (data.subtotal as number) ?? 0,
-    iva:                   (data.iva as number) ?? 0,
-    total:                 (data.total as number) ?? 0,
-    moneda:                (data.moneda as OrdenCompra['moneda']) ?? 'CLP',
-    condicionesPago:       (data.condicionesPago as string) ?? '',
-    fechaEntregaEsperada:  data.fechaEntregaEsperada ? toDate(data.fechaEntregaEsperada) : null,
-    observaciones:         (data.observaciones as string) ?? '',
-    aprobadoPor:           (data.aprobadoPor as string | null) ?? null,
-    creadoPor:             data.creadoPor as string,
-    creadoEn:              toDate(data.creadoEn),
-    actualizadoEn:         toDate(data.actualizadoEn),
+    organizationId: data.organizationId as string,
+    proyectoId: data.proyectoId as string,
+    proveedorId: data.proveedorId as string,
+    proveedorNombre: data.proveedorNombre as string,
+    numero: data.numero as string,
+    estado: data.estado as EstadoOC,
+    items: (data.items as OrdenCompra["items"]) ?? [],
+    subtotal: (data.subtotal as number) ?? 0,
+    iva: (data.iva as number) ?? 0,
+    total: (data.total as number) ?? 0,
+    moneda: (data.moneda as OrdenCompra["moneda"]) ?? "CLP",
+    condicionesPago: (data.condicionesPago as string) ?? "",
+    fechaEntregaEsperada: data.fechaEntregaEsperada
+      ? toDate(data.fechaEntregaEsperada)
+      : null,
+    observaciones: (data.observaciones as string) ?? "",
+    aprobadoPor: (data.aprobadoPor as string | null) ?? null,
+    creadoPor: data.creadoPor as string,
+    creadoEn: toDate(data.creadoEn),
+    actualizadoEn: toDate(data.actualizadoEn),
   };
 }
 
@@ -78,78 +107,112 @@ export interface FiltrosProveedor {
 
 export async function getProveedores(
   orgId: string,
-  filtros: FiltrosProveedor = {}
+  filtros: FiltrosProveedor = {},
 ): Promise<Proveedor[]> {
-  const ref = collection(db, 'organizations', orgId, 'proveedores');
-  const constraints = [orderBy('razonSocial')];
-  if (filtros.estado) constraints.push(where('estado', '==', filtros.estado) as never);
-  if (filtros.especialidad) constraints.push(where('especialidades', 'array-contains', filtros.especialidad) as never);
+  const ref = collection(db, "organizaciones", orgId, "proveedores");
+  const constraints = [orderBy("razonSocial")];
+  if (filtros.estado)
+    constraints.push(where("estado", "==", filtros.estado) as never);
+  if (filtros.especialidad)
+    constraints.push(
+      where("especialidades", "array-contains", filtros.especialidad) as never,
+    );
 
   const snap = await getDocs(query(ref, ...constraints));
-  let result = snap.docs.map(d => proveedorFromDoc(d.id, d.data() as Record<string, unknown>));
+  let result = snap.docs.map((d) =>
+    proveedorFromDoc(d.id, d.data() as Record<string, unknown>),
+  );
 
   // Filtro de texto en cliente (Firestore no soporta full-text)
   if (filtros.search) {
     const q = filtros.search.toLowerCase();
-    result = result.filter(p =>
-      p.razonSocial.toLowerCase().includes(q) ||
-      p.rut.replace(/[.\-]/g, '').includes(q.replace(/[.\-]/g, '')) ||
-      p.giro.toLowerCase().includes(q)
+    result = result.filter(
+      (p) =>
+        p.razonSocial.toLowerCase().includes(q) ||
+        p.rut.replace(/[.\-]/g, "").includes(q.replace(/[.\-]/g, "")) ||
+        p.giro.toLowerCase().includes(q),
     );
   }
   return result;
 }
 
-export async function getProveedor(orgId: string, proveedorId: string): Promise<Proveedor | null> {
-  const snap = await getDoc(doc(db, 'organizations', orgId, 'proveedores', proveedorId));
-  return snap.exists() ? proveedorFromDoc(snap.id, snap.data() as Record<string, unknown>) : null;
+export async function getProveedor(
+  orgId: string,
+  proveedorId: string,
+): Promise<Proveedor | null> {
+  const snap = await getDoc(
+    doc(db, "organizaciones", orgId, "proveedores", proveedorId),
+  );
+  return snap.exists()
+    ? proveedorFromDoc(snap.id, snap.data() as Record<string, unknown>)
+    : null;
 }
 
-export async function createProveedor(orgId: string, data: ProveedorInput): Promise<string> {
-  const ref = await addDoc(collection(db, 'organizations', orgId, 'proveedores'), {
-    ...data,
-    organizationId: orgId,
-    evaluacion: 0,
-    nEvaluaciones: 0,
-    estado: data.estado ?? 'activo',
-    creadoEn: serverTimestamp(),
-    actualizadoEn: serverTimestamp(),
-  });
+export async function createProveedor(
+  orgId: string,
+  data: ProveedorInput,
+): Promise<string> {
+  const ref = await addDoc(
+    collection(db, "organizaciones", orgId, "proveedores"),
+    {
+      ...data,
+      organizationId: orgId,
+      evaluacion: 0,
+      nEvaluaciones: 0,
+      estado: data.estado ?? "activo",
+      creadoEn: serverTimestamp(),
+      actualizadoEn: serverTimestamp(),
+    },
+  );
   return ref.id;
 }
 
 export async function updateProveedor(
   orgId: string,
   proveedorId: string,
-  data: Partial<Proveedor>
+  data: Partial<Proveedor>,
 ): Promise<void> {
   const { id: _id, organizationId: _org, creadoEn: _c, ...rest } = data;
-  void _id; void _org; void _c;
-  await updateDoc(doc(db, 'organizations', orgId, 'proveedores', proveedorId), {
-    ...rest,
-    actualizadoEn: serverTimestamp(),
-  });
+  void _id;
+  void _org;
+  void _c;
+  await updateDoc(
+    doc(db, "organizaciones", orgId, "proveedores", proveedorId),
+    {
+      ...rest,
+      actualizadoEn: serverTimestamp(),
+    },
+  );
 }
 
 /** Soft delete: marca como bloqueado en lugar de eliminar */
-export async function deleteProveedor(orgId: string, proveedorId: string): Promise<void> {
-  await updateDoc(doc(db, 'organizations', orgId, 'proveedores', proveedorId), {
-    estado: 'bloqueado',
-    actualizadoEn: serverTimestamp(),
-  });
+export async function deleteProveedor(
+  orgId: string,
+  proveedorId: string,
+): Promise<void> {
+  await updateDoc(
+    doc(db, "organizaciones", orgId, "proveedores", proveedorId),
+    {
+      estado: "bloqueado",
+      actualizadoEn: serverTimestamp(),
+    },
+  );
 }
 
 /** Agrega una evaluación (1-5) y recalcula el promedio */
 export async function evaluarProveedor(
   orgId: string,
   proveedorId: string,
-  rating: number
+  rating: number,
 ): Promise<void> {
-  const provRef = doc(db, 'organizations', orgId, 'proveedores', proveedorId);
+  const provRef = doc(db, "organizaciones", orgId, "proveedores", proveedorId);
   await runTransaction(db, async (tx) => {
     const snap = await tx.get(provRef);
-    if (!snap.exists()) throw new Error('Proveedor no encontrado');
-    const { evaluacion, nEvaluaciones } = snap.data() as { evaluacion: number; nEvaluaciones: number };
+    if (!snap.exists()) throw new Error("Proveedor no encontrado");
+    const { evaluacion, nEvaluaciones } = snap.data() as {
+      evaluacion: number;
+      nEvaluaciones: number;
+    };
     const total = evaluacion * nEvaluaciones + rating;
     const n = nEvaluaciones + 1;
     tx.update(provRef, {
@@ -168,25 +231,60 @@ export interface FiltrosOC {
   proyectoId?: string;
 }
 
-export async function getOrdenesCompra(orgId: string, filtros: FiltrosOC = {}): Promise<OrdenCompra[]> {
-  const ref = collection(db, 'organizations', orgId, 'ordenes_compra');
-  const constraints = [orderBy('creadoEn', 'desc')];
-  if (filtros.estado)      constraints.push(where('estado', '==', filtros.estado) as never);
-  if (filtros.proveedorId) constraints.push(where('proveedorId', '==', filtros.proveedorId) as never);
-  if (filtros.proyectoId)  constraints.push(where('proyectoId', '==', filtros.proyectoId) as never);
+export async function getOrdenesCompra(
+  orgId: string,
+  filtros: FiltrosOC = {},
+): Promise<OrdenCompra[]> {
+  const ref = collection(db, "ordenes_compra");
+  const constraints = [
+    where("empresaId", "==", orgId),
+    orderBy("creadoEn", "desc"),
+  ];
+  if (filtros.estado)
+    constraints.push(where("estado", "==", filtros.estado) as never);
+  if (filtros.proveedorId)
+    constraints.push(where("proveedorId", "==", filtros.proveedorId) as never);
+  if (filtros.proyectoId)
+    constraints.push(where("proyectoId", "==", filtros.proyectoId) as never);
 
   const snap = await getDocs(query(ref, ...constraints));
-  return snap.docs.map(d => ocFromDoc(d.id, d.data() as Record<string, unknown>));
+  return snap.docs.map((d) =>
+    ocFromDoc(d.id, d.data() as Record<string, unknown>),
+  );
 }
 
-export async function getOrdenCompra(orgId: string, ocId: string): Promise<OrdenCompra | null> {
-  const snap = await getDoc(doc(db, 'organizations', orgId, 'ordenes_compra', ocId));
-  return snap.exists() ? ocFromDoc(snap.id, snap.data() as Record<string, unknown>) : null;
+export function subscribeOrdenesCompraPendientes(
+  orgId: string,
+  proyectoId: string,
+  callback: (ocs: OrdenCompra[]) => void,
+): () => void {
+  const q = query(
+    collection(db, "ordenes_compra"),
+    where("empresaId", "==", orgId),
+    where("proyectoId", "==", proyectoId),
+    where("estado", "==", "PENDIENTE_APROBACION"),
+  );
+  return onSnapshot(q, (snap) => {
+    const data = snap.docs.map((doc) =>
+      ocFromDoc(doc.id, doc.data() as Record<string, unknown>),
+    );
+    callback(data);
+  });
+}
+
+export async function getOrdenCompra(
+  orgId: string,
+  ocId: string,
+): Promise<OrdenCompra | null> {
+  const snap = await getDoc(doc(db, "ordenes_compra", ocId));
+  return snap.exists()
+    ? ocFromDoc(snap.id, snap.data() as Record<string, unknown>)
+    : null;
 }
 
 /** Genera número correlativo OC-YYYY-NNNN usando transacción atómica */
 async function generarNumeroOC(orgId: string): Promise<string> {
-  const contadorRef = doc(db, 'organizations', orgId, 'contadores', 'oc');
+  const contadorRef = doc(db, "empresas", orgId, "counters", "oc");
   const year = new Date().getFullYear();
   let numero = 1;
   await runTransaction(db, async (tx) => {
@@ -198,18 +296,18 @@ async function generarNumeroOC(orgId: string): Promise<string> {
     }
     tx.set(contadorRef, { ultimo: numero, year }, { merge: true });
   });
-  return `OC-${year}-${String(numero).padStart(4, '0')}`;
+  return `OC-${year}-${String(numero).padStart(4, "0")}`;
 }
 
 export async function createOrdenCompra(
   orgId: string,
   uid: string,
-  data: OrdenCompraInput
+  data: OrdenCompraInput,
 ): Promise<string> {
   const numero = await generarNumeroOC(orgId);
-  const ref = await addDoc(collection(db, 'organizations', orgId, 'ordenes_compra'), {
+  const ref = await addDoc(collection(db, "ordenes_compra"), {
     ...data,
-    organizationId: orgId,
+    empresaId: orgId,
     numero,
     aprobadoPor: null,
     creadoPor: uid,
@@ -222,11 +320,22 @@ export async function createOrdenCompra(
 export async function updateOrdenCompra(
   orgId: string,
   ocId: string,
-  data: Partial<OrdenCompra>
+  data: Partial<OrdenCompra>,
 ): Promise<void> {
-  const { id: _id, organizationId: _org, numero: _n, creadoEn: _c, creadoPor: _cp, ...rest } = data;
-  void _id; void _org; void _n; void _c; void _cp;
-  await updateDoc(doc(db, 'organizations', orgId, 'ordenes_compra', ocId), {
+  const {
+    id: _id,
+    empresaId: _org,
+    numero: _n,
+    creadoEn: _c,
+    creadoPor: _cp,
+    ...rest
+  } = data as any;
+  void _id;
+  void _org;
+  void _n;
+  void _c;
+  void _cp;
+  await updateDoc(doc(db, "ordenes_compra", ocId), {
     ...rest,
     actualizadoEn: serverTimestamp(),
   });

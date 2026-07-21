@@ -14,14 +14,19 @@ export const BOMValidator = {
       if (!item.unit || item.unit.trim() === "") {
         errors.push(`Item ${index}: Unit is required`);
       }
-      if (item.quantity === undefined || item.quantity === null || Number.isNaN(item.quantity) || item.quantity <= 0) {
+      if (
+        item.quantity === undefined ||
+        item.quantity === null ||
+        Number.isNaN(item.quantity) ||
+        item.quantity <= 0
+      ) {
         errors.push(`Item ${index}: Quantity must be a valid positive number`);
       }
     });
 
     return {
       isValid: errors.length === 0,
-      errors
+      errors,
     };
-  }
+  },
 };

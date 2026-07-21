@@ -14,20 +14,76 @@ function diffDias(a: Date, b: Date): number {
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
 const CADENA_SIMPLE: Tarea[] = [
-  { id: "A", nombre: "A", inicio: d(2026, 1, 1), duracion: 10, dependencias: [],    avance: 0 },
-  { id: "B", nombre: "B", inicio: d(2026, 1, 1), duracion: 5,  dependencias: ["A"], avance: 0 },
-  { id: "C", nombre: "C", inicio: d(2026, 1, 1), duracion: 3,  dependencias: ["B"], avance: 0 },
+  {
+    id: "A",
+    nombre: "A",
+    inicio: d(2026, 1, 1),
+    duracion: 10,
+    dependencias: [],
+    avance: 0,
+  },
+  {
+    id: "B",
+    nombre: "B",
+    inicio: d(2026, 1, 1),
+    duracion: 5,
+    dependencias: ["A"],
+    avance: 0,
+  },
+  {
+    id: "C",
+    nombre: "C",
+    inicio: d(2026, 1, 1),
+    duracion: 3,
+    dependencias: ["B"],
+    avance: 0,
+  },
 ];
 
 const PARALELAS: Tarea[] = [
-  { id: "A", nombre: "A", inicio: d(2026, 1, 1), duracion: 10, dependencias: [],         avance: 0 },
-  { id: "B", nombre: "B", inicio: d(2026, 1, 1), duracion: 20, dependencias: [],         avance: 0 },
-  { id: "C", nombre: "C", inicio: d(2026, 1, 1), duracion: 5,  dependencias: ["A", "B"], avance: 0 },
+  {
+    id: "A",
+    nombre: "A",
+    inicio: d(2026, 1, 1),
+    duracion: 10,
+    dependencias: [],
+    avance: 0,
+  },
+  {
+    id: "B",
+    nombre: "B",
+    inicio: d(2026, 1, 1),
+    duracion: 20,
+    dependencias: [],
+    avance: 0,
+  },
+  {
+    id: "C",
+    nombre: "C",
+    inicio: d(2026, 1, 1),
+    duracion: 5,
+    dependencias: ["A", "B"],
+    avance: 0,
+  },
 ];
 
 const SIN_DEPENDENCIAS: Tarea[] = [
-  { id: "X", nombre: "X", inicio: d(2026, 6, 1), duracion: 7,  dependencias: [], avance: 50 },
-  { id: "Y", nombre: "Y", inicio: d(2026, 6, 5), duracion: 14, dependencias: [], avance: 0  },
+  {
+    id: "X",
+    nombre: "X",
+    inicio: d(2026, 6, 1),
+    duracion: 7,
+    dependencias: [],
+    avance: 50,
+  },
+  {
+    id: "Y",
+    nombre: "Y",
+    inicio: d(2026, 6, 5),
+    duracion: 14,
+    dependencias: [],
+    avance: 0,
+  },
 ];
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -39,8 +95,8 @@ describe("MotorGantt.calcularFechas", () => {
 
   it("cadena lineal: B empieza cuando A termina", () => {
     const result = MotorGantt.calcularFechas(CADENA_SIMPLE);
-    const A = result.find(t => t.id === "A")!;
-    const B = result.find(t => t.id === "B")!;
+    const A = result.find((t) => t.id === "A")!;
+    const B = result.find((t) => t.id === "B")!;
 
     expect(B.inicioTemprano.getTime()).toBe(A.finTemprano.getTime());
     expect(diffDias(A.inicioTemprano, B.inicioTemprano)).toBe(10);
@@ -48,16 +104,16 @@ describe("MotorGantt.calcularFechas", () => {
 
   it("cadena lineal: C empieza cuando B termina", () => {
     const result = MotorGantt.calcularFechas(CADENA_SIMPLE);
-    const B = result.find(t => t.id === "B")!;
-    const C = result.find(t => t.id === "C")!;
+    const B = result.find((t) => t.id === "B")!;
+    const C = result.find((t) => t.id === "C")!;
 
     expect(C.inicioTemprano.getTime()).toBe(B.finTemprano.getTime());
   });
 
   it("tareas paralelas sin dependencias mantienen su inicio propio", () => {
     const result = MotorGantt.calcularFechas(SIN_DEPENDENCIAS);
-    const X = result.find(t => t.id === "X")!;
-    const Y = result.find(t => t.id === "Y")!;
+    const X = result.find((t) => t.id === "X")!;
+    const Y = result.find((t) => t.id === "Y")!;
 
     expect(X.inicioTemprano.getTime()).toBe(d(2026, 6, 1).getTime());
     expect(Y.inicioTemprano.getTime()).toBe(d(2026, 6, 5).getTime());
@@ -65,9 +121,9 @@ describe("MotorGantt.calcularFechas", () => {
 
   it("join de dos ramas: C espera a la más tardía (B=20 días)", () => {
     const result = MotorGantt.calcularFechas(PARALELAS);
-    const A = result.find(t => t.id === "A")!;
-    const B = result.find(t => t.id === "B")!;
-    const C = result.find(t => t.id === "C")!;
+    const A = result.find((t) => t.id === "A")!;
+    const B = result.find((t) => t.id === "B")!;
+    const C = result.find((t) => t.id === "C")!;
 
     // C debe esperar al máximo de EF(A) y EF(B)
     expect(C.inicioTemprano.getTime()).toBe(B.finTemprano.getTime());
@@ -77,8 +133,14 @@ describe("MotorGantt.calcularFechas", () => {
   it("la duración del proyecto es la suma de la cadena más larga", () => {
     const result = MotorGantt.calcularFechas(CADENA_SIMPLE);
     const durTotal = diffDias(
-      result.reduce((min, t) => t.inicioTemprano < min ? t.inicioTemprano : min, result[0].inicioTemprano),
-      result.reduce((max, t) => t.finTemprano > max ? t.finTemprano : max, result[0].finTemprano)
+      result.reduce(
+        (min, t) => (t.inicioTemprano < min ? t.inicioTemprano : min),
+        result[0].inicioTemprano,
+      ),
+      result.reduce(
+        (max, t) => (t.finTemprano > max ? t.finTemprano : max),
+        result[0].finTemprano,
+      ),
     );
     expect(durTotal).toBe(10 + 5 + 3); // A + B + C
   });
@@ -112,7 +174,7 @@ describe("MotorGantt.calcularRutaCritica", () => {
 
   it("holgura de A en ramas paralelas es exactamente 10 días", () => {
     const calculadas = MotorGantt.calcularFechas(PARALELAS);
-    const A = calculadas.find(t => t.id === "A")!;
+    const A = calculadas.find((t) => t.id === "A")!;
     expect(A.holgura).toBe(10);
   });
 });
@@ -141,7 +203,7 @@ describe("MotorGantt.calcularCurvaS", () => {
 
   it("intervalo más pequeño genera más puntos", () => {
     const calculadas = MotorGantt.calcularFechas(CADENA_SIMPLE);
-    const curva7  = MotorGantt.calcularCurvaS(calculadas, 7);
+    const curva7 = MotorGantt.calcularCurvaS(calculadas, 7);
     const curva14 = MotorGantt.calcularCurvaS(calculadas, 14);
 
     expect(curva7.length).toBeGreaterThan(curva14.length);
@@ -161,8 +223,22 @@ describe("MotorGantt.calcularCurvaS", () => {
 describe("MotorGantt — ordenamiento topológico con ciclos", () => {
   it("ciclo no bloquea (devuelve orden de fallback)", () => {
     const conCiclo: Tarea[] = [
-      { id: "A", nombre: "A", inicio: d(2026, 1, 1), duracion: 5, dependencias: ["B"], avance: 0 },
-      { id: "B", nombre: "B", inicio: d(2026, 1, 1), duracion: 5, dependencias: ["A"], avance: 0 },
+      {
+        id: "A",
+        nombre: "A",
+        inicio: d(2026, 1, 1),
+        duracion: 5,
+        dependencias: ["B"],
+        avance: 0,
+      },
+      {
+        id: "B",
+        nombre: "B",
+        inicio: d(2026, 1, 1),
+        duracion: 5,
+        dependencias: ["A"],
+        avance: 0,
+      },
     ];
     // No debe lanzar excepción — retorna IDs sin calcular ES/EF correcto
     expect(() => MotorGantt.calcularFechas(conCiclo)).not.toThrow();

@@ -51,7 +51,7 @@ export function PanelGeolocalizacion() {
                 />
               </div>
               <div className="flex items-baseline gap-2">
-                <span className="text-2xl font-black text-zinc-100 font-mono">
+                <span className="text-2xl font-black text-[var(--text-primary)] font-mono">
                   {geo.accuracy ? `±${Math.round(geo.accuracy)}` : "--"}
                 </span>
                 <span className="text-xs font-bold text-[var(--text-secondary)]">metros</span>
@@ -75,7 +75,7 @@ export function PanelGeolocalizacion() {
                 </span>
                 <MapPin size={14} className="text-blue-500" />
               </div>
-              <div className="space-y-2 font-mono text-sm text-zinc-300">
+              <div className="space-y-2 font-mono text-sm text-[var(--text-secondary)]">
                 <div className="flex justify-between">
                   <span className="text-[var(--text-secondary)]">LAT:</span>
                   <span>{geo.lat ? geo.lat.toFixed(6) : "Obteniendo..."}</span>
@@ -136,7 +136,7 @@ export function PanelGeolocalizacion() {
                 )}
               >
                 <div>
-                  <p className="text-xs font-bold text-zinc-100">{w.name}</p>
+                  <p className="text-xs font-bold text-[var(--text-primary)]">{w.name}</p>
                   <p className="text-[10px] font-black uppercase tracking-widest text-[var(--text-secondary)] mt-1">
                     {w.cargo}
                   </p>

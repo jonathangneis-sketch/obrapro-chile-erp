@@ -3,10 +3,10 @@ export const DS = {
     // Marca ObraPro — UNIFICADA con globals.css (Blueprint Blue + ObraPro Orange).
     // Antes navy/rojo (#1B365D/#E20613); se alineó al brand que ve el usuario en
     // landing, sidebar y login para una sola fuente de verdad de color.
-    primary: "#2D6BE4",       // Blueprint Blue
-    primaryLight: "#1D5BD4",  // Azul para hover
-    accent: "#FF6B2B",        // ObraPro Orange
-    accentLight: "#FFF1EA",   // Naranja muy suave para fondos
+    primary: "#2D6BE4", // Blueprint Blue
+    primaryLight: "#1D5BD4", // Azul para hover
+    accent: "#FF6B2B", // ObraPro Orange
+    accentLight: "#FFF1EA", // Naranja muy suave para fondos
 
     // Status
     success: "#16a34a",
@@ -54,11 +54,35 @@ export const DS = {
   },
   // Specialty colors per engineering discipline
   specialty: {
-    electrico:  { bg: "#eff6ff", border: "#bfdbfe", text: "#1e40af", icon: "#3b82f6", header: "#1e3a8a" },
-    sanitario:  { bg: "#ecfdf5", border: "#a7f3d0", text: "#065f46", icon: "#10b981", header: "#064e3b" },
-    gas:        { bg: "#fff7ed", border: "#fed7aa", text: "#9a3412", icon: "#f97316", header: "#7c2d12" },
-    termico:    { bg: "#fdf4ff", border: "#e9d5ff", text: "#6b21a8", icon: "#a855f7", header: "#4a044e" },
-  }
+    electrico: {
+      bg: "#eff6ff",
+      border: "#bfdbfe",
+      text: "#1e40af",
+      icon: "#3b82f6",
+      header: "#1e3a8a",
+    },
+    sanitario: {
+      bg: "#ecfdf5",
+      border: "#a7f3d0",
+      text: "#065f46",
+      icon: "#10b981",
+      header: "#064e3b",
+    },
+    gas: {
+      bg: "#fff7ed",
+      border: "#fed7aa",
+      text: "#9a3412",
+      icon: "#f97316",
+      header: "#7c2d12",
+    },
+    termico: {
+      bg: "#fdf4ff",
+      border: "#e9d5ff",
+      text: "#6b21a8",
+      icon: "#a855f7",
+      header: "#4a044e",
+    },
+  },
 } as const;
 
 export type Especialidad = "electrico" | "sanitario" | "gas" | "termico";

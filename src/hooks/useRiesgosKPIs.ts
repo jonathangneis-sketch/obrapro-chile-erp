@@ -9,10 +9,10 @@
  * Esta es la única fuente de lectura para estos conteos en el dashboard.
  */
 
-import { useState, useEffect, useCallback } from 'react';
-import { collection, query, where, getDocs } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
-import { useAuth } from '@/contexts/AuthContext';
+import { useState, useEffect, useCallback } from "react";
+import { db } from "@/lib/firebase";
+import { DashboardRepository } from "@/lib/repositories/DashboardRepository";
+import { useAuth } from "@/contexts/AuthContext";
 
 export interface RiesgosKPIs {
   rdiAbiertas: number;
@@ -33,7 +33,7 @@ export function useRiesgosKPIs(): RiesgosKPIs {
   const fetchData = useCallback(async () => {
     if (authLoading) return;
 
-    if (!user || user.isAnonymous || user.uid.startsWith('demo-')) {
+    if (!user || user.isAnonymous || user.uid.startsWith("demo-")) {
       setData(EMPTY);
       return;
     }
@@ -45,26 +45,21 @@ export function useRiesgosKPIs(): RiesgosKPIs {
     }
 
     try {
-      const [rdiSnap, ncrSnap] = await Promise.all([
-        getDocs(
-          query(
-            collection(db, 'rdis'),
-            where('organizationId', '==', organizationId),
-            where('estado', '==', 'Abierta')
-          )
-        ),
-        getDocs(
-          query(
-            collection(db, 'no_conformidades'),
-            where('organizationId', '==', organizationId),
-            where('estado', 'in', ['Abierta', 'En revisión'])
-          )
-        ),
+      const [rdisData, ncrsData] = await Promise.all([
+        DashboardRepository.getRdis(organizationId),
+        DashboardRepository.getNoConformidades(organizationId),
       ]);
 
+      const rdiAbiertas = rdisData.filter(
+        (d: any) => d.estado === "Abierta",
+      ).length;
+      const ncrPendientes = ncrsData.filter(
+        (d: any) => d.estado === "Abierta" || d.estado === "En revisión",
+      ).length;
+
       setData({
-        rdiAbiertas: rdiSnap.size,
-        ncrPendientes: ncrSnap.size,
+        rdiAbiertas,
+        ncrPendientes,
         loading: false,
       });
     } catch {

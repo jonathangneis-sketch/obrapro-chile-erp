@@ -1,7 +1,17 @@
 import { db } from "../firebase";
 import {
-  collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc,
-  query, where, orderBy, serverTimestamp,
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  query,
+  where,
+  orderBy,
+  serverTimestamp,
 } from "firebase/firestore";
 import { Trabajador, RegistroAsistenciaMensual } from "@/types/rrhh";
 
@@ -10,12 +20,15 @@ export class RRHHRepository {
    * TRABAJADORES
    * Se guardan a nivel de organización para poder rotarlos entre proyectos.
    */
-  async listTrabajadores(organizationId: string, projectId?: string): Promise<Trabajador[]> {
+  async listTrabajadores(
+    organizationId: string,
+    projectId?: string,
+  ): Promise<Trabajador[]> {
     let q = query(
       collection(db, "organizaciones", organizationId, "trabajadores"),
-      orderBy("apellidos", "asc")
+      orderBy("apellidos", "asc"),
     );
-    
+
     // Si se pasa projectId, filtramos solo los asignados a esa obra
     if (projectId) {
       q = query(
@@ -27,16 +40,22 @@ export class RRHHRepository {
     }
 
     const snap = await getDocs(q);
-    const trabajadores = snap.docs.map(d => ({ id: d.id, ...d.data() } as Trabajador));
-    
+    const trabajadores = snap.docs.map(
+      (d) => ({ id: d.id, ...d.data() }) as Trabajador,
+    );
+
     if (projectId) {
       trabajadores.sort((a, b) => a.apellidos.localeCompare(b.apellidos));
     }
-    
+
     return trabajadores;
   }
 
-  async addTrabajador(organizationId: string, rut: string, data: Omit<Trabajador, "id" | "organizationId" | "_ts">): Promise<void> {
+  async addTrabajador(
+    organizationId: string,
+    rut: string,
+    data: Omit<Trabajador, "id" | "organizationId" | "_ts">,
+  ): Promise<void> {
     const ref = doc(db, "organizaciones", organizationId, "trabajadores", rut);
     await setDoc(ref, {
       ...data,
@@ -45,7 +64,11 @@ export class RRHHRepository {
     });
   }
 
-  async updateTrabajador(organizationId: string, rut: string, data: Partial<Omit<Trabajador, "id" | "organizationId" | "_ts">>): Promise<void> {
+  async updateTrabajador(
+    organizationId: string,
+    rut: string,
+    data: Partial<Omit<Trabajador, "id" | "organizationId" | "_ts">>,
+  ): Promise<void> {
     const ref = doc(db, "organizaciones", organizationId, "trabajadores", rut);
     await updateDoc(ref, {
       ...data,
@@ -57,18 +80,30 @@ export class RRHHRepository {
    * ASISTENCIA
    * Se guarda a nivel de proyecto para que el Residente lleve el control local.
    */
-  async getAsistenciaMensual(projectId: string, mesCorte: string): Promise<RegistroAsistenciaMensual | null> {
+  async getAsistenciaMensual(
+    projectId: string,
+    mesCorte: string,
+  ): Promise<RegistroAsistenciaMensual | null> {
     const ref = doc(db, "proyectos", projectId, "asistencia", mesCorte);
     const snap = await getDoc(ref);
-    return snap.exists() ? ({ id: snap.id, ...snap.data() } as RegistroAsistenciaMensual) : null;
+    return snap.exists()
+      ? ({ id: snap.id, ...snap.data() } as RegistroAsistenciaMensual)
+      : null;
   }
 
-  async saveAsistenciaMensual(projectId: string, data: Omit<RegistroAsistenciaMensual, "id" | "_ts">): Promise<void> {
+  async saveAsistenciaMensual(
+    projectId: string,
+    data: Omit<RegistroAsistenciaMensual, "id" | "_ts">,
+  ): Promise<void> {
     // Usamos el mesCorte como ID del documento (Ej: "2026-06")
     const ref = doc(db, "proyectos", projectId, "asistencia", data.mesCorte);
-    await setDoc(ref, {
-      ...data,
-      _ts: serverTimestamp(),
-    }, { merge: true }); // Merge es clave para no pisar días ya marcados si alguien actualiza parcial
+    await setDoc(
+      ref,
+      {
+        ...data,
+        _ts: serverTimestamp(),
+      },
+      { merge: true },
+    ); // Merge es clave para no pisar días ya marcados si alguien actualiza parcial
   }
 }

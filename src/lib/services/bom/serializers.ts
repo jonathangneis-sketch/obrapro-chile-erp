@@ -5,7 +5,9 @@ export const BOMSerializer = {
   toJSON(items: BOMItemV1[]): string {
     const validation = BOMValidator.validate(items);
     if (!validation.isValid) {
-      throw new Error(`BOM Serialization Failed: ${validation.errors.join(", ")}`);
+      throw new Error(
+        `BOM Serialization Failed: ${validation.errors.join(", ")}`,
+      );
     }
     return JSON.stringify(items, null, 2);
   },
@@ -15,11 +17,13 @@ export const BOMSerializer = {
       const items = JSON.parse(json) as BOMItemV1[];
       const validation = BOMValidator.validate(items);
       if (!validation.isValid) {
-        throw new Error(`BOM Deserialization Failed: ${validation.errors.join(", ")}`);
+        throw new Error(
+          `BOM Deserialization Failed: ${validation.errors.join(", ")}`,
+        );
       }
       return items;
     } catch (e) {
       throw new Error("Invalid BOM JSON Format");
     }
-  }
+  },
 };

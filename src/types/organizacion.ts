@@ -32,10 +32,10 @@ export interface Organizacion {
   creadoPor: string; // uid
 
   // Campos opcionales solo para workspaces de empresa
-  rut?: string;          // Ej: "76.543.210-K" — OPCIONAL, no bloquea creación
-  razonSocial?: string;  // Ej: "Constructora Alfa SpA"
-  giro?: string;         // Ej: "Construcción de edificios"
-  logo?: string;         // URL de imagen
+  rut?: string; // Ej: "76.543.210-K" — OPCIONAL, no bloquea creación
+  razonSocial?: string; // Ej: "Constructora Alfa SpA"
+  giro?: string; // Ej: "Construcción de edificios"
+  logo?: string; // URL de imagen
 
   /** Marca de organizaciones efímeras de sesiones invitadas. */
   esInvitado?: boolean;

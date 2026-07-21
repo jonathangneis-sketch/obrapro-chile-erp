@@ -54,12 +54,20 @@ export function reglasPorDestino(
   // Defaults conservadores por destino (peor caso si no hay pista de terreno) ──
   const banoOducha =
     ctx.tieneBanoOducha ??
-    ["vivienda", "comercial", "oficinas", "recinto_medico", "lugar_concurrencia"].includes(destino);
+    [
+      "vivienda",
+      "comercial",
+      "oficinas",
+      "recinto_medico",
+      "lugar_concurrencia",
+    ].includes(destino);
   const humedoMojado =
-    ctx.ambienteHumedoMojado ?? ["estacionamiento", "industrial"].includes(destino);
+    ctx.ambienteHumedoMojado ??
+    ["estacionamiento", "industrial"].includes(destino);
   const explosivo = ctx.ambienteExplosivo ?? destino === "industrial";
   const salaElectrica =
-    ctx.tieneSalaElectricaOSubestacion ?? ["industrial", "recinto_medico"].includes(destino);
+    ctx.tieneSalaElectricaOSubestacion ??
+    ["industrial", "recinto_medico"].includes(destino);
 
   // ── RIC 11 — Instalaciones especiales ─────────────────────────────────────
 

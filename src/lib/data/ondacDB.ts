@@ -2,7 +2,7 @@ export interface OndacItem {
   id: string;
   codigo: string;
   descripcion: string;
-  unidad: 'm3' | 'kg' | 'm2' | 'ml' | 'pza' | 'gl' | 'dia' | 'mes';
+  unidad: "m3" | "kg" | "m2" | "ml" | "pza" | "gl" | "dia" | "mes";
   tipoInsumo: 1 | 2 | 3; // 1=Mano Obra, 2=Equipos, 3=Materiales
   precioBase: number;
   porcentajeMerma?: number; // Para tipo 3
@@ -18,7 +18,7 @@ export const insumosDB: OndacItem[] = [
     unidad: "m3",
     tipoInsumo: 3,
     precioBase: 85000,
-    porcentajeMerma: 0.05
+    porcentajeMerma: 0.05,
   },
   {
     id: "o_002",
@@ -27,7 +27,7 @@ export const insumosDB: OndacItem[] = [
     unidad: "kg",
     tipoInsumo: 3,
     precioBase: 1100,
-    porcentajeMerma: 0.08
+    porcentajeMerma: 0.08,
   },
   {
     id: "o_003",
@@ -36,7 +36,7 @@ export const insumosDB: OndacItem[] = [
     unidad: "m2",
     tipoInsumo: 3,
     precioBase: 18500,
-    porcentajeMerma: 0.10
+    porcentajeMerma: 0.1,
   },
   {
     id: "o_004",
@@ -45,7 +45,7 @@ export const insumosDB: OndacItem[] = [
     unidad: "ml",
     tipoInsumo: 3,
     precioBase: 4200,
-    porcentajeMerma: 0.05
+    porcentajeMerma: 0.05,
   },
   {
     id: "o_005",
@@ -54,7 +54,7 @@ export const insumosDB: OndacItem[] = [
     unidad: "dia",
     tipoInsumo: 1,
     precioBase: 45000,
-    leyesSociales: 0.45
+    leyesSociales: 0.45,
   },
   {
     id: "o_006",
@@ -63,7 +63,7 @@ export const insumosDB: OndacItem[] = [
     unidad: "dia",
     tipoInsumo: 1,
     precioBase: 60000,
-    leyesSociales: 0.45
+    leyesSociales: 0.45,
   },
   {
     id: "o_007",
@@ -72,7 +72,7 @@ export const insumosDB: OndacItem[] = [
     unidad: "dia",
     tipoInsumo: 2,
     precioBase: 15000,
-    desgasteHerramientas: 0.15
+    desgasteHerramientas: 0.15,
   },
   {
     id: "o_008",
@@ -81,6 +81,6 @@ export const insumosDB: OndacItem[] = [
     unidad: "dia",
     tipoInsumo: 2,
     precioBase: 5000,
-    desgasteHerramientas: 0.05
-  }
+    desgasteHerramientas: 0.05,
+  },
 ];

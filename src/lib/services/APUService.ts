@@ -11,12 +11,15 @@ export class APUService {
   /**
    * Calcula el costo de una línea de detalle aplicando fórmulas específicas.
    */
-  public calculateDetailCost(detail: APUDetail, leyesSocialesPct: number): number {
+  public calculateDetailCost(
+    detail: APUDetail,
+    leyesSocialesPct: number,
+  ): number {
     const qty = detail.rendimiento;
     const price = detail.recurso.precioSnapshot;
-    
+
     // 1. Factor de Ajuste (Viene como multiplicador decimal, Ej: 1.05)
-    let baseCost = (qty * detail.factorAjuste) * price;
+    let baseCost = qty * detail.factorAjuste * price;
 
     // 2. Leyes Sociales (Solo aplica matemáticamente a MANO_OBRA)
     // El porcentaje global viene como decimal (Ej: 0.45)
@@ -34,27 +37,35 @@ export class APUService {
   public calculateDirectCost(apu: APU): APU {
     let total = 0;
 
-    const recalculatedDetails = apu.detalles.map(detail => {
+    const recalculatedDetails = apu.detalles.map((detail) => {
       const subtotal = this.calculateDetailCost(detail, apu.leyesSocialesPct);
       total += subtotal;
       return { ...detail, subtotal };
     });
 
-    const recursosIds = Array.from(new Set(recalculatedDetails.map(d => d.recurso.recursoId)));
+    const recursosIds = Array.from(
+      new Set(recalculatedDetails.map((d) => d.recurso.recursoId)),
+    );
 
     return {
       ...apu,
       detalles: recalculatedDetails,
       recursosIds,
-      costoDirecto: total
+      costoDirecto: total,
     };
   }
 
   /**
    * Crea un nuevo APU tras calcular su costo real
    */
-  async createAPU(apuData: Omit<APU, "costoDirecto" | "recursosIds">): Promise<APU> {
-    const apuCalculado = this.calculateDirectCost({ ...apuData, costoDirecto: 0, recursosIds: [] });
+  async createAPU(
+    apuData: Omit<APU, "costoDirecto" | "recursosIds">,
+  ): Promise<APU> {
+    const apuCalculado = this.calculateDirectCost({
+      ...apuData,
+      costoDirecto: 0,
+      recursosIds: [],
+    });
     await this.apuRepo.create(apuCalculado);
     return apuCalculado;
   }
@@ -70,10 +81,10 @@ export class APUService {
 
       const mergedAPU = { ...current, ...apuData };
       const recalculated = this.calculateDirectCost(mergedAPU);
-      
+
       await this.apuRepo.update(id, {
         detalles: recalculated.detalles,
-        costoDirecto: recalculated.costoDirecto
+        costoDirecto: recalculated.costoDirecto,
       });
     } else {
       await this.apuRepo.update(id, apuData);

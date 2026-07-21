@@ -4,10 +4,18 @@
  * Standards: ISO 19650 (BIM) / Project Management Professional (PMP)
  */
 
-import { v4 as uuidv4 } from 'uuid';
+import { v4 as uuidv4 } from "uuid";
 
-export type ProjectStatus = 'PLANIFICACIÓN' | 'EJECUCIÓN' | 'AUDITORÍA' | 'FINALIZADO';
-export type ProjectCategory = 'EDIFICACIÓN' | 'HIDRÁULICO' | 'ELÉCTRICO' | 'VIAL';
+export type ProjectStatus =
+  | "PLANIFICACIÓN"
+  | "EJECUCIÓN"
+  | "AUDITORÍA"
+  | "FINALIZADO";
+export type ProjectCategory =
+  | "EDIFICACIÓN"
+  | "HIDRÁULICO"
+  | "ELÉCTRICO"
+  | "VIAL";
 
 export interface ProjectAsset {
   id: string;
@@ -34,19 +42,23 @@ export class ProjectEngine {
   /**
    * Initializes a new professional engineering project with valid UUID and metadata.
    */
-  public static create(title: string, category: ProjectCategory, description: string): EngineeringProject {
+  public static create(
+    title: string,
+    category: ProjectCategory,
+    description: string,
+  ): EngineeringProject {
     const now = new Date().toISOString();
     return {
       id: `PRJ-${uuidv4().substring(0, 8).toUpperCase()}`,
       title: title.toUpperCase(),
       description,
       category,
-      status: 'PLANIFICACIÓN',
+      status: "PLANIFICACIÓN",
       progress: 0,
       createdAt: now,
       updatedAt: now,
       assets: [],
-      complianceScore: 100
+      complianceScore: 100,
     };
   }
 
@@ -62,20 +74,25 @@ export class ProjectEngine {
   /**
    * Adds a technical asset (e.g., a calculation memo) to a project.
    */
-  public static addAsset(project: EngineeringProject, assetName: string, type: string, metadata: Record<string, unknown>): EngineeringProject {
+  public static addAsset(
+    project: EngineeringProject,
+    assetName: string,
+    type: string,
+    metadata: Record<string, unknown>,
+  ): EngineeringProject {
     const newAsset: ProjectAsset = {
       id: `AST-${uuidv4().substring(0, 4).toUpperCase()}`,
       name: assetName,
       type,
       createdAt: new Date().toISOString(),
-      metadata
+      metadata,
     };
 
     return {
       ...project,
       assets: [...project.assets, newAsset],
       updatedAt: new Date().toISOString(),
-      progress: Math.min(project.progress + 10, 100)
+      progress: Math.min(project.progress + 10, 100),
     };
   }
 }

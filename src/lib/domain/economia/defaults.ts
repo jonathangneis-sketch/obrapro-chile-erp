@@ -10,10 +10,7 @@
  * MINVU Itemizado Tipo; CT Arts. 41–68; DL 3.500; Ley 16.744; Ley 19.728.
  */
 
-import {
-  ConfiguracionEconomica,
-  ConfiguracionEconomicaError,
-} from "./tipos";
+import { ConfiguracionEconomica, ConfiguracionEconomicaError } from "./tipos";
 
 // ---------------------------------------------------------------------------
 // RANGOS DE VALIDACIÓN
@@ -22,9 +19,9 @@ import {
 /** Rangos de leyes sociales (decimal). 0.20 es académico — no usar en obra real. */
 export const RANGO_LEYES_SOCIALES = {
   /** Mínimo absoluto (solo cargas legales directas — uso académico únicamente). */
-  minAcademico: 0.20,
+  minAcademico: 0.2,
   /** Mínimo profesional competitivo (incluye gratificación + feriado). */
-  minProfesional: 0.60,
+  minProfesional: 0.6,
   /** Default recomendado para edificación residencial. */
   default: 0.65,
   /** Rango típico para obra civil pesada (MOP/Serviu). */
@@ -80,7 +77,7 @@ export function validarConfiguracionEconomica(c: ConfiguracionEconomica): void {
       "LEYES_SOCIALES_FUERA_DE_RANGO",
       "leyesSocialesPct",
       `Leyes sociales ${(c.leyesSocialesPct * 100).toFixed(0)}% fuera de rango ` +
-        `(${RANGO_LEYES_SOCIALES.minAcademico * 100}%–${RANGO_LEYES_SOCIALES.max * 100}%).`
+        `(${RANGO_LEYES_SOCIALES.minAcademico * 100}%–${RANGO_LEYES_SOCIALES.max * 100}%).`,
     );
   }
 
@@ -93,7 +90,7 @@ export function validarConfiguracionEconomica(c: ConfiguracionEconomica): void {
       throw new ConfiguracionEconomicaError(
         "PCT_FUERA_DE_RANGO",
         campo,
-        `${campo}: ${p.pct}% fuera de rango (${RANGO_PCT_CIERRE.min}–${RANGO_PCT_CIERRE.max}%).`
+        `${campo}: ${p.pct}% fuera de rango (${RANGO_PCT_CIERRE.min}–${RANGO_PCT_CIERRE.max}%).`,
       );
     }
   }
@@ -102,7 +99,7 @@ export function validarConfiguracionEconomica(c: ConfiguracionEconomica): void {
     throw new ConfiguracionEconomicaError(
       "IVA_INVALIDO",
       "ivaPct",
-      `IVA ${c.ivaPct}% inválido. Valores admitidos: ${IVA_VALIDOS.join(", ")} (DL 825).`
+      `IVA ${c.ivaPct}% inválido. Valores admitidos: ${IVA_VALIDOS.join(", ")} (DL 825).`,
     );
   }
 
@@ -110,7 +107,7 @@ export function validarConfiguracionEconomica(c: ConfiguracionEconomica): void {
     throw new ConfiguracionEconomicaError(
       "RAZON_REQUERIDA",
       "razon",
-      "Toda versión de configuración requiere una razón de cambio (auditoría)."
+      "Toda versión de configuración requiere una razón de cambio (auditoría).",
     );
   }
 }

@@ -10,18 +10,28 @@
  *   4. Inverse Renouard: diameter → dado ΔP, Q, L → obtener D mínimo comercial
  */
 
-import { GAS_PROPERTIES, type GasType, type GasFittings } from '@/lib/engines/gas';
+import {
+  GAS_PROPERTIES,
+  type GasType,
+  type GasFittings,
+} from "@/lib/engines/gas";
 import {
   TEMPERATURAS_COMUNA,
   DIAMETROS_CANERIAS,
   VAPORIZACION_GLP,
-} from '@/lib/data/gasData';
+} from "@/lib/data/gasData";
 import type {
-  ArtefactoGas, GasTramoDomainInput, GasTramoResult,
-  QMSResult, BateriaResult, GasNetworkResult,
-  TipoInstalacionGLP, MetodoFittings,
-  ArtefactoTipoAInput, ArtefactoTipoAResult,
-} from './types';
+  ArtefactoGas,
+  GasTramoDomainInput,
+  GasTramoResult,
+  QMSResult,
+  BateriaResult,
+  GasNetworkResult,
+  TipoInstalacionGLP,
+  MetodoFittings,
+  ArtefactoTipoAInput,
+  ArtefactoTipoAResult,
+} from "./types";
 
 // ── Constantes normativas DS N°66 ────────────────────────────────────────────
 
@@ -68,16 +78,19 @@ export function getTempDiseno(comuna: string): number {
 export function calcEquivalentLength(
   fittings: GasFittings,
   diameterInteriorMm: number,
-  method: MetodoFittings = 'TABLA_IX',
+  method: MetodoFittings = "TABLA_IX",
   longitudFisicaM = 0,
 ): number {
-  if (method === 'FACTOR_20PCT') {
-    return longitudFisicaM * 0.20;
+  if (method === "FACTOR_20PCT") {
+    return longitudFisicaM * 0.2;
   }
   const dM = diameterInteriorMm / 1000;
-  return (Object.keys(LEQD_TABLA_IX) as Array<keyof GasFittings>).reduce((sum, key) => {
-    return sum + LEQD_TABLA_IX[key] * dM * (fittings[key] ?? 0);
-  }, 0);
+  return (Object.keys(LEQD_TABLA_IX) as Array<keyof GasFittings>).reduce(
+    (sum, key) => {
+      return sum + LEQD_TABLA_IX[key] * dM * (fittings[key] ?? 0);
+    },
+    0,
+  );
 }
 
 // ── Renouard BP ──────────────────────────────────────────────────────────────
@@ -88,9 +101,15 @@ export function calcEquivalentLength(
  *   ΔP (mmCa) = 20160 × d × L_eq × Q^1.82 / D^4.82
  *   donde Q en m³/h, D en mm, L en m
  */
-export function renouardBP(d: number, Leq: number, Q: number, D: number): number {
+export function renouardBP(
+  d: number,
+  Leq: number,
+  Q: number,
+  D: number,
+): number {
   if (D <= 0 || Q <= 0 || Leq <= 0) return 0;
-  const deltaP_mmCa = K_RENOUARD_BP * d * Leq * Math.pow(Q, 1.82) / Math.pow(D, 4.82);
+  const deltaP_mmCa =
+    (K_RENOUARD_BP * d * Leq * Math.pow(Q, 1.82)) / Math.pow(D, 4.82);
   return deltaP_mmCa / MMCA_PER_MBAR; // → mbar
 }
 
@@ -106,7 +125,11 @@ export function renouardBPInverseDiameter(
   Leq: number,
   Q: number,
   deltaPMaxMbar: number,
-  material: 'Cobre Tipo L' | 'Cobre Tipo K' | 'Acero Sch 40' | 'PE SDR 11' = 'Cobre Tipo L',
+  material:
+    | "Cobre Tipo L"
+    | "Cobre Tipo K"
+    | "Acero Sch 40"
+    | "PE SDR 11" = "Cobre Tipo L",
 ): { diametroMinimoMm: number; diametroComercialMm: number; nominal: string } {
   const deltaPMaxMmCa = deltaPMaxMbar * MMCA_PER_MBAR;
   const d_min = Math.pow(
@@ -114,14 +137,17 @@ export function renouardBPInverseDiameter(
     1 / 4.82,
   );
 
-  const candidatos = DIAMETROS_CANERIAS.filter(p => p.material === material);
+  const candidatos = DIAMETROS_CANERIAS.filter((p) => p.material === material);
   const seleccionado = candidatos
     .sort((a, b) => a.interiorMm - b.interiorMm)
-    .find(p => p.interiorMm >= d_min);
+    .find((p) => p.interiorMm >= d_min);
 
   return {
     diametroMinimoMm: Number(d_min.toFixed(2)),
-    diametroComercialMm: seleccionado?.interiorMm ?? candidatos[candidatos.length - 1]?.interiorMm ?? d_min,
+    diametroComercialMm:
+      seleccionado?.interiorMm ??
+      candidatos[candidatos.length - 1]?.interiorMm ??
+      d_min,
     nominal: seleccionado?.nominal ?? '>2"',
   };
 }
@@ -136,20 +162,25 @@ export function renouardBPInverseDiameter(
  *   3er artefacto → 50%
  *   4to en adelante → 25% cada uno
  */
-export function calculateQMS(artefactos: ArtefactoGas[], gasType: GasType): QMSResult {
+export function calculateQMS(
+  artefactos: ArtefactoGas[],
+  gasType: GasType,
+): QMSResult {
   const props = GAS_PROPERTIES[gasType];
   // Si no tiene caudalM3h, calcularlo de potencia y PCI
-  const withCaudal = artefactos.map(a => ({
+  const withCaudal = artefactos.map((a) => ({
     ...a,
     caudalM3h: a.caudalM3h ?? (a.potenciaKw * 3.6) / props.pciMjM3,
   }));
 
-  const ordenados = [...withCaudal].sort((a, b) => (b.caudalM3h ?? 0) - (a.caudalM3h ?? 0));
+  const ordenados = [...withCaudal].sort(
+    (a, b) => (b.caudalM3h ?? 0) - (a.caudalM3h ?? 0),
+  );
 
   const factores: number[] = ordenados.map((_, i) => {
-    if (i === 0) return 1.00;
+    if (i === 0) return 1.0;
     if (i === 1) return 0.75;
-    if (i === 2) return 0.50;
+    if (i === 2) return 0.5;
     return 0.25;
   });
 
@@ -177,42 +208,48 @@ export function calcBateriaGLP(params: {
   tipo: TipoInstalacionGLP;
 }): BateriaResult {
   const PCI_GLP_MJ_KG = 46.3;
-  const props = GAS_PROPERTIES['GLP'];
+  const props = GAS_PROPERTIES["GLP"];
   const warnings: string[] = [];
 
   const caudalTotalM3h = (params.potenciaTotalKw * 3.6) / props.pciMjM3;
   const caudalMasicoKgh = (params.potenciaTotalKw * 3.6) / PCI_GLP_MJ_KG;
 
   const tipoMap: Record<TipoInstalacionGLP, string> = {
-    CILINDROS_45KG: 'Cilindro 45kg',
-    TANQUE_120KG: 'Tanque 120kg',
-    TANQUE_500KG: 'Tanque 500kg',
-    TANQUE_1000KG: 'Tanque 1000kg',
+    CILINDROS_45KG: "Cilindro 45kg",
+    TANQUE_120KG: "Tanque 120kg",
+    TANQUE_500KG: "Tanque 500kg",
+    TANQUE_1000KG: "Tanque 1000kg",
   };
   const tipoLabel = tipoMap[params.tipo];
-  const vapEntry = VAPORIZACION_GLP.find(v => v.tipo === tipoLabel);
+  const vapEntry = VAPORIZACION_GLP.find((v) => v.tipo === tipoLabel);
 
   let tasaKgh = 0;
   if (vapEntry) {
-    const temps = Object.keys(vapEntry.rates).map(Number).sort((a, b) => a - b);
+    const temps = Object.keys(vapEntry.rates)
+      .map(Number)
+      .sort((a, b) => a - b);
     const t = params.temperaturaDisenoCelsius;
     if (vapEntry.rates[t] !== undefined) {
       tasaKgh = vapEntry.rates[t];
     } else {
       // Interpolación lineal
-      const tBajo = [...temps].reverse().find(x => x <= t) ?? temps[0];
-      const tAlto = temps.find(x => x > t) ?? temps[temps.length - 1];
+      const tBajo = [...temps].reverse().find((x) => x <= t) ?? temps[0];
+      const tAlto = temps.find((x) => x > t) ?? temps[temps.length - 1];
       if (tBajo === tAlto) {
         tasaKgh = vapEntry.rates[tBajo];
       } else {
         const factor = (t - tBajo) / (tAlto - tBajo);
-        tasaKgh = vapEntry.rates[tBajo] + factor * (vapEntry.rates[tAlto] - vapEntry.rates[tBajo]);
+        tasaKgh =
+          vapEntry.rates[tBajo] +
+          factor * (vapEntry.rates[tAlto] - vapEntry.rates[tBajo]);
       }
     }
   }
 
   if (tasaKgh <= 0) {
-    warnings.push('SIN_DATOS_VAPORIZACION: No se encontraron tasas para este tipo de instalación y temperatura.');
+    warnings.push(
+      "SIN_DATOS_VAPORIZACION: No se encontraron tasas para este tipo de instalación y temperatura.",
+    );
     tasaKgh = 0.01;
   }
 
@@ -221,7 +258,9 @@ export function calcBateriaGLP(params: {
   const cantidadRespaldo = cantidadMinima * 2; // DS N°66: batería paralela = doble
 
   if (params.temperaturaDisenoCelsius < 5) {
-    warnings.push(`TEMP_CRITICA: Temperatura de diseño (${params.temperaturaDisenoCelsius}°C) < 5°C. Verificar capacidad de vaporización y considerar vaporizador forzado — DS N°66 Anexo B.`);
+    warnings.push(
+      `TEMP_CRITICA: Temperatura de diseño (${params.temperaturaDisenoCelsius}°C) < 5°C. Verificar capacidad de vaporización y considerar vaporizador forzado — DS N°66 Anexo B.`,
+    );
   }
 
   return {
@@ -264,15 +303,24 @@ export function auditGasNetwork(
   const warnings: string[] = [];
 
   // QMS — caudal simultáneo
-  const qmsResult = artefactos.length > 0 ? calculateQMS(artefactos, gasType) : null;
+  const qmsResult =
+    artefactos.length > 0 ? calculateQMS(artefactos, gasType) : null;
 
   // ── Auditoría por tramo ───────────────────────────────────────────────────
   let deltaPAcumMbar = 0;
   const tramoResults: GasTramoResult[] = tramos
-    .filter(t => t.longitudFisicaM > 0 && t.caudalM3h > 0 && t.diametroInteriorMm > 0)
-    .map(t => {
+    .filter(
+      (t) =>
+        t.longitudFisicaM > 0 && t.caudalM3h > 0 && t.diametroInteriorMm > 0,
+    )
+    .map((t) => {
       const tw: string[] = [];
-      const leqFittings = calcEquivalentLength(t.fittings, t.diametroInteriorMm, metodo, t.longitudFisicaM);
+      const leqFittings = calcEquivalentLength(
+        t.fittings,
+        t.diametroInteriorMm,
+        metodo,
+        t.longitudFisicaM,
+      );
       const Lef = t.longitudFisicaM + leqFittings;
       const dP = renouardBP(props.d, Lef, t.caudalM3h, t.diametroInteriorMm);
       deltaPAcumMbar += dP;
@@ -287,12 +335,14 @@ export function auditGasNetwork(
       }
 
       const areaM2 = Math.PI * Math.pow(t.diametroInteriorMm / 2000, 2);
-      const v = areaM2 > 0 ? (t.caudalM3h / 3600) / areaM2 : 0;
+      const v = areaM2 > 0 ? t.caudalM3h / 3600 / areaM2 : 0;
 
       if (t.diametroInteriorMm < 10)
-        tw.push('DIAMETRO_INSUFICIENTE: Ø < 10mm no recomendable — DS N°66');
+        tw.push("DIAMETRO_INSUFICIENTE: Ø < 10mm no recomendable — DS N°66");
       if (v > V_MAX_BP_MS)
-        tw.push(`VEL_ELEVADA: ${v.toFixed(1)} m/s > 20 m/s (riesgo erosión/ruido) — DS N°66 Art. 75`);
+        tw.push(
+          `VEL_ELEVADA: ${v.toFixed(1)} m/s > 20 m/s (riesgo erosión/ruido) — DS N°66 Art. 75`,
+        );
 
       return {
         tramo: t,
@@ -311,13 +361,14 @@ export function auditGasNetwork(
 
   // Tramo crítico = mayor ΔP acumulada (extremo del camino crítico — DS N°66 Art. 72)
   if (tramoResults.length > 0) {
-    const maxAcum = Math.max(...tramoResults.map(r => r.deltaPAcumMbar));
-    const crit = tramoResults.find(r => r.deltaPAcumMbar === maxAcum);
+    const maxAcum = Math.max(...tramoResults.map((r) => r.deltaPAcumMbar));
+    const crit = tramoResults.find((r) => r.deltaPAcumMbar === maxAcum);
     if (crit) crit.esCritico = true;
   }
 
   const deltaPTotalMbar = deltaPAcumMbar;
-  const tramoCriticoId = tramoResults.find(r => r.esCritico)?.tramo.id ?? null;
+  const tramoCriticoId =
+    tramoResults.find((r) => r.esCritico)?.tramo.id ?? null;
 
   // ── Verificación ΔP total vs límite normativo ────────────────────────────
   if (deltaPTotalMbar > props.maxLossMbar) {
@@ -328,20 +379,20 @@ export function auditGasNetwork(
 
   // ── Batería GLP ───────────────────────────────────────────────────────────
   let bateriaResult: BateriaResult | null = null;
-  if (gasType === 'GLP' && artefactos.length > 0) {
+  if (gasType === "GLP" && artefactos.length > 0) {
     const potTotal = artefactos.reduce((s, a) => s + a.potenciaKw, 0);
     bateriaResult = calcBateriaGLP({
       potenciaTotalKw: potTotal,
       temperaturaDisenoCelsius,
       tipo: tipoInstalacionGLP,
     });
-    bateriaResult.warnings.forEach(w => warnings.push(w));
+    bateriaResult.warnings.forEach((w) => warnings.push(w));
   }
 
   return {
     gasType,
     metodoFittings: metodo,
-    comuna: '', // rellenado por el store
+    comuna: "", // rellenado por el store
     temperaturaDisenoCelsius,
     qmsResult,
     tramoResults,
@@ -352,7 +403,7 @@ export function auditGasNetwork(
     presionNominalMbar: props.nominalPressureMbar,
     tramoCriticoId,
     bateriaResult,
-    isValid: warnings.length === 0 && tramoResults.every(r => r.isValid),
+    isValid: warnings.length === 0 && tramoResults.every((r) => r.isValid),
     warnings,
   };
 }
@@ -376,8 +427,15 @@ export function kwToM3h(potenciaKw: number, gasType: GasType): number {
  *   Indirecta: A_min (cm²) = P (kW) × 5
  *   Para P ≤ 25 kW: mínimo general 200 cm² (directa) / 250 cm² (indirecta)
  */
-export function auditArtefactoTipoA(input: ArtefactoTipoAInput): ArtefactoTipoAResult {
-  const { potenciaKw: P, volumenRecintoM3, superficieCelosiaRealCm2, tipoVentilacion } = input;
+export function auditArtefactoTipoA(
+  input: ArtefactoTipoAInput,
+): ArtefactoTipoAResult {
+  const {
+    potenciaKw: P,
+    volumenRecintoM3,
+    superficieCelosiaRealCm2,
+    tipoVentilacion,
+  } = input;
   const tw: string[] = [];
 
   // ── Art. 62 — Volumen mínimo ────────────────────────────────────────────
@@ -401,17 +459,19 @@ export function auditArtefactoTipoA(input: ArtefactoTipoAInput): ArtefactoTipoAR
 
   // ── Art. 63 — Celosía de ventilación ────────────────────────────────────
   const requiereCelosiaEspecial = P > 25;
-  const factorCelosia = tipoVentilacion === 'DIRECTA' ? 4 : 5;
+  const factorCelosia = tipoVentilacion === "DIRECTA" ? 4 : 5;
   const celosiaMin = requiereCelosiaEspecial
-    ? P * factorCelosia                                    // P×4 o P×5 cm²
-    : tipoVentilacion === 'DIRECTA' ? 200 : 250;           // mínimo general Art. 63
+    ? P * factorCelosia // P×4 o P×5 cm²
+    : tipoVentilacion === "DIRECTA"
+      ? 200
+      : 250; // mínimo general Art. 63
   let cumpleCelosia: boolean | null = null;
 
   if (superficieCelosiaRealCm2 !== undefined) {
     cumpleCelosia = superficieCelosiaRealCm2 >= celosiaMin;
     if (!cumpleCelosia)
       tw.push(
-        `CELOSIA_INSUFICIENTE DS N°66 Art. 63: Ventilación ${tipoVentilacion.toLowerCase()} para ${P} kW → A_min = ${celosiaMin.toFixed(0)} cm²${requiereCelosiaEspecial ? ` (${P}×${factorCelosia})` : ' (mínimo general)'}. Real: ${superficieCelosiaRealCm2} cm².`,
+        `CELOSIA_INSUFICIENTE DS N°66 Art. 63: Ventilación ${tipoVentilacion.toLowerCase()} para ${P} kW → A_min = ${celosiaMin.toFixed(0)} cm²${requiereCelosiaEspecial ? ` (${P}×${factorCelosia})` : " (mínimo general)"}. Real: ${superficieCelosiaRealCm2} cm².`,
       );
   }
 

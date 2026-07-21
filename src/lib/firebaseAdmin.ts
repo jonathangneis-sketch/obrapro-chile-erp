@@ -8,11 +8,11 @@
  *  2. FIREBASE_PRIVATE_KEY + FIREBASE_CLIENT_EMAIL — vars individuales (más fácil)
  *  3. Application Default Credentials (GCP, `gcloud auth application-default login`)
  */
-import { getApps, initializeApp, cert, type App } from 'firebase-admin/app';
-import { getAuth as adminGetAuth } from 'firebase-admin/auth';
-import { getFirestore as adminGetFirestore } from 'firebase-admin/firestore';
+import { getApps, initializeApp, cert, type App } from "firebase-admin/app";
+import { getAuth as adminGetAuth } from "firebase-admin/auth";
+import { getFirestore as adminGetFirestore } from "firebase-admin/firestore";
 
-const SENTINEL = 'PENDIENTE';
+const SENTINEL = "PENDIENTE";
 
 function ensureAdminApp(): App {
   const existing = getApps();
@@ -24,37 +24,41 @@ function ensureAdminApp(): App {
     try {
       return initializeApp({ credential: cert(JSON.parse(sdkKey)) });
     } catch {
-      console.warn('[firebaseAdmin] FIREBASE_ADMIN_SDK_KEY no es JSON válido, probando vars individuales...');
+      console.warn(
+        "[firebaseAdmin] FIREBASE_ADMIN_SDK_KEY no es JSON válido, probando vars individuales...",
+      );
     }
   }
 
   // 2. Variables individuales (extraídas del JSON del service account)
-  const privateKey   = process.env.FIREBASE_PRIVATE_KEY;
-  const clientEmail  = process.env.FIREBASE_CLIENT_EMAIL;
-  const projectId    = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+  const privateKey = process.env.FIREBASE_PRIVATE_KEY;
+  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
+  const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
   if (
-    privateKey  && privateKey  !== SENTINEL &&
-    clientEmail && clientEmail !== SENTINEL &&
+    privateKey &&
+    privateKey !== SENTINEL &&
+    clientEmail &&
+    clientEmail !== SENTINEL &&
     projectId
   ) {
     try {
       return initializeApp({
         credential: cert({
           projectId,
-          privateKey:  privateKey.replace(/\\n/g, '\n'),
+          privateKey: privateKey.replace(/\\n/g, "\n"),
           clientEmail,
         }),
       });
     } catch (e) {
-      console.warn('[firebaseAdmin] Credenciales individuales inválidas:', e);
+      console.warn("[firebaseAdmin] Credenciales individuales inválidas:", e);
     }
   }
 
   // 3. Application Default Credentials (GCP / emulador / gcloud ADC)
   console.warn(
-    '[firebaseAdmin] Sin credenciales explícitas — usando ADC. ' +
-    'Si estás en local, descarga el JSON del service account desde Firebase Console ' +
-    'y configura FIREBASE_PRIVATE_KEY + FIREBASE_CLIENT_EMAIL en .env.local'
+    "[firebaseAdmin] Sin credenciales explícitas — usando ADC. " +
+      "Si estás en local, descarga el JSON del service account desde Firebase Console " +
+      "y configura FIREBASE_PRIVATE_KEY + FIREBASE_CLIENT_EMAIL en .env.local",
   );
   return initializeApp();
 }

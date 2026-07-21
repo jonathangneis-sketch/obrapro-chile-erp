@@ -32,7 +32,7 @@ export const ResourceMaster = {
     if (!resource.priceHistory || resource.priceHistory.length === 0) return 0;
     // Ordenar por fecha descendente y tomar el primero
     const sorted = [...resource.priceHistory].sort(
-      (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+      (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
     );
     return sorted[0].price;
   },
@@ -41,10 +41,10 @@ export const ResourceMaster = {
    * Crea un objeto Resource base para un nuevo material.
    */
   createResource(
-    descripcion: string, 
-    category: Resource["category"], 
-    unidad: string, 
-    precioInicial: number
+    descripcion: string,
+    category: Resource["category"],
+    unidad: string,
+    precioInicial: number,
   ): Resource {
     const now = new Date().toISOString();
     return {
@@ -52,9 +52,11 @@ export const ResourceMaster = {
       category,
       descripcion,
       unidad: this.normalizeUnit(unidad),
-      priceHistory: [{ price: precioInicial, date: now, source: "Manual Init" }],
+      priceHistory: [
+        { price: precioInicial, date: now, source: "Manual Init" },
+      ],
       lastUpdated: now,
-      version: 1
+      version: 1,
     };
-  }
+  },
 };
