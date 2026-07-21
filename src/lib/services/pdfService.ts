@@ -165,27 +165,44 @@ export const PDFService = {
       (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable
         .finalY + 15;
 
-    // Hash de Integridad
+    // Hash de Integridad — solo si el llamador entrega un hash REAL.
+    // Nunca imprimir un hash inventado: este PDF se presenta como documento
+    // oficial y un sello de integridad falso es un riesgo legal.
     doc.setFillColor(245, 245, 245);
     doc.rect(20, y, pageWidth - 40, 15, "F");
     doc.setFontSize(7);
     doc.setTextColor(100, 100, 100);
     doc.setFont("courier", "normal");
-    const hash =
-      data.integrityHash || "F3A8-B9C2-D1E0-F4G5-H6I7-J8K9-L0M1-N2O3";
-    doc.text(`HASH DE INTEGRIDAD DETERMINISTA (SHA-256):`, 25, y + 6);
-    doc.text(`${hash}`, 25, y + 11);
+    if (data.integrityHash) {
+      doc.text(`HASH DE INTEGRIDAD DETERMINISTA (SHA-256):`, 25, y + 6);
+      doc.text(`${data.integrityHash}`, 25, y + 11);
+    } else {
+      doc.text(
+        `DOCUMENTO SIN SELLO DE INTEGRIDAD — generado sin hash de verificación.`,
+        25,
+        y + 6,
+      );
+      doc.text(
+        `La validez de los valores debe verificarse contra la memoria de cálculo original.`,
+        25,
+        y + 11,
+      );
+    }
 
-    // Footer
-    const footerY = 275;
-    doc.setFontSize(7);
-    doc.setTextColor(150, 150, 150);
-    doc.text(
-      "Documento generado por ObraPro Chile v1.0 — Plataforma de Ingeniería.",
-      20,
-      footerY,
-    );
-    doc.text(`Página 1 de 1`, pageWidth - 40, footerY);
+    // Footer en TODAS las páginas (autoTable puede haber creado varias)
+    const footerY = 285;
+    const totalPages = doc.getNumberOfPages();
+    for (let page = 1; page <= totalPages; page++) {
+      doc.setPage(page);
+      doc.setFontSize(7);
+      doc.setTextColor(150, 150, 150);
+      doc.text(
+        "Documento generado por ObraPro Chile v1.0 — Plataforma de Ingeniería.",
+        20,
+        footerY,
+      );
+      doc.text(`Página ${page} de ${totalPages}`, pageWidth - 40, footerY);
+    }
 
     doc.save(`MPV_MEMORIA_${Date.now()}.pdf`);
   },
@@ -271,6 +288,21 @@ export const PDFService = {
       },
       margin: { left: 20, right: 20 },
     });
+
+    // Footer paginado en todas las páginas (presupuestos largos crean varias)
+    const footerY = 285;
+    const totalPages = doc.getNumberOfPages();
+    for (let page = 1; page <= totalPages; page++) {
+      doc.setPage(page);
+      doc.setFontSize(7);
+      doc.setTextColor(150, 150, 150);
+      doc.text(
+        "Documento generado por ObraPro Chile v1.0 — Plataforma de Ingeniería.",
+        20,
+        footerY,
+      );
+      doc.text(`Página ${page} de ${totalPages}`, pageWidth - 40, footerY);
+    }
 
     doc.save(`MPV_PRESUPUESTO_${Date.now()}.pdf`);
   },
