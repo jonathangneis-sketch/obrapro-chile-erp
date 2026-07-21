@@ -95,16 +95,70 @@ export function construirItemsDesdeCubicaciones(
   });
 }
 
-/** Lee las cubicaciones del proyecto (Firestore → caché) y construye ítems. */
+/**
+ * Fila de la planilla MANUAL de cubicación
+ * (`ingenieria/cubicacion` → useEstadoHerramienta, campo `items`).
+ * Convive con el modelo geométrico `FilaCubicacion` (campo `filas`) bajo la
+ * MISMA herramienta "cubicaciones" — dos contratos históricos distintos.
+ */
+interface ItemCubicacionManual {
+  id: string;
+  partida?: string;
+  descripcion?: string;
+  unidad?: string;
+  cantidad?: number;
+  precioUnit?: number;
+  categoria?: string;
+}
+
+/** Convierte filas manuales en ítems de itemizado, respetando el precio del usuario. */
+function construirItemsDesdeManual(
+  items: ItemCubicacionManual[],
+): ItemItemizado[] {
+  return items.map((it) => {
+    const cantidad = Number(it.cantidad) || 0;
+    const precio = Number(it.precioUnit) || 0;
+    return {
+      id: `it_${it.id}`,
+      filaId: it.id,
+      capitulo: it.categoria || "Otros",
+      descripcion: it.descripcion || it.partida || "Partida sin descripción",
+      unidad: it.unidad || "un",
+      cantidadTotal: cantidad,
+      precioUnitario: precio,
+      totalNeto: cantidad * precio,
+    };
+  });
+}
+
+/**
+ * Lee las cubicaciones del proyecto (Firestore → caché) y construye ítems.
+ *
+ * ⚠ FIX (21-jul-2026, recorrido en vivo del wedge): bajo la herramienta
+ * "cubicaciones" conviven DOS formatos históricos — `filas` (modelo
+ * geométrico con CubicacionEngine) e `items` (planilla manual de
+ * ingenieria/cubicacion, que es justamente adonde esta página enlaza al
+ * usuario). Solo se leía `filas`, por lo que la cadena manual
+ * Cubicación → Itemizado quedaba SIEMPRE en "sin datos". Ahora se aceptan
+ * ambos: el geométrico recalcula con motor y precio referencial; el manual
+ * respeta cantidad y precio ingresados por el usuario.
+ */
 export async function cargarItemsDesdeCubicaciones(
   proyectoId: string,
 ): Promise<ItemItemizado[] | null> {
   const { estado } = await estadoHerramientaService.cargar<{
     filas?: FilaCubicacion[];
+    items?: ItemCubicacionManual[];
   }>(proyectoId, "cubicaciones");
   const filas = estado?.data?.filas;
-  if (!Array.isArray(filas) || filas.length === 0) return null;
-  return construirItemsDesdeCubicaciones(filas);
+  if (Array.isArray(filas) && filas.length > 0) {
+    return construirItemsDesdeCubicaciones(filas);
+  }
+  const manuales = estado?.data?.items;
+  if (Array.isArray(manuales) && manuales.length > 0) {
+    return construirItemsDesdeManual(manuales);
+  }
+  return null;
 }
 
 /**
