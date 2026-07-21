@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
+import { useProject } from "@/contexts/ProjectContext";
+import { useBodega } from "@/hooks/useBodega";
 import {
   Package,
   Search,
@@ -27,56 +29,6 @@ import {
 } from "@/components/ui/dialog";
 import { motion } from "framer-motion";
 
-const INVENTARIO_MOCK = [
-  {
-    id: "MAT-001",
-    nombre: "Cemento Polpaico Especial 25kg",
-    familia: "Obra Gruesa",
-    unidad: "Saco",
-    stock: 1200,
-    minimo: 500,
-  },
-  {
-    id: "MAT-002",
-    nombre: "Hormigón H30 90/20/06",
-    familia: "Hormigones",
-    unidad: "m3",
-    stock: 45,
-    minimo: 50,
-  },
-  {
-    id: "MAT-003",
-    nombre: "Acero A630S 12mm",
-    familia: "Fierro",
-    unidad: "kg",
-    stock: 8500,
-    minimo: 4000,
-  },
-  {
-    id: "MAT-004",
-    nombre: 'Pino Bruto 2x2"',
-    familia: "Maderas",
-    unidad: "c/u",
-    stock: 150,
-    minimo: 300,
-  },
-  {
-    id: "MAT-005",
-    nombre: 'Clavo Corriente 3"',
-    familia: "Ferretería",
-    unidad: "kg",
-    stock: 80,
-    minimo: 100,
-  },
-  {
-    id: "MAT-006",
-    nombre: "Alambre Cocido #18",
-    familia: "Ferretería",
-    unidad: "kg",
-    stock: 450,
-    minimo: 200,
-  },
-];
 
 const TAB_STYLE = {
   active: {
@@ -114,6 +66,49 @@ export default function BodegaCentralPage() {
     observaciones: "",
   });
 
+  // ⚠ Barrido #4 Fase 2 (21-jul): antes esta página mostraba INVENTARIO_MOCK
+  // (Cemento Polpaico 1200 sacos…) y KPIs quemadas ("Ingresos Hoy: 4",
+  // "Vales Consumo: 12") como si fueran reales. Ahora lee la bodega REAL del
+  // proyecto activo vía useBodega. La bodega es por-proyecto (Firestore
+  // proyectos/{id}/...), así que se enlaza al proyecto activo del contexto.
+  const { activeProject } = useProject();
+  const proyectoId = activeProject?.id ?? "";
+  const { items, movimientos, loading } = useBodega(proyectoId);
+  const sinProyecto = !proyectoId;
+
+  // View-model: dominio ItemBodega → columnas de la tabla (mismos nombres que
+  // usaba el mock para no tocar el render).
+  const inventario = useMemo(
+    () =>
+      items.map((it) => ({
+        id: it.id,
+        nombre: it.nombre,
+        familia: it.categoria ?? "—",
+        unidad: it.unidad,
+        stock: it.stockActual,
+        minimo: it.stockCritico,
+      })),
+    [items],
+  );
+
+  // KPIs de movimientos: ingresos (ENTRADA) y vales de consumo (SALIDA) de HOY.
+  const inicioHoy = useMemo(() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }, []);
+  const { ingresosHoy, valesConsumoHoy } = useMemo(() => {
+    let ing = 0;
+    let val = 0;
+    for (const m of movimientos) {
+      const fecha = (m.fecha as { toDate?: () => Date })?.toDate?.();
+      if (!fecha || fecha < inicioHoy) continue;
+      if (m.tipo === "ENTRADA") ing++;
+      else if (m.tipo === "SALIDA") val++;
+    }
+    return { ingresosHoy: ing, valesConsumoHoy: val };
+  }, [movimientos, inicioHoy]);
+
   const getStockStatus = (stock: number, minimo: number) => {
     if (stock <= 0) return { label: "Sin Stock", variant: "red" as const };
     if (stock <= minimo)
@@ -127,10 +122,10 @@ export default function BodegaCentralPage() {
     setForm({ item: "", tipo: "Ingreso", cantidad: "", observaciones: "" });
   };
 
-  const bajoStockCount = INVENTARIO_MOCK.filter(
+  const bajoStockCount = inventario.filter(
     (i) => i.stock <= i.minimo,
   ).length;
-  const filtered = INVENTARIO_MOCK.filter(
+  const filtered = inventario.filter(
     (i) =>
       i.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
       i.id.toLowerCase().includes(searchTerm.toLowerCase()),
@@ -246,25 +241,25 @@ export default function BodegaCentralPage() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <TelemetryCard
           label="Total Ítems"
-          value={INVENTARIO_MOCK.length.toString()}
+          value={sinProyecto ? "—" : loading ? "…" : inventario.length.toString()}
           icon={Box}
           color="navy"
         />
         <TelemetryCard
           label="Alertas de Quiebre"
-          value={bajoStockCount.toString()}
+          value={sinProyecto ? "—" : loading ? "…" : bajoStockCount.toString()}
           icon={AlertTriangle}
           color="red"
         />
         <TelemetryCard
           label="Ingresos (Hoy)"
-          value="4"
+          value={sinProyecto ? "—" : loading ? "…" : ingresosHoy.toString()}
           icon={ArrowDownToLine}
           color="cyan"
         />
         <TelemetryCard
-          label="Vales Consumo"
-          value="12"
+          label="Vales Consumo (Hoy)"
+          value={sinProyecto ? "—" : loading ? "…" : valesConsumoHoy.toString()}
           icon={ArrowUpFromLine}
           color="orange"
         />
@@ -395,9 +390,30 @@ export default function BodegaCentralPage() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((item, i) => {
-                  const status = getStockStatus(item.stock, item.minimo);
-                  const alerta = item.stock <= item.minimo;
+                {(sinProyecto || loading || filtered.length === 0) && (
+                  <tr>
+                    <td
+                      colSpan={7}
+                      style={{
+                        padding: "48px 16px",
+                        textAlign: "center",
+                        color: "var(--text-muted)",
+                        fontSize: "13px",
+                      }}
+                    >
+                      {sinProyecto
+                        ? "Selecciona un proyecto activo para ver su bodega."
+                        : loading
+                          ? "Cargando inventario…"
+                          : "Bodega sin inventario. Registra el primer ingreso de material."}
+                    </td>
+                  </tr>
+                )}
+                {!sinProyecto &&
+                  !loading &&
+                  filtered.map((item, i) => {
+                    const status = getStockStatus(item.stock, item.minimo);
+                    const alerta = item.stock <= item.minimo;
                   return (
                     <motion.tr
                       key={item.id}
@@ -567,7 +583,7 @@ export default function BodegaCentralPage() {
                 required
               >
                 <option value="">Seleccione material...</option>
-                {INVENTARIO_MOCK.map((m) => (
+                {inventario.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.id} - {m.nombre}
                   </option>
