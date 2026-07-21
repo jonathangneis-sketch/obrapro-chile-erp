@@ -195,7 +195,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
             <button
               onClick={() =>
                 router.push(
-                  `/dashboard/proyectos/${projectId}/herramientas/apu`,
+                  `/dashboard/proyectos/${projectId}/presupuesto/apu`,
                 )
               }
               title="Ir al APU del proyecto para costear los materiales de la envolvente"

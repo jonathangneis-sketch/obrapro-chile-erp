@@ -712,7 +712,7 @@ export default function MemoriaSanitaria({
               <button
                 onClick={() =>
                   router.push(
-                    `/dashboard/proyectos/${projectId}/herramientas/apu`,
+                    `/dashboard/proyectos/${projectId}/presupuesto/apu`,
                   )
                 }
                 className="flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-bold transition-all hover:opacity-80"

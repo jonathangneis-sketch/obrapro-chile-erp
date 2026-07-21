@@ -895,7 +895,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
               <button
                 onClick={() =>
                   router.push(
-                    `/dashboard/proyectos/${projectId}/herramientas/apu`,
+                    `/dashboard/proyectos/${projectId}/presupuesto/apu`,
                   )
                 }
                 className="flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition-all hover:opacity-80"

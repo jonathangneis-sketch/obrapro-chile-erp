@@ -542,7 +542,7 @@ export default function ProgramacionPage() {
                     }}
                   >
                     <Link
-                      href={`/dashboard/proyectos/${p.id}/herramientas/programacion`}
+                      href={`/dashboard/proyectos/${p.id}/programacion`}
                       style={{
                         fontSize: "11px",
                         fontWeight: 700,

@@ -364,7 +364,7 @@ export default function ItemizadoPage() {
       setTimeout(() => {
         setGanttOk(false);
         router.push(
-          `/dashboard/proyectos/${proyectoId}/herramientas/programacion`,
+          `/dashboard/proyectos/${proyectoId}/programacion`,
         );
       }, 800);
     } catch (err) {

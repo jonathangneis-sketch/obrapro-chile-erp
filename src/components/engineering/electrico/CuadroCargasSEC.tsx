@@ -311,7 +311,7 @@ export default function CuadroCargasSEC({
                 <button
                   onClick={() =>
                     router.push(
-                      `/dashboard/proyectos/${projectId}/herramientas/apu`,
+                      `/dashboard/proyectos/${projectId}/presupuesto/apu`,
                     )
                   }
                   className="flex items-center gap-2 px-4 py-2.5 rounded-xl border text-[9px] font-black uppercase tracking-widest transition-all shadow-sm hover:opacity-80"
