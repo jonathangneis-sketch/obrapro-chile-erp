@@ -61,9 +61,10 @@ import {
   Briefcase,
   Truck,
   Bot,
-  ShieldAlert,
   GraduationCap,
   Gavel,
+  Ruler,
+  FileOutput,
 } from "lucide-react";
 
 // ── Tipos ──────────────────────────────────────────────────────────────────
@@ -97,9 +98,13 @@ type ProjectGroup = {
   href?: (id: string) => string;
   badge?: "beta" | "pronto";
   sub?: ProjectSub[];
+  isSection?: boolean;
 };
 
 // ── Navegación principal ───────────────────────────────────────────────────
+// Organizada por FASE DE TRABAJO (no por departamento): el flujo de valor
+// (preconstrucción = wedge) arriba; empresa al medio; material de consulta
+// al final. Reorganización 21-jul-2026 tras auditoría de IA de navegación.
 const MAIN_NAV: NavItem[] = [
   {
     id: "operations",
@@ -109,8 +114,8 @@ const MAIN_NAV: NavItem[] = [
   },
 
   {
-    id: "sec_ejecucion",
-    name: "Ejecución & Control",
+    id: "sec_precon",
+    name: "Preconstrucción",
     icon: Layers,
     isSection: true,
   },
@@ -120,6 +125,13 @@ const MAIN_NAV: NavItem[] = [
     icon: FolderOpen,
     permission: "proyectos",
     href: "/dashboard/proyectos",
+  },
+  {
+    id: "licitacion",
+    name: "Licitaciones y Estudios",
+    icon: Gavel,
+    permission: "crm",
+    href: "/dashboard/licitacion",
   },
   {
     id: "catalogo",
@@ -135,6 +147,20 @@ const MAIN_NAV: NavItem[] = [
     permission: "proyectos",
     href: "/dashboard/apus",
   },
+
+  {
+    id: "sec_empresa",
+    name: "Empresa",
+    icon: Layers,
+    isSection: true,
+  },
+  {
+    id: "finanzas",
+    name: "Finanzas",
+    icon: DollarSign,
+    permission: "finanzas",
+    href: "/dashboard/finanzas",
+  },
   {
     id: "abastecimiento",
     name: "Abastecimiento",
@@ -149,40 +175,19 @@ const MAIN_NAV: NavItem[] = [
     permission: "activos",
     href: "/dashboard/activos",
   },
-
-  {
-    id: "sec_admin",
-    name: "Administración & Finanzas",
-    icon: Layers,
-    isSection: true,
-  },
-  {
-    id: "finanzas",
-    name: "Finanzas",
-    icon: DollarSign,
-    permission: "finanzas",
-    href: "/dashboard/finanzas",
-  },
-  {
-    id: "crm",
-    name: "CRM",
-    icon: Briefcase,
-    permission: "crm",
-    href: "/dashboard/crm",
-  },
-  {
-    id: "licitacion",
-    name: "Licitaciones",
-    icon: Gavel,
-    permission: "crm",
-    href: "/dashboard/licitacion",
-  },
   {
     id: "rrhh",
     name: "Capital Humano",
     icon: Users,
     permission: "rrhh",
     href: "/dashboard/rrhh",
+  },
+  {
+    id: "crm",
+    name: "Comercial (CRM)",
+    icon: Briefcase,
+    permission: "crm",
+    href: "/dashboard/crm",
   },
   {
     id: "legal",
@@ -193,18 +198,10 @@ const MAIN_NAV: NavItem[] = [
   },
 
   {
-    id: "sec_data",
-    name: "Estrategia & Tecnología",
+    id: "sec_recursos",
+    name: "Recursos",
     icon: Layers,
     isSection: true,
-  },
-  {
-    id: "ia",
-    name: "IA ObraPro",
-    icon: Sparkles,
-    permission: "ia",
-    href: "/dashboard/ia",
-    badge: "pronto",
   },
   {
     id: "reportes",
@@ -231,62 +228,83 @@ const MAIN_NAV: NavItem[] = [
     icon: GraduationCap,
     href: "/dashboard/academia",
   },
+  {
+    id: "ia",
+    name: "IA ObraPro",
+    icon: Sparkles,
+    permission: "ia",
+    href: "/dashboard/ia",
+    badge: "pronto",
+  },
 ];
 
-// ── Navegación por proyecto — ciclo de vida constructivo ──────────────────
+// ── Navegación por proyecto ────────────────────────────────────────────────
+// El WEDGE (cubicación → presupuesto → programación → propuesta) va primero,
+// numerado y en orden de trabajo: la navegación cuenta el flujo de valor.
+// "Calidad y SSOMA" + "Prevención SSO" se fusionan (SSOMA ya incluye SSO).
+// Reorganización 21-jul-2026 tras auditoría de IA de navegación.
 const PROJECT_GROUPS: ProjectGroup[] = [
-  // ── SECCIÓN: CONCEPCIÓN Y DISEÑO ──
   {
     id: "resumen",
     name: "Resumen del Proyecto",
     icon: LayoutDashboard,
     href: (id) => `/dashboard/proyectos/${id}/resumen`,
   },
-  {
-    id: "documentacion",
-    name: "Documentación Legal",
-    icon: FolderOpen,
-    href: (id) => `/dashboard/proyectos/${id}/documentacion`,
-  },
-  {
-    id: "ingenieria",
-    name: "Ingeniería Base",
-    icon: Layers,
-    href: (id) => `/dashboard/proyectos/${id}/ingenieria`,
-  },
 
-  // ── SECCIÓN: PLANIFICACIÓN ECONÓMICA ──
+  {
+    id: "sec_estudio",
+    name: "Estudio y Propuesta",
+    icon: Layers,
+    isSection: true,
+  },
+  {
+    id: "cubicacion",
+    name: "1 · Cubicación",
+    icon: Ruler,
+    href: (id) => `/dashboard/proyectos/${id}/ingenieria/cubicacion`,
+  },
   {
     id: "costos",
-    name: "Presupuesto y Costos",
+    name: "2 · Presupuesto",
     icon: Hash,
     href: (id) => `/dashboard/proyectos/${id}/presupuesto`,
   },
   {
     id: "programacion",
-    name: "Programación Gantt",
+    name: "3 · Programación Gantt",
     icon: Calendar,
     href: (id) => `/dashboard/proyectos/${id}/programacion`,
   },
+  {
+    id: "propuesta",
+    name: "4 · Propuesta y Export",
+    icon: FileOutput,
+    href: (id) => `/dashboard/proyectos/${id}/presupuesto/general`,
+  },
+  {
+    id: "ingenieria",
+    name: "Ingeniería de Especialidades",
+    icon: Layers,
+    href: (id) => `/dashboard/proyectos/${id}/ingenieria`,
+  },
 
-  // ── SECCIÓN: EJECUCIÓN EN TERRENO ──
+  {
+    id: "sec_obra",
+    name: "Obra",
+    icon: Layers,
+    isSection: true,
+  },
   {
     id: "ejecucion",
-    name: "Ejecución / Terreno",
+    name: "Terreno y Avance",
     icon: HardHat,
     href: (id) => `/dashboard/proyectos/${id}/ejecucion`,
   },
   {
     id: "calidad",
-    name: "Calidad y SSOMA",
+    name: "Calidad y Prevención",
     icon: ShieldCheck,
     href: (id) => `/dashboard/proyectos/${id}/calidad`,
-  },
-  {
-    id: "sso",
-    name: "Prevención SSO",
-    icon: ShieldAlert,
-    href: (id) => `/dashboard/proyectos/${id}/sso`,
   },
   {
     id: "bodega",
@@ -296,15 +314,24 @@ const PROJECT_GROUPS: ProjectGroup[] = [
     badge: "pronto",
   },
 
-  // ── SECCIÓN: CONTROL FINANCIERO ──
+  {
+    id: "sec_admin_proy",
+    name: "Administración",
+    icon: Layers,
+    isSection: true,
+  },
   {
     id: "finanzas",
     name: "Control Financiero",
     icon: Receipt,
     href: (id) => `/dashboard/proyectos/${id}/finanzas`,
   },
-
-  // ── SECCIÓN: SOPORTE E IA ──
+  {
+    id: "documentacion",
+    name: "Documentación Legal",
+    icon: FolderOpen,
+    href: (id) => `/dashboard/proyectos/${id}/documentacion`,
+  },
   {
     id: "soporte",
     name: "IA del Proyecto",
@@ -761,6 +788,20 @@ function ProjectNav({
           const elements: React.ReactNode[] = [];
 
           for (const group of PROJECT_GROUPS) {
+            if (group.isSection) {
+              elements.push(
+                <div
+                  key={group.id}
+                  className="mt-7 mb-3 px-4 flex items-center gap-3"
+                >
+                  <span className="text-[10px] font-bold font-sora uppercase tracking-[0.25em] text-[var(--text-muted)] opacity-70">
+                    {group.name}
+                  </span>
+                  <div className="flex-1 h-px bg-gradient-to-r from-[var(--border-strong)] to-transparent opacity-20" />
+                </div>,
+              );
+              continue;
+            }
             if (!group.sub) {
               const href = group.href!(projectId);
               const active = isActive(href);
