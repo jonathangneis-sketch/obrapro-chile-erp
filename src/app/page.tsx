@@ -2,22 +2,22 @@ import { Metadata } from "next";
 import HighEndLanding from "./page-client";
 
 export const metadata: Metadata = {
-  title: "ObraPro Chile | Gana más Licitaciones con Automatización Extrema",
+  title: "ObraPro Chile | ERP de Construcción — Cubicación, Presupuesto NCh 1156 y Gantt",
   description:
-    "El único ERP para constructoras enfocado en ganar licitaciones. Auditor IA para Mercado Público, Motores Normativos y Control Extremo a Extremo.",
+    "ERP de construcción para el mercado chileno: cubicación por partidas, presupuesto con cierre NCh 1156, programación Gantt y propuesta exportable. Motores normativos RIC, RIDAA, DS 66, NCh 853 y NCh 433.",
   keywords: [
-    "ganar licitaciones construccion",
-    "mercado publico constructoras",
-    "software licitaciones chile",
-    "erp automatizacion obras",
-    "auditor IA mercado publico",
-    "cubicacion automatica",
-    "control de estados de pago",
+    "erp construccion chile",
+    "presupuesto de obra nch 1156",
+    "cubicacion por partidas",
+    "software presupuestos construccion",
+    "carta gantt obra",
+    "memoria calculo ric ridaa",
+    "estados de pago construccion",
   ],
   openGraph: {
-    title: "ObraPro Chile | El Motor que Gana Licitaciones",
+    title: "ObraPro Chile | De la cubicación a la propuesta",
     description:
-      "De la licitación en Mercado Público hasta el último Estado de Pago. Ingeniería Normativa, APU automático y control financiero de nivel NASA.",
+      "Cubicación, presupuesto con cierre NCh 1156, programación Gantt y propuesta exportable — la cadena completa de una obra en un solo sistema, calculando con la normativa chilena.",
     url: "https://obrapro.cl",
     siteName: "ObraPro",
     locale: "es_CL",
@@ -42,23 +42,7 @@ const faqSchema = {
       name: "¿Puedo controlar licitaciones de Mercado Público?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "Absolutamente. Nuestro Auditor IA analiza las bases de Mercado Público y verifica automáticamente los requisitos de capital, anexos (como el F30) y equipo técnico para evitar que tus ofertas queden inadmisibles.",
-      },
-    },
-    {
-      "@type": "Question",
-      name: "¿El Plan Freelancer realmente es gratis?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "Sí, el Plan Freelancer es 100% gratuito para personas naturales, ideal para ingenieros y arquitectos independientes que necesitan calculadoras normativas y gestión de 1 proyecto activo sin tarjeta de crédito.",
-      },
-    },
-    {
-      "@type": "Question",
-      name: "¿Se integra con facturación electrónica o SII?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "La integración directa con SII y Factura Electrónica está disponible exclusivamente en nuestro Plan Enterprise, enfocado a constructoras multi-obra y empresas de desarrollo inmobiliario.",
+        text: "Sí. El auditor de bases analiza los requisitos de la licitación — capital, anexos como el F30 y equipo técnico — para reducir el riesgo de que tu oferta quede inadmisible.",
       },
     },
     {
@@ -66,7 +50,23 @@ const faqSchema = {
       name: "¿Los Estados de Pago se conectan con el avance real?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "Efectivamente, el avance reportado desde terreno (porcentage de Gantt) se encadena matemáticamente a tus Análisis de Precios Unitarios (APU) para generar automáticamente el Estado de Pago mensual exacto.",
+        text: "Sí. El avance reportado desde terreno se encadena a los Análisis de Precios Unitarios (APU) para generar el Estado de Pago del período, con retenciones y respaldo documental.",
+      },
+    },
+    {
+      "@type": "Question",
+      name: "¿Se integra con facturación electrónica o SII?",
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: "La integración directa con SII y factura electrónica está en desarrollo y aún no forma parte del producto. Hoy el sistema cubre desde la cubicación hasta el estado de pago y su respaldo documental.",
+      },
+    },
+    {
+      "@type": "Question",
+      name: "¿Qué diferencia a ObraPro de un ERP administrativo?",
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: "Los ERP administrativos parten en la factura. ObraPro parte en la obra: cubica, calcula el presupuesto con cierre NCh 1156, programa el Gantt y genera la propuesta. La ingeniería y el dinero viven en el mismo sistema.",
       },
     },
   ],
