@@ -121,7 +121,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (sesion) {
       import("@sentry/nextjs").then((Sentry) => {
-        Sentry.setUser({ id: sesion.uid, empresaId: sesion.organizationId, rol: sesion.rol });
+        Sentry.setUser({ id: sesion.uid, empresaId: sesion.organizationId, rol: sesion.rolTenancy });
       });
     } else {
       import("@sentry/nextjs").then((Sentry) => {
@@ -180,27 +180,85 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           // Usuarios reales: resolver organización y GARANTIZAR el custom claim
           // de tenancy antes de exponer la sesión (Rules v2 lo exigen).
           import("firebase/firestore").then(({ doc, getDoc }) => {
-            getDoc(doc(db, "users", currentUser.uid))
+            getDoc(doc(db, "usuarios", currentUser.uid))
               .then(async (userDoc) => {
+                // ── Helpers RBAC unificado ─────────────────────────────────────
+                /**
+                 * Deriva el rolTenancy del mapa members de la organización.
+                 * El doc `usuarios/{uid}` puede tener un organizationId distinto
+                 * al org_{uid} si el usuario fue invitado a una empresa.
+                 */
+                const resolveRolTenancy = (
+                  orgId: string,
+                  uid: string,
+                  orgData?: Record<string, unknown>,
+                ): "owner" | "editor" | "lector" => {
+                  if (!orgData) return "owner";
+                  const members = orgData.members as Record<string, string> | undefined;
+                  const rolRaw = members?.[uid];
+                  if (rolRaw === "owner" || rolRaw === "editor" || rolRaw === "lector") {
+                    return rolRaw;
+                  }
+                  return "owner"; // fallback seguro: dueño de org personal
+                };
+
+                /**
+                 * Deriva rolAplicacion desde el campo `usuarios/{uid}.rolAplicacion`.
+                 * Si no existe (usuarios legacy), mapea desde rolTenancy.
+                 */
+                const resolveRolAplicacion = (
+                  firestoreRol: string | undefined,
+                  rolTenancy: "owner" | "editor" | "lector",
+                ): RolObrasPro => {
+                  if (firestoreRol) return firestoreRol as RolObrasPro;
+                  // Fallback para usuarios sin rolAplicacion en Firestore
+                  if (rolTenancy === "owner") return "SUPER_ADMIN";
+                  if (rolTenancy === "editor") return "ADMIN";
+                  return "CLIENTE";
+                };
+
                 if (userDoc.exists() && userDoc.data()?.organizationId) {
                   // Empresa configurada (personal o compartida vía invitación).
                   const organizationId = userDoc.data().organizationId as string;
                   await ensureOrgClaim(currentUser, organizationId);
+
+                  // Leer org para extraer rolTenancy real del mapa members
+                  let rolTenancy: "owner" | "editor" | "lector" = "owner";
+                  try {
+                    const orgSnap = await getDoc(doc(db, "organizaciones", organizationId));
+                    rolTenancy = resolveRolTenancy(
+                      organizationId,
+                      currentUser.uid,
+                      orgSnap.data() as Record<string, unknown> | undefined,
+                    );
+                  } catch { /* no-op: usa fallback owner */ }
+
+                  const rolAplicacion = resolveRolAplicacion(
+                    userDoc.data().rolAplicacion as string | undefined,
+                    rolTenancy,
+                  );
+
                   setSesion({
                     uid: currentUser.uid,
                     organizationId,
-                    rol: (userDoc.data().role as RolObrasPro) || "SUPER_ADMIN",
+                    rolTenancy,
+                    rolAplicacion,
+                    /** @deprecated */ rol: rolTenancy,
                   });
                 } else if (userDoc.exists()) {
                   // Doc sin organizationId → migración lazy a org personal (Fase 1→2).
-                  // El bootstrap de organizaciones/org_{uid} ocurre server-side en
-                  // /api/auth/claims (Admin SDK), evitando lecturas pre-claim.
                   const organizationId = orgPersonalId(currentUser.uid);
                   await ensureOrgClaim(currentUser, organizationId);
+                  const rolAplicacion = resolveRolAplicacion(
+                    userDoc.data().rolAplicacion as string | undefined,
+                    "owner",
+                  );
                   setSesion({
                     uid: currentUser.uid,
                     organizationId,
-                    rol: (userDoc.data().role as RolObrasPro) || "SUPER_ADMIN",
+                    rolTenancy: "owner",
+                    rolAplicacion,
+                    /** @deprecated */ rol: "owner",
                   });
                 } else {
                   // Sin doc → forzará onboarding (crear / unirse a organización).
@@ -213,7 +271,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 setSesion({
                   uid: currentUser.uid,
                   organizationId: orgPersonalId(currentUser.uid),
-                  rol: "SUPER_ADMIN",
+                  rolTenancy: "owner",
+                  rolAplicacion: "SUPER_ADMIN",
+                  /** @deprecated */ rol: "owner",
                 });
                 setLoading(false);
               });

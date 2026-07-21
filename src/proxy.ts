@@ -1,23 +1,60 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { verifyFirebaseToken } from "@/lib/auth/verifySession";
+import { checkRateLimitRedis, isRateLimitConfigured } from "@/lib/security/rateLimitRedis";
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  ObraPro Chile — Proxy (Middleware Next 16+)
 //  Rate Limiting + Bot Detection + Security Headers + JWT Auth
 // ─────────────────────────────────────────────────────────────────────────────
 
-const ipStore = new Map<string, { count: number; windowStart: number }>();
+// ─── Rate Limiting ───────────────────────────────────────────────────────────
+//
+// PRIMARIO: Upstash Redis (sliding window, persiste entre instancias serverless)
+// FALLBACK:  Map in-memory (funciona en dev local o si Redis no está configurado)
+//
+// Cuándo usar cada uno:
+//   - Producción (Vercel / Cloud Run)  → Redis (configurar UPSTASH_* en env)
+//   - Desarrollo local                 → Map in-memory (automático, sin config)
+
+// Fallback in-memory (para desarrollo sin Redis configurado)
+const _ipStore = new Map<string, { count: number; windowStart: number }>();
 const RATE_LIMITS = {
-  auth: { limit: 10, windowMs: 60_000 },
-  api: { limit: 120, windowMs: 60_000 },
+  auth:    { limit: 10,  windowMs: 60_000 },
+  api:     { limit: 120, windowMs: 60_000 },
   default: { limit: 300, windowMs: 60_000 },
 };
 
-function getRateLimit(pathname: string) {
-  if (pathname.startsWith("/api/auth")) return RATE_LIMITS.auth;
+function _getRateLimitCfg(pathname: string) {
+  if (pathname.startsWith("/api/auth") || pathname.startsWith("/login")) return RATE_LIMITS.auth;
   if (pathname.startsWith("/api")) return RATE_LIMITS.api;
   return RATE_LIMITS.default;
+}
+
+function _checkRateLimitLocal(ip: string, pathname: string): boolean {
+  const { limit, windowMs } = _getRateLimitCfg(pathname);
+  const now = Date.now();
+  const bucket = pathname.startsWith("/api/auth") || pathname.startsWith("/login") ? "auth"
+    : pathname.startsWith("/api") ? "api" : "default";
+  const key = `${ip}:${bucket}`;
+  const entry = _ipStore.get(key);
+  if (!entry || now - entry.windowStart > windowMs) {
+    _ipStore.set(key, { count: 1, windowStart: now });
+    return true;
+  }
+  entry.count++;
+  return entry.count <= limit;
+}
+
+let _lastCleanup = Date.now();
+function _maybeCleanupLocal() {
+  const now = Date.now();
+  if (now - _lastCleanup > 300_000) {
+    _lastCleanup = now;
+    for (const [key, entry] of _ipStore.entries()) {
+      if (now - entry.windowStart > 120_000) _ipStore.delete(key);
+    }
+  }
 }
 
 function getClientIP(req: NextRequest): string {
@@ -29,36 +66,10 @@ function getClientIP(req: NextRequest): string {
   );
 }
 
-function checkRateLimit(ip: string, pathname: string): boolean {
-  const { limit, windowMs } = getRateLimit(pathname);
-  const now = Date.now();
-  const key = `${ip}:${pathname.startsWith("/api/auth") ? "auth" : pathname.startsWith("/api") ? "api" : "default"}`;
-  const entry = ipStore.get(key);
-
-  if (!entry || now - entry.windowStart > windowMs) {
-    ipStore.set(key, { count: 1, windowStart: now });
-    return true;
-  }
-  entry.count++;
-  if (entry.count > limit) return false;
-  return true;
-}
-
-let lastCleanup = Date.now();
-function maybeCleanup() {
-  const now = Date.now();
-  if (now - lastCleanup > 300_000) {
-    lastCleanup = now;
-    for (const [key, entry] of ipStore.entries()) {
-      if (now - entry.windowStart > 120_000) ipStore.delete(key);
-    }
-  }
-}
-
 const BAD_BOTS = /sqlmap|nikto|nmap|masscan|zgrab|curl\/7\.[0-4]/i;
 
 export async function proxy(request: NextRequest) {
-  maybeCleanup();
+  _maybeCleanupLocal();
   const { pathname } = request.nextUrl;
   const ip = getClientIP(request);
   const ua = request.headers.get("user-agent") || "";
@@ -66,17 +77,30 @@ export async function proxy(request: NextRequest) {
   // 1. Bloquear bots
   if (BAD_BOTS.test(ua)) return new NextResponse("Forbidden", { status: 403 });
 
-  // 2. Rate limiting
-  if (pathname.startsWith("/api")) {
-    if (!checkRateLimit(ip, pathname)) {
-      const { windowMs } = getRateLimit(pathname);
+  // 2. Rate limiting — rutas API + /login
+  const needsRateLimit = pathname.startsWith("/api") || pathname.startsWith("/login");
+  if (needsRateLimit) {
+    let allowed = true;
+    let retryAfterSeconds = 60;
+
+    if (isRateLimitConfigured()) {
+      // PRIMARIO: Redis (serverless-safe, persiste entre instancias)
+      const result = await checkRateLimitRedis(ip, pathname);
+      allowed = result.allowed;
+      retryAfterSeconds = result.retryAfterSeconds;
+    } else {
+      // FALLBACK: Map in-memory (desarrollo local)
+      allowed = _checkRateLimitLocal(ip, pathname);
+    }
+
+    if (!allowed) {
       return new NextResponse(
         JSON.stringify({ error: "Too Many Requests. Intenta de nuevo." }),
         {
           status: 429,
           headers: {
             "Content-Type": "application/json",
-            "Retry-After": String(Math.ceil(windowMs / 1000)),
+            "Retry-After": String(retryAfterSeconds),
           },
         },
       );

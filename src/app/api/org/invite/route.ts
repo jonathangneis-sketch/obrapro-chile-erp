@@ -4,6 +4,12 @@ import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 import { sendEmailInvitacion } from "@/lib/services/email/invitacion";
 
 const ROLES_VALIDOS = new Set(["owner", "editor", "lector"]);
+// Roles granulares de aplicación (RolObrasPro) válidos para invitación
+const ROLES_APLICACION_VALIDOS = new Set([
+  "SUPER_ADMIN", "ADMIN", "GERENTE_PROYECTO", "JEFE_TERRENO",
+  "PRESUPUESTADOR", "RRHH", "CONTADOR", "BODEGUERO",
+  "ITO", "CLIENTE", "SUBCONTRATISTA",
+]);
 // Quién puede invitar: owner y editor. El lector es de solo lectura.
 const ROLES_QUE_INVITAN = new Set(["owner", "editor"]);
 const DIAS_VALIDEZ = 7;
@@ -17,7 +23,7 @@ const DIAS_VALIDEZ = 7;
  *
  * Solo owner/editor pueden invitar (se verifica contra members server-side).
  *
- * Body: { idToken: string, email: string, rol?: "owner"|"editor"|"lector" }
+ * Body: { idToken: string, email: string, rol?: "owner"|"editor"|"lector", rolAplicacion?: RolObrasPro }
  * Devuelve: { ok, invId, token, link, expiresAt }
  */
 export async function POST(request: NextRequest) {
@@ -26,9 +32,14 @@ export async function POST(request: NextRequest) {
       idToken?: string;
       email?: string;
       rol?: string;
+      rolAplicacion?: string;
     };
     const { idToken, email } = body;
     const rol = body.rol ?? "editor";
+    // rolAplicacion por defecto: mapea desde rol de tenancy
+    const rolAplicacion =
+      body.rolAplicacion ??
+      (rol === "owner" ? "SUPER_ADMIN" : rol === "lector" ? "CLIENTE" : "ADMIN");
 
     if (!idToken || !email) {
       return NextResponse.json(
@@ -38,6 +49,9 @@ export async function POST(request: NextRequest) {
     }
     if (!ROLES_VALIDOS.has(rol)) {
       return NextResponse.json({ error: "Rol inválido" }, { status: 400 });
+    }
+    if (!ROLES_APLICACION_VALIDOS.has(rolAplicacion)) {
+      return NextResponse.json({ error: "rolAplicacion inválido" }, { status: 400 });
     }
 
     // 1. Verificar token y obtener uid + organizationId del claim.
@@ -89,12 +103,32 @@ export async function POST(request: NextRequest) {
       organizacionNombre: (orgData.nombre as string) ?? "Organización",
       email: email.trim().toLowerCase(),
       rol,
+      rolAplicacion, // guardado para asignarlo al aceptar la invitación
       token,
       estado: "pendiente",
       creadoPor: uid,
       creadoEn: new Date().toISOString(),
       expiresAt,
     });
+
+    // Escribir rolAplicacion en usuarios/{uid del invitado} si ya existe en Firestore.
+    // (Si el invitado aún no tiene cuenta, se asigna al aceptar en /api/org/join)
+    try {
+      const existingUsers = await adminDb()
+        .collection("usuarios")
+        .where("email", "==", email.trim().toLowerCase())
+        .limit(1)
+        .get();
+      if (!existingUsers.empty) {
+        const existingUserRef = existingUsers.docs[0].ref;
+        await existingUserRef.set(
+          { rolAplicacion, organizationId },
+          { merge: true },
+        );
+      }
+    } catch {
+      // No-fatal: el rolAplicacion se asignará al aceptar la invitación
+    }
 
     const origin =
       process.env.NEXT_PUBLIC_APP_URL ?? request.headers.get("origin") ?? "";

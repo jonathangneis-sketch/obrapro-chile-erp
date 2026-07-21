@@ -26,6 +26,8 @@
     "@radix-ui/react-progress": "^1.1.9",
     "@sentry/nextjs": "^10.57.0",
     "@types/papaparse": "^5.5.2",
+    "@upstash/ratelimit": "^2.0.8",
+    "@upstash/redis": "^1.38.0",
     "ai": "^6.0.182",
     "browser-image-compression": "^2.0.2",
     "class-variance-authority": "^0.7.1",

@@ -24,6 +24,7 @@ const h = vi.hoisted(() => {
     organizaciones: {},
     invitaciones: {},
     users: {},
+    usuarios: {},
     billing_orders: {},
   };
   let auto = 0;
@@ -272,10 +273,11 @@ describe("POST /api/org/join", () => {
     expect(h.claimsSet["uid_new"]).toMatchObject({
       organizationId: "org_A",
       role: "editor",
+      rolAplicacion: "editor",
     });
-    expect(h.store.users["uid_new"]).toMatchObject({
+    expect(h.store.usuarios["uid_new"]).toMatchObject({
       organizationId: "org_A",
-      role: "editor",
+      rolAplicacion: "editor",
     });
   });
 

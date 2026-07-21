@@ -84,8 +84,15 @@ export async function POST(request: NextRequest) {
     }
 
     const organizationId = inv.organizationId as string;
-    // rol es ahora un RolObrasPro completo (GERENTE_PROYECTO, JEFE_TERRENO, etc.)
-    const rol = (inv.rol as string) ?? "GERENTE_PROYECTO";
+
+    // RBAC unificado: la invitación lleva rolAplicacion (RolObrasPro) y opcionalmente
+    // el rolTenancy (owner/editor/lector). Si no viene rolTenancy, se deriva del
+    // rolAplicacion: roles de gestión → editor, roles de solo lectura → lector.
+    const rolAplicacion = (inv.rolAplicacion as string) ?? (inv.rol as string) ?? "ADMIN";
+    const READ_ONLY_ROLES = new Set(["ITO", "CLIENTE", "SUBCONTRATISTA"]);
+    const rolTenancy: "owner" | "editor" | "lector" = READ_ONLY_ROLES.has(rolAplicacion)
+      ? "lector"
+      : "editor";
 
     // Verificar que la organización existe
     const orgRef = adminDb().collection("organizaciones").doc(organizationId);
@@ -97,22 +104,22 @@ export async function POST(request: NextRequest) {
     // 3-5. Escritura atómica: membresía + marcar invitación + datos del usuario.
     const batch = adminDb().batch();
 
-    // Guardar en org.members con el RolObrasPro
-    batch.update(orgRef, { [`members.${uid}`]: rol });
+    // 3. Actualizar org.members con rolTenancy (owner/editor/lector = lo que Firestore Rules usa)
+    batch.update(orgRef, { [`members.${uid}`]: rolTenancy });
 
-    // Marcar invitación como aceptada
+    // 4. Marcar invitación como aceptada
     batch.update(invDoc.ref, {
       estado: "aceptada",
       aceptadaPor: uid,
       aceptadaEn: new Date().toISOString(),
     });
 
-    // Persistir datos del usuario con organizationId y rol ObraPro
+    // 5. Persistir en usuarios/{uid} (colección canónica) con ambos roles
     batch.set(
-      adminDb().collection("users").doc(uid),
+      adminDb().collection("usuarios").doc(uid),
       {
         organizationId,
-        role: rol, // RolObrasPro correcto (no "editor" legacy)
+        rolAplicacion,             // RolObrasPro: para UI y PERMISSIONS map
         email: emailUsuario ?? FieldValue.delete(),
         updatedAt: new Date().toISOString(),
       },
@@ -121,13 +128,20 @@ export async function POST(request: NextRequest) {
 
     await batch.commit();
 
-    // 6. Otorgar custom claim con RolObrasPro para que el RBAC de módulos funcione al instante.
-    await adminAuth().setCustomUserClaims(uid, { organizationId, role: rol });
+    // 6. Setear ambos custom claims en el JWT
+    //    role        = rolTenancy  → Firestore Rules lo usa
+    //    rolAplicacion = RolObrasPro → la UI (PERMISSIONS map) lo usa
+    await adminAuth().setCustomUserClaims(uid, {
+      organizationId,
+      role: rolTenancy,
+      rolAplicacion,
+    });
 
     return NextResponse.json({
       ok: true,
       organizationId,
-      role: rol,
+      rolTenancy,
+      rolAplicacion,
       message:
         "Te uniste a la organización. Refresca el token con getIdToken(true).",
     });

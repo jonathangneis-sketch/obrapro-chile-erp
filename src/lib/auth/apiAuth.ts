@@ -35,8 +35,14 @@ export interface AuthResult {
    * un miembro invitado tiene un organizationId distinto de su org_{uid}.
    */
   organizationId: string | undefined;
-  /** Rol del usuario en la organización: 'owner' | 'editor' | 'lector' | undefined. */
+  /** Rol de tenancy: 'owner' | 'editor' | 'lector' | undefined. Usado por Firestore Rules. */
   role: string | undefined;
+  /**
+   * Rol granular de aplicación (RolObrasPro) del custom claim.
+   * undefined para usuarios legacy hasta que /api/auth/claims lo inyecte.
+   * Solo para UI/PERMISSIONS — Firestore Rules ignora este claim.
+   */
+  rolAplicacion: string | undefined;
   /** Payload completo del JWT (por si se necesitan claims adicionales). */
   payload: JWTPayload;
   /** Siempre null cuando uid está presente. */
@@ -112,6 +118,7 @@ export async function verifyRequestAuth(
       organizationId:
         (payload.organizationId as string | undefined) ?? undefined,
       role: (payload.role as string | undefined) ?? undefined,
+      rolAplicacion: (payload.rolAplicacion as string | undefined) ?? undefined,
       payload,
       error: null,
     };
@@ -139,8 +146,13 @@ export interface AuthContext {
    * datos: un miembro invitado tiene una org distinta de su org_{uid}.
    */
   organizationId: string | undefined;
-  /** Rol del usuario en la organización: 'owner' | 'editor' | 'lector' | undefined. */
+  /** Rol de tenancy: 'owner' | 'editor' | 'lector' | undefined. Firestore Rules lo usa. */
   role: string | undefined;
+  /**
+   * Rol granular de aplicación (RolObrasPro). Viene del custom claim inyectado
+   * por /api/auth/claims. undefined para usuarios legacy. Solo para UI/PERMISSIONS.
+   */
+  rolAplicacion: string | undefined;
   payload: JWTPayload;
 }
 
@@ -221,6 +233,7 @@ export function withAuth(handler: AuthedHandler) {
       uid: result.uid,
       organizationId: result.organizationId,
       role: result.role,
+      rolAplicacion: result.rolAplicacion,
       payload: result.payload,
     });
   };

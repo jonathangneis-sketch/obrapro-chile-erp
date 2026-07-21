@@ -29,6 +29,7 @@ import {
   EmpresaDatos,
   orgPersonalId,
 } from "@/types/organizacion";
+import type { RolObrasPro } from "@/types/core";
 import { safeGetItem, safeSetItem } from "@/lib/utils/storage";
 
 const cacheKey = (uid: string) => `obrapro_org_${uid}`;
@@ -61,7 +62,9 @@ export const organizacionService = {
     const sesion: SesionActiva = {
       uid: user.uid,
       organizationId: org.id,
-      rol: "SUPER_ADMIN",
+      rolTenancy: "owner",
+      rolAplicacion: "SUPER_ADMIN" as RolObrasPro,
+      /** @deprecated usar rolTenancy */ rol: "owner",
     };
 
     if (!isFirebaseReady || user.uid.startsWith("demo-") || user.isAnonymous) {

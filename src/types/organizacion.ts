@@ -12,6 +12,8 @@
  * en Fase 2+ sin cambiar este contrato.
  */
 
+import type { RolObrasPro } from "@/types/core";
+
 export type RolMiembro = "owner" | "editor" | "lector";
 
 /**
@@ -49,13 +51,27 @@ export interface EmpresaDatos {
   giro?: string;
 }
 
-/** Sesión expuesta por AuthContext una vez resuelta la organización. */
+/**
+ * Sesión expuesta por AuthContext una vez resuelta la organización.
+ *
+ * Arquitectura RBAC unificada (2026-07-21):
+ *   - rolTenancy  → owner/editor/lector. Viene del JWT custom claim (Firestore Rules).
+ *                   Se deriva de organizaciones/{orgId}.members[uid].
+ *   - rolAplicacion → RolObrasPro (11 valores). Viene de usuarios/{uid}.rolAplicacion.
+ *                   Se usa para show/hide de módulos en la UI (PERMISSIONS map).
+ *
+ * Campo `rol` (deprecated): alias de rolTenancy. Se mantiene por compatibilidad
+ * con código existente — no agregar lógica nueva sobre él.
+ */
 export interface SesionActiva {
   uid: string;
   organizationId: string;
+  /** Rol de tenancy: owner | editor | lector — del JWT claim. Firestore Rules lo usan. */
+  rolTenancy: RolMiembro;
+  /** Rol granular de aplicación: RolObrasPro — de usuarios/{uid}. UI (PERMISSIONS map). */
+  rolAplicacion: RolObrasPro;
   /**
-   * Rol RBAC de la aplicación. En Fase 1 siempre "SUPER_ADMIN" para el dueño.
-   * Acepta tanto RolObrasPro (SUPER_ADMIN, ADMIN, ...) como RolMiembro legacy.
+   * @deprecated Usar rolTenancy. Alias mantenido por compatibilidad con código existente.
    */
   rol: string;
 }

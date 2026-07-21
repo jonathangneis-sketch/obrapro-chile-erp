@@ -78,17 +78,40 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 3. Setear el claim solo tras verificar membresía. El `role` se deriva del
-    //    mapa members (fuente de verdad), nunca de lo que mande el cliente.
+    // 3. Leer rolAplicacion de usuarios/{uid} (RBAC granular de UI).
+    //    Si no existe (usuario legacy), se deriva del rolTenancy.
+    //    Este claim es solo para la UI; Firestore Rules solo usa `role`.
+    let rolAplicacion: string;
+    try {
+      const userSnap = await adminDb().collection("usuarios").doc(uid).get();
+      const stored = userSnap.data()?.rolAplicacion as string | undefined;
+      if (stored) {
+        rolAplicacion = stored;
+      } else {
+        // Fallback para usuarios sin rolAplicacion en Firestore
+        if (rolMiembro === "owner") rolAplicacion = "SUPER_ADMIN";
+        else if (rolMiembro === "editor") rolAplicacion = "ADMIN";
+        else rolAplicacion = "CLIENTE";
+      }
+    } catch {
+      // No-fatal: si Firestore falla, derivamos del rol de tenancy
+      if (rolMiembro === "owner") rolAplicacion = "SUPER_ADMIN";
+      else if (rolMiembro === "editor") rolAplicacion = "ADMIN";
+      else rolAplicacion = "CLIENTE";
+    }
+
+    // 4. Setear claims: `role` para Firestore Rules, `rolAplicacion` para la UI.
     await adminAuth().setCustomUserClaims(uid, {
       organizationId,
       role: rolMiembro,
+      rolAplicacion,
     });
 
     return NextResponse.json({
       ok: true,
       organizationId,
       role: rolMiembro,
+      rolAplicacion,
       message:
         "Custom claims verificados y actualizados. Refresca el ID token en el cliente con getIdToken(true).",
     });
