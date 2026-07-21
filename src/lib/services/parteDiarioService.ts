@@ -34,7 +34,15 @@ export interface ParteDiarioData {
 
 /**
  * Guarda el reporte del Parte Diario en Firestore (soporta modo Offline).
- * Ruta de guardado: obras/{empresaId}/proyectos/{proyectoId}/partes_diarios/{fechaYYYYMMDD}
+ * Ruta de guardado: proyectos/{proyectoId}/partes_diarios/{fechaYYYYMMDD}
+ *
+ * ⚠ MIGRACIÓN obras/→proyectos/ Paso 3 (21-jul-2026, CERRADA): el write
+ * legado a obras/{empresaId}/proyectos/{id}/partes_diarios se retiró tras
+ * confirmar con el backfill (scripts/backfill-partes-diarios.ts, ejecutado
+ * en producción) que la colección legada estaba VACÍA — 0 partes que migrar.
+ * `empresaId` se mantiene en la firma por compatibilidad con el caller
+ * (ejecucion/parte-diario/page.tsx) y como validación de entrada, aunque ya
+ * no participa en la ruta de escritura.
  */
 export async function guardarParteDiario(
   empresaId: string,
@@ -49,22 +57,6 @@ export async function guardarParteDiario(
   // Generamos la referencia al documento del parte diario del día en el schema V3
   const batch = writeBatch(db);
 
-  const docRef = doc(
-    db,
-    "obras",
-    empresaId,
-    "proyectos",
-    proyectoId,
-    "partes_diarios",
-    fechaStr,
-  );
-
-  // ⚠ MIGRACIÓN obras/→proyectos/ Paso 1 (21-jul-2026): doble escritura
-  // ADITIVA. El parte se escribe también en el hogar canónico
-  // proyectos/{id}/partes_diarios (mismo path que offlineQueueService y que
-  // leen dashboard/copiloto). Se mantiene el write legado obras/ para no
-  // romper nada mientras se hace el backfill (Paso 2); se retirará en el
-  // Paso 3. Ambos en el mismo batch → atómico.
   const docRefCanonico = doc(
     db,
     "proyectos",
@@ -81,7 +73,6 @@ export async function guardarParteDiario(
   };
 
   // 1. Guardar el Parte Diario (con merge por si hay reportes paralelos)
-  batch.set(docRef, payload, { merge: true });
   batch.set(docRefCanonico, payload, { merge: true });
 
   // 2. Consolidar el avance en el hogar canónico de Partida

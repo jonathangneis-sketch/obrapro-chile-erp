@@ -455,8 +455,15 @@ describe("ObraPro Firestore Security Rules", () => {
       );
     });
 
-    it("obras/{empresaId}/proyectos/{id}/partidas — permite al miembro con permiso, rechaza al ajeno", async () => {
-      await assertSucceeds(
+    it("obras/{empresaId}/** — regla legado retirada (migración Paso 3, 21-jul-2026): cae al fallback deny-all", async () => {
+      // El modelo paralelo obras/{empresaId}/proyectos/{id}/** fue reemplazado
+      // por proyectos/{id}/** (canónico). El backfill (scripts/backfill-
+      // partes-diarios.ts) confirmó 0 documentos en el path legado en
+      // producción, y ningún código sigue leyendo/escribiendo obras/ en
+      // Firestore. La regla se retiró; ahora cualquier acceso a obras/ debe
+      // fallar por el fallback "denegar todo lo demás", incluso para un
+      // editor legítimo de la organización.
+      await assertFails(
         ctxEditorA()
           .collection("obras")
           .doc(ORG_A)

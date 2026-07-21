@@ -316,17 +316,6 @@ service cloud.firestore {
       allow write: if esOwnerOEditor(orgId);
     }
 
-    /**
-     * obras/{empresaId}/proyectos/{proyectoId}/** — modelo paralelo legado
-     * usado por Parte Diario, EDP y Cubicaciones (cubicacionService,
-     * parteDiarioService). {empresaId} es el organizationId real, literal
-     * en la ruta (igual que "empresas" arriba, distinto nombre de raíz).
-     */
-    match /obras/{empresaId}/{path=**} {
-      allow read: if isMiembro(empresaId);
-      allow write: if esOwnerOEditor(empresaId);
-    }
-
     // ── configuracion_economica/global — valores por defecto de referencia ────
     //  Documento único, no pertenece a ninguna organización. Cualquier usuario
     //  autenticado puede leerlo (son valores de referencia, no datos sensibles).
