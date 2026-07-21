@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   FileText,
   Search,
@@ -11,6 +11,10 @@ import {
   DollarSign,
   Calendar,
 } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
+import { SubcontratoRepository } from "@/lib/repositories/SubcontratoRepo";
+import { Subcontrato } from "@/types/subcontratos";
 import {
   EngineeringCard,
   StatusBadge,
@@ -25,48 +29,6 @@ import {
 } from "@/components/ui/dialog";
 import { motion } from "framer-motion";
 
-const SUBCONTRATOS_MOCK = [
-  {
-    id: "SUB-2026-01",
-    proveedor: "Excavaciones Robles",
-    especialidad: "Movimiento de Tierras",
-    monto: 45000000,
-    avance: 45,
-    estado: "Vigente",
-    f30: "Al Día",
-    retencion: 2250000,
-  },
-  {
-    id: "SUB-2026-02",
-    proveedor: "Instalaciones ElecSur",
-    especialidad: "Eléctrico",
-    monto: 12000000,
-    avance: 10,
-    estado: "Vigente",
-    f30: "Pendiente",
-    retencion: 600000,
-  },
-  {
-    id: "SUB-2026-03",
-    proveedor: "Climatización Austral",
-    especialidad: "Clima",
-    monto: 8500000,
-    avance: 0,
-    estado: "Firma Pendiente",
-    f30: "N/A",
-    retencion: 0,
-  },
-  {
-    id: "SUB-2026-04",
-    proveedor: "Pinturas Tricolor",
-    especialidad: "Terminaciones",
-    monto: 5400000,
-    avance: 100,
-    estado: "Finalizado",
-    f30: "Al Día",
-    retencion: 0,
-  },
-];
 
 const getF30Variant = (f30: string) => {
   if (f30 === "Al Día") return "green" as const;
@@ -84,6 +46,7 @@ const getEstadoVariant = (estado: string) => {
 const fmt = (n: number) => "$" + n.toLocaleString("es-CL");
 
 export default function SubcontratosPage() {
+  const { sesion } = useAuth();
   const [searchTerm, setSearchTerm] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState({
@@ -92,17 +55,88 @@ export default function SubcontratosPage() {
     monto: "",
   });
 
+  // ⚠ Barrido #4 Fase 2 (21-jul): antes esta página mostraba 4 subcontratos
+  // MOCK (Excavaciones Robles $45M, etc.) y KPIs quemadas ($450M, 1, 3) como
+  // si fueran reales. Ahora lee los subcontratos reales de la organización.
+  const [subcontratos, setSubcontratos] = useState<Subcontrato[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const orgId = sesion?.organizationId;
+    if (!orgId) {
+      setLoading(false);
+      return;
+    }
+    let vigente = true;
+    const repo = new SubcontratoRepository();
+    repo
+      .listByOrganizationFlat(orgId)
+      .then((data) => {
+        if (vigente) setSubcontratos(data);
+      })
+      .catch((err) => {
+        console.error(err);
+        if (vigente)
+          toast.error(
+            "No se pudieron cargar los subcontratos. Revisa tu conexión y recarga.",
+          );
+      })
+      .finally(() => {
+        if (vigente) setLoading(false);
+      });
+    return () => {
+      vigente = false;
+    };
+  }, [sesion?.organizationId]);
+
   const handleCrear = (e: React.FormEvent) => {
     e.preventDefault();
+    // TODO: crear subcontrato real requiere RUT + F30 (fuera de este form).
     setModalOpen(false);
     setForm({ proveedor: "", especialidad: "", monto: "" });
   };
 
-  const filtered = SUBCONTRATOS_MOCK.filter(
+  // View-model: mapea el dominio Subcontrato a las columnas de la tabla.
+  // Los campos que el dominio NO rastrea (avance, estado de ciclo de vida)
+  // usan valores honestos por defecto — nunca un porcentaje inventado.
+  const rows = useMemo(
+    () =>
+      subcontratos.map((s) => ({
+        id: s.id,
+        proveedor: s.razonSocial,
+        especialidad: s.especialidad,
+        monto: s.montoContratoNeto,
+        avance: 0, // sin avance registrado en el dominio (honesto, no inventado)
+        retencion: Math.round(
+          s.montoContratoNeto * (s.porcentajeRetencionGarantia / 100),
+        ),
+        f30: s.tieneF30AlDia ? "Al Día" : "Pendiente",
+        estado:
+          s.tieneF30AlDia && s.tieneF30_1AlDia ? "Vigente" : "Firma Pendiente",
+      })),
+    [subcontratos],
+  );
+
+  const filtered = rows.filter(
     (s) =>
       s.proveedor.toLowerCase().includes(searchTerm.toLowerCase()) ||
       s.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
       s.especialidad.toLowerCase().includes(searchTerm.toLowerCase()),
+  );
+
+  // KPIs reales computadas desde los subcontratos cargados.
+  const kpiActivos = subcontratos.length;
+  const kpiMonto = subcontratos.reduce(
+    (acc, s) => acc + s.montoContratoNeto,
+    0,
+  );
+  const kpiAlertasF30 = subcontratos.filter(
+    (s) => !s.tieneF30AlDia || !s.tieneF30_1AlDia,
+  ).length;
+  const kpiRetencion = subcontratos.reduce(
+    (acc, s) =>
+      acc + Math.round(s.montoContratoNeto * (s.porcentajeRetencionGarantia / 100)),
+    0,
   );
 
   return (
@@ -196,25 +230,25 @@ export default function SubcontratosPage() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <TelemetryCard
           label="Subcontratos Activos"
-          value="12"
+          value={loading ? "…" : String(kpiActivos)}
           icon={FileSignature}
           color="navy"
         />
         <TelemetryCard
           label="Monto Comprometido"
-          value="$450M"
+          value={loading ? "…" : fmt(kpiMonto)}
           icon={DollarSign}
           color="navy"
         />
         <TelemetryCard
           label="Alertas F30/F30-1"
-          value="1"
+          value={loading ? "…" : String(kpiAlertasF30)}
           icon={AlertCircle}
           color="red"
         />
         <TelemetryCard
-          label="EDPs Próximos"
-          value="3"
+          label="Retención Total"
+          value={loading ? "…" : fmt(kpiRetencion)}
           icon={Calendar}
           color="orange"
         />
@@ -318,7 +352,25 @@ export default function SubcontratosPage() {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((sub, i) => (
+              {(loading || filtered.length === 0) && (
+                <tr>
+                  <td
+                    colSpan={8}
+                    style={{
+                      padding: "48px 16px",
+                      textAlign: "center",
+                      color: "var(--text-muted)",
+                      fontSize: "13px",
+                    }}
+                  >
+                    {loading
+                      ? "Cargando subcontratos…"
+                      : "Sin subcontratos registrados. Crea el primero para comenzar el control de contratos y F30."}
+                  </td>
+                </tr>
+              )}
+              {!loading &&
+                filtered.map((sub, i) => (
                 <motion.tr
                   key={sub.id}
                   initial={{ opacity: 0, y: 5 }}
