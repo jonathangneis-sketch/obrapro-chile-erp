@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useCallback, Suspense } from "react";
+import { toast } from "sonner";
 import { useSearchParams, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
@@ -526,6 +527,9 @@ function LiquidacionesInner() {
       setForm(emptyForm);
     } catch (err) {
       console.error(err);
+      toast.error(
+        "No se pudo guardar la liquidación. No se registró nada — revisa los datos e inténtalo de nuevo.",
+      );
     } finally {
       setSaving(false);
     }

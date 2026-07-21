@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useCallback } from "react";
+import { toast } from "sonner";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -355,6 +356,9 @@ export default function TrabajadoresPage() {
       setRutError(null);
     } catch (err) {
       console.error("Error guardando trabajador", err);
+      toast.error(
+        "No se pudo guardar el trabajador. No se registró nada — revisa los datos (RUT válido) e inténtalo de nuevo.",
+      );
     } finally {
       setSaving(false);
     }

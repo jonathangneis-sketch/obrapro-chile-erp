@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useCallback } from "react";
+import { toast } from "sonner";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -407,6 +408,9 @@ function ChecklistDom({
       onUpdate(permiso.id, nuevo);
     } catch (e) {
       console.error(e);
+      toast.error(
+        "No se pudo actualizar el checklist del permiso. El cambio no se guardó — vuelve a intentarlo.",
+      );
     }
   };
 

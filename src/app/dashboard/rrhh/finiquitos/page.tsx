@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
 import { Plus, FileX, User, AlertTriangle, FileMinus } from "lucide-react";
@@ -223,6 +224,9 @@ export default function FiniquitosPage() {
       ); // Remove from active list
     } catch (error) {
       console.error("Error guardando finiquito", error);
+      toast.error(
+        "No se pudo guardar el finiquito. No se registró nada — revisa los datos e inténtalo de nuevo.",
+      );
     } finally {
       setSaving(false);
     }
