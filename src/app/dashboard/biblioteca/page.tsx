@@ -167,7 +167,7 @@ const NORMAS: NormaItem[] = [
       "Resistencia mínima H20–H35, refuerzo, recubrimientos. Compatible ACI 318-14. Checklists ITO en módulo Construcción.",
     icon: Building2,
     color: "#7C3AED",
-    href: "/dashboard/construccion",
+    href: "/dashboard/proyectos",
     modulo: "ITO Checklists",
   },
   {
@@ -179,7 +179,7 @@ const NORMAS: NormaItem[] = [
       "1 WC × 15 trabajadores, agua potable, iluminación ≥300 lux, EPP obligatorio, botiquín MINSAL. DS 28/2022 actualiza ruido.",
     icon: ShieldCheck,
     color: "#16A34A",
-    href: "/dashboard/construccion",
+    href: "/dashboard/proyectos",
     modulo: "Seguridad en Obra",
   },
   {
@@ -191,7 +191,7 @@ const NORMAS: NormaItem[] = [
       "Afiliación Mutual ACHS/IST/Mutual CChC. Cotización construcción: 0.9%+1.7%. Ley 21.342/2021 incorpora enfermedades profesionales.",
     icon: ShieldCheck,
     color: "#16A34A",
-    href: "/dashboard/construccion",
+    href: "/dashboard/proyectos",
     modulo: "Seguridad en Obra",
   },
   {
@@ -215,7 +215,7 @@ const NORMAS: NormaItem[] = [
       "CUS, CUT, rasantes (70°/1m desde deslinde), estacionamientos, DOM. DS 19/2023 Ley Devex. DS 56/2024 evacuación edificios.",
     icon: HardHat,
     color: "#1E3A5F",
-    href: "/dashboard/permisos",
+    href: "/dashboard/normativas",
     modulo: "Permisos y Normativa",
   },
   {

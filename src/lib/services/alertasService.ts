@@ -29,7 +29,7 @@ export async function generarAlertaPartidaAtrasada(
     mensaje: `Partida ${tareaId} presenta atraso de ${diasAtraso} días`,
     modulo: "gantt",
     entidadId: tareaId,
-    url: `/dashboard/proyectos/herramientas/programacion?tarea=${tareaId}`,
+    url: `/dashboard/programacion?tarea=${tareaId}`,
     resuelta: false,
     creadoEn: Timestamp.now(),
   });

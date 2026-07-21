@@ -118,12 +118,15 @@ export function ActiveAlerts({ alerts }: ActiveAlertsProps) {
         </p>
       )}
 
+      {/* Vista consolidada global de permisos/alertas aún no existe como ruta.
+          En vez de un enlace muerto a /dashboard/permisos (404), se enlaza al
+          portafolio de proyectos, donde viven los permisos por obra. */}
       <Link
-        href="/dashboard/permisos"
+        href="/dashboard/proyectos"
         className="flex items-center gap-1 mt-3 text-[11px] font-semibold hover:underline"
         style={{ color: "#2D6BE4" }}
       >
-        Ver permisos y alertas <ChevronRight size={12} />
+        Ir a proyectos <ChevronRight size={12} />
       </Link>
     </div>
   );
