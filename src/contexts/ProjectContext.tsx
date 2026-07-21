@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { ProyectoActivo } from "@/hooks/useProyectoActivo";
+import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 
 // Alias de compatibilidad
 export type ActiveProject = ProyectoActivo;
@@ -99,6 +100,51 @@ export const ProjectProvider: React.FC<{
       window.removeEventListener("obrapro:proyecto-activo", handleGlobalChange);
     };
   }, [projectIdParam]);
+
+  // Hidratación desde Firestore: el efecto anterior solo resuelve desde la
+  // caché localStorage. Si la URL trae un proyecto que no está en caché, el
+  // estado queda en el placeholder {nombre: "Cargando..."} y NADIE lo
+  // reemplazaba — el sidebar quedaba pegado en "Cargando..." y ProjectGuard
+  // expulsaba al usuario de las rutas profundas (bug real detectado en el
+  // recorrido del wedge, 21-jul-2026). Aquí se consulta el documento real
+  // `proyectos/{id}` y se refresca la caché, cumpliendo el contrato declarado
+  // en useProyectoActivo.
+  useEffect(() => {
+    if (!projectIdParam) return;
+    if (!activeProject || activeProject.id !== projectIdParam) return;
+    if (activeProject.nombre !== "Cargando...") return;
+
+    let vigente = true;
+    const repo = new ProjectRepository();
+    repo
+      .getById(projectIdParam)
+      .then((record) => {
+        if (!vigente || !record) return;
+        const hidratado: ActiveProject = {
+          id: record.id,
+          nombre: record.nombre,
+          mandante:
+            typeof record.mandante === "string" ? record.mandante : undefined,
+          cliente:
+            typeof record.cliente === "string" ? record.cliente : undefined,
+          direccion:
+            typeof record.direccion === "string" ? record.direccion : undefined,
+          comuna: typeof record.comuna === "string" ? record.comuna : undefined,
+          region: typeof record.region === "string" ? record.region : undefined,
+          tipo: typeof record.tipo === "string" ? record.tipo : undefined,
+          estado: typeof record.estado === "string" ? record.estado : undefined,
+        };
+        localStorage.setItem(LS_KEY, JSON.stringify(hidratado));
+        setActiveProject(hidratado);
+      })
+      .catch(() => {
+        // Sin acceso o sin red: se mantiene el placeholder y ProjectGuard
+        // informa con su mensaje real. No se fabrica un proyecto.
+      });
+    return () => {
+      vigente = false;
+    };
+  }, [projectIdParam, activeProject]);
 
   // Permite forzar la caché y reflejarla de inmediato (ej. después de guardar datos)
   const syncProjectCache = React.useCallback(
