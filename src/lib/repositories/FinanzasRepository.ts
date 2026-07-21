@@ -138,14 +138,21 @@ export class FinanzasRepository {
     await deleteDoc(doc(db, "proyectos", projectId, "estados_de_pago", edpId));
   }
 
-  // ── Estados de Pago (New Path: obras/{orgId}/proyectos/{projectId}/estados_pago) ──
+  // ── Estados de Pago ────────────────────────────────────────────────────────
+  // ⚠ FIX BUG (21-jul-2026): leía de obras/{orgId}/proyectos/{id}/estados_pago
+  // (path legado), pero edpService.guardarBorradorEDP ESCRIBE en el canónico
+  // proyectos/{id}/estados_de_pago. Resultado: creabas un EDP en edp/crear y
+  // NUNCA aparecía en la lista (edp/page.tsx). Ahora lee del mismo path donde
+  // se escribe. Mismo tipo EstadoPago (edpService y este reader lo comparten).
+  // `orgId` se mantiene en la firma por compatibilidad (proyectos es raíz).
   static subscribeEstadosPago(
     orgId: string,
     projectId: string,
     callback: (edps: EstadoPago[]) => void,
   ): () => void {
+    void orgId;
     const q = query(
-      collection(db, "obras", orgId, "proyectos", projectId, "estados_pago"),
+      collection(db, "proyectos", projectId, "estados_de_pago"),
       orderBy("numeroEDP", "desc"),
     );
     return onSnapshot(q, (snap) => {

@@ -59,6 +59,20 @@ export async function guardarParteDiario(
     fechaStr,
   );
 
+  // ⚠ MIGRACIÓN obras/→proyectos/ Paso 1 (21-jul-2026): doble escritura
+  // ADITIVA. El parte se escribe también en el hogar canónico
+  // proyectos/{id}/partes_diarios (mismo path que offlineQueueService y que
+  // leen dashboard/copiloto). Se mantiene el write legado obras/ para no
+  // romper nada mientras se hace el backfill (Paso 2); se retirará en el
+  // Paso 3. Ambos en el mismo batch → atómico.
+  const docRefCanonico = doc(
+    db,
+    "proyectos",
+    proyectoId,
+    "partes_diarios",
+    fechaStr,
+  );
+
   const payload = {
     ...data,
     fecha: fechaStr,
@@ -68,6 +82,7 @@ export async function guardarParteDiario(
 
   // 1. Guardar el Parte Diario (con merge por si hay reportes paralelos)
   batch.set(docRef, payload, { merge: true });
+  batch.set(docRefCanonico, payload, { merge: true });
 
   // 2. Consolidar el avance en el hogar canónico de Partida
   //
