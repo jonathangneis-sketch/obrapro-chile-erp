@@ -242,12 +242,22 @@ export const PDFService = {
       (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable
         .finalY + 10;
 
-    // Totals
+    // Totals — desglose completo del cierre financiero NCh1156.
+    // ⚠ FIX (jul-2026): antes el PDF solo mostraba Subtotal Neto → IVA → Total,
+    // ocultando Costo Directo, Gastos Generales, Imprevistos y Utilidad. Una
+    // propuesta de licitación DEBE exhibir ese desglose (estructura NCh1156);
+    // los montos ya existían en presupuesto.totales, solo faltaba imprimirlos.
     const t = presupuesto.totales;
+    const p = presupuesto.porcentajes;
+    const clp = (n: number) => `$${Math.round(n).toLocaleString("es-CL")}`;
     const totalsData = [
-      ["SUBTOTAL NETO", `$${Math.round(t.totalNeto).toLocaleString("es-CL")}`],
-      ["IVA (19%)", `$${Math.round(t.montoIva).toLocaleString("es-CL")}`],
-      ["TOTAL BRUTO", `$${Math.round(t.totalBruto).toLocaleString("es-CL")}`],
+      ["COSTO DIRECTO", clp(t.costoDirecto)],
+      [`GASTOS GENERALES (${p.gastosGenerales}%)`, clp(t.montoGastosGenerales)],
+      [`IMPREVISTOS (${p.imprevistos}%)`, clp(t.montoImprevistos)],
+      [`UTILIDAD (${p.utilidad}%)`, clp(t.montoUtilidad)],
+      ["SUBTOTAL NETO", clp(t.totalNeto)],
+      [`IVA (${p.iva}%)`, clp(t.montoIva)],
+      ["TOTAL", clp(t.totalBruto)],
     ];
 
     autoTable(doc, {
