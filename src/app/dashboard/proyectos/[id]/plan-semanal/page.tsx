@@ -19,67 +19,8 @@ import { TarjetaLean, EstadoTarjetaLean, ColumnaLean } from "@/types/leanTypes";
 import {
   getTarjetasLean,
   moverTarjetaLean,
-  crearTarjetaLean,
 } from "@/lib/services/leanService";
-import { TareaGantt } from "@/types/programacion";
-import { ProgramacionRepository } from "@/lib/repositories/ProgramacionRepo";
 
-// Datos de prueba como fallback por si falla la DB
-const mockTarjetas: TarjetaLean[] = [
-  {
-    id: "t1",
-    tareaGanttId: "g1",
-    nombreTarea: "Hormigonado Losa Piso 3",
-    descripcion: "Hormigonado de losa estructural piso 3 sector A",
-    estado: "POR_HACER",
-    cuadrilla: "Cuadrilla Obra Gruesa (Subcto. A)",
-    fechaInicioPropuesta: "2026-07-02",
-    fechaFinPropuesta: "2026-07-03",
-    porcentajeAvance: 0,
-    creadoEn: "2026-06-30",
-    actualizadoEn: "2026-06-30",
-  },
-  {
-    id: "t2",
-    tareaGanttId: "g2",
-    nombreTarea: "Enfierradura Muros Piso 3",
-    descripcion: "Instalación de armadura para muros estructurales",
-    estado: "EN_CURSO",
-    cuadrilla: "Enfierradores Propios",
-    fechaInicioPropuesta: "2026-07-01",
-    fechaFinPropuesta: "2026-07-04",
-    porcentajeAvance: 45,
-    creadoEn: "2026-06-25",
-    actualizadoEn: "2026-06-30",
-  },
-  {
-    id: "t3",
-    tareaGanttId: "g3",
-    nombreTarea: "Instalación Tuberías Sanitarias",
-    descripcion: "Shafts sanitarios verticales",
-    estado: "BLOQUEADA",
-    cuadrilla: "Subcontrato Sanitario",
-    fechaInicioPropuesta: "2026-06-28",
-    fechaFinPropuesta: "2026-07-02",
-    restricciones: ["Falta liberación topográfica", "Esperando VB del ITO"],
-    porcentajeAvance: 15,
-    creadoEn: "2026-06-25",
-    actualizadoEn: "2026-06-30",
-  },
-  {
-    id: "t4",
-    tareaGanttId: "g4",
-    nombreTarea: "Trazado Piso 4",
-    descripcion: "Topografía inicial nivel 4",
-    estado: "TERMINADA",
-    cuadrilla: "Topografía Central",
-    fechaInicioPropuesta: "2026-06-29",
-    fechaFinPropuesta: "2026-06-29",
-    porcentajeAvance: 100,
-    creadoEn: "2026-06-28",
-    actualizadoEn: "2026-06-29",
-  },
-];
 
 export default function PlanSemanalPage() {
   const params = useParams();
@@ -95,15 +36,12 @@ export default function PlanSemanalPage() {
       if (!projectId) return;
       try {
         const data = await getTarjetasLean(projectId);
-        if (data.length > 0) {
-          setTarjetas(data);
-        } else {
-          // Si no hay datos, usamos los mocks para demostrar
-          setTarjetas(mockTarjetas);
-        }
+        // Sin tarjetas → estado vacío honesto (antes se cargaban 3 tarjetas
+        // mock con cuadrillas/fechas/avance inventados). Nunca datos falsos.
+        setTarjetas(data);
       } catch (error) {
         console.error("Error loading lean cards", error);
-        setTarjetas(mockTarjetas);
+        setTarjetas([]);
       } finally {
         setLoading(false);
       }
@@ -163,85 +101,6 @@ export default function PlanSemanalPage() {
     }
   };
 
-  const handleSeedData = async () => {
-    if (!projectId) return;
-    setLoading(true);
-    try {
-      const ganttTasks = await ProgramacionRepository.getTareas(
-        sesion?.organizationId || "",
-        projectId,
-      );
-
-      const seedData = [...mockTarjetas];
-
-      // Asignar IDs reales si existen
-      if (ganttTasks.length > 0) {
-        for (let i = 0; i < Math.min(seedData.length, ganttTasks.length); i++) {
-          seedData[i].tareaGanttId = ganttTasks[i].id;
-          seedData[i].nombreTarea =
-            (ganttTasks[i] as any).text || seedData[i].nombreTarea;
-        }
-      } else {
-        // CREAR TAREAS GANTT FALSAS PARA QUE EL SINCRONIZADOR FUNCIONE
-        for (let i = 0; i < seedData.length; i++) {
-          const newGanttId = crypto.randomUUID();
-          const ganttTask = {
-            id: newGanttId,
-            proyectoId: projectId,
-            text: seedData[i].nombreTarea,
-            start_date: seedData[i].fechaInicioPropuesta,
-            end_date: seedData[i].fechaFinPropuesta,
-            duration: 3,
-            progress: 0,
-            parent: "0",
-            // Propiedades de ObraPro
-            avanceCalculado: 0,
-            esHito: false,
-            esCritica: false,
-            estado: "Pendiente",
-            fechaInicioLineaBase: seedData[i].fechaInicioPropuesta,
-            fechaFinLineaBase: seedData[i].fechaFinPropuesta,
-            fechaInicioPlanificada: seedData[i].fechaInicioPropuesta,
-            fechaFinPlanificada: seedData[i].fechaFinPropuesta,
-            presupuestoAsignado: 1000000,
-            costoReal: 0,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          };
-          await ProgramacionRepository.saveTarea(
-            sesion?.organizationId || "",
-            projectId,
-            ganttTask as any,
-          );
-          seedData[i].tareaGanttId = newGanttId;
-        }
-      }
-
-      // 2. Crear las tarjetas en BD
-      for (const t of seedData) {
-        await crearTarjetaLean(projectId, {
-          tareaGanttId: t.tareaGanttId,
-          nombreTarea: t.nombreTarea,
-          descripcion: t.descripcion,
-          estado: t.estado,
-          cuadrilla: t.cuadrilla,
-          fechaInicioPropuesta: t.fechaInicioPropuesta,
-          fechaFinPropuesta: t.fechaFinPropuesta,
-          porcentajeAvance: t.porcentajeAvance,
-          restricciones: t.restricciones,
-        });
-      }
-
-      // 3. Recargar
-      const data = await getTarjetasLean(projectId);
-      setTarjetas(data);
-    } catch (error) {
-      console.error("Error seeding", error);
-      alert("Error al inyectar datos reales.");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   // KPI logic
   const totalTarjetas = tarjetas.length;
@@ -310,14 +169,6 @@ export default function PlanSemanalPage() {
           </p>
         </div>
         <div className="flex gap-3">
-          {tarjetas === mockTarjetas && (
-            <button
-              onClick={handleSeedData}
-              className="h-10 px-4 rounded-[12px] font-bold text-[13px] text-[var(--text-primary)] flex items-center gap-2 bg-blue-600 hover:bg-blue-700 shadow-[0_4px_14px_rgba(37,99,235,0.3)] transition-colors"
-            >
-              Cargar Datos Reales
-            </button>
-          )}
           <button className="h-10 px-4 rounded-[12px] font-bold text-[13px] text-[var(--text-primary)] flex items-center gap-2 bg-gradient-to-r from-[#FF8A00] to-[#E55A00] shadow-[0_4px_14px_rgba(255,107,0,0.3)] hover:scale-[1.02] transition-transform">
             <Plus size={16} />
             Crear Tarjeta Manual

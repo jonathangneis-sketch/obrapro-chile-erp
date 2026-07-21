@@ -41,60 +41,13 @@ interface IFCNode {
   status: "PENDING" | "INSTALLED";
 }
 
-const MOCK_IFC_MODEL: IFCNode[] = [
-  {
-    guid: "1aA$3x92j0$wTf20mP9L_1",
-    name: "Muro Estructural Eje A",
-    type: "IfcWall",
-    volume: 15.4,
-    status: "PENDING",
-  },
-  {
-    guid: "1aA$3x92j0$wTf20mP9L_2",
-    name: "Muro Estructural Eje B",
-    type: "IfcWall",
-    volume: 12.1,
-    status: "PENDING",
-  },
-  {
-    guid: "2bB$4y83k1$vUg31nQ0M_1",
-    name: "Losa Piso 1 - Sector Norte",
-    type: "IfcSlab",
-    volume: 45.0,
-    status: "INSTALLED",
-  },
-  {
-    guid: "2bB$4y83k1$vUg31nQ0M_2",
-    name: "Losa Piso 1 - Sector Sur",
-    type: "IfcSlab",
-    volume: 42.5,
-    status: "PENDING",
-  },
-  {
-    guid: "3cC$5z74l2$uVh42oR1N_1",
-    name: "Pilar P-1",
-    type: "IfcColumn",
-    volume: 1.2,
-    status: "INSTALLED",
-  },
-  {
-    guid: "3cC$5z74l2$uVh42oR1N_2",
-    name: "Pilar P-2",
-    type: "IfcColumn",
-    volume: 1.2,
-    status: "INSTALLED",
-  },
-  {
-    guid: "4dD$6a65m3$tWi53pS2O_1",
-    name: "Fundación Zapata Z-1",
-    type: "IfcFooting",
-    volume: 4.5,
-    status: "INSTALLED",
-  },
-];
 
 export function PanelBIM5D({ proyectoId }: { proyectoId: string }) {
-  const [model, setModel] = useState<IFCNode[]>(MOCK_IFC_MODEL);
+  // ⚠ Barrido #4 (21-jul): antes iniciaba con MOCK_IFC_MODEL (muros/volúmenes
+  // inventados) que se mostraban como un modelo IFC real cargado. No existe
+  // aún carga/parseo de IFC real, así que arranca vacío y se muestra estado
+  // honesto en desarrollo — nunca un modelo BIM fabricado.
+  const [model, setModel] = useState<IFCNode[]>([]);
   const [partidas, setPartidas] = useState<Partida[]>([]);
   const [selectedNode, setSelectedNode] = useState<IFCNode | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
@@ -129,6 +82,27 @@ export function PanelBIM5D({ proyectoId }: { proyectoId: string }) {
     .reduce((acc, curr) => acc + curr.volume, 0);
   const totalVol = model.reduce((acc, curr) => acc + curr.volume, 0);
   const progress = totalVol > 0 ? (installedVol / totalVol) * 100 : 0;
+
+  // Sin modelo IFC cargado → estado honesto (BIM 5D en desarrollo), nunca un
+  // modelo fabricado. Cuando exista carga real de IFC, este guard desaparece.
+  if (model.length === 0) {
+    return (
+      <div className="h-[700px] border border-[var(--border-default)] rounded-2xl overflow-hidden bg-[var(--bg-surface)] flex flex-col items-center justify-center text-center px-8">
+        <Box className="text-[var(--text-muted)] mb-5" size={48} strokeWidth={1.2} />
+        <h3 className="text-lg font-bold" style={{ color: "var(--text-primary)" }}>
+          Sin modelo IFC cargado
+        </h3>
+        <p className="text-sm mt-2 max-w-md leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+          El visor BIM 5D (modelo IFC vinculado a partidas y costos) está en
+          desarrollo. Cuando esté disponible podrás cargar tu modelo y ver aquí
+          el avance físico real por elemento.
+        </p>
+        <span className="mt-5 text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full bg-[var(--bg-base)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
+          En desarrollo
+        </span>
+      </div>
+    );
+  }
 
   return (
     <div className="h-[700px] border border-[var(--border-default)] rounded-2xl overflow-hidden bg-[var(--bg-surface)] flex shadow-2xl relative">
