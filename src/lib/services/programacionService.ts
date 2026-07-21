@@ -106,6 +106,75 @@ export async function crearTareaGantt(
   return ref.id;
 }
 
+/**
+ * Genera el cronograma inicial desde el ITEMIZADO del proyecto
+ * (cable Itemizado → Gantt del wedge, 21-jul-2026).
+ *
+ * Cada ítem del itemizado se convierte en una TareaGantt secuencial en
+ * cadena (cada tarea depende de la anterior), partiendo hoy, con una
+ * duración por defecto de 5 días hábiles POR PARTIDA. Las duraciones son
+ * un punto de partida editable — el sistema no conoce rendimientos reales
+ * de cuadrilla, así que no los inventa: deja una semana laboral estándar
+ * y el usuario ajusta.
+ *
+ * No borra tareas existentes: si ya hay cronograma, se niega (el usuario
+ * decide manualmente, nunca pisamos su programación).
+ */
+export async function generarCronogramaDesdeItemizado(
+  empresaId: string,
+  proyectoId: string,
+): Promise<{ creadas: number } | { error: string }> {
+  const { cargarItemsDesdeCubicaciones } = await import("./itemizadoService");
+
+  const existentes = await getDocs(
+    collection(db, "proyectos", proyectoId, "cronograma"),
+  );
+  if (!existentes.empty) {
+    return {
+      error: `Ya existen ${existentes.size} tareas en el cronograma. Elimínalas antes de regenerar.`,
+    };
+  }
+
+  const items = await cargarItemsDesdeCubicaciones(proyectoId);
+  if (!items || items.length === 0) {
+    return {
+      error:
+        "No hay ítems en el itemizado. Genera primero la cubicación y sincronízala.",
+    };
+  }
+
+  const DURACION_DEFECTO_DIAS = 5;
+  const batch = writeBatch(db);
+  let inicio = sumarDiasHabiles(new Date().toISOString().split("T")[0], 0);
+  let predecesoraId: string | null = null;
+  let creadas = 0;
+
+  for (const item of items) {
+    const ref = doc(collection(db, "proyectos", proyectoId, "cronograma"));
+    const fin = sumarDiasHabiles(inicio, DURACION_DEFECTO_DIAS - 1);
+    const tarea: TareaGantt = {
+      id: ref.id,
+      organizationId: empresaId,
+      proyectoId,
+      partidaId: item.filaId,
+      nombre: item.descripcion,
+      fechaInicioPlanificada: inicio,
+      fechaFinPlanificada: fin,
+      predecesoras: predecesoraId ? [predecesoraId] : [],
+      avanceCalculado: 0,
+      createdAt: serverTimestamp() as unknown,
+      updatedAt: serverTimestamp() as unknown,
+    };
+    batch.set(ref, tarea);
+    predecesoraId = ref.id;
+    inicio = sumarDiasHabiles(fin, 1);
+    creadas++;
+  }
+
+  await batch.commit();
+  return { creadas };
+}
+
 // ── MOTOR DE DESPLAZAMIENTO (Cálculo de Ruta Crítica) ────────────────────────
 
 function buildTopologicalOrder(tareas: TareaGantt[]): TareaGantt[] {

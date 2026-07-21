@@ -10,6 +10,7 @@ import {
   diasHabilesEntre,
   fijarLineaBase,
   calcularDesviacionDias,
+  generarCronogramaDesdeItemizado,
 } from "@/lib/services/programacionService";
 import { KPIDashboardHeader } from "@/components/ui/KPIDashboardHeader";
 import {
@@ -39,6 +40,8 @@ export default function ProgramacionPage({
   const [tareas, setTareas] = useState<TareaGantt[]>([]);
   const [loading, setLoading] = useState(true);
   const [savingBase, setSavingBase] = useState(false);
+  const [generando, setGenerando] = useState(false);
+  const [errorGeneracion, setErrorGeneracion] = useState<string | null>(null);
 
   useEffect(() => {
     if (!empresaId || !proyectoId) return;
@@ -195,10 +198,54 @@ export default function ProgramacionPage({
         ) : tareas.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center text-[var(--text-secondary)] border border-[var(--border-default)] rounded-xl m-6 bg-[var(--bg-base)]/20">
             <CalendarDays className="w-12 h-12 mb-4 text-[var(--text-secondary)]" />
-            <p>
-              No hay tareas programadas. Enlaza el cronograma con las partidas
-              del APU.
+            <p className="mb-1 font-medium text-[var(--text-primary)]">
+              No hay tareas programadas.
             </p>
+            <p className="text-sm mb-6 max-w-md text-center">
+              Genera el cronograma inicial desde el itemizado: cada partida se
+              convierte en una tarea secuencial de 5 días hábiles, editable.
+            </p>
+            <button
+              onClick={async () => {
+                setGenerando(true);
+                setErrorGeneracion(null);
+                try {
+                  const res = await generarCronogramaDesdeItemizado(
+                    empresaId,
+                    proyectoId,
+                  );
+                  if ("error" in res) setErrorGeneracion(res.error);
+                } catch {
+                  setErrorGeneracion(
+                    "No se pudo generar el cronograma. Revisa tu conexión e inténtalo de nuevo.",
+                  );
+                } finally {
+                  setGenerando(false);
+                }
+              }}
+              disabled={generando}
+              className="flex items-center gap-2 px-6 py-3 rounded-lg text-sm font-bold transition-all disabled:opacity-50"
+              style={{
+                background: "var(--primary)",
+                color: "#fff",
+              }}
+            >
+              <CalendarDays className="w-4 h-4" />
+              {generando
+                ? "Generando cronograma..."
+                : "Generar cronograma desde Itemizado"}
+            </button>
+            {errorGeneracion && (
+              <p
+                className="mt-4 text-sm font-medium px-4 py-2 rounded-lg"
+                style={{
+                  color: "var(--status-error)",
+                  background: "color-mix(in srgb, var(--status-error) 10%, transparent)",
+                }}
+              >
+                {errorGeneracion}
+              </p>
+            )}
           </div>
         ) : (
           <div className="flex-1 overflow-auto m-6 border border-[var(--border-default)] rounded-xl bg-[var(--bg-base)]/50 flex flex-col">
