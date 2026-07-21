@@ -9,6 +9,7 @@ import {
   EstadoDePago as EdpDomain,
 } from "@/lib/domain/finanzas/edpToCxc";
 import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
 import { addDoc, Timestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import {
@@ -262,6 +263,9 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
       setEdps(data as EdpConFlujo[]);
     } catch (err) {
       console.error(err);
+      toast.error(
+        "No se pudieron cargar los estados de pago. Revisa tu conexión y recarga.",
+      );
     } finally {
       setLoading(false);
     }
@@ -328,6 +332,9 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
       setForm(emptyForm);
     } catch (err) {
       console.error(err);
+      toast.error(
+        "No se pudo crear el estado de pago. No se guardó nada — inténtalo de nuevo.",
+      );
     } finally {
       setSaving(false);
     }
@@ -365,7 +372,13 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
         p.map((e) => (e.id === edp.id ? { ...e, flujoEstado: siguiente } : e)),
       );
     } catch (err) {
+      // Mutación crítica de dinero (avanza el EDP y crea la cuenta por cobrar).
+      // Un fallo silencioso aquí hace que el usuario crea que aprobó el pago
+      // cuando no ocurrió — se avisa siempre y NO se toca el estado local.
       console.error(err);
+      toast.error(
+        "No se pudo avanzar el estado de pago. La operación no se completó — vuelve a intentarlo.",
+      );
     } finally {
       setAdvancingId(null);
     }
