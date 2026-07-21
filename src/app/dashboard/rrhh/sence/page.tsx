@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 "use client";
 
 import React, { useEffect, useState } from "react";
@@ -56,7 +57,10 @@ export default function SencePage() {
             new Date(a.fechaEjecucion).getTime(),
         );
         setItems(docs);
-      } catch (error) {
+      } catch (error) { 
+        toast.error("Ocurrió un error inesperado en la operación.");
+        console.error(error);
+
         console.error("Error fetching sence", error);
       } finally {
         setLoading(false);
@@ -105,7 +109,10 @@ export default function SencePage() {
         participantes: 1,
         estado: "Planificado",
       });
-    } catch (error) {
+    } catch (error) { 
+        toast.error("Ocurrió un error inesperado en la operación.");
+        console.error(error);
+
       console.error("Error guardando curso sence", error);
     } finally {
       setSaving(false);

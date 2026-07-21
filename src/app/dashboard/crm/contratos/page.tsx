@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 "use client";
 
 import React, { useEffect, useState } from "react";
@@ -104,7 +105,10 @@ export default function ContratosComercialesPage() {
         estado: "Borrador",
         descripcion: "",
       });
-    } catch (error) {
+    } catch (error) { 
+        toast.error("Ocurrió un error inesperado en la operación.");
+        console.error(error);
+
       console.error("Error guardando contrato", error);
     } finally {
       setSaving(false);

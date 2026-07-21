@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 "use client";
 
 /**
@@ -261,7 +262,10 @@ export default function AsistenciaGlobalPage() {
         proyectoFiltro || undefined,
       );
       setMarcajes(data);
-    } catch (e) {
+    } catch (e) { 
+        toast.error("Ocurrió un error inesperado en la operación.");
+        console.error(e);
+
       console.error(e);
     } finally {
       setLoadingMarcajes(false);
@@ -307,7 +311,10 @@ export default function AsistenciaGlobalPage() {
         creadoPor: user?.uid ?? "admin",
       });
       setQrToken(qr.token);
-    } catch (e) {
+    } catch (e) { 
+        toast.error("Ocurrió un error inesperado en la operación.");
+        console.error(e);
+
       console.error(e);
     } finally {
       setQrLoading(false);
@@ -384,7 +391,10 @@ export default function AsistenciaGlobalPage() {
         proyectoFiltro || undefined,
       );
       downloadCSV(arrayToCSV(rows), `asistencia_DT_${fecha}.csv`);
-    } catch (e) {
+    } catch (e) { 
+        toast.error("Ocurrió un error inesperado en la operación.");
+        console.error(e);
+
       console.error(e);
     } finally {
       setExportando(false);

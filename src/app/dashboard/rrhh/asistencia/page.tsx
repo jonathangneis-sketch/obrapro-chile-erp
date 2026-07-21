@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 "use client";
 
 /**
@@ -195,7 +196,10 @@ export default function AsistenciaDiariaPage() {
         creadoPor: user?.uid ?? "admin",
       });
       setQrToken(qr.token);
-    } catch (e) {
+    } catch (e) { 
+        toast.error("Ocurrió un error inesperado en la operación.");
+        console.error(e);
+
       console.error(e);
     } finally {
       setQrLoading(false);
@@ -252,7 +256,10 @@ export default function AsistenciaDiariaPage() {
             : filaInicial(t);
         });
         setFilas(nuevasFilas);
-      } catch (err) {
+      } catch (err) { 
+        toast.error("Ocurrió un error inesperado en la operación.");
+        console.error(err);
+
         console.error(
           "[AsistenciaDiariaPage] Error cargando nómina/asistencia",
           err,
@@ -347,7 +354,10 @@ export default function AsistenciaDiariaPage() {
         user,
       );
       setGuardadoOk(true);
-    } catch (err) {
+    } catch (err) { 
+        toast.error("Ocurrió un error inesperado en la operación.");
+        console.error(err);
+
       console.error("[AsistenciaDiariaPage] Error guardando asistencia", err);
       setError("No se pudo guardar la asistencia del día. Intenta nuevamente.");
     } finally {

@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 "use client";
 
 import React, { useEffect, useState } from "react";
@@ -165,7 +166,10 @@ export default function PreviredMutualPage() {
           totalMutual: tMutual,
           totalAPagar: tAFP + tSalud + tCesantia + tMutual + tSIS,
         });
-      } catch (error) {
+      } catch (error) { 
+        toast.error("Ocurrió un error inesperado en la operación.");
+        console.error(error);
+
         console.error("Error fetching previred data", error);
       } finally {
         setLoading(false);
@@ -219,7 +223,10 @@ export default function PreviredMutualPage() {
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-    } catch (err) {
+    } catch (err) { 
+        toast.error("Ocurrió un error inesperado en la operación.");
+        console.error(err);
+
       console.error(err);
       alert("Hubo un error al generar el archivo en el servidor.");
     }

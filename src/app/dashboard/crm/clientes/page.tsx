@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 "use client";
 
 import React, { useEffect, useState, useCallback } from "react";
@@ -70,7 +71,10 @@ export default function ClientesPage() {
     try {
       const data = await ClienteRepository.getClientes(sesion.organizationId);
       setItems(data);
-    } catch (err) {
+    } catch (err) { 
+        toast.error("Ocurrió un error inesperado en la operación.");
+        console.error(err);
+
       console.error("Error cargando clientes", err);
     } finally {
       setLoading(false);
@@ -150,7 +154,10 @@ export default function ClientesPage() {
       setShowForm(false);
       setEditingId(null);
       setFormData(emptyForm());
-    } catch (err) {
+    } catch (err) { 
+        toast.error("Ocurrió un error inesperado en la operación.");
+        console.error(err);
+
       console.error("Error guardando cliente", err);
     } finally {
       setSaving(false);
@@ -172,7 +179,10 @@ export default function ClientesPage() {
       );
       setItems((prev) => prev.filter((it) => it.id !== cliente.id));
       if (selectedCliente?.id === cliente.id) setSelectedCliente(null);
-    } catch (err) {
+    } catch (err) { 
+        toast.error("Ocurrió un error inesperado en la operación.");
+        console.error(err);
+
       console.error("Error archivando cliente", err);
     }
   };
