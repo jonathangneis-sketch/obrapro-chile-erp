@@ -180,7 +180,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           // Usuarios reales: resolver organización y GARANTIZAR el custom claim
           // de tenancy antes de exponer la sesión (Rules v2 lo exigen).
           import("firebase/firestore").then(({ doc, getDoc }) => {
-            getDoc(doc(db, "usuarios", currentUser.uid))
+            /**
+             * ⚠ FIX CRÍTICO (22-jul-2026) — split-brain users/ vs usuarios/
+             *
+             * La migración RBAC cambió esta LECTURA de `users` a `usuarios`,
+             * pero las ESCRITURAS siguen en `users` (AuthRepository al
+             * registrarse, onboarding, perfil, temas, offlineQueue…).
+             * Resultado: la app creaba al usuario en `users/` y lo buscaba en
+             * `usuarios/` → no lo encontraba → setSesion(null) → "Tu cuenta no
+             * tiene empresa asociada", sin permisos y con el menú vacío, aunque
+             * su organización y proyectos existían intactos en Firestore.
+             *
+             * Puente de compatibilidad: se prefiere `usuarios/{uid}` (destino
+             * de la migración) y se cae a `users/{uid}` (hogar actual real).
+             * Así ningún usuario pierde su empresa mientras se unifican las
+             * escrituras en un solo hogar (deuda pendiente, ver DATA_MODEL).
+             */
+            const cargarDocUsuario = async () => {
+              const canonico = await getDoc(
+                doc(db, "usuarios", currentUser.uid),
+              );
+              if (canonico.exists()) return canonico;
+              return getDoc(doc(db, "users", currentUser.uid));
+            };
+
+            cargarDocUsuario()
               .then(async (userDoc) => {
                 // ── Helpers RBAC unificado ─────────────────────────────────────
                 /**
@@ -393,8 +417,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // No distinguir "usuario no existe" de "contraseña incorrecta": revelar
       // cuál de las dos cosas falló permite a un atacante enumerar correos
       // registrados en el sistema (account enumeration). Mensaje único para
-      // ambos casos — solo se diferencian internamente en el log, nunca al cliente.
-      console.error("[AuthContext] Error en Email Sign-In:", err);
+      // ambos casos. Logueamos como warn para evitar el overlay en Next.js.
+      console.warn("[AuthContext] Error en Email Sign-In:", (err as Error)?.message || err);
       const code = (err as { code?: string })?.code ?? "";
       let errMsg = "Correo o contraseña incorrectos.";
       if (code === "auth/too-many-requests")
@@ -426,7 +450,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await updateProfile(cred.user, { displayName: name });
       }
     } catch (err: unknown) {
-      console.error("[AuthContext] Error en Email Sign-Up:", err);
+      console.warn("[AuthContext] Error en Email Sign-Up:", (err as Error)?.message || err);
       const code = (err as { code?: string })?.code ?? "";
       let errMsg = "No se pudo registrar el usuario.";
       if (code === "auth/email-already-in-use") errMsg = "El correo ya está en uso.";
@@ -458,7 +482,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         throw new Error(data.error || "No se pudo enviar el correo de recuperación.");
       }
     } catch (err: unknown) {
-      console.error("[AuthContext] Error en Password Reset:", err);
+      console.warn("[AuthContext] Error en Password Reset:", (err as Error)?.message || err);
       const errMsg =
         err instanceof Error && err.message
           ? err.message
