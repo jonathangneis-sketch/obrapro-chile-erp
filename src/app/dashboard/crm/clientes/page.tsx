@@ -1,6 +1,6 @@
-import { toast } from "sonner";
 "use client";
 
+import { toast } from "sonner";
 import React, { useEffect, useState, useCallback } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
@@ -71,11 +71,11 @@ export default function ClientesPage() {
     try {
       const data = await ClienteRepository.getClientes(sesion.organizationId);
       setItems(data);
-    } catch (err) { 
-        toast.error("Ocurrió un error inesperado en la operación.");
-        console.error(err);
-
+    } catch (err) {
       console.error("Error cargando clientes", err);
+      toast.error(
+        "No se pudieron cargar los clientes. Revisa tu conexión y recarga.",
+      );
     } finally {
       setLoading(false);
     }
@@ -154,11 +154,11 @@ export default function ClientesPage() {
       setShowForm(false);
       setEditingId(null);
       setFormData(emptyForm());
-    } catch (err) { 
-        toast.error("Ocurrió un error inesperado en la operación.");
-        console.error(err);
-
+    } catch (err) {
       console.error("Error guardando cliente", err);
+      toast.error(
+        "No se pudo guardar el cliente. No se registró nada — revisa los datos e inténtalo de nuevo.",
+      );
     } finally {
       setSaving(false);
     }
@@ -179,11 +179,11 @@ export default function ClientesPage() {
       );
       setItems((prev) => prev.filter((it) => it.id !== cliente.id));
       if (selectedCliente?.id === cliente.id) setSelectedCliente(null);
-    } catch (err) { 
-        toast.error("Ocurrió un error inesperado en la operación.");
-        console.error(err);
-
+    } catch (err) {
       console.error("Error archivando cliente", err);
+      toast.error(
+        "No se pudo archivar el cliente. Vuelve a intentarlo.",
+      );
     }
   };
 

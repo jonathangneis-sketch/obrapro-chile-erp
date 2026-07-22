@@ -1,6 +1,6 @@
-import { toast } from "sonner";
 "use client";
 
+import { toast } from "sonner";
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
@@ -57,11 +57,11 @@ export default function SencePage() {
             new Date(a.fechaEjecucion).getTime(),
         );
         setItems(docs);
-      } catch (error) { 
-        toast.error("Ocurrió un error inesperado en la operación.");
-        console.error(error);
-
+      } catch (error) {
         console.error("Error fetching sence", error);
+        toast.error(
+          "No se pudieron cargar los cursos SENCE. Revisa tu conexión y recarga.",
+        );
       } finally {
         setLoading(false);
       }
@@ -109,11 +109,11 @@ export default function SencePage() {
         participantes: 1,
         estado: "Planificado",
       });
-    } catch (error) { 
-        toast.error("Ocurrió un error inesperado en la operación.");
-        console.error(error);
-
+    } catch (error) {
       console.error("Error guardando curso sence", error);
+      toast.error(
+        "No se pudo guardar el curso SENCE. No se registró nada — inténtalo de nuevo.",
+      );
     } finally {
       setSaving(false);
     }

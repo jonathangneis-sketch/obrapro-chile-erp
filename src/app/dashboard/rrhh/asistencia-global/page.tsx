@@ -1,4 +1,3 @@
-import { toast } from "sonner";
 "use client";
 
 /**
@@ -14,6 +13,7 @@ import { toast } from "sonner";
  */
 
 import React, { useEffect, useState, useCallback } from "react";
+import { toast } from "sonner";
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -262,11 +262,11 @@ export default function AsistenciaGlobalPage() {
         proyectoFiltro || undefined,
       );
       setMarcajes(data);
-    } catch (e) { 
-        toast.error("Ocurrió un error inesperado en la operación.");
-        console.error(e);
-
+    } catch (e) {
       console.error(e);
+      toast.error(
+        "No se pudieron cargar los marcajes de asistencia. Revisa tu conexión y recarga.",
+      );
     } finally {
       setLoadingMarcajes(false);
     }
@@ -311,11 +311,11 @@ export default function AsistenciaGlobalPage() {
         creadoPor: user?.uid ?? "admin",
       });
       setQrToken(qr.token);
-    } catch (e) { 
-        toast.error("Ocurrió un error inesperado en la operación.");
-        console.error(e);
-
+    } catch (e) {
       console.error(e);
+      toast.error(
+        "No se pudo generar el código QR de asistencia. Inténtalo de nuevo.",
+      );
     } finally {
       setQrLoading(false);
     }
@@ -391,11 +391,11 @@ export default function AsistenciaGlobalPage() {
         proyectoFiltro || undefined,
       );
       downloadCSV(arrayToCSV(rows), `asistencia_DT_${fecha}.csv`);
-    } catch (e) { 
-        toast.error("Ocurrió un error inesperado en la operación.");
-        console.error(e);
-
+    } catch (e) {
       console.error(e);
+      toast.error(
+        "No se pudo generar el export para la Dirección del Trabajo. Inténtalo de nuevo.",
+      );
     } finally {
       setExportando(false);
     }

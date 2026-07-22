@@ -1,6 +1,6 @@
-import { toast } from "sonner";
 "use client";
 
+import { toast } from "sonner";
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
@@ -166,11 +166,11 @@ export default function PreviredMutualPage() {
           totalMutual: tMutual,
           totalAPagar: tAFP + tSalud + tCesantia + tMutual + tSIS,
         });
-      } catch (error) { 
-        toast.error("Ocurrió un error inesperado en la operación.");
-        console.error(error);
-
+      } catch (error) {
         console.error("Error fetching previred data", error);
+        toast.error(
+          "No se pudieron calcular las cotizaciones Previred/Mutual. Revisa tu conexión y recarga.",
+        );
       } finally {
         setLoading(false);
       }
@@ -223,12 +223,11 @@ export default function PreviredMutualPage() {
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-    } catch (err) { 
-        toast.error("Ocurrió un error inesperado en la operación.");
-        console.error(err);
-
+    } catch (err) {
       console.error(err);
-      alert("Hubo un error al generar el archivo en el servidor.");
+      toast.error(
+        "No se pudo generar el archivo Previred. Inténtalo de nuevo.",
+      );
     }
   };
 

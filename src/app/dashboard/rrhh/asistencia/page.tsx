@@ -1,4 +1,3 @@
-import { toast } from "sonner";
 "use client";
 
 /**
@@ -23,6 +22,7 @@ import { toast } from "sonner";
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -196,11 +196,11 @@ export default function AsistenciaDiariaPage() {
         creadoPor: user?.uid ?? "admin",
       });
       setQrToken(qr.token);
-    } catch (e) { 
-        toast.error("Ocurrió un error inesperado en la operación.");
-        console.error(e);
-
+    } catch (e) {
       console.error(e);
+      toast.error(
+        "No se pudo generar el código QR de asistencia. Inténtalo de nuevo.",
+      );
     } finally {
       setQrLoading(false);
     }
@@ -256,10 +256,7 @@ export default function AsistenciaDiariaPage() {
             : filaInicial(t);
         });
         setFilas(nuevasFilas);
-      } catch (err) { 
-        toast.error("Ocurrió un error inesperado en la operación.");
-        console.error(err);
-
+      } catch (err) {
         console.error(
           "[AsistenciaDiariaPage] Error cargando nómina/asistencia",
           err,
@@ -354,10 +351,7 @@ export default function AsistenciaDiariaPage() {
         user,
       );
       setGuardadoOk(true);
-    } catch (err) { 
-        toast.error("Ocurrió un error inesperado en la operación.");
-        console.error(err);
-
+    } catch (err) {
       console.error("[AsistenciaDiariaPage] Error guardando asistencia", err);
       setError("No se pudo guardar la asistencia del día. Intenta nuevamente.");
     } finally {

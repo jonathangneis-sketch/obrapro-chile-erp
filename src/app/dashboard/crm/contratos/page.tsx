@@ -1,6 +1,6 @@
-import { toast } from "sonner";
 "use client";
 
+import { toast } from "sonner";
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { CRMRepository } from "@/lib/repositories/CRMRepo";
@@ -105,11 +105,11 @@ export default function ContratosComercialesPage() {
         estado: "Borrador",
         descripcion: "",
       });
-    } catch (error) { 
-        toast.error("Ocurrió un error inesperado en la operación.");
-        console.error(error);
-
+    } catch (error) {
       console.error("Error guardando contrato", error);
+      toast.error(
+        "No se pudo guardar el contrato comercial. No se registró nada — inténtalo de nuevo.",
+      );
     } finally {
       setSaving(false);
     }

@@ -85,11 +85,11 @@ export default function VacacionesPage() {
               : "",
           })),
         );
-      } catch (error) { 
-        toast.error("Ocurrió un error inesperado en la operación.");
-        console.error(error);
-
+      } catch (error) {
         console.error("Error fetching vacaciones", error);
+        toast.error(
+          "No se pudieron cargar las vacaciones. Revisa tu conexión y recarga.",
+        );
       } finally {
         setLoading(false);
       }
@@ -207,12 +207,11 @@ export default function VacacionesPage() {
         estado: "Solicitado",
       });
       toast.success("Solicitud ingresada correctamente");
-    } catch (error) { 
-        toast.error("Ocurrió un error inesperado en la operación.");
-        console.error(error);
-
+    } catch (error) {
       console.error("Error guardando vacaciones", error);
-      toast.error("Error al guardar la solicitud");
+      toast.error(
+        "No se pudo guardar la solicitud de vacaciones. No se registró nada — inténtalo de nuevo.",
+      );
     } finally {
       setSaving(false);
     }
@@ -232,12 +231,11 @@ export default function VacacionesPage() {
         items.map((it) => (it.id === id ? { ...it, estado: nuevoEstado } : it)),
       );
       toast.success(`Solicitud ${nuevoEstado.toLowerCase()}`);
-    } catch (error) { 
-        toast.error("Ocurrió un error inesperado en la operación.");
-        console.error(error);
-
+    } catch (error) {
       console.error("Error actualizando estado", error);
-      toast.error("Error al actualizar el estado");
+      toast.error(
+        `No se pudo ${nuevoEstado === "Aprobado" ? "aprobar" : "rechazar"} la solicitud. El estado no cambió — vuelve a intentarlo.`,
+      );
     }
   };
 
