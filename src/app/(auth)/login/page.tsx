@@ -229,11 +229,11 @@ export default function LoginPage() {
         {" "}
         {/* Animated Orbs */}{" "}
         <div
-          className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-gradient-to-br from-[var(--accent)]/20 to-purple-500/20 dark:from-[var(--accent)]/15 dark:to-purple-500/15 blur-[120px] animate-pulse"
+          className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-gradient-to-br from-[var(--accent)]/20 to-[var(--primary)]/20 dark:from-[var(--accent)]/15 dark:to-[var(--primary)]/15 blur-[120px] animate-pulse"
           style={{ animationDuration: "8s" }}
         />{" "}
         <div
-          className="absolute bottom-[-10%] right-[-10%] w-[60%] h-[60%] rounded-full bg-gradient-to-tl from-blue-500/10 to-[var(--accent)]/10 dark:from-blue-500/15 dark:to-[var(--accent)]/15 blur-[150px] animate-pulse"
+          className="absolute bottom-[-10%] right-[-10%] w-[60%] h-[60%] rounded-full bg-gradient-to-tl from-[var(--primary)]/10 to-[var(--accent)]/10 dark:from-[var(--primary)]/15 dark:to-[var(--accent)]/15 blur-[150px] animate-pulse"
           style={{ animationDuration: "10s", animationDelay: "2s" }}
         />{" "}
         {/* Premium Grid overlay */}{" "}

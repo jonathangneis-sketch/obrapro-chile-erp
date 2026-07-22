@@ -378,21 +378,28 @@
   --primary-muted:  rgba(27,54,93,0.08);
   --primary-glow:   rgba(27,54,93,0.15);
 
-  --accent:         #E20613;
-  --accent-hover:   #c70510;
-  --accent-muted:   rgba(226,6,19,0.08);
+  /* ⚠ COHERENCIA DE MARCA (22-jul-2026): este tema usaba rojo #E20613 como
+     acento. Es el tema que la app auto-aplica cuando el sistema está en modo
+     claro (ver ThemeProvider: prefers-color-scheme), así que un usuario que
+     venía del landing NARANJA entraba a un producto ROJO — la marca se rompía
+     justo en el login. Se alinea al acento oficial ObraPro Orange #FF6B2B
+     (CLAUDE.md §Variables). El rojo sigue disponible como elección explícita
+     en el tema "Ingeniería Clásica". */
+  --accent:         #FF6B2B;
+  --accent-hover:   #E55A1B;
+  --accent-muted:   rgba(255,107,43,0.08);
 
   --shadow-card:    0 1px 3px rgba(27,54,93,0.08), 0 4px 16px rgba(27,54,93,0.05);
   --shadow-lifted:  0 4px 12px rgba(27,54,93,0.12), 0 12px 32px rgba(27,54,93,0.08);
   --shadow-modal:   0 8px 32px rgba(27,54,93,0.16), 0 24px 56px rgba(27,54,93,0.10);
-  --shadow-glow:    0 0 20px rgba(226,6,19,0.10), 0 0 40px rgba(27,54,93,0.08);
+  --shadow-glow:    0 0 20px rgba(255,107,43,0.10), 0 0 40px rgba(27,54,93,0.08);
 
   /* Sidebar SIEMPRE oscura en Light Enterprise */
   --sidebar-bg:       #1B365D;
   --sidebar-border:   rgba(255,255,255,0.08);
   --sidebar-text:     rgba(255,255,255,0.55);
-  --sidebar-active:   rgba(226,6,19,0.15);
-  --sidebar-active-text: #E20613;
+  --sidebar-active:   rgba(255,107,43,0.15);
+  --sidebar-active-text: #FF6B2B;
 }
 
 /* ══════════════════════════════════════════════════════════════════

@@ -147,7 +147,19 @@ export default function RootLayout({
         className="antialiased min-h-screen relative"
         suppressHydrationWarning
       >
-        <div className="fixed top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 z-50" />
+        {/* Franja superior de marca. ⚠ FIX (22-jul-2026): usaba un degradado
+            azul→índigo→MORADO con colores estáticos de Tailwind (prohibidos por
+            CLAUDE.md §1) que aparecía en TODAS las páginas del ERP — landing,
+            login, onboarding y dashboard. Rompía la identidad ObraPro
+            (Blueprint Blue + Naranja obra) en cada pantalla. Ahora usa los
+            tokens del sistema, así que respeta el tema activo. */}
+        <div
+          className="fixed top-0 left-0 right-0 h-1 z-50"
+          style={{
+            background:
+              "linear-gradient(to right, var(--primary), var(--accent))",
+          }}
+        />
         <AuthProvider>
           <ThemeBootstrap>
             <DebugErrorBoundary>{children}</DebugErrorBoundary>
