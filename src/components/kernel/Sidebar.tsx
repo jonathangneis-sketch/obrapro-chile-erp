@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
@@ -464,6 +464,43 @@ function MainNav({ onClose }: { onClose?: () => void }) {
     (item) => !item.permission || canAccess(item.permission),
   );
 
+  // ── Secciones colapsables ──────────────────────────────────────────────
+  // El menú mostraba 16 módulos con el mismo peso visual y abrumaba: un
+  // usuario nuevo no sabía por dónde empezar. Ahora solo "Preconstrucción"
+  // (donde vive el flujo de trabajo real) viene abierta; "Empresa" y
+  // "Recursos" se abren al hacer clic, o solas si estás dentro de una.
+  const sectionOfItem = useMemo(() => {
+    const map: Record<string, string> = {};
+    let current = "";
+    for (const it of MAIN_NAV) {
+      if (it.isSection) {
+        current = it.id;
+        continue;
+      }
+      map[it.id] = current;
+    }
+    return map;
+  }, []);
+
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({
+    sec_precon: true,
+    sec_empresa: false,
+    sec_recursos: false,
+  });
+
+  // Si la ruta activa vive dentro de una sección cerrada, se abre sola.
+  useEffect(() => {
+    const activo = MAIN_NAV.find(
+      (it) => !it.isSection && it.href && isActive(it.href),
+    );
+    const sec = activo ? sectionOfItem[activo.id] : "";
+    if (sec) setOpenSections((prev) => (prev[sec] ? prev : { ...prev, [sec]: true }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
+
+  const toggleSection = (id: string) =>
+    setOpenSections((prev) => ({ ...prev, [id]: !prev[id] }));
+
   return (
     <div
       className="flex flex-col h-full bg-transparent"
@@ -475,18 +512,30 @@ function MainNav({ onClose }: { onClose?: () => void }) {
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
         {visibleNav.map((item) => {
           if (item.isSection) {
+            const abierta = openSections[item.id] ?? true;
             return (
-              <div
+              <button
                 key={item.id}
-                className="mt-8 mb-4 px-4 flex items-center gap-3"
+                onClick={() => toggleSection(item.id)}
+                aria-expanded={abierta}
+                className="w-full mt-8 mb-3 px-4 flex items-center gap-3 group cursor-pointer"
               >
-                <span className="text-[10px] font-bold font-sora uppercase tracking-[0.25em] text-[var(--text-muted)] opacity-70">
+                <span className="text-[10px] font-bold font-sora uppercase tracking-[0.25em] text-[var(--text-muted)] opacity-70 group-hover:opacity-100 transition-opacity">
                   {item.name}
                 </span>
                 <div className="flex-1 h-px bg-gradient-to-r from-[var(--border-strong)] to-transparent opacity-20" />
-              </div>
+                <ChevronDown
+                  size={13}
+                  className="text-[var(--text-muted)] opacity-60 transition-transform duration-200 flex-shrink-0"
+                  style={{ transform: abierta ? "none" : "rotate(-90deg)" }}
+                />
+              </button>
             );
           }
+
+          // Ítem dentro de una sección cerrada → no se muestra.
+          const seccion = sectionOfItem[item.id];
+          if (seccion && !(openSections[seccion] ?? true)) return null;
 
           const hasSub = !!item.sub?.length;
           const active = isActive(item.href);

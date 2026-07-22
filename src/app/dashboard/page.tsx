@@ -154,6 +154,75 @@ export default function DashboardPage() {
         </Link>
       </motion.div>
 
+      {/* ── Primeros pasos ───────────────────────────────────────────────
+          Aparece cuando todavía no hay obras. Antes, un usuario nuevo entraba
+          y veía solo KPIs en cero y "Sin proyectos activos": nada le decía
+          por dónde empezar ni cómo funciona el ERP. Esta guía enseña el flujo
+          real de ObraPro (crear obra → cubicar → presupuestar → programar →
+          exportar propuesta) y se retira sola al crear la primera obra. */}
+      {!loading && proyectosActivos === 0 && topProyectos.length === 0 && (
+        <motion.div
+          initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
+          style={{
+            marginBottom: '32px', background: 'var(--bg-surface)',
+            border: '1px solid var(--border-default)', borderRadius: '24px',
+            padding: '32px 34px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
+            <div style={{ width: '7px', height: '7px', borderRadius: '50%', background: 'var(--accent)' }} />
+            <span style={{ fontSize: '10px', fontWeight: 800, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.18em' }}>
+              Primeros pasos
+            </span>
+          </div>
+          <h2 style={{ fontSize: '22px', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 6px', letterSpacing: '-0.02em' }}>
+            Aún no tienes obras. Así funciona ObraPro:
+          </h2>
+          <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', margin: '0 0 26px', maxWidth: '660px', lineHeight: 1.6 }}>
+            Creas la obra una vez y el sistema la lleva de punta a punta: cubicas,
+            el presupuesto se arma con cierre NCh 1156, el programa se genera desde
+            las partidas y exportas la propuesta lista para el mandante.
+          </p>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '14px', marginBottom: '26px' }}>
+            {[
+              { n: '1', t: 'Cubicación',  d: 'Partidas y cantidades trazables, con catálogo.', icon: HardHat },
+              { n: '2', t: 'Presupuesto', d: 'APU + cierre NCh 1156 (CD, GG, imprevistos, utilidad, IVA).', icon: DollarSign },
+              { n: '3', t: 'Programación', d: 'Las partidas se vuelven tareas del Gantt con ruta crítica.', icon: CalendarDays },
+              { n: '4', t: 'Propuesta',   d: 'Exportas el presupuesto y el programa en PDF.', icon: FileText },
+            ].map((p) => (
+              <div key={p.n} style={{
+                background: 'var(--bg-base)', border: '1px solid var(--border-subtle)',
+                borderRadius: '16px', padding: '18px 18px 20px',
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+                  <div style={{
+                    width: '34px', height: '34px', borderRadius: '10px',
+                    background: 'var(--primary-muted)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  }}>
+                    <p.icon size={16} color="var(--primary)" />
+                  </div>
+                  <span style={{ fontSize: '20px', fontWeight: 900, color: 'var(--border-default)', lineHeight: 1 }}>{p.n}</span>
+                </div>
+                <div style={{ fontSize: '13.5px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '5px' }}>{p.t}</div>
+                <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', lineHeight: 1.5 }}>{p.d}</div>
+              </div>
+            ))}
+          </div>
+
+          <Link href="/dashboard/proyectos/nuevo" style={{
+            display: 'inline-flex', alignItems: 'center', gap: '8px',
+            padding: '13px 24px', background: 'var(--accent)', color: '#fff',
+            borderRadius: '999px', fontWeight: 800, fontSize: '13.5px', textDecoration: 'none',
+          }}>
+            <Plus size={16} /> Crear mi primera obra <ArrowRight size={15} />
+          </Link>
+          <span style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginLeft: '14px' }}>
+            Los pasos 1 a 4 aparecen en el menú al entrar a la obra.
+          </span>
+        </motion.div>
+      )}
+
       {/* ── Alerta DOM ──────────────────────────────────────────────────── */}
       {alertasPlazos.length > 0 && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
