@@ -555,7 +555,23 @@ export default function HighEndLanding() {
   return (
     <div
       className="min-h-screen font-sans"
-      style={{ background: C.base, color: C.text }}
+      style={
+        {
+          background: C.base,
+          color: C.text,
+          // ⚠ FIX (22-jul-2026): el titular del hero y los títulos de sección
+          // salían NEGROS sobre el fondo oscuro — ilegibles. Causa:
+          // globals.css aplica `h1..h6 { color: var(--text-primary) }`, y un
+          // selector de elemento GANA sobre el color heredado del contenedor.
+          // El landing usa su propia paleta oscura, independiente del tema de
+          // la app, así que redefinimos aquí las variables de texto: toda
+          // regla global las resuelve a la paleta del landing y el problema
+          // no puede reaparecer en títulos nuevos.
+          "--text-primary": C.text,
+          "--text-secondary": C.textSec,
+          "--text-muted": C.textMuted,
+        } as React.CSSProperties
+      }
     >
       <TopNav />
 
