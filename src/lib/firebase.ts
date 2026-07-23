@@ -3,7 +3,8 @@ import { getAuth, GoogleAuthProvider } from "firebase/auth";
 import {
   getFirestore,
   initializeFirestore,
-  enableIndexedDbPersistence,
+  persistentLocalCache,
+  persistentMultipleTabManager,
 } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
@@ -41,19 +42,37 @@ if (isConfigValid) {
     // Si no hay window, dejamos authInstance = undefined.
     // Al final del archivo se exporta ({} as ...) evitando throws en SSR.
 
+    /**
+     * ⚠ RENDIMIENTO (22-jul-2026). Dos causas reales de lentitud corregidas:
+     *
+     * 1. Caché local multi-pestaña. Antes se usaba enableIndexedDbPersistence(),
+     *    que es de UNA sola pestaña: con dos pestañas de ObraPro abiertas
+     *    Firestore fallaba con "Failed to obtain exclusive access to the
+     *    persistence layer" y caía a caché en MEMORIA, así que cada lectura
+     *    volvía a viajar a la red. persistentMultipleTabManager comparte el
+     *    caché entre pestañas y las lecturas repetidas se sirven local.
+     *
+     * 2. Transporte. experimentalForceLongPolling forzaba SIEMPRE long-polling
+     *    (más lento) aunque la red permitiera streaming. Con
+     *    experimentalAutoDetectLongPolling se usa el transporte rápido y solo
+     *    se cae a long-polling si la red/proxy lo exige — se conserva la
+     *    compatibilidad sin pagar la latencia en todos los casos.
+     */
     firestoreInstance = initializeFirestore(app, {
-      experimentalForceLongPolling: true,
+      experimentalAutoDetectLongPolling: true,
+      localCache:
+        typeof window !== "undefined"
+          ? persistentLocalCache({
+              tabManager: persistentMultipleTabManager(),
+            })
+          : undefined,
     });
     storageInstance = getStorage(app);
 
     if (typeof window !== "undefined") {
-      enableIndexedDbPersistence(firestoreInstance).catch((err) => {
-        if (err.code == "failed-precondition") {
-          console.warn("Persistence failed: Multiple tabs open.");
-        } else if (err.code == "unimplemented") {
-          console.warn("Persistence not supported by this browser.");
-        }
-      });
+      // La persistencia ya se configura arriba en initializeFirestore
+      // (persistentLocalCache + multi-pestaña). No hace falta llamar a
+      // enableIndexedDbPersistence, que además está deprecada.
 
       // App Check (reCAPTCHA v3) — se activa SOLO si hay site key configurada.
       // Sin esto, activar "Enforce" en Firebase Console rompe la app entera
