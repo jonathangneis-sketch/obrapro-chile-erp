@@ -1,12 +1,14 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Building, Calendar, ChevronRight, Hash, Tag } from 'lucide-react';
+import { Building, Calendar, ChevronRight, Hash, Loader2, FolderPlus } from 'lucide-react';
 
 interface LicitacionCardProps {
   data: any;
+  onImport?: (data: any) => void;
+  importing?: boolean;
 }
 
-export function LicitacionCard({ data }: LicitacionCardProps) {
+export function LicitacionCard({ data, onImport, importing }: LicitacionCardProps) {
   const getEstadoBadge = (codigo: number) => {
     switch (codigo) {
       case 5: return <span className="px-2.5 py-1 text-[10px] font-bold tracking-wider uppercase rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">Publicada</span>;
@@ -65,13 +67,23 @@ export function LicitacionCard({ data }: LicitacionCardProps) {
           </div>
         </div>
 
-        {/* Action Button */}
-        <div className="flex items-center justify-start md:justify-end border-t md:border-t-0 md:border-l border-[#1A1A1A] pt-4 md:pt-0 md:pl-5 shrink-0">
-          <a 
+        {/* Action Buttons */}
+        <div className="flex flex-row md:flex-col items-stretch justify-start gap-2 border-t md:border-t-0 md:border-l border-[#1A1A1A] pt-4 md:pt-0 md:pl-5 shrink-0">
+          {onImport && (
+            <button
+              onClick={() => onImport(data)}
+              disabled={importing}
+              className="flex items-center justify-center gap-2 px-4 py-2 bg-[#2D6BE4] hover:bg-[#2D6BE4]/90 disabled:opacity-50 text-white rounded-lg text-sm font-medium transition-all whitespace-nowrap"
+            >
+              {importing ? <Loader2 className="w-4 h-4 animate-spin" /> : <FolderPlus className="w-4 h-4" />}
+              {importing ? 'Importando…' : 'Importar como proyecto'}
+            </button>
+          )}
+          <a
             href={`https://www.mercadopublico.cl/Procurement/Modules/RFB/DetailsAcquisition.aspx?qs=${data.CodigoExterno}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-2 px-4 py-2 bg-[#111] hover:bg-[#2D6BE4]/10 text-zinc-300 hover:text-[#2D6BE4] border border-[#222] hover:border-[#2D6BE4]/30 rounded-lg text-sm font-medium transition-all"
+            className="flex items-center justify-center gap-2 px-4 py-2 bg-[#111] hover:bg-[#2D6BE4]/10 text-zinc-300 hover:text-[#2D6BE4] border border-[#222] hover:border-[#2D6BE4]/30 rounded-lg text-sm font-medium transition-all whitespace-nowrap"
           >
             Ver Ficha Oficial
             <ChevronRight className="w-4 h-4" />

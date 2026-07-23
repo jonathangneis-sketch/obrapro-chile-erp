@@ -24,6 +24,7 @@ import {
   Send,
   RefreshCw,
   ChevronLeft,
+  Search,
 } from "lucide-react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
@@ -80,7 +81,6 @@ export default function LicitacionPage() {
   // Pipeline State Real
   const [pipelineData, setPipelineData] = useState<LicitacionItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSyncing, setIsSyncing] = useState(false);
 
   // 1. Cargar Proyectos Reales
   const loadProjects = async () => {
@@ -130,54 +130,10 @@ export default function LicitacionPage() {
     return { total, checked, required, pct };
   }, [checklist]);
 
-  // 2. Simulador de Mercado Público INSERTA REAL en la BD
-  const handleSyncMercadoPublico = async () => {
-    if (isSyncing || !user) return;
-    setIsSyncing(true);
-    const loadingToast = toast.loading("Conectando con API Mercado Público e insertando en base de datos...");
-
-    try {
-      const idToken = await user.getIdToken();
-      
-      const obrasMock = [
-        {
-          nombre: "Conservación Red Vial Básica, Provincia de Maipo (Simulación)",
-          cliente: "MOP - Dirección de Vialidad",
-          presupuestoTotal: 850000000,
-          estado: "buscando",
-          fechaTermino: "2026-12-12"
-        },
-        {
-          nombre: "Construcción Cuartel Bomberos Tercera Compañía (Simulación)",
-          cliente: "I. Municipalidad de Santiago",
-          presupuestoTotal: 1200000000,
-          estado: "buscando",
-          fechaTermino: "2026-12-05"
-        }
-      ];
-
-      for (const obra of obrasMock) {
-        const res = await fetch("/api/projects", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ idToken, data: obra }),
-        });
-        if (!res.ok) {
-          const body = await res.json();
-          throw new Error(body.error || "Error al crear proyecto desde MP");
-        }
-      }
-
-      toast.success("Sincronización exitosa. Las licitaciones se guardaron en tu base de datos.", { id: loadingToast, duration: 4000 });
-      // Recargar de la BD real
-      await loadProjects();
-
-    } catch (error: any) {
-      toast.error(error.message || "Error al sincronizar con Mercado Público", { id: loadingToast });
-    } finally {
-      setIsSyncing(false);
-    }
-  };
+  // La búsqueda real de Mercado Público vive en /dashboard/licitaciones
+  // (buscador ChileCompra en vivo + importar licitación como proyecto).
+  // Antes había aquí un "sincronizador" que insertaba proyectos de ejemplo
+  // hardcodeados en la BD — eliminado por engañoso.
 
   // KPIs
   const totalPipeline = pipelineData.reduce((acc, curr) => acc + curr.presupuestoTotal, 0);
@@ -214,14 +170,13 @@ export default function LicitacionPage() {
           </div>
           <div className="flex items-center gap-4">
             {activeTab === "pipeline" && (
-              <button
-                onClick={handleSyncMercadoPublico}
-                disabled={isSyncing || isLoading}
-                className="flex items-center gap-2 bg-[#0052A3] hover:bg-[#004282] text-white px-4 py-2 rounded-lg text-[12px] font-bold transition-all shadow-sm disabled:opacity-70 disabled:cursor-not-allowed"
+              <Link
+                href="/dashboard/licitaciones"
+                className="flex items-center gap-2 bg-[#0052A3] hover:bg-[#004282] text-white px-4 py-2 rounded-lg text-[12px] font-bold transition-all shadow-sm"
               >
-                <RefreshCw size={14} className={cn((isSyncing || isLoading) && "animate-spin")} />
-                {isSyncing ? "Sincronizando DB..." : "Sincronizar Mercado Público"}
-              </button>
+                <Search size={14} />
+                Buscar en Mercado Público
+              </Link>
             )}
             <div className="flex items-center gap-3 bg-[var(--bg-surface)] border border-[var(--border-default)] px-3 py-1.5 rounded-full">
               <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />

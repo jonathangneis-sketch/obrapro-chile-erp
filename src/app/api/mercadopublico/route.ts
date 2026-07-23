@@ -1,43 +1,87 @@
-import { NextResponse } from 'next/server';
+/**
+ * OBRAPRO CHILE — API: Proxy Mercado Público (ChileCompra)
+ * GET /api/mercadopublico?fecha=DDMMYYYY
+ *
+ * Proxy inverso a la API pública de licitaciones de ChileCompra. Oculta el
+ * ticket del organismo (nunca se expone al navegador).
+ * ✅ Auth (verifyRequestAuth) + Rate limit + Sanitización de la fecha.
+ */
 
-export async function GET(request: Request) {
+import { NextRequest, NextResponse } from "next/server";
+import {
+  checkRateLimit,
+  rateLimitHeaders,
+  API_RATE_LIMIT,
+} from "@/lib/security/rateLimit";
+import {
+  getClientIP,
+  rateLimitedResponse,
+  badRequestResponse,
+} from "@/lib/security/apiAuth";
+import { verifyRequestAuth } from "@/lib/auth/apiAuth";
+
+export async function GET(req: NextRequest) {
+  const authResult = await verifyRequestAuth(req);
+  if (authResult.error !== null) return authResult.error;
+
+  const ip = getClientIP(req);
+  const rl = checkRateLimit(`mercadopublico:${ip}`, API_RATE_LIMIT);
+  if (!rl.allowed) return rateLimitedResponse(Math.ceil(rl.resetIn / 1000));
+
+  const ticket = process.env.MERCADO_PUBLICO_TICKET;
+  if (!ticket) {
+    return NextResponse.json(
+      {
+        error: "TICKET_MISSING",
+        message:
+          "Falta configurar MERCADO_PUBLICO_TICKET en las variables de entorno.",
+      },
+      { status: 503, headers: rateLimitHeaders(rl) },
+    );
+  }
+
+  // Fecha esperada: DDMMYYYY (8 dígitos). Se sanitiza a solo dígitos.
+  const fecha = (req.nextUrl.searchParams.get("fecha") ?? "").replace(
+    /[^0-9]/g,
+    "",
+  );
+  if (fecha.length !== 8) {
+    return badRequestResponse("El parámetro 'fecha' debe tener formato DDMMYYYY.");
+  }
+
   try {
-    const { searchParams } = new URL(request.url);
-    const date = searchParams.get('fecha'); // Expects DDMMYYYY format
-    const ticket = process.env.MERCADO_PUBLICO_TICKET;
+    const apiUrl = `https://api.mercadopublico.cl/servicios/v1/publico/licitaciones.json?fecha=${fecha}&ticket=${ticket}`;
+    const res = await fetch(apiUrl, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(12_000),
+      next: { revalidate: 300 },
+    });
 
-    if (!ticket) {
+    if (!res.ok) {
       return NextResponse.json(
-        { error: 'TICKET_MISSING', message: 'Falta configurar el TICKET de Mercado Público en las variables de entorno (.env.local)' },
-        { status: 500 }
+        {
+          error: "API_ERROR",
+          message: `Mercado Público respondió ${res.status}. Intenta nuevamente.`,
+        },
+        { status: 502, headers: rateLimitHeaders(rl) },
       );
     }
 
-    if (!date) {
-      return NextResponse.json({ error: 'BAD_REQUEST', message: 'Falta el parámetro de fecha' }, { status: 400 });
-    }
-
-    const apiUrl = `http://api.mercadopublico.cl/servicios/v1/publico/licitaciones.json?fecha=${date}&ticket=${ticket}`;
-    
-    const response = await fetch(apiUrl, {
-      method: 'GET',
+    const data = await res.json();
+    return NextResponse.json(data, {
       headers: {
-        'Accept': 'application/json',
+        ...rateLimitHeaders(rl),
+        "Cache-Control": "private, max-age=300",
       },
     });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`API respondió con estado ${response.status}: ${errorText}`);
-    }
-
-    const data = await response.json();
-    return NextResponse.json(data);
-  } catch (error: any) {
-    console.error('Error fetching from Mercado Publico API:', error);
+  } catch (error) {
+    console.error("[/api/mercadopublico]", error);
     return NextResponse.json(
-      { error: 'API_ERROR', message: error.message || 'Error desconocido al conectar con Mercado Público' },
-      { status: 500 }
+      {
+        error: "API_ERROR",
+        message: "No se pudo conectar con Mercado Público (timeout o red).",
+      },
+      { status: 503, headers: rateLimitHeaders(rl) },
     );
   }
 }
