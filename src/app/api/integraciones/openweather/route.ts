@@ -16,6 +16,7 @@ import {
   badRequestResponse,
 } from "@/lib/security/apiAuth";
 import { verifyRequestAuth } from "@/lib/auth/apiAuth";
+import { adminDb } from "@/lib/firebaseAdmin";
 
 const WEATHER_LIMIT = { windowMs: 10 * 60_000, max: 20 };
 
@@ -87,12 +88,28 @@ export async function GET(req: NextRequest) {
   if (Math.abs(lat) < 0.001 && Math.abs(lng) < 0.001)
     return badRequestResponse("Coordenadas inválidas.");
 
-  const apiKey = process.env.OPENWEATHER_API_KEY;
+  // Prioridad: key guardada por la organización en Integraciones > env var.
+  let apiKey: string | undefined;
+  if (authResult.organizationId) {
+    try {
+      const snap = await adminDb()
+        .collection("organizaciones")
+        .doc(authResult.organizationId)
+        .collection("integraciones")
+        .doc("openweather")
+        .get();
+      apiKey = (snap.data()?.apiKey as string | undefined)?.trim() || undefined;
+    } catch (err) {
+      console.error("[/api/integraciones/openweather] Firestore:", err);
+    }
+  }
+  apiKey ??= process.env.OPENWEATHER_API_KEY;
+
   if (!apiKey) {
     return NextResponse.json(
       {
         error:
-          "OpenWeather no configurado. Agrega OPENWEATHER_API_KEY en las variables de entorno.",
+          "OpenWeather no configurado. Agrégalo en Configuración → Integraciones, o define OPENWEATHER_API_KEY.",
       },
       { status: 503, headers: rateLimitHeaders(rl) },
     );

@@ -437,17 +437,26 @@ function ConfigModal({
   };
 
   const handleTest = async () => {
+    setTestResult("⏳ Probando…");
     try {
+      const idToken = await auth.currentUser?.getIdToken();
+      if (!idToken) {
+        setTestResult("❌ Sesión no válida. Vuelve a iniciar sesión.");
+        return;
+      }
       const res = await fetch(`/api/integraciones/test-connection`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
         body: JSON.stringify({ id: integ.id, values }),
       });
-      if (res.ok) {
-        const d = await res.json();
-        setTestResult(`✅ Conexión Exitosa: ${d.message || "OK"}`);
+      const d = await res.json().catch(() => ({}));
+      if (res.ok && d.success) {
+        setTestResult(`✅ ${d.message ?? "OK"}`);
       } else {
-        setTestResult("❌ Error al conectar. Verifica las credenciales.");
+        setTestResult(`❌ ${d.message ?? d.error ?? "Error al conectar. Verifica las credenciales."}`);
       }
     } catch {
       setTestResult("❌ Sin conexión al motor de integración.");
@@ -642,7 +651,11 @@ function ConfigModal({
               background: "var(--bg-elevated)",
               borderRadius: 7,
               fontSize: 11,
-              color: testResult.startsWith("✅") ? "#22c55e" : "#ef4444",
+              color: testResult.startsWith("✅")
+                ? "#22c55e"
+                : testResult.startsWith("⏳")
+                  ? "var(--text-muted)"
+                  : "#ef4444",
               fontFamily: "JetBrains Mono,monospace",
             }}
           >
