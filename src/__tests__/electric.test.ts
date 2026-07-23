@@ -88,13 +88,15 @@ describe("ElectricalEngine — Límites Normativos RIC", () => {
   });
 
   // ────────────────────────────────────────────────────────────────────────────
-  // TEST 4: calculateDemandedPower — factor de demanda RIC N°4 Art. 4.4.1
-  // Los primeros 1000W → 100%; resto al 50%
+  // TEST 4: calculateDemandedPower — factor de demanda RIC N°03 Tabla 3.1
+  // Casa habitación: primeros 3 kW → 100%; 3–120 kW → 35%; sobre 120 kW → 25%
   // ────────────────────────────────────────────────────────────────────────────
-  it("Factor de demanda: 1000W → 1000W, 3000W → 2000W (RIC N°4 Art. 4.4.1)", () => {
+  it("Factor de demanda casa habitación (RIC N°03 Tabla 3.1)", () => {
+    // ≤ 3 kW → 100%
     expect(ElectricalEngine.calculateDemandedPower(1000)).toBe(1000);
-    // 1000 + (3000-1000)*0.50 = 2000
-    expect(ElectricalEngine.calculateDemandedPower(3000)).toBe(2000);
+    expect(ElectricalEngine.calculateDemandedPower(3000)).toBe(3000);
+    // 6 kW → 3 kW (100%) + 3 kW (35%) = 4.05 kW
+    expect(ElectricalEngine.calculateDemandedPower(6000)).toBeCloseTo(4050, 0);
     // 0W → 0W
     expect(ElectricalEngine.calculateDemandedPower(0)).toBe(0);
   });

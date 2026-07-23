@@ -120,6 +120,15 @@ export type TipoEdificio =
   | "INDUSTRIAL"
   | "LUGAR_REUNION";
 
+/** Tipos de consumidor con factor de demanda propio — RIC N°03 Tabla 3.1 */
+export type TipoConsumidorRIC03 =
+  | "CASA_HABITACION"
+  | "HOSPITAL"
+  | "HOTEL"
+  | "BODEGA"
+  | "COMERCIAL_OFICINA"
+  | "OTRO";
+
 export interface AlimentadorInput {
   tipoEdificio: TipoEdificio;
   potenciaTotalW: number;
@@ -196,6 +205,35 @@ export class ElectricalEngine {
   private static readonly RHO_COPPER = 0.021;
   private static readonly TEMP_AMBIENTE_DEFAULT = 25;
 
+  // ── Empalmes BT normalizados — RIC N°01 Anexo 1.3 ──────────────────────────
+  // { amp: interruptor nominal (A), kw: potencia nominal de conexión (kW) }
+  private static readonly EMPALMES_MONO: { amp: number; kw: number }[] = [
+    { amp: 6, kw: 1 },
+    { amp: 10, kw: 2 },
+    { amp: 16, kw: 3 },
+    { amp: 20, kw: 4 },
+    { amp: 25, kw: 5 },
+    { amp: 30, kw: 6 },
+    { amp: 32, kw: 6.5 },
+    { amp: 40, kw: 8 },
+    { amp: 50, kw: 10 },
+    { amp: 63, kw: 13 },
+  ];
+  private static readonly EMPALMES_TRI: { amp: number; kw: number }[] = [
+    { amp: 6, kw: 3.7 },
+    { amp: 10, kw: 6.1 },
+    { amp: 16, kw: 9.8 },
+    { amp: 20, kw: 12.2 },
+    { amp: 25, kw: 15.3 },
+    { amp: 35, kw: 21.4 },
+    { amp: 45, kw: 27.5 },
+    { amp: 60, kw: 36.7 },
+    { amp: 90, kw: 55.1 },
+    { amp: 160, kw: 97.9 },
+  ];
+  /** Potencia máx. de un empalme monofásico normalizado: 63 A / 13 kW — RIC N°01 Anexo 1.3 */
+  private static readonly MONO_MAX_KW = 13;
+
   private static getTempFactor(temp: number): number {
     if (temp <= 30) return 1.0;
     const factorObj = FACTORES_TEMPERATURA_RIC4.find(
@@ -212,10 +250,53 @@ export class ElectricalEngine {
     return factorObj ? factorObj.factor : 0.5;
   }
 
-  public static calculateDemandedPower(installedWatts: number): number {
+  /**
+   * Demanda máxima según factores de demanda RIC N°03 Tabla 3.1.
+   * @param installedWatts Potencia total instalada (W).
+   * @param tipo Tipo de consumidor (por defecto casa habitación — uso residencial del módulo).
+   * @returns Demanda máxima (W).
+   */
+  public static calculateDemandedPower(
+    installedWatts: number,
+    tipo: TipoConsumidorRIC03 = "CASA_HABITACION",
+  ): number {
     if (installedWatts <= 0) return 0;
-    if (installedWatts <= 1000) return installedWatts;
-    return 1000 + (installedWatts - 1000) * 0.5; // RIC N°4 Art. 4.4.1
+    const kw = installedWatts / 1000;
+    // Tramos [ancho_kW, factor] acumulativos — RIC N°03 Tabla 3.1
+    const TRAMOS: Record<TipoConsumidorRIC03, [number, number][]> = {
+      CASA_HABITACION: [
+        [3, 1],
+        [117, 0.35],
+        [Infinity, 0.25],
+      ],
+      HOSPITAL: [
+        [50, 0.4],
+        [Infinity, 0.2],
+      ],
+      HOTEL: [
+        [20, 0.5],
+        [80, 0.4],
+        [Infinity, 0.3],
+      ],
+      BODEGA: [
+        [12.5, 1],
+        [Infinity, 0.5],
+      ],
+      COMERCIAL_OFICINA: [
+        [50, 1],
+        [Infinity, 0.8],
+      ],
+      OTRO: [[Infinity, 1]],
+    };
+    let restante = kw;
+    let demanda = 0;
+    for (const [ancho, factor] of TRAMOS[tipo]) {
+      if (restante <= 0) break;
+      const tramo = Math.min(restante, ancho);
+      demanda += tramo * factor;
+      restante -= tramo;
+    }
+    return demanda * 1000;
   }
 
   private static calcularDucto(
@@ -377,10 +458,12 @@ export class ElectricalEngine {
     const potenciaDemandadaWatts =
       this.calculateDemandedPower(potenciaTotalWatts);
 
+    const demandaKW = potenciaDemandadaWatts / 1000;
     let tipoEmpalme: "Monofásico" | "Trifásico" =
       input.phases === 3 ? "Trifásico" : "Monofásico";
-    if (potenciaDemandadaWatts > 9000) {
-      // Límite típico empalme monofásico en Chile
+    if (tipoEmpalme === "Monofásico" && demandaKW > this.MONO_MAX_KW) {
+      // Supera el empalme monofásico máximo normalizado (63 A / 13 kW) →
+      // se exige trifásico. RIC N°01 Anexo 1.3.
       tipoEmpalme = "Trifásico";
     }
 
@@ -389,9 +472,13 @@ export class ElectricalEngine {
     const corrienteTotalAmp =
       potenciaDemandadaWatts / (voltage * factor * 0.93);
 
-    const standardGeneralBreakers = [25, 32, 40, 50, 63, 80, 100, 125, 160];
-    const empalmeAmp =
-      standardGeneralBreakers.find((In) => In >= corrienteTotalAmp) || 160;
+    // Empalme normalizado seleccionado por potencia de conexión — RIC N°01 Anexo 1.3
+    const tablaEmpalmes =
+      tipoEmpalme === "Trifásico" ? this.EMPALMES_TRI : this.EMPALMES_MONO;
+    const empalmeSel =
+      tablaEmpalmes.find((e) => e.kw >= demandaKW) ??
+      tablaEmpalmes[tablaEmpalmes.length - 1];
+    const empalmeAmp = empalmeSel.amp;
 
     // 4. Armar resultado
     const computedTablero: RICTableroComputed = {
@@ -605,26 +692,25 @@ export class ElectricalEngine {
     let normRef: string;
     switch (input.tipoEdificio) {
       case "VIVIENDA":
-        demandedW =
-          input.potenciaTotalW <= 3000
-            ? input.potenciaTotalW
-            : 3000 + (input.potenciaTotalW - 3000) * 0.35;
+        demandedW = this.calculateDemandedPower(
+          input.potenciaTotalW,
+          "CASA_HABITACION",
+        );
         normRef =
-          "RIC N°3 Tabla 3.1 — Vivienda: 100% primeros 3 kW + 35% excedente";
+          "RIC N°3 Tabla 3.1 — Casa habitación: 100% primeros 3 kW · 35% (3–120 kW) · 25% sobre 120 kW";
         break;
       case "COMERCIO":
-        if (input.potenciaTotalW <= 3000) {
-          demandedW = input.potenciaTotalW;
-        } else if (input.potenciaTotalW <= 10000) {
-          demandedW = 3000 + (input.potenciaTotalW - 3000) * 0.75;
-        } else {
-          demandedW = 3000 + 7000 * 0.75 + (input.potenciaTotalW - 10000) * 0.5;
-        }
-        normRef = "RIC N°3 Tabla 3.1 — Comercio: 100%/75%/50% por tramo";
+        demandedW = this.calculateDemandedPower(
+          input.potenciaTotalW,
+          "COMERCIAL_OFICINA",
+        );
+        normRef =
+          "RIC N°3 Tabla 3.1 — Locales comerciales y oficinas: 100% primeros 50 kW · 80% sobre 50 kW";
         break;
       default:
+        // Industrial / Lugar de reunión → "todo otro tipo": 100% sin reducción
         demandedW = input.potenciaTotalW;
-        normRef = "RIC N°3 — Industrial/Lugar Reunión: sin reducción (100%)";
+        normRef = "RIC N°3 Tabla 3.1 — Todo otro tipo: 100% sin reducción";
     }
     const factorDemanda = demandedW / Math.max(input.potenciaTotalW, 1);
 

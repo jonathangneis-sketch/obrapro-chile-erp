@@ -32,7 +32,29 @@ import {
   ChevronDown,
   ChevronUp,
   FileDown,
+  LayoutGrid,
+  Cable,
+  Plug,
+  TrendingDown,
+  Lightbulb,
+  ShieldCheck,
+  Workflow,
+  FileText,
 } from "lucide-react";
+import {
+  CalcLayout,
+  CalcSection,
+  CalcInputGrid,
+  CalcField,
+  CalcResultPanel,
+  CalcResultRow,
+  CalcKpiCard,
+  CalcComplianceBanner,
+  CalcTableWrapper,
+  CalcWarning,
+  inputCls as calcInputCls,
+  selectCls as calcSelectCls,
+} from "@/components/engineering/CalcLayout";
 import {
   ElectricalEngine,
   RICCircuitInput,
@@ -44,6 +66,8 @@ import {
 } from "@/lib/engines/electric";
 import { EngineeringPageShell } from "@/components/engineering/EngineeringPageShell";
 import { CONDUCTORES_RIC_4 } from "@/lib/data/electricData";
+
+const AISLACIONES = ["THHN", "THW", "EVA", "RZ1-K", "H07Z1-K", "NYA"];
 import { useProyectoActivo } from "@/hooks/useProyectoActivo";
 import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
 import { useProGate } from "@/hooks/useProGate";
@@ -51,7 +75,7 @@ import type { ElectricalMemoPayload } from "@/lib/services/pdf/generators/Electr
 
 // ── Constantes ───────────────────────────────────────────────────────────────
 const RHO_COPPER = 0.021; // Ω·mm²/m — cobre
-const SECCIONES = [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50];
+const SECCIONES = [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240];
 const TIPOS_RIC: RICType[] = [
   "ALUMBRADO",
   "ENCHUFES",
@@ -370,12 +394,32 @@ function totalKW(circuits: CircuitoUnifilar[]): number {
 
 // ── SVG Diagram ───────────────────────────────────────────────────────────────
 
+// Reparte un nombre de circuito en hasta 2 líneas cortando en espacios —
+// evita elipsis a mitad de palabra en el rótulo del diagrama.
+function wrapCircuitName(name: string, maxLen = 13): [string, string] {
+  if (name.length <= maxLen) return [name, ""];
+  const words = name.split(" ");
+  let line1 = "";
+  let line2 = "";
+  for (const w of words) {
+    const candidate = line1 ? `${line1} ${w}` : w;
+    if (candidate.length <= maxLen && !line2) {
+      line1 = candidate;
+    } else {
+      line2 = line2 ? `${line2} ${w}` : w;
+    }
+  }
+  if (line2.length > maxLen) line2 = `${line2.slice(0, maxLen - 1)}…`;
+  return [line1, line2];
+}
+
 function DiagramaSVG({ circuits }: { circuits: CircuitoUnifilar[] }) {
   const N = circuits.length;
-  const W = Math.max(700, 120 + N * 90);
-  const H = 520;
-  const BAR_Y = 160;
-  const COL_START = 120;
+  const COL_START = 190;
+  const COL_STEP_MIN = 130;
+  const W = Math.max(820, COL_START + N * COL_STEP_MIN + 60);
+  const H = 600;
+  const BAR_Y = 320;
   const COL_STEP = (W - COL_START - 60) / Math.max(N, 1);
 
   // Símbolo: Empalme (flecha red SEC)
@@ -468,15 +512,6 @@ function DiagramaSVG({ circuits }: { circuits: CircuitoUnifilar[] }) {
         stroke="var(--text-primary)"
         strokeWidth={2.5}
       />
-      <text
-        x={x + 20}
-        y={y + 4}
-        fontSize={8.5}
-        fill="var(--text-secondary)"
-        fontFamily="JetBrains Mono,monospace"
-      >
-        IG 25A/6kA
-      </text>
     </g>
   );
 
@@ -502,24 +537,6 @@ function DiagramaSVG({ circuits }: { circuits: CircuitoUnifilar[] }) {
         fontFamily="JetBrains Mono,monospace"
       >
         ΔI
-      </text>
-      <text
-        x={x + 32}
-        y={y - 4}
-        fontSize={7.5}
-        fill="var(--text-muted)"
-        fontFamily="JetBrains Mono,monospace"
-      >
-        2P·25A
-      </text>
-      <text
-        x={x + 32}
-        y={y + 6}
-        fontSize={7.5}
-        fill="var(--text-muted)"
-        fontFamily="JetBrains Mono,monospace"
-      >
-        30mA
       </text>
     </g>
   );
@@ -636,8 +653,15 @@ function DiagramaSVG({ circuits }: { circuits: CircuitoUnifilar[] }) {
     );
   };
 
-  const circY = BAR_Y + 50;
-  const igX = 64;
+  // ── Cabezal vertical: empalme → medidor → IG → diferencial → barra ──────────
+  // Coordenadas espaciadas para que ningún rótulo se solape.
+  const igX = 90;
+  const EMPALME_Y = 70;
+  const MEDIDOR_Y = 145;
+  const IG_Y = 220;
+  const DIF_Y = 285;
+  const LBL_X = igX + 34; // columna de rótulos a la derecha del cabezal
+  const circY = BAR_Y + 70; // fila de termomagnéticos bajo la barra
 
   return (
     <svg
@@ -665,55 +689,59 @@ function DiagramaSVG({ circuits }: { circuits: CircuitoUnifilar[] }) {
 
       {/* Título */}
       <text
-        x={12}
-        y={20}
-        fontSize={11}
-        fill="var(--text-secondary)"
+        x={16}
+        y={26}
+        fontSize={12}
+        fill="var(--text-primary)"
         fontFamily="Sora,sans-serif"
-        fontWeight={600}
+        fontWeight={700}
       >
         ESQUEMA UNILINEAL — RIC D.S. 327
       </text>
 
-      {/* Empalme SEC → Medidor */}
-      <Empalme x={igX} y={44} />
-      <Medidor x={igX} y={102} />
-
-      {/* IG */}
-      <IGSwitch x={igX} y={140} />
-
-      {/* Diferencial */}
+      {/* ── Cabezal ─────────────────────────────────────────────────────── */}
+      {/* Conductor troncal continuo empalme → barra */}
       <line
         x1={igX}
-        y1={158}
+        y1={EMPALME_Y}
         x2={igX}
-        y2={BAR_Y - 14}
+        y2={BAR_Y}
         stroke="var(--text-primary)"
         strokeWidth={2}
       />
-      <Diferencial x={igX} y={BAR_Y - 14} />
 
-      {/* Tierra IG */}
+      <Empalme x={igX} y={EMPALME_Y} />
+      <Medidor x={igX} y={MEDIDOR_Y} />
+      <IGSwitch x={igX} y={IG_Y} />
+      <Diferencial x={igX} y={DIF_Y} />
+
+      {/* Rótulos del cabezal, alineados en columna a la derecha */}
+      <text x={LBL_X} y={MEDIDOR_Y + 3} fontSize={8.5} fill="var(--text-secondary)" fontFamily="JetBrains Mono,monospace">
+        Medidor kWh
+      </text>
+      <text x={LBL_X} y={IG_Y + 3} fontSize={8.5} fill="var(--text-secondary)" fontFamily="JetBrains Mono,monospace">
+        IG 2P·25A · 6kA
+      </text>
+      <text x={LBL_X} y={DIF_Y - 2} fontSize={8.5} fill="var(--text-secondary)" fontFamily="JetBrains Mono,monospace">
+        Diferencial 2P·25A
+      </text>
+      <text x={LBL_X} y={DIF_Y + 9} fontSize={8} fill="var(--text-muted)" fontFamily="JetBrains Mono,monospace">
+        30mA
+      </text>
+
+      {/* Puesta a tierra del cabezal (a la izquierda del troncal) */}
       <line
         x1={igX}
-        y1={BAR_Y}
-        x2={igX}
-        y2={BAR_Y + 6}
-        stroke="var(--text-primary)"
-        strokeWidth={2}
-      />
-      <Tierra x={igX + 30} y={BAR_Y - 10} />
-      <line
-        x1={igX}
-        y1={BAR_Y - 8}
-        x2={igX + 30}
-        y2={BAR_Y - 8}
+        y1={IG_Y}
+        x2={igX - 40}
+        y2={IG_Y}
         stroke="#eab308"
         strokeWidth={1.5}
         strokeDasharray="4,3"
       />
+      <Tierra x={igX - 40} y={IG_Y} />
 
-      {/* Barra de distribución */}
+      {/* ── Barra de distribución ──────────────────────────────────────── */}
       <line
         x1={igX}
         y1={BAR_Y}
@@ -724,26 +752,27 @@ function DiagramaSVG({ circuits }: { circuits: CircuitoUnifilar[] }) {
         strokeLinecap="round"
       />
       <text
-        x={igX + 6}
-        y={BAR_Y - 8}
-        fontSize={8}
+        x={igX}
+        y={BAR_Y - 12}
+        fontSize={8.5}
         fill="var(--text-muted)"
         fontFamily="JetBrains Mono,monospace"
       >
-        BARRA DISTRIBUCIÓN
+        BARRA DE DISTRIBUCIÓN
       </text>
 
-      {/* Circuitos */}
+      {/* ── Circuitos ──────────────────────────────────────────────────── */}
       {circuits.map((c, i) => {
         const cx = COL_START + i * COL_STEP + COL_STEP / 2;
+        const [nom1, nom2] = wrapCircuitName(c.nombre);
         return (
           <g key={c.id}>
-            {/* bajante desde barra */}
+            {/* bajante desde barra hasta TM */}
             <line
               x1={cx}
               y1={BAR_Y}
               x2={cx}
-              y2={circY}
+              y2={circY - 11}
               stroke="var(--text-primary)"
               strokeWidth={1.8}
             />
@@ -754,43 +783,57 @@ function DiagramaSVG({ circuits }: { circuits: CircuitoUnifilar[] }) {
               x1={cx}
               y1={circY + 11}
               x2={cx}
-              y2={circY + 60}
+              y2={circY + 70}
               stroke="var(--text-secondary)"
               strokeWidth={1.5}
             />
-            {/* Carga */}
-            <Carga x={cx} y={circY + 73} tipo={c.tipo} />
-            {/* Etiqueta cable */}
+            {/* Etiqueta sección de cable */}
             <text
-              x={cx + 5}
-              y={circY + 38}
-              fontSize={7}
+              x={cx + 7}
+              y={circY + 48}
+              fontSize={7.5}
               fill="var(--text-muted)"
               fontFamily="JetBrains Mono,monospace"
             >
               {c.cable}mm²
             </text>
-            {/* Nombre circuito */}
+            {/* Carga */}
+            <Carga x={cx} y={circY + 83} tipo={c.tipo} />
+            {/* Nombre circuito (hasta 2 líneas) */}
             <text
               x={cx}
-              y={circY + 95}
+              y={circY + 112}
               textAnchor="middle"
-              fontSize={7.5}
+              fontSize={8}
               fill="var(--text-secondary)"
               fontFamily="Inter,sans-serif"
+              fontWeight={600}
             >
-              {c.nombre.length > 12 ? c.nombre.slice(0, 11) + "…" : c.nombre}
+              {nom1}
             </text>
+            {nom2 && (
+              <text
+                x={cx}
+                y={circY + 122}
+                textAnchor="middle"
+                fontSize={8}
+                fill="var(--text-secondary)"
+                fontFamily="Inter,sans-serif"
+                fontWeight={600}
+              >
+                {nom2}
+              </text>
+            )}
             {/* Potencia */}
             <text
               x={cx}
-              y={circY + 106}
+              y={circY + (nom2 ? 135 : 125)}
               textAnchor="middle"
-              fontSize={7}
+              fontSize={7.5}
               fill="var(--text-muted)"
               fontFamily="JetBrains Mono,monospace"
             >
-              {c.potenciaW}W
+              {c.potenciaW} W
             </text>
           </g>
         );
@@ -798,20 +841,20 @@ function DiagramaSVG({ circuits }: { circuits: CircuitoUnifilar[] }) {
 
       {/* Leyenda */}
       <text
-        x={12}
-        y={H - 18}
-        fontSize={8}
+        x={16}
+        y={H - 16}
+        fontSize={8.5}
         fill="var(--text-muted)"
         fontFamily="JetBrains Mono,monospace"
       >
-        {`Circuitos: ${N}  |  Potencia total: ${totalKW(circuits).toFixed(2)} kW  |  IEC 60617 / RIC Chile`}
+        {`Circuitos: ${N}  ·  Potencia total: ${totalKW(circuits).toFixed(2)} kW  ·  IEC 60617 / RIC Chile`}
       </text>
     </svg>
   );
 }
 
 // ── Componente principal ─────────────────────────────────────────────────────
-export default function ElectricoPage() {
+function ElectricoPageOld() {
   const { proyectoId, proyecto } = useProyectoActivo();
   const params = useParams();
   const projectIdParam = (params?.id as string) ?? proyectoId;
@@ -1059,27 +1102,61 @@ export default function ElectricoPage() {
     );
 
   // ── Tabs config ───────────────────────────────────────────────────────────
-  const TABS: { id: TabActiva; label: string; sub: string }[] = [
+  // Orden por flujo de trabajo: diseño → verificaciones → iluminación → entregables
+  const TABS: {
+    id: TabActiva;
+    label: string;
+    sub: string;
+    icon: React.ElementType;
+  }[] = [
     {
       id: "tablero",
       label: "Tablero Eléctrico",
       sub: "RIC N°4 · Multi-circuito",
+      icon: LayoutGrid,
     },
-    { id: "conductor", label: "Conductor Simple", sub: "Sección + Protección" },
-    { id: "caida", label: "Caída de Tensión", sub: "RIC N°3 · ΔV%" },
-    { id: "iluminacion", label: "Iluminación", sub: "Método de Lúmenes" },
     {
       id: "alimentador",
       label: "Alimentador",
       sub: "Factor Demanda · RIC N°3",
+      icon: Cable,
     },
-    { id: "ip_bpc", label: "IP & BPC", sub: "Grados IP · Bandejas" },
+    {
+      id: "conductor",
+      label: "Conductor Simple",
+      sub: "Sección + Protección",
+      icon: Plug,
+    },
+    {
+      id: "caida",
+      label: "Caída de Tensión",
+      sub: "RIC N°3 · ΔV%",
+      icon: TrendingDown,
+    },
+    {
+      id: "ip_bpc",
+      label: "IP & BPC",
+      sub: "Grados IP · Bandejas",
+      icon: ShieldCheck,
+    },
+    {
+      id: "iluminacion",
+      label: "Iluminación",
+      sub: "Método de Lúmenes",
+      icon: Lightbulb,
+    },
     {
       id: "diagrama",
       label: "Diagrama Unifilar",
       sub: "IEC 60617 · RIC D.S. 327",
+      icon: Workflow,
     },
-    { id: "memoria_sec", label: "Memoria SEC", sub: "D.S. 327 · Firmas" },
+    {
+      id: "memoria_sec",
+      label: "Memoria SEC",
+      sub: "D.S. 327 · Firmas",
+      icon: FileText,
+    },
   ];
 
   // ── Acciones BPC conductores ──────────────────────────────────────────────
@@ -1233,7 +1310,7 @@ export default function ElectricoPage() {
       icon={Zap}
       accent="#2D6BE4"
       nombreProyecto={proyecto?.nombre}
-      tabs={TABS.map((t) => ({ id: t.id, label: t.label }))}
+      tabs={TABS.map((t) => ({ id: t.id, label: t.label, icon: t.icon }))}
       activeTab={tabActivo}
       onTabChange={(id) => setTab(id as TabActiva)}
       actions={
@@ -1301,197 +1378,61 @@ export default function ElectricoPage() {
       <div className="px-5 pt-4">
         <div className="flex flex-col gap-12">
           {/* ══════════════ TAB 1: TABLERO ═════════════════════════════════ */}
-          {true && (
+          {tabActivo === "tablero" && (
             <motion.div
               key="tablero"
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.15 }}
-              className="space-y-4"
+              className="space-y-6"
             >
-              {/* SECTION HEADER INJECTED */}
-              <div
-                id="tablero"
-                className="mt-8 mb-6 pb-2 border-b border-[var(--border-default)] /10"
-              >
-                <h3 className="text-xl md:text-2xl font-bold text-[var(--text-primary)]">
-                  1. Tablero Eléctrico y Auditoría RIC N°4
-                </h3>
-              </div>
-              {/* Config tablero */}
-              <div
-                className="flex flex-wrap items-end gap-4 rounded-xl border p-4"
-                style={{
-                  background: "var(--bg-surface)",
-                  borderColor: "var(--border-default)",
-                }}
-              >
-                <div style={{ flex: "2 1 200px" }}>
-                  <label style={labelStyle}>Nombre del tablero</label>
-                  <input
-                    value={nombreTablero}
-                    onChange={(e) =>
-                      setEstado((p) => ({
-                        ...p,
-                        nombreTablero: e.target.value,
-                      }))
-                    }
-                    style={inputStyle}
-                  />
-                </div>
-                <div style={{ flex: "0 0 140px" }}>
-                  <label style={labelStyle}>Sistema</label>
-                  <select
-                    value={fasesTablero}
-                    onChange={(e) =>
-                      setEstado((p) => ({
-                        ...p,
-                        fasesTablero: Number(e.target.value) as 1 | 3,
-                      }))
-                    }
-                    style={inputStyle}
-                  >
-                    <option value={1}>Monofásico</option>
-                    <option value={3}>Trifásico</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* KPIs */}
-              {tableroResult && (
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-                  {[
-                    {
-                      label: "P. Instalada",
-                      val: `${(tableroResult.potenciaTotalWatts / 1000).toFixed(1)} kW`,
-                      sub: `${circuitos.length} circuitos`,
-                      accent: "#2D6BE4",
-                      ok: true,
-                    },
-                    {
-                      label: "P. Demandada",
-                      val: `${(tableroResult.potenciaDemandadaWatts / 1000).toFixed(1)} kW`,
-                      sub: "Factor demanda — RIC N°4 Art. 4.4.1",
-                      accent: "#7C3AED",
-                      ok: true,
-                    },
-                    {
-                      label: "Empalme",
-                      val: `${tableroResult.computedTablero.empalmeAmp} A`,
-                      sub: tableroResult.computedTablero.tipoEmpalme,
-                      accent: "#FF6B2B",
-                      ok: true,
-                    },
-                    {
-                      label: "Estado RIC",
-                      val: tableroResult.isValid
-                        ? "CUMPLE"
-                        : `${tableroResult.complianceSummary.infractions.length} infr.`,
-                      sub: `${tableroResult.complianceSummary.compliantCircuits}/${tableroResult.complianceSummary.totalCircuits} circuitos OK`,
-                      accent: tableroResult.isValid ? "#16A34A" : "#DC2626",
-                      ok: tableroResult.isValid,
-                    },
-                  ].map((k, i) => (
-                    <motion.div
-                      key={k.label}
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: i * 0.05 }}
-                      className="rounded-xl border p-3"
-                      style={{
-                        background: "var(--bg-surface)",
-                        borderColor: "var(--border-default)",
-                        borderTop: `2px solid ${k.accent}`,
-                      }}
+              <div id="tablero" />
+              <CalcLayout
+                left={
+                  <>
+                    {/* Config tablero */}
+                    <CalcSection
+                      title="Configuración del Tablero"
+                      description="Nombre, sistema y circuitos — RIC N°4 Art. 4.4.1"
+                      accent="#2D6BE4"
                     >
-                      <p
-                        style={{
-                          fontSize: "8px",
-                          fontWeight: 900,
-                          textTransform: "uppercase",
-                          letterSpacing: "0.1em",
-                          color: "var(--text-muted)",
-                          marginBottom: "2px",
-                        }}
-                      >
-                        {k.label}
-                      </p>
-                      <p
-                        style={{
-                          fontSize: "15px",
-                          fontWeight: 900,
-                          color: k.accent,
-                          fontFamily: MONO,
-                          lineHeight: 1,
-                          marginBottom: "2px",
-                        }}
-                      >
-                        {k.val}
-                      </p>
-                      <p
-                        style={{ fontSize: "8px", color: "var(--text-muted)" }}
-                      >
-                        {k.sub}
-                      </p>
-                    </motion.div>
-                  ))}
-                </div>
-              )}
+                      <CalcInputGrid cols={2}>
+                        <CalcField label="Nombre del tablero">
+                          <input
+                            value={nombreTablero}
+                            onChange={(e) => setEstado((p) => ({ ...p, nombreTablero: e.target.value }))}
+                            className={calcInputCls}
+                          />
+                        </CalcField>
+                        <CalcField label="Sistema">
+                          <select
+                            value={fasesTablero}
+                            onChange={(e) => setEstado((p) => ({ ...p, fasesTablero: Number(e.target.value) as 1 | 3 }))}
+                            className={calcSelectCls}
+                          >
+                            <option value={1}>Monofásico 220V</option>
+                            <option value={3}>Trifásico 380V</option>
+                          </select>
+                        </CalcField>
+                      </CalcInputGrid>
+                    </CalcSection>
 
-              {/* Tabla de circuitos */}
-              <div
-                className="rounded-xl overflow-hidden border"
-                style={{
-                  background: "var(--bg-surface)",
-                  borderColor: "var(--border-default)",
-                }}
-              >
-                <div
-                  className="flex items-center justify-between px-4 py-2.5 border-b"
-                  style={{
-                    background: "var(--bg-elevated)",
-                    borderColor: "var(--border-default)",
-                  }}
-                >
-                  <div>
-                    <p
-                      style={{
-                        fontSize: "11px",
-                        fontWeight: 900,
-                        color: "var(--text-primary)",
-                      }}
+                    {/* Tabla de circuitos */}
+
+                    <CalcTableWrapper
+                      title="Circuitos del Tablero"
+                      description="Sección, disjuntor y ducto calculados automáticamente — RIC N°4"
+                      accent="#2D6BE4"
+                      action={
+                        <button
+                          onClick={addCircuito}
+                          className="flex items-center gap-1.5 px-3 py-1.5 bg-[#2D6BE4]/10 border border-[#2D6BE4]/25 text-[#2D6BE4] rounded-xl text-[10px] font-black uppercase tracking-wider hover:bg-[#2D6BE4]/20 transition-colors"
+                        >
+                          <Plus size={11} /> Añadir Circuito
+                        </button>
+                      }
                     >
-                      Circuitos del Tablero
-                    </p>
-                    <p style={{ fontSize: "9px", color: "var(--text-muted)" }}>
-                      Selección automática de sección, disjuntor y ducto — RIC
-                      N°4
-                    </p>
-                  </div>
-                  <button
-                    onClick={addCircuito}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "5px",
-                      padding: "5px 12px",
-                      borderRadius: "8px",
-                      fontSize: "10px",
-                      fontWeight: 900,
-                      textTransform: "uppercase",
-                      letterSpacing: "0.08em",
-                      background: "rgba(45,107,228,0.10)",
-                      border: "1px solid rgba(45,107,228,0.25)",
-                      color: "#2D6BE4",
-                      cursor: "pointer",
-                    }}
-                  >
-                    <Plus size={11} /> Añadir
-                  </button>
-                </div>
-
-                <div style={{ overflowX: "auto" }}>
                   <table
                     className="w-full border-collapse"
                     style={{ minWidth: "900px" }}
@@ -1827,7 +1768,7 @@ export default function ElectricoPage() {
                                   }
                                 >
                                   <Trash2 size={11} />
-                                </button>
+                                  </button>
                               </td>
                             </motion.tr>
                           );
@@ -1835,3020 +1776,660 @@ export default function ElectricoPage() {
                       </AnimatePresence>
                     </tbody>
                   </table>
-                </div>
-              </div>
+                    </CalcTableWrapper>
 
-              {/* Omnipolar + advertencias de diferenciales */}
-              {tableroResult &&
-                (tableroResult.requiresOmnipolar ||
-                  tableroResult.diferentialWarnings.length > 0) && (
-                  <div
-                    className="rounded-xl border p-4 space-y-2"
-                    style={{
-                      background: "rgba(255,107,43,0.06)",
-                      borderColor: "rgba(255,107,43,0.4)",
-                    }}
-                  >
-                    {tableroResult.diferentialWarnings.map((w, i) => (
-                      <div key={i} className="flex items-start gap-2">
-                        <AlertTriangle
-                          size={12}
-                          style={{
-                            color: "#FF6B2B",
-                            flexShrink: 0,
-                            marginTop: 1,
-                          }}
-                        />
-                        <p style={{ fontSize: "9px", color: "#FF6B2B" }}>{w}</p>
+                    {/* Advertencias de diferenciales */}
+                    {tableroResult && tableroResult.diferentialWarnings.length > 0 && (
+                      <div className="space-y-1.5">
+                        {tableroResult.diferentialWarnings.map((w, i) => (
+                          <CalcWarning key={i}>{w}</CalcWarning>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                )}
+                    )}
+                  </>
+                }
+                right={
+                  <>
+                    {tableroResult ? (
+                      <>
+                        <div className="grid grid-cols-2 gap-3">
+                          <CalcKpiCard label="P. Instalada" value={`${(tableroResult.potenciaTotalWatts / 1000).toFixed(1)} kW`} sub={`${circuitos.length} circuitos`} accent="#2D6BE4" idx={0} />
+                          <CalcKpiCard label="P. Demandada" value={`${(tableroResult.potenciaDemandadaWatts / 1000).toFixed(1)} kW`} sub="Factor demanda RIC" accent="#7C3AED" idx={1} />
+                          <CalcKpiCard label="Empalme" value={`${tableroResult.computedTablero.empalmeAmp} A`} sub={tableroResult.computedTablero.tipoEmpalme} accent="#FF6B2B" idx={2} />
+                          <CalcKpiCard
+                            label="Circuitos OK"
+                            value={`${tableroResult.complianceSummary.compliantCircuits}/${tableroResult.complianceSummary.totalCircuits}`}
+                            sub="Auditoría RIC N°4"
+                            accent={tableroResult.isValid ? "#16A34A" : "#DC2626"}
+                            idx={3}
+                          />
+                        </div>
+                        <CalcComplianceBanner
+                          cumple={tableroResult.isValid}
+                          label="Auditoría RIC N°4"
+                          detail={tableroResult.isValid ? `Todos los circuitos cumplen con RIC N°4. Empalme: ${tableroResult.computedTablero.empalmeAmp}A` : `${tableroResult.complianceSummary.infractions.length} infracciones detectadas.`}
+                          norma="RIC N°4 · NCh Elec. 4/2003"
+                        />
+                        <CalcResultPanel title="Detalle por Circuito">
+                          {tableroResult.circuitResults.map((r) => {
+                            const circ = circuitos.find(c => c._lid === r.circuitId);
+                            return (
+                              <CalcResultRow
+                                key={r.circuitId}
+                                label={circ?.name ?? r.circuitId}
+                                value={r.isValid ? "✓ OK" : "✗ Error"}
+                                status={r.isValid ? "ok" : "error"}
+                                mono
+                              />
+                            );
+                          })}
+                        </CalcResultPanel>
+                      </>
+                    ) : (
+                      <CalcResultPanel title="Resultados" emptyText="Agrega circuitos para ver la auditoría RIC." />
+                    )}
+                  </>
+                }
+              />
             </motion.div>
           )}
 
           {/* ══════════════ TAB 2: CONDUCTOR SIMPLE ═══════════════════════ */}
-          {true && (
-            <motion.div
-              key="conductor"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.15 }}
-              className="space-y-4"
-            >
-              {/* SECTION HEADER INJECTED */}
-              <div
-                id="conductor"
-                className="mt-8 mb-6 pb-2 border-b border-[var(--border-default)] /10"
-              >
-                <h3 className="text-xl md:text-2xl font-bold text-[var(--text-primary)]">
-                  2. Conductor Simple
-                </h3>
-              </div>
-              {/* Inputs */}
-              <div
-                className="rounded-xl border p-5"
-                style={{
-                  background: "var(--bg-surface)",
-                  borderColor: "var(--border-default)",
-                }}
-              >
-                <p
-                  style={{
-                    fontSize: "11px",
-                    fontWeight: 900,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.1em",
-                    color: "var(--text-secondary)",
-                    marginBottom: "16px",
-                  }}
-                >
-                  Datos del Circuito — RIC N°4
-                </p>
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                  <div className="md:col-span-2">
-                    <label style={labelStyle}>Nombre</label>
-                    <input
-                      value={conductor.nombre}
-                      onChange={(e) => setC({ nombre: e.target.value })}
-                      style={inputStyle}
-                    />
-                  </div>
-                  <div>
-                    <label style={labelStyle}>Tipo circuito</label>
-                    <select
-                      value={conductor.tipo}
-                      onChange={(e) =>
-                        setC({ tipo: e.target.value as RICType })
-                      }
-                      style={inputStyle}
-                    >
-                      {TIPOS_RIC.map((t) => (
-                        <option key={t} value={t}>
-                          {t}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label style={labelStyle}>Potencia (W)</label>
-                    <input
-                      type="number"
-                      value={conductor.potenciaW}
-                      min={1}
-                      onChange={(e) =>
-                        setC({ potenciaW: clamp(e.target.value) })
-                      }
-                      style={inputStyle}
-                    />
-                  </div>
-                  <div>
-                    <label style={labelStyle}>Longitud (m)</label>
-                    <input
-                      type="number"
-                      value={conductor.longitudM}
-                      min={1}
-                      onChange={(e) =>
-                        setC({ longitudM: clamp(e.target.value) })
-                      }
-                      style={inputStyle}
-                    />
-                  </div>
-                  <div>
-                    <label style={labelStyle}>Sistema</label>
-                    <select
-                      value={conductor.fases}
-                      onChange={(e) =>
-                        setC({ fases: Number(e.target.value) as 1 | 3 })
-                      }
-                      style={inputStyle}
-                    >
-                      <option value={1}>Monofásico 220V</option>
-                      <option value={3}>Trifásico 380V</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label style={labelStyle}>Ubicación</label>
-                    <select
-                      value={conductor.ubicacion}
-                      onChange={(e) =>
-                        setC({
-                          ubicacion: e.target.value as
-                            | "INTERIOR"
-                            | "EXTERIOR"
-                            | "BNUP",
-                        })
-                      }
-                      style={inputStyle}
-                    >
-                      <option value="INTERIOR">Interior</option>
-                      <option value="EXTERIOR">Exterior</option>
-                      <option value="BNUP">BNUP</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              {/* Resultados */}
-              {cCirc && cAudit && (
-                <div className="space-y-3">
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                    {[
-                      {
-                        label: "Sección mínima",
-                        val: `${cCirc.sectionMm2} mm²`,
-                        sub: `H07Z1-K · RIC N°4`,
-                        accent: "#2D6BE4",
-                        ok: true,
-                      },
-                      {
-                        label: "Disjuntor",
-                        val: `${cCirc.disyuntorAmp} A`,
-                        sub: `Id=${cAudit.currentIn.toFixed(1)}A — Regla de Oro`,
-                        accent: "#7C3AED",
-                        ok: cAudit.reglaOroOk,
-                      },
-                      {
-                        label: "Ducto PVC",
-                        val: cCirc.canalizacionId.toUpperCase(),
-                        sub: `Ocup. ${cAudit.ocupacionDuctoPct.toFixed(0)}% ≤40%`,
-                        accent: "#FF6B2B",
-                        ok: cAudit.ocupacionDuctoPct <= 40,
-                      },
-                      {
-                        label: "Caída tensión",
-                        val: `${cAudit.voltageDropPercent.toFixed(2)} %`,
-                        sub: "Total acum. ≤ 5.0% — RIC N°3 Art. 5.1.3",
-                        accent:
-                          cAudit.voltageDropPercent <= 5
-                            ? "#16A34A"
-                            : "#DC2626",
-                        ok: cAudit.voltageDropPercent <= 5,
-                      },
-                    ].map((k, i) => (
-                      <motion.div
-                        key={k.label}
-                        initial={{ opacity: 0, y: 6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: i * 0.05 }}
-                        className="rounded-xl border p-4"
-                        style={{
-                          background: "var(--bg-surface)",
-                          borderColor: k.ok
-                            ? "var(--border-default)"
-                            : "rgba(220,38,38,0.4)",
-                          borderTop: `2px solid ${k.accent}`,
-                        }}
-                      >
-                        <p
-                          style={{
-                            fontSize: "8px",
-                            fontWeight: 900,
-                            textTransform: "uppercase",
-                            letterSpacing: "0.1em",
-                            color: "var(--text-muted)",
-                            marginBottom: "2px",
-                          }}
-                        >
-                          {k.label}
-                        </p>
-                        <p
-                          style={{
-                            fontSize: "22px",
-                            fontWeight: 900,
-                            color: k.accent,
-                            fontFamily: MONO,
-                            lineHeight: 1,
-                            marginBottom: "2px",
-                          }}
-                        >
-                          {k.val}
-                        </p>
-                        <p
-                          style={{
-                            fontSize: "8px",
-                            color: "var(--text-muted)",
-                          }}
-                        >
-                          {k.sub}
-                        </p>
-                      </motion.div>
-                    ))}
-                  </div>
-
-                  {/* Detalles adicionales */}
-                  <div
-                    className="rounded-xl border p-5"
-                    style={{
-                      background: "var(--bg-surface)",
-                      borderColor: "var(--border-default)",
-                    }}
+          {tabActivo === "conductor" && (
+            <motion.div key="conductor" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.15 }} className="space-y-6">
+              <div id="conductor" />
+              <CalcLayout
+                left={
+                  <CalcSection
+                    title="Conductor Simple"
+                    description="Sección mínima, disjuntor y ducto para un circuito — RIC N°4"
+                    accent="#2D6BE4"
                   >
-                    <div className="grid grid-cols-3 md:grid-cols-6 gap-4">
-                      {[
-                        {
-                          label: "Tierra (PE)",
-                          val: `${cAudit.groundWireMm2} mm²`,
-                        },
-                        {
-                          label: "Ampacidad Iz",
-                          val: `${cAudit.cableAmpacityCorregida.toFixed(0)} A`,
-                        },
-                        {
-                          label: "Corriente Id",
-                          val: `${cAudit.currentIn.toFixed(1)} A`,
-                        },
-                        {
-                          label: "Ocup. ducto",
-                          val: `${cAudit.ocupacionDuctoPct.toFixed(0)}%`,
-                        },
-                        { label: "IP", val: cAudit.ipRating },
-                        {
-                          label: "Regla de Oro",
-                          val: cAudit.reglaOroOk ? "✓ OK" : "✗ Falla",
-                        },
-                      ].map(({ label, val }) => (
-                        <div key={label}>
-                          <p
-                            style={{
-                              fontSize: "8px",
-                              fontWeight: 900,
-                              textTransform: "uppercase",
-                              letterSpacing: "0.1em",
-                              color: "var(--text-muted)",
-                            }}
-                          >
-                            {label}
-                          </p>
-                          <p
-                            style={{
-                              fontSize: "13px",
-                              fontWeight: 900,
-                              color: "var(--text-primary)",
-                              fontFamily: MONO,
-                              marginTop: "2px",
-                            }}
-                          >
-                            {val}
-                          </p>
+                    <CalcInputGrid cols={2}>
+                      <CalcField label="Nombre" className="sm:col-span-2">
+                        <input value={conductor.nombre} onChange={(e) => setC({ nombre: e.target.value })} className={calcInputCls} placeholder="Ej: Enchufe dormitorio" />
+                      </CalcField>
+                      <CalcField label="Tipo de circuito">
+                        <select value={conductor.tipo} onChange={(e) => setC({ tipo: e.target.value as RICType })} className={calcSelectCls}>
+                          {TIPOS_RIC.map((t) => <option key={t} value={t}>{t}</option>)}
+                        </select>
+                      </CalcField>
+                      <CalcField label="Potencia" unit="W">
+                        <input type="number" value={conductor.potenciaW} min={1} onChange={(e) => setC({ potenciaW: clamp(e.target.value) })} className={calcInputCls} />
+                      </CalcField>
+                      <CalcField label="Longitud" unit="m">
+                        <input type="number" value={conductor.longitudM} min={1} onChange={(e) => setC({ longitudM: clamp(e.target.value) })} className={calcInputCls} />
+                      </CalcField>
+                      <CalcField label="Sistema eléctrico">
+                        <select value={conductor.fases} onChange={(e) => setC({ fases: Number(e.target.value) as 1 | 3 })} className={calcSelectCls}>
+                          <option value={1}>Monofásico 220V</option>
+                          <option value={3}>Trifásico 380V</option>
+                        </select>
+                      </CalcField>
+                      <CalcField label="Ubicación">
+                        <select value={conductor.ubicacion} onChange={(e) => setC({ ubicacion: e.target.value as "INTERIOR" | "EXTERIOR" | "BNUP" })} className={calcSelectCls}>
+                          <option value="INTERIOR">Interior</option>
+                          <option value="EXTERIOR">Exterior</option>
+                          <option value="BNUP">BNUP</option>
+                        </select>
+                      </CalcField>
+                    </CalcInputGrid>
+                  </CalcSection>
+                }
+                right={
+                  <>
+                    {cCirc && cAudit ? (
+                      <>
+                        <div className="grid grid-cols-2 gap-3">
+                          <CalcKpiCard label="Sección mínima" value={`${cCirc.sectionMm2} mm²`} sub="H07Z1-K · RIC N°4" accent="#2D6BE4" idx={0} />
+                          <CalcKpiCard label="Disjuntor" value={`${cCirc.disyuntorAmp} A`} sub={`Id=${cAudit.currentIn.toFixed(1)}A`} accent="#7C3AED" idx={1} />
+                          <CalcKpiCard label="Ducto PVC" value={cCirc.canalizacionId.toUpperCase()} sub={`Ocup. ${cAudit.ocupacionDuctoPct.toFixed(0)}% ≤40%`} accent={cAudit.ocupacionDuctoPct <= 40 ? "#16A34A" : "#DC2626"} idx={2} />
+                          <CalcKpiCard label="Caída δV" value={`${cAudit.voltageDropPercent.toFixed(2)}%`} sub="≤ 5.0% total acum." accent={cAudit.voltageDropPercent <= 5 ? "#16A34A" : "#DC2626"} idx={3} />
                         </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {cAudit.warnings.length > 0 && (
-                    <div
-                      className="rounded-xl border p-4 space-y-1.5"
-                      style={{
-                        background: "rgba(220,38,38,0.04)",
-                        borderColor: "rgba(220,38,38,0.3)",
-                      }}
-                    >
-                      {cAudit.warnings.map((w, i) => (
-                        <p
-                          key={i}
-                          className="flex items-start gap-2"
-                          style={{ fontSize: "9px", color: "#DC2626" }}
-                        >
-                          <AlertTriangle
-                            size={10}
-                            style={{ flexShrink: 0, marginTop: 1 }}
-                          />
-                          {w}
-                        </p>
-                      ))}
-                    </div>
-                  )}
-
-                  {cAudit.warnings.length === 0 && (
-                    <div
-                      className="rounded-xl border p-4 flex items-center gap-3"
-                      style={{
-                        background: "rgba(22,163,74,0.05)",
-                        borderColor: "rgba(22,163,74,0.3)",
-                      }}
-                    >
-                      <CheckCircle2
-                        size={16}
-                        style={{ color: "#16A34A", flexShrink: 0 }}
-                      />
-                      <p
-                        style={{
-                          fontSize: "10px",
-                          fontWeight: 900,
-                          color: "#16A34A",
-                        }}
-                      >
-                        Circuito conforme — Regla de Oro, ΔV y ocupación ducto
-                        dentro de límites RIC N°4.
-                      </p>
-                    </div>
-                  )}
-                </div>
-              )}
+                        <CalcComplianceBanner
+                          cumple={cAudit.isValid}
+                          label="Circuito conforme RIC N°4"
+                          detail={cAudit.isValid ? `Sección ${cCirc.sectionMm2}mm² · Disjuntor ${cCirc.disyuntorAmp}A · Regla de Oro OK` : `Advertencias: ${cAudit.warnings.join(" / ")}`}
+                          norma="RIC N°4 · NCh Elec. 4/2003"
+                        />
+                        <CalcResultPanel title="Detalles técnicos">
+                          <CalcResultRow label="Tierra (PE)" value={`${cAudit.groundWireMm2} mm²`} mono />
+                          <CalcResultRow label="Ampacidad Iz" value={`${cAudit.cableAmpacityCorregida.toFixed(0)} A`} mono />
+                          <CalcResultRow label="Corriente Id" value={`${cAudit.currentIn.toFixed(1)} A`} mono />
+                          <CalcResultRow label="Ocupación ducto" value={`${cAudit.ocupacionDuctoPct.toFixed(0)}%`} status={cAudit.ocupacionDuctoPct <= 40 ? "ok" : "error"} mono />
+                          <CalcResultRow label="IP Rating" value={cAudit.ipRating} mono />
+                          <CalcResultRow label="Regla de Oro" value={cAudit.reglaOroOk ? "✓ OK" : "✗ Falla"} status={cAudit.reglaOroOk ? "ok" : "error"} mono />
+                        </CalcResultPanel>
+                      </>
+                    ) : (
+                      <CalcResultPanel title="Resultados" emptyText="Ingresa la potencia del circuito para calcular." />
+                    )}
+                  </>
+                }
+              />
             </motion.div>
           )}
+
 
           {/* ══════════════ TAB 3: CAÍDA DE TENSIÓN ═══════════════════════ */}
-          {true && (
-            <motion.div
-              key="caida"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.15 }}
-              className="space-y-4"
-            >
-              {/* SECTION HEADER INJECTED */}
-              <div
-                id="caida"
-                className="mt-8 mb-6 pb-2 border-b border-[var(--border-default)] /10"
-              >
-                <h3 className="text-xl md:text-2xl font-bold text-[var(--text-primary)]">
-                  3. Caída de Tensión
-                </h3>
-              </div>
-              {/* Inputs */}
-              <div
-                className="rounded-xl border p-5"
-                style={{
-                  background: "var(--bg-surface)",
-                  borderColor: "var(--border-default)",
-                }}
-              >
-                <p
-                  style={{
-                    fontSize: "11px",
-                    fontWeight: 900,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.1em",
-                    color: "var(--text-secondary)",
-                    marginBottom: "16px",
-                  }}
-                >
-                  Verificación ΔV — RIC N°3 Art. 5.1.3
-                </p>
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                  <div>
-                    <label style={labelStyle}>Sección conductor (mm²)</label>
-                    <select
-                      value={caida.seccionMm2}
-                      onChange={(e) =>
-                        setD({ seccionMm2: Number(e.target.value) })
-                      }
-                      style={inputStyle}
-                    >
-                      {SECCIONES.map((s) => (
-                        <option key={s} value={s}>
-                          {s} mm²
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label style={labelStyle}>Corriente Id (A)</label>
-                    <input
-                      type="number"
-                      value={caida.corrienteA}
-                      min={0.1}
-                      step={0.5}
-                      onChange={(e) =>
-                        setD({ corrienteA: clamp(e.target.value) })
-                      }
-                      style={inputStyle}
-                    />
-                  </div>
-                  <div>
-                    <label style={labelStyle}>Longitud (m)</label>
-                    <input
-                      type="number"
-                      value={caida.longitudM}
-                      min={1}
-                      onChange={(e) =>
-                        setD({ longitudM: clamp(e.target.value) })
-                      }
-                      style={inputStyle}
-                    />
-                  </div>
-                  <div>
-                    <label style={labelStyle}>Sistema</label>
-                    <select
-                      value={caida.fases}
-                      onChange={(e) =>
-                        setD({ fases: Number(e.target.value) as 1 | 3 })
-                      }
-                      style={inputStyle}
-                    >
-                      <option value={1}>Monofásico (k=2)</option>
-                      <option value={3}>Trifásico (k=√3)</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label style={labelStyle}>Tensión nominal (V)</label>
-                    <select
-                      value={caida.voltaje}
-                      onChange={(e) =>
-                        setD({ voltaje: Number(e.target.value) as 220 | 380 })
-                      }
-                      style={inputStyle}
-                    >
-                      <option value={220}>220 V</option>
-                      <option value={380}>380 V</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              {/* KPI resultado */}
-              {caidaResult && (
-                <div className="space-y-3">
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                    {[
-                      {
-                        label: "ΔV absoluta",
-                        val: `${caidaResult.vDrop.toFixed(3)} V`,
-                        sub: "ΔV = ρ·L·I·k / S",
-                        accent: "#2D6BE4",
-                        ok: true,
-                      },
-                      {
-                        label: "ΔV% circuito",
-                        val: `${caidaResult.pct.toFixed(2)} %`,
-                        sub: "Alimentador ≤ 3.0% · Terminal: total ≤ 5.0%",
-                        accent: caidaResult.cumpleTerminal
-                          ? "#16A34A"
-                          : caidaResult.cumpleTotal
-                            ? "#EAB308"
-                            : "#DC2626",
-                        ok: caidaResult.cumpleTotal,
-                      },
-                      {
-                        label: "Margen restante",
-                        val: `${Math.max(0, 5 - caidaResult.pct).toFixed(2)} %`,
-                        sub: "Disponible para terminal si este es alimentador",
-                        accent: caidaResult.cumpleTerminal
-                          ? "#16A34A"
-                          : "#EAB308",
-                        ok: caidaResult.cumpleTotal,
-                      },
-                      {
-                        label: "Ampacidad Iz",
-                        val: caidaResult.iz ? `${caidaResult.iz} A` : "—",
-                        sub: "RIC N°4 Tabla 4.1 · 30°C",
-                        accent: "#7C3AED",
-                        ok: true,
-                      },
-                    ].map((k, i) => (
-                      <motion.div
-                        key={k.label}
-                        initial={{ opacity: 0, y: 6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: i * 0.05 }}
-                        className="rounded-xl border p-4"
-                        style={{
-                          background: "var(--bg-surface)",
-                          borderColor: k.ok
-                            ? "var(--border-default)"
-                            : "rgba(220,38,38,0.4)",
-                          borderTop: `2px solid ${k.accent}`,
-                        }}
-                      >
-                        <p
-                          style={{
-                            fontSize: "8px",
-                            fontWeight: 900,
-                            textTransform: "uppercase",
-                            letterSpacing: "0.1em",
-                            color: "var(--text-muted)",
-                            marginBottom: "2px",
-                          }}
-                        >
-                          {k.label}
-                        </p>
-                        <p
-                          style={{
-                            fontSize: "24px",
-                            fontWeight: 900,
-                            color: k.accent,
-                            fontFamily: MONO,
-                            lineHeight: 1,
-                            marginBottom: "2px",
-                          }}
-                        >
-                          {k.val}
-                        </p>
-                        <p
-                          style={{
-                            fontSize: "8px",
-                            color: "var(--text-muted)",
-                          }}
-                        >
-                          {k.sub}
-                        </p>
-                      </motion.div>
-                    ))}
-                  </div>
-
-                  {/* Diagnóstico */}
-                  <div
-                    className="rounded-xl border p-4 flex items-start gap-3"
-                    style={{
-                      background: caidaResult.cumpleTerminal
-                        ? "rgba(22,163,74,0.05)"
-                        : "rgba(220,38,38,0.05)",
-                      borderColor: caidaResult.cumpleTerminal
-                        ? "rgba(22,163,74,0.3)"
-                        : "rgba(220,38,38,0.3)",
-                    }}
+          {tabActivo === "caida" && (
+            <motion.div key="caida" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.15 }} className="space-y-6">
+              <div id="caida" />
+              <CalcLayout
+                left={
+                  <CalcSection
+                    title="Verificación Caída de Tensión"
+                    description="Verificación ΔV% — RIC N°3 Art. 5.1.3 · Límite: ≤3% alimentador, ≤5% total acumulado"
+                    accent="#2D6BE4"
                   >
-                    {caidaResult.cumpleTerminal ? (
-                      <CheckCircle2
-                        size={16}
-                        style={{
-                          color: "#16A34A",
-                          flexShrink: 0,
-                          marginTop: 1,
-                        }}
-                      />
+                    <CalcInputGrid cols={2}>
+                      <CalcField label="Sección conductor" unit="mm²">
+                        <select value={caida.seccionMm2} onChange={(e) => setD({ seccionMm2: Number(e.target.value) })} className={calcSelectCls}>
+                          {SECCIONES.map((s) => <option key={s} value={s}>{s} mm²</option>)}
+                        </select>
+                      </CalcField>
+                      <CalcField label="Corriente Id" unit="A">
+                        <input type="number" value={caida.corrienteA} min={0.1} step={0.5} onChange={(e) => setD({ corrienteA: clamp(e.target.value) })} className={calcInputCls} />
+                      </CalcField>
+                      <CalcField label="Longitud" unit="m">
+                        <input type="number" value={caida.longitudM} min={1} onChange={(e) => setD({ longitudM: clamp(e.target.value) })} className={calcInputCls} />
+                      </CalcField>
+                      <CalcField label="Sistema eléctrico">
+                        <select value={caida.fases} onChange={(e) => setD({ fases: Number(e.target.value) as 1 | 3 })} className={calcSelectCls}>
+                          <option value={1}>Monofásico (k=2)</option>
+                          <option value={3}>Trifásico (k=√3)</option>
+                        </select>
+                      </CalcField>
+                      <CalcField label="Tensión nominal" unit="V">
+                        <select value={caida.voltaje} onChange={(e) => setD({ voltaje: Number(e.target.value) as 220 | 380 })} className={calcSelectCls}>
+                          <option value={220}>220 V</option>
+                          <option value={380}>380 V</option>
+                        </select>
+                      </CalcField>
+                    </CalcInputGrid>
+                  </CalcSection>
+                }
+                right={
+                  <>
+                    {caidaResult ? (
+                      <>
+                        <div className="grid grid-cols-2 gap-3">
+                          <CalcKpiCard label="ΔV absoluta" value={`${caidaResult.vDrop.toFixed(3)} V`} sub="ΔV = ρ·L·I·k / S" accent="#2D6BE4" idx={0} />
+                          <CalcKpiCard label="ΔV%" value={`${caidaResult.pct.toFixed(2)} %`} sub="Alimentador ≤3% · Total ≤5%" accent={caidaResult.cumpleTerminal ? "#16A34A" : caidaResult.cumpleTotal ? "#EAB308" : "#DC2626"} idx={1} />
+                          <CalcKpiCard label="Margen libre" value={`${Math.max(0, 5 - caidaResult.pct).toFixed(2)} %`} sub="Disponible total acum." accent={caidaResult.cumpleTerminal ? "#16A34A" : "#EAB308"} idx={2} />
+                          <CalcKpiCard label="Ampacidad Iz" value={caidaResult.iz ? `${caidaResult.iz} A` : "—"} sub="RIC N°4 Tabla 4.1 · 30°C" accent="#7C3AED" idx={3} />
+                        </div>
+                        <CalcComplianceBanner
+                          cumple={caidaResult.cumpleTerminal}
+                          label={caidaResult.cumpleTerminal ? "Cumple ≤3% alimentador" : caidaResult.cumpleTotal ? "Solo válido como terminal (≤5%)" : "Infracción — supera ≤5%"}
+                          detail={`ΔV = ${caidaResult.pct.toFixed(2)}%${caidaResult.cumpleTerminal ? ` · Margen restante: ${(5 - caidaResult.pct).toFixed(2)}%` : ""}`}
+                          norma="RIC N°3 Art. 5.1.3"
+                        />
+                        <CalcResultPanel title="Fórmula aplicada">
+                          <CalcResultRow label="ρ cobre" value="0.021" unit="Ω·mm²/m" mono />
+                          <CalcResultRow label="Factor k" value={caida.fases === 1 ? "2 (monofásico)" : "√3 (trifásico)"} mono />
+                          <CalcResultRow label="Longitud L" value={caida.longitudM} unit="m" mono />
+                          <CalcResultRow label="Corriente Id" value={caida.corrienteA} unit="A" mono />
+                          <CalcResultRow label="Sección S" value={caida.seccionMm2} unit="mm²" mono />
+                          <CalcResultRow label="ΔV calculado" value={caidaResult.vDrop.toFixed(4)} unit="V" status="info" highlight mono />
+                        </CalcResultPanel>
+                      </>
                     ) : (
-                      <AlertTriangle
-                        size={16}
-                        style={{
-                          color: "#DC2626",
-                          flexShrink: 0,
-                          marginTop: 1,
-                        }}
-                      />
+                      <CalcResultPanel title="Resultados" emptyText="Ingresa los parámetros del circuito para calcular ΔV." />
                     )}
-                    <div>
-                      <p
-                        style={{
-                          fontSize: "10px",
-                          fontWeight: 900,
-                          color: caidaResult.cumpleTerminal
-                            ? "#16A34A"
-                            : "#DC2626",
-                        }}
-                      >
-                        {caidaResult.cumpleTerminal
-                          ? "Cumple límite alimentador ≤3%"
-                          : caidaResult.cumpleTotal
-                            ? "Supera ≤3% — válido solo como circuito terminal (≤5% acum.)"
-                            : "Infracción — supera ≤5% acumulado máximo"}
-                      </p>
-                      <p
-                        style={{
-                          fontSize: "9px",
-                          color: "var(--text-secondary)",
-                          marginTop: "2px",
-                        }}
-                      >
-                        {caidaResult.cumpleTerminal
-                          ? `ΔV = ${caidaResult.pct.toFixed(2)}% ≤ 3.0% — Alimentador conforme RIC N°3 Art. 5.1.3. Margen restante para circuito terminal: ${(5 - caidaResult.pct).toFixed(2)}%.`
-                          : caidaResult.cumpleTotal
-                            ? `ΔV = ${caidaResult.pct.toFixed(2)}% — Supera ≤3% del alimentador. Válido solo si este es el circuito terminal y el alimentador tiene ΔV ≤ ${(5 - caidaResult.pct).toFixed(2)}%.`
-                            : `ΔV = ${caidaResult.pct.toFixed(2)}% > 5.0% — Infracción RIC N°3 Art. 5.1.3. Aumentar sección o reducir longitud.`}
-                      </p>
-                      <p
-                        style={{
-                          fontSize: "9px",
-                          color: "var(--text-muted)",
-                          marginTop: "6px",
-                          fontFamily: MONO,
-                        }}
-                      >
-                        ΔV = 0.021 × {caida.longitudM} × {caida.corrienteA} ×{" "}
-                        {caida.fases === 1 ? "2" : "√3"} / {caida.seccionMm2} ={" "}
-                        {caidaResult.vDrop.toFixed(4)} V →{" "}
-                        {caidaResult.pct.toFixed(2)}%
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Tabla comparativa secciones */}
-                  <div
-                    className="rounded-xl overflow-hidden border"
-                    style={{
-                      background: "var(--bg-surface)",
-                      borderColor: "var(--border-default)",
-                    }}
-                  >
-                    <div
-                      className="px-4 py-2.5 border-b"
-                      style={{
-                        background: "var(--bg-elevated)",
-                        borderColor: "var(--border-default)",
-                      }}
-                    >
-                      <p
-                        style={{
-                          fontSize: "11px",
-                          fontWeight: 900,
-                          color: "var(--text-primary)",
-                        }}
-                      >
-                        Comparativa de secciones — Id = {caida.corrienteA} A · L
-                        = {caida.longitudM} m
-                      </p>
-                    </div>
-                    <div style={{ overflowX: "auto" }}>
-                      <table className="w-full border-collapse">
-                        <thead>
-                          <tr style={{ background: "#0F172A" }}>
-                            {[
-                              "Sección",
-                              "Ampacidad",
-                              "ΔV (V)",
-                              "ΔV%",
-                              "Terminal ≤3%",
-                              "Total ≤5%",
-                            ].map((h) => (
-                              <th
-                                key={h}
-                                style={{
-                                  padding: "5px 12px",
-                                  fontSize: "7.5px",
-                                  fontWeight: 900,
-                                  letterSpacing: "0.1em",
-                                  textTransform: "uppercase",
-                                  color: "var(--text-secondary)",
-                                  textAlign: "right",
-                                  borderRight:
-                                    "1px solid rgba(255,255,255,0.04)",
-                                }}
-                              >
-                                {h}
-                              </th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {SECCIONES.map((s, i) => {
-                            const k = caida.fases === 3 ? Math.sqrt(3) : 2;
-                            const vd =
-                              (k *
-                                caida.longitudM *
-                                caida.corrienteA *
-                                RHO_COPPER) /
-                              s;
-                            const p = (vd / caida.voltaje) * 100;
-                            const okT = p <= 3;
-                            const ok5 = p <= 5;
-                            const isSel = s === caida.seccionMm2;
-                            const cond = CONDUCTORES_RIC_4.find(
-                              (c) => c.seccionMm2 === s,
-                            );
-                            const rowBase = isSel
-                              ? "rgba(45,107,228,0.08)"
-                              : i % 2 === 0
-                                ? "var(--bg-elevated)"
-                                : "var(--bg-surface)";
-
-                            return (
-                              <tr
-                                key={s}
-                                style={{
-                                  borderBottom:
-                                    "1px solid var(--border-subtle)",
-                                  background: rowBase,
-                                  outline: isSel ? "1px solid #2D6BE4" : "none",
-                                  outlineOffset: "-1px",
-                                }}
-                              >
-                                <td
-                                  style={{
-                                    padding: "5px 12px",
-                                    textAlign: "right",
-                                  }}
-                                >
-                                  <span
-                                    style={{
-                                      fontFamily: MONO,
-                                      fontSize: "10px",
-                                      fontWeight: isSel ? 900 : 600,
-                                      color: isSel
-                                        ? "#2D6BE4"
-                                        : "var(--text-primary)",
-                                    }}
-                                  >
-                                    {s} mm²{isSel ? " ◀" : ""}
-                                  </span>
-                                </td>
-                                <td
-                                  style={{
-                                    padding: "5px 12px",
-                                    textAlign: "right",
-                                  }}
-                                >
-                                  <span
-                                    style={{
-                                      fontFamily: MONO,
-                                      fontSize: "10px",
-                                      color: "var(--text-secondary)",
-                                    }}
-                                  >
-                                    {cond?.capacidadAmp ?? "—"} A
-                                  </span>
-                                </td>
-                                <td
-                                  style={{
-                                    padding: "5px 12px",
-                                    textAlign: "right",
-                                  }}
-                                >
-                                  <span
-                                    style={{
-                                      fontFamily: MONO,
-                                      fontSize: "10px",
-                                      color: "var(--text-secondary)",
-                                    }}
-                                  >
-                                    {vd.toFixed(3)}
-                                  </span>
-                                </td>
-                                <td
-                                  style={{
-                                    padding: "5px 12px",
-                                    textAlign: "right",
-                                  }}
-                                >
-                                  <span
-                                    style={{
-                                      fontFamily: MONO,
-                                      fontSize: "11px",
-                                      fontWeight: 700,
-                                      color: okT
-                                        ? "#16A34A"
-                                        : ok5
-                                          ? "#EAB308"
-                                          : "#DC2626",
-                                    }}
-                                  >
-                                    {p.toFixed(2)}%
-                                  </span>
-                                </td>
-                                <td
-                                  style={{
-                                    padding: "5px 12px",
-                                    textAlign: "right",
-                                  }}
-                                >
-                                  {okT ? (
-                                    <CheckCircle2
-                                      size={12}
-                                      style={{
-                                        color: "#16A34A",
-                                        marginLeft: "auto",
-                                      }}
-                                    />
-                                  ) : (
-                                    <AlertTriangle
-                                      size={12}
-                                      style={{
-                                        color: "#DC2626",
-                                        marginLeft: "auto",
-                                      }}
-                                    />
-                                  )}
-                                </td>
-                                <td
-                                  style={{
-                                    padding: "5px 12px",
-                                    textAlign: "right",
-                                  }}
-                                >
-                                  {ok5 ? (
-                                    <CheckCircle2
-                                      size={12}
-                                      style={{
-                                        color: "#16A34A",
-                                        marginLeft: "auto",
-                                      }}
-                                    />
-                                  ) : (
-                                    <AlertTriangle
-                                      size={12}
-                                      style={{
-                                        color: "#DC2626",
-                                        marginLeft: "auto",
-                                      }}
-                                    />
-                                  )}
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                </div>
-              )}
+                  </>
+                }
+              />
             </motion.div>
           )}
+
 
           {/* ══════════════ TAB 4: ILUMINACIÓN ════════════════════════════ */}
-          {true && (
-            <motion.div
-              key="iluminacion"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.15 }}
-              className="space-y-4"
-            >
-              {/* SECTION HEADER INJECTED */}
-              <div
-                id="iluminacion"
-                className="mt-8 mb-6 pb-2 border-b border-[var(--border-default)] /10"
-              >
-                <h3 className="text-xl md:text-2xl font-bold text-[var(--text-primary)]">
-                  4. Iluminación (Método Lúmenes)
-                </h3>
-              </div>
-              <div
-                className="rounded-xl border p-5"
-                style={{
-                  background: "var(--bg-surface)",
-                  borderColor: "var(--border-default)",
-                }}
-              >
-                <p
-                  style={{
-                    fontSize: "11px",
-                    fontWeight: 900,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.1em",
-                    color: "var(--text-secondary)",
-                    marginBottom: "16px",
-                  }}
-                >
-                  Método de Lúmenes — DS 594 MINSAL / NCh Elec
-                </p>
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                  <div className="md:col-span-2">
-                    <label style={labelStyle}>Tipo de recinto</label>
-                    <select
-                      value={iluminacion.tipoRecinto}
-                      onChange={(e) => setI({ tipoRecinto: e.target.value })}
-                      style={inputStyle}
-                    >
-                      {RECINTOS_LUX.map((r) => (
-                        <option key={r.tipo} value={r.tipo}>
-                          {r.tipo} — mín. {r.luxMin} lux
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label style={labelStyle}>Largo del recinto (m)</label>
-                    <input
-                      type="number"
-                      value={iluminacion.largo}
-                      min={0.5}
-                      step={0.5}
-                      onChange={(e) => setI({ largo: clamp(e.target.value) })}
-                      style={inputStyle}
-                    />
-                  </div>
-                  <div>
-                    <label style={labelStyle}>Ancho del recinto (m)</label>
-                    <input
-                      type="number"
-                      value={iluminacion.ancho}
-                      min={0.5}
-                      step={0.5}
-                      onChange={(e) => setI({ ancho: clamp(e.target.value) })}
-                      style={inputStyle}
-                    />
-                  </div>
-                  <div>
-                    <label style={labelStyle}>Altura útil (m)</label>
-                    <input
-                      type="number"
-                      value={iluminacion.alturaUtil}
-                      min={0.5}
-                      step={0.1}
-                      onChange={(e) =>
-                        setI({ alturaUtil: clamp(e.target.value) })
-                      }
-                      style={inputStyle}
-                    />
-                    <p
-                      style={{
-                        fontSize: "8px",
-                        color: "var(--text-muted)",
-                        marginTop: "2px",
-                      }}
-                    >
-                      H entre luminaria y plano de trabajo
-                    </p>
-                  </div>
-                  <div>
-                    <label style={labelStyle}>Flujo por artefacto (lm)</label>
-                    <input
-                      type="number"
-                      value={iluminacion.flujoPorArtefactoLm}
-                      min={100}
-                      onChange={(e) =>
-                        setI({ flujoPorArtefactoLm: clamp(e.target.value) })
-                      }
-                      style={inputStyle}
-                    />
-                    <p
-                      style={{
-                        fontSize: "8px",
-                        color: "var(--text-muted)",
-                        marginTop: "2px",
-                      }}
-                    >
-                      Panel 60W ≈ 4800 lm · Downlight 15W ≈ 1200 lm
-                    </p>
-                  </div>
-                  <div>
-                    <label style={labelStyle}>Factor utilización η</label>
-                    <input
-                      type="number"
-                      value={iluminacion.factorUtilizacion}
-                      min={0.1}
-                      max={1}
-                      step={0.05}
-                      onChange={(e) =>
-                        setI({ factorUtilizacion: clamp(e.target.value) })
-                      }
-                      style={inputStyle}
-                    />
-                    <p
-                      style={{
-                        fontSize: "8px",
-                        color: "var(--text-muted)",
-                        marginTop: "2px",
-                      }}
-                    >
-                      0.5–0.8 según geometría y reflectancias
-                    </p>
-                  </div>
-                  <div>
-                    <label style={labelStyle}>Factor mantenimiento fm</label>
-                    <input
-                      type="number"
-                      value={iluminacion.factorMantenimiento}
-                      min={0.5}
-                      max={1}
-                      step={0.05}
-                      onChange={(e) =>
-                        setI({ factorMantenimiento: clamp(e.target.value) })
-                      }
-                      style={inputStyle}
-                    />
-                    <p
-                      style={{
-                        fontSize: "8px",
-                        color: "var(--text-muted)",
-                        marginTop: "2px",
-                      }}
-                    >
-                      0.7–0.9 · depreciación lúmenes y suciedad
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {ilumResult && (
-                <div className="space-y-3">
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                    {[
-                      {
-                        label: "N° artefactos",
-                        val: String(ilumResult.n),
-                        sub: `Flujo total: ${(ilumResult.n * iluminacion.flujoPorArtefactoLm).toLocaleString("es-CL")} lm`,
-                        accent: "#2D6BE4",
-                      },
-                      {
-                        label: "Lux real",
-                        val: `${ilumResult.luxReal.toFixed(0)} lx`,
-                        sub: `Mínimo ${ilumResult.luxMin} lux — ${ilumResult.norma}`,
-                        accent: ilumResult.cumple ? "#16A34A" : "#DC2626",
-                      },
-                      {
-                        label: "Área",
-                        val: `${ilumResult.area.toFixed(1)} m²`,
-                        sub: `${iluminacion.largo}m × ${iluminacion.ancho}m`,
-                        accent: "#7C3AED",
-                      },
-                      {
-                        label: "Densidad",
-                        val: `${ilumResult.densidad.toFixed(1)} W/m²`,
-                        sub: "Estimado ~40W/artefacto",
-                        accent: "#FF6B2B",
-                      },
-                    ].map((k, i) => (
-                      <motion.div
-                        key={k.label}
-                        initial={{ opacity: 0, y: 6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: i * 0.05 }}
-                        className="rounded-xl border p-4"
-                        style={{
-                          background: "var(--bg-surface)",
-                          borderColor: "var(--border-default)",
-                          borderTop: `2px solid ${k.accent}`,
-                        }}
-                      >
-                        <p
-                          style={{
-                            fontSize: "8px",
-                            fontWeight: 900,
-                            textTransform: "uppercase",
-                            letterSpacing: "0.1em",
-                            color: "var(--text-muted)",
-                            marginBottom: "2px",
-                          }}
-                        >
-                          {k.label}
-                        </p>
-                        <p
-                          style={{
-                            fontSize: "24px",
-                            fontWeight: 900,
-                            color: k.accent,
-                            fontFamily: MONO,
-                            lineHeight: 1,
-                            marginBottom: "2px",
-                          }}
-                        >
-                          {k.val}
-                        </p>
-                        <p
-                          style={{
-                            fontSize: "8px",
-                            color: "var(--text-muted)",
-                          }}
-                        >
-                          {k.sub}
-                        </p>
-                      </motion.div>
-                    ))}
-                  </div>
-
-                  {/* Memoria de cálculo */}
-                  <div
-                    className="rounded-xl border p-5"
-                    style={{
-                      background: "var(--bg-surface)",
-                      borderColor: "var(--border-default)",
-                    }}
+          {tabActivo === "iluminacion" && (
+            <motion.div key="iluminacion" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.15 }} className="space-y-6">
+              <div id="iluminacion" />
+              <CalcLayout
+                left={
+                  <CalcSection
+                    title="Iluminación (Método Lúmenes)"
+                    description="Cálculo de flujo luminoso y artefactos según DS 594 MINSAL / NCh Elec."
+                    accent="#2D6BE4"
                   >
-                    <p
-                      style={{
-                        fontSize: "10px",
-                        fontWeight: 900,
-                        textTransform: "uppercase",
-                        letterSpacing: "0.08em",
-                        color: "var(--text-secondary)",
-                        marginBottom: "12px",
-                      }}
-                    >
-                      Memoria de Cálculo — Método de Lúmenes
-                    </p>
-                    <div
-                      className="space-y-1.5"
-                      style={{ fontFamily: MONO, fontSize: "10px" }}
-                    >
-                      {[
-                        `E_mín = ${ilumResult.luxMin} lux  [${iluminacion.tipoRecinto} — ${ilumResult.norma}]`,
-                        `A = ${iluminacion.largo} × ${iluminacion.ancho} = ${ilumResult.area.toFixed(1)} m²`,
-                        `Φ_nec = (E × A) / (η × fm) = (${ilumResult.luxMin} × ${ilumResult.area.toFixed(1)}) / (${iluminacion.factorUtilizacion} × ${iluminacion.factorMantenimiento}) = ${ilumResult.flujoNec.toFixed(0)} lm`,
-                        `N = ⌈ Φ_nec / Φ_artefacto ⌉ = ⌈ ${ilumResult.flujoNec.toFixed(0)} / ${iluminacion.flujoPorArtefactoLm} ⌉ = ${ilumResult.n} artefactos`,
-                        `E_real = (N × Φ × η × fm) / A = (${ilumResult.n} × ${iluminacion.flujoPorArtefactoLm} × ${iluminacion.factorUtilizacion} × ${iluminacion.factorMantenimiento}) / ${ilumResult.area.toFixed(1)} = ${ilumResult.luxReal.toFixed(0)} lux`,
-                      ].map((line, i) => (
-                        <p
-                          key={i}
-                          style={{
-                            color:
-                              i === 4
-                                ? ilumResult.cumple
-                                  ? "#16A34A"
-                                  : "#DC2626"
-                                : "var(--text-secondary)",
-                          }}
-                        >
-                          {line}
-                        </p>
-                      ))}
-                    </div>
-                    <div
-                      className="mt-4 flex items-center gap-2"
-                      style={{
-                        fontSize: "9px",
-                        fontWeight: 900,
-                        color: ilumResult.cumple ? "#16A34A" : "#DC2626",
-                      }}
-                    >
-                      {ilumResult.cumple ? (
-                        <>
-                          <CheckCircle2 size={12} /> Cumple nivel mínimo de
-                          iluminación DS 594 MINSAL
-                        </>
-                      ) : (
-                        <>
-                          <AlertTriangle size={12} /> No cumple — aumentar
-                          artefactos o flujo luminoso
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Tabla niveles de referencia */}
-                  <div
-                    className="rounded-xl overflow-hidden border"
-                    style={{
-                      background: "var(--bg-surface)",
-                      borderColor: "var(--border-default)",
-                    }}
-                  >
-                    <div
-                      className="px-4 py-2.5 border-b"
-                      style={{
-                        background: "var(--bg-elevated)",
-                        borderColor: "var(--border-default)",
-                      }}
-                    >
-                      <p
-                        style={{
-                          fontSize: "11px",
-                          fontWeight: 900,
-                          color: "var(--text-primary)",
-                        }}
-                      >
-                        Niveles de iluminación — DS 594 MINSAL
-                      </p>
-                    </div>
-                    <table className="w-full border-collapse">
-                      <thead>
-                        <tr style={{ background: "#0F172A" }}>
-                          {["Tipo de recinto", "Lux mínimo", "Norma"].map(
-                            (h) => (
-                              <th
-                                key={h}
-                                style={{
-                                  padding: "5px 12px",
-                                  fontSize: "7.5px",
-                                  fontWeight: 900,
-                                  letterSpacing: "0.1em",
-                                  textTransform: "uppercase",
-                                  color: "var(--text-secondary)",
-                                  textAlign: "left",
-                                  borderRight:
-                                    "1px solid rgba(255,255,255,0.04)",
-                                }}
-                              >
-                                {h}
-                              </th>
-                            ),
-                          )}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {RECINTOS_LUX.map((r, i) => {
-                          const isSel = r.tipo === iluminacion.tipoRecinto;
-                          return (
-                            <tr
-                              key={r.tipo}
-                              style={{
-                                borderBottom: "1px solid var(--border-subtle)",
-                                background: isSel
-                                  ? "rgba(45,107,228,0.08)"
-                                  : i % 2 === 0
-                                    ? "var(--bg-elevated)"
-                                    : "var(--bg-surface)",
-                                outline: isSel ? "1px solid #2D6BE4" : "none",
-                                outlineOffset: "-1px",
-                              }}
-                            >
-                              <td
-                                style={{
-                                  padding: "5px 12px",
-                                  fontSize: "10px",
-                                  fontWeight: isSel ? 700 : 400,
-                                  color: isSel
-                                    ? "#2D6BE4"
-                                    : "var(--text-primary)",
-                                }}
-                              >
-                                {r.tipo}
-                                {isSel ? " ◀" : ""}
-                              </td>
-                              <td
-                                style={{
-                                  padding: "5px 12px",
-                                  fontFamily: MONO,
-                                  fontSize: "11px",
-                                  fontWeight: 700,
-                                  color: "#EAB308",
-                                }}
-                              >
-                                {r.luxMin} lux
-                              </td>
-                              <td
-                                style={{
-                                  padding: "5px 12px",
-                                  fontSize: "9px",
-                                  color: "var(--text-muted)",
-                                }}
-                              >
-                                {r.norma}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
+                    <CalcInputGrid cols={2}>
+                      <CalcField label="Tipo de recinto" colSpan={2}>
+                        <select value={iluminacion.tipoRecinto} onChange={(e) => setI({ tipoRecinto: e.target.value })} className={calcSelectCls}>
+                          {RECINTOS_LUX.map((r) => (
+                            <option key={r.tipo} value={r.tipo}>
+                              {r.tipo} — mín. {r.luxMin} lux
+                            </option>
+                          ))}
+                        </select>
+                      </CalcField>
+                      <CalcField label="Largo del recinto" unit="m">
+                        <input type="number" value={iluminacion.largo} min={0.5} step={0.5} onChange={(e) => setI({ largo: clamp(e.target.value) })} className={calcInputCls} />
+                      </CalcField>
+                      <CalcField label="Ancho del recinto" unit="m">
+                        <input type="number" value={iluminacion.ancho} min={0.5} step={0.5} onChange={(e) => setI({ ancho: clamp(e.target.value) })} className={calcInputCls} />
+                      </CalcField>
+                      <CalcField label="Altura útil" unit="m">
+                        <input type="number" value={iluminacion.alturaUtil} min={0.5} step={0.1} onChange={(e) => setI({ alturaUtil: clamp(e.target.value) })} className={calcInputCls} />
+                        <p className="text-[9px] text-[var(--text-muted)] mt-1.5 leading-tight">H entre luminaria y plano</p>
+                      </CalcField>
+                      <CalcField label="Flujo artefacto" unit="lm">
+                        <input type="number" value={iluminacion.flujoPorArtefactoLm} min={100} onChange={(e) => setI({ flujoPorArtefactoLm: clamp(e.target.value) })} className={calcInputCls} />
+                        <p className="text-[9px] text-[var(--text-muted)] mt-1.5 leading-tight">Panel 60W ≈ 4800 lm</p>
+                      </CalcField>
+                      <CalcField label="Factor utilización η">
+                        <input type="number" value={iluminacion.factorUtilizacion} min={0.1} max={1} step={0.05} onChange={(e) => setI({ factorUtilizacion: clamp(e.target.value) })} className={calcInputCls} />
+                        <p className="text-[9px] text-[var(--text-muted)] mt-1.5 leading-tight">0.5–0.8 típico</p>
+                      </CalcField>
+                      <CalcField label="Factor mant. fm">
+                        <input type="number" value={iluminacion.factorMantenimiento} min={0.5} max={1} step={0.05} onChange={(e) => setI({ factorMantenimiento: clamp(e.target.value) })} className={calcInputCls} />
+                        <p className="text-[9px] text-[var(--text-muted)] mt-1.5 leading-tight">0.7–0.9 típico</p>
+                      </CalcField>
+                    </CalcInputGrid>
+                  </CalcSection>
+                }
+                right={
+                  <>
+                    {ilumResult ? (
+                      <>
+                        <div className="grid grid-cols-2 gap-3">
+                          <CalcKpiCard label="N° artefactos" value={String(ilumResult.n)} sub={`Flujo: ${(ilumResult.n * iluminacion.flujoPorArtefactoLm).toLocaleString("es-CL")} lm`} accent="#2D6BE4" idx={0} />
+                          <CalcKpiCard label="Lux real" value={`${ilumResult.luxReal.toFixed(0)} lx`} sub={`Mín. ${ilumResult.luxMin} lux — ${ilumResult.norma}`} accent={ilumResult.cumple ? "#16A34A" : "#DC2626"} idx={1} />
+                          <CalcKpiCard label="Área" value={`${ilumResult.area.toFixed(1)} m²`} sub={`${iluminacion.largo}m × ${iluminacion.ancho}m`} accent="#7C3AED" idx={2} />
+                          <CalcKpiCard label="Densidad W/m²" value={`${ilumResult.densidad.toFixed(1)}`} sub="Estimado ~40W/artefacto" accent="#FF6B2B" idx={3} />
+                        </div>
+                        <CalcComplianceBanner
+                          cumple={ilumResult.cumple}
+                          label={ilumResult.cumple ? "Cumple nivel mínimo" : "No cumple mínimo"}
+                          detail={ilumResult.cumple ? "DS 594 MINSAL — Nivel de iluminación adecuado" : "Debe aumentar cantidad de artefactos o flujo"}
+                          norma="DS 594 MINSAL"
+                        />
+                        <CalcResultPanel title="Memoria de Cálculo">
+                          <CalcResultRow label="E_mín (lux)" value={ilumResult.luxMin} mono />
+                          <CalcResultRow label="Área A (m²)" value={ilumResult.area.toFixed(1)} mono />
+                          <CalcResultRow label="Flujo necesario (lm)" value={ilumResult.flujoNec.toFixed(0)} mono />
+                          <CalcResultRow label="N° artefactos" value={ilumResult.n} mono highlight status="info" />
+                          <CalcResultRow label="Lux calculado" value={ilumResult.luxReal.toFixed(0)} mono highlight status={ilumResult.cumple ? "ok" : "error"} />
+                        </CalcResultPanel>
+                      </>
+                    ) : (
+                      <CalcResultPanel title="Resultados" emptyText="Ingresa las dimensiones y parámetros para calcular la iluminación." />
+                    )}
+                  </>
+                }
+              />
             </motion.div>
           )}
 
+
           {/* ══════════════ TAB 5: ALIMENTADOR ═══════════════════════════ */}
-          {true && (
-            <motion.div
-              key="alimentador"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.15 }}
-              className="space-y-4"
-            >
-              {/* SECTION HEADER INJECTED */}
-              <div
-                id="alimentador"
-                className="mt-8 mb-6 pb-2 border-b border-[var(--border-default)] /10"
-              >
-                <h3 className="text-xl md:text-2xl font-bold text-[var(--text-primary)]">
-                  5. Alimentador General
-                </h3>
-              </div>
-              <div
-                className="rounded-xl border p-5"
-                style={{
-                  background: "var(--bg-surface)",
-                  borderColor: "var(--border-default)",
-                }}
-              >
-                <p
-                  style={{
-                    fontSize: "11px",
-                    fontWeight: 900,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.1em",
-                    color: "var(--text-secondary)",
-                    marginBottom: "16px",
-                  }}
-                >
-                  Alimentador Principal — RIC N°3 Tabla 3.1 · Factor de Demanda
-                </p>
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                  <div>
-                    <label style={labelStyle}>Tipo de edificio</label>
-                    <select
-                      value={alimentador.tipoEdificio}
-                      onChange={(e) =>
-                        setA({ tipoEdificio: e.target.value as TipoEdificio })
-                      }
-                      style={inputStyle}
-                    >
-                      <option value="VIVIENDA">Vivienda (100% + 35%)</option>
-                      <option value="COMERCIO">Comercio (100%/75%/50%)</option>
-                      <option value="INDUSTRIAL">
-                        Industrial (100% — sin reducción)
-                      </option>
-                      <option value="LUGAR_REUNION">
-                        Lugar de Reunión (100% + LH obligatorio)
-                      </option>
-                    </select>
-                  </div>
-                  <div>
-                    <label style={labelStyle}>
-                      Potencia instalada total (W)
-                    </label>
-                    <input
-                      type="number"
-                      value={alimentador.potenciaTotalW}
-                      min={100}
-                      onChange={(e) =>
-                        setA({ potenciaTotalW: clamp(e.target.value) })
-                      }
-                      style={inputStyle}
-                    />
-                    {tableroResult && (
-                      <button
-                        onClick={() =>
-                          setA({
-                            potenciaTotalW: tableroResult.potenciaTotalWatts,
-                          })
-                        }
-                        style={{
-                          fontSize: "8px",
-                          color: "#2D6BE4",
-                          background: "none",
-                          border: "none",
-                          cursor: "pointer",
-                          marginTop: "2px",
-                          padding: 0,
-                        }}
-                      >
-                        ↑ Importar del tablero (
-                        {tableroResult.potenciaTotalWatts} W)
-                      </button>
-                    )}
-                  </div>
-                  <div>
-                    <label style={labelStyle}>Longitud alimentador (m)</label>
-                    <input
-                      type="number"
-                      value={alimentador.longitudM}
-                      min={1}
-                      onChange={(e) =>
-                        setA({ longitudM: clamp(e.target.value) })
-                      }
-                      style={inputStyle}
-                    />
-                  </div>
-                  <div>
-                    <label style={labelStyle}>Sistema</label>
-                    <select
-                      value={alimentador.fases}
-                      onChange={(e) =>
-                        setA({ fases: Number(e.target.value) as 1 | 3 })
-                      }
-                      style={inputStyle}
-                    >
-                      <option value={1}>Monofásico 220V</option>
-                      <option value={3}>Trifásico 380V</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label style={labelStyle}>Temperatura ambiente (°C)</label>
-                    <input
-                      type="number"
-                      value={alimentador.temperaturaAmbC}
-                      min={10}
-                      max={60}
-                      onChange={(e) =>
-                        setA({ temperaturaAmbC: clamp(e.target.value) })
-                      }
-                      style={inputStyle}
-                    />
-                    <p
-                      style={{
-                        fontSize: "8px",
-                        color: "var(--text-muted)",
-                        marginTop: "2px",
-                      }}
-                    >
-                      f_t aplicado si &gt; 30°C — RIC N°4 Tabla 4.2
-                    </p>
-                  </div>
-                  <div>
-                    <label style={labelStyle}>N° conductores en ducto</label>
-                    <input
-                      type="number"
-                      value={alimentador.numCondDucto}
-                      min={1}
-                      max={20}
-                      onChange={(e) =>
-                        setA({ numCondDucto: clamp(e.target.value) })
-                      }
-                      style={inputStyle}
-                    />
-                    <p
-                      style={{
-                        fontSize: "8px",
-                        color: "var(--text-muted)",
-                        marginTop: "2px",
-                      }}
-                    >
-                      f_n aplicado si ≥4 conductores — RIC N°4 Tabla 4.3
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {alimentadorResult && (
-                <div className="space-y-3">
-                  {/* Factor demanda display */}
-                  <div
-                    className="rounded-xl border p-4 flex items-center gap-6"
-                    style={{
-                      background: "var(--bg-surface)",
-                      borderColor: "var(--border-default)",
-                    }}
+          {tabActivo === "alimentador" && (
+            <motion.div key="alimentador" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.15 }} className="space-y-6">
+              <div id="alimentador" />
+              <CalcLayout
+                left={
+                  <CalcSection
+                    title="Alimentador General"
+                    description="Cálculo de dimensionamiento del alimentador general según RIC N°3 y N°4."
+                    accent="#2D6BE4"
                   >
-                    <div>
-                      <p
-                        style={{
-                          fontSize: "8px",
-                          fontWeight: 900,
-                          textTransform: "uppercase",
-                          letterSpacing: "0.1em",
-                          color: "var(--text-muted)",
-                        }}
-                      >
-                        P. Instalada
-                      </p>
-                      <p
-                        style={{
-                          fontSize: "18px",
-                          fontWeight: 900,
-                          color: "var(--text-primary)",
-                          fontFamily: MONO,
-                        }}
-                      >
-                        {(alimentador.potenciaTotalW / 1000).toFixed(2)} kW
-                      </p>
-                    </div>
-                    <div
-                      style={{ fontSize: "22px", color: "var(--text-muted)" }}
-                    >
-                      ×
-                    </div>
-                    <div>
-                      <p
-                        style={{
-                          fontSize: "8px",
-                          fontWeight: 900,
-                          textTransform: "uppercase",
-                          letterSpacing: "0.1em",
-                          color: "var(--text-muted)",
-                        }}
-                      >
-                        Factor Demanda
-                      </p>
-                      <p
-                        style={{
-                          fontSize: "18px",
-                          fontWeight: 900,
-                          color: "#7C3AED",
-                          fontFamily: MONO,
-                        }}
-                      >
-                        {(alimentadorResult.factorDemanda * 100).toFixed(0)}%
-                      </p>
-                    </div>
-                    <div
-                      style={{ fontSize: "22px", color: "var(--text-muted)" }}
-                    >
-                      =
-                    </div>
-                    <div>
-                      <p
-                        style={{
-                          fontSize: "8px",
-                          fontWeight: 900,
-                          textTransform: "uppercase",
-                          letterSpacing: "0.1em",
-                          color: "var(--text-muted)",
-                        }}
-                      >
-                        P. Demandada
-                      </p>
-                      <p
-                        style={{
-                          fontSize: "18px",
-                          fontWeight: 900,
-                          color: "#2D6BE4",
-                          fontFamily: MONO,
-                        }}
-                      >
-                        {(alimentadorResult.potenciaDemandadaW / 1000).toFixed(
-                          2,
-                        )}{" "}
-                        kW
-                      </p>
-                    </div>
-                    <div style={{ marginLeft: "auto", textAlign: "right" }}>
-                      <p
-                        style={{ fontSize: "8px", color: "var(--text-muted)" }}
-                      >
-                        {alimentadorResult.normRef}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                    {[
-                      {
-                        label: "Corriente Id",
-                        val: `${alimentadorResult.corrienteA.toFixed(1)} A`,
-                        sub: "Corriente de diseño demandada",
-                        accent: "#2D6BE4",
-                        ok: true,
-                      },
-                      {
-                        label: "Sección RZ1-K",
-                        val: `${alimentadorResult.seccionMm2} mm²`,
-                        sub: "Obligatorio RZ1-K — sin empalmes",
-                        accent: "#7C3AED",
-                        ok: true,
-                      },
-                      {
-                        label: "Disjuntor gral.",
-                        val: `${alimentadorResult.disyuntorAmp} A`,
-                        sub: `Iz_corr = ${alimentadorResult.izCorregidaA.toFixed(0)}A`,
-                        accent: "#FF6B2B",
-                        ok: true,
-                      },
-                      {
-                        label: "ΔV alimentador",
-                        val: `${alimentadorResult.voltageDropPct.toFixed(2)}%`,
-                        sub: "Límite ≤ 3.0% — RIC N°3 Art. 5.1.3",
-                        accent: alimentadorResult.cumpleVDrop
-                          ? "#16A34A"
-                          : "#DC2626",
-                        ok: alimentadorResult.cumpleVDrop,
-                      },
-                    ].map((k, i) => (
-                      <motion.div
-                        key={k.label}
-                        initial={{ opacity: 0, y: 6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: i * 0.05 }}
-                        className="rounded-xl border p-4"
-                        style={{
-                          background: "var(--bg-surface)",
-                          borderColor: k.ok
-                            ? "var(--border-default)"
-                            : "rgba(220,38,38,0.4)",
-                          borderTop: `2px solid ${k.accent}`,
-                        }}
-                      >
-                        <p
-                          style={{
-                            fontSize: "8px",
-                            fontWeight: 900,
-                            textTransform: "uppercase",
-                            letterSpacing: "0.1em",
-                            color: "var(--text-muted)",
-                            marginBottom: "2px",
-                          }}
-                        >
-                          {k.label}
-                        </p>
-                        <p
-                          style={{
-                            fontSize: "22px",
-                            fontWeight: 900,
-                            color: k.accent,
-                            fontFamily: MONO,
-                            lineHeight: 1,
-                            marginBottom: "2px",
-                          }}
-                        >
-                          {k.val}
-                        </p>
-                        <p
-                          style={{
-                            fontSize: "8px",
-                            color: "var(--text-muted)",
-                          }}
-                        >
-                          {k.sub}
-                        </p>
-                      </motion.div>
-                    ))}
-                  </div>
-
-                  {alimentadorResult.warnings.length > 0 && (
-                    <div
-                      className="rounded-xl border p-4 space-y-1.5"
-                      style={{
-                        background:
-                          alimentador.tipoEdificio === "LUGAR_REUNION"
-                            ? "rgba(220,38,38,0.05)"
-                            : "rgba(234,179,8,0.05)",
-                        borderColor:
-                          alimentador.tipoEdificio === "LUGAR_REUNION"
-                            ? "rgba(220,38,38,0.3)"
-                            : "rgba(234,179,8,0.3)",
-                      }}
-                    >
-                      {alimentadorResult.warnings.map((w, i) => (
-                        <div key={i} className="flex items-start gap-2">
-                          <AlertTriangle
-                            size={11}
-                            style={{
-                              color:
-                                alimentador.tipoEdificio === "LUGAR_REUNION"
-                                  ? "#DC2626"
-                                  : "#EAB308",
-                              flexShrink: 0,
-                              marginTop: 1,
-                            }}
-                          />
-                          <p
-                            style={{
-                              fontSize: "9px",
-                              color:
-                                alimentador.tipoEdificio === "LUGAR_REUNION"
-                                  ? "#DC2626"
-                                  : "#92400E",
-                            }}
-                          >
-                            {w}
-                          </p>
+                    <CalcInputGrid cols={2}>
+                      <CalcField label="Tipo de Edificio">
+                        <select value={alimentador.tipoEdificio} onChange={(e) => setA({ tipoEdificio: e.target.value as any })} className={calcSelectCls}>
+                          <option value="VIVIENDA">Vivienda (100% + 35%)</option>
+                          <option value="COMERCIO">Comercio (100%/75%/50%)</option>
+                          <option value="INDUSTRIAL">Industrial (100% sin red.)</option>
+                          <option value="LUGAR_REUNION">Lugar Reunión (Oblig. LH)</option>
+                        </select>
+                      </CalcField>
+                      <CalcField label="Potencia Total" unit="W">
+                        <input type="number" value={alimentador.potenciaTotalW} min={100} onChange={(e) => setA({ potenciaTotalW: clamp(e.target.value) })} className={calcInputCls} />
+                        {tableroResult && (
+                          <button onClick={() => setA({ potenciaTotalW: tableroResult.potenciaTotalWatts })} className="text-[9px] text-[#2D6BE4] font-medium text-left mt-1 hover:underline">
+                            ↑ Importar del tablero ({tableroResult.potenciaTotalWatts} W)
+                          </button>
+                        )}
+                      </CalcField>
+                      <CalcField label="Longitud" unit="m">
+                        <input type="number" value={alimentador.longitudM} min={1} onChange={(e) => setA({ longitudM: clamp(e.target.value) })} className={calcInputCls} />
+                      </CalcField>
+                      <CalcField label="Sistema">
+                        <select value={alimentador.fases} onChange={(e) => setA({ fases: Number(e.target.value) as 1 | 3 })} className={calcSelectCls}>
+                          <option value={1}>Monofásico 220V</option>
+                          <option value={3}>Trifásico 380V</option>
+                        </select>
+                      </CalcField>
+                      <CalcField label="Temperatura Amb." unit="°C">
+                        <input type="number" value={alimentador.temperaturaAmbC} min={10} max={60} onChange={(e) => setA({ temperaturaAmbC: clamp(e.target.value) })} className={calcInputCls} />
+                      </CalcField>
+                      <CalcField label="Conductores en ducto">
+                        <input type="number" value={alimentador.numCondDucto} min={1} max={20} onChange={(e) => setA({ numCondDucto: clamp(e.target.value) })} className={calcInputCls} />
+                      </CalcField>
+                    </CalcInputGrid>
+                  </CalcSection>
+                }
+                right={
+                  <>
+                    {alimentadorResult ? (
+                      <>
+                        <div className="grid grid-cols-2 gap-3 mb-4">
+                          <CalcKpiCard label="Sección (RZ1-K)" value={`${alimentadorResult.seccionMm2} mm²`} sub="Por capacidad térmica" accent="#7C3AED" idx={0} />
+                          <CalcKpiCard label="Disyuntor Gral." value={`${alimentadorResult.disyuntorAmp} A`} sub="Protección In" accent="#FF6B2B" idx={1} />
+                          <CalcKpiCard label="Iz Corregida" value={`${alimentadorResult.izCorregidaA.toFixed(0)} A`} sub="Capacidad transporte" accent="#2D6BE4" idx={2} />
+                          <CalcKpiCard label="ΔV calculada" value={`${alimentadorResult.voltageDropPct.toFixed(2)}%`} sub="Límite ≤ 3.0%" accent={alimentadorResult.cumpleVDrop ? "#16A34A" : "#DC2626"} idx={3} />
                         </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Tabla de factores de demanda por tipo */}
-                  <div
-                    className="rounded-xl overflow-hidden border"
-                    style={{
-                      background: "var(--bg-surface)",
-                      borderColor: "var(--border-default)",
-                    }}
-                  >
-                    <div
-                      className="px-4 py-2.5 border-b"
-                      style={{
-                        background: "var(--bg-elevated)",
-                        borderColor: "var(--border-default)",
-                      }}
-                    >
-                      <p
-                        style={{
-                          fontSize: "11px",
-                          fontWeight: 900,
-                          color: "var(--text-primary)",
-                        }}
-                      >
-                        Tabla de Factores de Demanda — RIC N°3 Tabla 3.1
-                      </p>
-                    </div>
-                    <table className="w-full border-collapse">
-                      <thead>
-                        <tr style={{ background: "#0F172A" }}>
-                          {[
-                            "Tipo edificio",
-                            "Tramo 1",
-                            "Tramo 2",
-                            "Tramo 3",
-                            "Material",
-                          ].map((h) => (
-                            <th
-                              key={h}
-                              style={{
-                                padding: "5px 12px",
-                                fontSize: "7.5px",
-                                fontWeight: 900,
-                                letterSpacing: "0.1em",
-                                textTransform: "uppercase",
-                                color: "var(--text-secondary)",
-                                textAlign: "left",
-                                borderRight: "1px solid rgba(255,255,255,0.04)",
-                              }}
-                            >
-                              {h}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {[
-                          {
-                            tipo: "VIVIENDA",
-                            t1: "100% ≤3 kW",
-                            t2: "35% excedente",
-                            t3: "—",
-                            mat: "RZ1-K / H07Z1-K",
-                            sel: alimentador.tipoEdificio === "VIVIENDA",
-                          },
-                          {
-                            tipo: "COMERCIO",
-                            t1: "100% ≤3 kW",
-                            t2: "75% 3–10 kW",
-                            t3: "50% >10 kW",
-                            mat: "RZ1-K / H07Z1-K",
-                            sel: alimentador.tipoEdificio === "COMERCIO",
-                          },
-                          {
-                            tipo: "INDUSTRIAL",
-                            t1: "100%",
-                            t2: "—",
-                            t3: "—",
-                            mat: "RZ1-K recomendado",
-                            sel: alimentador.tipoEdificio === "INDUSTRIAL",
-                          },
-                          {
-                            tipo: "LUGAR REUNIÓN",
-                            t1: "100%",
-                            t2: "—",
-                            t3: "—",
-                            mat: "RZ1-K / H07Z1-K OBLIGATORIO",
-                            sel: alimentador.tipoEdificio === "LUGAR_REUNION",
-                          },
-                        ].map((r, i) => (
-                          <tr
-                            key={r.tipo}
-                            style={{
-                              borderBottom: "1px solid var(--border-subtle)",
-                              background: r.sel
-                                ? "rgba(45,107,228,0.08)"
-                                : i % 2 === 0
-                                  ? "var(--bg-elevated)"
-                                  : "var(--bg-surface)",
-                              outline: r.sel ? "1px solid #2D6BE4" : "none",
-                              outlineOffset: "-1px",
-                            }}
-                          >
-                            <td
-                              style={{
-                                padding: "5px 12px",
-                                fontSize: "10px",
-                                fontWeight: r.sel ? 700 : 400,
-                                color: r.sel
-                                  ? "#2D6BE4"
-                                  : "var(--text-primary)",
-                              }}
-                            >
-                              {r.tipo}
-                              {r.sel ? " ◀" : ""}
-                            </td>
-                            <td
-                              style={{
-                                padding: "5px 12px",
-                                fontFamily: MONO,
-                                fontSize: "10px",
-                                color: "#16A34A",
-                              }}
-                            >
-                              {r.t1}
-                            </td>
-                            <td
-                              style={{
-                                padding: "5px 12px",
-                                fontFamily: MONO,
-                                fontSize: "10px",
-                                color: "var(--text-secondary)",
-                              }}
-                            >
-                              {r.t2}
-                            </td>
-                            <td
-                              style={{
-                                padding: "5px 12px",
-                                fontFamily: MONO,
-                                fontSize: "10px",
-                                color: "var(--text-muted)",
-                              }}
-                            >
-                              {r.t3}
-                            </td>
-                            <td
-                              style={{
-                                padding: "5px 12px",
-                                fontSize: "9px",
-                                color:
-                                  r.tipo === "LUGAR REUNIÓN"
-                                    ? "#DC2626"
-                                    : "var(--text-secondary)",
-                                fontWeight:
-                                  r.tipo === "LUGAR REUNIÓN" ? 700 : 400,
-                              }}
-                            >
-                              {r.mat}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
+                        
+                        {alimentadorResult.warnings.length > 0 && (
+                          <div className="mb-4">
+                            {alimentadorResult.warnings.map((w, i) => (
+                              <CalcWarning key={i}>{w}</CalcWarning>
+                            ))}
+                          </div>
+                        )}
+                        
+                        <CalcComplianceBanner
+                          cumple={alimentadorResult.cumpleVDrop && alimentadorResult.warnings.length === 0}
+                          label={(alimentadorResult.cumpleVDrop && alimentadorResult.warnings.length === 0) ? "Alimentador Conforme" : "Revisar Dimensionamiento"}
+                          detail={(alimentadorResult.cumpleVDrop && alimentadorResult.warnings.length === 0) ? "Cumple caída de tensión y capacidad de transporte." : "Revise las advertencias normativas."}
+                          norma="RIC N°3 / RIC N°4"
+                        />
+                        
+                        <CalcResultPanel title="Memoria de Cálculo">
+                          <CalcResultRow label="Potencia Instalada" value={(alimentador.potenciaTotalW/1000).toFixed(2)} unit="kW" mono />
+                          <CalcResultRow label="Factor de Demanda" value={(alimentadorResult.factorDemanda * 100).toFixed(0)} unit="%" mono highlight />
+                          <CalcResultRow label="Potencia Demandada" value={(alimentadorResult.potenciaDemandadaW/1000).toFixed(2)} unit="kW" mono />
+                          <CalcResultRow label="Corriente de diseño Id" value={alimentadorResult.corrienteA.toFixed(1)} unit="A" mono />
+                          <CalcResultRow label="Sección obligatoria" value={`${alimentadorResult.seccionMm2} mm² (${alimentadorResult.conductorTipo})`} mono />
+                          <CalcResultRow label="Disyuntor In" value={alimentadorResult.disyuntorAmp} unit="A" mono />
+                          <CalcResultRow label="Capacidad Iz (corr.)" value={alimentadorResult.izCorregidaA.toFixed(0)} unit="A" mono />
+                          <CalcResultRow label="ΔV (%)" value={alimentadorResult.voltageDropPct.toFixed(2)} unit="%" highlight status={alimentadorResult.cumpleVDrop ? "ok" : "error"} mono />
+                        </CalcResultPanel>
+                      </>
+                    ) : (
+                      <CalcResultPanel title="Resultados" emptyText="Ingresa los datos para calcular el alimentador general." />
+                    )}
+                  </>
+                }
+              />
             </motion.div>
           )}
 
           {/* ══════════════ TAB 6: IP & BPC ════════════════════════════════ */}
-          {true && (
-            <motion.div
-              key="ip_bpc"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.15 }}
-              className="space-y-6"
-            >
-              {/* SECTION HEADER INJECTED */}
-              <div
-                id="ip_bpc"
-                className="mt-8 mb-6 pb-2 border-b border-[var(--border-default)] /10"
-              >
-                <h3 className="text-xl md:text-2xl font-bold text-[var(--text-primary)]">
-                  6. Grados IP & BPC
-                </h3>
-              </div>
-              {/* ── IP CALCULATOR ── */}
-              <div className="space-y-3">
-                <p
-                  style={{
-                    fontSize: "11px",
-                    fontWeight: 900,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.1em",
-                    color: "var(--text-secondary)",
-                  }}
-                >
-                  Calculadora Grado IP — IEC 60529
-                </p>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div
-                    className="rounded-xl border p-5 space-y-4"
-                    style={{
-                      background: "var(--bg-surface)",
-                      borderColor: "var(--border-default)",
-                    }}
+          {tabActivo === "ip_bpc" && (
+            <motion.div key="ip_bpc" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.15 }} className="space-y-6">
+              <div id="ip_bpc" />
+              <CalcLayout
+                left={
+                  <CalcSection
+                    title="Grados IP & Bandejas Portaconductores"
+                    description="Calculadora IP (IEC 60529) y cálculo de ocupación de bandejas (BPC) según RIC N°4."
+                    accent="#2D6BE4"
                   >
-                    <div>
-                      <label style={labelStyle}>
-                        Primera cifra — Protección contra sólidos (0–6)
-                      </label>
-                      <div className="flex items-center gap-3 mt-1">
-                        <input
-                          type="range"
-                          min={0}
-                          max={6}
-                          value={estado.ipDust}
-                          onChange={(e) =>
-                            setEstado((p) => ({
-                              ...p,
-                              ipDust: Number(e.target.value),
-                            }))
-                          }
-                          style={{ flex: 1, accentColor: "#2D6BE4" }}
-                        />
-                        <span
-                          style={{
-                            fontSize: "22px",
-                            fontWeight: 900,
-                            color: "#2D6BE4",
-                            fontFamily: MONO,
-                            minWidth: "28px",
-                          }}
-                        >
-                          {estado.ipDust}
-                        </span>
+                    <div className="space-y-6">
+                      <div className="space-y-3">
+                        <p className="text-[11px] font-black uppercase tracking-wider text-[var(--text-secondary)]">Calculadora Grado IP</p>
+                        <CalcInputGrid cols={1}>
+                          <CalcField label="Sólidos (0-6)" hint="Protección contra ingreso de sólidos">
+                            <div className="flex items-center gap-3">
+                              <input type="range" min={0} max={6} value={estado.ipDust} onChange={(e) => setEstado(p => ({ ...p, ipDust: Number(e.target.value) }))} className="w-full accent-[#2D6BE4]" />
+                              <span className="text-[18px] font-black text-[#2D6BE4] font-mono w-6">{estado.ipDust}</span>
+                            </div>
+                          </CalcField>
+                          <CalcField label="Agua (0-8)" hint="Protección contra ingreso de agua">
+                            <div className="flex items-center gap-3">
+                              <input type="range" min={0} max={8} value={estado.ipWater} onChange={(e) => setEstado(p => ({ ...p, ipWater: Number(e.target.value) }))} className="w-full accent-[#7C3AED]" />
+                              <span className="text-[18px] font-black text-[#7C3AED] font-mono w-6">{estado.ipWater}</span>
+                            </div>
+                          </CalcField>
+                        </CalcInputGrid>
                       </div>
-                      <div className="flex justify-between mt-1">
-                        {[0, 1, 2, 3, 4, 5, 6].map((n) => (
-                          <span
-                            key={n}
-                            style={{
-                              fontSize: "7px",
-                              color:
-                                n === estado.ipDust
-                                  ? "#2D6BE4"
-                                  : "var(--text-muted)",
-                              fontFamily: MONO,
-                              fontWeight: n === estado.ipDust ? 900 : 400,
-                            }}
+                      
+                      <div className="space-y-3 pt-4 border-t border-[var(--border-subtle)]">
+                        <p className="text-[11px] font-black uppercase tracking-wider text-[var(--text-secondary)]">Bandeja Portaconductores (BPC)</p>
+                        <CalcInputGrid cols={2}>
+                          <CalcField label="Ancho bandeja" unit="mm">
+                            <select value={bpc.anchoBandejaMm} onChange={(e) => setBPC({ anchoBandejaMm: Number(e.target.value) })} className={calcSelectCls}>
+                              {[50, 100, 150, 200, 300, 400, 500, 600].map((w) => <option key={w} value={w}>{w} mm</option>)}
+                            </select>
+                          </CalcField>
+                          <CalcField label="Alto bandeja" unit="mm">
+                            <select value={bpc.altoBandejaMm} onChange={(e) => setBPC({ altoBandejaMm: Number(e.target.value) })} className={calcSelectCls}>
+                              {[35, 50, 60, 75, 100, 150].map((h) => <option key={h} value={h}>{h} mm</option>)}
+                            </select>
+                          </CalcField>
+                        </CalcInputGrid>
+                        
+                        <div className="pt-2">
+                          <CalcTableWrapper
+                            title="Conductores en bandeja"
+                            description="Añade los conductores para calcular la ocupación útil."
+                            action={
+                              <button onClick={addBPCCond} className="flex items-center gap-1.5 px-3 py-1.5 bg-[#2D6BE4]/10 border border-[#2D6BE4]/25 text-[#2D6BE4] rounded-xl text-[10px] font-black uppercase tracking-wider hover:bg-[#2D6BE4]/20 transition-colors">
+                                <Plus size={11} /> Añadir
+                              </button>
+                            }
                           >
-                            {n}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <label style={labelStyle}>
-                        Segunda cifra — Protección contra agua (0–8)
-                      </label>
-                      <div className="flex items-center gap-3 mt-1">
-                        <input
-                          type="range"
-                          min={0}
-                          max={8}
-                          value={estado.ipWater}
-                          onChange={(e) =>
-                            setEstado((p) => ({
-                              ...p,
-                              ipWater: Number(e.target.value),
-                            }))
-                          }
-                          style={{ flex: 1, accentColor: "#2D6BE4" }}
-                        />
-                        <span
-                          style={{
-                            fontSize: "22px",
-                            fontWeight: 900,
-                            color: "#7C3AED",
-                            fontFamily: MONO,
-                            minWidth: "28px",
-                          }}
-                        >
-                          {estado.ipWater}
-                        </span>
-                      </div>
-                      <div className="flex justify-between mt-1">
-                        {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
-                          <span
-                            key={n}
-                            style={{
-                              fontSize: "7px",
-                              color:
-                                n === estado.ipWater
-                                  ? "#7C3AED"
-                                  : "var(--text-muted)",
-                              fontFamily: MONO,
-                              fontWeight: n === estado.ipWater ? 900 : 400,
-                            }}
-                          >
-                            {n}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Resultado IP */}
-                  <div
-                    className="rounded-xl border p-5 flex flex-col justify-center items-center"
-                    style={{
-                      background: "rgba(45,107,228,0.06)",
-                      borderColor: "#2D6BE4",
-                    }}
-                  >
-                    <p
-                      style={{
-                        fontSize: "9px",
-                        fontWeight: 900,
-                        textTransform: "uppercase",
-                        letterSpacing: "0.2em",
-                        color: "var(--text-muted)",
-                        marginBottom: "8px",
-                      }}
-                    >
-                      Grado de Protección
-                    </p>
-                    <p
-                      style={{
-                        fontSize: "52px",
-                        fontWeight: 900,
-                        color: "#2D6BE4",
-                        fontFamily: MONO,
-                        lineHeight: 1,
-                        marginBottom: "8px",
-                        letterSpacing: "-0.02em",
-                      }}
-                    >
-                      {ipResult.codigo}
-                    </p>
-                    <p
-                      style={{
-                        fontSize: "10px",
-                        color: "var(--text-secondary)",
-                        textAlign: "center",
-                        marginBottom: "12px",
-                      }}
-                    >
-                      {ipResult.descripcion}
-                    </p>
-                    <div
-                      style={{
-                        background: "var(--bg-elevated)",
-                        borderRadius: "8px",
-                        padding: "8px 14px",
-                        width: "100%",
-                      }}
-                    >
-                      <p
-                        style={{
-                          fontSize: "8px",
-                          fontWeight: 900,
-                          textTransform: "uppercase",
-                          letterSpacing: "0.1em",
-                          color: "var(--text-muted)",
-                          marginBottom: "4px",
-                        }}
-                      >
-                        Aplicaciones típicas
-                      </p>
-                      {ipResult.aplicaciones.map((a, i) => (
-                        <p
-                          key={i}
-                          style={{
-                            fontSize: "9px",
-                            color: "var(--text-secondary)",
-                          }}
-                        >
-                          • {a}
-                        </p>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Tabla referencia IP */}
-                <div
-                  className="rounded-xl overflow-hidden border"
-                  style={{
-                    background: "var(--bg-surface)",
-                    borderColor: "var(--border-default)",
-                  }}
-                >
-                  <div
-                    className="px-4 py-2.5 border-b"
-                    style={{
-                      background: "var(--bg-elevated)",
-                      borderColor: "var(--border-default)",
-                    }}
-                  >
-                    <p
-                      style={{
-                        fontSize: "11px",
-                        fontWeight: 900,
-                        color: "var(--text-primary)",
-                      }}
-                    >
-                      Referencia rápida — Grados IP habituales en instalaciones
-                    </p>
-                  </div>
-                  <table className="w-full border-collapse">
-                    <thead>
-                      <tr style={{ background: "#0F172A" }}>
-                        {["IP", "Sólidos", "Agua", "Uso típico"].map((h) => (
-                          <th
-                            key={h}
-                            style={{
-                              padding: "5px 12px",
-                              fontSize: "7.5px",
-                              fontWeight: 900,
-                              letterSpacing: "0.1em",
-                              textTransform: "uppercase",
-                              color: "var(--text-secondary)",
-                              textAlign: "left",
-                              borderRight: "1px solid rgba(255,255,255,0.04)",
-                            }}
-                          >
-                            {h}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {[
-                        {
-                          ip: "IP20",
-                          s: "0 — sin prot.",
-                          a: "0 — sin prot.",
-                          uso: "Tableros interiores secos",
-                        },
-                        {
-                          ip: "IP44",
-                          s: "4 — alambre fino",
-                          a: "4 — proyección",
-                          uso: "Interior general, talleres",
-                        },
-                        {
-                          ip: "IP54",
-                          s: "5 — polvo",
-                          a: "4 — proyección",
-                          uso: "Zonas húmedas, exteriores cubiertos",
-                        },
-                        {
-                          ip: "IP55",
-                          s: "5 — polvo",
-                          a: "5 — chorro bajo presión",
-                          uso: "Lavados industriales",
-                        },
-                        {
-                          ip: "IP65",
-                          s: "6 — estanco",
-                          a: "5 — chorro bajo presión",
-                          uso: "Exterior, polvo fino, luminarias viales",
-                        },
-                        {
-                          ip: "IP67",
-                          s: "6 — estanco",
-                          a: "7 — inmersión 1m/30min",
-                          uso: "Sótanos inundables, fosas",
-                        },
-                        {
-                          ip: "IP68",
-                          s: "6 — estanco",
-                          a: "8 — inmersión continua",
-                          uso: "Piscinas, pozos, marina",
-                        },
-                      ].map((r, i) => {
-                        const isSel = r.ip === ipResult.codigo;
-                        return (
-                          <tr
-                            key={r.ip}
-                            style={{
-                              borderBottom: "1px solid var(--border-subtle)",
-                              background: isSel
-                                ? "rgba(45,107,228,0.08)"
-                                : i % 2 === 0
-                                  ? "var(--bg-elevated)"
-                                  : "var(--bg-surface)",
-                              outline: isSel ? "1px solid #2D6BE4" : "none",
-                              outlineOffset: "-1px",
-                            }}
-                          >
-                            <td
-                              style={{
-                                padding: "5px 12px",
-                                fontFamily: MONO,
-                                fontSize: "11px",
-                                fontWeight: 900,
-                                color: isSel
-                                  ? "#2D6BE4"
-                                  : "var(--text-primary)",
-                              }}
-                            >
-                              {r.ip}
-                            </td>
-                            <td
-                              style={{
-                                padding: "5px 12px",
-                                fontSize: "9px",
-                                color: "var(--text-secondary)",
-                              }}
-                            >
-                              {r.s}
-                            </td>
-                            <td
-                              style={{
-                                padding: "5px 12px",
-                                fontSize: "9px",
-                                color: "var(--text-secondary)",
-                              }}
-                            >
-                              {r.a}
-                            </td>
-                            <td
-                              style={{
-                                padding: "5px 12px",
-                                fontSize: "9px",
-                                color: "var(--text-secondary)",
-                              }}
-                            >
-                              {r.uso}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              {/* ── BPC CALCULATOR ── */}
-              <div className="space-y-3">
-                <p
-                  style={{
-                    fontSize: "11px",
-                    fontWeight: 900,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.1em",
-                    color: "var(--text-secondary)",
-                  }}
-                >
-                  Bandeja Portaconductores — RIC N°4 Art. 6.3 · Ocupación ≤ 40%
-                </p>
-
-                <div
-                  className="rounded-xl border p-5"
-                  style={{
-                    background: "var(--bg-surface)",
-                    borderColor: "var(--border-default)",
-                  }}
-                >
-                  <div className="grid grid-cols-2 gap-4 mb-4">
-                    <div>
-                      <label style={labelStyle}>Ancho bandeja (mm)</label>
-                      <select
-                        value={bpc.anchoBandejaMm}
-                        onChange={(e) =>
-                          setBPC({ anchoBandejaMm: Number(e.target.value) })
-                        }
-                        style={inputStyle}
-                      >
-                        {[50, 100, 150, 200, 300, 400, 500, 600].map((w) => (
-                          <option key={w} value={w}>
-                            {w} mm
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label style={labelStyle}>Alto bandeja (mm)</label>
-                      <select
-                        value={bpc.altoBandejaMm}
-                        onChange={(e) =>
-                          setBPC({ altoBandejaMm: Number(e.target.value) })
-                        }
-                        style={inputStyle}
-                      >
-                        {[35, 50, 60, 75, 100, 150].map((h) => (
-                          <option key={h} value={h}>
-                            {h} mm
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  {/* Tabla conductores BPC */}
-                  <div
-                    className="rounded-lg overflow-hidden border"
-                    style={{ borderColor: "var(--border-default)" }}
-                  >
-                    <div
-                      className="flex items-center justify-between px-3 py-2 border-b"
-                      style={{
-                        background: "var(--bg-elevated)",
-                        borderColor: "var(--border-default)",
-                      }}
-                    >
-                      <p
-                        style={{
-                          fontSize: "10px",
-                          fontWeight: 900,
-                          color: "var(--text-secondary)",
-                        }}
-                      >
-                        Conductores en bandeja
-                      </p>
-                      <button
-                        onClick={addBPCCond}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "4px",
-                          padding: "3px 10px",
-                          borderRadius: "6px",
-                          fontSize: "9px",
-                          fontWeight: 900,
-                          textTransform: "uppercase",
-                          background: "rgba(45,107,228,0.10)",
-                          border: "1px solid rgba(45,107,228,0.25)",
-                          color: "#2D6BE4",
-                          cursor: "pointer",
-                        }}
-                      >
-                        <Plus size={10} /> Añadir
-                      </button>
-                    </div>
-                    <table className="w-full border-collapse">
-                      <thead>
-                        <tr style={{ background: "#0F172A" }}>
-                          {[
-                            "Descripción",
-                            "Sección (mm²)",
-                            "Cantidad",
-                            "Área total (mm²)",
-                            "",
-                          ].map((h) => (
-                            <th
-                              key={h}
-                              style={{
-                                padding: "4px 8px",
-                                fontSize: "7.5px",
-                                fontWeight: 900,
-                                letterSpacing: "0.1em",
-                                textTransform: "uppercase",
-                                color: "var(--text-secondary)",
-                                textAlign: "left",
-                              }}
-                            >
-                              {h}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {bpc.conductores.map((c, i) => {
-                          const od =
-                            [
-                              1.5, 5.5, 2.5, 6.5, 4, 7.5, 6, 9, 10, 11, 16,
-                              13.5, 25, 16.5, 35, 19, 50, 22.5,
-                            ].reduce(
-                              (acc: Record<number, number>, v, idx, arr) => {
-                                if (idx % 2 === 0) acc[v] = arr[idx + 1];
-                                return acc;
-                              },
-                              {},
-                            )[c.seccionMm2] ??
-                            Math.sqrt(c.seccionMm2) * 2.5 + 2;
-                          const area = Math.PI * (od / 2) ** 2 * c.cantidad;
-                          return (
-                            <tr
-                              key={i}
-                              style={{
-                                borderBottom: "1px solid var(--border-subtle)",
-                                background:
-                                  i % 2 === 0
-                                    ? "var(--bg-elevated)"
-                                    : "var(--bg-surface)",
-                                height: "34px",
-                              }}
-                            >
-                              <td style={{ padding: "2px 8px" }}>
-                                <input
-                                  value={c.descripcion ?? ""}
-                                  placeholder="Descripción"
-                                  onChange={(e) =>
-                                    updateBPCCond(i, {
-                                      descripcion: e.target.value,
-                                    })
-                                  }
-                                  style={{
-                                    background: "transparent",
-                                    border: "none",
-                                    outline: "none",
-                                    fontSize: "10px",
-                                    color: "var(--text-primary)",
-                                    width: "100%",
-                                  }}
-                                />
-                              </td>
-                              <td style={{ padding: "2px 6px" }}>
-                                <select
-                                  value={c.seccionMm2}
-                                  onChange={(e) =>
-                                    updateBPCCond(i, {
-                                      seccionMm2: Number(e.target.value),
-                                    })
-                                  }
-                                  style={{
-                                    background: "transparent",
-                                    border: "none",
-                                    outline: "none",
-                                    fontSize: "10px",
-                                    color: "var(--text-secondary)",
-                                    cursor: "pointer",
-                                  }}
-                                >
-                                  {SECCIONES.map((s) => (
-                                    <option key={s} value={s}>
-                                      {s} mm²
-                                    </option>
+                            <table className="w-full border-collapse">
+                              <thead>
+                                <tr className="bg-[#0F172A]">
+                                  {["Descripción", "Sección", "Cant.", ""].map(h => (
+                                    <th key={h} className="px-3 py-1.5 text-[8px] font-black uppercase tracking-wider text-[var(--text-secondary)] text-left border-r border-white/5">{h}</th>
                                   ))}
-                                </select>
-                              </td>
-                              <td style={{ padding: "2px 6px" }}>
-                                <input
-                                  type="number"
-                                  min={1}
-                                  value={c.cantidad}
-                                  onChange={(e) =>
-                                    updateBPCCond(i, {
-                                      cantidad: Math.max(
-                                        1,
-                                        parseInt(e.target.value) || 1,
-                                      ),
-                                    })
-                                  }
-                                  style={{
-                                    background: "transparent",
-                                    border: "none",
-                                    outline: "none",
-                                    fontFamily: MONO,
-                                    fontSize: "11px",
-                                    color: "var(--text-primary)",
-                                    width: "50px",
-                                    textAlign: "right",
-                                  }}
-                                />
-                              </td>
-                              <td style={{ padding: "2px 8px" }}>
-                                <span
-                                  style={{
-                                    fontFamily: MONO,
-                                    fontSize: "10px",
-                                    color: "#2D6BE4",
-                                  }}
-                                >
-                                  {area.toFixed(1)}
-                                </span>
-                              </td>
-                              <td
-                                style={{
-                                  padding: "2px 6px",
-                                  textAlign: "center",
-                                }}
-                              >
-                                <button
-                                  onClick={() => removeBPCCond(i)}
-                                  style={{
-                                    color: "var(--text-muted)",
-                                    background: "none",
-                                    border: "none",
-                                    cursor: "pointer",
-                                  }}
-                                  onMouseEnter={(e) =>
-                                    (e.currentTarget.style.color = "#DC2626")
-                                  }
-                                  onMouseLeave={(e) =>
-                                    (e.currentTarget.style.color =
-                                      "var(--text-muted)")
-                                  }
-                                >
-                                  <Trash2 size={10} />
-                                </button>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                <AnimatePresence>
+                                  {bpc.conductores.map((c, i) => (
+                                    <motion.tr key={i} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className={i % 2 === 0 ? "bg-[var(--bg-elevated)]" : "bg-[var(--bg-surface)]"}>
+                                      <td className="px-2 py-1"><input value={c.descripcion} onChange={(e) => updateBPCCond(i, { descripcion: e.target.value })} className="bg-transparent border-none outline-none text-[10px] text-[var(--text-primary)] w-full" placeholder="Circuito..." /></td>
+                                      <td className="px-2 py-1">
+                                        <select value={c.seccionMm2} onChange={(e) => updateBPCCond(i, { seccionMm2: Number(e.target.value) })} className="bg-transparent border-none outline-none text-[10px] text-[var(--text-secondary)] w-full cursor-pointer">
+                                          {SECCIONES.map(s => <option key={s} value={s}>{s} mm²</option>)}
+                                        </select>
+                                      </td>
+                                      <td className="px-2 py-1"><input type="number" min={1} value={c.cantidad} onChange={(e) => updateBPCCond(i, { cantidad: Math.max(1, parseInt(e.target.value) || 1) })} className="bg-transparent border-none outline-none text-[11px] font-mono text-[var(--text-primary)] w-[40px] text-right" /></td>
+                                      <td className="px-2 py-1 text-center">
+                                        <button onClick={() => removeBPCCond(i)} className="text-[var(--text-muted)] hover:text-red-500 transition-colors"><Trash2 size={10} /></button>
+                                      </td>
+                                    </motion.tr>
+                                  ))}
+                                </AnimatePresence>
+                              </tbody>
+                            </table>
+                          </CalcTableWrapper>
+                        </div>
+                      </div>
+                    </div>
+                  </CalcSection>
+                }
+                right={
+                  <>
+                    <div className="grid grid-cols-2 gap-3 mb-4">
+                      <CalcKpiCard label="Grado IP" value={ipResult.codigo} sub={ipResult.descripcion} accent="#2D6BE4" idx={0} />
+                      {bpcResult && (
+                        <CalcKpiCard label="Ocupación BPC" value={`${bpcResult.ocupacionPct.toFixed(1)} %`} sub={`${bpcResult.areaTransversalMm2.toFixed(1)} / ${(bpcResult.areaTotalMm2 * 0.4).toFixed(1)} mm²`} accent={bpcResult.cumple ? "#16A34A" : "#DC2626"} idx={1} />
+                      )}
+                    </div>
 
-                {/* Resultado BPC */}
-                {bpcResult && (
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    {[
-                      {
-                        label: "Área conductores",
-                        val: `${bpcResult.areaTotalMm2.toFixed(0)} mm²`,
-                        sub: "Suma secciones transversales",
-                        accent: "#2D6BE4",
-                      },
-                      {
-                        label: "Área transversal BPC",
-                        val: `${bpcResult.areaTransversalMm2.toFixed(0)} mm²`,
-                        sub: `${bpc.anchoBandejaMm} × ${bpc.altoBandejaMm} mm`,
-                        accent: "#7C3AED",
-                      },
-                      {
-                        label: "Ocupación",
-                        val: `${bpcResult.ocupacionPct.toFixed(1)} %`,
-                        sub: "Límite ≤ 40% — RIC N°4 Art. 6.3",
-                        accent: bpcResult.cumple ? "#16A34A" : "#DC2626",
-                      },
-                    ].map((k, i) => (
-                      <motion.div
-                        key={k.label}
-                        initial={{ opacity: 0, y: 6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: i * 0.05 }}
-                        className="rounded-xl border p-4"
-                        style={{
-                          background: "var(--bg-surface)",
-                          borderColor: "var(--border-default)",
-                          borderTop: `2px solid ${k.accent}`,
-                        }}
-                      >
-                        <p
-                          style={{
-                            fontSize: "8px",
-                            fontWeight: 900,
-                            textTransform: "uppercase",
-                            letterSpacing: "0.1em",
-                            color: "var(--text-muted)",
-                            marginBottom: "2px",
-                          }}
-                        >
-                          {k.label}
-                        </p>
-                        <p
-                          style={{
-                            fontSize: "22px",
-                            fontWeight: 900,
-                            color: k.accent,
-                            fontFamily: MONO,
-                            lineHeight: 1,
-                            marginBottom: "2px",
-                          }}
-                        >
-                          {k.val}
-                        </p>
-                        <p
-                          style={{
-                            fontSize: "8px",
-                            color: "var(--text-muted)",
-                          }}
-                        >
-                          {k.sub}
-                        </p>
-                      </motion.div>
-                    ))}
-                  </div>
-                )}
+                    {bpcResult ? (
+                      <>
+                        <CalcComplianceBanner
+                          cumple={bpcResult.cumple}
+                          label={bpcResult.cumple ? "Ocupación BPC Conforme" : "Bandeja Saturada"}
+                          detail={bpcResult.cumple ? "Cumple límite de 40% de ocupación para bandejas (RIC N°4 Art. 6.3.2)" : "Supera el 40% permitido. Debe aumentar el tamaño de la bandeja."}
+                          norma="RIC N°4 Art 6.3.2"
+                        />
 
-                {bpcResult && !bpcResult.cumple && (
-                  <div
-                    className="rounded-xl border p-4 flex items-start gap-3"
-                    style={{
-                      background: "rgba(220,38,38,0.05)",
-                      borderColor: "rgba(220,38,38,0.3)",
-                    }}
-                  >
-                    <AlertTriangle
-                      size={14}
-                      style={{ color: "#DC2626", flexShrink: 0, marginTop: 1 }}
-                    />
-                    <p style={{ fontSize: "9px", color: "#DC2626" }}>
-                      {bpcResult.warnings[0]}
-                    </p>
-                  </div>
-                )}
-                {bpcResult && bpcResult.cumple && (
-                  <div
-                    className="rounded-xl border p-4 flex items-center gap-3"
-                    style={{
-                      background: "rgba(22,163,74,0.05)",
-                      borderColor: "rgba(22,163,74,0.3)",
-                    }}
-                  >
-                    <CheckCircle2
-                      size={14}
-                      style={{ color: "#16A34A", flexShrink: 0 }}
-                    />
-                    <p
-                      style={{
-                        fontSize: "9px",
-                        color: "#16A34A",
-                        fontWeight: 700,
-                      }}
-                    >
-                      Bandeja conforme — {bpcResult.ocupacionPct.toFixed(1)}% ≤
-                      40% — RIC N°4 Art. 6.3
-                    </p>
-                  </div>
-                )}
-              </div>
+                        <CalcResultPanel title="Desglose BPC">
+                          <CalcResultRow label="Área total bandeja" value={bpcResult.areaTotalMm2} unit="mm²" mono />
+                          <CalcResultRow label="Área útil (40%)" value={(bpcResult.areaTotalMm2 * 0.4).toFixed(1)} unit="mm²" mono />
+                          <CalcResultRow label="Área ocupada (cables)" value={bpcResult.areaTransversalMm2.toFixed(1)} unit="mm²" mono />
+                          <CalcResultRow label="Ocupación real" value={bpcResult.ocupacionPct.toFixed(2)} unit="%" highlight status={bpcResult.cumple ? "ok" : "error"} mono />
+                        </CalcResultPanel>
+                      </>
+                    ) : (
+                      <CalcResultPanel title="Desglose BPC" emptyText="Añade conductores a la bandeja para calcular la ocupación." />
+                    )}
+                  </>
+                }
+              />
             </motion.div>
           )}
+
 
           {/* ══════════════ TAB 7: DIAGRAMA UNIFILAR ═══════════════════════ */}
-          {true && (
-            <motion.div
-              key="diagrama"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.15 }}
-              className="space-y-4"
-            >
-              {/* SECTION HEADER INJECTED */}
-              <div
-                id="diagrama"
-                className="mt-8 mb-6 pb-2 border-b border-[var(--border-default)] /10"
-              >
-                <h3 className="text-xl md:text-2xl font-bold text-[var(--text-primary)]">
-                  7. Diagrama Unifilar
-                </h3>
-              </div>
-              {/* Tablero config */}
-              <div
-                className="rounded-xl border p-5 space-y-4"
-                style={{
-                  background: "var(--bg-surface)",
-                  borderColor: "var(--border-default)",
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                  }}
-                >
-                  <p
-                    style={{
-                      fontSize: "11px",
-                      fontWeight: 900,
-                      textTransform: "uppercase",
-                      letterSpacing: "0.1em",
-                      color: "var(--text-secondary)",
-                      margin: 0,
-                    }}
-                  >
-                    ⚡ Circuitos del tablero — {unifilarCircuits.length}{" "}
-                    circuitos · {totalKWUnifilar().toFixed(2)} kW
-                  </p>
-                  <button
-                    onClick={addUnifilarCircuit}
-                    disabled={unifilarCircuits.length >= 48}
-                    style={{
-                      background: "var(--primary)",
-                      color: "#fff",
-                      border: "none",
-                      borderRadius: 6,
-                      padding: "6px 14px",
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 6,
-                      fontSize: 12,
-                    }}
-                  >
-                    <Plus size={13} /> Agregar
+          {tabActivo === "diagrama" && (
+            <motion.div key="diagrama" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.15 }} className="space-y-6">
+              <div id="diagrama" />
+              
+              <CalcSection
+                title="Configuración de Circuitos (Diagrama Unifilar)"
+                description={`Tablero principal con ${unifilarCircuits.length} circuitos y ${totalKWUnifilar().toFixed(2)} kW de potencia instalada.`}
+                accent="#2D6BE4"
+                action={
+                  <button onClick={addUnifilarCircuit} disabled={unifilarCircuits.length >= 48} className="flex items-center gap-1.5 px-3 py-1.5 bg-[#2D6BE4]/10 border border-[#2D6BE4]/25 text-[#2D6BE4] rounded-xl text-[10px] font-black uppercase tracking-wider hover:bg-[#2D6BE4]/20 transition-colors disabled:opacity-50">
+                    <Plus size={11} /> Agregar Circuito
                   </button>
-                </div>
-                <div style={{ overflowX: "auto" }}>
-                  <table
-                    style={{
-                      width: "100%",
-                      borderCollapse: "collapse",
-                      fontSize: 11,
-                    }}
-                  >
+                }
+              >
+                <div className="w-full overflow-x-auto rounded-xl border border-[var(--border-subtle)]">
+                  <table className="w-full border-collapse">
                     <thead>
-                      <tr
-                        style={{
-                          borderBottom: "1px solid var(--border-subtle)",
-                        }}
-                      >
-                        {[
-                          "Nombre",
-                          "Tipo",
-                          "Polos",
-                          "A",
-                          "kA",
-                          "mm²",
-                          "Conduit",
-                          "W",
-                          "",
-                        ].map((h) => (
-                          <th
-                            key={h}
-                            style={{
-                              padding: "6px 8px",
-                              color: "var(--text-muted)",
-                              fontFamily: "JetBrains Mono,monospace",
-                              fontWeight: 500,
-                              textAlign: "left",
-                              fontSize: 10,
-                            }}
-                          >
+                      <tr className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
+                        {["Nombre", "Tipo", "Polos", "In (A)", "Icc (kA)", "Sección (mm²)", "Conduit (mm)", "Potencia (W)", ""].map(h => (
+                          <th key={h} className="px-3 py-2 text-[10px] font-black uppercase tracking-wider text-[var(--text-secondary)] text-left whitespace-nowrap">
                             {h}
                           </th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
-                      {unifilarCircuits.map((c) => (
-                        <tr
-                          key={c.id}
-                          style={{
-                            borderBottom: "1px solid var(--border-subtle)",
-                          }}
-                        >
-                          <td style={{ padding: "4px 8px" }}>
-                            <input
-                              value={c.nombre}
-                              onChange={(e) =>
-                                updateUnifilarCircuit(
-                                  c.id,
-                                  "nombre",
-                                  sanitizeString(e.target.value, 60),
-                                )
-                              }
-                              style={{
-                                background: "var(--bg-elevated)",
-                                color: "var(--text-primary)",
-                                border: "1px solid var(--border-subtle)",
-                                borderRadius: 4,
-                                padding: "3px 6px",
-                                fontSize: 11,
-                                width: 130,
-                              }}
-                            />
-                          </td>
-                          <td style={{ padding: "4px 8px" }}>
-                            <select
-                              value={c.tipo}
-                              onChange={(e) =>
-                                updateUnifilarCircuit(
-                                  c.id,
-                                  "tipo",
-                                  e.target.value as CircuitoUnifilar["tipo"],
-                                )
-                              }
-                              style={{
-                                background: "var(--bg-elevated)",
-                                color: "var(--text-primary)",
-                                border: "1px solid var(--border-subtle)",
-                                borderRadius: 4,
-                                padding: "3px 6px",
-                                fontSize: 11,
-                              }}
-                            >
-                              {[
-                                "alumbrado",
-                                "enchufes",
-                                "cocina",
-                                "bomba",
-                                "calefaccion",
-                                "climatizacion",
-                                "motor",
-                                "otro",
-                              ].map((t) => (
-                                <option key={t} value={t}>
-                                  {t.charAt(0).toUpperCase() + t.slice(1)}
-                                </option>
-                              ))}
-                            </select>
-                          </td>
-                          {[
-                            { key: "polos", min: 1, max: 3 },
-                            { key: "amperios", min: 6, max: 400 },
-                            { key: "kA", min: 4, max: 25 },
-                            { key: "cable", min: 1.5, max: 240 },
-                            { key: "conduit", min: 16, max: 110 },
-                            { key: "potenciaW", min: 0, max: 50000 },
-                          ].map(({ key, min, max }) => (
-                            <td key={key} style={{ padding: "4px 8px" }}>
-                              <input
-                                type="number"
-                                min={min}
-                                max={max}
-                                value={
-                                  c[key as keyof CircuitoUnifilar] as number
-                                }
-                                onChange={(e) =>
-                                  updateUnifilarCircuit(
-                                    c.id,
-                                    key as keyof CircuitoUnifilar,
-                                    sanitizeNumber(
-                                      e.target.value,
-                                      min,
-                                      max,
-                                    ) as CircuitoUnifilar[keyof CircuitoUnifilar],
-                                  )
-                                }
-                                style={{
-                                  background: "var(--bg-elevated)",
-                                  color: "var(--text-primary)",
-                                  border: "1px solid var(--border-subtle)",
-                                  borderRadius: 4,
-                                  padding: "3px 6px",
-                                  fontSize: 11,
-                                  width: 58,
-                                }}
-                              />
+                      <AnimatePresence>
+                        {unifilarCircuits.map((c, i) => (
+                          <motion.tr key={c.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className={`border-b border-[var(--border-subtle)] ${i % 2 === 0 ? "bg-[var(--bg-base)]" : "bg-[var(--bg-surface)]"}`}>
+                            <td className="px-3 py-1.5">
+                              <input value={c.nombre} onChange={(e) => updateUnifilarCircuit(c.id, "nombre", sanitizeString(e.target.value, 60))} className={calcInputCls} style={{ minWidth: 140, padding: "4px 8px" }} />
                             </td>
-                          ))}
-                          <td style={{ padding: "4px 8px" }}>
-                            <button
-                              onClick={() => removeUnifilarCircuit(c.id)}
-                              style={{
-                                background: "transparent",
-                                border: "none",
-                                cursor: "pointer",
-                                color: "#ef4444",
-                                padding: 2,
-                              }}
-                            >
-                              <Trash2 size={13} />
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
+                            <td className="px-3 py-1.5">
+                              <select value={c.tipo} onChange={(e) => updateUnifilarCircuit(c.id, "tipo", e.target.value as CircuitoUnifilar["tipo"])} className={calcSelectCls} style={{ minWidth: 120, padding: "4px 8px" }}>
+                                {["alumbrado", "enchufes", "cocina", "bomba", "calefaccion", "climatizacion", "motor", "otro"].map(t => (
+                                  <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>
+                                ))}
+                              </select>
+                            </td>
+                            {[
+                              { key: "polos", min: 1, max: 3 },
+                              { key: "amperios", min: 6, max: 400 },
+                              { key: "kA", min: 4, max: 25 },
+                              { key: "cable", min: 1.5, max: 240 },
+                              { key: "conduit", min: 16, max: 110 },
+                              { key: "potenciaW", min: 0, max: 50000 },
+                            ].map(({ key, min, max }) => (
+                              <td key={key} className="px-3 py-1.5">
+                                <input type="number" min={min} max={max} value={c[key as keyof CircuitoUnifilar] as number} onChange={(e) => updateUnifilarCircuit(c.id, key as keyof CircuitoUnifilar, sanitizeNumber(e.target.value, min, max) as any)} className={calcInputCls} style={{ minWidth: 70, padding: "4px 8px", fontFamily: "monospace" }} />
+                              </td>
+                            ))}
+                            <td className="px-3 py-1.5 text-center">
+                              <button onClick={() => removeUnifilarCircuit(c.id)} className="text-[var(--text-muted)] hover:text-red-500 transition-colors p-1"><Trash2 size={12} /></button>
+                            </td>
+                          </motion.tr>
+                        ))}
+                      </AnimatePresence>
                     </tbody>
                   </table>
                 </div>
+              </CalcSection>
+              
+              <div className="bg-white rounded-2xl border border-[var(--border-default)] p-6 overflow-x-auto">
+                <DiagramaSVG circuits={unifilarCircuits} />
               </div>
-
-              {/* SVG Diagram */}
-              <DiagramaSVG circuits={unifilarCircuits} />
             </motion.div>
           )}
 
+
           {/* ══════════════ TAB 8: MEMORIA SEC ══════════════════════════════ */}
-          {true && (
-            <motion.div
-              key="memoria_sec"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.15 }}
-              className="space-y-4"
-            >
-              {/* SECTION HEADER INJECTED */}
-              <div
-                id="memoria_sec"
-                className="mt-8 mb-6 pb-2 border-b border-[var(--border-default)] /10"
+          {tabActivo === "memoria_sec" && (
+            <motion.div key="memoria_sec" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.15 }} className="space-y-6">
+              <div id="memoria_sec" />
+              <CalcSection
+                title="Generación Memoria SEC"
+                description="Datos del propietario y profesional a cargo para la generación automática de la Memoria Explicativa SEC (Anexo 1)."
+                accent="#2D6BE4"
               >
-                <h3 className="text-xl md:text-2xl font-bold text-[var(--text-primary)]">
-                  8. Memoria SEC
-                </h3>
-              </div>
-              {/* Datos propietario + profesional */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div
-                  className="rounded-xl border p-5 space-y-3"
-                  style={{
-                    background: "var(--bg-surface)",
-                    borderColor: "var(--border-default)",
-                  }}
-                >
-                  <p
-                    style={{
-                      fontSize: "11px",
-                      fontWeight: 900,
-                      textTransform: "uppercase",
-                      letterSpacing: "0.1em",
-                      color: "var(--text-secondary)",
-                      margin: 0,
-                    }}
-                  >
-                    👤 Propietario
-                  </p>
-                  {[
-                    ["Nombre completo", "nombre", "text"],
-                    ["RUT", "rut", "text"],
-                    ["Teléfono", "telefono", "text"],
-                    ["Correo", "email", "email"],
-                  ].map(([label, key, type]) => (
-                    <label
-                      key={key}
-                      style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: 4,
-                      }}
-                    >
-                      <span
-                        style={{ color: "var(--text-muted)", fontSize: 10 }}
-                      >
-                        {label}
-                      </span>
-                      <input
-                        type={type}
-                        value={
-                          (prop as unknown as Record<string, string>)[
-                            key as string
-                          ]
-                        }
-                        onChange={(e) =>
-                          setProp((x) => ({
-                            ...x,
-                            [key as string]: sanitizeString(
-                              e.target.value,
-                              200,
-                            ),
-                          }))
-                        }
-                        style={{
-                          background: "var(--bg-elevated)",
-                          color: "var(--text-primary)",
-                          border: "1px solid var(--border-subtle)",
-                          borderRadius: 6,
-                          padding: "6px 10px",
-                          fontSize: 12,
-                        }}
-                      />
-                    </label>
-                  ))}
-                  <label
-                    style={{ display: "flex", flexDirection: "column", gap: 4 }}
-                  >
-                    <span style={{ color: "var(--text-muted)", fontSize: 10 }}>
-                      Tipo instalación
-                    </span>
-                    <select
-                      value={prop.tipo}
-                      onChange={(e) =>
-                        setProp((x) => ({
-                          ...x,
-                          tipo: e.target.value as Propietario["tipo"],
-                        }))
-                      }
-                      style={{
-                        background: "var(--bg-elevated)",
-                        color: "var(--text-primary)",
-                        border: "1px solid var(--border-subtle)",
-                        borderRadius: 6,
-                        padding: "6px 10px",
-                        fontSize: 12,
-                      }}
-                    >
-                      <option value="habitacional">Habitacional</option>
-                      <option value="comercial">Comercial</option>
-                      <option value="industrial">Industrial</option>
-                    </select>
-                  </label>
-                </div>
-                <div
-                  className="rounded-xl border p-5 space-y-3"
-                  style={{
-                    background: "var(--bg-surface)",
-                    borderColor: "var(--border-default)",
-                  }}
-                >
-                  <p
-                    style={{
-                      fontSize: "11px",
-                      fontWeight: 900,
-                      textTransform: "uppercase",
-                      letterSpacing: "0.1em",
-                      color: "var(--text-secondary)",
-                      margin: 0,
-                    }}
-                  >
-                    🔧 Profesional SEC
-                  </p>
-                  <div className="grid grid-cols-2 gap-3">
-                    {[
-                      ["Nombre", "nombre"],
-                      ["RUT", "rut"],
-                      ["Título", "titulo"],
-                      ["Reg. SEC / REP", "reg"],
-                    ].map(([label, key]) => (
-                      <label
-                        key={key}
-                        style={{
-                          display: "flex",
-                          flexDirection: "column",
-                          gap: 4,
-                        }}
-                      >
-                        <span
-                          style={{ color: "var(--text-muted)", fontSize: 10 }}
-                        >
-                          {label}
-                        </span>
-                        <input
-                          value={
-                            (prof as unknown as Record<string, string>)[
-                              key as string
-                            ]
-                          }
-                          onChange={(e) =>
-                            setProf((x) => ({
-                              ...x,
-                              [key as string]: sanitizeString(
-                                e.target.value,
-                                200,
-                              ),
-                            }))
-                          }
-                          style={{
-                            background: "var(--bg-elevated)",
-                            color: "var(--text-primary)",
-                            border: "1px solid var(--border-subtle)",
-                            borderRadius: 6,
-                            padding: "6px 10px",
-                            fontFamily: "var(--font-mono)",
-                            fontSize: 12,
-                          }}
-                        />
-                      </label>
-                    ))}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* Datos propietario */}
+                  <div className="space-y-4 p-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-base)]">
+                    <h4 className="text-[11px] font-black uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-2">
+                      <span>👤</span> Propietario
+                    </h4>
+                    <CalcInputGrid cols={2}>
+                      <CalcField label="Nombre Completo">
+                        <input type="text" value={prop.nombre} onChange={(e) => setProp(p => ({ ...p, nombre: sanitizeString(e.target.value, 200) }))} className={calcInputCls} placeholder="Ej. Juan Pérez" />
+                      </CalcField>
+                      <CalcField label="RUT">
+                        <input type="text" value={prop.rut} onChange={(e) => setProp(p => ({ ...p, rut: sanitizeString(e.target.value, 20) }))} className={calcInputCls} placeholder="12.345.678-9" />
+                      </CalcField>
+                      <CalcField label="Teléfono">
+                        <input type="text" value={prop.telefono} onChange={(e) => setProp(p => ({ ...p, telefono: sanitizeString(e.target.value, 20) }))} className={calcInputCls} placeholder="+56 9 1234 5678" />
+                      </CalcField>
+                      <CalcField label="Correo Electrónico">
+                        <input type="email" value={prop.email} onChange={(e) => setProp(p => ({ ...p, email: sanitizeString(e.target.value, 100) }))} className={calcInputCls} placeholder="correo@ejemplo.com" />
+                      </CalcField>
+                      <div className="col-span-full">
+                        <CalcField label="Tipo de Instalación">
+                          <select value={prop.tipo} onChange={(e) => setProp(p => ({ ...p, tipo: e.target.value as any }))} className={calcSelectCls}>
+                            <option value="habitacional">Habitacional</option>
+                            <option value="comercial">Comercial</option>
+                            <option value="industrial">Industrial</option>
+                          </select>
+                        </CalcField>
+                      </div>
+                    </CalcInputGrid>
+                  </div>
+                  
+                  {/* Datos profesional */}
+                  <div className="space-y-4 p-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-base)]">
+                    <h4 className="text-[11px] font-black uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-2">
+                      <span>🔧</span> Profesional SEC
+                    </h4>
+                    <CalcInputGrid cols={2}>
+                      <CalcField label="Nombre Completo">
+                        <input type="text" value={prof.nombre} onChange={(e) => setProf(p => ({ ...p, nombre: sanitizeString(e.target.value, 200) }))} className={calcInputCls} placeholder="Ingeniero a cargo" />
+                      </CalcField>
+                      <CalcField label="RUT">
+                        <input type="text" value={prof.rut} onChange={(e) => setProf(p => ({ ...p, rut: sanitizeString(e.target.value, 20) }))} className={calcInputCls} placeholder="12.345.678-9" />
+                      </CalcField>
+                      <div className="col-span-full">
+                        <CalcField label="Título Profesional">
+                          <input type="text" value={prof.titulo} onChange={(e) => setProf(p => ({ ...p, titulo: sanitizeString(e.target.value, 100) }))} className={calcInputCls} placeholder="Ingeniero Civil Eléctrico" />
+                        </CalcField>
+                      </div>
+                      <div className="col-span-full">
+                        <CalcField label="Registro SEC / REP">
+                          <input type="text" value={prof.reg} onChange={(e) => setProf(p => ({ ...p, reg: sanitizeString(e.target.value, 50) }))} className={calcInputCls} placeholder="N° de Registro" />
+                        </CalcField>
+                      </div>
+                    </CalcInputGrid>
                   </div>
                 </div>
-              </div>
+                
+                <div className="mt-6 flex justify-end">
+                  <button className="flex items-center gap-2 px-6 py-2.5 bg-[#2D6BE4] text-white rounded-xl text-[12px] font-black uppercase tracking-wider hover:bg-[#2D6BE4]/90 transition-all shadow-lg shadow-[#2D6BE4]/20">
+                    Generar PDF Memoria
+                  </button>
+                </div>
+              </CalcSection>
             </motion.div>
           )}
         </div>
       </div>
     </EngineeringPageShell>
   );
+}
+
+
+export default function ElectricoPage() {
+  return <ElectricoPageOld />;
 }
