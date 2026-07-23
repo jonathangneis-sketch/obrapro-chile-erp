@@ -1,16 +1,15 @@
 /**
- * OBRAPRO CHILE — Security Layer: Rate Limiting
- * Sliding window in-memory rate limiter por IP.
- * Compatible con Next.js serverless (cada instancia tiene su propio store).
+ * OBRAPRO CHILE — Security Layer: Rate Limiting (rutas API)
+ *
+ * Delega en el limiter UNIFICADO de infraestructura (Upstash cuando está
+ * configurado, InMemory como fallback) para que el rate limiting sea efectivo
+ * cross-instancia en serverless. Un solo backend real para todo el ERP.
+ *
+ * Conserva la forma de resultado y los headers X-RateLimit-* que ya consumen
+ * las rutas, de modo que la migración es un simple `await checkRateLimitAsync`.
  */
 
-interface Window {
-  count: number;
-  resetAt: number;
-}
-
-// Store global de ventanas de rate limit
-const store = new Map<string, Window>();
+import { rateLimiter } from "@/lib/infrastructure/rateLimiter";
 
 export interface RateLimitConfig {
   windowMs: number; // tamaño de la ventana en ms
@@ -25,44 +24,25 @@ export interface RateLimitResult {
 }
 
 /**
- * Verifica si un identificador (ip:endpoint) puede hacer una request.
+ * Verifica si un identificador ("endpoint:ip") puede hacer una request.
+ * Respaldado por Redis/Upstash cuando está configurado (atómico cross-instancia),
+ * con fallback in-memory. Async por la naturaleza de Redis.
+ *
  * @param identifier - Clave única: "geocode:192.168.1.1"
  * @param config     - Límites de la ventana
  */
-export function checkRateLimit(
+export async function checkRateLimitAsync(
   identifier: string,
   config: RateLimitConfig,
-): RateLimitResult {
-  const now = Date.now();
-  const existing = store.get(identifier);
-
-  // Nueva ventana o ventana expirada
-  if (!existing || existing.resetAt <= now) {
-    const window: Window = { count: 1, resetAt: now + config.windowMs };
-    store.set(identifier, window);
-    return {
-      allowed: true,
-      remaining: config.max - 1,
-      resetIn: config.windowMs,
-      limit: config.max,
-    };
-  }
-
-  // Ventana activa — verificar límite
-  if (existing.count >= config.max) {
-    return {
-      allowed: false,
-      remaining: 0,
-      resetIn: existing.resetAt - now,
-      limit: config.max,
-    };
-  }
-
-  existing.count++;
+): Promise<RateLimitResult> {
+  const r = await rateLimiter.checkLimit(identifier, {
+    maxRequests: config.max,
+    windowMs: config.windowMs,
+  });
   return {
-    allowed: true,
-    remaining: config.max - existing.count,
-    resetIn: existing.resetAt - now,
+    allowed: r.allowed,
+    remaining: r.remaining,
+    resetIn: r.resetInMs,
     limit: config.max,
   };
 }
@@ -83,19 +63,6 @@ export function rateLimitHeaders(
       ? {}
       : { "Retry-After": Math.ceil(result.resetIn / 1000).toString() }),
   };
-}
-
-// Limpieza cada 5 minutos de entradas expiradas
-if (typeof setInterval !== "undefined") {
-  setInterval(
-    () => {
-      const now = Date.now();
-      for (const [key, window] of store.entries()) {
-        if (window.resetAt <= now) store.delete(key);
-      }
-    },
-    5 * 60 * 1000,
-  );
 }
 
 // ── Configs predefinidas ─────────────────────────────────────────────────────

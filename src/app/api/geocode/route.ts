@@ -10,7 +10,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import {
-  checkRateLimit,
+  checkRateLimitAsync,
   rateLimitHeaders,
   GEOCODE_RATE_LIMIT,
 } from "@/lib/security/rateLimit";
@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
 
   // 2. Rate limiting por IP
   const ip = getClientIP(req);
-  const rl = checkRateLimit(`geocode:${ip}`, GEOCODE_RATE_LIMIT);
+  const rl = await checkRateLimitAsync(`geocode:${ip}`, GEOCODE_RATE_LIMIT);
   const rlHeaders = rateLimitHeaders(rl);
 
   if (!rl.allowed) {

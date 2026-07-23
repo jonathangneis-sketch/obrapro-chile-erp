@@ -9,7 +9,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import {
-  checkRateLimit,
+  checkRateLimitAsync,
   rateLimitHeaders,
   API_RATE_LIMIT,
 } from "@/lib/security/rateLimit";
@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
   if (authResult.error !== null) return authResult.error;
 
   const ip = getClientIP(req);
-  const rl = checkRateLimit(`mercadopublico:${ip}`, API_RATE_LIMIT);
+  const rl = await checkRateLimitAsync(`mercadopublico:${ip}`, API_RATE_LIMIT);
   if (!rl.allowed) return rateLimitedResponse(Math.ceil(rl.resetIn / 1000));
 
   const ticket = process.env.MERCADO_PUBLICO_TICKET;

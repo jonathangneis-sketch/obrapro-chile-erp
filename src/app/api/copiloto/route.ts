@@ -24,7 +24,7 @@ import {
   orderBy,
   limit,
 } from "firebase/firestore";
-import { checkRateLimit, rateLimitHeaders } from "@/lib/security/rateLimit";
+import { checkRateLimitAsync, rateLimitHeaders } from "@/lib/security/rateLimit";
 import {
   sanitizeString,
   sanitizeFirestoreValue,
@@ -515,7 +515,7 @@ export async function POST(req: NextRequest) {
   if (authResult.error !== null) return authResult.error;
 
   const ip = getClientIP(req);
-  const rl = checkRateLimit(`copiloto:${ip}`, COPILOTO_RATE_LIMIT);
+  const rl = await checkRateLimitAsync(`copiloto:${ip}`, COPILOTO_RATE_LIMIT);
   if (!rl.allowed) return rateLimitedResponse(Math.ceil(rl.resetIn / 1000));
 
   const apiKey = process.env.GEMINI_API_KEY;

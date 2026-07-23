@@ -8,7 +8,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { checkRateLimit, rateLimitHeaders } from "@/lib/security/rateLimit";
+import { checkRateLimitAsync, rateLimitHeaders } from "@/lib/security/rateLimit";
 import { sanitizeNumber } from "@/lib/security/sanitize";
 import {
   getClientIP,
@@ -76,7 +76,7 @@ export async function GET(req: NextRequest) {
   if (authResult.error !== null) return authResult.error;
 
   const ip = getClientIP(req);
-  const rl = checkRateLimit(`weather:${ip}`, WEATHER_LIMIT);
+  const rl = await checkRateLimitAsync(`weather:${ip}`, WEATHER_LIMIT);
   if (!rl.allowed) return rateLimitedResponse(Math.ceil(rl.resetIn / 1000));
 
   const params = req.nextUrl.searchParams;

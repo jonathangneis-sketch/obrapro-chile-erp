@@ -7,7 +7,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import {
-  checkRateLimit,
+  checkRateLimitAsync,
   rateLimitHeaders,
   EXPORT_RATE_LIMIT,
 } from "@/lib/security/rateLimit";
@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
   const authResult = await verifyRequestAuth(req);
   if (authResult.error !== null) return authResult.error;
   const ip = getClientIP(req);
-  const rl = checkRateLimit(`dt:${ip}`, EXPORT_RATE_LIMIT);
+  const rl = await checkRateLimitAsync(`dt:${ip}`, EXPORT_RATE_LIMIT);
   if (!rl.allowed) return rateLimitedResponse(Math.ceil(rl.resetIn / 1000));
 
   let body: unknown;
