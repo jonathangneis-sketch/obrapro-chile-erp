@@ -143,12 +143,18 @@ Los tests en `src/__tests__/` validan estos motores — deben pasar siempre.
 
 `src/proxy.ts` — **NO modificar**.
 
-Cookies de sesión reconocidas (por prioridad):
-1. `__session` — Firebase ID Token
+Cookies de sesión reconocidas:
+1. `__session` — Firebase ID Token (la única que el middleware valida)
 2. `session_active` — Google OAuth
 3. `guest_session` — Firebase Anonymous Auth (demo/dev)
 
-Verificación optimista: cookie presente = sesión válida. La validación criptográfica ocurre en Firebase en el cliente. No agregar validación adicional en el middleware.
+Verificación criptográfica real: el middleware llama `verifyFirebaseToken()`
+(`src/lib/auth/verifySession.ts`), que ejecuta `jwtVerify` (librería `jose`)
+contra el JWKS público de Firebase (`securetoken@system.gserviceaccount.com`).
+Si `__session` falta o el JWT no verifica, se redirige a `/login` y se
+eliminan las 3 cookies. No es una verificación "optimista" — corregido
+2026-07 tras auditoría (este archivo decía lo contrario del código real).
+No agregar validación adicional en el middleware.
 
 ---
 
