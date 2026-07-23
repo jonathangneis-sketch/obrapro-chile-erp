@@ -2,11 +2,19 @@
 
 import React, { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { HardHat, Building, Info, ChevronLeft, Bot, Calculator, Zap, Rocket, Crosshair, Cpu } from "lucide-react";
+import { 
+  Building2, 
+  ChevronLeft, 
+  Bot, 
+  Calculator, 
+  Cpu,
+  Target,
+  FileText
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 
 export default function NuevoProyectoPage() {
   const { user, sesion } = useAuth();
@@ -14,10 +22,10 @@ export default function NuevoProyectoPage() {
   const [saving, setSaving] = useState(false);
   const [isLicitacion, setIsLicitacion] = useState(true);
 
-  // Estados visuales de los "Aceleradores" (Automatización)
+  // Estados visuales de los "Aceleradores" (Opciones Avanzadas)
   const [aiLegal, setAiLegal] = useState(true);
-  const [autoEng, setAutoEng] = useState(true);
   const [autoApu, setAutoApu] = useState(true);
+  const [autoEng, setAutoEng] = useState(false);
 
   const [formData, setFormData] = useState({
     nombre: "",
@@ -28,9 +36,8 @@ export default function NuevoProyectoPage() {
     comuna: "",
     region: "",
     modalidadLicitacion: "publica",
-    estrategiaFoco: "precio", // Nuevo campo estratégico
-    presupuestoOficial: "", // Nuevo campo
-    // Valores por defecto vacíos para cuando pase a ejecución
+    estrategiaFoco: "precio",
+    presupuestoOficial: "",
     modalidadContrato: "suma_alzada",
     fechaInicio: "",
     fechaTermino: "",
@@ -43,7 +50,7 @@ export default function NuevoProyectoPage() {
     anticipo: "",
     administradorObra: "",
     jefeTerreno: "",
-    estado: "licitacion", // Cambiado de 'estudio' a 'licitacion'
+    estado: "licitacion",
     avance: 0,
   });
 
@@ -63,8 +70,6 @@ export default function NuevoProyectoPage() {
     setSaving(true);
     try {
       const idToken = await user.getIdToken();
-      
-      // Inject AI settings into a metadata or notes field just to persist the choice if needed in the future
       const dataToSave = { ...formData };
       
       const res = await fetch("/api/projects", {
@@ -82,50 +87,54 @@ export default function NuevoProyectoPage() {
         return;
       }
       if (!res.ok)
-        throw new Error(json?.error ?? "No se pudo iniciar la licitación");
+        throw new Error(json?.error ?? "No se pudo crear el proyecto");
       router.push("/dashboard/proyectos");
     } catch (error) {
-      console.error("Error iniciando licitación", error);
+      console.error("Error creando proyecto", error);
       alert(
-        error instanceof Error ? error.message : "Error al iniciar la licitación",
+        error instanceof Error ? error.message : "Error al crear el proyecto",
       );
       setSaving(false);
     }
   };
 
   const inputClasses =
-    "w-full bg-[#050505] border border-white/10 rounded-xl px-4 py-3 text-sm text-white outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/50 transition-all placeholder:text-neutral-600 font-mono";
+    "w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl px-4 py-2.5 text-[13px] font-medium text-[var(--text-primary)] outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all placeholder:text-[var(--text-muted)] placeholder:font-normal";
   const labelClasses =
-    "block mb-2 text-[10px] uppercase tracking-widest font-bold text-neutral-400";
+    "block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider ml-1";
 
   return (
-    <div className="min-h-screen bg-[#050505] text-white pb-32 relative overflow-hidden font-sans selection:bg-emerald-500/30">
-      {/* ── AMBIENT CYBERPUNK GLOWS ── */}
-      <div className="fixed top-[-20%] left-1/2 -translate-x-1/2 w-[1000px] h-[600px] bg-emerald-900/20 blur-[150px] pointer-events-none z-0 mix-blend-screen" />
-      <div className="fixed bottom-[-10%] right-[-10%] w-[600px] h-[600px] bg-blue-900/10 blur-[150px] pointer-events-none z-0 mix-blend-screen" />
-
-      {/* ── GRID OVERLAY ── */}
-      <div 
-        className="fixed inset-0 pointer-events-none z-0 opacity-[0.03]"
-        style={{
-          backgroundImage: `linear-gradient(to right, #fff 1px, transparent 1px), linear-gradient(to bottom, #fff 1px, transparent 1px)`,
-          backgroundSize: `4rem 4rem`
-        }}
-      />
-
-      <div className="relative z-10 max-w-5xl mx-auto pt-16 px-4 md:px-6">
-        
-        {/* ── TOP BAR ── */}
-        <div className="flex items-center justify-end mb-16">
-          <div className="flex items-center gap-3 bg-emerald-500/10 border border-emerald-500/20 px-4 py-2 rounded-full backdrop-blur-md">
+    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] font-inter selection:bg-[var(--accent)]/30">
+      
+      {/* ── TOP NAV ── */}
+      <header className="sticky top-0 z-40 bg-[var(--bg-base)]/80 backdrop-blur-md border-b border-[var(--border-default)]">
+        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Link 
+              href="/dashboard/proyectos"
+              className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors border border-transparent hover:border-[var(--border-default)]"
+            >
+              <ChevronLeft size={18} strokeWidth={2.5} />
+            </Link>
+            <div className="h-4 w-px bg-[var(--border-default)]" />
+            <h1 className="text-[14px] font-bold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
+              <Building2 size={16} className="text-[var(--accent)]" />
+              Nuevo Proyecto
+            </h1>
+          </div>
+          
+          <div className="flex items-center gap-3 bg-[var(--bg-surface)] border border-[var(--border-default)] px-3 py-1.5 rounded-full">
             <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest">SISTEMAS EN LÍNEA</span>
+            <span className="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-widest">Sistemas Operativos</span>
           </div>
         </div>
+      </header>
 
-        {/* ── TIPO DE PROYECTO TOGGLE ── */}
+      <div className="max-w-5xl mx-auto px-6 py-10">
+        
+        {/* ── TOGGLE TIPO PROYECTO ── */}
         <div className="flex justify-center mb-12">
-          <div className="bg-[#111] border border-white/10 p-1 rounded-full inline-flex relative">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] p-1.5 rounded-full inline-flex relative shadow-sm">
             <button
               type="button"
               onClick={() => {
@@ -133,11 +142,13 @@ export default function NuevoProyectoPage() {
                 setFormData(prev => ({ ...prev, estado: "licitacion" }));
               }}
               className={cn(
-                "px-8 py-3 rounded-full text-sm font-bold uppercase tracking-wider transition-all z-10",
-                isLicitacion ? "text-[var(--text-primary)] bg-[var(--bg-surface)]" : "text-neutral-400 hover:text-white"
+                "px-8 py-2.5 rounded-full text-[12px] font-bold uppercase tracking-wider transition-all z-10 flex items-center gap-2",
+                isLicitacion 
+                  ? "text-white bg-[var(--text-primary)] shadow-md" 
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               )}
             >
-              Postular a Licitación
+              <Target size={14} /> Licitación Nueva
             </button>
             <button
               type="button"
@@ -146,57 +157,54 @@ export default function NuevoProyectoPage() {
                 setFormData(prev => ({ ...prev, estado: "ejecucion" }));
               }}
               className={cn(
-                "px-8 py-3 rounded-full text-sm font-bold uppercase tracking-wider transition-all z-10",
-                !isLicitacion ? "text-[var(--text-primary)] bg-[var(--bg-surface)]" : "text-neutral-400 hover:text-white"
+                "px-8 py-2.5 rounded-full text-[12px] font-bold uppercase tracking-wider transition-all z-10 flex items-center gap-2",
+                !isLicitacion 
+                  ? "text-white bg-[var(--text-primary)] shadow-md" 
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               )}
             >
-              Obra Privada / Adjudicada
+              <Building2 size={14} /> Obra Adjudicada
             </button>
           </div>
         </div>
 
         {/* ── HEADER ── */}
         <motion.div 
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="mb-16 max-w-2xl text-center md:text-left"
+          className="mb-10 text-center max-w-2xl mx-auto"
         >
-          <h1 className="text-4xl md:text-5xl font-black tracking-tighter mb-4 leading-tight">
-            Centro de Comando:<br/>
-            <span className="bg-gradient-to-r from-white to-neutral-500 bg-clip-text text-transparent">
-              {isLicitacion ? "Preparación de Oferta" : "Alta de Proyecto"}
-            </span>
-          </h1>
-          <p className="text-neutral-400 font-medium text-lg leading-relaxed">
+          <h2 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] mb-3">
+            {isLicitacion ? "Preparación de Oferta Técnica y Económica" : "Registro de Obra Privada"}
+          </h2>
+          <p className="text-[var(--text-secondary)] text-[14px] leading-relaxed">
             {isLicitacion
-              ? "Inicializa el entorno de la licitación: cubicación, presupuesto con cierre NCh 1156 y programación, con los motores de cálculo normativo del sistema."
-              : "Registra una obra particular o ya adjudicada para comenzar su control financiero, bodega y avance en terreno inmediatamente."}
+              ? "Configura los parámetros base para iniciar la cubicación, el estudio de precios unitarios (APU) y la estructuración del presupuesto normativo."
+              : "Registra una obra en ejecución para inicializar el control financiero, la gestión de bodega y el reporte de avance en terreno."}
           </p>
         </motion.div>
 
-        <form onSubmit={handleSubmit} className="space-y-12">
+        <form onSubmit={handleSubmit} className="space-y-8">
           
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             
-            {/* ── COLUMNA IZQUIERDA: DATOS TÁCTICOS ── */}
+            {/* ── COLUMNA IZQUIERDA: DATOS GENERALES ── */}
             <motion.div 
-              initial={{ opacity: 0, x: -20 }}
+              initial={{ opacity: 0, x: -10 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.1 }}
-              className="lg:col-span-7 space-y-6"
+              className="lg:col-span-8 space-y-6"
             >
-              <div className="bg-[#111]/80 backdrop-blur-xl border border-white/10 rounded-[2rem] p-8 shadow-2xl relative overflow-hidden group">
-                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-neutral-800 to-white/10" />
+              <div className="bg-[var(--bg-base)] border border-[var(--border-default)] rounded-2xl p-6 md:p-8 shadow-sm">
                 
-                <h2 className="text-xl font-bold text-white mb-8 flex items-center gap-3">
-                  <Crosshair className="text-emerald-500" size={20} />
-                  {isLicitacion ? "Parámetros de la Licitación" : "Datos Generales de la Obra"}
-                </h2>
+                <h3 className="text-[14px] font-bold text-[var(--text-primary)] mb-6 flex items-center gap-2 pb-4 border-b border-[var(--border-default)]">
+                  <FileText className="text-[var(--text-secondary)]" size={16} />
+                  {isLicitacion ? "Datos de la Licitación" : "Ficha Técnica del Proyecto"}
+                </h3>
                 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
                   <div className="md:col-span-2">
-                    <label className={labelClasses}>Código ID / Nombre de Obra</label>
-                    <input type="text" name="nombre" value={formData.nombre} onChange={handleChange} className={inputClasses} required placeholder="Ej: 1234-56-LQ24 / Reposición Liceo..." />
+                    <label className={labelClasses}>Nombre de Obra / Código ID</label>
+                    <input type="text" name="nombre" value={formData.nombre} onChange={handleChange} className={inputClasses} required placeholder="Ej: Reposición Liceo Bicentenario / ID: 1234-56-LQ24" />
                   </div>
                   
                   <div>
@@ -216,15 +224,15 @@ export default function NuevoProyectoPage() {
                       </div>
 
                       <div>
-                        <label className={labelClasses}>Presupuesto Oficial (Mínimo Estimado)</label>
+                        <label className={labelClasses}>Presupuesto Oficial (Mínimo)</label>
                         <div className="relative">
-                          <span className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-500 font-mono">$</span>
+                          <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)] font-medium">$</span>
                           <input type="number" name="presupuestoOficial" value={formData.presupuestoOficial} onChange={handleChange} className={cn(inputClasses, "pl-8")} placeholder="0" />
                         </div>
                       </div>
 
                       <div>
-                        <label className={labelClasses}>Estrategia de Adjudicación (Foco)</label>
+                        <label className={labelClasses}>Estrategia (Foco principal)</label>
                         <select name="estrategiaFoco" value={formData.estrategiaFoco} onChange={handleChange} className={inputClasses} required>
                           <option value="precio">Oferta Económica Agresiva (Precio)</option>
                           <option value="plazo">Optimización de Plazo de Ejecución</option>
@@ -236,16 +244,16 @@ export default function NuevoProyectoPage() {
                   
                   {!isLicitacion && (
                     <div className="md:col-span-2">
-                      <label className={labelClasses}>Presupuesto Total Estimado</label>
+                      <label className={labelClasses}>Presupuesto Total Adjudicado</label>
                       <div className="relative">
-                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-500 font-mono">$</span>
+                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)] font-medium">$</span>
                         <input type="number" name="presupuestoTotal" value={formData.presupuestoTotal || ""} onChange={handleChange} className={cn(inputClasses, "pl-8")} placeholder="0" />
                       </div>
                     </div>
                   )}
                   
                   <div>
-                    <label className={labelClasses}>Región de Ejecución</label>
+                    <label className={labelClasses}>Región</label>
                     <input type="text" name="region" value={formData.region} onChange={handleChange} className={inputClasses} required placeholder="Ej: Metropolitana" />
                   </div>
                   
@@ -257,114 +265,122 @@ export default function NuevoProyectoPage() {
               </div>
             </motion.div>
 
-            {/* ── COLUMNA DERECHA: AUTOMATIZACIONES Y ARMAS ── */}
+            {/* ── COLUMNA DERECHA: AJUSTES Y HERRAMIENTAS ── */}
             <motion.div 
-              initial={{ opacity: 0, x: 20 }}
+              initial={{ opacity: 0, x: 10 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.2 }}
-              className="lg:col-span-5 space-y-4"
+              className="lg:col-span-4 space-y-4"
             >
-              <h3 className="text-[10px] uppercase tracking-widest font-bold text-neutral-400 mb-4 ml-2">Aceleradores del ERP (Activar)</h3>
-              
-              {/* Toggle 1: IA Legal (Solo para licitaciones) */}
-              {isLicitacion && (
-                <div 
-                  onClick={() => setAiLegal(!aiLegal)}
-                  className={cn(
-                    "p-6 rounded-3xl border transition-all cursor-pointer flex gap-5 items-start",
-                    aiLegal ? "bg-emerald-500/10 border-emerald-500/30" : "bg-[var(--bg-surface)]/5 border-white/10 opacity-60 hover:opacity-100"
+              <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl p-6 shadow-sm">
+                <h3 className="text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-5">
+                  Herramientas y Automatización
+                </h3>
+                
+                <div className="space-y-3">
+                  {/* Option 1: IA Legal */}
+                  {isLicitacion && (
+                    <label className={cn(
+                      "flex items-start gap-4 p-4 rounded-xl border transition-all cursor-pointer group select-none",
+                      aiLegal 
+                        ? "bg-[var(--bg-base)] border-[var(--border-default)] shadow-[0_2px_10px_rgba(0,0,0,0.02)] dark:shadow-none" 
+                        : "border-transparent hover:bg-[var(--bg-base)]/50"
+                    )}>
+                      <div className="pt-0.5">
+                        <input type="checkbox" className="sr-only" checked={aiLegal} onChange={() => setAiLegal(!aiLegal)} />
+                        <div className={cn(
+                          "w-4 h-4 rounded-[4px] border flex items-center justify-center transition-all",
+                          aiLegal ? "bg-[var(--text-primary)] border-[var(--text-primary)]" : "border-[var(--border-default)] group-hover:border-[var(--text-secondary)]"
+                        )}>
+                          {aiLegal && <div className="w-1.5 h-1.5 bg-[var(--bg-base)] rounded-[1px]" />}
+                        </div>
+                      </div>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-0.5">
+                          <Bot size={14} className={aiLegal ? "text-[var(--text-primary)]" : "text-[var(--text-muted)]"} />
+                          <h4 className={cn("text-[13px] font-bold", aiLegal ? "text-[var(--text-primary)]" : "text-[var(--text-secondary)]")}>Auditor IA de Bases</h4>
+                        </div>
+                        <p className="text-[11.5px] text-[var(--text-secondary)] leading-relaxed">Extrae multas y retenciones desde PDFs.</p>
+                      </div>
+                    </label>
                   )}
-                >
-                  <div className={cn("mt-1 w-10 h-10 rounded-full flex items-center justify-center shrink-0 border", aiLegal ? "bg-emerald-500/20 border-emerald-500/50 text-emerald-400" : "bg-[var(--bg-surface)]/10 border-white/20 text-white")}>
-                    <Bot size={18} />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-3 mb-1">
-                      <h4 className={cn("font-bold", aiLegal ? "text-emerald-400" : "text-white")}>Auditor IA de Bases</h4>
-                      {aiLegal && <span className="text-[9px] bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-sm font-bold uppercase tracking-wider">Activo</span>}
+
+                  {/* Option 2: APU */}
+                  <label className={cn(
+                    "flex items-start gap-4 p-4 rounded-xl border transition-all cursor-pointer group select-none",
+                    autoApu 
+                      ? "bg-[var(--bg-base)] border-[var(--border-default)] shadow-[0_2px_10px_rgba(0,0,0,0.02)] dark:shadow-none" 
+                      : "border-transparent hover:bg-[var(--bg-base)]/50"
+                  )}>
+                    <div className="pt-0.5">
+                      <input type="checkbox" className="sr-only" checked={autoApu} onChange={() => setAutoApu(!autoApu)} />
+                      <div className={cn(
+                        "w-4 h-4 rounded-[4px] border flex items-center justify-center transition-all",
+                        autoApu ? "bg-[var(--text-primary)] border-[var(--text-primary)]" : "border-[var(--border-default)] group-hover:border-[var(--text-secondary)]"
+                      )}>
+                        {autoApu && <div className="w-1.5 h-1.5 bg-[var(--bg-base)] rounded-[1px]" />}
+                      </div>
                     </div>
-                    <p className="text-xs text-neutral-400 leading-relaxed font-medium">Extrae multas, retenciones y requisitos excluyentes de los PDFs de Mercado Público automáticamente.</p>
-                  </div>
-                </div>
-              )}
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-0.5">
+                        <Calculator size={14} className={autoApu ? "text-[var(--text-primary)]" : "text-[var(--text-muted)]"} />
+                        <h4 className={cn("text-[13px] font-bold", autoApu ? "text-[var(--text-primary)]" : "text-[var(--text-secondary)]")}>Cubicación y APU</h4>
+                      </div>
+                      <p className="text-[11.5px] text-[var(--text-secondary)] leading-relaxed">Enlaza el presupuesto a la base maestra de precios.</p>
+                    </div>
+                  </label>
 
-              {/* Toggle 2: APU */}
-              <div 
-                onClick={() => setAutoApu(!autoApu)}
-                className={cn(
-                  "p-6 rounded-3xl border transition-all cursor-pointer flex gap-5 items-start",
-                  autoApu ? "bg-blue-500/10 border-blue-500/30" : "bg-[var(--bg-surface)]/5 border-white/10 opacity-60 hover:opacity-100"
-                )}
-              >
-                <div className={cn("mt-1 w-10 h-10 rounded-full flex items-center justify-center shrink-0 border", autoApu ? "bg-blue-500/20 border-blue-500/50 text-blue-400" : "bg-[var(--bg-surface)]/10 border-white/20 text-white")}>
-                  <Calculator size={18} />
+                  {/* Option 3: Ingeniería */}
+                  <label className={cn(
+                    "flex items-start gap-4 p-4 rounded-xl border transition-all cursor-pointer group select-none",
+                    autoEng 
+                      ? "bg-[var(--bg-base)] border-[var(--border-default)] shadow-[0_2px_10px_rgba(0,0,0,0.02)] dark:shadow-none" 
+                      : "border-transparent hover:bg-[var(--bg-base)]/50"
+                  )}>
+                    <div className="pt-0.5">
+                      <input type="checkbox" className="sr-only" checked={autoEng} onChange={() => setAutoEng(!autoEng)} />
+                      <div className={cn(
+                        "w-4 h-4 rounded-[4px] border flex items-center justify-center transition-all",
+                        autoEng ? "bg-[var(--text-primary)] border-[var(--text-primary)]" : "border-[var(--border-default)] group-hover:border-[var(--text-secondary)]"
+                      )}>
+                        {autoEng && <div className="w-1.5 h-1.5 bg-[var(--bg-base)] rounded-[1px]" />}
+                      </div>
+                    </div>
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-0.5">
+                        <Cpu size={14} className={autoEng ? "text-[var(--text-primary)]" : "text-[var(--text-muted)]"} />
+                        <h4 className={cn("text-[13px] font-bold", autoEng ? "text-[var(--text-primary)]" : "text-[var(--text-secondary)]")}>Generador DOM</h4>
+                      </div>
+                      <p className="text-[11.5px] text-[var(--text-secondary)] leading-relaxed">Inicializa motores para memorias RIC/RIDAA.</p>
+                    </div>
+                  </label>
                 </div>
-                <div>
-                  <div className="flex items-center gap-3 mb-1">
-                    <h4 className={cn("font-bold", autoApu ? "text-blue-400" : "text-white")}>Cubicación & APU</h4>
-                    {autoApu && <span className="text-[9px] bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded-sm font-bold uppercase tracking-wider">Activo</span>}
-                  </div>
-                  <p className="text-xs text-neutral-400 leading-relaxed font-medium">Enlaza tu presupuesto a la base de precios referencial para partir la cubicación con valores editables por partida.</p>
+
+                <div className="mt-8 pt-6 border-t border-[var(--border-default)]">
+                  <button
+                    type="submit"
+                    disabled={saving || !formData.nombre}
+                    className={cn(
+                      "w-full h-[46px] rounded-xl text-[12px] font-bold uppercase tracking-widest transition-all flex items-center justify-center gap-2",
+                      (saving || !formData.nombre)
+                        ? "bg-[var(--border-default)] text-[var(--text-muted)] cursor-not-allowed"
+                        : "bg-[var(--text-primary)] text-[var(--bg-base)] hover:brightness-110 active:scale-[0.98] shadow-md"
+                    )}
+                  >
+                    {saving ? (
+                      <>
+                        <div className="w-4 h-4 border-2 border-[var(--bg-base)]/30 border-t-[var(--bg-base)] rounded-full animate-spin" />
+                        CREANDO...
+                      </>
+                    ) : (
+                      <>
+                        {isLicitacion ? "INICIAR LICITACIÓN" : "CREAR PROYECTO"}
+                      </>
+                    )}
+                  </button>
                 </div>
               </div>
-
-              {/* Toggle 3: Ingeniería */}
-              <div 
-                onClick={() => setAutoEng(!autoEng)}
-                className={cn(
-                  "p-6 rounded-3xl border transition-all cursor-pointer flex gap-5 items-start",
-                  autoEng ? "bg-purple-500/10 border-purple-500/30" : "bg-[var(--bg-surface)]/5 border-white/10 opacity-60 hover:opacity-100"
-                )}
-              >
-                <div className={cn("mt-1 w-10 h-10 rounded-full flex items-center justify-center shrink-0 border", autoEng ? "bg-purple-500/20 border-purple-500/50 text-purple-400" : "bg-[var(--bg-surface)]/10 border-white/20 text-white")}>
-                  <Cpu size={18} />
-                </div>
-                <div>
-                  <div className="flex items-center gap-3 mb-1">
-                    <h4 className={cn("font-bold", autoEng ? "text-purple-400" : "text-white")}>Ingeniería Automática (DOM)</h4>
-                    {autoEng && <span className="text-[9px] bg-purple-500/20 text-purple-400 px-2 py-0.5 rounded-sm font-bold uppercase tracking-wider">Activo</span>}
-                  </div>
-                  <p className="text-xs text-neutral-400 leading-relaxed font-medium">Inicializa los motores RIC y RIDAA para generar las memorias de cálculo técnicas de tu oferta en 1 click.</p>
-                </div>
-              </div>
-
             </motion.div>
           </div>
-
-          {/* ── ACTIONS ── */}
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
-            className="flex justify-end pt-12 border-t border-white/10"
-          >
-            <button
-              type="submit"
-              disabled={saving || !formData.nombre}
-              className={cn(
-                "relative overflow-hidden group flex items-center justify-center gap-3 px-12 py-5 rounded-2xl font-bold uppercase tracking-widest transition-all",
-                (saving || !formData.nombre)
-                  ? "bg-[var(--bg-surface)]/5 text-neutral-500 cursor-not-allowed border border-white/10"
-                  : "bg-[var(--bg-surface)] text-[var(--text-primary)] hover:scale-[1.02] active:scale-[0.98] shadow-[0_0_40px_rgba(255,255,255,0.2)]"
-              )}
-            >
-              {!(saving || !formData.nombre) && (
-                <div className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/50 to-transparent -translate-x-full group-hover:animate-[shimmer_1.5s_infinite]" />
-              )}
-              {saving ? (
-                <>
-                  <div className="w-5 h-5 border-2 border-neutral-500 border-t-white rounded-full animate-spin" />
-                  INICIALIZANDO SISTEMAS...
-                </>
-              ) : (
-                <>
-                  <Rocket size={18} className="text-emerald-500 group-hover:-translate-y-1 transition-transform" />
-                  DESPLEGAR ESTRATEGIA DE OFERTA
-                </>
-              )}
-            </button>
-          </motion.div>
-
         </form>
       </div>
     </div>

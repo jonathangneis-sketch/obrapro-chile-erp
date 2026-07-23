@@ -10,7 +10,8 @@ import {
   FinanzasRepository,
   FacturaFinanzas,
 } from "@/lib/repositories/FinanzasRepository";
-import { UploadCloud, Loader2 } from "lucide-react";
+import { UploadCloud, Loader2, ChevronLeft } from "lucide-react";
+import Link from "next/link";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -739,6 +740,10 @@ function CxcModule() {
         }}
       >
         <div>
+          <Link href="/dashboard/finanzas" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 'bold', color: 'var(--text-secondary)', textDecoration: 'none', marginBottom: '16px' }} className="hover:text-[var(--text-primary)] transition-colors">
+            <ChevronLeft size={16} />
+            Volver a Finanzas
+          </Link>
           <h1
             style={{
               fontSize: 22,

@@ -399,7 +399,7 @@ function LogoObraPro({ onClose }: { onClose?: () => void }) {
       {onClose && (
         <button
           onClick={onClose}
-          className="p-1 transition-colors"
+          className="p-1 transition-colors lg:hidden"
           style={{ color: "var(--text-muted)" }}
           onMouseEnter={(e) =>
             (e.currentTarget.style.color = "var(--text-primary)")

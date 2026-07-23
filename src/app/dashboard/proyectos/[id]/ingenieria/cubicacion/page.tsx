@@ -1,18 +1,6 @@
 "use client";
 
-/**
- * CUBICACIÓN Y PRESUPUESTO — Módulo con Persistencia Firebase
- * Reescrito para conectar a Firestore mediante useEstadoHerramienta.
- *
- * Tabs:
- *  1. Cubicación / Itemizado — partidas de obra con precios unitarios
- *  2. APU — Análisis de Precios Unitarios para una partida específica
- *
- * ObraPro Chile — Julio 2026
- */
-
 import React, { useState, useMemo, useCallback } from "react";
-import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Ruler,
@@ -20,8 +8,10 @@ import {
   Trash2,
   Download,
   Eye,
-  ChevronLeft,
-  Save,
+  Box,
+  Maximize,
+  Hash,
+  X,
   Layers,
   Calculator,
   CheckCircle2,
@@ -119,6 +109,18 @@ export default function CubicacionPage() {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [tab, setTab] = useState<"cubicacion" | "apu">("cubicacion");
 
+  // Calculator State
+  type ToolType = "area" | "volumen" | "lineal" | "unidad" | null;
+  const [measureTool, setMeasureTool] = useState<ToolType>(null);
+  
+  const [calcName, setCalcName] = useState("");
+  const [calcCategoria, setCalcCategoria] = useState("Otros");
+  const [calcLargo, setCalcLargo] = useState<number | "">("");
+  const [calcAncho, setCalcAncho] = useState<number | "">("");
+  const [calcAlto, setCalcAlto] = useState<number | "">("");
+  const [calcRepeticiones, setCalcRepeticiones] = useState<number | "">(1);
+  const [calcPrecioUnit, setCalcPrecioUnit] = useState<number | "">("");
+
   // ── Persistencia Firebase via useEstadoHerramienta ───────────────────────
   const { estado, setEstado, cargando, guardando, version } =
     useEstadoHerramienta<CubicacionEstado>(
@@ -194,24 +196,48 @@ export default function CubicacionPage() {
       ? items
       : items.filter((i) => i.categoria === categoriaFiltro);
 
+  const computedCantidad = useMemo(() => {
+    const l = Number(calcLargo) || 0;
+    const w = Number(calcAncho) || 0;
+    const h = Number(calcAlto) || 0;
+    const r = Number(calcRepeticiones) || 1;
+    
+    if (measureTool === "area") return l * w * r;
+    if (measureTool === "volumen") return l * w * h * r;
+    if (measureTool === "lineal") return l * r;
+    if (measureTool === "unidad") return r;
+    return 0;
+  }, [measureTool, calcLargo, calcAncho, calcAlto, calcRepeticiones]);
+
   // ── Acciones ──────────────────────────────────────────────────────────────
 
-  const addItem = () =>
-    setItems((p) => [
-      ...p,
-      {
-        id: uid(),
-        partida: `${p.length + 1}.0`,
-        descripcion: "Nueva partida",
-        unidad: "m²",
-        cantidad: 1,
-        precioUnit: 0,
-        categoria: "Otros",
-      },
-    ]);
+  const resetCalculator = () => {
+    setMeasureTool(null);
+    setCalcName("");
+    setCalcLargo("");
+    setCalcAncho("");
+    setCalcAlto("");
+    setCalcRepeticiones(1);
+    setCalcPrecioUnit("");
+  };
 
-  const updateItem = (id: string, f: keyof ItemCubicacion, v: string | number) =>
-    setItems((p) => p.map((i) => (i.id === id ? { ...i, [f]: v } : i)));
+  const handleSaveCalc = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!calcName.trim() || computedCantidad <= 0) return;
+
+    const newItem: ItemCubicacion = {
+      id: uid(),
+      partida: `${items.length + 1}.0`,
+      descripcion: calcName,
+      unidad: measureTool === "area" ? "m²" : measureTool === "volumen" ? "m³" : measureTool === "lineal" ? "ml" : "un",
+      cantidad: computedCantidad,
+      precioUnit: Number(calcPrecioUnit) || 0,
+      categoria: calcCategoria
+    };
+
+    setItems((p) => [newItem, ...p]);
+    resetCalculator();
+  };
 
   const deleteItem = (id: string) =>
     setItems((p) => p.filter((i) => i.id !== id));
@@ -236,10 +262,10 @@ export default function CubicacionPage() {
     setApuItems((p) => p.filter((i) => i.id !== id));
 
   // ── Clases compartidas ────────────────────────────────────────────────────
-
   const inputCls =
-    "bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-2.5 py-1.5 text-[var(--text-primary)] text-xs outline-none focus:border-[var(--primary)] transition-colors";
+    "bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl px-4 py-2.5 text-[var(--text-primary)] text-[13px] font-medium outline-none focus:border-[var(--primary)] transition-all w-full placeholder:font-normal placeholder:text-[var(--text-muted)]";
   const selectCls = `${inputCls} cursor-pointer`;
+  const labelCls = "block text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider mb-2";
 
   // ── Render: Cargando ──────────────────────────────────────────────────────
 
@@ -272,7 +298,6 @@ export default function CubicacionPage() {
       onTabChange={(id) => setTab(id as "cubicacion" | "apu")}
       actions={
         <div className="flex gap-3 items-center">
-          {/* Estado de guardado */}
           <div className="flex items-center gap-2 px-4 py-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl">
             {guardando ? (
               <>
@@ -298,411 +323,457 @@ export default function CubicacionPage() {
           >
             <Eye size={14} /> Previsualizar Memoria
           </button>
-
-          <button
-            className="flex items-center gap-2 px-4 py-2 bg-[var(--primary)] text-white rounded-xl text-xs font-bold hover:opacity-90 transition-opacity"
-            onClick={() => requirePro(() => {}, "pdfExport")}
-          >
-            <Download size={14} /> Exportar Excel
-          </button>
         </div>
       }
     >
-      <div className="px-5 pt-4 flex flex-col gap-8 min-h-screen">
+      <div className="px-5 pt-4 flex flex-col gap-8 min-h-screen pb-20">
+        
         {/* ── KPIs ───────────────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {[
-          {
-            label: "Neto (sin IVA)",
-            value: fmt(resumen.neto),
-            sub: `${items.length} partidas`,
-            color: "text-[var(--text-primary)]",
-            bg: "bg-[var(--bg-surface)]",
-          },
-          {
-            label: "IVA 19%",
-            value: fmt(resumen.iva),
-            sub: "D.L. 825",
-            color: "text-[var(--text-primary)]",
-            bg: "bg-[var(--bg-surface)]",
-          },
-          {
-            label: "Total con IVA",
-            value: fmt(resumen.total),
-            sub: "Presupuesto final",
-            color: "text-emerald-500",
-            bg: "bg-emerald-500/5 border-emerald-500/20",
-          },
-          {
-            label: "APU Unitario",
-            value: fmt(apuTotal),
-            sub: `1 un. de ${apuNombre.slice(0, 22)}...`,
-            color: "text-[var(--primary)]",
-            bg: "bg-[var(--primary)]/5 border-[var(--primary)]/20",
-          },
-        ].map((k) => (
-          <div
-            key={k.label}
-            className={cn(
-              "rounded-2xl p-5 border border-[var(--border-subtle)]",
-              k.bg,
-            )}
-          >
-            <p className="text-[10px] font-black uppercase tracking-[0.1em] text-[var(--text-muted)] mb-2">
-              {k.label}
-            </p>
-            <p className={cn("text-xl font-black leading-tight mb-1", k.color)}>
-              {k.value}
-            </p>
-            <p className="text-[10px] font-medium text-[var(--text-muted)]">
-              {k.sub}
-            </p>
-          </div>
-        ))}
-      </div>
-
-      {/* ── Tabs Content ───────────────────────────────────────────────────────────── */}
-      <AnimatePresence mode="wait">
-        {/* ── Tab: Cubicación ─────────────────────────────────────────────── */}
-        {tab === "cubicacion" && (
-          <motion.div
-            key="cubicacion"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            className="flex flex-col gap-6"
-          >
-            {/* Filtro por categoría */}
-            <div className="flex gap-2 flex-wrap">
-              {["Todos", ...CATEGORIAS].map((c) => (
-                <button
-                  key={c}
-                  onClick={() => setCategoriaFiltro(c)}
-                  className={cn(
-                    "px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all",
-                    categoriaFiltro === c
-                      ? "bg-[var(--primary)]/10 text-[var(--primary)] border border-[var(--primary)]/30"
-                      : "bg-[var(--bg-surface)] text-[var(--text-muted)] border border-[var(--border-subtle)] hover:text-[var(--text-secondary)]",
-                  )}
-                >
-                  {c}
-                </button>
-              ))}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {[
+            {
+              label: "Neto (sin IVA)",
+              value: fmt(resumen.neto),
+              sub: `${items.length} partidas`,
+              color: "text-[var(--text-primary)]",
+              bg: "bg-[var(--bg-surface)]",
+            },
+            {
+              label: "IVA 19%",
+              value: fmt(resumen.iva),
+              sub: "D.L. 825",
+              color: "text-[var(--text-primary)]",
+              bg: "bg-[var(--bg-surface)]",
+            },
+            {
+              label: "Total con IVA",
+              value: fmt(resumen.total),
+              sub: "Presupuesto final",
+              color: "text-emerald-500",
+              bg: "bg-emerald-500/5 border-emerald-500/20",
+            },
+            {
+              label: "APU Unitario",
+              value: fmt(apuTotal),
+              sub: `1 un. de ${apuNombre.slice(0, 22)}...`,
+              color: "text-[var(--primary)]",
+              bg: "bg-[var(--primary)]/5 border-[var(--primary)]/20",
+            },
+          ].map((k) => (
+            <div
+              key={k.label}
+              className={cn(
+                "rounded-2xl p-5 border border-[var(--border-subtle)]",
+                k.bg,
+              )}
+            >
+              <p className="text-[10px] font-black uppercase tracking-[0.1em] text-[var(--text-muted)] mb-2">
+                {k.label}
+              </p>
+              <p className={cn("text-xl font-black leading-tight mb-1", k.color)}>
+                {k.value}
+              </p>
+              <p className="text-[10px] font-medium text-[var(--text-muted)]">
+                {k.sub}
+              </p>
             </div>
+          ))}
+        </div>
 
-            {/* Tabla de partidas */}
-            <div className="bg-[var(--bg-surface)] rounded-[2rem] border border-[var(--border-subtle)] overflow-hidden">
-              <div className="flex items-center justify-between px-6 py-5 border-b border-[var(--border-subtle)]">
-                <div>
-                  <h2 className="text-[13px] font-black text-[var(--text-primary)] uppercase tracking-tight m-0">
-                    Itemizado de Obras
-                  </h2>
-                  <p className="text-[11px] text-[var(--text-muted)] font-medium mt-0.5 m-0">
-                    {filteredItems.length} partida{filteredItems.length !== 1 ? "s" : ""}
-                    {categoriaFiltro !== "Todos" ? ` en ${categoriaFiltro}` : " en total"}
-                  </p>
-                </div>
-                <button
-                  onClick={addItem}
-                  className="flex items-center gap-2 px-4 py-2 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-[11px] font-black text-emerald-600 hover:bg-emerald-500/20 transition-colors"
-                >
-                  <Plus size={12} /> Agregar Partida
+        {/* ── Tabs Content ───────────────────────────────────────────────────────────── */}
+        <AnimatePresence mode="wait">
+          {tab === "cubicacion" && (
+            <motion.div
+              key="cubicacion"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              className="flex flex-col gap-6"
+            >
+              
+              {/* Grid de Herramientas (Estilo App) */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <button onClick={() => setMeasureTool("area")} className="flex flex-col items-center gap-3 bg-[var(--bg-surface)] p-6 rounded-[2rem] border border-[var(--border-default)] hover:border-[var(--primary)] hover:shadow-[0_8px_30px_rgba(16,185,129,0.12)] transition-all group">
+                  <div className="w-14 h-14 bg-emerald-500/10 text-emerald-500 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <Maximize size={24} strokeWidth={1.5} />
+                  </div>
+                  <div className="text-center">
+                    <h3 className="text-[13px] font-black text-[var(--text-primary)]">Área (m²)</h3>
+                    <p className="text-[11px] text-[var(--text-muted)] font-medium mt-1">Muros, Losas, Pintura</p>
+                  </div>
+                </button>
+                
+                <button onClick={() => setMeasureTool("volumen")} className="flex flex-col items-center gap-3 bg-[var(--bg-surface)] p-6 rounded-[2rem] border border-[var(--border-default)] hover:border-[var(--primary)] hover:shadow-[0_8px_30px_rgba(59,130,246,0.12)] transition-all group">
+                  <div className="w-14 h-14 bg-blue-500/10 text-blue-500 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <Box size={24} strokeWidth={1.5} />
+                  </div>
+                  <div className="text-center">
+                    <h3 className="text-[13px] font-black text-[var(--text-primary)]">Volumen (m³)</h3>
+                    <p className="text-[11px] text-[var(--text-muted)] font-medium mt-1">Hormigón, Excavación</p>
+                  </div>
+                </button>
+
+                <button onClick={() => setMeasureTool("lineal")} className="flex flex-col items-center gap-3 bg-[var(--bg-surface)] p-6 rounded-[2rem] border border-[var(--border-default)] hover:border-[var(--primary)] hover:shadow-[0_8px_30px_rgba(245,158,11,0.12)] transition-all group">
+                  <div className="w-14 h-14 bg-amber-500/10 text-amber-500 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <Ruler size={24} strokeWidth={1.5} />
+                  </div>
+                  <div className="text-center">
+                    <h3 className="text-[13px] font-black text-[var(--text-primary)]">Lineal (ml)</h3>
+                    <p className="text-[11px] text-[var(--text-muted)] font-medium mt-1">Guardapolvos, Tuberías</p>
+                  </div>
+                </button>
+
+                <button onClick={() => setMeasureTool("unidad")} className="flex flex-col items-center gap-3 bg-[var(--bg-surface)] p-6 rounded-[2rem] border border-[var(--border-default)] hover:border-[var(--primary)] hover:shadow-[0_8px_30px_rgba(139,92,246,0.12)] transition-all group">
+                  <div className="w-14 h-14 bg-purple-500/10 text-purple-500 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <Hash size={24} strokeWidth={1.5} />
+                  </div>
+                  <div className="text-center">
+                    <h3 className="text-[13px] font-black text-[var(--text-primary)]">Global (un)</h3>
+                    <p className="text-[11px] text-[var(--text-muted)] font-medium mt-1">Puertas, Ventanas</p>
+                  </div>
                 </button>
               </div>
 
+              {/* Filtro por categoría */}
+              <div className="flex gap-2 flex-wrap items-center mt-4 bg-[var(--bg-surface)] p-2 rounded-2xl border border-[var(--border-subtle)]">
+                <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider mx-3">Filtrar:</span>
+                {["Todos", ...CATEGORIAS].map((c) => (
+                  <button
+                    key={c}
+                    onClick={() => setCategoriaFiltro(c)}
+                    className={cn(
+                      "px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all",
+                      categoriaFiltro === c
+                        ? "bg-[var(--text-primary)] text-[var(--bg-base)] shadow-sm"
+                        : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]",
+                    )}
+                  >
+                    {c}
+                  </button>
+                ))}
+              </div>
+
+              {/* Cards de Partidas */}
               {filteredItems.length === 0 ? (
-                <div className="p-16 text-center">
-                  <Ruler size={32} className="mx-auto mb-4 text-[var(--text-muted)] opacity-50" />
-                  <p className="text-[13px] font-medium text-[var(--text-muted)] m-0">
-                    Sin partidas. Haz clic en "Agregar Partida" para comenzar.
+                <div className="p-16 text-center border-2 border-dashed border-[var(--border-subtle)] rounded-[2rem] bg-[var(--bg-surface)]">
+                  <Calculator size={32} className="mx-auto mb-4 text-[var(--text-muted)] opacity-50" />
+                  <p className="text-[13px] font-medium text-[var(--text-muted)] m-0 max-w-sm mx-auto leading-relaxed">
+                    Tu presupuesto está vacío. Selecciona una herramienta de medición arriba para comenzar a cubicar.
                   </p>
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full border-collapse text-xs">
-                    <thead>
-                      <tr className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
-                        {["Ítem", "Descripción", "Unid.", "Cantidad", "P. Unit.", "Subtotal", "Categoría", ""].map(
-                          (h) => (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <AnimatePresence>
+                    {filteredItems.map(item => (
+                      <motion.div 
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.95 }}
+                        key={item.id} 
+                        className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-5 rounded-2xl flex flex-col gap-4 relative overflow-hidden group shadow-sm hover:border-[var(--border-default)] hover:shadow-md transition-all"
+                      >
+                        <button onClick={() => deleteItem(item.id)} className="absolute top-4 right-4 p-1.5 bg-red-500/10 text-red-500 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-500 hover:text-white"><Trash2 size={14}/></button>
+                        
+                        <div className="flex items-start gap-3 pr-8">
+                          <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center shrink-0", 
+                            item.unidad === 'm²' ? 'bg-emerald-500/10 text-emerald-500' :
+                            item.unidad === 'm³' ? 'bg-blue-500/10 text-blue-500' :
+                            item.unidad === 'ml' ? 'bg-amber-500/10 text-amber-500' : 'bg-purple-500/10 text-purple-500'
+                          )}>
+                            {item.unidad === 'm²' ? <Maximize size={18}/> : item.unidad === 'm³' ? <Box size={18}/> : item.unidad === 'ml' ? <Ruler size={18}/> : <Hash size={18}/>}
+                          </div>
+                          <div>
+                            <h4 className="text-[13px] font-bold text-[var(--text-primary)] leading-tight mb-2 line-clamp-2">{item.descripcion}</h4>
+                            <span className="text-[9px] text-[var(--text-secondary)] font-black uppercase tracking-widest bg-[var(--bg-elevated)] px-2 py-1 rounded-md border border-[var(--border-subtle)]">{item.categoria}</span>
+                          </div>
+                        </div>
+                        
+                        <div className="flex justify-between items-end border-t border-[var(--border-subtle)] pt-4 mt-auto">
+                          <div>
+                            <p className="text-[9px] text-[var(--text-muted)] font-black mb-1 uppercase tracking-widest">Cant.</p>
+                            <p className="text-[15px] font-black text-[var(--text-primary)]">{item.cantidad.toLocaleString('es-CL', {maximumFractionDigits:2})} <span className="text-[11px] font-bold text-[var(--text-secondary)]">{item.unidad}</span></p>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-[9px] text-[var(--text-muted)] font-black mb-1 uppercase tracking-widest">Total Línea</p>
+                            <p className="text-[15px] font-black text-emerald-600">{fmt(item.cantidad * item.precioUnit)}</p>
+                          </div>
+                        </div>
+                      </motion.div>
+                    ))}
+                  </AnimatePresence>
+                </div>
+              )}
+            </motion.div>
+          )}
+
+          {/* ── Tab: APU ───────────────────────────────────────────────────── */}
+          {tab === "apu" && (
+            <motion.div
+              key="apu"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              className="flex flex-col gap-6"
+            >
+              <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-end">
+                <div className="flex-1">
+                  <label className="block mb-2 text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">
+                    Partida analizada
+                  </label>
+                  <input
+                    value={apuNombre}
+                    onChange={(e) => setApuNombre(e.target.value)}
+                    className={inputCls}
+                    placeholder="Nombre de la partida a analizar..."
+                  />
+                </div>
+              </div>
+
+              <div className="bg-[var(--bg-surface)] rounded-[2rem] border border-[var(--border-subtle)] overflow-hidden">
+                <div className="flex items-center justify-between px-6 py-5 border-b border-[var(--border-subtle)]">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1">
+                      <Calculator size={16} className="text-[var(--primary)]" />
+                      <h2 className="text-[13px] font-black text-[var(--text-primary)] uppercase tracking-tight m-0">
+                        APU — {apuNombre}
+                      </h2>
+                    </div>
+                    <p className="text-[11px] text-[var(--text-muted)] font-medium m-0">
+                      Costo directo por unidad de medida
+                    </p>
+                  </div>
+                  <button
+                    onClick={addAPU}
+                    className="flex items-center gap-2 px-4 py-2 bg-[var(--primary)]/10 border border-[var(--primary)]/20 rounded-xl text-[11px] font-black text-[var(--primary)] hover:bg-[var(--primary)]/20 transition-colors"
+                  >
+                    <Plus size={12} /> Agregar Recurso
+                  </button>
+                </div>
+
+                {apuItems.length === 0 ? (
+                  <div className="p-16 text-center">
+                    <Calculator size={32} className="mx-auto mb-4 text-[var(--text-muted)] opacity-50" />
+                    <p className="text-[13px] font-medium text-[var(--text-muted)] m-0">
+                      Sin recursos. Agrega mano de obra, materiales y equipos.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full border-collapse text-xs">
+                      <thead>
+                        <tr className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
+                          {["Recurso", "Tipo", "Unidad", "Cantidad", "Precio Unit.", "Total", ""].map((h) => (
                             <th
                               key={h}
-                              className="px-4 py-3 text-left text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.08em] whitespace-nowrap"
+                              className="px-5 py-3 text-left text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.08em]"
                             >
                               {h}
                             </th>
-                          ),
-                        )}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredItems.map((item) => (
-                        <tr
-                          key={item.id}
-                          className="border-b border-[var(--border-subtle)] last:border-0 hover:bg-[var(--bg-elevated)] transition-colors"
-                        >
-                          <td className="px-4 py-3">
-                            <input
-                              value={item.partida}
-                              onChange={(e) => updateItem(item.id, "partida", e.target.value)}
-                              className={cn(inputCls, "w-14")}
-                            />
-                          </td>
-                          <td className="px-4 py-3">
-                            <input
-                              value={item.descripcion}
-                              onChange={(e) => updateItem(item.id, "descripcion", e.target.value)}
-                              className={cn(inputCls, "w-56")}
-                            />
-                          </td>
-                          <td className="px-4 py-3">
-                            <select
-                              value={item.unidad}
-                              onChange={(e) => updateItem(item.id, "unidad", e.target.value)}
-                              className={cn(selectCls, "w-16")}
-                            >
-                              {UNIDADES.map((u) => (
-                                <option key={u} value={u}>
-                                  {u}
-                                </option>
-                              ))}
-                            </select>
-                          </td>
-                          <td className="px-4 py-3">
-                            <input
-                              type="number"
-                              value={item.cantidad}
-                              step="0.01"
-                              onChange={(e) => updateItem(item.id, "cantidad", +e.target.value)}
-                              className={cn(inputCls, "w-20 text-right")}
-                            />
-                          </td>
-                          <td className="px-4 py-3">
-                            <input
-                              type="number"
-                              value={item.precioUnit}
-                              onChange={(e) => updateItem(item.id, "precioUnit", +e.target.value)}
-                              className={cn(inputCls, "w-28 text-right")}
-                            />
-                          </td>
-                          <td className="px-4 py-3 text-emerald-600 font-black text-right whitespace-nowrap">
-                            {fmt(item.cantidad * item.precioUnit)}
-                          </td>
-                          <td className="px-4 py-3">
-                            <select
-                              value={item.categoria}
-                              onChange={(e) => updateItem(item.id, "categoria", e.target.value)}
-                              className={cn(selectCls, "w-36")}
-                            >
-                              {CATEGORIAS.map((c) => (
-                                <option key={c} value={c}>
-                                  {c}
-                                </option>
-                              ))}
-                            </select>
-                          </td>
-                          <td className="px-4 py-3">
-                            <button
-                              onClick={() => deleteItem(item.id)}
-                              className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-red-500 hover:bg-red-500/10 transition-colors"
-                            >
-                              <Trash2 size={14} />
-                            </button>
-                          </td>
+                          ))}
                         </tr>
+                      </thead>
+                      <tbody>
+                        {apuItems.map((item) => (
+                          <tr
+                            key={item.id}
+                            className="border-b border-[var(--border-subtle)] last:border-0 hover:bg-[var(--bg-elevated)] transition-colors"
+                          >
+                            <td className="px-5 py-3">
+                              <input
+                                value={item.recurso}
+                                onChange={(e) => updateAPU(item.id, "recurso", e.target.value)}
+                                className={cn(inputCls, "w-48 !px-3 !py-2")}
+                              />
+                            </td>
+                            <td className="px-5 py-3">
+                              <select
+                                value={item.tipo}
+                                onChange={(e) =>
+                                  updateAPU(item.id, "tipo", e.target.value as TipoAPU)
+                                }
+                                className={cn(
+                                  "text-xs font-bold px-3 py-2 rounded-xl border border-transparent outline-none cursor-pointer",
+                                  TIPO_COLORS[item.tipo],
+                                )}
+                              >
+                                {Object.entries(TIPO_LABELS).map(([val, label]) => (
+                                  <option key={val} value={val}>
+                                    {label}
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
+                            <td className="px-5 py-3">
+                              <input
+                                value={item.unidad}
+                                onChange={(e) => updateAPU(item.id, "unidad", e.target.value)}
+                                className={cn(inputCls, "w-16 !px-3 !py-2")}
+                              />
+                            </td>
+                            <td className="px-5 py-3">
+                              <input
+                                type="number"
+                                value={item.cantidad}
+                                step="0.01"
+                                onChange={(e) => updateAPU(item.id, "cantidad", +e.target.value)}
+                                className={cn(inputCls, "w-20 text-right !px-3 !py-2")}
+                              />
+                            </td>
+                            <td className="px-5 py-3">
+                              <input
+                                type="number"
+                                value={item.precio}
+                                onChange={(e) => updateAPU(item.id, "precio", +e.target.value)}
+                                className={cn(inputCls, "w-28 text-right !px-3 !py-2")}
+                              />
+                            </td>
+                            <td className="px-5 py-3 text-[var(--primary)] font-black text-right whitespace-nowrap">
+                              {fmt(item.cantidad * item.precio)}
+                            </td>
+                            <td className="px-5 py-3">
+                              <button
+                                onClick={() => deleteAPU(item.id)}
+                                className="p-2 rounded-xl text-[var(--text-muted)] hover:text-red-500 hover:bg-red-500/10 transition-colors"
+                              >
+                                <Trash2 size={16} />
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+
+                    {/* Totales APU */}
+                    <div className="border-t border-[var(--border-subtle)] p-6 flex flex-col gap-2">
+                      {[
+                        { label: "Costo Directo Total / Unidad", value: apuTotal, bold: true, color: "text-[var(--text-primary)]" },
+                        { label: "GG + Utilidad (25%)", value: apuTotal * 0.25, bold: false, color: "text-[var(--text-secondary)]" },
+                        { label: "Precio Unitario Final (sin IVA)", value: apuTotal * 1.25, bold: true, color: "text-emerald-600" },
+                      ].map((row) => (
+                        <div key={row.label} className="flex items-center justify-between px-5 py-3 rounded-xl bg-[var(--bg-elevated)]">
+                          <span className={cn("text-[11px] uppercase tracking-wider", row.bold ? "font-black" : "font-medium", "text-[var(--text-secondary)]")}>
+                            {row.label}
+                          </span>
+                          <span className={cn("text-[14px]", row.bold ? "font-black" : "font-medium", row.color)}>
+                            {fmt(row.value)}
+                          </span>
+                        </div>
                       ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-
-              {/* Resumen por categoría */}
-              {resumen.porCategoria.length > 0 && (
-                <div className="border-t border-[var(--border-subtle)] p-6 grid grid-cols-2 lg:grid-cols-4 gap-3">
-                  {resumen.porCategoria.map((c) => (
-                    <div
-                      key={c.cat}
-                      className="flex items-center justify-between px-3 py-2.5 bg-[var(--bg-base)] rounded-xl border border-[var(--border-subtle)]"
-                    >
-                      <span className="text-[10px] text-[var(--text-muted)] font-bold uppercase truncate mr-2">
-                        {c.cat}
-                      </span>
-                      <span className="text-[10px] text-emerald-600 font-black whitespace-nowrap">
-                        {fmt(c.subtotal)}
-                      </span>
                     </div>
-                  ))}
-                  <div className="flex items-center justify-between px-3 py-2.5 bg-emerald-500/10 rounded-xl border border-emerald-500/20 col-span-full lg:col-span-1">
-                    <span className="text-[10px] text-emerald-700 font-black uppercase">
-                      Total con IVA
-                    </span>
-                    <span className="text-[10px] text-emerald-600 font-black">
-                      {fmt(resumen.total)}
-                    </span>
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {/* ── Modal de Medición / Calculadora ── */}
+      <AnimatePresence>
+        {measureTool && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+            <motion.div 
+              initial={{ opacity: 0 }} 
+              animate={{ opacity: 1 }} 
+              exit={{ opacity: 0 }} 
+              className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+              onClick={resetCalculator}
+            />
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.95, y: 10 }} 
+              animate={{ opacity: 1, scale: 1, y: 0 }} 
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              className="relative w-full max-w-md bg-[var(--bg-surface)] rounded-[2rem] border border-[var(--border-default)] shadow-2xl overflow-hidden flex flex-col"
+            >
+              <div className="flex items-center justify-between px-6 py-5 border-b border-[var(--border-default)]">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center">
+                    {measureTool === "area" ? <Maximize size={18}/> : measureTool === "volumen" ? <Box size={18}/> : measureTool === "lineal" ? <Ruler size={18}/> : <Hash size={18}/>}
+                  </div>
+                  <div>
+                    <h3 className="text-[15px] font-black text-[var(--text-primary)]">
+                      Calculadora de {measureTool === 'area' ? 'Área' : measureTool === 'volumen' ? 'Volumen' : measureTool === 'lineal' ? 'Longitud' : 'Unidades'}
+                    </h3>
+                    <p className="text-[11px] text-[var(--text-muted)] font-medium">Ingresa las dimensiones para cubicar</p>
                   </div>
                 </div>
-              )}
-            </div>
-          </motion.div>
-        )}
-
-        {/* ── Tab: APU ───────────────────────────────────────────────────── */}
-        {tab === "apu" && (
-          <motion.div
-            key="apu"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            className="flex flex-col gap-6"
-          >
-            <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-end">
-              <div className="flex-1">
-                <label className="block mb-2 text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">
-                  Partida analizada
-                </label>
-                <input
-                  value={apuNombre}
-                  onChange={(e) => setApuNombre(e.target.value)}
-                  className="w-full max-w-lg px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] transition-colors"
-                  placeholder="Nombre de la partida a analizar..."
-                />
+                <button onClick={resetCalculator} className="text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors p-2 bg-[var(--bg-elevated)] rounded-full hover:bg-[var(--border-subtle)]"><X size={18}/></button>
               </div>
-            </div>
 
-            <div className="bg-[var(--bg-surface)] rounded-[2rem] border border-[var(--border-subtle)] overflow-hidden">
-              <div className="flex items-center justify-between px-6 py-5 border-b border-[var(--border-subtle)]">
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <Calculator size={16} className="text-[var(--primary)]" />
-                    <h2 className="text-[13px] font-black text-[var(--text-primary)] uppercase tracking-tight m-0">
-                      APU — {apuNombre}
-                    </h2>
+              <form onSubmit={handleSaveCalc} className="p-6 overflow-y-auto max-h-[70vh]">
+                <div className="space-y-6">
+                  
+                  {/* Nombre y Categoría */}
+                  <div className="grid grid-cols-1 gap-4">
+                    <div>
+                      <label className={labelCls}>Nombre de Partida</label>
+                      <input required autoFocus value={calcName} onChange={e => setCalcName(e.target.value)} className={inputCls} placeholder="Ej: Muros Hormigón Armado" />
+                    </div>
+                    <div>
+                      <label className={labelCls}>Categoría</label>
+                      <select value={calcCategoria} onChange={e => setCalcCategoria(e.target.value)} className={selectCls}>
+                        {CATEGORIAS.map(c => <option key={c} value={c}>{c}</option>)}
+                      </select>
+                    </div>
                   </div>
-                  <p className="text-[11px] text-[var(--text-muted)] font-medium m-0">
-                    Costo directo por unidad de medida
+
+                  <div className="h-px bg-[var(--border-default)] w-full" />
+
+                  {/* Dimensiones */}
+                  <div className="grid grid-cols-2 gap-4">
+                    {(measureTool === "area" || measureTool === "volumen" || measureTool === "lineal") && (
+                      <div>
+                        <label className={labelCls}>Largo (m)</label>
+                        <input type="number" step="0.01" required min="0" value={calcLargo} onChange={e => setCalcLargo(Number(e.target.value) || "")} className={inputCls} placeholder="0.0" />
+                      </div>
+                    )}
+                    
+                    {(measureTool === "area" || measureTool === "volumen") && (
+                      <div>
+                        <label className={labelCls}>Ancho/Alto (m)</label>
+                        <input type="number" step="0.01" required min="0" value={calcAncho} onChange={e => setCalcAncho(Number(e.target.value) || "")} className={inputCls} placeholder="0.0" />
+                      </div>
+                    )}
+                    
+                    {measureTool === "volumen" && (
+                      <div>
+                        <label className={labelCls}>Espesor/Prof (m)</label>
+                        <input type="number" step="0.01" required min="0" value={calcAlto} onChange={e => setCalcAlto(Number(e.target.value) || "")} className={inputCls} placeholder="0.0" />
+                      </div>
+                    )}
+                    
+                    <div>
+                      <label className={labelCls}>Caras / Unidades</label>
+                      <input type="number" step="1" required min="1" value={calcRepeticiones} onChange={e => setCalcRepeticiones(Number(e.target.value) || 1)} className={inputCls} placeholder="1" />
+                    </div>
+                  </div>
+
+                  <div className="h-px bg-[var(--border-default)] w-full" />
+
+                  {/* Precio Unitario */}
+                  <div>
+                    <label className={labelCls}>Precio Unitario ($ CLP)</label>
+                    <input type="number" step="1" required min="0" value={calcPrecioUnit} onChange={e => setCalcPrecioUnit(Number(e.target.value) || "")} className={inputCls} placeholder="0" />
+                  </div>
+
+                </div>
+              </form>
+              
+              {/* Resumen & Submit */}
+              <div className="px-6 py-5 bg-[var(--bg-elevated)] border-t border-[var(--border-default)] flex items-center justify-between mt-auto">
+                <div>
+                  <p className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider mb-0.5">Total Calculado</p>
+                  <p className="text-[18px] font-black text-[var(--text-primary)]">
+                    {computedCantidad.toLocaleString('es-CL', {maximumFractionDigits:2})} <span className="text-[12px] font-bold text-[var(--text-secondary)]">{measureTool === 'area' ? 'm²' : measureTool === 'volumen' ? 'm³' : measureTool === 'lineal' ? 'ml' : 'un'}</span>
                   </p>
                 </div>
-                <button
-                  onClick={addAPU}
-                  className="flex items-center gap-2 px-4 py-2 bg-[var(--primary)]/10 border border-[var(--primary)]/20 rounded-xl text-[11px] font-black text-[var(--primary)] hover:bg-[var(--primary)]/20 transition-colors"
-                >
-                  <Plus size={12} /> Agregar Recurso
+                <button onClick={handleSaveCalc} disabled={!calcName.trim() || computedCantidad <= 0} className="px-8 py-3.5 bg-[var(--primary)] text-white rounded-xl text-[13px] font-bold shadow-lg shadow-[var(--primary)]/20 hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:hover:translate-y-0 disabled:shadow-none disabled:cursor-not-allowed">
+                  Guardar
                 </button>
               </div>
 
-              {apuItems.length === 0 ? (
-                <div className="p-16 text-center">
-                  <Calculator size={32} className="mx-auto mb-4 text-[var(--text-muted)] opacity-50" />
-                  <p className="text-[13px] font-medium text-[var(--text-muted)] m-0">
-                    Sin recursos. Agrega mano de obra, materiales y equipos.
-                  </p>
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full border-collapse text-xs">
-                    <thead>
-                      <tr className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
-                        {["Recurso", "Tipo", "Unidad", "Cantidad", "Precio Unit.", "Total", ""].map((h) => (
-                          <th
-                            key={h}
-                            className="px-5 py-3 text-left text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.08em]"
-                          >
-                            {h}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {apuItems.map((item) => (
-                        <tr
-                          key={item.id}
-                          className="border-b border-[var(--border-subtle)] last:border-0 hover:bg-[var(--bg-elevated)] transition-colors"
-                        >
-                          <td className="px-5 py-3">
-                            <input
-                              value={item.recurso}
-                              onChange={(e) => updateAPU(item.id, "recurso", e.target.value)}
-                              className={cn(inputCls, "w-48")}
-                            />
-                          </td>
-                          <td className="px-5 py-3">
-                            <select
-                              value={item.tipo}
-                              onChange={(e) =>
-                                updateAPU(item.id, "tipo", e.target.value as TipoAPU)
-                              }
-                              className={cn(
-                                "text-xs font-bold px-2.5 py-1.5 rounded-lg border border-transparent outline-none cursor-pointer",
-                                TIPO_COLORS[item.tipo],
-                              )}
-                            >
-                              {Object.entries(TIPO_LABELS).map(([val, label]) => (
-                                <option key={val} value={val}>
-                                  {label}
-                                </option>
-                              ))}
-                            </select>
-                          </td>
-                          <td className="px-5 py-3">
-                            <input
-                              value={item.unidad}
-                              onChange={(e) => updateAPU(item.id, "unidad", e.target.value)}
-                              className={cn(inputCls, "w-16")}
-                            />
-                          </td>
-                          <td className="px-5 py-3">
-                            <input
-                              type="number"
-                              value={item.cantidad}
-                              step="0.01"
-                              onChange={(e) => updateAPU(item.id, "cantidad", +e.target.value)}
-                              className={cn(inputCls, "w-20 text-right")}
-                            />
-                          </td>
-                          <td className="px-5 py-3">
-                            <input
-                              type="number"
-                              value={item.precio}
-                              onChange={(e) => updateAPU(item.id, "precio", +e.target.value)}
-                              className={cn(inputCls, "w-28 text-right")}
-                            />
-                          </td>
-                          <td className="px-5 py-3 text-[var(--primary)] font-black text-right whitespace-nowrap">
-                            {fmt(item.cantidad * item.precio)}
-                          </td>
-                          <td className="px-5 py-3">
-                            <button
-                              onClick={() => deleteAPU(item.id)}
-                              className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-red-500 hover:bg-red-500/10 transition-colors"
-                            >
-                              <Trash2 size={14} />
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-
-                  {/* Totales APU */}
-                  <div className="border-t border-[var(--border-subtle)] p-6 flex flex-col gap-2">
-                    {[
-                      { label: "Costo Directo Total / Unidad", value: apuTotal, bold: true, color: "text-[var(--text-primary)]" },
-                      { label: "GG + Utilidad (25%)", value: apuTotal * 0.25, bold: false, color: "text-[var(--text-secondary)]" },
-                      { label: "Precio Unitario Final (sin IVA)", value: apuTotal * 1.25, bold: true, color: "text-emerald-600" },
-                    ].map((row) => (
-                      <div key={row.label} className="flex items-center justify-between px-4 py-2 rounded-xl bg-[var(--bg-elevated)]">
-                        <span className={cn("text-[11px] uppercase tracking-wider", row.bold ? "font-black" : "font-medium", "text-[var(--text-secondary)]")}>
-                          {row.label}
-                        </span>
-                        <span className={cn("text-[13px]", row.bold ? "font-black" : "font-medium", row.color)}>
-                          {fmt(row.value)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </motion.div>
+            </motion.div>
+          </div>
         )}
       </AnimatePresence>
 
@@ -746,7 +817,6 @@ export default function CubicacionPage() {
           },
         ]}
       />
-      </div>
     </EngineeringPageShell>
   );
 }

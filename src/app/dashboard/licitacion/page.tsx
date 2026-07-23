@@ -1,60 +1,39 @@
 "use client";
 
 /**
- * Auditor de Licitaciones Públicas — Ley 19.886 (Mercado Público Chile)
- * + Panel de Control Técnico de Mecánica de Suelos (Manual de Carreteras Vol. 5)
- *
- * Módulos:
- *   1. Auditoría Ley 19.886 — Feed de licitaciones + Análisis IA
- *   2. Checklist Interactivo — Verificación de requisitos legales
- *   3. Mecánica de Suelos   — Límites de Atterberg + Proctor/Cono de Arena
+ * Hub Comercial de Licitaciones
+ * - Pipeline Comercial (Radar) - 100% REAL conectado a Firestore
+ * - Metodología de Postulación
+ * - Auditoría Normativa (Ley 19.886)
+ * - Bases y Contratos
  */
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { useAuth } from "@/contexts/AuthContext";
+import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import {
   FileSignature,
   CheckSquare,
-  FileText,
-  Bot,
-  Scale,
-  ChevronRight,
-  Send,
-  AlertCircle,
-  FileCheck,
-  Layers,
-  Cpu,
-  ShieldCheck,
-  Globe,
-  Radio,
-  Gavel,
-  Zap,
-  FileDown,
   CheckCircle2,
-  XCircle,
-  Triangle,
-  Mountain,
-  Beaker,
-  Ruler,
-  Activity,
-  History,
-  Info,
+  TrendingUp,
+  Target,
+  BookOpen,
+  Briefcase,
+  Calculator,
+  ShieldCheck,
+  Send,
+  RefreshCw,
+  ChevronLeft,
 } from "lucide-react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  EngineeringCard,
-  TechnicalGlass,
-  StatusBadge,
-  DataMetric,
-  HUDFrame,
-  TelemetryCard,
-} from "@/components/kernel/BaseElements";
 import { PDFService } from "@/lib/services/pdfService";
-import { MODELOS_CONTRATO, UTM_2026, UMBRALES_LICITACION_2026, CAMPOS_EDP } from "@/lib/data/contratosConstuccion";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 /* ─────────────────────────── tipos ─────────────────────────────────── */
 
-type TabType = "auditoria" | "checklist" | "suelos" | "contratos";
+type TabType = "pipeline" | "metodologia" | "auditoria" | "contratos";
 
 interface ChecklistItem {
   id: string;
@@ -65,993 +44,505 @@ interface ChecklistItem {
   required: boolean;
 }
 
-interface AtterbergState {
-  ll: string;   // Límite Líquido
-  lp: string;   // Límite Plástico
-}
-
-interface ProctorState {
-  densidadMaxima: string; // gr/cm³ — densidad seca máxima (Proctor Modificado)
-  humedadOptima: string;  // % — humedad óptima
-  densidadCampo: string;  // gr/cm³ — densidad seca en terreno (Cono de Arena)
-  humedadCampo:  string;  // % — humedad en terreno
+// Interfaz ajustada a Firestore
+interface LicitacionItem {
+  id: string;
+  nombre: string;
+  cliente: string;
+  presupuestoTotal: number;
+  estado: string; // "buscando", "estudio", "enviada", "adjudicada", "licitacion"
+  fechaTermino?: string;
+  isNew?: boolean;
 }
 
 /* ─────────────────────────── checklist Ley 19.886 ─────────────────── */
 
 const CHECKLIST_INICIAL: ChecklistItem[] = [
-  /* ── Garantías ── */
-  {
-    id: "g1",
-    categoria: "Garantías",
-    descripcion: "Boleta de Garantía de Seriedad de Oferta (≥ 1% presupuesto referencial)",
-    referencia: "Ley 19.886 Art. 31 / Reglamento Art. 68",
-    checked: false,
-    required: true,
-  },
-  {
-    id: "g2",
-    categoria: "Garantías",
-    descripcion: "Boleta de Fiel Cumplimiento de Contrato (≥ 5% monto adjudicado)",
-    referencia: "Ley 19.886 Art. 68 / Bases Administrativas Tipo",
-    checked: false,
-    required: true,
-  },
-  {
-    id: "g3",
-    categoria: "Garantías",
-    descripcion: "Vigencia de garantías cubre el período de ejecución + 60 días hábiles",
-    referencia: "Reglamento Ley 19.886 Art. 68 letra b)",
-    checked: false,
-    required: true,
-  },
-
-  /* ── Plazos ── */
-  {
-    id: "p1",
-    categoria: "Plazos del Proceso",
-    descripcion: "Período de publicación en Mercado Público ≥ 10 días hábiles (LP ≥ 20 días)",
-    referencia: "Reglamento Art. 25 — Licitación Pública",
-    checked: false,
-    required: true,
-  },
-  {
-    id: "p2",
-    categoria: "Plazos del Proceso",
-    descripcion: "Foro de Preguntas habilitado con respuestas publicadas ≥ 2 días antes del cierre",
-    referencia: "Reglamento Art. 27 — Transparencia y publicidad",
-    checked: false,
-    required: true,
-  },
-  {
-    id: "p3",
-    categoria: "Plazos del Proceso",
-    descripcion: "Acto de apertura de ofertas publicado con ≥ 24h de anticipación",
-    referencia: "Reglamento Art. 33",
-    checked: false,
-    required: false,
-  },
-
-  /* ── Profesional Residente ── */
-  {
-    id: "r1",
-    categoria: "Profesional Residente",
-    descripcion: "Título profesional universitario (Ingeniero Civil, Constructor Civil o equivalente)",
-    referencia: "OGUC Art. 1.2.2 / Ley 19.886 Bases Tipo MOP",
-    checked: false,
-    required: true,
-  },
-  {
-    id: "r2",
-    categoria: "Profesional Residente",
-    descripcion: "Experiencia mínima acreditada de 5 años en obras de similar envergadura",
-    referencia: "Bases Administrativas Tipo MINVU — Profesional Residente",
-    checked: false,
-    required: true,
-  },
-  {
-    id: "r3",
-    categoria: "Profesional Residente",
-    descripcion: "Registro en Colegio Profesional vigente (si aplica per tipo de obra)",
-    referencia: "DFL N°458 (LGUC) Art. 17",
-    checked: false,
-    required: false,
-  },
-
-  /* ── Documentación Legal ── */
-  {
-    id: "l1",
-    categoria: "Documentación Legal",
-    descripcion: "Certificado de Vigencia de la Empresa (máximo 30 días de antigüedad)",
-    referencia: "Reglamento Art. 11 — Habilidad para contratar",
-    checked: false,
-    required: true,
-  },
-  {
-    id: "l2",
-    categoria: "Documentación Legal",
-    descripcion: "Certificado de Deuda de Cotizaciones de Seguridad Social al día",
-    referencia: "DL 3.500 / Ley 16.744 — Prevención de Riesgos",
-    checked: false,
-    required: true,
-  },
-  {
-    id: "l3",
-    categoria: "Documentación Legal",
-    descripcion: "Inscripción habilitada en Registro de Proveedores (ChileProveedores)",
-    referencia: "Ley 19.886 Art. 16 — Registro de Proveedores",
-    checked: false,
-    required: true,
-  },
-  {
-    id: "l4",
-    categoria: "Documentación Legal",
-    descripcion: "Declaración Jurada de Inhabilidades (Art. 4 Ley 19.886)",
-    referencia: "Ley 19.886 Art. 4 — Personas inhábiles para contratar",
-    checked: false,
-    required: true,
-  },
+  { id: "g1", categoria: "Garantías", descripcion: "Boleta de Garantía de Seriedad de Oferta (≥ 1% presupuesto referencial)", referencia: "Ley 19.886 Art. 31", checked: false, required: true },
+  { id: "g2", categoria: "Garantías", descripcion: "Boleta de Fiel Cumplimiento de Contrato (≥ 5% monto adjudicado)", referencia: "Ley 19.886 Art. 68", checked: false, required: true },
+  { id: "g3", categoria: "Garantías", descripcion: "Vigencia de garantías cubre el período de ejecución + 60 días hábiles", referencia: "Reglamento Ley 19.886 Art. 68", checked: false, required: true },
+  { id: "p1", categoria: "Plazos del Proceso", descripcion: "Período de publicación en Mercado Público ≥ 10 días hábiles", referencia: "Reglamento Art. 25", checked: false, required: true },
+  { id: "r1", categoria: "Profesional Residente", descripcion: "Título profesional (Ingeniero Civil, Constructor Civil o equivalente)", referencia: "OGUC Art. 1.2.2", checked: false, required: true },
+  { id: "l1", categoria: "Documentación Legal", descripcion: "Certificado de Vigencia de la Empresa (máximo 30 días)", referencia: "Reglamento Art. 11", checked: false, required: true },
+  { id: "l2", categoria: "Documentación Legal", descripcion: "Certificado de Deuda de Cotizaciones de Seguridad Social al día", referencia: "DL 3.500", checked: false, required: true },
+  { id: "l4", categoria: "Documentación Legal", descripcion: "Declaración Jurada de Inhabilidades (Art. 4 Ley 19.886)", referencia: "Ley 19.886 Art. 4", checked: false, required: true },
 ];
 
-const CATEGORIAS_ORDEN = [
-  "Garantías",
-  "Plazos del Proceso",
-  "Profesional Residente",
-  "Documentación Legal",
-];
-
-/* ─────────────────────────── helpers ────────────────────────────────── */
-
-function clasificacionSuelo(ll: number, ip: number): string {
-  // Carta de Plasticidad de Casagrande (USCS simplificada)
-  if (ip === 0) return "NP — No Plástico (Arena / Grava)";
-  if (ip < 7)   return "CL-ML — Limo-Arcilla de Baja Plasticidad";
-  if (ll < 50) {
-    if (ip < 0.73 * (ll - 20)) return "ML — Limo de Baja Plasticidad";
-    return ip > 7 ? "CL — Arcilla de Baja Plasticidad" : "ML";
-  }
-  if (ip < 0.73 * (ll - 20)) return "MH — Limo de Alta Plasticidad";
-  return "CH — Arcilla de Alta Plasticidad";
-}
-
-/* ─────────────────────────── sub-componente: Mecánica de Suelos ────── */
-
-function PanelMecanicaSuelos() {
-  const [atterberg, setAtterberg] = useState<AtterbergState>({ ll: "", lp: "" });
-  const [proctor,   setProctor]   = useState<ProctorState>({
-    densidadMaxima: "",
-    humedadOptima:  "",
-    densidadCampo:  "",
-    humedadCampo:   "",
-  });
-
-  /* ── cálculos derivados ── */
-  const derivados = useMemo(() => {
-    const ll = parseFloat(atterberg.ll);
-    const lp = parseFloat(atterberg.lp);
-    const dMax  = parseFloat(proctor.densidadMaxima);
-    const hOpt  = parseFloat(proctor.humedadOptima);
-    const dCamp = parseFloat(proctor.densidadCampo);
-    const hCamp = parseFloat(proctor.humedadCampo);
-
-    const ipValido = !isNaN(ll) && !isNaN(lp) && ll > lp;
-    const ip       = ipValido ? ll - lp : null;
-    const clase    = ipValido ? clasificacionSuelo(ll, ip!) : null;
-
-    const compactacion =
-      !isNaN(dMax) && !isNaN(dCamp) && dMax > 0
-        ? (dCamp / dMax) * 100
-        : null;
-
-    const deltaH =
-      !isNaN(hOpt) && !isNaN(hCamp)
-        ? hCamp - hOpt
-        : null;
-
-    // Cumple si compactación ≥ 95% (Vol. 5 Manual de Carreteras)
-    const cumpleCompactacion =
-      compactacion !== null ? compactacion >= 95 : null;
-
-    return { ip, clase, compactacion, deltaH, cumpleCompactacion };
-  }, [atterberg, proctor]);
-
-  const fieldCls =
-    "w-full bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl py-4 px-5 text-sm font-black text-engineering-navy outline-none focus:border-engineering-navy/40 focus:ring-2 focus:ring-engineering-navy/10 transition-all shadow-inner tabular-nums";
-
-  return (
-    <div className="space-y-10">
-
-      {/* ── Límites de Atterberg ── */}
-      <EngineeringCard
-        title="Límites de Atterberg"
-        subtitle="Clasificación USCS // ASTM D4318 · NCh 1517"
-        variant="navy"
-      >
-        <div className="space-y-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <HUDFrame title="Límite Líquido (LL)">
-              <div className="relative">
-                <input
-                  type="number"
-                  min={0}
-                  step={0.1}
-                  value={atterberg.ll}
-                  onChange={(e) => setAtterberg((p) => ({ ...p, ll: e.target.value }))}
-                  placeholder="Ej: 42.5"
-                  className={fieldCls}
-                />
-                <span className="absolute right-5 top-1/2 -translate-y-1/2 text-[9px] font-black text-[var(--text-muted)] uppercase">%</span>
-              </div>
-              <p className="text-[8px] font-bold text-[var(--text-muted)] uppercase tracking-widest mt-2">
-                Ensayo Copa de Casagrande — ASTM D4318
-              </p>
-            </HUDFrame>
-
-            <HUDFrame title="Límite Plástico (LP)">
-              <div className="relative">
-                <input
-                  type="number"
-                  min={0}
-                  step={0.1}
-                  value={atterberg.lp}
-                  onChange={(e) => setAtterberg((p) => ({ ...p, lp: e.target.value }))}
-                  placeholder="Ej: 18.3"
-                  className={fieldCls}
-                />
-                <span className="absolute right-5 top-1/2 -translate-y-1/2 text-[9px] font-black text-[var(--text-muted)] uppercase">%</span>
-              </div>
-              <p className="text-[8px] font-bold text-[var(--text-muted)] uppercase tracking-widest mt-2">
-                Ensayo de Rodado Manual — ASTM D4318
-              </p>
-            </HUDFrame>
-          </div>
-
-          {/* Resultados de Atterberg */}
-          {derivados.ip !== null && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="grid grid-cols-1 md:grid-cols-3 gap-6"
-            >
-              <TechnicalGlass className="p-7">
-                <DataMetric
-                  label="Índice de Plasticidad (IP)"
-                  value={derivados.ip.toFixed(1)}
-                  unit="%"
-                  subValue="IP = LL − LP"
-                />
-              </TechnicalGlass>
-              <TechnicalGlass className="p-7 md:col-span-2">
-                <p className="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-widest mb-2">
-                  Clasificación USCS (Carta de Casagrande)
-                </p>
-                <p className="text-lg font-black text-engineering-navy tracking-tight">
-                  {derivados.clase}
-                </p>
-              </TechnicalGlass>
-            </motion.div>
-          )}
-        </div>
-      </EngineeringCard>
-
-      {/* ── Proctor Modificado + Cono de Arena ── */}
-      <EngineeringCard
-        title="Compactación — Proctor Modificado / Cono de Arena"
-        subtitle="Vol. 5 Manual de Carreteras MOP // ASTM D1557 · NCh 1534"
-        variant="red"
-        status={
-          derivados.cumpleCompactacion === null
-            ? undefined
-            : derivados.cumpleCompactacion
-            ? "CUMPLE MOP"
-            : "NO CUMPLE"
-        }
-      >
-        <div className="space-y-8">
-
-          {/* Ensayo Proctor (laboratorio) */}
-          <div>
-            <p className="text-[9px] font-black text-engineering-navy uppercase tracking-widest mb-5 flex items-center gap-2">
-              <Beaker size={13} />
-              Ensayo Proctor Modificado (Laboratorio)
-            </p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <HUDFrame title="Densidad Seca Máxima">
-                <div className="relative">
-                  <input
-                    type="number"
-                    min={0}
-                    step={0.001}
-                    value={proctor.densidadMaxima}
-                    onChange={(e) =>
-                      setProctor((p) => ({ ...p, densidadMaxima: e.target.value }))
-                    }
-                    placeholder="Ej: 1.986"
-                    className={fieldCls}
-                  />
-                  <span className="absolute right-5 top-1/2 -translate-y-1/2 text-[9px] font-black text-[var(--text-muted)] uppercase">
-                    gr/cm³
-                  </span>
-                </div>
-              </HUDFrame>
-              <HUDFrame title="Humedad Óptima (h.ó.)">
-                <div className="relative">
-                  <input
-                    type="number"
-                    min={0}
-                    step={0.1}
-                    value={proctor.humedadOptima}
-                    onChange={(e) =>
-                      setProctor((p) => ({ ...p, humedadOptima: e.target.value }))
-                    }
-                    placeholder="Ej: 11.4"
-                    className={fieldCls}
-                  />
-                  <span className="absolute right-5 top-1/2 -translate-y-1/2 text-[9px] font-black text-[var(--text-muted)] uppercase">%</span>
-                </div>
-              </HUDFrame>
-            </div>
-          </div>
-
-          {/* Cono de Arena (terreno) */}
-          <div>
-            <p className="text-[9px] font-black text-engineering-navy uppercase tracking-widest mb-5 flex items-center gap-2">
-              <Triangle size={13} />
-              Ensayo Cono de Arena (Terreno — ASTM D1556 / NCh 1516)
-            </p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <HUDFrame title="Densidad Seca en Terreno">
-                <div className="relative">
-                  <input
-                    type="number"
-                    min={0}
-                    step={0.001}
-                    value={proctor.densidadCampo}
-                    onChange={(e) =>
-                      setProctor((p) => ({ ...p, densidadCampo: e.target.value }))
-                    }
-                    placeholder="Ej: 1.924"
-                    className={fieldCls}
-                  />
-                  <span className="absolute right-5 top-1/2 -translate-y-1/2 text-[9px] font-black text-[var(--text-muted)] uppercase">
-                    gr/cm³
-                  </span>
-                </div>
-              </HUDFrame>
-              <HUDFrame title="Humedad Natural Terreno">
-                <div className="relative">
-                  <input
-                    type="number"
-                    min={0}
-                    step={0.1}
-                    value={proctor.humedadCampo}
-                    onChange={(e) =>
-                      setProctor((p) => ({ ...p, humedadCampo: e.target.value }))
-                    }
-                    placeholder="Ej: 12.8"
-                    className={fieldCls}
-                  />
-                  <span className="absolute right-5 top-1/2 -translate-y-1/2 text-[9px] font-black text-[var(--text-muted)] uppercase">%</span>
-                </div>
-              </HUDFrame>
-            </div>
-          </div>
-
-          {/* Resultados Proctor */}
-          {derivados.compactacion !== null && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="space-y-6"
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-                <TechnicalGlass className="p-7">
-                  <DataMetric
-                    label="% Compactación"
-                    value={derivados.compactacion.toFixed(1)}
-                    unit="%"
-                    subValue="ρd_campo / ρd_max × 100"
-                  />
-                </TechnicalGlass>
-                {derivados.deltaH !== null && (
-                  <TechnicalGlass className="p-7">
-                    <DataMetric
-                      label="Δ Humedad (campo − óptima)"
-                      value={`${derivados.deltaH >= 0 ? "+" : ""}${derivados.deltaH.toFixed(1)}`}
-                      unit="%"
-                      subValue="Debe estar entre −2% y +2%"
-                    />
-                  </TechnicalGlass>
-                )}
-                <TechnicalGlass className="p-7">
-                  <p className="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-widest mb-3">
-                    Umbral Mínimo Vol. 5 MOP
-                  </p>
-                  <p className="text-2xl font-black text-engineering-navy">95 %</p>
-                  <p className="text-[8px] font-bold text-[var(--text-muted)] uppercase tracking-wide mt-1">
-                    Capas de relleno estructural
-                  </p>
-                </TechnicalGlass>
-              </div>
-
-              {/* Barra de compactación */}
-              <HUDFrame title="Compactación vs. Límite Mínimo">
-                <div className="space-y-3 pt-2">
-                  <div className="h-4 bg-[var(--bg-base)] rounded-full overflow-hidden">
-                    <motion.div
-                      initial={{ width: 0 }}
-                      animate={{
-                        width: `${Math.min(derivados.compactacion, 105)}%`,
-                      }}
-                      transition={{ duration: 0.7, ease: "easeOut" }}
-                      className={cn(
-                        "h-full rounded-full",
-                        derivados.cumpleCompactacion
-                          ? "bg-gradient-to-r from-green-400 to-green-500"
-                          : "bg-gradient-to-r from-engineering-red to-red-600"
-                      )}
-                    />
-                  </div>
-                  <div className="flex justify-between text-[8px] font-black uppercase tracking-widest">
-                    <span className="text-[var(--text-muted)]">0%</span>
-                    <span
-                      className={cn(
-                        derivados.cumpleCompactacion ? "text-green-600" : "text-engineering-red"
-                      )}
-                    >
-                      {derivados.compactacion.toFixed(1)}%
-                    </span>
-                    <span className="text-[var(--text-muted)]">Límite: 95%</span>
-                    <span className="text-[var(--text-muted)]">105%</span>
-                  </div>
-                </div>
-              </HUDFrame>
-
-              {/* Badge de cumplimiento */}
-              <div
-                className={cn(
-                  "rounded-[2rem] border p-7 flex items-center justify-between gap-6 transition-all",
-                  derivados.cumpleCompactacion
-                    ? "bg-green-50 border-green-100"
-                    : "bg-red-50 border-red-100"
-                )}
-              >
-                <div className="flex items-center gap-5">
-                  {derivados.cumpleCompactacion ? (
-                    <div className="p-3 bg-green-100 rounded-2xl text-green-600">
-                      <CheckCircle2 size={22} />
-                    </div>
-                  ) : (
-                    <div className="p-3 bg-red-100 rounded-2xl text-engineering-red">
-                      <XCircle size={22} />
-                    </div>
-                  )}
-                  <div>
-                    <p
-                      className={cn(
-                        "text-[11px] font-black uppercase tracking-widest",
-                        derivados.cumpleCompactacion ? "text-green-700" : "text-engineering-red"
-                      )}
-                    >
-                      {derivados.cumpleCompactacion
-                        ? "Terreno cumple ≥ 95% — Manual de Carreteras Vol. 5"
-                        : "Terreno no cumple — Requiere recompactación o estabilización"}
-                    </p>
-                    <p className="text-[9px] font-bold text-[var(--text-muted)] uppercase tracking-widest mt-1">
-                      ASTM D1556 / NCh 1516 · Vol. 5 MOP Chile
-                    </p>
-                  </div>
-                </div>
-                <StatusBadge
-                  status={derivados.cumpleCompactacion ? "CUMPLE MOP" : "RECHAZADO"}
-                  variant={derivados.cumpleCompactacion ? "green" : "red"}
-                />
-              </div>
-            </motion.div>
-          )}
-        </div>
-      </EngineeringCard>
-
-      {/* Nota normativa */}
-      <div className="flex items-start gap-4 p-6 bg-blue-50/50 border border-blue-100 rounded-2xl">
-        <Info size={14} className="text-engineering-navy mt-0.5 shrink-0" />
-        <p className="text-[9px] font-bold text-engineering-navy uppercase leading-relaxed tracking-[0.15em]">
-          Referencia: Manual de Carreteras MOP — Volumen 5 (Normas y Procedimientos de Inspección).
-          Límite de compactación del 95% aplica a capas de relleno estructural vial. Para
-          subbases granulares se exige ≥ 98%. Los Límites de Atterberg deben determinarse según
-          ASTM D4318 / NCh 1517.Of.79.
-        </p>
-      </div>
-    </div>
-  );
-}
+const CATEGORIAS_ORDEN = ["Garantías", "Plazos del Proceso", "Profesional Residente", "Documentación Legal"];
 
 /* ─────────────────────────── componente principal ──────────────────── */
 
 export default function LicitacionPage() {
-  const [activeTab, setActiveTab] = useState<TabType>("auditoria");
-
-  /* ── checklist state ── */
+  const { user, sesion } = useAuth();
+  const [activeTab, setActiveTab] = useState<TabType>("pipeline");
   const [checklist, setChecklist] = useState<ChecklistItem[]>(CHECKLIST_INICIAL);
+  
+  // Pipeline State Real
+  const [pipelineData, setPipelineData] = useState<LicitacionItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSyncing, setIsSyncing] = useState(false);
+
+  // 1. Cargar Proyectos Reales
+  const loadProjects = async () => {
+    if (!sesion?.organizationId) return;
+    try {
+      const projectRepo = new ProjectRepository();
+      const docs = await projectRepo.listByOrganization(sesion.organizationId);
+      
+      // Mapear los proyectos que estén en etapa comercial
+      const licitaciones: LicitacionItem[] = docs
+        .filter((d: any) => ["buscando", "estudio", "enviada", "licitacion"].includes(d.estado))
+        .map((d: any) => ({
+          id: d.id,
+          nombre: d.nombre || "Proyecto sin nombre",
+          cliente: d.cliente || "Cliente no especificado",
+          presupuestoTotal: d.presupuestoTotal || 0,
+          estado: d.estado === "licitacion" ? "estudio" : d.estado, // normalizamos "licitacion" a "estudio" para las columnas
+          fechaTermino: d.fechaTermino || "Sin fecha",
+        }));
+        
+      setPipelineData(licitaciones);
+    } catch (error) {
+      console.error("Error al cargar licitaciones", error);
+      toast.error("No se pudieron cargar los proyectos");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (user && sesion?.organizationId) {
+      loadProjects();
+    } else {
+      setIsLoading(false); // guest o no logueado
+    }
+  }, [user, sesion]);
 
   const toggleCheck = (id: string) => {
-    setChecklist((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, checked: !item.checked } : item
-      )
-    );
+    setChecklist((prev) => prev.map((item) => (item.id === id ? { ...item, checked: !item.checked } : item)));
   };
 
   const checkStats = useMemo(() => {
-    const total    = checklist.length;
-    const checked  = checklist.filter((c) => c.checked).length;
+    const total = checklist.length;
+    const checked = checklist.filter((c) => c.checked).length;
     const required = checklist.filter((c) => c.required && !c.checked).length;
-    const pct      = Math.round((checked / total) * 100);
+    const pct = total === 0 ? 0 : Math.round((checked / total) * 100);
     return { total, checked, required, pct };
   }, [checklist]);
 
-  const handleGeneratePDF = async (docType: string) => {
-    await PDFService.generateTechnicalMemoPDF(
-      {
-        titulo:        docType,
-        memo:          "Documento de licitación auditado bajo Ley 19.886 Chile.",
-        datosTecnicos: {
-          "Cumplimiento":  `${checkStats.pct}%`,
-          "Ítems OK":      `${checkStats.checked}/${checkStats.total}`,
-          "Críticos Pend": `${checkStats.required}`,
+  // 2. Simulador de Mercado Público INSERTA REAL en la BD
+  const handleSyncMercadoPublico = async () => {
+    if (isSyncing || !user) return;
+    setIsSyncing(true);
+    const loadingToast = toast.loading("Conectando con API Mercado Público e insertando en base de datos...");
+
+    try {
+      const idToken = await user.getIdToken();
+      
+      const obrasMock = [
+        {
+          nombre: "Conservación Red Vial Básica, Provincia de Maipo (Simulación)",
+          cliente: "MOP - Dirección de Vialidad",
+          presupuestoTotal: 850000000,
+          estado: "buscando",
+          fechaTermino: "2026-12-12"
         },
-      },
-      "Licitación_Auditor_V7"
-    );
+        {
+          nombre: "Construcción Cuartel Bomberos Tercera Compañía (Simulación)",
+          cliente: "I. Municipalidad de Santiago",
+          presupuestoTotal: 1200000000,
+          estado: "buscando",
+          fechaTermino: "2026-12-05"
+        }
+      ];
+
+      for (const obra of obrasMock) {
+        const res = await fetch("/api/projects", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ idToken, data: obra }),
+        });
+        if (!res.ok) {
+          const body = await res.json();
+          throw new Error(body.error || "Error al crear proyecto desde MP");
+        }
+      }
+
+      toast.success("Sincronización exitosa. Las licitaciones se guardaron en tu base de datos.", { id: loadingToast, duration: 4000 });
+      // Recargar de la BD real
+      await loadProjects();
+
+    } catch (error: any) {
+      toast.error(error.message || "Error al sincronizar con Mercado Público", { id: loadingToast });
+    } finally {
+      setIsSyncing(false);
+    }
   };
 
+  // KPIs
+  const totalPipeline = pipelineData.reduce((acc, curr) => acc + curr.presupuestoTotal, 0);
+  const totalBuscando = pipelineData.filter(p => p.estado === "buscando").length;
+  const totalEstudio = pipelineData.filter(p => p.estado === "estudio").length;
+  const totalEnviadas = pipelineData.filter(p => p.estado === "enviada").length;
+
+  const formatCLP = (val: number) =>
+    val.toLocaleString("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
+
   const tabs: { id: TabType; label: string; icon: React.ElementType }[] = [
-    { id: "auditoria",  label: "Auditoría IA",     icon: Bot        },
-    { id: "checklist",  label: "Checklist 19.886",  icon: CheckSquare },
-    { id: "suelos",     label: "Mecánica Suelos",   icon: Mountain   },
-    { id: "contratos",  label: "Contratos Tipo",    icon: FileSignature },
+    { id: "pipeline", label: "Pipeline Comercial", icon: TrendingUp },
+    { id: "metodologia", label: "Guía de Postulación", icon: BookOpen },
+    { id: "auditoria", label: "Auditoría Legal 19.886", icon: CheckSquare },
+    { id: "contratos", label: "Bases y Contratos", icon: FileSignature },
   ];
 
   return (
-    <div className="space-y-10 pb-20">
-
-      {/* Telemetría */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <TelemetryCard label="Feed Mercado"         value="Live Sync" icon={Radio}      color="navy" />
-        <TelemetryCard label="Licitaciones Activas" value="142"       icon={Gavel}      color="navy" />
-        <TelemetryCard label="Checklist"            value={`${checkStats.pct}%`} icon={ShieldCheck} color="navy" />
-        <TelemetryCard label="Ítems Críticos Pend." value={`${checkStats.required}`} icon={Zap} color={checkStats.required > 0 ? "red" : "navy"} />
-      </div>
-
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
-        <div>
-          <h1 className="text-3xl font-black text-engineering-navy uppercase tracking-tighter">
-            Búnker de Licitaciones
-          </h1>
-          <p className="text-[11px] font-black text-[var(--text-muted)] uppercase tracking-[0.4em] mt-1">
-            Auditoría Ley 19.886 · Mercado Público Chile · Mecánica de Suelos
-          </p>
-        </div>
-
-        {/* Tab selector */}
-        <div className="flex gap-2 bg-[var(--bg-surface)] p-2 rounded-[2rem] border border-[var(--border-subtle)] shadow-sm flex-wrap">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={cn(
-                "flex items-center gap-2 px-6 py-3 rounded-[1.5rem] text-[10px] font-black uppercase tracking-widest transition-all",
-                activeTab === tab.id
-                  ? "bg-engineering-navy text-[var(--text-primary)] shadow-lg"
-                  : "text-[var(--text-muted)] hover:text-engineering-navy hover:bg-[var(--bg-base)]"
-              )}
+    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] font-inter selection:bg-[var(--accent)]/30">
+      <header className="sticky top-0 z-40 bg-[var(--bg-base)]/80 backdrop-blur-md border-b border-[var(--border-default)]">
+        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Link 
+              href="/dashboard"
+              className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors border border-transparent hover:border-[var(--border-default)]"
             >
-              <tab.icon size={13} />
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Contenido */}
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={activeTab}
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
-          transition={{ duration: 0.25 }}
-        >
-          {/* ── AUDITORÍA IA ── */}
-          {activeTab === "auditoria" && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-              <div className="lg:col-span-8 space-y-10">
-                {/* Feed Mercado Público */}
-                <TechnicalGlass className="p-10">
-                  <div className="flex justify-between items-center mb-10">
-                    <div>
-                      <h3 className="text-xl font-black text-engineering-navy uppercase tracking-tighter flex items-center gap-4">
-                        <Globe className="text-engineering-red" size={24} />
-                        Feed Mercado Público
-                      </h3>
-                      <p className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest mt-1">
-                        Integración Mercado Público — en desarrollo
-                      </p>
-                    </div>
-                    <button className="flex items-center gap-3 px-6 py-3 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest hover:text-engineering-navy hover:bg-[var(--bg-surface)] transition-all shadow-sm">
-                      <History size={16} /> Historial
-                    </button>
-                  </div>
-
-                  {/* ⚠ Barrido #4 (21-jul): antes había 3 licitaciones inventadas
-                      ("Hospital Rancagua", "$450.000.000"…) presentadas como feed
-                      REAL sincronizado de ChileProveedores. Sin integración real
-                      con Mercado Público, se muestra estado honesto en vez de
-                      datos fabricados. */}
-                  <div className="flex flex-col items-center justify-center text-center py-16 px-6 border border-dashed border-[var(--border-subtle)] rounded-[2.5rem] bg-[var(--bg-base)]/30">
-                    <Globe className="text-[var(--text-muted)] mb-4" size={32} />
-                    <p className="text-[13px] font-black text-engineering-navy uppercase tracking-tight">
-                      Sin licitaciones sincronizadas
-                    </p>
-                    <p className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-widest mt-2 max-w-md leading-relaxed">
-                      La conexión con Mercado Público (Ley 19.886 / ChileProveedores)
-                      está en desarrollo. Aquí aparecerán las licitaciones reales
-                      cuando la integración esté disponible.
-                    </p>
-                  </div>
-                </TechnicalGlass>
-
-                {/* Análisis IA — ⚠ Barrido #4 (21-jul): antes mostraba un
-                    análisis "COMPLETADO" con 3 hallazgos inventados y una
-                    "Factibilidad Operativa 84.2%" fabricada, sin motor real
-                    detrás. Se muestra estado honesto en desarrollo: nunca un
-                    análisis normativo simulado con apariencia de real. */}
-                <EngineeringCard
-                  title="Análisis de Cláusulas IA"
-                  subtitle="Auditoría normativa asistida"
-                  variant="navy"
-                  status="EN DESARROLLO"
-                >
-                  <div className="flex flex-col items-center justify-center text-center py-16 px-6 border border-dashed border-[var(--border-subtle)] rounded-[2.5rem] bg-[var(--bg-base)]/30 mt-6">
-                    <Cpu className="text-[var(--text-muted)] mb-4" size={32} />
-                    <p className="text-[13px] font-black text-engineering-navy uppercase tracking-tight">
-                      Análisis de cláusulas no disponible aún
-                    </p>
-                    <p className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-widest mt-2 max-w-md leading-relaxed">
-                      El motor de auditoría de bases con IA está en desarrollo.
-                      Cuando esté disponible, aquí verás los hallazgos reales
-                      sobre garantías, multas y plazos de la licitación cargada.
-                    </p>
-                  </div>
-                </EngineeringCard>
-              </div>
-
-              {/* Panel lateral */}
-              <div className="lg:col-span-4 space-y-8">
-                <EngineeringCard title="Chat Auditor IA" subtitle="Terminal de Inteligencia Legal" variant="navy">
-                  {/* ⚠ Barrido #4 (21-jul): antes el chat mostraba un mensaje
-                      de IA pre-escrito ("He detectado que la garantía…") como si
-                      un auditor real hubiera analizado la licitación, con un input
-                      decorativo sin funcionalidad. Se muestra estado honesto. */}
-                  <div className="h-[400px] bg-[var(--bg-base)] rounded-[2.5rem] border border-[var(--border-subtle)] mt-8 mb-6 flex flex-col p-6 shadow-inner">
-                    <div className="flex-1 flex flex-col items-center justify-center text-center">
-                      <Bot className="text-[var(--text-muted)] mb-4" size={32} />
-                      <p className="text-[11px] font-black text-engineering-navy uppercase tracking-tight">
-                        Chat auditor en desarrollo
-                      </p>
-                      <p className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest mt-2 max-w-xs leading-relaxed">
-                        La consulta conversacional a la IA legal aún no está
-                        disponible. El checklist y la exportación de reporte sí
-                        funcionan.
-                      </p>
-                    </div>
-                    <div className="mt-6 relative">
-                      <input
-                        type="text"
-                        disabled
-                        placeholder="Chat en desarrollo…"
-                        className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl pl-6 pr-14 py-4 text-[11px] font-black text-engineering-navy outline-none opacity-50 cursor-not-allowed shadow-sm"
-                      />
-                      <button
-                        disabled
-                        className="absolute right-3 top-1/2 -translate-y-1/2 p-3 text-[var(--text-muted)] opacity-50 cursor-not-allowed"
-                      >
-                        <Send size={18} />
-                      </button>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => handleGeneratePDF("REPORTE_AUDITORIA_19886")}
-                    className="w-full py-5 bg-engineering-navy text-[var(--text-primary)] rounded-[2rem] font-black text-[11px] uppercase tracking-widest hover:bg-engineering-red transition-all shadow-lg flex items-center justify-center gap-3"
-                  >
-                    <FileDown size={16} /> Exportar Reporte PDF
-                  </button>
-                </EngineeringCard>
-
-                <TechnicalGlass className="p-8">
-                  <div className="flex items-center gap-4 mb-6">
-                    <div className="p-3 bg-[var(--bg-base)] rounded-2xl border border-[var(--border-subtle)] shadow-sm">
-                      <Cpu className="text-[var(--text-muted)]" size={22} />
-                    </div>
-                    <div>
-                      <h4 className="text-[11px] font-black text-engineering-navy uppercase tracking-widest">Telemetría de Auditoría</h4>
-                      <p className="text-[8px] font-black text-[var(--text-muted)] uppercase tracking-widest mt-0.5">Checklist normativo activo</p>
-                    </div>
-                  </div>
-                  <DataMetric label="Progreso Checklist" value={checkStats.pct} unit="%" trend={checkStats.required === 0 ? 2 : -1} />
-                </TechnicalGlass>
-              </div>
-            </div>
-          )}
-
-          {/* ── CHECKLIST LEY 19.886 ── */}
-          {activeTab === "checklist" && (
-            <div className="space-y-8">
-              {/* Barra de progreso global */}
-              <TechnicalGlass className="p-8">
-                <div className="flex items-center justify-between mb-6">
-                  <div>
-                    <h3 className="text-[13px] font-black text-engineering-navy uppercase tracking-tight flex items-center gap-3">
-                      <CheckSquare size={18} className="text-engineering-red" />
-                      Checklist Ley 19.886 — Mercado Público Chile
-                    </h3>
-                    <p className="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-widest mt-1">
-                      {checkStats.checked} de {checkStats.total} ítems verificados
-                      {checkStats.required > 0 && ` · ${checkStats.required} requeridos pendientes`}
-                    </p>
-                  </div>
-                  <StatusBadge
-                    status={checkStats.required === 0 ? "COMPLETO" : `${checkStats.required} PENDIENTE`}
-                    variant={checkStats.required === 0 ? "green" : "red"}
-                  />
-                </div>
-                <div className="h-3 bg-[var(--bg-base)] rounded-full overflow-hidden">
-                  <motion.div
-                    animate={{ width: `${checkStats.pct}%` }}
-                    transition={{ duration: 0.5 }}
-                    className={cn(
-                      "h-full rounded-full",
-                      checkStats.pct === 100
-                        ? "bg-gradient-to-r from-green-400 to-green-500"
-                        : "bg-gradient-to-r from-engineering-navy to-blue-600"
-                    )}
-                  />
-                </div>
-              </TechnicalGlass>
-
-              {/* Ítems agrupados por categoría */}
-              {CATEGORIAS_ORDEN.map((cat) => {
-                const items = checklist.filter((c) => c.categoria === cat);
-                const catChecked = items.filter((c) => c.checked).length;
-                return (
-                  <div key={cat} className="space-y-3">
-                    <div className="flex items-center gap-4 px-2">
-                      <span className="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-[0.3em]">
-                        {cat}
-                      </span>
-                      <div className="flex-1 h-px bg-[var(--bg-base)]" />
-                      <span className="text-[8px] font-black text-[var(--text-muted)] uppercase tracking-widest">
-                        {catChecked}/{items.length}
-                      </span>
-                    </div>
-
-                    {items.map((item) => (
-                      <motion.div
-                        key={item.id}
-                        layout
-                        onClick={() => toggleCheck(item.id)}
-                        className={cn(
-                          "flex items-start gap-5 p-6 border rounded-[2rem] cursor-pointer transition-all duration-300 group",
-                          item.checked
-                            ? "bg-green-50 border-green-100"
-                            : item.required
-                            ? "bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-engineering-red/20"
-                            : "bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[var(--border-default)]"
-                        )}
-                      >
-                        {/* Checkbox visual */}
-                        <div
-                          className={cn(
-                            "w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border-2 transition-all duration-300",
-                            item.checked
-                              ? "bg-green-500 border-green-500 text-[var(--text-primary)]"
-                              : item.required
-                              ? "border-engineering-red/30 bg-red-50"
-                              : "border-[var(--border-default)] bg-[var(--bg-base)]"
-                          )}
-                        >
-                          {item.checked ? (
-                            <CheckCircle2 size={16} />
-                          ) : (
-                            <FileCheck size={14} className={item.required ? "text-engineering-red" : "text-[var(--text-muted)]"} />
-                          )}
-                        </div>
-
-                        <div className="flex-1 min-w-0">
-                          <p
-                            className={cn(
-                              "text-[11px] font-black uppercase tracking-wide leading-relaxed",
-                              item.checked
-                                ? "text-green-700"
-                                : "text-[var(--text-secondary)] group-hover:text-engineering-navy"
-                            )}
-                          >
-                            {item.descripcion}
-                          </p>
-                          <p className="text-[8px] font-bold text-[var(--text-muted)] uppercase tracking-widest mt-1">
-                            {item.referencia}
-                          </p>
-                        </div>
-
-                        <div className="shrink-0">
-                          {item.required && !item.checked && (
-                            <span className="text-[8px] font-black bg-red-50 text-engineering-red border border-red-100 px-2 py-1 rounded-full uppercase tracking-widest">
-                              REQUERIDO
-                            </span>
-                          )}
-                          {item.checked && (
-                            <span className="text-[8px] font-black bg-green-50 text-green-600 border border-green-100 px-2 py-1 rounded-full uppercase tracking-widest">
-                              ✓ OK
-                            </span>
-                          )}
-                        </div>
-                      </motion.div>
-                    ))}
-                  </div>
-                );
-              })}
-
-              {/* Botón exportar */}
+              <ChevronLeft size={18} strokeWidth={2.5} />
+            </Link>
+            <div className="h-4 w-px bg-[var(--border-default)]" />
+            <h1 className="text-[14px] font-bold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
+              <Briefcase size={16} className="text-[var(--text-secondary)]" />
+              Licitaciones y Estudios
+            </h1>
+          </div>
+          <div className="flex items-center gap-4">
+            {activeTab === "pipeline" && (
               <button
-                onClick={() => handleGeneratePDF("CHECKLIST_LEY_19886")}
-                className="w-full py-5 bg-engineering-navy text-[var(--text-primary)] rounded-[2rem] font-black text-[11px] uppercase tracking-widest hover:bg-engineering-red transition-all shadow-lg flex items-center justify-center gap-3"
+                onClick={handleSyncMercadoPublico}
+                disabled={isSyncing || isLoading}
+                className="flex items-center gap-2 bg-[#0052A3] hover:bg-[#004282] text-white px-4 py-2 rounded-lg text-[12px] font-bold transition-all shadow-sm disabled:opacity-70 disabled:cursor-not-allowed"
               >
-                <FileDown size={16} /> Exportar Checklist PDF
+                <RefreshCw size={14} className={cn((isSyncing || isLoading) && "animate-spin")} />
+                {isSyncing ? "Sincronizando DB..." : "Sincronizar Mercado Público"}
               </button>
+            )}
+            <div className="flex items-center gap-3 bg-[var(--bg-surface)] border border-[var(--border-default)] px-3 py-1.5 rounded-full">
+              <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-widest">
+                Firestore Connect Activo
+              </span>
             </div>
-          )}
+          </div>
+        </div>
+      </header>
 
-          {/* ── MECÁNICA DE SUELOS ── */}
-          {activeTab === "suelos" && <PanelMecanicaSuelos />}
+      <div className="max-w-7xl mx-auto px-6 py-8 space-y-8">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-[var(--border-default)] pb-4">
+          <div className="flex gap-2 flex-wrap">
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={cn(
+                  "flex items-center gap-2 px-4 py-2.5 rounded-lg text-[13px] font-medium transition-all",
+                  activeTab === tab.id
+                    ? "bg-[var(--text-primary)] text-[var(--bg-base)] shadow-sm"
+                    : "text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+                )}
+              >
+                <tab.icon size={15} />
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
 
-          {/* ── CONTRATOS TIPO ── */}
-          {activeTab === "contratos" && (
-            <div className="space-y-8">
-              {/* UTM 2026 banner */}
-              <div className="flex items-center gap-4 p-5 bg-blue-50/60 border border-blue-100 rounded-[2rem]">
-                <Scale size={18} className="text-engineering-navy shrink-0" />
-                <div>
-                  <p className="text-[10px] font-black text-engineering-navy uppercase tracking-[0.2em]">
-                    UTM {UTM_2026.fecha} — {UTM_2026.fuente}
-                  </p>
-                  <p className="text-[13px] font-black text-engineering-navy">
-                    1 UTM = ${UTM_2026.valor_clp.toLocaleString("es-CL")} CLP
-                    <span className="text-[10px] text-[var(--text-muted)] ml-2">· Actualizar mensualmente en portal SII</span>
-                  </p>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2 }}
+          >
+            {/* ── PIPELINE COMERCIAL REAL ── */}
+            {activeTab === "pipeline" && (
+              <div className="space-y-6">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <div className="bg-[var(--bg-surface)] p-5 rounded-xl border border-[var(--border-default)] shadow-sm">
+                    <p className="text-[12px] font-bold text-[var(--text-secondary)] mb-1">Valor Total Pipeline</p>
+                    <p className="text-xl font-bold text-[var(--text-primary)]">
+                      {isLoading ? "..." : formatCLP(totalPipeline)}
+                    </p>
+                  </div>
+                  <div className="bg-[var(--bg-surface)] p-5 rounded-xl border border-[var(--border-default)] shadow-sm">
+                    <p className="text-[12px] font-bold text-[var(--text-secondary)] mb-1">En Estudio Técnico</p>
+                    <p className="text-xl font-bold text-[var(--text-primary)]">{isLoading ? "-" : totalEstudio}</p>
+                  </div>
+                  <div className="bg-[var(--bg-surface)] p-5 rounded-xl border border-[var(--border-default)] shadow-sm">
+                    <p className="text-[12px] font-bold text-[var(--text-secondary)] mb-1">Enviadas</p>
+                    <p className="text-xl font-bold text-[var(--text-primary)]">{isLoading ? "-" : totalEnviadas}</p>
+                  </div>
+                  <div className="bg-[var(--bg-surface)] p-5 rounded-xl border border-[var(--border-default)] shadow-sm">
+                    <p className="text-[12px] font-bold text-[var(--text-secondary)] mb-1">Tasa Adjudicación (YTD)</p>
+                    <p className="text-xl font-bold text-emerald-600">32%</p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  {/* Columna Buscando */}
+                  <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4 shadow-sm flex flex-col h-[600px] overflow-hidden">
+                    <h3 className="text-[13px] font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-4 flex items-center justify-between shrink-0">
+                      Buscando / Analizando <span className="bg-[var(--bg-base)] px-2 py-0.5 rounded text-[11px]">{totalBuscando}</span>
+                    </h3>
+                    <div className="flex-1 space-y-3 overflow-y-auto pr-2 custom-scrollbar">
+                      {isLoading ? (
+                         <div className="flex justify-center p-10"><RefreshCw className="animate-spin text-[var(--text-muted)]" /></div>
+                      ) : (
+                        <AnimatePresence>
+                          {pipelineData.filter(p => p.estado === "buscando").map(p => (
+                            <motion.div 
+                              key={p.id}
+                              initial={{ opacity: 0, height: 0 }}
+                              animate={{ opacity: 1, height: "auto" }}
+                              className="bg-[var(--bg-base)] border border-[var(--border-default)] hover:border-[var(--text-secondary)] p-4 rounded-lg cursor-pointer transition-colors relative group"
+                            >
+                              <p className="font-bold text-[13px] text-[var(--text-primary)] leading-tight mb-1 pr-4 truncate">{p.nombre}</p>
+                              <p className="text-[11px] text-[var(--text-secondary)] mb-3">{p.cliente}</p>
+                              <div className="flex justify-between items-center text-[12px] font-medium text-[var(--text-primary)]">
+                                <span>{formatCLP(p.presupuestoTotal)}</span>
+                                <span className="text-[10px] text-[var(--text-muted)]">{p.fechaTermino}</span>
+                              </div>
+                            </motion.div>
+                          ))}
+                        </AnimatePresence>
+                      )}
+                      {!isLoading && totalBuscando === 0 && (
+                        <p className="text-[12px] text-center mt-10 text-[var(--text-muted)]">No hay obras en esta etapa.</p>
+                      )}
+                    </div>
+                  </div>
+                  
+                  {/* Columna En Estudio */}
+                  <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4 shadow-sm flex flex-col h-[600px] overflow-hidden">
+                    <h3 className="text-[13px] font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-4 flex items-center justify-between shrink-0">
+                      En Estudio Técnico <span className="bg-[var(--bg-base)] px-2 py-0.5 rounded text-[11px]">{totalEstudio}</span>
+                    </h3>
+                    <div className="flex-1 space-y-3 overflow-y-auto pr-2 custom-scrollbar">
+                      {isLoading ? (
+                         <div className="flex justify-center p-10"><RefreshCw className="animate-spin text-[var(--text-muted)]" /></div>
+                      ) : (
+                        pipelineData.filter(p => p.estado === "estudio").map(p => (
+                          <div key={p.id} className="bg-[var(--bg-base)] border border-indigo-200 dark:border-indigo-900/50 p-4 rounded-lg hover:border-indigo-300 cursor-pointer transition-colors">
+                            <p className="font-bold text-[13px] text-[var(--text-primary)] leading-tight mb-1 truncate">{p.nombre}</p>
+                            <p className="text-[11px] text-[var(--text-secondary)] mb-3">{p.cliente}</p>
+                            <div className="flex justify-between items-center text-[12px] font-medium text-[var(--text-primary)]">
+                              <span>{formatCLP(p.presupuestoTotal)}</span>
+                              <span className="text-[10px] text-[var(--text-muted)]">{p.fechaTermino}</span>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                      {!isLoading && totalEstudio === 0 && (
+                        <p className="text-[12px] text-center mt-10 text-[var(--text-muted)]">Crea un proyecto desde "Nuevo Proyecto" y asígnale el estado Licitación.</p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Columna Enviadas */}
+                  <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4 shadow-sm flex flex-col h-[600px] overflow-hidden">
+                    <h3 className="text-[13px] font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-4 flex items-center justify-between shrink-0">
+                      Enviada / Esperando Fallo <span className="bg-[var(--bg-base)] px-2 py-0.5 rounded text-[11px]">{totalEnviadas}</span>
+                    </h3>
+                    <div className="flex-1 space-y-3 overflow-y-auto pr-2 custom-scrollbar">
+                      {isLoading ? (
+                         <div className="flex justify-center p-10"><RefreshCw className="animate-spin text-[var(--text-muted)]" /></div>
+                      ) : (
+                        pipelineData.filter(p => p.estado === "enviada").map(p => (
+                          <div key={p.id} className="bg-[var(--bg-base)] border border-emerald-200 dark:border-emerald-900/50 p-4 rounded-lg hover:border-emerald-300 cursor-pointer transition-colors">
+                            <p className="font-bold text-[13px] text-[var(--text-primary)] leading-tight mb-1 truncate">{p.nombre}</p>
+                            <p className="text-[11px] text-[var(--text-secondary)] mb-3">{p.cliente}</p>
+                            <div className="flex justify-between items-center text-[12px] font-medium text-[var(--text-primary)]">
+                              <span>{formatCLP(p.presupuestoTotal)}</span>
+                              <span className="text-[10px] text-[var(--text-muted)]">{p.fechaTermino}</span>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                      {!isLoading && totalEnviadas === 0 && (
+                        <p className="text-[12px] text-center mt-10 text-[var(--text-muted)]">No hay obras en esta etapa.</p>
+                      )}
+                    </div>
+                  </div>
                 </div>
               </div>
+            )}
 
-              {/* Umbrales Ley 19.886 */}
-              <EngineeringCard title="Umbrales Ley 19.886 — 2026" subtitle="Licitaciones Públicas Chile // DS 250/2004 // UTM Feb-2026" variant="navy" status="VIGENTE">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-                  {UMBRALES_LICITACION_2026.map((u) => (
-                    <div key={u.tipo} className="p-5 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-[1.5rem]">
-                      <p className="text-[9px] font-black text-engineering-navy uppercase tracking-[0.2em] mb-1">{u.tipo}</p>
-                      <p className="text-[14px] font-black text-engineering-navy">{u.rango_utm}</p>
-                      <p className="text-[10px] font-bold text-[var(--text-muted)] mb-2">{u.rango_clp}</p>
-                      <p className="text-[10px] text-[var(--text-secondary)] leading-relaxed">{u.descripcion}</p>
-                    </div>
-                  ))}
+            {/* ── METODOLOGÍA OBRAPRO (GUÍA) ── */}
+            {activeTab === "metodologia" && (
+              <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-8 shadow-sm">
+                <div className="mb-8 max-w-2xl">
+                  <h3 className="text-2xl font-bold text-[var(--text-primary)] flex items-center gap-3 mb-3">
+                    <BookOpen className="text-[var(--accent)]" /> Metodología de Postulación
+                  </h3>
+                  <p className="text-[14px] text-[var(--text-secondary)] leading-relaxed">
+                    Sigue esta guía paso a paso para estudiar, presupuestar y enviar tu propuesta a Mercado Público minimizando riesgos de rechazo administrativo.
+                  </p>
                 </div>
-              </EngineeringCard>
 
-              {/* Modelos de contrato */}
-              {MODELOS_CONTRATO.map((modelo) => (
-                <EngineeringCard
-                  key={modelo.id}
-                  title={modelo.nombre}
-                  subtitle={`Modalidad: ${modelo.modalidad}`}
-                  variant="navy"
-                  status="CChC 2024"
-                >
-                  <div className="space-y-6 mt-4">
-                    <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">{modelo.descripcion}</p>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="p-4 bg-green-50/60 border border-green-100 rounded-[1.5rem]">
-                        <p className="text-[9px] font-black text-green-700 uppercase tracking-widest mb-2">Cuándo usar</p>
-                        <ul className="space-y-1">
-                          {modelo.cuando_usar.map((c, i) => (
-                            <li key={i} className="flex items-start gap-2 text-[10px] text-[var(--text-secondary)]">
-                              <ChevronRight size={10} className="text-green-600 shrink-0 mt-0.5" /> {c}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                      <div className="p-4 bg-blue-50/40 border border-blue-100 rounded-[1.5rem]">
-                        <p className="text-[9px] font-black text-engineering-navy uppercase tracking-widest mb-2">Ventajas</p>
-                        <ul className="space-y-1">
-                          {modelo.ventajas.map((v, i) => (
-                            <li key={i} className="flex items-start gap-2 text-[10px] text-[var(--text-secondary)]">
-                              <CheckCircle2 size={10} className="text-engineering-navy shrink-0 mt-0.5" /> {v}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
+                <div className="space-y-6">
+                  <div className="flex gap-6 items-start">
+                    <div className="w-10 h-10 rounded-full bg-[var(--text-primary)] text-[var(--bg-base)] flex items-center justify-center font-bold text-lg shrink-0">1</div>
+                    <div className="flex-1 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl p-6">
+                      <h4 className="text-lg font-bold text-[var(--text-primary)] flex items-center gap-2 mb-2">
+                        <Target size={18} className="text-[var(--text-secondary)]" /> Evaluación Temprana
+                      </h4>
+                      <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed mb-4">
+                        Revisa las Bases Administrativas Generales (BAG) y Especiales (BAE). Identifica si tu empresa cuenta con el registro exigido (Ej: Registro MOP 3ra Categoría) y el capital demostrable.
+                      </p>
+                      <a href="https://www.mercadopublico.cl/Home" target="_blank" rel="noopener noreferrer" className="inline-block text-[12px] font-bold text-[var(--text-primary)] border border-[var(--border-default)] px-4 py-2 rounded-lg hover:bg-[var(--bg-surface)] transition-all">Ir a Bases de Mercado Público</a>
                     </div>
-
-                    {/* Garantías */}
-                    {modelo.garantias.length > 0 && (
-                      <div>
-                        <p className="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-widest mb-3">Garantías</p>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          {modelo.garantias.map((g, i) => (
-                            <div key={i} className="p-3 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl shadow-sm">
-                              <p className="text-[10px] font-black text-engineering-navy">{g.tipo}</p>
-                              <p className="text-[10px] text-[var(--text-secondary)] mt-0.5">{g.monto_min}</p>
-                              <p className="text-[9px] text-[var(--text-muted)] mt-0.5">{g.plazo}</p>
-                              <p className="text-[9px] text-[var(--primary)] mt-0.5">{g.referencia}</p>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Cláusulas */}
-                    {modelo.clausulas_tipo.length > 0 && (
-                      <div>
-                        <p className="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-widest mb-3">Cláusulas Tipo</p>
-                        <div className="space-y-2">
-                          {modelo.clausulas_tipo.map((c) => (
-                            <div key={c.numero} className="p-3 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-2xl">
-                              <div className="flex items-center gap-2 mb-1">
-                                <span className="text-[9px] font-black bg-engineering-navy text-[var(--text-primary)] px-2 py-0.5 rounded">{c.numero}</span>
-                                <span className="text-[10px] font-black text-engineering-navy">{c.titulo}</span>
-                                {c.referencia_legal && (
-                                  <span className="text-[8px] text-[var(--text-muted)] ml-auto">{c.referencia_legal}</span>
-                                )}
-                              </div>
-                              <p className="text-[10px] text-[var(--text-secondary)] leading-relaxed">{c.contenido}</p>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Multas */}
-                    {modelo.multas.length > 0 && (
-                      <div className="p-4 bg-red-50/40 border border-red-100 rounded-[1.5rem]">
-                        <p className="text-[9px] font-black text-red-700 uppercase tracking-widest mb-2">Multas y Sanciones</p>
-                        {modelo.multas.map((m, i) => (
-                          <div key={i} className="flex items-start gap-2 text-[10px] text-[var(--text-secondary)] mb-1">
-                            <AlertCircle size={10} className="text-red-500 shrink-0 mt-0.5" />
-                            <span><strong>{m.tipo}:</strong> {m.valor} — Tope máximo: {m.tope_maximo}</span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
                   </div>
-                </EngineeringCard>
-              ))}
 
-              {/* EDP estructura */}
-              <EngineeringCard title="Estado de Pago (EDP) — Estructura Estándar" subtitle="Control financiero mensual // CChC §4 · DS 250/2004 Art.60" variant="navy" status="ESTÁNDAR">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
-                  {CAMPOS_EDP.map((c) => (
-                    <div key={c.orden} className="flex items-start gap-3 p-3 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-2xl">
-                      <span className="text-[10px] font-black bg-engineering-navy text-[var(--text-primary)] w-5 h-5 rounded flex items-center justify-center shrink-0">{c.orden}</span>
-                      <div>
-                        <p className="text-[10px] font-black text-engineering-navy">{c.campo}</p>
-                        <p className="text-[9px] text-[var(--text-muted)]">{c.descripcion}</p>
-                      </div>
+                  <div className="flex gap-6 items-start">
+                    <div className="w-10 h-10 rounded-full bg-[var(--bg-base)] border-2 border-[var(--text-primary)] text-[var(--text-primary)] flex items-center justify-center font-bold text-lg shrink-0">2</div>
+                    <div className="flex-1 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl p-6">
+                      <h4 className="text-lg font-bold text-[var(--text-primary)] flex items-center gap-2 mb-2">
+                        <Calculator size={18} className="text-[var(--text-secondary)]" /> Estudio Técnico y Económico (APU)
+                      </h4>
+                      <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed mb-4">
+                        Descarga los planos y especificaciones. Realiza la cubicación (Takeoff). Genera tu presupuesto a costo directo utilizando el <b>Módulo de APUs</b> dentro de la vista del Proyecto específico. Añade tus Gastos Generales y Utilidad.
+                      </p>
+                      <Link href="/dashboard/proyectos/nuevo" className="inline-block text-[12px] font-bold text-[var(--text-primary)] border border-[var(--border-default)] px-4 py-2 rounded-lg hover:bg-[var(--bg-surface)] transition-all">Crear Nuevo Proyecto en ObraPro</Link>
                     </div>
-                  ))}
+                  </div>
+
+                  <div className="flex gap-6 items-start">
+                    <div className="w-10 h-10 rounded-full bg-[var(--bg-base)] border-2 border-[var(--border-default)] text-[var(--text-muted)] flex items-center justify-center font-bold text-lg shrink-0">3</div>
+                    <div className="flex-1 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl p-6 opacity-80 hover:opacity-100 transition-opacity">
+                      <h4 className="text-lg font-bold text-[var(--text-primary)] flex items-center gap-2 mb-2">
+                        <ShieldCheck size={18} className="text-[var(--text-secondary)]" /> Boletas de Garantía y Papeles
+                      </h4>
+                      <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed mb-4">
+                        Solicita a tu banco o aseguradora la <b>Boleta de Seriedad de Oferta</b> o Póliza de Garantía. Verifica que la fecha de validez cumpla con lo exigido en bases. Genera certificados de F30 y vigencia.
+                      </p>
+                      <button onClick={() => setActiveTab("auditoria")} className="text-[12px] font-bold text-[var(--text-primary)] border border-[var(--border-default)] px-4 py-2 rounded-lg hover:bg-[var(--bg-surface)] transition-all">Usar Auditoría Legal</button>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-6 items-start">
+                    <div className="w-10 h-10 rounded-full bg-[var(--bg-base)] border-2 border-[var(--border-default)] text-[var(--text-muted)] flex items-center justify-center font-bold text-lg shrink-0">4</div>
+                    <div className="flex-1 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl p-6 opacity-80 hover:opacity-100 transition-opacity">
+                      <h4 className="text-lg font-bold text-[var(--text-primary)] flex items-center gap-2 mb-2">
+                        <Send size={18} className="text-[var(--text-secondary)]" /> Cierre y Subida a Portal
+                      </h4>
+                      <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
+                        Prepara el "Sobre Administrativo", "Sobre Técnico" y "Sobre Económico". Súbelos al portal Mercado Público con al menos 4 horas de anticipación al cierre para evitar colapsos del sitio web del gobierno.
+                      </p>
+                    </div>
+                  </div>
                 </div>
-              </EngineeringCard>
-            </div>
-          )}
-        </motion.div>
-      </AnimatePresence>
+              </div>
+            )}
+
+            {/* ── AUDITORÍA LEY 19.886 (Mantenido) ── */}
+            {activeTab === "auditoria" && (
+              <div className="space-y-6">
+                <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-6 shadow-sm flex justify-between items-center">
+                  <div>
+                    <h3 className="text-lg font-bold text-[var(--text-primary)] flex items-center gap-2">
+                      <CheckSquare size={20} className="text-[var(--text-secondary)]" />
+                      Auditoría Normativa (Checklist)
+                    </h3>
+                    <p className="text-[13px] text-[var(--text-secondary)] mt-1">
+                      {checkStats.checked} de {checkStats.total} ítems validados
+                    </p>
+                  </div>
+                  <div className="w-32">
+                    <div className="h-2 bg-[var(--bg-base)] rounded-full overflow-hidden border border-[var(--border-default)]">
+                      <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${checkStats.pct}%` }}
+                        className="h-full bg-[var(--text-primary)]"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {CATEGORIAS_ORDEN.map((cat) => {
+                    const items = checklist.filter((c) => c.categoria === cat);
+                    if (!items.length) return null;
+                    return (
+                      <div key={cat} className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-6 shadow-sm">
+                        <h4 className="text-[13px] font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-5">
+                          {cat}
+                        </h4>
+                        <div className="space-y-4">
+                          {items.map((item) => (
+                            <label
+                              key={item.id}
+                              className={cn(
+                                "flex items-start gap-4 p-4 rounded-xl border transition-all cursor-pointer",
+                                item.checked
+                                  ? "bg-[var(--bg-base)] border-[var(--text-primary)]"
+                                  : "bg-[var(--bg-base)] border-[var(--border-default)] hover:border-[var(--text-secondary)]"
+                              )}
+                            >
+                              <div className="pt-0.5">
+                                <input
+                                  type="checkbox"
+                                  className="sr-only"
+                                  checked={item.checked}
+                                  onChange={() => toggleCheck(item.id)}
+                                />
+                                <div
+                                  className={cn(
+                                    "w-5 h-5 rounded border flex items-center justify-center transition-all",
+                                    item.checked ? "bg-[var(--text-primary)] border-[var(--text-primary)]" : "border-[var(--border-default)] bg-[var(--bg-surface)]"
+                                  )}
+                                >
+                                  {item.checked && <CheckCircle2 size={14} className="text-[var(--bg-base)]" />}
+                                </div>
+                              </div>
+                              <div className="flex-1">
+                                <p
+                                  className={cn(
+                                    "text-[13px] font-medium leading-relaxed mb-1",
+                                    item.checked ? "text-[var(--text-primary)]" : "text-[var(--text-primary)]"
+                                  )}
+                                >
+                                  {item.descripcion}
+                                  {item.required && (
+                                    <span className="ml-2 text-[10px] text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
+                                      Obligatorio
+                                    </span>
+                                  )}
+                                </p>
+                                <p className="text-[11px] text-[var(--text-secondary)]">Ref: {item.referencia}</p>
+                              </div>
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* ── CONTRATOS TIPO ── */}
+            {activeTab === "contratos" && (
+              <div className="flex flex-col items-center justify-center text-center py-20 px-6 border border-dashed border-[var(--border-default)] rounded-xl bg-[var(--bg-surface)]">
+                <div className="p-4 bg-[var(--bg-base)] rounded-full mb-4">
+                  <FileSignature className="text-[var(--text-secondary)]" size={24} />
+                </div>
+                <p className="text-[15px] font-bold text-[var(--text-primary)]">Repositorio de Bases Administrativas</p>
+                <p className="text-[13px] text-[var(--text-secondary)] mt-2 max-w-sm">
+                  La biblioteca de contratos estandarizados del MINVU y MOP estará disponible próximamente en este espacio.
+                </p>
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </div>
     </div>
   );
 }

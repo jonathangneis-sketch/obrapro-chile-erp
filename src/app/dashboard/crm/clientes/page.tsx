@@ -2,6 +2,7 @@
 
 import { toast } from "sonner";
 import React, { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { ClienteRepository } from "@/lib/repositories/ClienteRepository";
@@ -19,7 +20,8 @@ import {
   Archive,
   ChevronRight,
   Check,
-  Users
+  Users,
+  ChevronLeft
 } from "lucide-react";
 
 // ── Estilos del design system (Tailwind) ──────────────────────────────────────
@@ -212,8 +214,12 @@ export default function ClientesPage() {
   return (
     <div className="p-8 md:p-10 lg:p-12 min-h-screen flex flex-col gap-8 bg-transparent">
       {/* ── Header ── */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-6">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-6 mb-2">
         <div>
+          <Link href="/dashboard/crm" className="inline-flex items-center gap-2 text-[13px] font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors mb-4">
+            <ChevronLeft size={16} />
+            Volver a Gestión Comercial
+          </Link>
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl bg-[var(--primary)]/10 flex items-center justify-center">
               <Users size={20} className="text-[var(--primary)]" />

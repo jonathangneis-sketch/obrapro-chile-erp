@@ -8,6 +8,7 @@ import {
   FileText,
   Briefcase,
   ArrowUpRight,
+  ChevronLeft,
 } from "lucide-react";
 
 export default function CRMHubPage() {
@@ -45,6 +46,10 @@ export default function CRMHubPage() {
     <div className="relative min-h-screen p-6 md:p-12 lg:p-16 max-w-7xl mx-auto">
       {/* Header */}
       <div className="relative z-10 mb-16 flex flex-col gap-4">
+        <Link href="/dashboard" className="inline-flex items-center gap-2 text-[13px] font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors w-fit mb-2">
+          <ChevronLeft size={16} />
+          Volver al Dashboard
+        </Link>
         <div className="flex items-center gap-3">
           <div className="w-2 h-2 rounded-full bg-teal-500 shadow-[0_0_10px_rgba(20,184,166,0.8)]" />
           <span className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em]">
