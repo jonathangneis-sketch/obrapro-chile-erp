@@ -114,14 +114,14 @@ const MAIN_NAV: NavItem[] = [
   },
 
   {
-    id: "sec_precon",
-    name: "Preconstrucción",
+    id: "sec_estudios_proyectos",
+    name: "Estudios y Proyectos",
     icon: Layers,
     isSection: true,
   },
   {
-    id: "projects",
-    name: "Proyectos",
+    id: "proyectos",
+    name: "Portafolio de Proyectos",
     icon: FolderOpen,
     permission: "proyectos",
     href: "/dashboard/proyectos",
@@ -134,6 +134,13 @@ const MAIN_NAV: NavItem[] = [
     href: "/dashboard/licitacion",
   },
   {
+    id: "ingenieria",
+    name: "Ingeniería y WEDGE",
+    icon: FlaskConical,
+    permission: "proyectos",
+    href: "/dashboard/ingenieria",
+  },
+  {
     id: "catalogo",
     name: "Catálogo de Recursos",
     icon: Package,
@@ -142,7 +149,7 @@ const MAIN_NAV: NavItem[] = [
   },
   {
     id: "apus",
-    name: "Catálogo de APU",
+    name: "Bases de Datos APU",
     icon: GitMerge,
     permission: "proyectos",
     href: "/dashboard/apus",
@@ -150,20 +157,27 @@ const MAIN_NAV: NavItem[] = [
 
   {
     id: "sec_empresa",
-    name: "Empresa",
+    name: "Gestión Corporativa",
     icon: Layers,
     isSection: true,
   },
   {
+    id: "rrhh",
+    name: "Capital Humano",
+    icon: Users,
+    permission: "rrhh",
+    href: "/dashboard/rrhh",
+  },
+  {
     id: "finanzas",
-    name: "Finanzas",
+    name: "Finanzas y Tesorería",
     icon: DollarSign,
     permission: "finanzas",
     href: "/dashboard/finanzas",
   },
   {
     id: "abastecimiento",
-    name: "Abastecimiento",
+    name: "Abastecimiento y OC",
     icon: Truck,
     permission: "control_obra",
     href: "/dashboard/abastecimiento",
@@ -174,13 +188,6 @@ const MAIN_NAV: NavItem[] = [
     icon: HardHat,
     permission: "activos",
     href: "/dashboard/activos",
-  },
-  {
-    id: "rrhh",
-    name: "Capital Humano",
-    icon: Users,
-    permission: "rrhh",
-    href: "/dashboard/rrhh",
   },
   {
     id: "crm",
@@ -199,15 +206,22 @@ const MAIN_NAV: NavItem[] = [
 
   {
     id: "sec_recursos",
-    name: "Recursos",
+    name: "Inteligencia y Recursos",
     icon: Layers,
     isSection: true,
   },
   {
     id: "reportes",
-    name: "Reportes",
+    name: "Reportes y BI",
     icon: PieChart,
     href: "/dashboard/reportes",
+  },
+  {
+    id: "normativa-tecnica",
+    name: "Normativa y Calidad",
+    icon: ScrollText,
+    permission: "proyectos",
+    href: "/dashboard/normativas",
   },
   {
     id: "biblioteca",
@@ -216,15 +230,8 @@ const MAIN_NAV: NavItem[] = [
     href: "/dashboard/biblioteca",
   },
   {
-    id: "normativa-tecnica",
-    name: "Normativa Técnica",
-    icon: ScrollText,
-    permission: "proyectos",
-    href: "/dashboard/normativas",
-  },
-  {
     id: "academia",
-    name: "Academia",
+    name: "Academia ObraPro",
     icon: GraduationCap,
     href: "/dashboard/academia",
   },
@@ -396,21 +403,37 @@ function LogoObraPro({ onClose }: { onClose?: () => void }) {
           </div>
         </div>
       </div>
-      {onClose && (
+
+      <div className="flex items-center gap-1">
+        {/* Toggle para ocultar sidebar (desktop) */}
         <button
-          onClick={onClose}
-          className="p-1 transition-colors lg:hidden"
+          onClick={() => {
+            const isCollapsed = document.body.classList.contains("sidebar-collapsed");
+            document.body.classList.toggle("sidebar-collapsed", !isCollapsed);
+            try { localStorage.setItem("obrapro_sidebar_collapsed", String(!isCollapsed)); } catch {}
+          }}
+          className="hidden lg:flex p-1.5 transition-colors rounded-lg hover:bg-[var(--bg-subtle)]"
           style={{ color: "var(--text-muted)" }}
-          onMouseEnter={(e) =>
-            (e.currentTarget.style.color = "var(--text-primary)")
-          }
-          onMouseLeave={(e) =>
-            (e.currentTarget.style.color = "var(--text-muted)")
-          }
+          onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text-primary)")}
+          onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-muted)")}
+          title="Ocultar panel (como ChatGPT)"
+          id="btn-collapse-sidebar"
         >
-          <X size={16} />
+          <ChevronLeft size={16} />
         </button>
-      )}
+
+        {onClose && (
+          <button
+            onClick={onClose}
+            className="p-1 transition-colors lg:hidden"
+            style={{ color: "var(--text-muted)" }}
+            onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text-primary)")}
+            onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-muted)")}
+          >
+            <X size={16} />
+          </button>
+        )}
+      </div>
     </div>
   );
 }
@@ -482,10 +505,20 @@ function MainNav({ onClose }: { onClose?: () => void }) {
     return map;
   }, []);
 
+  const AJUSTES_ITEMS = [
+    { name: "Perfil Empresa", href: "/dashboard/empresa/perfil", icon: Building2 },
+    { name: "Suscripción y Pagos", href: "/dashboard/billing", icon: CreditCard },
+    { name: "Configuración General", href: "/dashboard/configuracion", icon: FileCog },
+    { name: "Gestión de Equipo", href: "/dashboard/configuracion/equipo", icon: Users },
+    { name: "Roles y RBAC", href: "/dashboard/configuracion/roles-rbac", icon: ShieldCheck },
+    { name: "Integraciones API", href: "/dashboard/configuracion/integraciones", icon: Zap },
+  ];
+
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
-    sec_precon: true,
+    sec_estudios_proyectos: true,
     sec_empresa: false,
     sec_recursos: false,
+    sec_ajustes: false,
   });
 
   // Si la ruta activa vive dentro de una sección cerrada, se abre sola.
@@ -495,6 +528,11 @@ function MainNav({ onClose }: { onClose?: () => void }) {
     );
     const sec = activo ? sectionOfItem[activo.id] : "";
     if (sec) setOpenSections((prev) => (prev[sec] ? prev : { ...prev, [sec]: true }));
+
+    const ajustesActivo = AJUSTES_ITEMS.some((it) => isActive(it.href));
+    if (ajustesActivo) {
+      setOpenSections((prev) => (prev.sec_ajustes ? prev : { ...prev, sec_ajustes: true }));
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
@@ -659,57 +697,46 @@ function MainNav({ onClose }: { onClose?: () => void }) {
         })}
 
         <div
-          className="mt-6 pt-6 space-y-1"
+          className="mt-6 pt-6"
           style={{ borderTop: "1px solid var(--border-subtle)" }}
         >
-          {[
-            {
-              name: "Empresa",
-              href: "/dashboard/empresa/perfil",
-              icon: Building2,
-            },
-            {
-              name: "Suscripción",
-              href: "/dashboard/billing",
-              icon: CreditCard,
-            },
-            {
-              name: "Configuración",
-              href: "/dashboard/configuracion",
-              icon: FileCog,
-            },
-            {
-              name: "Equipo",
-              href: "/dashboard/configuracion/equipo",
-              icon: Users,
-            },
-            {
-              name: "Integraciones",
-              href: "/dashboard/configuracion/integraciones",
-              icon: Zap,
-            },
-            {
-              name: "Roles y RBAC",
-              href: "/dashboard/configuracion/roles-rbac",
-              icon: ShieldCheck,
-            },
-          ].map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={onClose}
-              className="block group mb-1"
-            >
-              <div className="flex items-center gap-3.5 px-4 py-2.5 rounded-[14px] text-[var(--text-secondary)] text-[12px] font-medium font-sora tracking-wide transition-all duration-300 hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] border border-transparent hover:border-[var(--border-subtle)]">
-                <item.icon
-                  size={16}
-                  className="flex-shrink-0 text-[var(--text-muted)] group-hover:text-[var(--text-primary)]"
-                  strokeWidth={2}
-                />
-                <span>{item.name}</span>
-              </div>
-            </Link>
-          ))}
+          <button
+            onClick={() => toggleSection("sec_ajustes")}
+            aria-expanded={openSections.sec_ajustes ?? false}
+            className="w-full mb-3 px-4 flex items-center gap-3 group cursor-pointer"
+          >
+            <span className="text-[9px] font-bold font-sora uppercase tracking-[0.25em] text-[var(--text-muted)] opacity-70 group-hover:opacity-100 transition-opacity">
+              Ajustes y Sistema
+            </span>
+            <div className="flex-1 h-px bg-gradient-to-r from-[var(--border-strong)] to-transparent opacity-20" />
+            <ChevronDown
+              size={13}
+              className="text-[var(--text-muted)] opacity-60 transition-transform duration-200 flex-shrink-0"
+              style={{ transform: (openSections.sec_ajustes ?? false) ? "none" : "rotate(-90deg)" }}
+            />
+          </button>
+
+          {(openSections.sec_ajustes ?? false) && (
+            <div className="space-y-1">
+              {AJUSTES_ITEMS.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={onClose}
+                  className="block group mb-1"
+                >
+                  <div className="flex items-center gap-3.5 px-4 py-2.5 rounded-[14px] text-[var(--text-secondary)] text-[12px] font-medium font-sora tracking-wide transition-all duration-300 hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] border border-transparent hover:border-[var(--border-subtle)]">
+                    <item.icon
+                      size={16}
+                      className="flex-shrink-0 text-[var(--text-muted)] group-hover:text-[var(--text-primary)]"
+                      strokeWidth={2}
+                    />
+                    <span>{item.name}</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </nav>
 
@@ -799,7 +826,7 @@ function ProjectNav({
       className="flex flex-col h-full bg-transparent"
       style={{ borderRight: "1px solid var(--border-subtle)" }}
     >
-      {/* Header — volver */}
+      <LogoObraPro onClose={onClose} />
       <div
         className="relative"
         style={{ borderBottom: "1px solid var(--border-subtle)" }}
@@ -1041,12 +1068,48 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
 // ── Export ─────────────────────────────────────────────────────────────────
 export default function Sidebar() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [isCollapsedState, setIsCollapsedState] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("obrapro_sidebar_collapsed");
+      if (saved === "true") {
+        document.body.classList.add("sidebar-collapsed");
+        setIsCollapsedState(true);
+      }
+    } catch {}
+
+    // Escuchar cambios en la clase body para sincronizar el botón flotante
+    const observer = new MutationObserver(() => {
+      setIsCollapsedState(document.body.classList.contains("sidebar-collapsed"));
+    });
+    observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <>
+      <style dangerouslySetInnerHTML={{__html: `
+        body.sidebar-collapsed #main-sidebar-aside {
+          width: 0px !important;
+          opacity: 0 !important;
+          margin-left: 0 !important;
+          transform: translateX(-100%) !important;
+        }
+      `}} />
+
       <button
-        onClick={() => setMobileOpen(true)}
-        className="lg:hidden fixed top-4 left-4 z-[60] p-2.5 rounded-xl shadow-[0_4px_12px_rgba(0,0,0,0.1)] backdrop-blur-md transition-colors"
+        onClick={() => {
+          setMobileOpen(true);
+          if (document.body.classList.contains("sidebar-collapsed")) {
+            document.body.classList.remove("sidebar-collapsed");
+            try { localStorage.setItem("obrapro_sidebar_collapsed", "false"); } catch {}
+          }
+        }}
+        className={cn(
+          "fixed top-4 left-4 z-[60] p-2.5 rounded-xl shadow-[0_4px_12px_rgba(0,0,0,0.1)] backdrop-blur-md transition-colors",
+          isCollapsedState ? "flex" : "lg:hidden"
+        )}
         style={{
           background: "var(--bg-surface)",
           border: "1px solid var(--border-default)",
@@ -1058,6 +1121,7 @@ export default function Sidebar() {
         onMouseLeave={(e) =>
           (e.currentTarget.style.color = "var(--text-secondary)")
         }
+        title="Mostrar panel lateral"
       >
         <Menu size={18} />
       </button>
@@ -1070,11 +1134,12 @@ export default function Sidebar() {
       )}
 
       <aside
+        id="main-sidebar-aside"
         className={cn(
           "flex flex-col flex-shrink-0",
           "fixed inset-y-0 left-0 z-[80]",
           "lg:static lg:z-auto",
-          "transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]",
+          "transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
           mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
           "w-[270px]",
           "h-[calc(100vh-24px)] my-3 ml-3 rounded-[2rem] overflow-hidden",
