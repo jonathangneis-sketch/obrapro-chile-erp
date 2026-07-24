@@ -301,19 +301,25 @@ export class FinanzasRepository {
    * Lee trabajadores activos de la colección raíz `trabajadores` (flat tenancy).
    * Distinta de `organizaciones/{orgId}/trabajadores` usada por RRHHRepo.
    * Se usa solo para calcular costo de nómina proyectada en Flujo de Caja.
+   *
+   * ⚠ FIX BUG (23-jul-2026): filtraba `estado == "Activo"` (mayúscula) y leía
+   * `sueldo_base` (snake_case) — el modelo canónico Trabajador (@/types/rrhh,
+   * usado por el módulo Capital Humano) usa `estado: "activo"` (minúscula) y
+   * `sueldoBase` (camelCase). La query nunca matcheaba nada: la proyección de
+   * nómina en Flujo de Caja estaba silenciosamente vacía siempre.
    */
   static async getTrabajadoresActivos(
     orgId: string,
-  ): Promise<{ id: string; sueldo_base?: number }[]> {
+  ): Promise<{ id: string; sueldoBase?: number }[]> {
     const q = query(
       collection(db, "trabajadores"),
       where("organizationId", "==", orgId),
-      where("estado", "==", "Activo"),
+      where("estado", "==", "activo"),
     );
     const snap = await getDocs(q);
     return snap.docs.map((d) => ({
       id: d.id,
-      sueldo_base: d.data()?.sueldo_base as number | undefined,
+      sueldoBase: d.data()?.sueldoBase as number | undefined,
     }));
   }
 }

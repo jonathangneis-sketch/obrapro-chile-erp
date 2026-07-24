@@ -155,7 +155,7 @@ function FlujoCajaModule() {
         // Calcular nómina mensual
         let totalNomina = 0;
         trabajadores.forEach((t) => {
-          totalNomina += t.sueldo_base ?? 0;
+          totalNomina += t.sueldoBase ?? 0;
         });
 
         // Inyectar nómina como facturas virtuales (egresos) para fin de este mes y fin del próximo
