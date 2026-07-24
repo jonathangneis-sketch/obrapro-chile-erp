@@ -40,6 +40,27 @@ export interface FacturaCxC extends FacturaFinanzas {
 
 export type FacturaInput = Omit<FacturaFinanzas, "id" | "_fuente">;
 
+/**
+ * Cuenta por Cobrar — creada por `edpToCxc()` cuando un EDP de proyecto es
+ * aprobado por el mandante (ver EstadosPagoView.tsx). Claves reales escritas
+ * por ese puente (corregido jul-2026, ver comentario en edpToCxc.ts).
+ */
+export interface CuentaPorCobrar {
+  id: string;
+  organizationId: string;
+  edpId: string;
+  proyectoId: string;
+  projectId: string;
+  mandanteId: string;
+  numeroEdp: number | null;
+  nombreCorto: string | null;
+  monto: number;
+  montoNeto: number;
+  montoTotal: number;
+  fechaEmisionCxC: string;
+  estadoCobranza: "pendiente" | "cobrado";
+}
+
 export interface Presupuesto {
   id: string;
   organizationId: string;
