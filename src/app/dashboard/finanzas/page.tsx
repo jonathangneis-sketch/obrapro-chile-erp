@@ -10,131 +10,265 @@ import {
   Receipt,
   PieChart,
   BarChart3,
-  ArrowUpRight,
+  ArrowRight,
 } from "lucide-react";
 
-export default function FinanzasHubPage() {
-  const MODULES = [
-    {
-      title: "Tesorería",
-      description: "Conciliación bancaria, cartolas y posiciones de liquidez.",
-      href: "/dashboard/finanzas/tesoreria",
-      icon: DollarSign,
-      color: "text-emerald-500",
-      bgHover: "hover:bg-emerald-500/5 hover:border-emerald-500/30",
-      glow: "bg-emerald-500",
-    },
-    {
-      title: "Cuentas por Cobrar",
-      description: "Estados de pago emitidos, anticipos y gestión de cobranza.",
-      href: "/dashboard/finanzas/cxc",
-      icon: TrendingUp,
-      color: "text-[var(--primary)]",
-      bgHover: "hover:bg-blue-500/5 hover:border-blue-500/30",
-      glow: "bg-blue-500",
-    },
-    {
-      title: "Cuentas por Pagar",
-      description:
-        "Nóminas de pago, retenciones y control de deuda a proveedores.",
-      href: "/dashboard/finanzas/cxp",
-      icon: FileText,
-      color: "text-rose-500",
-      bgHover: "hover:bg-rose-500/5 hover:border-rose-500/30",
-      glow: "bg-rose-500",
-    },
-    {
-      title: "Flujo de Caja",
-      description:
-        "Proyecciones financieras, análisis de burn rate y capital de trabajo.",
-      href: "/dashboard/finanzas/flujo-caja",
-      icon: Activity,
-      color: "text-indigo-500",
-      bgHover: "hover:bg-indigo-500/5 hover:border-indigo-500/30",
-      glow: "bg-indigo-500",
-    },
-    {
-      title: "Facturación",
-      description: "Centro de facturación electrónica e integración con SII.",
-      href: "/dashboard/finanzas/facturacion",
-      icon: Receipt,
-      color: "text-amber-500",
-      bgHover: "hover:bg-amber-500/5 hover:border-amber-500/30",
-      glow: "bg-amber-500",
-    },
-    {
-      title: "Presupuestos",
-      description: "Control presupuestario, variaciones y versiones base.",
-      href: "/dashboard/finanzas/presupuestos",
-      icon: PieChart,
-      color: "text-purple-500",
-      bgHover: "hover:bg-purple-500/5 hover:border-purple-500/30",
-      glow: "bg-purple-500",
-    },
-    {
-      title: "Tributario / F29",
-      description:
-        "Consolidación para pago de impuestos, centralización de IVA y balance.",
-      href: "/dashboard/finanzas/tributario",
-      icon: BarChart3,
-      color: "text-cyan-500",
-      bgHover: "hover:bg-cyan-500/5 hover:border-cyan-500/30",
-      glow: "bg-cyan-500",
-    },
-  ];
+// ── Paletas de acento — clases LITERALES (Tailwind JIT no genera clases
+// armadas por template string tipo `bg-${accent}-500/10`; deben existir tal
+// cual en el código fuente para que el compilador las incluya en el build). ──
+const ACCENT_CLASSES: Record<
+  string,
+  { halo: string; iconBg: string; iconText: string; iconBorder: string }
+> = {
+  blue: { halo: "bg-blue-500/5", iconBg: "bg-blue-500/10", iconText: "text-blue-500", iconBorder: "border-blue-500/20" },
+  emerald: { halo: "bg-emerald-500/5", iconBg: "bg-emerald-500/10", iconText: "text-emerald-500", iconBorder: "border-emerald-500/20" },
+  rose: { halo: "bg-rose-500/5", iconBg: "bg-rose-500/10", iconText: "text-rose-500", iconBorder: "border-rose-500/20" },
+  indigo: { halo: "bg-indigo-500/5", iconBg: "bg-indigo-500/10", iconText: "text-indigo-500", iconBorder: "border-indigo-500/20" },
+  amber: { halo: "bg-amber-500/5", iconBg: "bg-amber-500/10", iconText: "text-amber-500", iconBorder: "border-amber-500/20" },
+  purple: { halo: "bg-purple-500/5", iconBg: "bg-purple-500/10", iconText: "text-purple-500", iconBorder: "border-purple-500/20" },
+  cyan: { halo: "bg-cyan-500/5", iconBg: "bg-cyan-500/10", iconText: "text-cyan-500", iconBorder: "border-cyan-500/20" },
+};
+
+// ── Configuración de módulos ────────────────────────────────────────────────
+
+interface ModuleConfig {
+  title: string;
+  description: string;
+  href: string;
+  icon: React.ElementType;
+  accent: keyof typeof ACCENT_CLASSES;
+  normativa: string;
+  isPending?: boolean;
+  group: "ingresos" | "egresos" | "planificacion" | "tesoreria";
+}
+
+const MODULES: ModuleConfig[] = [
+  {
+    title: "Facturación",
+    description: "Centro de facturación electrónica e integración con SII.",
+    href: "/dashboard/finanzas/facturacion",
+    icon: Receipt,
+    accent: "amber",
+    normativa: "DTE · Res. SII",
+    group: "ingresos",
+  },
+  {
+    title: "Cuentas por Cobrar",
+    description: "Estados de pago emitidos, anticipos y gestión de cobranza.",
+    href: "/dashboard/finanzas/cxc",
+    icon: TrendingUp,
+    accent: "blue",
+    normativa: "Gestión de Cobranza",
+    group: "ingresos",
+  },
+  {
+    title: "Cuentas por Pagar",
+    description: "Nóminas de pago, retenciones y control de deuda a proveedores.",
+    href: "/dashboard/finanzas/cxp",
+    icon: FileText,
+    accent: "rose",
+    normativa: "Ley 21.131 (Pago 30 días)",
+    group: "egresos",
+  },
+  {
+    title: "Tributario / F29",
+    description: "Consolidación para pago de impuestos, centralización de IVA y balance.",
+    href: "/dashboard/finanzas/tributario",
+    icon: BarChart3,
+    accent: "cyan",
+    normativa: "DL 825 · Ley IVA",
+    group: "egresos",
+  },
+  {
+    title: "Presupuestos",
+    description: "Control presupuestario, variaciones y versiones base.",
+    href: "/dashboard/finanzas/presupuestos",
+    icon: PieChart,
+    accent: "purple",
+    normativa: "Control Presupuestario",
+    group: "planificacion",
+  },
+  {
+    title: "Flujo de Caja",
+    description: "Proyecciones financieras, análisis de burn rate y capital de trabajo.",
+    href: "/dashboard/finanzas/flujo-caja",
+    icon: Activity,
+    accent: "indigo",
+    normativa: "Capital de Trabajo",
+    group: "planificacion",
+  },
+  {
+    title: "Tesorería",
+    description: "Conciliación bancaria, cartolas y posiciones de liquidez.",
+    href: "/dashboard/finanzas/tesoreria",
+    icon: DollarSign,
+    accent: "emerald",
+    normativa: "Conciliación Bancaria",
+    isPending: true,
+    group: "tesoreria",
+  },
+];
+
+const GROUPS = [
+  { id: "ingresos", label: "Ingresos y Cobranza", description: "Facturación y cuentas por cobrar" },
+  { id: "egresos", label: "Egresos y Obligaciones", description: "Pagos a proveedores e impuestos" },
+  { id: "planificacion", label: "Planificación Financiera", description: "Presupuesto y proyección de caja" },
+  { id: "tesoreria", label: "Tesorería", description: "Liquidez y conciliación bancaria" },
+] as const;
+
+// ── Componente Tarjeta de Módulo ──────────────────────────────────────────────
+
+function ModuleCard({ mod, index }: { mod: ModuleConfig; index: number }) {
+  const Icon = mod.icon;
+  const accent = ACCENT_CLASSES[mod.accent];
 
   return (
-    <div className="relative min-h-screen p-6 md:p-12 lg:p-16 max-w-7xl mx-auto">
-      {/* Header */}
-      <div className="relative z-10 mb-16 flex flex-col gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.8)]" />
-          <span className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em]">
-            Hub de Operaciones
-          </span>
+    <Link
+      href={mod.href}
+      className="group relative flex flex-col justify-between p-7 rounded-3xl transition-all duration-500 bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:shadow-2xl overflow-hidden hover:-translate-y-1"
+    >
+      {/* Fondo sutil (Halo) en hover según el acento */}
+      <div className={`absolute inset-0 ${accent.halo} opacity-0 group-hover:opacity-100 transition-opacity duration-500`} />
+
+      {/* Cabecera de la Tarjeta */}
+      <div className="relative z-10 flex items-start justify-between mb-8">
+        <div className={`w-14 h-14 rounded-2xl flex items-center justify-center border ${accent.iconBg} ${accent.iconText} ${accent.iconBorder} group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 shadow-inner`}>
+          <Icon size={24} strokeWidth={1.5} />
         </div>
-        <h1 className="text-4xl md:text-6xl font-black text-[var(--text-primary)] tracking-tighter leading-none">
-          Dirección de{" "}
-          <span className="text-emerald-500 italic font-serif font-normal">
-            Finanzas
+
+        <div className="flex flex-col items-end gap-2">
+          <span className="font-mono text-[11px] font-black tracking-[0.2em] text-[var(--text-muted)] opacity-60">
+            {String(index).padStart(2, "0")}
           </span>
-        </h1>
-        <p className="text-sm md:text-base text-[var(--text-secondary)] max-w-2xl leading-relaxed mt-2">
-          Control absoluto de la salud financiera de la empresa. Facturación,
-          presupuestos, proyecciones y flujos de capital en tiempo real.
-        </p>
+          {mod.isPending && (
+            <span className="px-2.5 py-1 text-[9px] font-black uppercase tracking-wider bg-amber-500/10 text-amber-500 border border-amber-500/20 rounded-lg">
+              En Diseño
+            </span>
+          )}
+        </div>
       </div>
 
-      {/* Premium Bento Grid */}
-      <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {MODULES.map((mod, idx) => (
-          <Link
-            key={idx}
-            href={mod.href}
-            className={`group relative flex flex-col p-8 rounded-[2rem] bg-[var(--bg-surface)] dark:bg-[#0B0F17] border border-[var(--border-default)] /[0.05] shadow-xl shadow-slate-200/50 dark:shadow-none overflow-hidden transition-all duration-500 hover:-translate-y-1 ${mod.bgHover}`}
-          >
-            <div className="flex items-start justify-between mb-16 relative z-10">
-              <div
-                className={`w-14 h-14 rounded-2xl flex items-center justify-center bg-[var(--bg-base)] /[0.03] border border-[var(--border-subtle)] /[0.05] group-hover:scale-110 transition-transform duration-500 ${mod.color}`}
-              >
-                <mod.icon size={26} strokeWidth={1.5} />
-              </div>
-              <ArrowUpRight
-                size={24}
-                className="text-[var(--text-muted)] group-hover:text-[var(--text-primary)] dark:group-hover:text-[var(--text-primary)] transition-colors duration-300"
-              />
-            </div>
+      {/* Contenido de la Tarjeta */}
+      <div className="relative z-10">
+        <h3 className="font-sora text-xl font-bold tracking-tight text-[var(--text-primary)] mb-2 group-hover:text-[var(--primary)] transition-colors">
+          {mod.title}
+        </h3>
+        <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed font-medium min-h-[60px]">
+          {mod.description}
+        </p>
 
-            <div className="mt-auto relative z-10">
-              <h3 className="text-xl md:text-2xl font-bold tracking-tight text-[var(--text-primary)] mb-3">
-                {mod.title}
-              </h3>
-              <p className="text-sm text-[var(--text-secondary)] font-medium leading-relaxed">
-                {mod.description}
-              </p>
+        <div className="mt-6 flex items-center justify-between border-t border-[var(--border-subtle)] pt-5">
+          <div className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider uppercase text-[var(--text-muted)]">
+            <Receipt size={12} className="text-[var(--text-muted)]" />
+            {mod.normativa}
+          </div>
+          <div className="w-8 h-8 rounded-full bg-[var(--bg-elevated)] flex items-center justify-center border border-[var(--border-subtle)] group-hover:bg-[var(--primary)] group-hover:border-[var(--primary)] transition-colors">
+            <ArrowRight size={14} className="text-[var(--text-secondary)] group-hover:text-white transition-colors" />
+          </div>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+// ── Componente principal ──────────────────────────────────────────────────────
+
+export default function FinanzasHubPage() {
+  const activos = MODULES.filter((m) => !m.isPending).length;
+
+  return (
+    <div className="min-h-screen max-w-[1400px] mx-auto px-6 md:px-12 pb-24 pt-12">
+      {/* Header Premium */}
+      <div className="mb-16 md:mb-20">
+        <div className="flex items-center gap-3 mb-6">
+          <div className="relative flex items-center justify-center w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+            <div className="absolute inset-0 bg-emerald-500 rounded-xl blur-md opacity-20" />
+            <DollarSign size={16} className="text-emerald-500 relative z-10" />
+          </div>
+          <span className="text-[11px] font-black uppercase tracking-[0.25em] text-[var(--text-muted)]">
+            Centro de Operaciones / Módulo Principal
+          </span>
+        </div>
+
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+          <div className="max-w-3xl">
+            <h1 className="text-5xl md:text-6xl lg:text-7xl font-black tracking-tighter leading-[1.1] text-[var(--text-primary)] mb-6 font-sora">
+              Dirección de{" "}
+              <span className="italic font-serif font-normal text-emerald-500 relative">
+                Finanzas
+                <div className="absolute -bottom-2 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 to-transparent rounded-full" />
+              </span>
+            </h1>
+            <p className="text-base md:text-lg text-[var(--text-secondary)] leading-relaxed font-medium">
+              Control de la salud financiera de la empresa. Facturación, cuentas por cobrar y pagar, presupuestos, proyecciones de caja y consolidación tributaria en un solo lugar.
+            </p>
+          </div>
+
+          <div className="hidden lg:flex items-center gap-4 bg-[var(--bg-surface)] p-5 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
+            <div className="text-right">
+              <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Módulos Activos</div>
+              <div className="text-2xl font-black text-[var(--text-primary)]">{activos}<span className="text-sm font-medium text-[var(--text-muted)] ml-1">/{MODULES.length}</span></div>
             </div>
-          </Link>
-        ))}
+            <div className="w-px h-12 bg-[var(--border-subtle)]" />
+            <div className="text-left">
+              <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Estado del Sistema</div>
+              <div className="flex items-center gap-2 text-sm font-bold text-amber-500 bg-amber-500/10 px-3 py-1 rounded-lg">
+                <div className="w-2 h-2 bg-amber-500 rounded-full animate-pulse" />
+                Tesorería en Diseño
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Estructura Agrupada por Fases */}
+      <div className="space-y-16 md:space-y-24">
+        {GROUPS.map((group, gIdx) => {
+          const groupModules = MODULES.filter((m) => m.group === group.id);
+          const groupNumber = String(gIdx + 1).padStart(2, "0");
+
+          return (
+            <div key={group.id} className="relative">
+              {/* Línea conectora lateral (solo visual en desktop) */}
+              <div className="hidden lg:block absolute left-[31px] top-24 bottom-[-60px] w-px bg-gradient-to-b from-[var(--border-strong)] to-transparent opacity-20" />
+
+              <div className="flex flex-col lg:flex-row gap-8 lg:gap-16">
+
+                {/* Cabecera del Grupo (Columna Izquierda) */}
+                <div className="lg:w-1/4 shrink-0 relative z-10">
+                  <div className="sticky top-24">
+                    <div className="flex items-center gap-4 mb-4">
+                      <div className="w-16 h-16 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center shadow-inner font-mono text-xl font-black text-emerald-500">
+                        {groupNumber}
+                      </div>
+                      <div className="h-px flex-1 bg-[var(--border-subtle)] lg:hidden" />
+                    </div>
+                    <h2 className="font-sora text-2xl font-black tracking-tight text-[var(--text-primary)] mb-3 leading-tight">
+                      {group.label}
+                    </h2>
+                    <p className="text-sm text-[var(--text-secondary)] leading-relaxed font-medium">
+                      {group.description}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Tarjetas del Grupo (Columna Derecha) */}
+                <div className="lg:w-3/4">
+                  <div className="grid gap-6 grid-cols-1 md:grid-cols-2">
+                    {groupModules.map((mod) => (
+                      <ModuleCard
+                        key={mod.href}
+                        mod={mod}
+                        index={MODULES.indexOf(mod) + 1}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
