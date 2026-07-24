@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { useSearchParams, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
+import LiquidacionFormModal from "@/components/rrhh/LiquidacionFormModal";
 import { useProGate } from "@/hooks/useProGate";
 import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
 import { HRRepository } from "@/lib/repositories/HRRepository";
@@ -243,51 +244,20 @@ function KpiCard({
   delay: number;
 }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay, duration: 0.2 }}
-      style={{
-        background: "var(--bg-surface)",
-        border: "1px solid var(--border-subtle)",
-        borderRadius: 12,
-        padding: "16px 20px",
-        display: "flex",
-        alignItems: "center",
-        gap: 14,
-      }}
-    >
-      <div
-        style={{
-          width: 38,
-          height: 38,
-          borderRadius: 10,
-          background: `${color}18`,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          flexShrink: 0,
-        }}
-      >
-        <Icon size={18} color={color} />
-      </div>
-      <div>
-        <div
-          style={{
-            fontSize: 20,
-            fontWeight: 700,
-            color: "var(--text-primary)",
-            fontFamily: "var(--font-mono)",
-            lineHeight: 1,
-          }}
-        >
-          {value}
+    <div className="bg-[var(--bg-surface)] p-6 rounded-[2rem] border border-[var(--border-subtle)] shadow-sm relative overflow-hidden group">
+      <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" style={{ backgroundImage: `linear-gradient(to right, ${color}10, transparent)` }} />
+      <div className="flex items-center gap-5 relative z-10">
+        <div className="w-14 h-14 rounded-2xl flex items-center justify-center border shadow-inner" style={{ backgroundColor: `${color}15`, color: color, borderColor: `${color}30` }}>
+          <Icon size={26} strokeWidth={2} />
         </div>
-        <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 3 }}>
-          {label}
+        <div>
+          <p className="text-[11px] font-extrabold uppercase tracking-[0.2em]" style={{ color: color }}>{label}</p>
+          <div className="flex items-end gap-2 mt-1">
+            <p className="text-4xl font-black font-sora tracking-tight text-[var(--text-primary)]">{value}</p>
+          </div>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }
 
@@ -475,56 +445,47 @@ function LiquidacionesInner() {
     valorUF,
   );
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!sesion?.organizationId || !form.trabajadorId || !user) return;
-    if (!tasaAFPInfo) {
-      alert(
-        `AFP "${form.afp || "(vacía)"}" no reconocida. Verifica el nombre exacto en la ficha del trabajador (Capital, Cuprum, Habitat, Modelo, PlanVital, Provida o Uno) antes de emitir la liquidación — no se puede calcular el descuento previsional sin esto.`,
-      );
-      return;
-    }
+  const handleSaveModal = async (formData: any, calcData: any, tasaAFPInfoParam: any, tasaCesantiaTrabajadorParam: number) => {
+    if (!sesion?.organizationId || !formData.trabajadorId || !user) return;
     setSaving(true);
     try {
-      // Mapeo al modelo canónico LiquidacionSueldo — snapshot legal del trabajador
-      // y porcentajes previsionales trazables al momento de la emisión.
       const saved = await hrRepo.saveLiquidacion(
         {
-          trabajadorId: form.trabajadorId,
-          trabajadorNombre: form.trabajadorNombre,
-          trabajadorRut: form.rut,
-          periodo: form.periodo,
-          sueldoBase: form.sueldoBase,
-          horasExtrasMonto: form.horasExtra,
-          gratificacionLegal: calc.gratificacion, // Art. 50 CT — 25% tope 4.75 IMM/12
-          totalImponible: calc.totalImponible,
-          asignacionMovilizacion: form.asignacionMovilidad,
+          trabajadorId: formData.trabajadorId,
+          trabajadorNombre: formData.trabajadorNombre,
+          trabajadorRut: formData.rut,
+          periodo: formData.periodo,
+          sueldoBase: formData.sueldoBase,
+          horasExtrasMonto: formData.horasExtra,
+          gratificacionLegal: calcData.gratificacion,
+          totalImponible: calcData.totalImponible,
+          asignacionMovilizacion: formData.asignacionMovilidad,
           asignacionColacion: 0,
-          viaticos: form.viaticos,
-          totalNoImponible: form.asignacionMovilidad + form.viaticos,
-          totalHaberes: calc.totalHaberes,
+          viaticos: formData.viaticos,
+          totalNoImponible: formData.asignacionMovilidad + formData.viaticos,
+          totalHaberes: calcData.totalHaberes,
           descuentoAFP: {
-            porcentaje: tasaAFPInfo.tasaTotal * 100,
-            monto: calc.descAFP,
-            institucion: form.afp || undefined,
+            porcentaje: tasaAFPInfoParam.tasaTotal * 100,
+            monto: calcData.descAFP,
+            institucion: formData.afp || undefined,
           },
           descuentoSalud: {
             porcentaje: TASA_SALUD_LEGAL * 100,
-            monto: calc.descSalud,
-            institucion: form.isapre || undefined,
+            monto: calcData.descSalud,
+            institucion: formData.isapre || undefined,
           },
-          descuentoSeguroCesantia: calc.descCesantia,
-          otrosDescuentos: form.descOtros,
-          totalDescuentos: calc.totalDescuentos,
-          alcanceLiquido: calc.liquido,
-          estado: form.estado,
+          descuentoSeguroCesantia: calcData.descCesantia,
+          otrosDescuentos: formData.descOtros,
+          totalDescuentos: calcData.totalDescuentos,
+          alcanceLiquido: calcData.liquido,
+          estado: formData.estado,
         },
         user,
       );
-      // Id determinístico trabajador+periodo: reemplaza si ya existía, no duplica.
       setItems((prev) => [saved, ...prev.filter((i) => i.id !== saved.id)]);
       setShowModal(false);
       setForm(emptyForm);
+      toast.success("Liquidación guardada y calculada correctamente");
     } catch (err) {
       console.error(err);
       toast.error(
@@ -578,91 +539,15 @@ function LiquidacionesInner() {
     );
 
   return (
-    <div style={{ padding: 24, background: "transparent", minHeight: "100vh" }}>
+    <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
       {/* Cabecera */}
-      <motion.div
-        initial={{ opacity: 0, y: -6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.2 }}
-        style={{
-          marginBottom: 20,
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-          <div
-            style={{
-              width: "48px",
-              height: "48px",
-              borderRadius: "16px",
-              background: "rgba(16,185,129,0.1)",
-              border: "1px solid rgba(16,185,129,0.2)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
-            }}
-          >
-            <FileText size={22} color="#10b981" />
-          </div>
-          <div>
-            <h1
-              style={{
-                fontSize: "30px",
-                fontWeight: 900,
-                color: "var(--text-primary)",
-                letterSpacing: "-0.03em",
-                margin: 0,
-              }}
-            >
-              Liquidaciones de Sueldo
-            </h1>
-            <p
-              style={{
-                color: "var(--text-secondary)",
-                fontSize: "13px",
-                margin: "4px 0 0 0",
-              }}
-            >
-              Cálculo y archivo de liquidaciones · Normativa laboral chilena
-            </p>
-          </div>
-        </div>
-        <button
-          onClick={() => {
-            setShowModal(true);
-            setForm(emptyForm);
-          }}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 7,
-            background: "var(--primary)",
-            color: "#fff",
-            border: "none",
-            borderRadius: 8,
-            padding: "9px 16px",
-            fontSize: 13,
-            fontWeight: 700,
-            cursor: "pointer",
-          }}
-        >
-          <Plus size={15} />
-          Emitir Liquidación
-        </button>
-      </motion.div>
+      <div className="mb-8">
+        <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight">Liquidaciones de Sueldo</h1>
+        <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">Cálculo y archivo de liquidaciones · Normativa laboral chilena</p>
+      </div>
 
       {/* KPIs */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(3,1fr)",
-          gap: 12,
-          marginBottom: 20,
-        }}
-      >
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
         <KpiCard
           label="Total nómina emitida"
           value={fmt(totalNomina)}
@@ -687,25 +572,27 @@ function LiquidacionesInner() {
       </div>
 
       {/* Búsqueda */}
-      <div style={{ position: "relative", width: 320, marginBottom: 16 }}>
-        <Search
-          size={13}
-          color="var(--text-muted)"
-          style={{
-            position: "absolute",
-            left: 10,
-            top: "50%",
-            transform: "translateY(-50%)",
-            pointerEvents: "none",
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+        <div className="relative w-full sm:w-96">
+          <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+          <input
+            type="text"
+            placeholder="Buscar por trabajador o RUT…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl pl-12 pr-4 py-3 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10 transition-all shadow-sm text-[var(--text-primary)]"
+          />
+        </div>
+        <button 
+          onClick={() => {
+            setShowModal(true);
+            setForm(emptyForm);
           }}
-        />
-        <input
-          type="text"
-          placeholder="Buscar por trabajador, RUT o periodo…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          style={{ ...inputSt, paddingLeft: 32 }}
-        />
+          className="shrink-0 flex items-center gap-2 bg-[var(--primary)] hover:bg-blue-600 text-white rounded-xl px-6 py-3 text-[13px] font-bold shadow-[0_4px_12px_rgba(37,99,235,0.3)] hover:shadow-[0_6px_16px_rgba(37,99,235,0.4)] transition-all"
+        >
+          <Plus size={18} strokeWidth={2.5} />
+          Emitir Liquidación
+        </button>
       </div>
 
       {/* Tabla */}
@@ -713,20 +600,13 @@ function LiquidacionesInner() {
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          style={{
-            padding: 56,
-            textAlign: "center",
-            background: "var(--bg-surface)",
-            border: "1px dashed var(--border-default)",
-            borderRadius: 12,
-          }}
+          className="bg-[var(--bg-surface)] p-14 text-center border border-dashed border-[var(--border-default)] rounded-2xl"
         >
           <FileText
-            size={28}
-            color="var(--text-muted)"
-            style={{ margin: "0 auto 10px" }}
+            size={32}
+            className="text-[var(--text-muted)] mx-auto mb-3"
           />
-          <p style={{ color: "var(--text-muted)", fontSize: 13, margin: 0 }}>
+          <p className="text-[var(--text-muted)] text-[14px] font-medium m-0">
             {items.length === 0
               ? "Sin liquidaciones emitidas."
               : "Sin resultados."}
@@ -734,643 +614,88 @@ function LiquidacionesInner() {
         </motion.div>
       ) : (
         <motion.div
-          initial={{ opacity: 0, y: 6 }}
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
-          style={{
-            background: "var(--bg-surface)",
-            borderRadius: 12,
-            border: "1px solid var(--border-subtle)",
-            overflow: "hidden",
-          }}
+          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[2rem] overflow-hidden shadow-2xl shadow-black/5"
         >
-          <table style={{ width: "100%", borderCollapse: "collapse" }}>
-            <thead>
-              <tr style={{ background: "var(--bg-elevated)" }}>
-                {[
-                  "Trabajador",
-                  "RUT",
-                  "Periodo",
-                  "Haberes",
-                  "Descuentos",
-                  "Líquido",
-                  "Estado",
-                  "",
-                ].map((h) => (
-                  <th
-                    key={h}
-                    style={{
-                      padding: "9px 14px",
-                      textAlign: "left",
-                      fontSize: 9.5,
-                      fontWeight: 800,
-                      color: "var(--text-muted)",
-                      textTransform: "uppercase",
-                      letterSpacing: "0.08em",
-                      borderBottom: "1px solid var(--border-subtle)",
-                    }}
-                  >
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((item, i) => (
-                <motion.tr
-                  key={item.id}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: i * 0.03 }}
-                  style={{
-                    borderBottom: "1px solid var(--border-subtle)",
-                    background: "transparent",
-                    transition: "background 0.1s",
-                  }}
-                  onMouseEnter={(e) =>
-                    ((e.currentTarget as HTMLTableRowElement).style.background =
-                      "var(--bg-elevated)")
-                  }
-                  onMouseLeave={(e) =>
-                    ((e.currentTarget as HTMLTableRowElement).style.background =
-                      "transparent")
-                  }
-                >
-                  <td style={{ padding: "14px 16px" }}>
-                    <div
-                      style={{ display: "flex", alignItems: "center", gap: 8 }}
-                    >
-                      <div
-                        style={{
-                          width: 28,
-                          height: 28,
-                          borderRadius: "50%",
-                          background: "var(--primary-muted)",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          flexShrink: 0,
-                        }}
-                      >
-                        <User size={13} color="var(--primary)" />
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
+                <tr>
+                  {["Trabajador", "Periodo", "Haberes", "Descuentos", "Líquido", "Estado", ""].map((h) => (
+                    <th key={h} className="px-8 py-5 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)] whitespace-nowrap">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((item, i) => (
+                  <tr key={item.id} className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors group">
+                    <td className="px-8 py-6">
+                      <div className="flex items-center gap-4">
+                        <div className="w-10 h-10 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center font-bold text-[14px] text-[var(--text-secondary)]">
+                          {item.trabajadorNombre.charAt(0)}
+                        </div>
+                        <div>
+                          <p className="text-[14px] font-bold text-[var(--text-primary)]">{item.trabajadorNombre}</p>
+                          <p className="text-[12px] font-mono text-[var(--text-muted)] mt-0.5">{item.trabajadorRut}</p>
+                        </div>
                       </div>
-                      <span
-                        style={{
-                          fontSize: 13,
-                          fontWeight: 600,
-                          color: "var(--text-primary)",
-                        }}
-                      >
-                        {item.trabajadorNombre}
-                      </span>
-                    </div>
-                  </td>
-                  <td
-                    style={{
-                      padding: "14px 16px",
-                      fontSize: 12,
-                      color: "var(--text-secondary)",
-                      fontFamily: "var(--font-mono)",
-                    }}
-                  >
-                    {item.trabajadorRut}
-                  </td>
-                  <td style={{ padding: "14px 16px" }}>
-                    <span
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 5,
-                        fontSize: 12,
-                        color: "var(--text-primary)",
-                        fontWeight: 600,
-                      }}
-                    >
-                      <Calendar size={11} color="var(--text-muted)" />
+                    </td>
+                    <td className="px-8 py-6 text-[13px] text-[var(--text-primary)] font-medium">
                       {item.periodo}
-                    </span>
-                  </td>
-                  <td
-                    style={{
-                      padding: "14px 16px",
-                      fontSize: 12,
-                      color: "var(--text-secondary)",
-                      fontFamily: "var(--font-mono)",
-                    }}
-                  >
-                    {fmt(item.totalHaberes)}
-                  </td>
-                  <td
-                    style={{
-                      padding: "14px 16px",
-                      fontSize: 12,
-                      color: "var(--status-error)",
-                      fontFamily: "var(--font-mono)",
-                    }}
-                  >
-                    −{fmt(item.totalDescuentos)}
-                  </td>
-                  <td
-                    style={{
-                      padding: "14px 16px",
-                      fontSize: 13,
-                      fontWeight: 700,
-                      color: "var(--status-success)",
-                      fontFamily: "var(--font-mono)",
-                    }}
-                  >
-                    {fmt(item.alcanceLiquido)}
-                  </td>
-                  <td style={{ padding: "14px 16px" }}>
-                    <EstadoBadge estado={item.estado} />
-                  </td>
-                  <td style={{ padding: "14px 16px" }}>
-                    <button
-                      onClick={() =>
-                        requirePro(() => handleExport(item), "pdfExport")
-                      }
-                      disabled={exporting === item.id}
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 5,
-                        background: "var(--bg-base)",
-                        border: "1px solid var(--border-default)",
-                        borderRadius: 6,
-                        padding: "5px 10px",
-                        fontSize: 11,
-                        fontWeight: 600,
-                        color: "var(--text-secondary)",
-                        cursor: "pointer",
-                      }}
-                    >
-                      <Download size={11} />
-                      {exporting === item.id ? "…" : "PDF"}
-                    </button>
-                  </td>
-                </motion.tr>
-              ))}
-            </tbody>
-          </table>
-          <div
-            style={{
-              padding: "8px 14px",
-              borderTop: "1px solid var(--border-subtle)",
-              fontSize: 11,
-              color: "var(--text-muted)",
-            }}
-          >
-            {filtered.length} liquidacion{filtered.length !== 1 ? "es" : ""}
+                    </td>
+                    <td className="px-8 py-6 text-[13px] font-mono text-[var(--text-primary)] font-medium">
+                      {fmt(item.totalHaberes)}
+                    </td>
+                    <td className="px-8 py-6 text-[13px] font-mono text-rose-500 font-medium">
+                      {fmt(item.totalDescuentos)}
+                    </td>
+                    <td className="px-8 py-6 text-[16px] font-black font-sora text-emerald-500 tracking-tight">
+                      {fmt(item.alcanceLiquido)}
+                    </td>
+                    <td className="px-8 py-6">
+                      <span className={`px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.1em] rounded-lg border ${
+                        item.estado === "pagada"
+                          ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
+                          : item.estado === "emitida"
+                          ? "bg-[var(--primary)]/10 text-[var(--primary)] border-[var(--primary)]/20"
+                          : "bg-amber-500/10 text-amber-600 border-amber-500/20"
+                      }`}>
+                        {item.estado}
+                      </span>
+                    </td>
+                    <td className="px-8 py-6 text-right">
+                      <div className="flex items-center justify-end opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button
+                          onClick={() => handleExport(item)}
+                          disabled={exporting === item.id}
+                          className="w-10 h-10 rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--primary)] hover:bg-[var(--primary)]/10 border border-transparent hover:border-[var(--primary)]/20 transition-all disabled:opacity-50"
+                        >
+                          <Download size={18} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </motion.div>
       )}
 
-      {/* Modal */}
-      <AnimatePresence>
-        {showModal && (
-          <>
-            <motion.div
-              key="ov"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setShowModal(false)}
-              style={{
-                position: "fixed",
-                inset: 0,
-                background: "rgba(0,0,0,0.5)",
-                zIndex: 999,
-              }}
-            />
-            <motion.div
-              key="pnl"
-              initial={{ opacity: 0, x: "100%" }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: "100%" }}
-              transition={{ type: "spring", damping: 30, stiffness: 300 }}
-              style={{
-                position: "fixed",
-                top: 0,
-                right: 0,
-                bottom: 0,
-                width: 560,
-                background: "var(--bg-surface)",
-                borderLeft: "1px solid var(--border-subtle)",
-                zIndex: 1000,
-                display: "flex",
-                flexDirection: "column",
-              }}
-            >
-              <div
-                style={{
-                  padding: "20px 24px",
-                  borderBottom: "1px solid var(--border-subtle)",
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  flexShrink: 0,
-                }}
-              >
-                <div>
-                  <h2
-                    style={{
-                      margin: 0,
-                      fontSize: 16,
-                      fontWeight: 700,
-                      color: "var(--text-primary)",
-                      fontFamily: "var(--font-display)",
-                    }}
-                  >
-                    Emitir Liquidación
-                  </h2>
-                  <p
-                    style={{
-                      margin: "3px 0 0",
-                      fontSize: 11,
-                      color: "var(--text-muted)",
-                    }}
-                  >
-                    Cálculo automático — normativa CT chilena
-                  </p>
-                </div>
-                <button
-                  onClick={() => setShowModal(false)}
-                  style={{
-                    background: "transparent",
-                    border: "none",
-                    cursor: "pointer",
-                    color: "var(--text-muted)",
-                    padding: 4,
-                  }}
-                >
-                  <X size={18} />
-                </button>
-              </div>
-              <form
-                onSubmit={handleSave}
-                style={{
-                  flex: 1,
-                  overflowY: "auto",
-                  padding: "20px 24px",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 20,
-                }}
-              >
-                <div>
-                  <p
-                    style={{
-                      ...labelSt,
-                      fontSize: 9,
-                      marginBottom: 12,
-                      color: "var(--primary)",
-                    }}
-                  >
-                    ● Trabajador y periodo
-                  </p>
-                  <div
-                    style={{
-                      display: "grid",
-                      gridTemplateColumns: "1fr 1fr",
-                      gap: 12,
-                    }}
-                  >
-                    <div style={{ gridColumn: "span 2" }}>
-                      <label style={labelSt}>Trabajador</label>
-                      <select
-                        name="trabajadorId"
-                        value={form.trabajadorId}
-                        onChange={handleTrabajadorSelect}
-                        required
-                        style={inputSt}
-                      >
-                        <option value="">— Selecciona —</option>
-                        {trabajadores.map((t) => (
-                          <option key={t.id} value={t.id}>
-                            {t.nombre} ({t.rut})
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label style={labelSt}>Periodo</label>
-                      <input
-                        type="month"
-                        name="periodo"
-                        value={form.periodo}
-                        onChange={handleChange}
-                        required
-                        style={inputSt}
-                      />
-                    </div>
-                    <div>
-                      <label style={labelSt}>Estado</label>
-                      <select
-                        name="estado"
-                        value={form.estado}
-                        onChange={handleChange}
-                        style={inputSt}
-                      >
-                        <option value="borrador">Borrador</option>
-                        <option value="emitida">Emitida</option>
-                        <option value="pagada">Pagada</option>
-                      </select>
-                    </div>
-                    {form.afp && (
-                      <div
-                        style={{
-                          gridColumn: "span 2",
-                          display: "flex",
-                          gap: 8,
-                        }}
-                      >
-                        <span
-                          style={{
-                            fontSize: 11,
-                            padding: "3px 8px",
-                            background: "var(--bg-elevated)",
-                            borderRadius: 4,
-                            color: "var(--text-secondary)",
-                            border: "1px solid var(--border-subtle)",
-                          }}
-                        >
-                          AFP: {form.afp}
-                        </span>
-                        <span
-                          style={{
-                            fontSize: 11,
-                            padding: "3px 8px",
-                            background: "var(--bg-elevated)",
-                            borderRadius: 4,
-                            color: "var(--text-secondary)",
-                            border: "1px solid var(--border-subtle)",
-                          }}
-                        >
-                          {form.isapre}
-                        </span>
-                      </div>
-                    )}
-                    {form.trabajadorId && !tasaAFPInfo && (
-                      <div
-                        style={{
-                          gridColumn: "span 2",
-                          fontSize: 11,
-                          fontWeight: 700,
-                          color: "var(--status-error, #dc2626)",
-                          background: "rgba(220,38,38,0.08)",
-                          border: "1px solid rgba(220,38,38,0.25)",
-                          borderRadius: 6,
-                          padding: "8px 10px",
-                        }}
-                      >
-                        AFP &quot;{form.afp || "(vacía)"}&quot; no reconocida —
-                        no se puede calcular el descuento previsional.
-                        Corrige el nombre en la ficha del trabajador (Capital,
-                        Cuprum, Habitat, Modelo, PlanVital, Provida o Uno).
-                      </div>
-                    )}
-                  </div>
-                </div>
-                <div>
-                  <p
-                    style={{
-                      ...labelSt,
-                      fontSize: 9,
-                      marginBottom: 12,
-                      color: "var(--primary)",
-                    }}
-                  >
-                    ● Haberes y descuentos
-                  </p>
-                  <div
-                    style={{
-                      display: "grid",
-                      gridTemplateColumns: "1fr 1fr",
-                      gap: 12,
-                    }}
-                  >
-                    <div style={{ gridColumn: "span 2" }}>
-                      <label style={labelSt}>Sueldo base ($)</label>
-                      <input
-                        type="number"
-                        name="sueldoBase"
-                        value={form.sueldoBase}
-                        onChange={handleChange}
-                        min={0}
-                        step={10000}
-                        required
-                        style={inputSt}
-                      />
-                    </div>
-                    <div>
-                      <label style={labelSt}>Horas extras ($)</label>
-                      <input
-                        type="number"
-                        name="horasExtra"
-                        value={form.horasExtra}
-                        onChange={handleChange}
-                        min={0}
-                        style={inputSt}
-                      />
-                    </div>
-                    <div>
-                      <label style={labelSt}>Otros descuentos ($)</label>
-                      <input
-                        type="number"
-                        name="descOtros"
-                        value={form.descOtros}
-                        onChange={handleChange}
-                        min={0}
-                        style={inputSt}
-                      />
-                    </div>
-                    <div>
-                      <label style={labelSt}>
-                        Asign. movilización N.I. ($)
-                      </label>
-                      <input
-                        type="number"
-                        name="asignacionMovilidad"
-                        value={form.asignacionMovilidad}
-                        onChange={handleChange}
-                        min={0}
-                        style={inputSt}
-                      />
-                    </div>
-                    <div>
-                      <label style={labelSt}>Viáticos N.I. ($)</label>
-                      <input
-                        type="number"
-                        name="viaticos"
-                        value={form.viaticos}
-                        onChange={handleChange}
-                        min={0}
-                        style={inputSt}
-                      />
-                    </div>
-                  </div>
-                </div>
-                {/* Resumen */}
-                <div
-                  style={{
-                    background: "var(--bg-base)",
-                    borderRadius: 10,
-                    padding: 16,
-                    border: "1px solid var(--border-subtle)",
-                  }}
-                >
-                  <p
-                    style={{
-                      ...labelSt,
-                      fontSize: 9,
-                      marginBottom: 10,
-                      color: "var(--primary)",
-                    }}
-                  >
-                    ● Resumen automático
-                  </p>
-                  {[
-                    {
-                      label: "Gratificación legal (Art. 50)",
-                      value: fmt(calc.gratificacion),
-                      color: "var(--text-primary)",
-                    },
-                    {
-                      label: "Total Haberes",
-                      value: fmt(calc.totalHaberes),
-                      color: "var(--text-primary)",
-                    },
-                    {
-                      label: tasaAFPInfo
-                        ? `AFP ${form.afp} ${(tasaAFPInfo.tasaTotal * 100).toFixed(2)}%`
-                        : "AFP (no reconocida)",
-                      value: `−${fmt(calc.descAFP)}`,
-                      color: "var(--status-error)",
-                    },
-                    {
-                      label: `Salud ${(TASA_SALUD_LEGAL * 100).toFixed(0)}%`,
-                      value: `−${fmt(calc.descSalud)}`,
-                      color: "var(--status-error)",
-                    },
-                    {
-                      label: `Seg. Cesantía ${(tasaCesantiaTrabajador * 100).toFixed(1)}%${form.tipoContrato !== "indefinido" ? " (plazo fijo)" : ""}`,
-                      value: `−${fmt(calc.descCesantia)}`,
-                      color: "var(--status-error)",
-                    },
-                  ].map(({ label, value, color }) => (
-                    <div
-                      key={label}
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        marginBottom: 6,
-                      }}
-                    >
-                      <span
-                        style={{ fontSize: 12, color: "var(--text-secondary)" }}
-                      >
-                        {label}
-                      </span>
-                      <span
-                        style={{
-                          fontSize: 12,
-                          fontFamily: "var(--font-mono)",
-                          fontWeight: 600,
-                          color,
-                        }}
-                      >
-                        {value}
-                      </span>
-                    </div>
-                  ))}
-                  <div
-                    style={{
-                      borderTop: "1px solid var(--border-subtle)",
-                      paddingTop: 10,
-                      display: "flex",
-                      justifyContent: "space-between",
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontSize: 14,
-                        fontWeight: 700,
-                        color: "var(--text-primary)",
-                      }}
-                    >
-                      LÍQUIDO A PAGAR
-                    </span>
-                    <span
-                      style={{
-                        fontSize: 18,
-                        fontWeight: 800,
-                        fontFamily: "var(--font-mono)",
-                        color: "var(--status-success)",
-                      }}
-                    >
-                      {fmt(calc.liquido)}
-                    </span>
-                  </div>
-                </div>
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "flex-end",
-                    gap: 10,
-                    paddingTop: 8,
-                    borderTop: "1px solid var(--border-subtle)",
-                    marginTop: "auto",
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setShowModal(false)}
-                    style={{
-                      background: "transparent",
-                      color: "var(--text-secondary)",
-                      border: "1px solid var(--border-default)",
-                      borderRadius: 8,
-                      padding: "9px 16px",
-                      fontSize: 13,
-                      fontWeight: 600,
-                      cursor: "pointer",
-                    }}
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={saving || !form.trabajadorId || !tasaAFPInfo}
-                    title={
-                      !tasaAFPInfo
-                        ? "AFP no reconocida — corrige el nombre antes de emitir"
-                        : undefined
-                    }
-                    style={{
-                      background:
-                        !form.trabajadorId || saving || !tasaAFPInfo
-                          ? "var(--text-muted)"
-                          : "var(--primary)",
-                      color: "#fff",
-                      border: "none",
-                      borderRadius: 8,
-                      padding: "9px 16px",
-                      fontSize: 13,
-                      fontWeight: 700,
-                      cursor:
-                        !form.trabajadorId || saving || !tasaAFPInfo
-                          ? "not-allowed"
-                          : "pointer",
-                    }}
-                  >
-                    {saving ? "Procesando…" : "Emitir Liquidación"}
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+      {/* Modal Alta Gama */}
+      <LiquidacionFormModal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        onSave={handleSaveModal}
+        trabajadores={trabajadores}
+        valorUF={valorUF}
+        initialForm={form}
+        saving={saving}
+      />
     </div>
   );
 }

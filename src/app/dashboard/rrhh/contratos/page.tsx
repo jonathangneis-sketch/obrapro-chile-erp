@@ -1,708 +1,258 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { toast } from "sonner";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { toast, Toaster } from "sonner";
 import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
-import {
-  Plus,
-  FileSignature,
-  Calendar,
-  ExternalLink,
-  HardHat,
-  DollarSign,
-} from "lucide-react";
+import { FileSignature, AlertCircle, Clock, Search, Plus, Loader2 } from "lucide-react";
+import { motion } from "framer-motion";
+import ContratoFormModal, { type ContratoTrabajo } from "@/components/rrhh/ContratoFormModal";
 
-interface ContratoTrabajo {
-  id: string;
-  trabajadorId: string;
-  trabajadorNombre: string;
-  tipo: "Indefinido" | "Plazo Fijo" | "Obra o Faena";
-  fechaInicio: string;
-  fechaTermino: string;
-  sueldoBase: number;
-  jornadaSemanal: "40h" | "44h" | "45h" | "Parcial";
-  estado: "Vigente" | "Vencido" | "Terminado";
-  archivoURL: string;
-  organizationId: string;
+interface ErrorBoundaryProps { children: React.ReactNode; }
+interface ErrorBoundaryState { hasError: boolean; error: Error | null; }
+
+class LocalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  constructor(props: ErrorBoundaryProps) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return { hasError: true, error };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="p-6 bg-red-50 text-red-700 rounded-md border border-red-200">
+          <h2 className="font-bold text-lg">Error en el módulo</h2>
+          <p className="text-sm">{this.state.error?.message}</p>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
 }
 
-interface TrabajadorOption {
-  id: string;
-  nombre: string;
-  rut: string;
-}
+const TIPO_LABEL: Record<ContratoTrabajo["tipoContrato"], string> = {
+  indefinido: "Indefinido",
+  plazo_fijo: "Plazo Fijo",
+  por_faena: "Por Faena",
+  subcontrato: "Subcontrato",
+};
 
-export default function ContratosTrabajoPage() {
-  const { user, sesion } = useAuth();
-  const [items, setItems] = useState<ContratoTrabajo[]>([]);
-  const [trabajadores, setTrabajadores] = useState<TrabajadorOption[]>([]);
+function ContratosModule() {
+  const { sesion } = useAuth();
+  const organizationId = sesion?.organizationId;
+  const [contratos, setContratos] = useState<ContratoTrabajo[]>([]);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const [showForm, setShowForm] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [formData, setFormData] = useState<Partial<ContratoTrabajo>>({
-    trabajadorId: "",
-    trabajadorNombre: "",
-    tipo: "Obra o Faena",
-    fechaInicio: "",
-    fechaTermino: "",
-    sueldoBase: 500000,
-    jornadaSemanal: "40h", // Nueva norma Ley 40 horas
-    estado: "Vigente",
-    archivoURL: "",
-  });
+  const cargar = useCallback(async () => {
+    if (!organizationId) return;
+    setLoading(true);
+    try {
+      const data = await RRHHDocumentosRepository.listContratos<ContratoTrabajo>(organizationId);
+      setContratos(data);
+    } catch (error) {
+      console.error("Error cargando contratos:", error);
+      toast.error("No se pudieron cargar los contratos.");
+    } finally {
+      setLoading(false);
+    }
+  }, [organizationId]);
 
   useEffect(() => {
-    const isGuest = user?.isAnonymous || user?.uid?.startsWith("demo-");
+    cargar();
+  }, [cargar]);
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (isGuest || !sesion?.organizationId) {
-      setLoading(false);
-      return;
+  const kpis = useMemo(() => {
+    const en30dias = Date.now() + 30 * 24 * 60 * 60 * 1000;
+    const vigentes = contratos.filter((c) => !c.fechaTermino || c.fechaTermino.toMillis() >= Date.now()).length;
+    const porVencer = contratos.filter(
+      (c) => c.fechaTermino && c.fechaTermino.toMillis() >= Date.now() && c.fechaTermino.toMillis() <= en30dias,
+    ).length;
+    const sinFirma = contratos.filter((c) => !c.firmado).length;
+    return { vigentes, porVencer, sinFirma };
+  }, [contratos]);
+
+  const filtered = contratos.filter((c) => {
+    if (!search) return true;
+    const q = search.toLowerCase();
+    return c.trabajadorNombre.toLowerCase().includes(q) || c.trabajadorRut.includes(q);
+  });
+
+  const estadoDe = (c: ContratoTrabajo): { label: string; cls: string } => {
+    if (c.fechaTermino && c.fechaTermino.toMillis() < Date.now()) {
+      return { label: "Terminado", cls: "bg-zinc-500/10 text-zinc-500 border-zinc-500/20" };
     }
-
-    const fetchData = async () => {
-      try {
-        const orgId = sesion.organizationId;
-
-        // Cargar Contratos
-        const docs =
-          await RRHHDocumentosRepository.listContratos<ContratoTrabajo>(orgId);
-        docs.sort(
-          (a, b) =>
-            new Date(b.fechaInicio).getTime() -
-            new Date(a.fechaInicio).getTime(),
-        );
-        setItems(docs);
-
-        // Cargar Trabajadores Activos para el select
-        const activos =
-          await RRHHDocumentosRepository.listTrabajadoresActivos(orgId);
-        setTrabajadores(
-          activos.map((t) => ({
-            id: t.id,
-            nombre: `${t.nombres} ${t.apellidos}`.trim(),
-            rut: t.rut,
-          })),
-        );
-      } catch (error) {
-        console.error("Error fetching contratos", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    void fetchData();
-  }, [user, sesion]);
-
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
-  ) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: name === "sueldoBase" ? Number(value) : value,
-    }));
-  };
-
-  const handleTrabajadorSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const id = e.target.value;
-    const trab = trabajadores.find((t) => t.id === id);
-    setFormData((prev) => ({
-      ...prev,
-      trabajadorId: id,
-      trabajadorNombre: trab ? trab.nombre : "",
-    }));
-  };
-
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!sesion?.organizationId) return;
-
-    setSaving(true);
-    try {
-      const id = await RRHHDocumentosRepository.crearContrato(
-        sesion.organizationId,
-        formData,
-      );
-      setItems([
-        {
-          id,
-          ...formData,
-          organizationId: sesion.organizationId,
-        } as ContratoTrabajo,
-        ...items,
-      ]);
-      setShowForm(false);
-      setFormData({
-        trabajadorId: "",
-        trabajadorNombre: "",
-        tipo: "Obra o Faena",
-        fechaInicio: "",
-        fechaTermino: "",
-        sueldoBase: 500000,
-        jornadaSemanal: "40h",
-        estado: "Vigente",
-        archivoURL: "",
-      });
-    } catch (error) {
-      console.error("Error guardando contrato", error);
-      toast.error(
-        "No se pudo guardar el contrato. No se registró nada — revisa los datos e inténtalo de nuevo.",
-      );
-    } finally {
-      setSaving(false);
+    if (c.fechaTermino && c.fechaTermino.toMillis() <= Date.now() + 30 * 24 * 60 * 60 * 1000) {
+      return { label: "Próximo a Vencer", cls: "bg-amber-500/10 text-amber-600 border-amber-500/20" };
     }
+    return { label: "Vigente", cls: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" };
   };
-
-  const inputStyle = {
-    width: "100%",
-    padding: "8px 12px",
-    background: "var(--bg-base)",
-    border: "1px solid var(--border-default)",
-    borderRadius: "6px",
-    color: "var(--text-primary)",
-    fontSize: "13px",
-    outline: "none",
-  };
-
-  const labelStyle = {
-    display: "block",
-    marginBottom: "6px",
-    fontSize: "11px",
-    fontWeight: 600,
-    color: "var(--text-secondary)",
-    textTransform: "uppercase" as const,
-    letterSpacing: "0.05em",
-  };
-
-  const formatCLP = (val: number) =>
-    val.toLocaleString("es-CL", {
-      style: "currency",
-      currency: "CLP",
-      maximumFractionDigits: 0,
-    });
-
-  const isVencido = (fechaTermino: string, estado: string) => {
-    if (estado !== "Vigente" || !fechaTermino) return false;
-    return new Date(fechaTermino) < new Date();
-  };
-
-  if (loading) {
-    return (
-      <div
-        style={{
-          minHeight: "100vh",
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-        }}
-      >
-        <p style={{ color: "var(--text-muted)", fontSize: "14px" }}>
-          Cargando contratos...
-        </p>
-      </div>
-    );
-  }
 
   return (
-    <div style={{ padding: "40px 48px 80px", minHeight: "100vh" }}>
-      <div
-        style={{
-          marginBottom: "40px",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-end",
-          flexWrap: "wrap",
-          gap: "20px",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-          <div
-            style={{
-              width: "48px",
-              height: "48px",
-              borderRadius: "16px",
-              background: "rgba(45,107,228,0.1)",
-              border: "1px solid rgba(45,107,228,0.2)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
-            }}
-          >
-            <FileSignature size={22} color="var(--primary)" />
+    <>
+      <div className="space-y-8 text-[var(--text-primary)] animate-in fade-in slide-in-from-bottom-4 duration-500">
+
+        {/* HEADER BENTO KPIs — reales, sobre contratos cargados */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="bg-[var(--bg-surface)] p-6 rounded-[2rem] border border-[var(--border-subtle)] shadow-sm relative overflow-hidden group">
+            <div className="flex items-center gap-5 relative z-10">
+              <div className="w-14 h-14 rounded-2xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center border border-[var(--primary)]/20 shadow-inner">
+                <FileSignature size={26} strokeWidth={2} />
+              </div>
+              <div>
+                <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Contratos Vigentes</p>
+                <div className="flex items-end gap-2 mt-1">
+                  <p className="text-4xl font-black font-sora tracking-tight text-[var(--text-primary)]">{loading ? "—" : kpis.vigentes}</p>
+                </div>
+              </div>
+            </div>
           </div>
-          <div>
-            <h1
-              style={{
-                fontSize: "30px",
-                fontWeight: 900,
-                color: "var(--text-primary)",
-                letterSpacing: "-0.03em",
-                margin: 0,
-              }}
-            >
-              Contratos de Trabajo
-            </h1>
-            <p
-              style={{
-                color: "var(--text-secondary)",
-                fontSize: "13px",
-                margin: "4px 0 0 0",
-              }}
-            >
-              Gestión de anexos laborales · Alertas de vencimiento
-            </p>
+
+          <div className="bg-[var(--bg-surface)] p-6 rounded-[2rem] border border-amber-500/20 shadow-sm relative overflow-hidden group">
+            <div className="flex items-center gap-5 relative z-10">
+              <div className="w-14 h-14 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center border border-amber-500/20 shadow-inner">
+                <Clock size={26} strokeWidth={2} />
+              </div>
+              <div>
+                <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-500/80">Próximos a Vencer (30d)</p>
+                <div className="flex items-end gap-2 mt-1">
+                  <p className="text-4xl font-black font-sora text-amber-500 tracking-tight">{loading ? "—" : kpis.porVencer}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-[var(--bg-surface)] p-6 rounded-[2rem] border border-rose-500/20 shadow-sm relative overflow-hidden group">
+            <div className="flex items-center gap-5 relative z-10">
+              <div className="w-14 h-14 rounded-2xl bg-rose-500/10 text-rose-500 flex items-center justify-center border border-rose-500/20 shadow-inner">
+                <AlertCircle size={26} strokeWidth={2} />
+              </div>
+              <div>
+                <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-rose-500/80">Sin Firma</p>
+                <div className="flex items-end gap-2 mt-1">
+                  <p className="text-4xl font-black font-sora text-rose-500 tracking-tight">{loading ? "—" : kpis.sinFirma}</p>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        <button
-          onClick={() => setShowForm(!showForm)}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-            background: "var(--primary)",
-            color: "#ffffff",
-            border: "none",
-            borderRadius: "999px",
-            padding: "10px 22px",
-            fontSize: "13px",
-            fontWeight: 700,
-            cursor: "pointer",
-            boxShadow: "0 4px 16px rgba(45,107,228,0.3)",
-          }}
-        >
-          <Plus size={16} />
-          Nuevo Contrato
-        </button>
-      </div>
-
-      {showForm && (
-        <form
-          onSubmit={handleSave}
-          style={{
-            background: "var(--bg-surface)",
-            border: "1px solid var(--border-default)",
-            borderRadius: "20px",
-            padding: "28px",
-            marginBottom: "28px",
-          }}
-        >
-          <h2
-            style={{
-              fontSize: "16px",
-              fontWeight: 600,
-              color: "var(--text-primary)",
-              margin: "0 0 20px 0",
-            }}
-          >
-            Registrar Contrato Laboral
-          </h2>
-
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-              gap: "20px",
-              marginBottom: "20px",
-            }}
-          >
-            <div style={{ gridColumn: "span 2" }}>
-              <label style={labelStyle}>Trabajador</label>
-              <select
-                name="trabajadorId"
-                value={formData.trabajadorId}
-                onChange={handleTrabajadorSelect}
-                style={inputStyle}
-                required
-              >
-                <option value="" disabled>
-                  Seleccione un trabajador...
-                </option>
-                {trabajadores.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.nombre} ({t.rut})
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label style={labelStyle}>Tipo de Contrato</label>
-              <select
-                name="tipo"
-                value={formData.tipo}
-                onChange={handleChange}
-                style={inputStyle}
-                required
-              >
-                <option value="Obra o Faena">Por Obra o Faena</option>
-                <option value="Plazo Fijo">Plazo Fijo</option>
-                <option value="Indefinido">Indefinido</option>
-              </select>
-            </div>
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="relative w-full sm:w-96">
+            <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+            <input
+              type="text"
+              placeholder="Buscar por trabajador, RUT o cargo…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl pl-12 pr-4 py-3 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10 transition-all shadow-sm text-[var(--text-primary)]"
+            />
           </div>
-
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-              gap: "20px",
-              marginBottom: "20px",
-            }}
+          <button
+            onClick={() => setIsModalOpen(true)}
+            disabled={!organizationId}
+            className="shrink-0 flex items-center gap-2 bg-[var(--primary)] hover:bg-blue-600 disabled:opacity-50 text-white rounded-xl px-6 py-3 text-[13px] font-bold shadow-[0_4px_12px_rgba(37,99,235,0.3)] hover:shadow-[0_6px_16px_rgba(37,99,235,0.4)] transition-all"
           >
-            <div>
-              <label style={labelStyle}>Sueldo Base (CLP)</label>
-              <input
-                type="number"
-                name="sueldoBase"
-                value={formData.sueldoBase}
-                onChange={handleChange}
-                style={inputStyle}
-                required
-                min="0"
-              />
-            </div>
-            <div>
-              <label style={labelStyle}>Jornada Semanal</label>
-              <select
-                name="jornadaSemanal"
-                value={formData.jornadaSemanal}
-                onChange={handleChange}
-                style={inputStyle}
-                required
-              >
-                <option value="40h">40 Horas (Ley 40 Horas)</option>
-                <option value="44h">44 Horas</option>
-                <option value="45h">45 Horas (Antigua)</option>
-                <option value="Parcial">Jornada Parcial</option>
-              </select>
-            </div>
-          </div>
-
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-              gap: "20px",
-              marginBottom: "20px",
-            }}
-          >
-            <div>
-              <label style={labelStyle}>Fecha de Inicio</label>
-              <input
-                type="date"
-                name="fechaInicio"
-                value={formData.fechaInicio}
-                onChange={handleChange}
-                style={inputStyle}
-                required
-              />
-            </div>
-            <div>
-              <label style={labelStyle}>Fecha de Término Estimada</label>
-              <input
-                type="date"
-                name="fechaTermino"
-                value={formData.fechaTermino}
-                onChange={handleChange}
-                style={inputStyle}
-              />
-            </div>
-            <div>
-              <label style={labelStyle}>URL del Documento PDF</label>
-              <input
-                type="url"
-                name="archivoURL"
-                value={formData.archivoURL}
-                onChange={handleChange}
-                style={inputStyle}
-                placeholder="https://..."
-              />
-            </div>
-          </div>
-
-          <div
-            style={{ display: "flex", justifyContent: "flex-end", gap: "12px" }}
-          >
-            <button
-              type="button"
-              onClick={() => setShowForm(false)}
-              style={{
-                background: "transparent",
-                color: "var(--text-secondary)",
-                border: "1px solid var(--border-default)",
-                borderRadius: "999px",
-                padding: "9px 18px",
-                fontSize: "13px",
-                fontWeight: 700,
-                cursor: "pointer",
-              }}
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={saving || !formData.trabajadorId}
-              style={{
-                background: "var(--primary)",
-                color: "#ffffff",
-                border: "none",
-                borderRadius: "999px",
-                padding: "9px 18px",
-                fontSize: "13px",
-                fontWeight: 700,
-                cursor:
-                  saving || !formData.trabajadorId ? "not-allowed" : "pointer",
-                opacity: saving || !formData.trabajadorId ? 0.7 : 1,
-              }}
-            >
-              {saving ? "Guardando..." : "Guardar Contrato"}
-            </button>
-          </div>
-        </form>
-      )}
-
-      {items.length === 0 && !showForm ? (
-        <div
-          style={{
-            padding: "64px",
-            textAlign: "center",
-            background: "var(--bg-surface)",
-            border: `1px dashed var(--border-default)`,
-            borderRadius: "12px",
-          }}
-        >
-          <FileSignature
-            size={32}
-            color="var(--text-muted)"
-            style={{ margin: "0 auto 12px" }}
-          />
-          <p
-            style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}
-          >
-            No hay contratos registrados.
-          </p>
+            <Plus size={18} strokeWidth={2.5} />
+            Generar Contrato
+          </button>
         </div>
-      ) : (
-        items.length > 0 && (
-          <div
-            style={{
-              background: "var(--bg-surface)",
-              borderRadius: "20px",
-              border: "1px solid var(--border-default)",
-              overflow: "hidden",
-            }}
-          >
-            <table style={{ width: "100%", borderCollapse: "collapse" }}>
-              <thead>
-                <tr
-                  style={{
-                    background: "var(--bg-elevated)",
-                    borderBottom: "1px solid var(--border-default)",
-                  }}
-                >
-                  {[
-                    "Trabajador",
-                    "Tipo & Jornada",
-                    "Sueldo Base",
-                    "Plazo",
-                    "Estado",
-                  ].map((h) => (
-                    <th
-                      key={h}
-                      style={{
-                        padding: "12px 16px",
-                        textAlign: "left",
-                        fontSize: "10px",
-                        fontWeight: 900,
-                        color: "var(--text-muted)",
-                        textTransform: "uppercase",
-                        letterSpacing: "0.08em",
-                      }}
-                    >
+
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[2rem] overflow-hidden shadow-2xl shadow-black/5"
+        >
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
+                <tr>
+                  {["Trabajador", "Condición Legal", "Inicio", "Fin", "Estado"].map((h) => (
+                    <th key={h} className="px-8 py-5 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)] whitespace-nowrap">
                       {h}
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {items.map((item, i) => {
-                  const vencido = isVencido(item.fechaTermino, item.estado);
+                {loading && (
+                  <tr>
+                    <td colSpan={5} className="px-8 py-10 text-center text-[var(--text-muted)]">
+                      <Loader2 size={18} className="animate-spin inline-block mr-2" />
+                      Cargando contratos...
+                    </td>
+                  </tr>
+                )}
+                {!loading && filtered.map((c) => {
+                  const estado = estadoDe(c);
                   return (
-                    <tr
-                      key={item.id}
-                      style={{
-                        borderBottom: "1px solid var(--border-subtle)",
-                        background: "transparent",
-                        opacity: item.estado === "Terminado" ? 0.6 : 1,
-                      }}
-                      onMouseEnter={(e) =>
-                        ((
-                          e.currentTarget as HTMLTableRowElement
-                        ).style.background = "var(--bg-elevated)")
-                      }
-                      onMouseLeave={(e) =>
-                        ((
-                          e.currentTarget as HTMLTableRowElement
-                        ).style.background = "transparent")
-                      }
-                    >
-                      <td style={{ padding: "14px 16px" }}>
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "8px",
-                          }}
-                        >
-                          <HardHat size={14} color="var(--primary)" />
-                          <div
-                            style={{
-                              fontSize: "13px",
-                              fontWeight: 600,
-                              color: "var(--text-primary)",
-                            }}
-                          >
-                            {item.trabajadorNombre}
+                    <tr key={c.id} className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors group">
+                      <td className="px-8 py-6">
+                        <div className="flex items-center gap-4">
+                          <div className="w-10 h-10 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center font-bold text-[14px] text-[var(--text-secondary)]">
+                            {c.trabajadorNombre.charAt(0)}
+                          </div>
+                          <div>
+                            <p className="text-[14px] font-bold text-[var(--text-primary)]">{c.trabajadorNombre}</p>
+                            <p className="text-[12px] font-mono text-[var(--text-muted)] mt-0.5">{c.trabajadorRut}</p>
                           </div>
                         </div>
                       </td>
-                      <td style={{ padding: "14px 16px" }}>
-                        <div
-                          style={{
-                            fontSize: "12px",
-                            color: "var(--text-primary)",
-                            fontWeight: 500,
-                          }}
-                        >
-                          {item.tipo}
-                        </div>
-                        <div
-                          style={{
-                            fontSize: "11px",
-                            color: "var(--text-muted)",
-                            marginTop: "2px",
-                          }}
-                        >
-                          Jornada: {item.jornadaSemanal}
-                        </div>
+                      <td className="px-8 py-6">
+                        <p className="text-[14px] font-bold text-[var(--text-primary)]">{c.cargo}</p>
+                        <p className="text-[12px] font-medium text-[var(--text-secondary)] mt-0.5">{TIPO_LABEL[c.tipoContrato]}</p>
                       </td>
-                      <td
-                        style={{
-                          padding: "14px 16px",
-                          fontSize: "12px",
-                          color: "var(--text-primary)",
-                          fontWeight: 600,
-                        }}
-                      >
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "4px",
-                          }}
-                        >
-                          <DollarSign size={12} color="#10b981" />{" "}
-                          {formatCLP(item.sueldoBase)}
-                        </div>
+                      <td className="px-8 py-6 text-[13px] text-[var(--text-secondary)] font-mono">
+                        {c.fechaInicio?.toDate().toLocaleDateString("es-CL")}
                       </td>
-                      <td style={{ padding: "14px 16px" }}>
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "6px",
-                            fontSize: "11px",
-                            color: "var(--text-secondary)",
-                          }}
-                        >
-                          <Calendar size={12} color="var(--text-muted)" />
-                          {new Date(item.fechaInicio).toLocaleDateString(
-                            "es-CL",
-                          )}{" "}
-                          -{" "}
-                          {item.fechaTermino
-                            ? new Date(item.fechaTermino).toLocaleDateString(
-                                "es-CL",
-                              )
-                            : "Indef."}
-                        </div>
+                      <td className="px-8 py-6 text-[13px] text-[var(--text-secondary)] font-mono">
+                        {c.fechaTermino ? c.fechaTermino.toDate().toLocaleDateString("es-CL") : "—"}
                       </td>
-                      <td style={{ padding: "14px 16px" }}>
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                          }}
-                        >
-                          {item.estado === "Terminado" ? (
-                            <span
-                              style={{
-                                padding: "4px 8px",
-                                background: "var(--bg-elevated)",
-                                color: "var(--text-secondary)",
-                                borderRadius: "4px",
-                                fontSize: "10px",
-                                fontWeight: 700,
-                                textTransform: "uppercase",
-                                border: "1px solid var(--border-subtle)",
-                              }}
-                            >
-                              Terminado
-                            </span>
-                          ) : vencido ? (
-                            <span
-                              style={{
-                                padding: "4px 8px",
-                                background: "rgba(231, 76, 60, 0.1)",
-                                color: "#ef4444",
-                                borderRadius: "4px",
-                                fontSize: "10px",
-                                fontWeight: 700,
-                                textTransform: "uppercase",
-                              }}
-                            >
-                              Vencido
-                            </span>
-                          ) : (
-                            <span
-                              style={{
-                                padding: "4px 8px",
-                                background: "rgba(46, 204, 113, 0.1)",
-                                color: "#10b981",
-                                borderRadius: "4px",
-                                fontSize: "10px",
-                                fontWeight: 700,
-                                textTransform: "uppercase",
-                              }}
-                            >
-                              Vigente
-                            </span>
-                          )}
-
-                          {item.archivoURL && (
-                            <a
-                              href={item.archivoURL}
-                              target="_blank"
-                              rel="noreferrer"
-                              style={{ color: "var(--primary)" }}
-                            >
-                              <ExternalLink size={14} />
-                            </a>
-                          )}
-                        </div>
+                      <td className="px-8 py-6">
+                        <span className={`px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.1em] rounded-lg border ${estado.cls}`}>
+                          {estado.label}
+                        </span>
                       </td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
+            {!loading && filtered.length === 0 && (
+              <div className="p-8 text-center text-[var(--text-muted)] text-[13px]">
+                {contratos.length === 0
+                  ? "Todavía no hay contratos generados."
+                  : "No se encontraron contratos con esos filtros."}
+              </div>
+            )}
           </div>
-        )
-      )}
-    </div>
+        </motion.div>
+      </div>
+
+      <ContratoFormModal
+        isOpen={isModalOpen}
+        organizationId={organizationId}
+        onClose={() => setIsModalOpen(false)}
+        onSaved={cargar}
+      />
+    </>
+  );
+}
+
+export default function Page() {
+  return (
+    <LocalErrorBoundary>
+      <Toaster position="top-right" />
+      <div className="p-6 md:p-8 max-w-7xl mx-auto">
+        <div className="mb-8">
+          <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight">Contratos y Anexos</h1>
+          <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">Generación automática de documentos legales y gestión de firmas.</p>
+        </div>
+        <ContratosModule />
+      </div>
+    </LocalErrorBoundary>
   );
 }

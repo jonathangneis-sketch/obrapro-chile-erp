@@ -6,12 +6,10 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Timestamp } from "firebase/firestore";
 import { toast } from "sonner";
-import { RRHHRepository } from "@/lib/repositories/RRHHRepo";
+import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
 import type { Trabajador } from "@/types/rrhh";
 import { validarRUT } from "@/lib/security/rut";
 import { sanitizeRUT, sanitizeString } from "@/lib/security/sanitize";
-
-const rrhhRepo = new RRHHRepository();
 
 const AFPS = ["Capital", "Cuprum", "Habitat", "Modelo", "PlanVital", "ProVida", "Uno"];
 
@@ -70,7 +68,7 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
 
     setLoading(true);
     try {
-      const data: Omit<Trabajador, "id" | "organizationId" | "_ts"> = {
+      const data: Omit<Trabajador, "id" | "organizationId"> = {
         rut: rutId,
         nombres: sanitizeString(form.nombres, 100),
         apellidos: sanitizeString(form.apellidos, 100),
@@ -83,7 +81,7 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
         mutual: form.mutual,
         estado: "activo",
       };
-      await rrhhRepo.addTrabajador(organizationId, rutId, data);
+      await RRHHDocumentosRepository.crearTrabajador(organizationId, data);
       toast.success(`${data.nombres} ${data.apellidos} registrado correctamente.`);
       setForm(ESTADO_INICIAL);
       onSaved();

@@ -3,12 +3,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast, Toaster } from "sonner";
-import { RRHHRepository } from "@/lib/repositories/RRHHRepo";
+import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
 import type { Trabajador } from "@/types/rrhh";
 import TrabajadoresGrid from "@/components/rrhh/TrabajadoresGrid";
 import { Users, Briefcase, CalendarClock } from "lucide-react";
-
-const rrhhRepo = new RRHHRepository();
 
 // Un ErrorBoundary básico local para cumplir con las reglas (lo ideal es usar error.tsx en Next.js App Router, pero agregamos este wrapper para el contenido).
 interface ErrorBoundaryProps { children: React.ReactNode; }
@@ -45,7 +43,8 @@ function TrabajadoresModule() {
     if (!organizationId) return;
     setLoading(true);
     try {
-      const data = await rrhhRepo.listTrabajadores(organizationId);
+      const data = await RRHHDocumentosRepository.listTrabajadores(organizationId);
+      data.sort((a, b) => a.apellidos.localeCompare(b.apellidos));
       setTrabajadores(data);
     } catch (error) {
       console.error("Error cargando trabajadores:", error);

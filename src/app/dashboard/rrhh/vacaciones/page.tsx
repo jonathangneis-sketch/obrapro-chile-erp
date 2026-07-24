@@ -1,896 +1,276 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
-import {
-  Plus,
-  CalendarDays,
-  CheckCircle,
-  XCircle,
-  Clock,
-  User,
-} from "lucide-react";
 import { toast, Toaster } from "sonner";
+import { Palmtree, PlaneTakeoff, ShieldCheck, Search, Plus, CalendarDays, Check, X as XIcon, Loader2 } from "lucide-react";
+import { motion } from "framer-motion";
+import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
+import VacacionSolicitudModal, { type SolicitudVacaciones } from "@/components/rrhh/VacacionSolicitudModal";
 
-interface SolicitudVacaciones {
-  id: string;
-  trabajadorId: string;
-  trabajadorNombre: string;
-  rut: string;
-  fechaInicio: string;
-  fechaTermino: string;
-  diasHabiles: number;
-  estado: "Solicitado" | "Aprobado" | "Rechazado";
-  organizationId: string;
+interface ErrorBoundaryProps { children: React.ReactNode; }
+interface ErrorBoundaryState { hasError: boolean; error: Error | null; }
+
+class LocalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  constructor(props: ErrorBoundaryProps) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return { hasError: true, error };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="p-6 bg-red-50 text-red-700 rounded-md border border-red-200">
+          <h2 className="font-bold text-lg">Error en el módulo</h2>
+          <p className="text-sm">{this.state.error?.message}</p>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
 }
 
-interface TrabajadorOption {
-  id: string;
-  nombre: string;
-  rut: string;
-  fechaIngreso?: string;
-}
-
-export default function VacacionesPage() {
-  const { user, sesion } = useAuth();
-  const [items, setItems] = useState<SolicitudVacaciones[]>([]);
-  const [trabajadores, setTrabajadores] = useState<TrabajadorOption[]>([]);
+function VacacionesModule() {
+  const { sesion } = useAuth();
+  const organizationId = sesion?.organizationId;
+  const [solicitudes, setSolicitudes] = useState<SolicitudVacaciones[]>([]);
   const [loading, setLoading] = useState(true);
-
+  const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [formData, setFormData] = useState<Partial<SolicitudVacaciones>>({
-    trabajadorId: "",
-    trabajadorNombre: "",
-    rut: "",
-    fechaInicio: "",
-    fechaTermino: "",
-    diasHabiles: 0,
-    estado: "Solicitado",
+  const [actuando, setActuando] = useState<string | null>(null);
+
+  const cargar = useCallback(async () => {
+    if (!organizationId) return;
+    setLoading(true);
+    try {
+      const data = await RRHHDocumentosRepository.listVacaciones<SolicitudVacaciones>(organizationId);
+      data.sort((a, b) => b.fechaInicio.toMillis() - a.fechaInicio.toMillis());
+      setSolicitudes(data);
+    } catch (error) {
+      console.error("Error cargando solicitudes de vacaciones:", error);
+      toast.error("No se pudieron cargar las solicitudes de vacaciones.");
+    } finally {
+      setLoading(false);
+    }
+  }, [organizationId]);
+
+  useEffect(() => {
+    cargar();
+  }, [cargar]);
+
+  const handleDecidir = async (id: string, estado: "Aprobado" | "Rechazado") => {
+    setActuando(id);
+    try {
+      await RRHHDocumentosRepository.actualizarEstadoVacaciones(id, estado);
+      toast.success(`Solicitud ${estado.toLowerCase()}.`);
+      await cargar();
+    } catch (error) {
+      console.error("Error actualizando solicitud:", error);
+      toast.error("No se pudo actualizar la solicitud.");
+    } finally {
+      setActuando(null);
+    }
+  };
+
+  const kpis = useMemo(() => {
+    const pendientes = solicitudes.filter((s) => s.estado === "Pendiente").length;
+    const activasHoy = solicitudes.filter((s) => {
+      if (s.estado !== "Aprobado") return false;
+      const now = Date.now();
+      return s.fechaInicio.toMillis() <= now && s.fechaFin.toMillis() >= now;
+    }).length;
+    const diasAprobadosAno = solicitudes
+      .filter((s) => s.estado === "Aprobado" && s.fechaInicio.toDate().getFullYear() === new Date().getFullYear())
+      .reduce((sum, s) => sum + s.diasSolicitados, 0);
+    return { pendientes, activasHoy, diasAprobadosAno };
+  }, [solicitudes]);
+
+  const filtered = solicitudes.filter((s) => {
+    if (!search) return true;
+    const q = search.toLowerCase();
+    return s.trabajadorNombre.toLowerCase().includes(q) || s.trabajadorRut.includes(q);
   });
 
-  useEffect(() => {
-    const isGuest = user?.isAnonymous || user?.uid?.startsWith("demo-");
-
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (isGuest || !sesion?.organizationId) {
-      setLoading(false);
-      return;
-    }
-
-    const fetchData = async () => {
-      try {
-        const orgId = sesion.organizationId;
-        const docs =
-          await RRHHDocumentosRepository.listVacaciones<SolicitudVacaciones>(
-            orgId,
-          );
-        docs.sort(
-          (a, b) =>
-            new Date(b.fechaInicio).getTime() -
-            new Date(a.fechaInicio).getTime(),
-        );
-        setItems(docs);
-
-        const activos =
-          await RRHHDocumentosRepository.listTrabajadoresActivos(orgId);
-        setTrabajadores(
-          activos.map((t) => ({
-            id: t.id,
-            nombre: `${t.nombres} ${t.apellidos}`.trim(),
-            rut: t.rut,
-            fechaIngreso: t.fechaIngreso
-              ? t.fechaIngreso.toDate().toISOString().split("T")[0]
-              : "",
-          })),
-        );
-      } catch (error) {
-        console.error("Error fetching vacaciones", error);
-        toast.error(
-          "No se pudieron cargar las vacaciones. Revisa tu conexión y recarga.",
-        );
-      } finally {
-        setLoading(false);
-      }
-    };
-    void fetchData();
-  }, [user, sesion]);
-
-  useEffect(() => {
-    if (formData.fechaInicio && formData.fechaTermino) {
-      const fInicio = new Date(formData.fechaInicio + "T12:00:00Z");
-      const fTermino = new Date(formData.fechaTermino + "T12:00:00Z");
-
-      if (fInicio <= fTermino) {
-        let dias = 0;
-        const curr = new Date(fInicio);
-        while (curr <= fTermino) {
-          if (curr.getDay() !== 0) {
-            // Excluir domingo (0), sábado sí cuenta
-            dias++;
-          }
-          curr.setDate(curr.getDate() + 1);
-        }
-        setFormData((prev) => ({ ...prev, diasHabiles: dias }));
-      } else {
-        setFormData((prev) => ({ ...prev, diasHabiles: 0 }));
-      }
-    }
-  }, [formData.fechaInicio, formData.fechaTermino]);
-
-  const handleTrabajadorSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const id = e.target.value;
-    const trab = trabajadores.find((t) => t.id === id);
-    if (trab) {
-      setFormData((prev) => ({
-        ...prev,
-        trabajadorId: id,
-        trabajadorNombre: trab.nombre,
-        rut: trab.rut,
-      }));
-    }
-  };
-
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
-  ) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: name === "diasHabiles" ? Number(value) : value,
-    }));
-  };
-
-  const selectedTrabajador = trabajadores.find(
-    (t) => t.id === formData.trabajadorId,
-  );
-  let diasProporcionales = 0;
-  let diasUsados = 0;
-  let diasDisponibles = 0;
-
-  if (selectedTrabajador && selectedTrabajador.fechaIngreso) {
-    const start = new Date(selectedTrabajador.fechaIngreso + "T12:00:00Z");
-    const now = new Date();
-
-    let months =
-      (now.getFullYear() - start.getFullYear()) * 12 +
-      now.getMonth() -
-      start.getMonth();
-    if (now.getDate() < start.getDate()) {
-      months--;
-    }
-    months = Math.max(0, months);
-
-    diasProporcionales = Math.floor(months * 1.25);
-    diasUsados = items
-      .filter(
-        (it) =>
-          it.trabajadorId === formData.trabajadorId && it.estado === "Aprobado",
-      )
-      .reduce((acc, curr) => acc + (curr.diasHabiles || 0), 0);
-
-    diasDisponibles = diasProporcionales - diasUsados;
-  }
-
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!sesion?.organizationId) return;
-
-    if (formData.diasHabiles && formData.diasHabiles > diasDisponibles) {
-      toast.error("Sin saldo de vacaciones suficiente");
-      return;
-    }
-
-    setSaving(true);
-    try {
-      const id = await RRHHDocumentosRepository.crearSolicitudVacaciones(
-        sesion.organizationId,
-        formData,
-      );
-      setItems([
-        {
-          id,
-          ...formData,
-          organizationId: sesion.organizationId,
-        } as SolicitudVacaciones,
-        ...items,
-      ]);
-      setShowForm(false);
-      setFormData({
-        trabajadorId: "",
-        trabajadorNombre: "",
-        rut: "",
-        fechaInicio: "",
-        fechaTermino: "",
-        diasHabiles: 0,
-        estado: "Solicitado",
-      });
-      toast.success("Solicitud ingresada correctamente");
-    } catch (error) {
-      console.error("Error guardando vacaciones", error);
-      toast.error(
-        "No se pudo guardar la solicitud de vacaciones. No se registró nada — inténtalo de nuevo.",
-      );
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const updateEstado = async (
-    id: string,
-    nuevoEstado: "Aprobado" | "Rechazado",
-  ) => {
-    if (!sesion?.organizationId) return;
-    try {
-      await RRHHDocumentosRepository.actualizarEstadoVacaciones(
-        id,
-        nuevoEstado,
-      );
-      setItems(
-        items.map((it) => (it.id === id ? { ...it, estado: nuevoEstado } : it)),
-      );
-      toast.success(`Solicitud ${nuevoEstado.toLowerCase()}`);
-    } catch (error) {
-      console.error("Error actualizando estado", error);
-      toast.error(
-        `No se pudo ${nuevoEstado === "Aprobado" ? "aprobar" : "rechazar"} la solicitud. El estado no cambió — vuelve a intentarlo.`,
-      );
-    }
-  };
-
-  const inputStyle = {
-    width: "100%",
-    padding: "8px 12px",
-    background: "var(--bg-base)",
-    border: "1px solid var(--border-default)",
-    borderRadius: "6px",
-    color: "var(--text-primary)",
-    fontSize: "13px",
-    outline: "none",
-  };
-
-  const labelStyle = {
-    display: "block",
-    marginBottom: "6px",
-    fontSize: "11px",
-    fontWeight: 600,
-    color: "var(--text-secondary)",
-    textTransform: "uppercase" as const,
-    letterSpacing: "0.05em",
-  };
-
-  if (loading) {
-    return (
-      <div
-        style={{
-          minHeight: "100vh",
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-        }}
-      >
-        <p style={{ color: "var(--text-muted)", fontSize: "14px" }}>
-          Cargando control de vacaciones...
-        </p>
-      </div>
-    );
-  }
-
   return (
-    <div style={{ padding: "40px 48px 80px", minHeight: "100vh" }}>
-      <Toaster position="top-right" />
-      <div
-        style={{
-          marginBottom: "40px",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-end",
-          flexWrap: "wrap",
-          gap: "20px",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-          <div
-            style={{
-              width: "48px",
-              height: "48px",
-              borderRadius: "16px",
-              background: "rgba(255,107,43,0.1)",
-              border: "1px solid rgba(255,107,43,0.2)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
-            }}
-          >
-            <CalendarDays size={22} color="var(--accent)" />
-          </div>
-          <div>
-            <h1
-              style={{
-                fontSize: "30px",
-                fontWeight: 900,
-                color: "var(--text-primary)",
-                letterSpacing: "-0.03em",
-                margin: 0,
-              }}
-            >
-              Vacaciones y Permisos
-            </h1>
-            <p
-              style={{
-                color: "var(--text-secondary)",
-                fontSize: "13px",
-                margin: "4px 0 0 0",
-              }}
-            >
-              Solicitudes · Saldo proporcional · Ley 16.744
-            </p>
+    <div className="space-y-8 text-[var(--text-primary)] animate-in fade-in slide-in-from-bottom-4 duration-500">
+
+      {/* HEADER BENTO KPIs — reales, sobre solicitudes cargadas */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="bg-[var(--bg-surface)] p-6 rounded-[2rem] border border-[var(--border-subtle)] shadow-sm relative overflow-hidden group">
+          <div className="flex items-center gap-5 relative z-10">
+            <div className="w-14 h-14 rounded-2xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center border border-[var(--primary)]/20 shadow-inner">
+              <Palmtree size={26} strokeWidth={2} />
+            </div>
+            <div>
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">De Vacaciones Hoy</p>
+              <p className="text-4xl font-black font-sora tracking-tight text-[var(--text-primary)] mt-1">{loading ? "—" : kpis.activasHoy}</p>
+            </div>
           </div>
         </div>
 
+        <div className="bg-[var(--bg-surface)] p-6 rounded-[2rem] border border-amber-500/20 shadow-sm relative overflow-hidden group">
+          <div className="flex items-center gap-5 relative z-10">
+            <div className="w-14 h-14 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center border border-amber-500/20 shadow-inner">
+              <PlaneTakeoff size={26} strokeWidth={2} />
+            </div>
+            <div>
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-500/80">Solicitudes Pendientes</p>
+              <p className="text-4xl font-black font-sora text-amber-500 tracking-tight mt-1">{loading ? "—" : kpis.pendientes}</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-[var(--bg-surface)] p-6 rounded-[2rem] border border-emerald-500/20 shadow-sm relative overflow-hidden group">
+          <div className="flex items-center gap-5 relative z-10">
+            <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center border border-emerald-500/20 shadow-inner">
+              <ShieldCheck size={26} strokeWidth={2} />
+            </div>
+            <div>
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-500/80">Días Aprobados ({new Date().getFullYear()})</p>
+              <p className="text-4xl font-black font-sora text-emerald-500 tracking-tight mt-1">{loading ? "—" : kpis.diasAprobadosAno}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="relative w-full sm:w-96">
+          <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+          <input
+            type="text"
+            placeholder="Buscar por trabajador o RUT…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl pl-12 pr-4 py-3 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10 transition-all shadow-sm text-[var(--text-primary)]"
+          />
+        </div>
         <button
-          onClick={() => setShowForm(!showForm)}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-            background: "var(--primary)",
-            color: "#ffffff",
-            border: "none",
-            borderRadius: "999px",
-            padding: "10px 22px",
-            fontSize: "13px",
-            fontWeight: 700,
-            cursor: "pointer",
-            boxShadow: "0 4px 16px rgba(45,107,228,0.3)",
-          }}
+          onClick={() => setShowForm(true)}
+          disabled={!organizationId}
+          className="shrink-0 flex items-center gap-2 bg-[var(--primary)] hover:bg-blue-600 disabled:opacity-50 text-white rounded-xl px-6 py-3 text-[13px] font-bold shadow-[0_4px_12px_rgba(37,99,235,0.3)] hover:shadow-[0_6px_16px_rgba(37,99,235,0.4)] transition-all"
         >
-          <Plus size={16} />
-          Nueva Solicitud
+          <Plus size={18} strokeWidth={2.5} />
+          Registrar Solicitud
         </button>
       </div>
 
-      {showForm && (
-        <div style={{ marginBottom: "24px" }}>
-          {selectedTrabajador && selectedTrabajador.fechaIngreso && (
-            <div
-              style={{
-                background: "var(--bg-surface)",
-                border: "1px solid var(--border-default)",
-                borderRadius: "12px",
-                padding: "16px",
-                marginBottom: "16px",
-                display: "flex",
-                gap: "32px",
-                flexWrap: "wrap",
-              }}
-            >
-              <div>
-                <p
-                  style={{
-                    fontSize: "11px",
-                    color: "var(--text-secondary)",
-                    textTransform: "uppercase",
-                    fontWeight: 600,
-                    marginBottom: "4px",
-                  }}
-                >
-                  Derecho a Vacaciones
-                </p>
-                <p
-                  style={{
-                    fontSize: "13px",
-                    color: "var(--text-primary)",
-                    margin: 0,
-                  }}
-                >
-                  Desde{" "}
-                  {new Date(
-                    selectedTrabajador.fechaIngreso + "T12:00:00Z",
-                  ).toLocaleDateString("es-CL")}
-                </p>
-              </div>
-              <div
-                style={{ width: "1px", background: "var(--border-subtle)" }}
-              ></div>
-              <div>
-                <p
-                  style={{
-                    fontSize: "11px",
-                    color: "var(--text-secondary)",
-                    textTransform: "uppercase",
-                    fontWeight: 600,
-                    marginBottom: "4px",
-                  }}
-                >
-                  Días Proporcionales
-                </p>
-                <p
-                  style={{
-                    fontSize: "20px",
-                    fontWeight: 700,
-                    color: "var(--text-primary)",
-                    margin: 0,
-                  }}
-                >
-                  {diasProporcionales}
-                </p>
-              </div>
-              <div>
-                <p
-                  style={{
-                    fontSize: "11px",
-                    color: "var(--text-secondary)",
-                    textTransform: "uppercase",
-                    fontWeight: 600,
-                    marginBottom: "4px",
-                  }}
-                >
-                  Días Usados
-                </p>
-                <p
-                  style={{
-                    fontSize: "20px",
-                    fontWeight: 700,
-                    color: "var(--status-error)",
-                    margin: 0,
-                  }}
-                >
-                  {diasUsados}
-                </p>
-              </div>
-              <div>
-                <p
-                  style={{
-                    fontSize: "11px",
-                    color: "var(--text-secondary)",
-                    textTransform: "uppercase",
-                    fontWeight: 600,
-                    marginBottom: "4px",
-                  }}
-                >
-                  Días Disponibles
-                </p>
-                <p
-                  style={{
-                    fontSize: "20px",
-                    fontWeight: 700,
-                    color: "var(--status-success)",
-                    margin: 0,
-                  }}
-                >
-                  {diasDisponibles}
-                </p>
-              </div>
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[2rem] overflow-hidden shadow-2xl shadow-black/5"
+      >
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
+              <tr>
+                {["Trabajador", "Periodo Solicitado", "Días Hábiles", "Estado", ""].map((h) => (
+                  <th key={h} className="px-8 py-5 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)] whitespace-nowrap">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {loading && (
+                <tr>
+                  <td colSpan={5} className="px-8 py-10 text-center text-[var(--text-muted)]">
+                    <Loader2 size={18} className="animate-spin inline-block mr-2" />
+                    Cargando solicitudes...
+                  </td>
+                </tr>
+              )}
+              {!loading && filtered.map((s) => (
+                <tr key={s.id} className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors group">
+                  <td className="px-8 py-6">
+                    <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center font-bold text-[14px] text-[var(--text-secondary)]">
+                        {s.trabajadorNombre.charAt(0)}
+                      </div>
+                      <div>
+                        <p className="text-[14px] font-bold text-[var(--text-primary)]">{s.trabajadorNombre}</p>
+                        <p className="text-[12px] font-mono text-[var(--text-muted)] mt-0.5">{s.trabajadorRut}</p>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-8 py-6">
+                    <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-secondary)]">
+                      <CalendarDays size={14} className="text-[var(--text-muted)]" />
+                      {s.fechaInicio.toDate().toLocaleDateString("es-CL")} al {s.fechaFin.toDate().toLocaleDateString("es-CL")}
+                    </div>
+                  </td>
+                  <td className="px-8 py-6">
+                    <span className="text-2xl font-black font-sora tracking-tight text-[var(--primary)]">{s.diasSolicitados}</span>
+                  </td>
+                  <td className="px-8 py-6">
+                    <span className={`px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.1em] rounded-lg border ${
+                      s.estado === "Aprobado"
+                        ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
+                        : s.estado === "Rechazado"
+                        ? "bg-rose-500/10 text-rose-600 border-rose-500/20"
+                        : "bg-amber-500/10 text-amber-600 border-amber-500/20"
+                    }`}>
+                      {s.estado}
+                    </span>
+                  </td>
+                  <td className="px-8 py-6 text-right">
+                    {s.estado === "Pendiente" && (
+                      <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button
+                          onClick={() => handleDecidir(s.id, "Aprobado")}
+                          disabled={actuando === s.id}
+                          className="w-9 h-9 rounded-xl flex items-center justify-center text-emerald-500 hover:bg-emerald-500/10 border border-emerald-500/20 transition-all disabled:opacity-50"
+                          title="Aprobar"
+                        >
+                          <Check size={16} />
+                        </button>
+                        <button
+                          onClick={() => handleDecidir(s.id, "Rechazado")}
+                          disabled={actuando === s.id}
+                          className="w-9 h-9 rounded-xl flex items-center justify-center text-rose-500 hover:bg-rose-500/10 border border-rose-500/20 transition-all disabled:opacity-50"
+                          title="Rechazar"
+                        >
+                          <XIcon size={16} />
+                        </button>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!loading && filtered.length === 0 && (
+            <div className="p-8 text-center text-[var(--text-muted)] text-[13px]">
+              {solicitudes.length === 0
+                ? "Todavía no hay solicitudes de vacaciones registradas."
+                : "No se encontraron solicitudes con esos filtros."}
             </div>
           )}
-
-          <form
-            onSubmit={handleSave}
-            style={{
-              background: "var(--bg-surface)",
-              border: "1px solid var(--border-default)",
-              borderRadius: "12px",
-              padding: "24px",
-            }}
-          >
-            <h2
-              style={{
-                fontSize: "16px",
-                fontWeight: 600,
-                color: "var(--text-primary)",
-                margin: "0 0 20px 0",
-              }}
-            >
-              Registrar Solicitud / Comprobante Feriado
-            </h2>
-
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-                gap: "20px",
-                marginBottom: "20px",
-              }}
-            >
-              <div style={{ gridColumn: "span 2" }}>
-                <label style={labelStyle}>Trabajador</label>
-                <select
-                  name="trabajadorId"
-                  value={formData.trabajadorId}
-                  onChange={handleTrabajadorSelect}
-                  style={inputStyle}
-                  required
-                >
-                  <option value="" disabled>
-                    Seleccione un trabajador...
-                  </option>
-                  {trabajadores.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.nombre} ({t.rut})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label style={labelStyle}>Cantidad Días Hábiles</label>
-                <input
-                  type="number"
-                  name="diasHabiles"
-                  value={formData.diasHabiles}
-                  onChange={handleChange}
-                  style={inputStyle}
-                  required
-                  min="1"
-                  max="50"
-                />
-              </div>
-            </div>
-
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-                gap: "20px",
-                marginBottom: "20px",
-              }}
-            >
-              <div>
-                <label style={labelStyle}>Primer Día de Vacaciones</label>
-                <input
-                  type="date"
-                  name="fechaInicio"
-                  value={formData.fechaInicio}
-                  onChange={handleChange}
-                  style={inputStyle}
-                  required
-                />
-              </div>
-              <div>
-                <label style={labelStyle}>Último Día de Vacaciones</label>
-                <input
-                  type="date"
-                  name="fechaTermino"
-                  value={formData.fechaTermino}
-                  onChange={handleChange}
-                  style={inputStyle}
-                  required
-                />
-              </div>
-              <div>
-                <label style={labelStyle}>Estado de Aprobación</label>
-                <select
-                  name="estado"
-                  value={formData.estado}
-                  onChange={handleChange}
-                  style={inputStyle}
-                  required
-                >
-                  <option value="Solicitado">Solicitado (Pendiente)</option>
-                  <option value="Aprobado">Aprobado</option>
-                  <option value="Rechazado">Rechazado</option>
-                </select>
-              </div>
-            </div>
-
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "flex-end",
-                gap: "12px",
-              }}
-            >
-              <button
-                type="button"
-                onClick={() => setShowForm(false)}
-                style={{
-                  background: "transparent",
-                  color: "var(--text-secondary)",
-                  border: "1px solid var(--border-default)",
-                  borderRadius: "999px",
-                  padding: "9px 18px",
-                  fontSize: "13px",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                }}
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                disabled={saving || !formData.trabajadorId}
-                style={{
-                  background: "var(--primary)",
-                  color: "#ffffff",
-                  border: "none",
-                  borderRadius: "999px",
-                  padding: "9px 18px",
-                  fontSize: "13px",
-                  fontWeight: 700,
-                  cursor:
-                    saving || !formData.trabajadorId
-                      ? "not-allowed"
-                      : "pointer",
-                  opacity: saving || !formData.trabajadorId ? 0.7 : 1,
-                }}
-              >
-                {saving ? "Guardando..." : "Ingresar Solicitud"}
-              </button>
-            </div>
-          </form>
         </div>
-      )}
+      </motion.div>
 
-      {items.length === 0 && !showForm ? (
-        <div
-          style={{
-            padding: "64px",
-            textAlign: "center",
-            background: "var(--bg-surface)",
-            border: `1px dashed var(--border-default)`,
-            borderRadius: "12px",
-          }}
-        >
-          <CalendarDays
-            size={32}
-            color="var(--text-muted)"
-            style={{ margin: "0 auto 12px" }}
-          />
-          <p
-            style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}
-          >
-            No hay registros ni solicitudes de vacaciones.
-          </p>
-        </div>
-      ) : (
-        items.length > 0 && (
-          <div
-            style={{
-              background: "var(--bg-surface)",
-              borderRadius: "20px",
-              border: "1px solid var(--border-default)",
-              overflow: "hidden",
-            }}
-          >
-            <table style={{ width: "100%", borderCollapse: "collapse" }}>
-              <thead>
-                <tr style={{ background: "var(--bg-elevated)" }}>
-                  {[
-                    "Trabajador",
-                    "RUT",
-                    "Periodo",
-                    "Días Háb.",
-                    "Estado",
-                    "Acciones",
-                  ].map((h) => (
-                    <th
-                      key={h}
-                      style={{
-                        padding: "12px 16px",
-                        textAlign: "left",
-                        fontSize: "10px",
-                        fontWeight: 900,
-                        color: "var(--text-secondary)",
-                        textTransform: "uppercase",
-                        letterSpacing: "0.08em",
-                      }}
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item, i) => (
-                  <tr
-                    key={item.id}
-                    style={{
-                      borderBottom: "1px solid var(--border-subtle)",
-                      background: "transparent",
-                      opacity: item.estado === "Rechazado" ? 0.5 : 1,
-                      transition: "background 0.1s",
-                    }}
-                    onMouseEnter={(e) =>
-                      ((
-                        e.currentTarget as HTMLTableRowElement
-                      ).style.background = "var(--bg-elevated)")
-                    }
-                    onMouseLeave={(e) =>
-                      ((
-                        e.currentTarget as HTMLTableRowElement
-                      ).style.background = "transparent")
-                    }
-                  >
-                    <td style={{ padding: "14px 16px" }}>
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "8px",
-                        }}
-                      >
-                        <User size={14} color="var(--primary)" />
-                        <div
-                          style={{
-                            fontSize: "13px",
-                            fontWeight: 600,
-                            color: "var(--text-primary)",
-                          }}
-                        >
-                          {item.trabajadorNombre}
-                        </div>
-                      </div>
-                    </td>
-                    <td
-                      style={{
-                        padding: "14px 16px",
-                        fontSize: "12px",
-                        color: "var(--text-secondary)",
-                        fontFamily: "monospace",
-                      }}
-                    >
-                      {item.rut}
-                    </td>
-                    <td style={{ padding: "14px 16px" }}>
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "6px",
-                          fontSize: "12px",
-                          color: "var(--text-primary)",
-                          fontWeight: 500,
-                        }}
-                      >
-                        <CalendarDays size={12} color="var(--text-muted)" />
-                        {item.fechaInicio
-                          ? new Date(
-                              item.fechaInicio + "T12:00:00Z",
-                            ).toLocaleDateString("es-CL")
-                          : ""}{" "}
-                        al{" "}
-                        {item.fechaTermino
-                          ? new Date(
-                              item.fechaTermino + "T12:00:00Z",
-                            ).toLocaleDateString("es-CL")
-                          : ""}
-                      </div>
-                    </td>
-                    <td
-                      style={{
-                        padding: "14px 16px",
-                        fontSize: "13px",
-                        color: "var(--text-primary)",
-                        fontWeight: 600,
-                      }}
-                    >
-                      {item.diasHabiles} Días
-                    </td>
-                    <td style={{ padding: "14px 16px" }}>
-                      {item.estado === "Solicitado" && (
-                        <span
-                          style={{
-                            padding: "4px 8px",
-                            background: "rgba(243, 156, 18, 0.1)",
-                            color: "var(--status-warning)",
-                            borderRadius: "4px",
-                            fontSize: "10px",
-                            fontWeight: 700,
-                            textTransform: "uppercase",
-                          }}
-                        >
-                          <Clock
-                            size={10}
-                            style={{
-                              display: "inline",
-                              marginBottom: "-2px",
-                              marginRight: "2px",
-                            }}
-                          />{" "}
-                          Pendiente
-                        </span>
-                      )}
-                      {item.estado === "Aprobado" && (
-                        <span
-                          style={{
-                            padding: "4px 8px",
-                            background: "rgba(46, 204, 113, 0.1)",
-                            color: "var(--status-success)",
-                            borderRadius: "4px",
-                            fontSize: "10px",
-                            fontWeight: 700,
-                            textTransform: "uppercase",
-                          }}
-                        >
-                          <CheckCircle
-                            size={10}
-                            style={{
-                              display: "inline",
-                              marginBottom: "-2px",
-                              marginRight: "2px",
-                            }}
-                          />{" "}
-                          Aprobado
-                        </span>
-                      )}
-                      {item.estado === "Rechazado" && (
-                        <span
-                          style={{
-                            padding: "4px 8px",
-                            background: "rgba(231, 76, 60, 0.1)",
-                            color: "var(--status-error)",
-                            borderRadius: "4px",
-                            fontSize: "10px",
-                            fontWeight: 700,
-                            textTransform: "uppercase",
-                          }}
-                        >
-                          <XCircle
-                            size={10}
-                            style={{
-                              display: "inline",
-                              marginBottom: "-2px",
-                              marginRight: "2px",
-                            }}
-                          />{" "}
-                          Rechazado
-                        </span>
-                      )}
-                    </td>
-                    <td style={{ padding: "14px 16px" }}>
-                      {item.estado === "Solicitado" ? (
-                        <div style={{ display: "flex", gap: "8px" }}>
-                          <button
-                            onClick={() => updateEstado(item.id, "Aprobado")}
-                            style={{
-                              background: "transparent",
-                              border: "1px solid var(--status-success)",
-                              color: "var(--status-success)",
-                              borderRadius: "4px",
-                              padding: "4px 8px",
-                              fontSize: "11px",
-                              fontWeight: 600,
-                              cursor: "pointer",
-                            }}
-                          >
-                            Aprobar
-                          </button>
-                          <button
-                            onClick={() => updateEstado(item.id, "Rechazado")}
-                            style={{
-                              background: "transparent",
-                              border: "1px solid var(--status-error)",
-                              color: "var(--status-error)",
-                              borderRadius: "4px",
-                              padding: "4px 8px",
-                              fontSize: "11px",
-                              fontWeight: 600,
-                              cursor: "pointer",
-                            }}
-                          >
-                            Rechazar
-                          </button>
-                        </div>
-                      ) : (
-                        <span
-                          style={{
-                            fontSize: "11px",
-                            color: "var(--text-muted)",
-                          }}
-                        >
-                          Resuelto
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )
-      )}
+      <VacacionSolicitudModal
+        isOpen={showForm}
+        organizationId={organizationId}
+        onClose={() => setShowForm(false)}
+        onSaved={cargar}
+      />
     </div>
+  );
+}
+
+export default function Page() {
+  return (
+    <LocalErrorBoundary>
+      <Toaster position="top-right" />
+      <div className="p-6 md:p-8 max-w-7xl mx-auto">
+        <div className="mb-8">
+          <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight">Gestión de Vacaciones</h1>
+          <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">Solicitudes de feriado legal — Art. 67 Código del Trabajo.</p>
+        </div>
+        <VacacionesModule />
+      </div>
+    </LocalErrorBoundary>
   );
 }

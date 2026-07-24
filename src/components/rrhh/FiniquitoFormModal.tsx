@@ -1,0 +1,296 @@
+"use client";
+
+import { motion, AnimatePresence } from "framer-motion";
+import { X, ScrollText, Save, AlertCircle, Loader2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import { toast } from "sonner";
+import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
+import type { Trabajador, Finiquito } from "@/types/rrhh";
+import { Timestamp } from "firebase/firestore";
+import {
+  calcularIndemnizacionAniosServicio,
+  calcularIndemnizacionAvisoPrevio,
+  calcularFeriadoProporcional,
+} from "@/lib/domain/hr/finiquitoCalculos";
+import { obtenerIndicadoresChile } from "@/lib/precios/indicadoresChile";
+
+const CAUSALES: { value: Finiquito["causal"]; label: string }[] = [
+  { value: "159_1", label: "Art. 159 N°1 — Mutuo acuerdo de las partes" },
+  { value: "159_2", label: "Art. 159 N°2 — Renuncia voluntaria del trabajador" },
+  { value: "159_4", label: "Art. 159 N°4 — Vencimiento del plazo convenido" },
+  { value: "160", label: "Art. 160 — Caducidad (sin derecho a indemnización)" },
+  { value: "161", label: "Art. 161 — Necesidades de la empresa" },
+];
+
+// Causales que dan derecho a indemnización por años de servicio + aviso previo.
+const CAUSALES_CON_INDEMNIZACION: Finiquito["causal"][] = ["161"];
+
+interface Props {
+  isOpen: boolean;
+  organizationId: string | undefined;
+  onClose: () => void;
+  onSaved: () => void;
+}
+
+export default function FiniquitoFormModal({ isOpen, organizationId, onClose, onSaved }: Props) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  const [trabajadores, setTrabajadores] = useState<Trabajador[]>([]);
+  const [loadingTrabajadores, setLoadingTrabajadores] = useState(false);
+  const [valorUF, setValorUF] = useState<number | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const [trabajadorId, setTrabajadorId] = useState("");
+  const [causal, setCausal] = useState<Finiquito["causal"]>("161");
+  const [fechaTermino, setFechaTermino] = useState("");
+
+  // Montos SUGERIDOS por el motor de cálculo, editables — un finiquito real
+  // puede incluir negociación u otros ajustes que la fórmula no cubre.
+  const [indemnizacion, setIndemnizacion] = useState(0);
+  const [aviso, setAviso] = useState(0);
+  const [feriado, setFeriado] = useState(0);
+
+  useEffect(() => {
+    if (!isOpen || !organizationId) return;
+    setLoadingTrabajadores(true);
+    RRHHDocumentosRepository.listTrabajadoresActivos(organizationId)
+      .then(setTrabajadores)
+      .catch((err) => {
+        console.error("Error cargando trabajadores:", err);
+        toast.error("No se pudo cargar la lista de trabajadores activos.");
+      })
+      .finally(() => setLoadingTrabajadores(false));
+    obtenerIndicadoresChile()
+      .then((ind) => setValorUF(ind.uf))
+      .catch((err) => console.error("Error obteniendo valor UF:", err));
+  }, [isOpen, organizationId]);
+
+  const trabajador = useMemo(
+    () => trabajadores.find((t) => t.id === trabajadorId) ?? null,
+    [trabajadores, trabajadorId],
+  );
+
+  const tieneDerechoIndemnizacion = CAUSALES_CON_INDEMNIZACION.includes(causal);
+
+  // Recalcula los montos sugeridos cuando cambian trabajador/causal/fecha.
+  useEffect(() => {
+    if (!trabajador || !fechaTermino) {
+      setIndemnizacion(0);
+      setAviso(0);
+      setFeriado(0);
+      return;
+    }
+    const ingreso = trabajador.fechaIngreso.toDate();
+    const termino = new Date(`${fechaTermino}T00:00:00`);
+    const sueldo = trabajador.sueldoBase;
+
+    setFeriado(calcularFeriadoProporcional(sueldo, ingreso, termino));
+
+    if (tieneDerechoIndemnizacion) {
+      setIndemnizacion(calcularIndemnizacionAniosServicio(sueldo, ingreso, termino, valorUF));
+      setAviso(calcularIndemnizacionAvisoPrevio(sueldo, valorUF));
+    } else {
+      setIndemnizacion(0);
+      setAviso(0);
+    }
+  }, [trabajador, causal, fechaTermino, valorUF, tieneDerechoIndemnizacion]);
+
+  const total = indemnizacion + aviso + feriado;
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!organizationId || !trabajadorId || !fechaTermino) {
+      toast.error("Selecciona el trabajador y la fecha de término.");
+      return;
+    }
+    setSaving(true);
+    try {
+      const data: Omit<Finiquito, "id" | "organizationId"> = {
+        trabajadorId,
+        causal,
+        fechaTermino: Timestamp.fromDate(new Date(`${fechaTermino}T00:00:00`)),
+        indemnizacion,
+        aviso,
+        feriado,
+        total,
+        firmado: false,
+      };
+      await RRHHDocumentosRepository.crearFiniquito(organizationId, trabajadorId, data);
+      toast.success(`Finiquito de ${trabajador?.nombres} ${trabajador?.apellidos} calculado. El trabajador quedó marcado como inactivo.`);
+      setTrabajadorId("");
+      setFechaTermino("");
+      onSaved();
+      onClose();
+    } catch (error) {
+      console.error("Error guardando finiquito:", error);
+      toast.error("No se pudo guardar el finiquito. Revisa los datos e inténtalo de nuevo.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!mounted) return null;
+
+  return createPortal(
+    <AnimatePresence>
+      {isOpen && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 sm:p-6 lg:p-8">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+            className="absolute inset-0 bg-black/60 backdrop-blur-md"
+          />
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 20 }}
+            transition={{ type: "spring", damping: 30, stiffness: 400, mass: 0.8 }}
+            className="relative w-full max-w-2xl max-h-[90vh] bg-[var(--bg-surface)] rounded-[2rem] shadow-2xl border border-[var(--border-subtle)] flex flex-col overflow-hidden"
+          >
+            <div className="flex items-center justify-between px-8 py-6 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-2xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center border border-[var(--primary)]/20">
+                  <ScrollText size={22} strokeWidth={2.5} />
+                </div>
+                <div>
+                  <h2 className="text-xl font-black font-sora tracking-tight text-[var(--text-primary)]">Calcular Finiquito</h2>
+                  <p className="text-[13px] font-medium text-[var(--text-secondary)] mt-0.5">Código del Trabajo Arts. 159–163, 172, 73</p>
+                </div>
+              </div>
+              <button type="button" onClick={onClose} className="p-2.5 text-[var(--text-muted)] hover:text-red-500 hover:bg-red-500/10 rounded-xl transition-all">
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSave} className="flex-1 overflow-y-auto flex flex-col">
+              <div className="p-8 space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div className="space-y-2 md:col-span-2">
+                    <label className="text-[12px] font-bold text-[var(--text-secondary)]">Trabajador</label>
+                    <select
+                      required
+                      value={trabajadorId}
+                      onChange={(e) => setTrabajadorId(e.target.value)}
+                      disabled={loadingTrabajadores}
+                      className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all disabled:opacity-50"
+                    >
+                      <option value="">
+                        {loadingTrabajadores ? "Cargando trabajadores activos…" : "Seleccionar trabajador…"}
+                      </option>
+                      {trabajadores.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.rut} — {t.nombres} {t.apellidos} ({t.cargoId})
+                        </option>
+                      ))}
+                    </select>
+                    {!loadingTrabajadores && trabajadores.length === 0 && (
+                      <p className="text-[11px] text-amber-500 mt-1">No hay trabajadores activos registrados todavía.</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-[12px] font-bold text-[var(--text-secondary)]">Causal de Término</label>
+                    <select
+                      value={causal}
+                      onChange={(e) => setCausal(e.target.value as Finiquito["causal"])}
+                      className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[13px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                    >
+                      {CAUSALES.map((c) => (
+                        <option key={c.value} value={c.value}>{c.label}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-[12px] font-bold text-[var(--text-secondary)]">Fecha de Término</label>
+                    <input
+                      type="date"
+                      required
+                      value={fechaTermino}
+                      onChange={(e) => setFechaTermino(e.target.value)}
+                      className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                    />
+                  </div>
+                </div>
+
+                <div className="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-2xl p-5 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <p className="text-[11px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-secondary)]">Montos sugeridos (editables)</p>
+                    {valorUF === null && (
+                      <span className="text-[10px] text-amber-500 flex items-center gap-1"><Loader2 size={11} className="animate-spin" /> Obteniendo UF…</span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-bold text-[var(--text-secondary)]">Indemnización años servicio</label>
+                      <input
+                        type="number"
+                        value={indemnizacion}
+                        disabled={!tieneDerechoIndemnizacion}
+                        onChange={(e) => setIndemnizacion(Number(e.target.value))}
+                        className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)] disabled:opacity-40"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-bold text-[var(--text-secondary)]">Aviso previo</label>
+                      <input
+                        type="number"
+                        value={aviso}
+                        disabled={!tieneDerechoIndemnizacion}
+                        onChange={(e) => setAviso(Number(e.target.value))}
+                        className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)] disabled:opacity-40"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-bold text-[var(--text-secondary)]">Feriado proporcional</label>
+                      <input
+                        type="number"
+                        value={feriado}
+                        onChange={(e) => setFeriado(Number(e.target.value))}
+                        className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[13px] font-mono font-bold focus:outline-none focus:border-[var(--primary)]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-3 border-t border-[var(--border-subtle)]">
+                    <span className="text-[13px] font-bold text-[var(--text-primary)]">Total a pagar</span>
+                    <span className="text-[20px] font-black font-mono text-emerald-500">
+                      {new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(total)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="bg-[var(--primary)]/5 border border-[var(--primary)]/20 rounded-2xl p-4 flex items-start gap-3">
+                  <AlertCircle size={16} className="text-[var(--primary)] shrink-0 mt-0.5" />
+                  <p className="text-[12px] text-[var(--text-secondary)] leading-relaxed">
+                    Estos montos son un <strong>valor sugerido</strong> calculado según Arts. 161, 163, 172 y 73 del Código del Trabajo — revísalos con tu contador o abogado laboral antes de pagar un finiquito real. Al guardar, el trabajador queda marcado como <strong>inactivo</strong> automáticamente.
+                  </p>
+                </div>
+              </div>
+
+              <div className="bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] p-6 sticky bottom-0 flex items-center justify-end gap-3 mt-auto">
+                <button type="button" onClick={onClose} className="px-6 py-2.5 text-[13px] font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] rounded-xl transition-all">
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving || !trabajadorId}
+                  className="flex items-center justify-center gap-2 px-8 py-2.5 text-[13px] font-bold text-white bg-[var(--primary)] hover:bg-blue-600 rounded-xl shadow-[0_4px_12px_rgba(37,99,235,0.3)] transition-all disabled:opacity-50 min-w-[160px]"
+                >
+                  {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+                  {saving ? "Guardando…" : "Guardar Finiquito"}
+                </button>
+              </div>
+            </form>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>,
+    document.body,
+  );
+}
