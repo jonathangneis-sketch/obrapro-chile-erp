@@ -74,6 +74,8 @@ type SubItem = {
   icon: React.ElementType;
   badge?: "beta" | "pronto";
 };
+type SectionAccent = "blue" | "emerald" | "purple" | "amber";
+
 type NavItem = {
   id: string;
   name: string;
@@ -83,6 +85,8 @@ type NavItem = {
   sub?: SubItem[];
   badge?: "beta" | "pronto";
   isSection?: boolean;
+  description?: string;
+  accent?: SectionAccent;
 };
 
 type ProjectSub = {
@@ -99,7 +103,65 @@ type ProjectGroup = {
   badge?: "beta" | "pronto";
   sub?: ProjectSub[];
   isSection?: boolean;
+  description?: string;
+  accent?: SectionAccent;
 };
+
+// Clases LITERALES (no armar `bg-${accent}-500/10` por template string: el
+// compilador JIT de Tailwind no las detecta si no existen tal cual en el código).
+const SECTION_ACCENT: Record<SectionAccent, { iconBg: string; iconText: string; iconBorder: string }> = {
+  blue: { iconBg: "bg-blue-500/10", iconText: "text-blue-500", iconBorder: "border-blue-500/20" },
+  emerald: { iconBg: "bg-emerald-500/10", iconText: "text-emerald-500", iconBorder: "border-emerald-500/20" },
+  purple: { iconBg: "bg-purple-500/10", iconText: "text-purple-500", iconBorder: "border-purple-500/20" },
+  amber: { iconBg: "bg-amber-500/10", iconText: "text-amber-500", iconBorder: "border-amber-500/20" },
+};
+
+function SectionHeaderContent({
+  icon: Icon,
+  accent,
+  name,
+  description,
+  abierta,
+  showChevron = true,
+}: {
+  icon: React.ElementType;
+  accent: SectionAccent;
+  name: string;
+  description: string;
+  abierta: boolean;
+  showChevron?: boolean;
+}) {
+  const a = SECTION_ACCENT[accent];
+  return (
+    <div className="flex items-center gap-3 w-full">
+      <div
+        className={cn(
+          "w-8 h-8 rounded-xl flex items-center justify-center border flex-shrink-0 transition-transform duration-300",
+          a.iconBg,
+          a.iconText,
+          a.iconBorder,
+        )}
+      >
+        <Icon size={14} strokeWidth={2} />
+      </div>
+      <div className="flex-1 min-w-0 text-left">
+        <span className="block text-[10px] font-bold font-sora uppercase tracking-[0.2em] text-[var(--text-primary)] opacity-90">
+          {name}
+        </span>
+        <span className="block text-[9.5px] text-[var(--text-muted)] font-medium truncate mt-0.5">
+          {description}
+        </span>
+      </div>
+      {showChevron && (
+        <ChevronDown
+          size={13}
+          className="text-[var(--text-muted)] opacity-60 transition-transform duration-200 flex-shrink-0"
+          style={{ transform: abierta ? "none" : "rotate(-90deg)" }}
+        />
+      )}
+    </div>
+  );
+}
 
 // ── Navegación principal ───────────────────────────────────────────────────
 // Organizada por FASE DE TRABAJO (no por departamento): el flujo de valor
@@ -116,8 +178,10 @@ const MAIN_NAV: NavItem[] = [
   {
     id: "sec_estudios_proyectos",
     name: "Estudios y Proyectos",
-    icon: Layers,
+    icon: FlaskConical,
     isSection: true,
+    description: "Portafolio, licitaciones e ingeniería",
+    accent: "blue",
   },
   {
     id: "proyectos",
@@ -133,13 +197,7 @@ const MAIN_NAV: NavItem[] = [
     permission: "crm",
     href: "/dashboard/licitacion",
   },
-  {
-    id: "ingenieria",
-    name: "Ingeniería y WEDGE",
-    icon: FlaskConical,
-    permission: "proyectos",
-    href: "/dashboard/ingenieria",
-  },
+
   {
     id: "catalogo",
     name: "Catálogo de Recursos",
@@ -158,8 +216,10 @@ const MAIN_NAV: NavItem[] = [
   {
     id: "sec_empresa",
     name: "Gestión Corporativa",
-    icon: Layers,
+    icon: Building2,
     isSection: true,
+    description: "Personas, finanzas y cumplimiento",
+    accent: "emerald",
   },
   {
     id: "rrhh",
@@ -207,8 +267,10 @@ const MAIN_NAV: NavItem[] = [
   {
     id: "sec_recursos",
     name: "Inteligencia y Recursos",
-    icon: Layers,
+    icon: Sparkles,
     isSection: true,
+    description: "Reportes, normativa y aprendizaje",
+    accent: "purple",
   },
   {
     id: "reportes",
@@ -261,8 +323,10 @@ const PROJECT_GROUPS: ProjectGroup[] = [
   {
     id: "sec_estudio",
     name: "Estudio y Propuesta",
-    icon: Layers,
+    icon: Ruler,
     isSection: true,
+    description: "Cubicación, presupuesto y programación",
+    accent: "blue",
   },
   {
     id: "cubicacion",
@@ -298,8 +362,10 @@ const PROJECT_GROUPS: ProjectGroup[] = [
   {
     id: "sec_obra",
     name: "Obra",
-    icon: Layers,
+    icon: HardHat,
     isSection: true,
+    description: "Terreno, calidad y bodega",
+    accent: "amber",
   },
   {
     id: "ejecucion",
@@ -324,8 +390,10 @@ const PROJECT_GROUPS: ProjectGroup[] = [
   {
     id: "sec_admin_proy",
     name: "Administración",
-    icon: Layers,
+    icon: Receipt,
     isSection: true,
+    description: "Finanzas y documentación del proyecto",
+    accent: "emerald",
   },
   {
     id: "finanzas",
@@ -556,16 +624,14 @@ function MainNav({ onClose }: { onClose?: () => void }) {
                 key={item.id}
                 onClick={() => toggleSection(item.id)}
                 aria-expanded={abierta}
-                className="w-full mt-8 mb-3 px-4 flex items-center gap-3 group cursor-pointer"
+                className="w-full mt-8 mb-3 px-4 group cursor-pointer"
               >
-                <span className="text-[10px] font-bold font-sora uppercase tracking-[0.25em] text-[var(--text-muted)] opacity-70 group-hover:opacity-100 transition-opacity">
-                  {item.name}
-                </span>
-                <div className="flex-1 h-px bg-gradient-to-r from-[var(--border-strong)] to-transparent opacity-20" />
-                <ChevronDown
-                  size={13}
-                  className="text-[var(--text-muted)] opacity-60 transition-transform duration-200 flex-shrink-0"
-                  style={{ transform: abierta ? "none" : "rotate(-90deg)" }}
+                <SectionHeaderContent
+                  icon={item.icon}
+                  accent={item.accent ?? "blue"}
+                  name={item.name}
+                  description={item.description ?? ""}
+                  abierta={abierta}
                 />
               </button>
             );
@@ -703,16 +769,14 @@ function MainNav({ onClose }: { onClose?: () => void }) {
           <button
             onClick={() => toggleSection("sec_ajustes")}
             aria-expanded={openSections.sec_ajustes ?? false}
-            className="w-full mb-3 px-4 flex items-center gap-3 group cursor-pointer"
+            className="w-full mb-3 px-4 group cursor-pointer"
           >
-            <span className="text-[9px] font-bold font-sora uppercase tracking-[0.25em] text-[var(--text-muted)] opacity-70 group-hover:opacity-100 transition-opacity">
-              Ajustes y Sistema
-            </span>
-            <div className="flex-1 h-px bg-gradient-to-r from-[var(--border-strong)] to-transparent opacity-20" />
-            <ChevronDown
-              size={13}
-              className="text-[var(--text-muted)] opacity-60 transition-transform duration-200 flex-shrink-0"
-              style={{ transform: (openSections.sec_ajustes ?? false) ? "none" : "rotate(-90deg)" }}
+            <SectionHeaderContent
+              icon={FileCog}
+              accent="amber"
+              name="Ajustes y Sistema"
+              description="Cuenta, equipo y configuración"
+              abierta={openSections.sec_ajustes ?? false}
             />
           </button>
 
@@ -866,14 +930,15 @@ function ProjectNav({
           for (const group of PROJECT_GROUPS) {
             if (group.isSection) {
               elements.push(
-                <div
-                  key={group.id}
-                  className="mt-7 mb-3 px-4 flex items-center gap-3"
-                >
-                  <span className="text-[10px] font-bold font-sora uppercase tracking-[0.25em] text-[var(--text-muted)] opacity-70">
-                    {group.name}
-                  </span>
-                  <div className="flex-1 h-px bg-gradient-to-r from-[var(--border-strong)] to-transparent opacity-20" />
+                <div key={group.id} className="mt-7 mb-3 px-4">
+                  <SectionHeaderContent
+                    icon={group.icon}
+                    accent={group.accent ?? "blue"}
+                    name={group.name}
+                    description={group.description ?? ""}
+                    abierta
+                    showChevron={false}
+                  />
                 </div>,
               );
               continue;
