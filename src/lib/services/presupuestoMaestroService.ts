@@ -73,6 +73,14 @@ export const presupuestoMaestroService = {
     );
   },
 
+  /** Lectura puntual (no realtime) — para rollups/dashboards que agregan varios proyectos a la vez. */
+  async listPartidas(proyectoId: string): Promise<Partida[]> {
+    const snap = await getDocs(
+      collection(db, `proyectos/${proyectoId}/presupuesto_partidas`),
+    );
+    return snap.docs.map((d) => d.data() as Partida);
+  },
+
   async savePartida(proyectoId: string, partida: Partida) {
     const docRef = doc(
       db,

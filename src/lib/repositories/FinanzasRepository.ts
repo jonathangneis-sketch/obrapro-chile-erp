@@ -61,23 +61,51 @@ export interface CuentaPorCobrar {
   estadoCobranza: "pendiente" | "cobrado";
 }
 
-export interface Presupuesto {
+// ─── Tesorería — cuentas bancarias y conciliación ──────────────────────────────
+
+export interface CuentaBancaria {
   id: string;
   organizationId: string;
-  proyecto: string;
-  montoTotal: number;
-  montoConsumido: number;
-  fechaInicio: string;
-  estado: "Aprobado" | "En Revisión" | "Sobrepasado";
+  banco: string;
+  numeroCuenta: string;
+  tipoCuenta: "corriente" | "vista" | "ahorro";
+  saldoInicial: number;
 }
 
-export type PresupuestoInput = Omit<Presupuesto, "id">;
+export type CuentaBancariaInput = Omit<CuentaBancaria, "id" | "organizationId">;
+
+export interface MovimientoBancario {
+  id: string;
+  organizationId: string;
+  cuentaId: string;
+  fecha: string; // ISO 8601
+  glosa: string;
+  monto: number; // siempre positivo; el signo lo da `tipo`
+  tipo: "cargo" | "abono"; // cargo = sale dinero de la cuenta, abono = entra dinero
+  conciliado: boolean;
+  conciliadoRefId?: string;
+  conciliadoRefTipo?: "factura" | "cxc";
+}
+
+export type MovimientoBancarioInput = Omit<
+  MovimientoBancario,
+  "id" | "organizationId" | "conciliado" | "conciliadoRefId" | "conciliadoRefTipo"
+>;
+
+// NOTA (jul-2026): existió aquí un CRUD manual de "Presupuesto" (proyecto en
+// texto libre + montoConsumido tipeado a mano) totalmente desconectado del
+// Presupuesto Maestro real (proyectos/{id}/presupuesto_partidas). La página
+// que lo usaba (finanzas/presupuestos) ahora consolida en tiempo real desde
+// presupuestoMaestroService + FinanzasRepository.listGastos + Órdenes de
+// Compra — ver ese archivo. Se eliminó para no tener dos presupuestos que no
+// se hablan entre sí.
 
 // ─── Colecciones ──────────────────────────────────────────────────────────────
 
 const COL_FACT = "finanzas_facturacion";
 const COL_CXC = "cuentas_por_cobrar";
-const COL_PRES = "finanzas_presupuestos";
+const COL_CUENTAS_BANCARIAS = "finanzas_cuentas_bancarias";
+const COL_MOVIMIENTOS = "finanzas_movimientos_bancarios";
 
 // ─── Repository ───────────────────────────────────────────────────────────────
 
@@ -273,47 +301,100 @@ export class FinanzasRepository {
     await addDoc(collection(db, COL_CXC), data);
   }
 
-  // ── Presupuestos (finanzas_presupuestos) ──────────────────────────────────
-
-  /** Lista presupuestos de la organización */
-  static async getPresupuestos(orgId: string): Promise<Presupuesto[]> {
-    try {
-      const q = query(
-        collection(db, COL_PRES),
-        where("organizationId", "==", orgId),
-        orderBy("fechaInicio", "desc"),
-      );
-      const snap = await getDocs(q);
-      return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Presupuesto);
-    } catch {
-      // Fallback sin orderBy si falta índice compuesto
-      const q = query(
-        collection(db, COL_PRES),
-        where("organizationId", "==", orgId),
-      );
-      const snap = await getDocs(q);
-      const docs = snap.docs.map(
-        (d) => ({ id: d.id, ...d.data() }) as Presupuesto,
-      );
-      return docs.sort(
-        (a, b) =>
-          new Date(b.fechaInicio).getTime() - new Date(a.fechaInicio).getTime(),
-      );
-    }
+  /** Lista (lectura única) las cuentas por cobrar de la organización — usado para sugerencias de conciliación en Tesorería */
+  static async getCuentasPorCobrar(orgId: string): Promise<CuentaPorCobrar[]> {
+    const q = query(
+      collection(db, COL_CXC),
+      where("organizationId", "==", orgId),
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as CuentaPorCobrar);
   }
 
-  /** Crea un presupuesto nuevo */
-  static async crearPresupuesto(
+  // ── Tesorería (cuentas bancarias, movimientos y conciliación) ────────────────
+
+  /** Lista las cuentas bancarias de la organización */
+  static async getCuentasBancarias(orgId: string): Promise<CuentaBancaria[]> {
+    const q = query(
+      collection(db, COL_CUENTAS_BANCARIAS),
+      where("organizationId", "==", orgId),
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as CuentaBancaria);
+  }
+
+  /** Crea una cuenta bancaria nueva */
+  static async crearCuentaBancaria(
     orgId: string,
-    data: Omit<PresupuestoInput, "organizationId">,
-  ): Promise<Presupuesto> {
+    data: CuentaBancariaInput,
+  ): Promise<CuentaBancaria> {
     const payload = {
       ...data,
       organizationId: orgId,
       creadoEn: serverTimestamp(),
     };
-    const ref = await addDoc(collection(db, COL_PRES), payload);
+    const ref = await addDoc(collection(db, COL_CUENTAS_BANCARIAS), payload);
     return { id: ref.id, ...data, organizationId: orgId };
+  }
+
+  /** Lista los movimientos bancarios de una cuenta (más reciente primero) */
+  static async getMovimientos(
+    orgId: string,
+    cuentaId: string,
+  ): Promise<MovimientoBancario[]> {
+    const q = query(
+      collection(db, COL_MOVIMIENTOS),
+      where("organizationId", "==", orgId),
+      where("cuentaId", "==", cuentaId),
+    );
+    const snap = await getDocs(q);
+    const docs = snap.docs.map(
+      (d) => ({ id: d.id, ...d.data() }) as MovimientoBancario,
+    );
+    return docs.sort(
+      (a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime(),
+    );
+  }
+
+  /** Registra un movimiento bancario manual (carga manual — sin integración con el banco) */
+  static async crearMovimiento(
+    orgId: string,
+    data: MovimientoBancarioInput,
+  ): Promise<MovimientoBancario> {
+    const payload = {
+      ...data,
+      organizationId: orgId,
+      conciliado: false,
+      creadoEn: serverTimestamp(),
+    };
+    const ref = await addDoc(collection(db, COL_MOVIMIENTOS), payload);
+    return { id: ref.id, ...data, organizationId: orgId, conciliado: false };
+  }
+
+  /**
+   * Concilia un movimiento bancario contra una factura o cuenta por cobrar.
+   * Requiere confirmación manual del usuario (el sistema solo sugiere candidatos
+   * por monto — nunca concilia automáticamente). Al confirmar, además de marcar
+   * el movimiento como conciliado, cascada el estado del documento referenciado:
+   * factura → "Pagada", cuenta por cobrar → estadoCobranza "cobrado".
+   */
+  static async conciliarMovimiento(
+    movimientoId: string,
+    refId: string,
+    refTipo: "factura" | "cxc",
+  ): Promise<void> {
+    await updateDoc(doc(db, COL_MOVIMIENTOS, movimientoId), {
+      conciliado: true,
+      conciliadoRefId: refId,
+      conciliadoRefTipo: refTipo,
+    });
+    if (refTipo === "factura") {
+      await FinanzasRepository.actualizarFactura(refId, { estado: "Pagada" });
+    } else {
+      await FinanzasRepository.actualizarCuentaPorCobrar(refId, {
+        estadoCobranza: "cobrado",
+      });
+    }
   }
 
   // ── Trabajadores activos (lectura para proyección de nómina en Flujo de Caja) ─

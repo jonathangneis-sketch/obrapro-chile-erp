@@ -29,6 +29,8 @@ import {
 import { APURepository } from "@/lib/repositories/APURepository";
 import { APU } from "@/types/apu";
 import { useAuth } from "@/contexts/AuthContext";
+import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
+import { getOrdenesCompra } from "@/lib/repositories/abastecimientoRepository";
 import { configuracionEconomicaService } from "@/lib/services/configuracionEconomicaService";
 import { PDFService } from "@/lib/services/pdfService";
 import type { Presupuesto } from "@/types/presupuestos";
@@ -980,11 +982,14 @@ export function PanelPresupuestoMaestro({
   proyectoNombre,
   presupuestoBase,
 }: Props) {
+  const { sesion } = useAuth();
   const [activeTab, setActiveTab] = useState<ActiveTab>("partidas");
   const [partidas, setPartidas] = useState<Partida[]>([]);
   const [edps, setEdps] = useState<EDP[]>([]);
   const [configEconomica, setConfigEconomica] =
     useState<ConfiguracionEconomica | null>(null);
+  const [gastadoFacturas, setGastadoFacturas] = useState(0);
+  const [comprometidoOC, setComprometidoOC] = useState(0);
 
   useEffect(() => {
     if (!proyectoId) return;
@@ -1005,6 +1010,37 @@ export function PanelPresupuestoMaestro({
     };
   }, [proyectoId]);
 
+  // Costo real de facturas/boletas (Gastos) y compromiso de compra (OC) —
+  // ninguno de los dos vive en presupuesto_partidas, por eso se suman aparte
+  // para no inflar/duplicar costoIncurridoTotal (que solo cubre Bodega+RRHH).
+  useEffect(() => {
+    if (!proyectoId) return;
+    let cancelado = false;
+    const finRepo = new FinanzasRepository();
+    finRepo
+      .listGastos(proyectoId)
+      .then((gastos) => {
+        if (!cancelado) {
+          setGastadoFacturas(gastos.reduce((s, g) => s + (g.montoNeto || 0), 0));
+        }
+      })
+      .catch((e) => console.error("Error cargando gastos para rollup:", e));
+    if (sesion?.organizationId) {
+      getOrdenesCompra(sesion.organizationId, { proyectoId })
+        .then((ocs) => {
+          if (cancelado) return;
+          const vigentes = ocs.filter(
+            (oc) => oc.estado !== "BORRADOR" && oc.estado !== "ANULADA",
+          );
+          setComprometidoOC(vigentes.reduce((s, oc) => s + (oc.total || 0), 0));
+        })
+        .catch((e) => console.error("Error cargando OC para rollup:", e));
+    }
+    return () => {
+      cancelado = true;
+    };
+  }, [proyectoId, sesion?.organizationId]);
+
   useEffect(() => {
     if (!proyectoId) return;
     let cancelado = false;
@@ -1022,6 +1058,18 @@ export function PanelPresupuestoMaestro({
     .reduce((s, e) => s + e.montoNeto, 0);
   const avanceFinanciero =
     total > 0 ? Math.round((totalEDPs / total) * 100) : 0;
+
+  // Incurrido real = costo de bodega+mano de obra imputado a partidas
+  // (costoIncurridoTotal, alimentado por retiros de Bodega y horas de RRHH)
+  // + facturas/boletas registradas como Gasto del proyecto. El compromiso de
+  // Órdenes de Compra se muestra aparte para no duplicar el gasto cuando esa
+  // OC ya generó su factura correspondiente.
+  const incurridoPartidas = partidas.reduce(
+    (s, p) => s + (p.costoIncurridoTotal || 0),
+    0,
+  );
+  const incurridoTotal = incurridoPartidas + gastadoFacturas;
+  const desviacion = total - incurridoTotal;
 
   return (
     <div className="space-y-6">
@@ -1070,6 +1118,43 @@ export function PanelPresupuestoMaestro({
               {formatCLP(total)}
             </p>
           </div>
+        </div>
+      </div>
+
+      {/* Costo real ejecutado — Presupuestado vs. Incurrido (Bodega + RRHH + Facturas) */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="px-4 py-3 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl">
+          <p className="text-[9px] font-black uppercase tracking-widest text-[var(--text-secondary)] mb-1">
+            Presupuestado
+          </p>
+          <p className="text-[15px] font-black text-[var(--text-primary)] font-mono">{formatCLP(total)}</p>
+        </div>
+        <div className="px-4 py-3 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl">
+          <p className="text-[9px] font-black uppercase tracking-widest text-[var(--text-secondary)] mb-1">
+            Incurrido Real
+          </p>
+          <p className="text-[15px] font-black text-orange-400 font-mono">{formatCLP(incurridoTotal)}</p>
+          <p className="text-[8px] text-[var(--text-secondary)] mt-0.5">Bodega + RRHH + Facturas</p>
+        </div>
+        <div className="px-4 py-3 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl">
+          <p className="text-[9px] font-black uppercase tracking-widest text-[var(--text-secondary)] mb-1">
+            Comprometido (OC)
+          </p>
+          <p className="text-[15px] font-black text-[var(--text-primary)] font-mono">{formatCLP(comprometidoOC)}</p>
+          <p className="text-[8px] text-[var(--text-secondary)] mt-0.5">No incluido en Incurrido</p>
+        </div>
+        <div className={cn(
+          "px-4 py-3 rounded-xl border",
+          desviacion < 0
+            ? "bg-red-500/10 border-red-500/30"
+            : "bg-emerald-500/10 border-emerald-500/30",
+        )}>
+          <p className="text-[9px] font-black uppercase tracking-widest text-[var(--text-secondary)] mb-1">
+            Desviación
+          </p>
+          <p className={cn("text-[15px] font-black font-mono", desviacion < 0 ? "text-red-400" : "text-emerald-400")}>
+            {desviacion < 0 ? "−" : "+"}{formatCLP(Math.abs(desviacion))}
+          </p>
         </div>
       </div>
 

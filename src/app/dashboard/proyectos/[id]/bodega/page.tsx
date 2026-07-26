@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { useParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -23,6 +23,7 @@ import { useBodega } from "@/hooks/useBodega";
 import { useAuth } from "@/contexts/AuthContext";
 import type { ItemBodegaInput, TipoMovimiento } from "@/types/bodega";
 import { TIPO_MOVIMIENTO_COLOR, TIPO_MOVIMIENTO_LABEL } from "@/types/bodega";
+import { presupuestoMaestroService, type Partida } from "@/lib/services/presupuestoMaestroService";
 
 // ── Tabs ──────────────────────────────────────────────────────────────────────
 
@@ -234,6 +235,7 @@ function ModalMovimiento({
   itemNombre,
   stockActual,
   unidad,
+  partidas,
   onClose,
   onConfirm,
 }: {
@@ -241,11 +243,13 @@ function ModalMovimiento({
   itemNombre: string;
   stockActual: number;
   unidad: string;
+  partidas: Partida[];
   onClose: () => void;
-  onConfirm: (cantidad: number, obs: string) => Promise<void>;
+  onConfirm: (cantidad: number, obs: string, partidaId: string, partidaCodigo: string) => Promise<void>;
 }) {
   const [cantidad, setCantidad] = useState("");
   const [obs, setObs] = useState("");
+  const [partidaId, setPartidaId] = useState("");
   const [busy, setBusy] = useState(false);
 
   const label = TIPO_MOVIMIENTO_LABEL[tipo];
@@ -264,7 +268,8 @@ function ModalMovimiento({
     if (!c || c < 0) return;
     setBusy(true);
     try {
-      await onConfirm(c, obs);
+      const partida = partidas.find((p) => p.id === partidaId);
+      await onConfirm(c, obs, partidaId, partida?.codigo ?? "");
       onClose();
     } finally {
       setBusy(false);
@@ -333,6 +338,32 @@ function ModalMovimiento({
             >
               {fmt(nuevoStock)} {unidad}
             </span>
+          </div>
+        )}
+        {tipo === "SALIDA" && (
+          <div>
+            <label
+              className="block text-xs mb-1"
+              style={{ color: "var(--text-muted)" }}
+            >
+              Partida presupuestaria (opcional)
+            </label>
+            <select
+              className={inp}
+              style={inpStyle}
+              value={partidaId}
+              onChange={(e) => setPartidaId(e.target.value)}
+            >
+              <option value="">Sin asociar a una partida</option>
+              {partidas.map((p) => (
+                <option key={p.id} value={p.id}>{p.codigo} — {p.descripcion}</option>
+              ))}
+            </select>
+            {partidaId && (
+              <p className="text-[10px] mt-1" style={{ color: "var(--text-muted)" }}>
+                El costo de este retiro se imputará al incurrido real de esa partida.
+              </p>
+            )}
           </div>
         )}
         <div>
@@ -787,19 +818,37 @@ export default function BodegaPage() {
     unidad: string;
   } | null;
   const [movOp, setMovOp] = useState<MovOp>(null);
+  const [partidas, setPartidas] = useState<Partida[]>([]);
 
-  const handleMovConfirm = async (cantidad: number, obs: string) => {
+  useEffect(() => {
+    if (!projectId) return;
+    let cancelado = false;
+    presupuestoMaestroService
+      .listPartidas(projectId)
+      .then((p) => {
+        if (!cancelado) setPartidas(p);
+      })
+      .catch((e) => console.error("Error cargando partidas para bodega:", e));
+    return () => {
+      cancelado = true;
+    };
+  }, [projectId]);
+
+  const handleMovConfirm = async (
+    cantidad: number,
+    obs: string,
+    partidaId: string,
+    partidaCodigo: string,
+  ) => {
     if (!movOp) return;
     if (movOp.tipo === "ENTRADA")
       await entrar(movOp.id, cantidad, obs || undefined);
     else if (movOp.tipo === "SALIDA")
-      await salir(
-        movOp.id,
-        cantidad,
-        "REQ-PARTIDA-PENDIENTE",
-        "SIN-PARTIDA",
-        obs || undefined,
-      ); // TODO: Fase 2 implementar selector de partida en este modal
+      // partidaId vacío → el repositorio NO imputa costo a ninguna partida
+      // (antes se mandaba un sentinel falso "REQ-PARTIDA-PENDIENTE" que no
+      // existe como documento real; batch.update() sobre un doc inexistente
+      // hace fallar TODO el batch, incluida la baja de stock).
+      await salir(movOp.id, cantidad, partidaId, partidaCodigo, obs || undefined);
     else await ajustar(movOp.id, cantidad, obs || undefined);
   };
 
@@ -984,6 +1033,7 @@ export default function BodegaPage() {
             itemNombre={movOp.nombre}
             stockActual={movOp.stock}
             unidad={movOp.unidad}
+            partidas={partidas}
             onClose={() => setMovOp(null)}
             onConfirm={handleMovConfirm}
           />

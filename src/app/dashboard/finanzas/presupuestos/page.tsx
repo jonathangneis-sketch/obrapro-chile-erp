@@ -1,535 +1,231 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
+import { toast, Toaster } from "sonner";
+import { motion } from "framer-motion";
+import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
-import type { Presupuesto } from "@/lib/repositories/FinanzasRepository";
-import {
-  Plus,
-  Search,
-  PieChart,
-  TrendingUp,
-  AlertTriangle,
-} from "lucide-react";
+import { presupuestoMaestroService } from "@/lib/services/presupuestoMaestroService";
+import { getOrdenesCompra } from "@/lib/repositories/abastecimientoRepository";
+import { PieChart, AlertTriangle, Loader2, ArrowRight, TrendingUp } from "lucide-react";
 
-// Presupuesto importado desde FinanzasRepository — no redeclarar
+interface ErrorBoundaryProps { children: React.ReactNode; }
+interface ErrorBoundaryState { hasError: boolean; error: Error | null; }
 
-export default function PresupuestosPage() {
-  const { user, sesion } = useAuth();
-  const [items, setItems] = useState<Presupuesto[]>([]);
+class LocalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  constructor(props: ErrorBoundaryProps) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return { hasError: true, error };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="p-6 bg-red-50 text-red-700 rounded-md border border-red-200">
+          <h2 className="font-bold text-lg">Error en el módulo</h2>
+          <p className="text-sm">{this.state.error?.message}</p>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+interface FilaPresupuesto {
+  proyectoId: string;
+  proyecto: string;
+  presupuestado: number;
+  incurrido: number;
+  comprometido: number;
+}
+
+const fmt = (n: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
+
+function PresupuestosModule() {
+  const { sesion } = useAuth();
+  const organizationId = sesion?.organizationId;
+
+  const [filas, setFilas] = useState<FilaPresupuesto[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
-
-  const [showForm, setShowForm] = useState(false);
-  const [saving, setSaving] = useState(false);
-
-  const [formData, setFormData] = useState<Partial<Presupuesto>>({
-    proyecto: "",
-    montoTotal: 0,
-    montoConsumido: 0,
-    fechaInicio: new Date().toISOString().slice(0, 10),
-    estado: "Aprobado",
-  });
 
   useEffect(() => {
-    const isGuest = user?.isAnonymous || user?.uid?.startsWith("demo-");
-
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (isGuest || !sesion?.organizationId) {
+    if (!organizationId) {
       setLoading(false);
       return;
     }
-
-    const fetchData = async () => {
+    let cancelado = false;
+    const cargar = async () => {
+      setLoading(true);
       try {
-        const docs = await FinanzasRepository.getPresupuestos(
-          sesion.organizationId,
+        const proyectos = await new ProjectRepository().listByOrganization(organizationId);
+        const finRepo = new FinanzasRepository();
+
+        const rollups = await Promise.all(
+          proyectos.map(async (p): Promise<FilaPresupuesto> => {
+            const [partidas, gastos, ocs] = await Promise.all([
+              presupuestoMaestroService.listPartidas(p.id),
+              finRepo.listGastos(p.id),
+              getOrdenesCompra(organizationId, { proyectoId: p.id }),
+            ]);
+            const presupuestado = partidas.reduce((s, x) => s + x.cantidad * x.precioUnitario, 0);
+            const incurridoPartidas = partidas.reduce((s, x) => s + (x.costoIncurridoTotal || 0), 0);
+            const gastado = gastos.reduce((s, g) => s + (g.montoNeto || 0), 0);
+            const comprometido = ocs
+              .filter((oc) => oc.estado !== "BORRADOR" && oc.estado !== "ANULADA")
+              .reduce((s, oc) => s + (oc.total || 0), 0);
+            return {
+              proyectoId: p.id,
+              proyecto: p.nombre,
+              presupuestado,
+              incurrido: incurridoPartidas + gastado,
+              comprometido,
+            };
+          }),
         );
-        setItems(docs);
+
+        if (!cancelado) {
+          setFilas(rollups.filter((f) => f.presupuestado > 0 || f.incurrido > 0 || f.comprometido > 0));
+        }
       } catch (error) {
-        console.error("Error fetching presupuestos", error);
+        console.error("Error consolidando presupuestos:", error);
+        if (!cancelado) toast.error("No se pudo consolidar el estado presupuestario de los proyectos.");
       } finally {
-        setLoading(false);
+        if (!cancelado) setLoading(false);
       }
     };
-    void fetchData();
-  }, [user, sesion]);
+    cargar();
+    return () => {
+      cancelado = true;
+    };
+  }, [organizationId]);
 
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
-  ) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: name.includes("monto") ? Number(value) : value,
-    }));
-  };
-
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!sesion?.organizationId || !formData.proyecto) return;
-
-    setSaving(true);
-    let estadoReal: Presupuesto["estado"] = "Aprobado";
-    if (Number(formData.montoConsumido) > Number(formData.montoTotal)) {
-      estadoReal = "Sobrepasado";
-    }
-
-    try {
-      const nuevo = await FinanzasRepository.crearPresupuesto(
-        sesion.organizationId,
-        {
-          proyecto: formData.proyecto!,
-          montoTotal: formData.montoTotal ?? 0,
-          montoConsumido: formData.montoConsumido ?? 0,
-          fechaInicio:
-            formData.fechaInicio ?? new Date().toISOString().slice(0, 10),
-          estado: estadoReal,
-        },
-      );
-      setItems((prev) => [nuevo, ...prev]);
-      setShowForm(false);
-      setFormData({
-        proyecto: "",
-        montoTotal: 0,
-        montoConsumido: 0,
-        fechaInicio: new Date().toISOString().slice(0, 10),
-        estado: "Aprobado",
-      });
-    } catch (error) {
-      console.error("Error guardando presupuesto", error);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const filteredItems = items.filter((it) =>
-    it.proyecto.toLowerCase().includes(search.toLowerCase()),
-  );
-
-  const inputStyle = {
-    width: "100%",
-    padding: "8px 12px",
-    background: "var(--bg-base)",
-    border: "1px solid var(--border-default)",
-    borderRadius: "6px",
-    color: "var(--text-primary)",
-    fontSize: "13px",
-    outline: "none",
-  };
-
-  const labelStyle = {
-    display: "block",
-    marginBottom: "6px",
-    fontSize: "11px",
-    fontWeight: 600,
-    color: "var(--text-secondary)",
-    textTransform: "uppercase" as const,
-    letterSpacing: "0.05em",
-  };
-
-  const formatCLP = (val: number) =>
-    val.toLocaleString("es-CL", {
-      style: "currency",
-      currency: "CLP",
-      maximumFractionDigits: 0,
-    });
-
-  if (loading) {
-    return (
-      <div
-        style={{
-          padding: "24px",
-          background: "transparent",
-          minHeight: "100vh",
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-        }}
-      >
-        <p style={{ color: "var(--text-muted)", fontSize: "14px" }}>
-          Cargando presupuestos...
-        </p>
-      </div>
-    );
-  }
+  const kpis = useMemo(() => {
+    const totalPresupuestado = filas.reduce((s, f) => s + f.presupuestado, 0);
+    const totalIncurrido = filas.reduce((s, f) => s + f.incurrido, 0);
+    const sobrepasados = filas.filter((f) => f.incurrido > f.presupuestado).length;
+    return { totalPresupuestado, totalIncurrido, sobrepasados };
+  }, [filas]);
 
   return (
-    <div
-      style={{ padding: "24px", background: "transparent", minHeight: "100vh" }}
-    >
-      <div
-        style={{
-          marginBottom: "24px",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-end",
-        }}
-      >
-        <div>
-          <h1
-            style={{
-              fontFamily: "Sora, sans-serif",
-              fontSize: "24px",
-              fontWeight: 600,
-              color: "var(--text-primary)",
-              margin: 0,
-            }}
-          >
-            Control Presupuestario
-          </h1>
-          <p
-            style={{
-              color: "var(--text-secondary)",
-              fontSize: "13px",
-              marginTop: "4px",
-            }}
-          >
-            Monitor de costos directos (Mano de obra, materiales) vs.
-            Presupuesto Original.
-          </p>
+    <div className="space-y-8 text-[var(--text-primary)] animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center">
+              <PieChart size={24} />
+            </div>
+            <div>
+              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Presupuestado Total</p>
+              <p className="text-2xl font-black tracking-tight mt-1">{loading ? "—" : fmt(kpis.totalPresupuestado)}</p>
+            </div>
+          </div>
         </div>
-
-        <button
-          onClick={() => setShowForm(!showForm)}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-            background: "var(--primary)",
-            color: "#ffffff",
-            border: "none",
-            borderRadius: "6px",
-            padding: "8px 16px",
-            fontSize: "13px",
-            fontWeight: 600,
-            cursor: "pointer",
-            height: "36px",
-          }}
-        >
-          <Plus size={16} />
-          Asignar Presupuesto
-        </button>
+        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-xl bg-orange-500/10 text-orange-500 flex items-center justify-center">
+              <TrendingUp size={24} />
+            </div>
+            <div>
+              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Incurrido Total</p>
+              <p className="text-2xl font-black tracking-tight mt-1">{loading ? "—" : fmt(kpis.totalIncurrido)}</p>
+            </div>
+          </div>
+        </div>
+        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-amber-500/20 shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
+              <AlertTriangle size={24} />
+            </div>
+            <div>
+              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-amber-500/80">Proyectos Sobrepasados</p>
+              <p className="text-3xl font-black text-amber-500 tracking-tight mt-1">{loading ? "—" : kpis.sobrepasados}</p>
+            </div>
+          </div>
+        </div>
       </div>
 
-      {showForm && (
-        <form
-          onSubmit={handleSave}
-          style={{
-            background: "var(--bg-surface)",
-            border: "1px solid var(--border-default)",
-            borderRadius: "12px",
-            padding: "24px",
-            marginBottom: "24px",
-          }}
-        >
-          <h2
-            style={{
-              fontSize: "16px",
-              fontWeight: 600,
-              color: "var(--text-primary)",
-              margin: "0 0 20px 0",
-            }}
-          >
-            Definición Presupuestaria de Obra
-          </h2>
+      <div className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl px-4 py-3 text-[12px] text-[var(--text-secondary)]">
+        Consolidado automático desde el Presupuesto Maestro de cada proyecto (partidas, costo incurrido de bodega y RRHH) más las
+        facturas registradas en Gastos. Las Órdenes de Compra vigentes se muestran como <strong>Comprometido</strong> — no se
+        suman al incurrido para evitar contarlas dos veces cuando ya generaron su factura.
+      </div>
 
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-              gap: "20px",
-              marginBottom: "20px",
-            }}
-          >
-            <div style={{ gridColumn: "span 2" }}>
-              <label style={labelStyle}>Proyecto / Centro de Costo</label>
-              <input
-                type="text"
-                name="proyecto"
-                value={formData.proyecto}
-                onChange={handleChange}
-                style={inputStyle}
-                required
-              />
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.02)]"
+      >
+        <div className="overflow-x-auto">
+          <table className="w-full text-left">
+            <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
+              <tr>
+                {["Proyecto", "Presupuestado", "Incurrido", "Comprometido (OC)", "Desviación", ""].map((h) => (
+                  <th key={h} className="px-6 py-4 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {loading && (
+                <tr>
+                  <td colSpan={6} className="px-6 py-10 text-center text-[var(--text-muted)]">
+                    <Loader2 size={18} className="animate-spin inline-block mr-2" />
+                    Consolidando presupuestos de todos los proyectos...
+                  </td>
+                </tr>
+              )}
+              {!loading && filas.map((f) => {
+                const desviacion = f.presupuestado - f.incurrido;
+                const sobrepasado = desviacion < 0;
+                return (
+                  <tr key={f.proyectoId} className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
+                    <td className="px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">{f.proyecto}</td>
+                    <td className="px-6 py-4 text-[13px] font-mono text-[var(--text-secondary)]">{fmt(f.presupuestado)}</td>
+                    <td className="px-6 py-4 text-[13px] font-mono font-bold text-[var(--text-primary)]">{fmt(f.incurrido)}</td>
+                    <td className="px-6 py-4 text-[13px] font-mono text-[var(--text-secondary)]">{fmt(f.comprometido)}</td>
+                    <td className={`px-6 py-4 text-[13px] font-mono font-bold ${sobrepasado ? "text-red-500" : "text-emerald-500"}`}>
+                      {sobrepasado ? "−" : "+"}{fmt(Math.abs(desviacion))}
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      <Link
+                        href={`/dashboard/proyectos/${f.proyectoId}/presupuesto/general`}
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--primary)] hover:underline"
+                      >
+                        Ver detalle <ArrowRight size={12} />
+                      </Link>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          {!loading && filas.length === 0 && (
+            <div className="p-8 text-center text-[var(--text-muted)] text-[13px]">
+              Todavía no hay proyectos con presupuesto, gastos u órdenes de compra registrados.
             </div>
-            <div>
-              <label style={labelStyle}>Fecha de Inicio Contable</label>
-              <input
-                type="date"
-                name="fechaInicio"
-                value={formData.fechaInicio}
-                onChange={handleChange}
-                style={inputStyle}
-                required
-              />
-            </div>
-          </div>
-
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-              gap: "20px",
-              marginBottom: "20px",
-            }}
-          >
-            <div>
-              <label style={labelStyle}>Presupuesto Total Aprobado (CLP)</label>
-              <input
-                type="number"
-                name="montoTotal"
-                value={formData.montoTotal}
-                onChange={handleChange}
-                style={inputStyle}
-                required
-                min="0"
-              />
-            </div>
-            <div>
-              <label style={labelStyle}>
-                Monto Consumido / Ejecutado a la Fecha
-              </label>
-              <input
-                type="number"
-                name="montoConsumido"
-                value={formData.montoConsumido}
-                onChange={handleChange}
-                style={inputStyle}
-                required
-                min="0"
-              />
-            </div>
-          </div>
-
-          <div
-            style={{ display: "flex", justifyContent: "flex-end", gap: "12px" }}
-          >
-            <button
-              type="button"
-              onClick={() => setShowForm(false)}
-              style={{
-                background: "transparent",
-                color: "var(--text-secondary)",
-                border: "1px solid var(--border-default)",
-                borderRadius: "6px",
-                padding: "8px 16px",
-                fontSize: "13px",
-                fontWeight: 600,
-                cursor: "pointer",
-              }}
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              style={{
-                background: "var(--primary)",
-                color: "#ffffff",
-                border: "none",
-                borderRadius: "6px",
-                padding: "8px 16px",
-                fontSize: "13px",
-                fontWeight: 600,
-                cursor: saving ? "not-allowed" : "pointer",
-                opacity: saving ? 0.7 : 1,
-              }}
-            >
-              {saving ? "Guardando..." : "Crear Presupuesto"}
-            </button>
-          </div>
-        </form>
-      )}
-
-      {items.length === 0 && !showForm ? (
-        <div
-          style={{
-            padding: "64px",
-            textAlign: "center",
-            background: "var(--bg-surface)",
-            border: `1px dashed var(--border-default)`,
-            borderRadius: "12px",
-          }}
-        >
-          <PieChart
-            size={32}
-            color="var(--text-muted)"
-            style={{ margin: "0 auto 12px" }}
-          />
-          <p
-            style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}
-          >
-            No hay presupuestos activos registrados.
-          </p>
+          )}
         </div>
-      ) : (
-        items.length > 0 && (
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
-              gap: "20px",
-            }}
-          >
-            {filteredItems.map((item) => {
-              const porcentaje = Math.min(
-                (item.montoConsumido / item.montoTotal) * 100,
-                100,
-              );
-              const isOver = item.montoConsumido > item.montoTotal;
-              return (
-                <div
-                  key={item.id}
-                  style={{
-                    background: "var(--bg-surface)",
-                    border: isOver
-                      ? "1px solid rgba(231, 76, 60, 0.4)"
-                      : "1px solid var(--border-subtle)",
-                    borderRadius: "12px",
-                    padding: "20px",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "16px",
-                  }}
-                >
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "flex-start",
-                    }}
-                  >
-                    <h3
-                      style={{
-                        fontSize: "14px",
-                        fontWeight: 700,
-                        color: "var(--text-primary)",
-                        margin: 0,
-                      }}
-                    >
-                      {item.proyecto}
-                    </h3>
-                    {isOver ? (
-                      <span
-                        style={{
-                          padding: "2px 6px",
-                          background: "rgba(231, 76, 60, 0.1)",
-                          color: "#e74c3c",
-                          borderRadius: "4px",
-                          fontSize: "9px",
-                          fontWeight: 800,
-                          textTransform: "uppercase",
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "2px",
-                        }}
-                      >
-                        <AlertTriangle size={10} /> Sobrepasado
-                      </span>
-                    ) : (
-                      <span
-                        style={{
-                          padding: "2px 6px",
-                          background: "rgba(46, 204, 113, 0.1)",
-                          color: "#2ecc71",
-                          borderRadius: "4px",
-                          fontSize: "9px",
-                          fontWeight: 800,
-                          textTransform: "uppercase",
-                        }}
-                      >
-                        Al Día
-                      </span>
-                    )}
-                  </div>
-
-                  <div
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "8px",
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        fontSize: "12px",
-                      }}
-                    >
-                      <span style={{ color: "var(--text-secondary)" }}>
-                        Presupuesto Total:
-                      </span>
-                      <span
-                        style={{
-                          color: "var(--text-primary)",
-                          fontWeight: 600,
-                        }}
-                      >
-                        {formatCLP(item.montoTotal)}
-                      </span>
-                    </div>
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        fontSize: "12px",
-                      }}
-                    >
-                      <span style={{ color: "var(--text-secondary)" }}>
-                        Consumido:
-                      </span>
-                      <span
-                        style={{
-                          color: isOver ? "#e74c3c" : "var(--text-primary)",
-                          fontWeight: 600,
-                        }}
-                      >
-                        {formatCLP(item.montoConsumido)}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div>
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        fontSize: "10px",
-                        fontWeight: 600,
-                        color: "var(--text-secondary)",
-                        marginBottom: "4px",
-                      }}
-                    >
-                      <span>Avance de Gasto</span>
-                      <span>{porcentaje.toFixed(1)}%</span>
-                    </div>
-                    <div
-                      style={{
-                        width: "100%",
-                        height: "6px",
-                        background: "var(--bg-elevated)",
-                        borderRadius: "3px",
-                        overflow: "hidden",
-                      }}
-                    >
-                      <div
-                        style={{
-                          width: `${porcentaje}%`,
-                          height: "100%",
-                          background: isOver ? "#e74c3c" : "var(--primary)",
-                          transition: "width 0.3s ease",
-                        }}
-                      ></div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )
-      )}
+      </motion.div>
     </div>
+  );
+}
+
+export default function Page() {
+  return (
+    <LocalErrorBoundary>
+      <Toaster position="top-right" />
+      <div className="p-6 md:p-8 max-w-7xl mx-auto">
+        <div className="mb-8">
+          <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight">Control Presupuestario</h1>
+          <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">Presupuestado vs. incurrido real por proyecto, consolidado automáticamente — sin datos manuales.</p>
+        </div>
+        <PresupuestosModule />
+      </div>
+    </LocalErrorBoundary>
   );
 }
