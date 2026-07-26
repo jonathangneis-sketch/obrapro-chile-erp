@@ -206,8 +206,31 @@ entre competidores.**
 **Fix indicado:** mover la validación del QR a un endpoint server-side, de modo que
 el documento del token nunca sea legible públicamente.
 
-**Estado:** abierto — no corregido en esta sesión. Debe resolverse **antes de
-incorporar la segunda organización real**.
+**Ampliación — la fuga era una cadena, y peor de lo descrito arriba.**
+Al seguir el flujo del marcaje apareció la segunda mitad:
+
+```
+match /organizaciones/{orgId}/trabajadores/{rut} {
+  allow read: if isMiembro(orgId) || isAuth();   // ← isAuth() incluye anónimos
+}
+```
+
+El registro anónimo está abierto a cualquiera, de modo que la explotación era:
+
+1. Leer `qr_tokens` sin autenticación → `organizationId` de cualquier obra
+2. Autenticarse anónimamente → **leer la nómina completa de esa organización**
+
+Datos expuestos: **RUT, nombres, sueldo base, AFP, previsión de salud, mutual,
+tipo de contrato y fechas**. Son datos personales protegidos por la **Ley
+21.719** — la misma que la aplicación declara cumplir en su pantalla de login.
+
+**Estado: ✅ CORREGIDO.**
+- Nuevo endpoint `GET /api/asistencia/qr/[token]` valida con Admin SDK y
+  devuelve solo `id`, `nombres`, `apellidos`.
+- La página pública ya no lee Firestore para token ni nómina.
+- `qr_tokens` y `trabajadores` restringidos a miembros de la organización.
+- El test de reglas **afirmaba la vulnerabilidad como correcta** y pasaba en
+  verde, blindándola; se invirtió a `assertFails`.
 
 ### 4.6 El build de producción estaba roto
 
@@ -352,7 +375,7 @@ Durante la sesión, **dos agentes de IA editaron los mismos archivos en paralelo
 | # | Problema | Impacto | Esfuerzo |
 |---|---|---|---|
 | 1 | **Reglas de Firestore sin desplegar** | 🔴 Bloqueante — todo lo nuevo falla en producción | 5 min |
-| 2 | **`qr_tokens` con lectura pública** (§4.5) | 🔴 Fuga de nombres y GPS de obras entre clientes | 1 sprint |
+| ~~2~~ | ~~**Fuga PII vía QR** (§4.5)~~ | ✅ **CORREGIDO** — endpoint server-side + reglas cerradas | Hecho |
 | 3 | **Previred columna 12 sin validar** | 🔴 Rechazo de planilla completa, todos los meses | 1 llamada |
 | 4 | **Nunca usado por un usuario real** | 🔴 Bugs invisibles a los tests | 1 semana piloto |
 | 5 | **Libro de Obras Digital inexistente** | 🔴 Incumplimiento OGUC/MINVU | 2 sprints |
