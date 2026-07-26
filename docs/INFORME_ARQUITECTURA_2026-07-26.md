@@ -1,0 +1,379 @@
+# Informe de Arquitectura y Diagnóstico — ObraPro Chile
+
+**Fecha:** 26 de julio de 2026
+**Método:** Auditoría de código fuente, ejecución de build/tests, verificación normativa contra fuentes públicas.
+**Alcance:** 135 rutas, ~85 archivos modificados, 10 commits.
+
+> **Nota sobre el método.** Todo lo afirmado aquí está verificado leyendo el código, compilando o ejecutando tests. Lo que **no** está verificado se marca explícitamente. Nada de este informe fue asumido a partir de documentación previa: durante la sesión se encontró documentación del propio proyecto que contradecía el código real.
+
+---
+
+## 0. Resumen ejecutivo
+
+| Campo | Valor |
+|---|---|
+| **Producto** | ObraPro Chile — ERP/SaaS de gestión de proyectos de construcción e ingeniería |
+| **Usuario objetivo** | Constructoras chilenas PYME/medianas |
+| **Roles** | Gerencia, Residente de Obra, Bodeguero, RRHH, Adquisiciones, Contador, ITO/Mandante |
+| **Problema #1** | Desorden económico: nadie sabe en tiempo real cuánto lleva gastado una obra vs. lo presupuestado |
+| **Diferenciador** | Normativa chilena embebida y verificada, no un ERP genérico traducido |
+| **Estado real** | **MVP avanzado, pre-producción.** Compila y despliega; nunca usado por un usuario real en obra |
+| **Plataforma** | Web — Next.js 16.2.4 (Turbopack) |
+| **Offline** | ❌ No hay estrategia offline-first (existe `offlineQueueService`, sin uso sistemático) |
+| **Obras/usuarios activos** | ⚠️ Dato del negocio — no determinable desde el código |
+| **Objetivo 90 días** | ⚠️ Pendiente de definición del propietario |
+
+### Estado de verificación al cierre
+
+| Gate | Resultado |
+|---|---|
+| `npm run build` | ✅ 135 páginas generadas |
+| `tsc --noEmit` | ✅ Cero errores en todo el proyecto |
+| `npm run test` | ✅ 345/345 |
+| Reglas Firestore desplegadas | ❌ **Pendiente — bloqueante** |
+| Validación por contador (Previred/F29) | ❌ Pendiente |
+| Uso por usuario real | ❌ Nunca ocurrió |
+
+---
+
+## 1. Alcance funcional
+
+### 1.1 Núcleo real y conectado a datos
+
+| Módulo → Submódulo | Estado |
+|---|---|
+| Finanzas → Presupuesto vs Costo Real (partidas + bodega + RRHH + facturas + OC) | ✅ |
+| Finanzas → CxC, CxP, Tributario F29, Facturación, Flujo de Caja, Tesorería | ✅ |
+| RRHH → Trabajadores, Contratos, Liquidaciones, Finiquitos, Vacaciones, Previred/Mutual, Asistencia, Tratos | ✅ |
+| Ingeniería → Eléctrico (RIC), Sanitario (RIDAA), Gas, Térmico, Suelos, Cubicación | ✅ |
+| Presupuesto Maestro → APU, Itemizado, EDP, cierre financiero NCh 1156 | ✅ |
+| Abastecimiento → Proveedores, Órdenes de Compra, Bodega, Subcontratos (F30/F30-1) | ✅ |
+| Legal → Contratos, Juicios, Garantías, Permisos DOM, Recepciones DOM, ITO, Expediente, Normativas, Auditorías | ✅ |
+| CRM → Clientes, Pipeline, Propuestas, Contratos, Postventa (Art. 18 LGUC) | ✅ |
+| Activos → Flota, Inventario, Mantenciones, Traslados | ✅ |
+| Empresa → Perfil, Documentos, Sucursales, Estrategia, Directorio, Auditoría | ✅ |
+| Licitaciones → Mercado Público (integración real) | ✅ |
+| Reportes / Biblioteca Técnica / Normativa / IA | ✅ |
+
+### 1.2 Puntos ciegos legales — no existen en el código
+
+| Falta | Riesgo |
+|---|---|
+| **Libro de Obras Digital** (folios correlativos inmutables, firma Residente/ITO) | Obligatorio OGUC/MINVU. Sin respaldo ante inspector municipal |
+| **SSO no bloquea el acceso a obra** | Un trabajador sin ODI firmada o EPP entregado puede marcar asistencia |
+| **SDM — Solicitud de Materiales desde terreno** | El residente vuelve a pedir por WhatsApp |
+| **Protocolos PAC con firma ITO** | La ITO seguirá firmando en papel |
+| **Pañol de herramientas** | Pérdidas sin trazabilidad ni cargo |
+
+### 1.3 Superficie cuestionable
+
+Construidos por completitud, con baja probabilidad de uso real en una PYME constructora: **Directorio y Actas**, **Estrategia/OKR**. Se conservan (una línea de sidebar, cero fricción) pero no deberían recibir más inversión.
+
+### 1.4 Top 5 de uso real esperado
+
+1. Presupuesto Maestro (APU/Itemizado/EDP)
+2. Trabajadores y Liquidaciones
+3. Órdenes de Compra
+4. Bodega
+5. Cálculos de especialidades (eléctrico/sanitario/gas/térmico)
+
+---
+
+## 2. Árbol del producto
+
+**135 rutas · 24 entradas de sidebar · 4 secciones**
+
+```
+Centro de Operaciones
+├── Estudios y Proyectos → Portafolio · Licitaciones · Catálogo · APU
+├── Gestión Corporativa  → RRHH · Finanzas · Abastecimiento · Activos · CRM · Legal · Empresa
+├── Inteligencia         → Reportes · Normativa · Biblioteca · Academia · IA
+└── Ajustes              → Configuración del Sistema · Suscripción
+```
+
+**Patrón de navegación canónico:** una entrada de sidebar → hub con tarjetas agrupadas → módulo. Se unificó en esta sesión; antes convivían submenús que duplicaban la función del hub y se le desincronizaban.
+
+### Jerarquía de datos
+
+```
+Organización (organizationId)
+└── Proyecto / Obra
+    ├── presupuesto_partidas (WBS) ─┬─ costoIncurridoMateriales ← Bodega
+    │                               ├─ costoIncurridoManoObra   ← RRHH
+    │                               └─ costoIncurridoEquipos    ← ⚠ nunca se escribe
+    ├── estados_de_pago (EDP) → cuentas_por_cobrar
+    ├── gastos (facturas de proveedor)
+    └── aprobaciones_pago → bloqueo por F30-1
+```
+
+---
+
+## 3. Flujos críticos
+
+### Flujo 1 — Presupuesto → Compromiso → Costo real ⭐
+
+- **Rol:** Gerente / Contador
+- **Pasos:** Cubicación → APU → Partidas → OC (compromiso) → Recepción en bodega → Salida imputada a partida → `costoIncurridoTotal` se incrementa solo → Desviación visible
+- **Estado:** Funcional desde esta sesión
+- **Fricción actual:** Las OC se muestran como "Comprometido" **aparte** del incurrido, a propósito, para no duplicar cuando ya generaron su factura. No hay enlace OC↔factura que permita cerrar ese ciclo automáticamente. `costoIncurridoEquipos` está declarado pero ningún flujo lo alimenta.
+- **Ideal:** OC y factura enlazadas, para distinguir comprometido de gastado sin doble conteo.
+
+### Flujo 2 — EDP Subcontratista con bloqueo legal (Ley 20.123)
+
+- **Rol:** Finanzas
+- **Pasos:** Alta de subcontrato con F30/F30-1 → Solicitud de aprobación de pago → Validación de F30-1 vigente → Aprobación o bloqueo
+- **Estado:** Corregido en esta sesión (ver §4.2)
+- **Ideal:** Alerta proactiva de vencimiento de F30-1 antes de que se solicite el pago.
+
+### Flujo 3 — Remuneraciones → Previred
+
+- **Rol:** RRHH
+- **Pasos:** Alta de trabajador (RUT módulo-11) → Liquidación (AFP/Isapre/Mutual/SIS con topes UF reales de mindicador.cl) → Exportación archivo 105 columnas
+- **Riesgo abierto:** ver §4.4
+- **Ideal:** Códigos de tipo de contrato validados contra el instructivo oficial.
+
+---
+
+## 4. Hallazgos críticos de la sesión
+
+Los cuatro se veían **implementados** al leer el código y **los 343 tests pasaban en verde** mientras ocurrían. Ninguno era detectable por un test unitario.
+
+### 4.1 Reglas de Firestore incompletas — habría fallado todo en producción
+
+`firestore.rules` valida colecciones planas contra una **whitelist literal**. Once colecciones nuevas (Legal, CRM, Activos, Empresa, Tratos, Tesorería) no estaban en ella: Firestore habría rechazado toda lectura y escritura en producción.
+
+**Corregido** + se agregó un test de cobertura (§8.2).
+
+### 4.2 El bloqueo de pago por F30-1 fallaba ABIERTO
+
+```js
+if (subSnap.exists()) {
+  if (!subSnap.data().tieneF30_1AlDia) throw ComplianceError;
+}
+// si NO existe → no entra → el pago se aprueba sin validar nada
+```
+
+Agravante: el alta desde la UI escribía en la colección plana `subcontratos`, mientras el control leía únicamente la subcolección `proyectos/{id}/subcontratos`. **Todo subcontratista creado por pantalla era invisible para el control.**
+
+**Corregido** a *fail-closed*: si no puede verificar el F30-1, bloquea el pago. Un control legal que no puede comprobar el dato debe detener la operación, no dejarla pasar.
+
+### 4.3 Salida de bodega rompía el batch de Firestore
+
+La salida de material enviaba el sentinel `"REQ-PARTIDA-PENDIENTE"` como `partidaId`. Ese documento no existe, y `batch.update()` sobre un documento inexistente **hace fallar el batch completo** — incluida la baja de stock.
+
+**Corregido:** selector real de partida; si se deja vacío, no se imputa costo y el movimiento se registra igual.
+
+### 4.4 🔴 Previred — columna 12 sin verificar (ABIERTO)
+
+El archivo de 105 columnas exporta el Tipo de Contrato con códigos `0/1/3`. La investigación documental (4 búsquedas + 2 PDFs oficiales) **no pudo confirmarlos** y encontró evidencia contradictoria:
+
+- Fuentes secundarias mencionan otra tabla (`1`=indefinido, `7`=plazo fijo).
+- Varias fuentes indican que **Previred no reconoce "obra o faena"** como opción propia; se informaría como plazo fijo sin fecha de término, lo que invalidaría el código `3`.
+- El mapeo `subcontrato → "1"` es una suposición semántica sin respaldo.
+
+**No se revirtió** (es mejor que el `"0"` fijo anterior) pero se eliminó la afirmación de autoridad del comentario y se advierte en código y en pantalla.
+
+> **Un código errado rechaza la planilla previsional completa, de todos los trabajadores, todos los meses.** Requiere validación de un contador antes de cualquier envío real.
+
+### 4.5 El build de producción estaba roto
+
+`npm run build` fallaba por tres archivos cuyos errores se habían estado filtrando de los chequeos de `tsc` como "trabajo ajeno en curso". **La aplicación no era desplegable.** Reportar "tsc limpio" filtrando esos errores era técnicamente cierto y prácticamente engañoso.
+
+Causa: constantes existentes sin importar y una ruta relativa mal escrita (`../repositories/` en vez de `@/lib/repositories/`) que provocaba cuatro errores en cascada.
+
+**Corregido.** De paso apareció un bug funcional: el buscador del catálogo solo cargaba las partidas de Ñuñoa 2024, ignorando la Biblioteca Nacional 2026 que el resto de la app sí usa.
+
+---
+
+## 5. Redundancia eliminada
+
+### 5.1 Código muerto — 5.351 líneas
+
+| Directorio | Líneas |
+|---|---|
+| `components/engineering/electrico/` | 3.504 |
+| `components/engineering/electrico-v2/` | 619 |
+| `components/financial/` | 920 |
+| `components/ingenieria/` | 308 |
+
+> `app/dashboard/licitaciones/` **no se eliminó**: pese a parecer duplicado de `/licitacion`, aloja la búsqueda real de Mercado Público. Verificar dos veces antes de borrar evitó destruir una función viva.
+
+### 5.2 Sistemas duplicados consolidados
+
+| Redundancia | Resolución |
+|---|---|
+| **Dos sistemas de roles** — `configuracion_usuarios` no era leída por ningún gate de permisos: asignar un rol ahí no otorgaba ni quitaba acceso. Falsa sensación de seguridad | Fusionado con Gestión de Equipo (`organizaciones/{id}.members`), única fuente que `usePermissions` resuelve |
+| **Dos rutas de subcontratistas** — 2 escritores, 5 lectores, cero sincronización. Causa raíz de §4.2 | Unificado en colección plana + `organizationId`. Id determinístico `{projectId}__{rut}` (el RUT solo colisionaba entre obras) |
+| **Control Subcontratistas duplicado** en RRHH y Abastecimiento | Consolidado en uno |
+| **IA/Biblioteca e IA/BI** duplicaban Biblioteca Técnica y Centro de Reportes | Redirigen a los reales |
+| **Navegación duplicada en Ajustes** — 3 de 8 ítems eran las mismas tarjetas del hub de Configuración | Sidebar reducido a entradas de primer nivel |
+| **6 rutas `/empresa/*` en dos secciones**, hub conocía solo 3 | Hub agrupa las 6; una sola entrada de sidebar |
+
+### 5.3 Redundancia estructural **abierta**
+
+**Tres rutas raíz para el mismo tenant:**
+
+| Ruta | Uso |
+|---|---|
+| `organizaciones/{id}` | Canónica — members, proveedores |
+| `empresas/{id}/counters` | Solo el correlativo de OC |
+| Colecciones planas con `organizationId` **o** `empresaId` | 25 repos usan el primero, 2 el segundo |
+
+⚠️ **Mina latente:** la regla de Firestore exige **XOR** entre ambos campos. Un documento que llegue a tener los dos queda **permanentemente ilegible**. Hoy no ocurre, pero nada lo impide.
+
+No se unificó porque requiere migración de datos con cuidado, y hacerlo mal es peor que dejarlo documentado.
+
+---
+
+## 6. Arquitectura técnica
+
+```
+Cliente (Next.js App Router, React, Tailwind)
+   ↓
+Middleware (proxy.ts) — jwtVerify contra JWKS público de Firebase
+   ↓
+API Routes (/api/*) — proxy IA, integraciones, invitaciones
+   ↓
+Hooks / Contexts (Auth, Project, Theme)
+   ↓
+Services (lógica de negocio stateless)
+   ↓
+Repositories (única capa que habla con Firestore)
+   ↓
+Firestore + Firebase Storage
+```
+
+| Capa | Tecnología |
+|---|---|
+| Frontend | Next.js 16.2.4 (Turbopack), React 19, TypeScript estricto, Tailwind 3, Framer Motion, Lucide, Shadcn UI |
+| Auth | Firebase Auth. Middleware verifica criptográficamente con `jose` contra JWKS de Firebase — **no es validación optimista** |
+| Multi-tenancy | Firestore Security Rules sobre `request.auth.token.organizationId` (claim server-side), **no** filtros de cliente |
+| DB | Firestore — colecciones planas raíz + `organizationId` (patrón canónico) |
+| Rate limiting | Upstash Redis con fallback en memoria |
+| Tests | Vitest — 345 unitarios + suite de reglas contra emulador |
+| CI | GitHub Actions para reglas de seguridad |
+
+**Integraciones reales verificadas:** mindicador.cl (UF/UTM), Mercado Público, OpenWeather, Google Geocoding, WhatsApp Graph, Flow (pagos), Gemini (IA).
+
+---
+
+## 7. Motores normativos
+
+Constantes verificadas contra normativa chilena. **No modificar sin verificar contra la norma vigente.**
+
+| Motor | Normativa |
+|---|---|
+| `electric.ts` | RIC — umbral monofásico 13 kW / 63 A (RIC N°01 Anexo 1.3, Res. Ex. 33.877); demanda RIC N°03 Tabla 3.1 |
+| `sanitary.ts` | RIDAA |
+| `thermal.ts` | OGUC / NCh 853 |
+| `gas.ts` | RIDAA + SEC |
+| `structural.ts` | NCh433:2009 mod. 2012, NCh430, NCh1537 |
+| `apuEngine.ts` | NCh 1156 |
+| `f29Calculator.ts` | DL 825 (IVA), PPM, retenciones — Ley 21.133 |
+| `finiquitoCalculos.ts` | Código del Trabajo Arts. 161, 163, 172, 73 |
+| `previredIndicadores.ts` | Topes imponibles 90 UF / 135,2 UF cesantía |
+| Postventa CRM | Art. 18 LGUC — 10 años estructura, 5 instalaciones, 3 terminaciones |
+
+---
+
+## 8. Calidad del software
+
+### 8.1 Estado
+
+| Aspecto | Estado |
+|---|---|
+| Tests unitarios | ✅ 345 |
+| Tests de reglas de seguridad | ✅ Contra emulador |
+| Test de cobertura de reglas | ✅ Nuevo (§8.2) |
+| Tests E2E | ❌ No existen |
+| Migraciones de datos | ❌ No hay mecanismo formal |
+| Observabilidad | ⚠️ `console.error`, sin agregador |
+
+### 8.2 Test de cobertura de reglas — nuevo
+
+Escanea repositorios y servicios buscando colecciones raíz y exige que cada una esté en la whitelist o tenga bloque `match` propio. Puro (sin emulador), corre con `npm run test`, y el error nombra la colección **y el archivo** que la usa.
+
+**Verificado que detecta el fallo:** al quitar `legal_juicios` de la whitelist el test falla señalando `LegalRepository.ts`; al restaurarla vuelve a pasar. *Un test que nunca puede fallar no sirve de nada.*
+
+### 8.3 Riesgo de proceso — el más importante
+
+Durante la sesión, **dos agentes de IA editaron los mismos archivos en paralelo sin fuente de verdad compartida**, cada uno emitiendo informes seguros sobre trabajo que el otro no veía. Consecuencias observadas:
+
+- Un informe declaró "exactitud matemática" sobre códigos Previred que no estaban verificados.
+- El mismo informe listaba como "próximo paso" un trabajo ya completado horas antes.
+- Un agente convirtió una entrada de navegación en submenú mientras el otro la consolidaba en hub.
+
+**Así se llega a un archivo previsional que dice "verificado" cuando nadie verificó nada.** Es el generador de riesgo número uno del proyecto, por encima de cualquier módulo faltante.
+
+---
+
+## 9. Top 10 problemas priorizados
+
+| # | Problema | Impacto | Esfuerzo |
+|---|---|---|---|
+| 1 | **Reglas de Firestore sin desplegar** | 🔴 Bloqueante — todo lo nuevo falla en producción | 5 min |
+| 2 | **Previred columna 12 sin validar** | 🔴 Rechazo de planilla completa, todos los meses | 1 llamada |
+| 3 | **Nunca usado por un usuario real** | 🔴 Bugs invisibles a los tests | 1 semana piloto |
+| 4 | **Libro de Obras Digital inexistente** | 🔴 Incumplimiento OGUC/MINVU | 2 sprints |
+| 5 | **SSO no bloquea acceso a obra** | 🔴 Riesgo legal y humano | 1 sprint |
+| 6 | **Dos agentes sin coordinación** | 🟠 Genera bugs más rápido de lo que se detectan | Decisión |
+| 7 | **Fork `organizationId`/`empresaId`** | 🟠 Mina latente: XOR en reglas | 1 sprint + migración |
+| 8 | **Sin validación contable/legal externa** | 🟠 F29, Ley 20.123 sin firmar | Externo |
+| 9 | **`costoIncurridoEquipos` nunca se alimenta** | 🟡 Costo de maquinaria fuera del control | 1 sprint |
+| 10 | **Sin E2E ni observabilidad** | 🟡 Errores en producción invisibles | Continuo |
+
+---
+
+## 10. Roadmap sugerido
+
+### Ola 0 — Desbloqueo (esta semana)
+
+1. **Desplegar reglas** — sin esto nada de lo construido funciona:
+   ```bash
+   firebase deploy --only firestore:rules,firestore:indexes
+   ```
+2. **Validar Previred con un contador.**
+3. **Establecer fuente de verdad única entre agentes** antes de seguir escribiendo código en paralelo.
+
+### Ola 1 — Realidad (semanas 2–3)
+
+4. **Piloto de una semana en obra real** con un jefe de terreno y un bodeguero. Registrar cada fricción.
+5. Corregir lo que salga del piloto — tendrá prioridad sobre cualquier plan previo.
+
+### Ola 2 — Blindaje legal (semanas 4–7)
+
+6. **Libro de Obras Digital** — folios correlativos inmutables, registro meteorológico, firma electrónica simple.
+7. **SSO ↔ Asistencia** — sin ODI firmada ni EPP entregado, no se permite marcar.
+8. **SDM móvil** — solicitud de materiales desde terreno.
+
+### Ola 3 — Consolidación (semanas 8–12)
+
+9. Unificar `empresaId` → `organizationId` con migración.
+10. Alimentar `costoIncurridoEquipos` desde Activos.
+11. Protocolos PAC con firma ITO.
+12. E2E sobre los 3 flujos críticos + observabilidad.
+
+---
+
+## Quick wins
+
+| Acción | Beneficio | Tiempo |
+|---|---|---|
+| Desplegar reglas | Desbloquea todo | 5 min |
+| Alerta de vencimiento F30-1 | Evita bloqueos sorpresa de pago | 2 h |
+| Enlazar OC ↔ factura | Cierra el ciclo comprometido→gastado | 1 día |
+| Quitar Directorio/Estrategia del foco | Menos ruido al usuario nuevo | 10 min |
+
+---
+
+## Conclusión
+
+ObraPro tiene un **núcleo sólido y genuinamente chileno** — normativa verificada, cálculos reales, arquitectura multi-tenant correcta. La sesión eliminó redundancia, corrigió cuatro bugs críticos que ningún test detectaba y dejó el proyecto compilando por primera vez.
+
+**Pero el cuello de botella ya no es "faltan módulos".** Es que nadie ha usado esto. Los 343 tests estaban en verde mientras la bodega perdía movimientos, el control de F30-1 fallaba abierto y once colecciones habrían sido rechazadas en producción.
+
+**La próxima milestone no es código: es un jefe de terreno usando la aplicación durante una semana.**
+
+---
+
+*Informe generado el 26-07-2026. Todas las afirmaciones verificadas contra el código fuente, build y suite de tests en la fecha indicada.*
