@@ -19,17 +19,49 @@ import {
   EstadoAprobacion,
 } from "@/types/subcontratos";
 
+/**
+ * ID determinístico de un subcontrato.
+ *
+ * La clave natural NO es el RUT: la misma empresa puede tener contratos en
+ * varias obras a la vez. La entidad real es el par (proyecto, empresa), así
+ * que el id es `{projectId}__{rut}`. Usar solo el RUT hacía que el segundo
+ * contrato de un subcontratista sobrescribiera al primero.
+ */
+export function subcontratoId(projectId: string, rut: string): string {
+  return `${projectId}__${rut.replace(/[.\s]/g, "").toUpperCase()}`;
+}
+
 export class SubcontratoRepository {
   /**
-   * SUBCONTRATOS
+   * SUBCONTRATOS — fuente única: colección plana `subcontratos`.
+   *
+   * ⚠ CONSOLIDACIÓN (jul-2026): antes convivían dos rutas sin sincronizar —
+   * la subcolección `proyectos/{id}/subcontratos` (escrita desde Construcción)
+   * y la colección plana `subcontratos` (escrita desde Abastecimiento). Un
+   * subcontratista creado en una no existía para la otra: Abastecimiento,
+   * Reportes y Tratos leían la plana; la vista de obra y el kanban de
+   * aprobación de pago leían la subcolección. Dos escritores, cinco lectores,
+   * cero sincronización.
+   *
+   * Ahora todo escribe y lee la plana + organizationId, que es el patrón
+   * canónico del proyecto (ver DATA_MODEL.md). Las lecturas por proyecto se
+   * resuelven filtrando por el campo projectId.
+   *
+   * MIGRACIÓN PENDIENTE: los documentos que ya existan en la subcolección
+   * antigua no se leen desde aquí. Antes de producción hay que migrarlos a la
+   * plana con el id determinístico de subcontratoId(). El control de F30-1 en
+   * updateEstadoAprobacion sigue consultando ambas rutas a propósito, porque
+   * ahí no encontrar el dato debe bloquear el pago, no dejarlo pasar.
    */
   async listSubcontratos(projectId: string): Promise<Subcontrato[]> {
     const q = query(
-      collection(db, "proyectos", projectId, "subcontratos"),
-      orderBy("razonSocial", "asc"),
+      collection(db, "subcontratos"),
+      where("projectId", "==", projectId),
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Subcontrato);
+    return snap.docs
+      .map((d) => ({ id: d.id, ...d.data() }) as Subcontrato)
+      .sort((a, b) => (a.razonSocial ?? "").localeCompare(b.razonSocial ?? ""));
   }
 
   async listByOrganizationFlat(orgId: string): Promise<Subcontrato[]> {
@@ -45,8 +77,7 @@ export class SubcontratoRepository {
     projectId: string,
     rut: string,
   ): Promise<Subcontrato | null> {
-    const ref = doc(db, "proyectos", projectId, "subcontratos", rut);
-    const snap = await getDoc(ref);
+    const snap = await getDoc(doc(db, "subcontratos", subcontratoId(projectId, rut)));
     return snap.exists()
       ? ({ id: snap.id, ...snap.data() } as Subcontrato)
       : null;
@@ -57,9 +88,10 @@ export class SubcontratoRepository {
     rut: string,
     data: Omit<Subcontrato, "id" | "_ts">,
   ): Promise<void> {
-    const ref = doc(db, "proyectos", projectId, "subcontratos", rut);
+    const ref = doc(db, "subcontratos", subcontratoId(projectId, rut));
     await setDoc(ref, {
       ...data,
+      projectId,
       _ts: serverTimestamp(),
     });
   }
@@ -69,30 +101,9 @@ export class SubcontratoRepository {
     rut: string,
     data: Partial<Omit<Subcontrato, "id" | "_ts">>,
   ): Promise<void> {
-    const ref = doc(db, "proyectos", projectId, "subcontratos", rut);
+    const ref = doc(db, "subcontratos", subcontratoId(projectId, rut));
     await updateDoc(ref, {
       ...data,
-      _ts: serverTimestamp(),
-    });
-  }
-
-  // NOTA: además de la subcolección proyectos/{id}/subcontratos (usada por el
-  // kanban de aprobación de pago con bloqueo F30-1), existe la colección
-  // plana raíz "subcontratos" + organizationId, que es lo que lee
-  // listByOrganizationFlat() para la vista consolidada de Abastecimiento.
-  // Son dos rutas distintas — este método escribe en la plana para que lo
-  // creado aquí aparezca de inmediato en esa vista. No están sincronizadas
-  // entre sí; unificarlas es un cambio de arquitectura mayor, fuera de este
-  // alcance.
-  async addSubcontratoFlat(
-    orgId: string,
-    rut: string,
-    data: Omit<Subcontrato, "id" | "organizationId" | "_ts">,
-  ): Promise<void> {
-    const ref = doc(db, "subcontratos", rut);
-    await setDoc(ref, {
-      ...data,
-      organizationId: orgId,
       _ts: serverTimestamp(),
     });
   }
@@ -164,16 +175,20 @@ export class SubcontratoRepository {
         );
       }
 
-      // Ruta histórica (subcolección por proyecto) y ruta plana (alta por UI).
-      const [subProyecto, subPlano] = await Promise.all([
-        getDoc(doc(db, "proyectos", projectId, "subcontratos", subId)),
+      // Se consultan todas las formas posibles del id a propósito: el
+      // subcontratoId guardado en la aprobación puede ser un RUT suelto
+      // (formato antiguo) o el id determinístico proyecto__rut. Aquí no
+      // encontrar el dato debe BLOQUEAR el pago, así que se prefiere buscar
+      // de más antes que dejar pasar un F30-1 sin verificar.
+      const [subCompuesto, subPlano, subLegacy] = await Promise.all([
+        getDoc(doc(db, "subcontratos", subcontratoId(projectId, subId))),
         getDoc(doc(db, "subcontratos", subId)),
+        getDoc(doc(db, "proyectos", projectId, "subcontratos", subId)),
       ]);
-      const subData = subProyecto.exists()
-        ? subProyecto.data()
-        : subPlano.exists()
-          ? subPlano.data()
-          : null;
+      const encontrado = [subCompuesto, subPlano, subLegacy].find((s) =>
+        s.exists(),
+      );
+      const subData = encontrado ? encontrado.data() : null;
 
       if (!subData) {
         throw new Error(

@@ -143,7 +143,8 @@ export default function SubcontratosPage() {
     setSaving(true);
     try {
       const repo = new SubcontratoRepository();
-      await repo.addSubcontratoFlat(orgId, rutLimpio, {
+      await repo.addSubcontrato(form.proyectoId, rutLimpio, {
+        organizationId: orgId,
         projectId: form.proyectoId,
         razonSocial: form.proveedor,
         especialidad: form.especialidad as Subcontrato["especialidad"],
