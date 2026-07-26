@@ -534,8 +534,17 @@ describe("ObraPro Firestore Security Rules", () => {
     });
   });
 
-  describe("qr_tokens (lectura pública, creación/revocación solo owner/editor) y fallback", () => {
-    it("permite lectura pública de un qr_token sin autenticación", async () => {
+  describe("qr_tokens (lectura solo para miembros, creación/revocación solo owner/editor) y fallback", () => {
+    /**
+     * ⚠ Este test antes afirmaba lo contrario ("permite lectura pública de un
+     * qr_token sin autenticación") y pasaba en verde, blindando una fuga:
+     * `allow read: if true` dejaba que cualquiera obtuviera organizationId,
+     * nombre de la obra y geocerca GPS, y con ese orgId encadenara la lectura
+     * de la nómina completa. Un test puede consagrar un bug tan fácilmente
+     * como puede prevenirlo. La validación del QR vive ahora en
+     * /api/asistencia/qr/[token] con Admin SDK.
+     */
+    it("RECHAZA la lectura anónima de un qr_token (fuga cross-tenant cerrada)", async () => {
       await testEnv.withSecurityRulesDisabled(async (ctx) => {
         await ctx
           .firestore()
@@ -543,7 +552,20 @@ describe("ObraPro Firestore Security Rules", () => {
           .doc("tok1")
           .set({ organizationId: ORG_A, activo: true });
       });
-      await assertSucceeds(ctxAnon().collection("qr_tokens").doc("tok1").get());
+      await assertFails(ctxAnon().collection("qr_tokens").doc("tok1").get());
+    });
+
+    it("permite a un miembro de la organización leer su propio qr_token", async () => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await ctx
+          .firestore()
+          .collection("qr_tokens")
+          .doc("tok1b")
+          .set({ organizationId: ORG_A, activo: true });
+      });
+      await assertSucceeds(
+        ctxOwnerA().collection("qr_tokens").doc("tok1b").get(),
+      );
     });
 
     it("permite a owner/editor crear un qr_token; RECHAZA a lector", async () => {

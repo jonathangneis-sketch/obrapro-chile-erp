@@ -93,8 +93,22 @@ service cloud.firestore {
        * trabajadores/{rut} — nómina de la organización, anidada (usada por el
        * flujo de marcaje QR en marca-asistencia/[token]/page.tsx).
        */
+      /**
+       * ⚠ FIX DE SEGURIDAD (jul-2026): antes decía
+       *     allow read: if isMiembro(orgId) || isAuth();
+       * con el comentario "anónimos leen nómina del QR". Pero isAuth() incluye
+       * usuarios ANÓNIMOS y el registro anónimo está abierto a cualquiera, así
+       * que cualquier persona podía leer la nómina completa de cualquier
+       * organización: RUT, nombres, sueldo base, AFP, previsión de salud,
+       * mutual y tipo de contrato. Datos personales protegidos por la Ley
+       * 21.719 que la propia aplicación declara cumplir.
+       *
+       * El flujo de marcaje QR ya no lee esto desde el cliente: se resuelve en
+       * /api/asistencia/qr/[token] con Admin SDK, que devuelve únicamente
+       * id, nombres y apellidos de los trabajadores del proyecto.
+       */
       match /trabajadores/{rut} {
-        allow read: if isMiembro(orgId) || isAuth(); // anónimos leen nómina del QR
+        allow read: if isMiembro(orgId);
         allow write: if esOwnerOEditor(orgId);
       }
 
@@ -164,7 +178,18 @@ service cloud.firestore {
      * NUNCA se borran — solo se desactivan (trazabilidad legal).
      */
     match /qr_tokens/{token} {
-      allow read: if true;
+      /**
+       * ⚠ FIX DE SEGURIDAD (jul-2026): antes era `allow read: if true` —
+       * lectura pública sin autenticación. Cualquiera que enumerara un id de
+       * token obtenía organizationId, proyectoId, nombre de la obra y la
+       * geocerca GPS de la faena; y con ese organizationId podía encadenar la
+       * lectura de la nómina (ver match /trabajadores más arriba).
+       *
+       * La validación del QR ahora vive en /api/asistencia/qr/[token], que usa
+       * Admin SDK y no depende de estas reglas. Los miembros de la
+       * organización siguen leyendo sus propios tokens para mostrar el QR.
+       */
+      allow read: if isMiembro(resource.data.organizationId);
       allow create: if esOwnerOEditor(request.resource.data.organizationId)
         && request.resource.data.keys().hasAll(['organizationId', 'proyectoId', 'activo', 'geocerca']);
       allow update: if esOwnerOEditor(resource.data.organizationId)

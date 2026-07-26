@@ -198,30 +198,34 @@ export default function MarcaAsistenciaPage() {
 
     (async () => {
       try {
-        // Auth anónima para poder leer/escribir Firestore
+        // Auth anónima — necesaria para ESCRIBIR el marcaje más adelante.
+        // La lectura del token y de la nómina ya NO ocurre desde el cliente.
         if (!auth.currentUser) {
           await signInAnonymously(auth);
         }
 
-        // Validar token
-        const qr = await asistenciaRepository.getQRToken(token);
-        if (!qr) {
+        // Validación server-side (fix de seguridad, jul-2026).
+        // Antes se leía qr_tokens y la nómina directamente desde el cliente,
+        // lo que exigía reglas abiertas a cualquier usuario anónimo y exponía
+        // RUT, sueldo, AFP y previsión de toda la organización. Ahora el
+        // endpoint valida con Admin SDK y solo devuelve nombre e id.
+        const res = await fetch(`/api/asistencia/qr/${encodeURIComponent(token)}`);
+        if (!res.ok) {
           setPaso("error_token");
           return;
         }
-        setQrData(qr);
+        const data = await res.json();
 
-        // Cargar nómina del proyecto
-        const lista =
-          await RRHHDocumentosRepository.listTrabajadoresPorProyecto(
-            qr.organizationId,
-            qr.proyectoId,
-          );
-        const activos = lista
-          .filter((t) => t.estado === "activo" || t.estado === "licencia")
-          .sort((a, b) => (a.apellidos || "").localeCompare(b.apellidos || ""));
-        setTrabajadores(activos);
+        setQrData({
+          token,
+          organizationId: data.organizationId,
+          proyectoId: data.proyectoId,
+          proyectoNombre: data.proyectoNombre,
+          geocerca: data.geocerca,
+          activo: true,
+        } as QRToken);
 
+        setTrabajadores(data.trabajadores as Trabajador[]);
         setPaso("seleccion");
       } catch (e) {
         console.error("[MarcaAsistencia] Error cargando token:", e);
