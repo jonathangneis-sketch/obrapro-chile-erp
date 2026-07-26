@@ -1,72 +1,207 @@
 "use client";
 
-/**
- * /dashboard/ia — Punto de entrada del ítem "IA ObraPro" del sidebar principal.
- *
- * El copiloto IA real vive dentro de cada proyecto (/dashboard/proyectos/[id]/ia
- * — ver useProjectAI.ts), porque necesita contexto de presupuesto, partes
- * diarios, RDIs y pagos de UN proyecto específico. El menú global no puede
- * enlazar directo a esa ruta dinámica, así que esta página resuelve el
- * proyecto activo y redirige, o — si no hay ninguno activo — ofrece elegirlo.
- *
- * Antes de esto, el ítem del sidebar apuntaba a esta misma ruta sin que
- * existiera ninguna página aquí: 404 directo desde el menú siempre visible.
- */
-
-import React, { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import React from "react";
 import Link from "next/link";
-import { Sparkles, ArrowRight, FolderOpen } from "lucide-react";
-import { useProject } from "@/contexts/ProjectContext";
+import {
+  Library,
+  BarChart4,
+  Bot,
+  ArrowRight,
+} from "lucide-react";
 
-export default function IAEntryPage() {
-  const router = useRouter();
-  const { activeProject } = useProject();
-  const [esperando, setEsperando] = useState(true);
+// ── Paletas de acento — clases LITERALES (Tailwind JIT no genera clases
+// armadas por template string tipo `bg-${accent}-500/10`; deben existir tal
+// cual en el código fuente para que el compilador las incluya en el build). ──
+const ACCENT_CLASSES: Record<
+  string,
+  { halo: string; iconBg: string; iconText: string; iconBorder: string }
+> = {
+  indigo: { halo: "bg-indigo-500/5", iconBg: "bg-indigo-500/10", iconText: "text-indigo-500", iconBorder: "border-indigo-500/20" },
+  emerald: { halo: "bg-emerald-500/5", iconBg: "bg-emerald-500/10", iconText: "text-emerald-500", iconBorder: "border-emerald-500/20" },
+  blue: { halo: "bg-blue-500/5", iconBg: "bg-blue-500/10", iconText: "text-blue-500", iconBorder: "border-blue-500/20" },
+};
 
-  useEffect(() => {
-    // Le damos un instante al ProjectContext para hidratar desde localStorage
-    // antes de decidir si redirigir o mostrar el selector.
-    const timer = setTimeout(() => {
-      if (activeProject?.id) {
-        router.replace(`/dashboard/proyectos/${activeProject.id}/ia`);
-      } else {
-        setEsperando(false);
-      }
-    }, 150);
-    return () => clearTimeout(timer);
-  }, [activeProject, router]);
+interface ModuleConfig {
+  title: string;
+  description: string;
+  href: string;
+  icon: React.ElementType;
+  accent: keyof typeof ACCENT_CLASSES;
+  normativa: string;
+  group: "biblioteca" | "bi" | "asistente";
+}
 
-  if (esperando) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh] flex-col gap-4">
-        <div className="w-8 h-8 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
-        <p className="text-[13px] text-[var(--text-muted)] font-bold">Abriendo IA ObraPro...</p>
-      </div>
-    );
-  }
+const MODULES: ModuleConfig[] = [
+  {
+    title: "Biblioteca Técnica",
+    description: "Normativas, densidades de materiales, patologías constructivas y datos técnicos.",
+    href: "/dashboard/biblioteca",
+    icon: Library,
+    accent: "indigo",
+    normativa: "Base Documental",
+    group: "biblioteca",
+  },
+  {
+    title: "Centro de Reportes",
+    description: "Dashboards consolidados de proyectos, RRHH y subcontratistas en tiempo real.",
+    href: "/dashboard/reportes/dashboard",
+    icon: BarChart4,
+    accent: "emerald",
+    normativa: "Inteligencia de Negocios",
+    group: "bi",
+  },
+  {
+    title: "Asistente IA",
+    description: "Consultas inmediatas sobre gestión de proyectos y normativa chilena vigente.",
+    href: "/dashboard/ia/chat",
+    icon: Bot,
+    accent: "blue",
+    normativa: "Gemini · Consultas Técnicas",
+    group: "asistente",
+  },
+];
+
+const GROUPS = [
+  { id: "biblioteca", label: "Gestión Documental", description: "Normas y procedimientos" },
+  { id: "bi", label: "Business Intelligence", description: "Análisis y rentabilidad" },
+  { id: "asistente", label: "Inteligencia Artificial", description: "Asistente corporativo" },
+] as const;
+
+// ── Componente Tarjeta de Módulo ──────────────────────────────────────────────
+
+function ModuleCard({ mod, index }: { mod: ModuleConfig; index: number }) {
+  const Icon = mod.icon;
+  const accent = ACCENT_CLASSES[mod.accent];
 
   return (
-    <div className="flex items-center justify-center min-h-[70vh] p-6">
-      <div className="max-w-md w-full text-center flex flex-col items-center gap-5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[2rem] p-10">
-        <div className="w-16 h-16 rounded-2xl flex items-center justify-center bg-[var(--primary)]/10 border border-[var(--primary)]/20 text-[var(--primary)]">
-          <Sparkles size={28} strokeWidth={1.5} />
+    <Link
+      href={mod.href}
+      className="group relative flex flex-col justify-between p-7 rounded-3xl transition-all duration-500 bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:shadow-2xl overflow-hidden hover:-translate-y-1"
+    >
+      <div className={`absolute inset-0 ${accent.halo} opacity-0 group-hover:opacity-100 transition-opacity duration-500`} />
+
+      <div className="relative z-10 flex items-start justify-between mb-8">
+        <div className={`w-14 h-14 rounded-2xl flex items-center justify-center border ${accent.iconBg} ${accent.iconText} ${accent.iconBorder} group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 shadow-inner`}>
+          <Icon size={24} strokeWidth={1.5} />
         </div>
-        <div>
-          <h1 className="text-xl font-black text-[var(--text-primary)] tracking-tight mb-2">
-            IA ObraPro
-          </h1>
-          <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
-            El copiloto analiza presupuesto, partes diarios, RDIs y pagos de un proyecto específico.
-            Elige un proyecto para empezar.
-          </p>
+        <span className="font-mono text-[11px] font-black tracking-[0.2em] text-[var(--text-muted)] opacity-60">
+          {String(index).padStart(2, "0")}
+        </span>
+      </div>
+
+      <div className="relative z-10">
+        <h3 className="font-sora text-xl font-bold tracking-tight text-[var(--text-primary)] mb-2 group-hover:text-[var(--primary)] transition-colors">
+          {mod.title}
+        </h3>
+        <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed font-medium min-h-[60px]">
+          {mod.description}
+        </p>
+
+        <div className="mt-6 flex items-center justify-between border-t border-[var(--border-subtle)] pt-5">
+          <div className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider uppercase text-[var(--text-muted)]">
+            <Bot size={12} className="text-[var(--text-muted)]" />
+            {mod.normativa}
+          </div>
+          <div className="w-8 h-8 rounded-full bg-[var(--bg-elevated)] flex items-center justify-center border border-[var(--border-subtle)] group-hover:bg-[var(--primary)] group-hover:border-[var(--primary)] transition-colors">
+            <ArrowRight size={14} className="text-[var(--text-secondary)] group-hover:text-white transition-colors" />
+          </div>
         </div>
-        <Link
-          href="/dashboard/proyectos"
-          className="flex items-center gap-2 px-5 py-3 bg-[var(--primary)] text-white rounded-xl text-[12px] font-bold uppercase tracking-wider hover:brightness-95 transition-all"
-        >
-          <FolderOpen size={15} /> Ver mis proyectos <ArrowRight size={15} />
-        </Link>
+      </div>
+    </Link>
+  );
+}
+
+// ── Componente principal ──────────────────────────────────────────────────────
+
+export default function IAHubPage() {
+  return (
+    <div className="min-h-screen max-w-[1400px] mx-auto px-6 md:px-12 pb-24 pt-12">
+      <div className="mb-16 md:mb-20">
+        <div className="flex items-center gap-3 mb-6">
+          <div className="relative flex items-center justify-center w-8 h-8 rounded-xl bg-cyan-500/10 border border-cyan-500/20">
+            <div className="absolute inset-0 bg-cyan-500 rounded-xl blur-md opacity-20" />
+            <Bot size={16} className="text-cyan-500 relative z-10" />
+          </div>
+          <span className="text-[11px] font-black uppercase tracking-[0.25em] text-[var(--text-muted)]">
+            Centro de Operaciones / Módulo Principal
+          </span>
+        </div>
+
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+          <div className="max-w-3xl">
+            <h1 className="text-5xl md:text-6xl lg:text-7xl font-black tracking-tighter leading-[1.1] text-[var(--text-primary)] mb-6 font-sora">
+              Inteligencia y{" "}
+              <span className="italic font-serif font-normal text-cyan-500 relative">
+                Recursos
+                <div className="absolute -bottom-2 left-0 right-0 h-1 bg-gradient-to-r from-cyan-500 to-transparent rounded-full" />
+              </span>
+            </h1>
+            <p className="text-base md:text-lg text-[var(--text-secondary)] leading-relaxed font-medium">
+              El cerebro de la constructora. Biblioteca normativa, inteligencia de negocios y asistentes virtuales impulsados por IA para optimizar decisiones.
+            </p>
+          </div>
+
+          <div className="hidden lg:flex items-center gap-4 bg-[var(--bg-surface)] p-5 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
+            <div className="text-right">
+              <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Módulos Activos</div>
+              <div className="text-2xl font-black text-[var(--text-primary)]">{MODULES.length}<span className="text-sm font-medium text-[var(--text-muted)] ml-1">/{MODULES.length}</span></div>
+            </div>
+            <div className="w-px h-12 bg-[var(--border-subtle)]" />
+            <div className="text-left">
+              <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Estado del Sistema</div>
+              <div className="flex items-center gap-2 text-sm font-bold text-emerald-500 bg-emerald-500/10 px-3 py-1 rounded-lg">
+                <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
+                IA Conectada
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="space-y-16 md:space-y-24">
+        {GROUPS.map((group, gIdx) => {
+          const groupModules = MODULES.filter((m) => m.group === group.id);
+          const groupNumber = String(gIdx + 1).padStart(2, "0");
+
+          return (
+            <div key={group.id} className="relative">
+              <div className="hidden lg:block absolute left-[31px] top-24 bottom-[-60px] w-px bg-gradient-to-b from-[var(--border-strong)] to-transparent opacity-20" />
+
+              <div className="flex flex-col lg:flex-row gap-8 lg:gap-16">
+
+                <div className="lg:w-1/4 shrink-0 relative z-10">
+                  <div className="sticky top-24">
+                    <div className="flex items-center gap-4 mb-4">
+                      <div className="w-16 h-16 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center shadow-inner font-mono text-xl font-black text-cyan-500">
+                        {groupNumber}
+                      </div>
+                      <div className="h-px flex-1 bg-[var(--border-subtle)] lg:hidden" />
+                    </div>
+                    <h2 className="font-sora text-2xl font-black tracking-tight text-[var(--text-primary)] mb-3 leading-tight">
+                      {group.label}
+                    </h2>
+                    <p className="text-sm text-[var(--text-secondary)] leading-relaxed font-medium">
+                      {group.description}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="lg:w-3/4">
+                  <div className="grid gap-6 grid-cols-1 md:grid-cols-2">
+                    {groupModules.map((mod) => (
+                      <ModuleCard
+                        key={mod.href}
+                        mod={mod}
+                        index={MODULES.indexOf(mod) + 1}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

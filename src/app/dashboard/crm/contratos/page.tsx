@@ -1,7 +1,8 @@
 "use client";
 
 import { toast } from "sonner";
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { CRMRepository } from "@/lib/repositories/CRMRepo";
 import {
@@ -11,12 +12,14 @@ import {
   DollarSign,
   Calendar,
   Filter,
+  Link2,
 } from "lucide-react";
 
 type EstadoContrato = "Borrador" | "Vigente" | "Vencido" | "Liquidado";
 
 interface Contrato {
   id: string;
+  oportunidadId?: string;
   numero: string;
   cliente: string;
   proyecto: string;
@@ -28,8 +31,11 @@ interface Contrato {
   organizationId: string;
 }
 
-export default function ContratosComercialesPage() {
+function ContratosModule() {
   const { user, sesion } = useAuth();
+  const searchParams = useSearchParams();
+  const oportunidadId = searchParams.get("oportunidadId");
+
   const [items, setItems] = useState<Contrato[]>([]);
   const [loading, setLoading] = useState(true);
   const [filtroEstado, setFiltroEstado] = useState<EstadoContrato | "Todos">(
@@ -39,13 +45,14 @@ export default function ContratosComercialesPage() {
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState<Partial<Contrato>>({
+    oportunidadId: undefined,
     numero: "",
     cliente: "",
     proyecto: "",
     montoTotal: 0,
     fechaInicio: "",
     fechaTermino: "",
-    estado: "Borrador",
+    estado: "Vigente",
     descripcion: "",
   });
 
@@ -62,6 +69,20 @@ export default function ContratosComercialesPage() {
       try {
         const docs = await CRMRepository.getContratos(sesion.organizationId);
         setItems(docs as Contrato[]);
+        if (oportunidadId) {
+          setFormData({
+            oportunidadId,
+            numero: "",
+            cliente: searchParams.get("cliente") ?? "",
+            proyecto: searchParams.get("proyecto") ?? "",
+            montoTotal: Number(searchParams.get("monto") ?? 0),
+            fechaInicio: new Date().toISOString().slice(0, 10),
+            fechaTermino: "",
+            estado: "Vigente",
+            descripcion: "",
+          });
+          setShowForm(true);
+        }
       } catch (error: unknown) {
         console.error("Error fetching contratos", error);
       } finally {
@@ -69,6 +90,7 @@ export default function ContratosComercialesPage() {
       }
     };
     void fetchData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, sesion]);
 
   const handleChange = (
@@ -96,6 +118,7 @@ export default function ContratosComercialesPage() {
       setItems([nuevoContrato as Contrato, ...items]);
       setShowForm(false);
       setFormData({
+        oportunidadId: undefined,
         numero: "",
         cliente: "",
         proyecto: "",
@@ -297,6 +320,27 @@ export default function ContratosComercialesPage() {
           >
             Registrar Contrato
           </h2>
+
+          {formData.oportunidadId && (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                fontSize: "12px",
+                fontWeight: 700,
+                color: "var(--primary)",
+                background: "var(--primary)",
+                backgroundColor: "color-mix(in srgb, var(--primary) 8%, transparent)",
+                border: "1px solid color-mix(in srgb, var(--primary) 25%, transparent)",
+                borderRadius: "10px",
+                padding: "10px 14px",
+                marginBottom: "20px",
+              }}
+            >
+              <Link2 size={14} /> Generado desde una oportunidad del Pipeline Comercial — se guardará el enlace.
+            </div>
+          )}
 
           <div
             style={{
@@ -634,5 +678,13 @@ export default function ContratosComercialesPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function ContratosComercialesPage() {
+  return (
+    <Suspense fallback={null}>
+      <ContratosModule />
+    </Suspense>
   );
 }

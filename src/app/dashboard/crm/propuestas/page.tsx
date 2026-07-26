@@ -1,0 +1,417 @@
+"use client";
+
+import React, { Suspense, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useAuth } from "@/contexts/AuthContext";
+import { toast, Toaster } from "sonner";
+import { motion } from "framer-motion";
+import { CRMRepository } from "@/lib/repositories/CRMRepo";
+import { ClienteRepository } from "@/lib/repositories/ClienteRepository";
+import type { Cliente } from "@/types/crm";
+import { FileSpreadsheet, Search, Plus, X, Loader2, CheckCircle2, Clock3, Link2 } from "lucide-react";
+
+interface ErrorBoundaryProps { children: React.ReactNode; }
+interface ErrorBoundaryState { hasError: boolean; error: Error | null; }
+
+class LocalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  constructor(props: ErrorBoundaryProps) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return { hasError: true, error };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="p-6 bg-red-50 text-red-700 rounded-md border border-red-200">
+          <h2 className="font-bold text-lg">Error en el módulo</h2>
+          <p className="text-sm">{this.state.error?.message}</p>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+type EstadoPropuesta = "Enviada" | "Aceptada" | "Rechazada" | "Vencida";
+
+interface Propuesta {
+  id: string;
+  organizationId: string;
+  oportunidadId?: string;
+  clienteId: string;
+  clienteNombre: string;
+  proyecto: string;
+  montoTotal: number;
+  fechaEnvio: string;
+  fechaValidez: string;
+  estado: EstadoPropuesta;
+  descripcion: string;
+}
+
+const fmt = (n: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
+const hoy = () => new Date().toISOString().slice(0, 10);
+
+function PropuestasModule() {
+  const { sesion } = useAuth();
+  const organizationId = sesion?.organizationId;
+  const searchParams = useSearchParams();
+  const oportunidadId = searchParams.get("oportunidadId");
+
+  const [items, setItems] = useState<Propuesta[]>([]);
+  const [clientes, setClientes] = useState<Cliente[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [showForm, setShowForm] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const [form, setForm] = useState<Partial<Propuesta>>({
+    oportunidadId: undefined,
+    clienteId: "",
+    proyecto: "",
+    montoTotal: undefined,
+    fechaEnvio: hoy(),
+    fechaValidez: "",
+    estado: "Enviada",
+    descripcion: "",
+  });
+
+  const cargar = async () => {
+    if (!organizationId) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    try {
+      const [props, cli] = await Promise.all([
+        CRMRepository.getPropuestas(organizationId),
+        ClienteRepository.getClientes(organizationId),
+      ]);
+      setItems(props as Propuesta[]);
+      setClientes(cli);
+
+      if (oportunidadId) {
+        const clienteNombre = searchParams.get("cliente") ?? "";
+        const proyecto = searchParams.get("proyecto") ?? "";
+        const monto = Number(searchParams.get("monto") ?? 0);
+        const clienteMatch = cli.find(
+          (c) => c.razonSocial.trim().toLowerCase() === clienteNombre.trim().toLowerCase(),
+        );
+        if (!clienteMatch) {
+          toast.info(`"${clienteNombre}" no está en tu cartera de clientes — selecciónalo o créalo antes de guardar.`);
+        }
+        setForm({
+          oportunidadId,
+          clienteId: clienteMatch?.id ?? "",
+          proyecto,
+          montoTotal: monto || undefined,
+          fechaEnvio: hoy(),
+          fechaValidez: "",
+          estado: "Enviada",
+          descripcion: "",
+        });
+        setShowForm(true);
+      }
+    } catch (error) {
+      console.error("Error cargando propuestas:", error);
+      toast.error("No se pudieron cargar las cotizaciones.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    cargar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [organizationId]);
+
+  const handleGuardar = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!organizationId) return;
+    if (!form.clienteId || !form.montoTotal || form.montoTotal <= 0) {
+      toast.error("Selecciona un cliente e ingresa el monto de la propuesta.");
+      return;
+    }
+    setSaving(true);
+    try {
+      const cliente = clientes.find((c) => c.id === form.clienteId);
+      await CRMRepository.createPropuesta(organizationId, {
+        ...form,
+        clienteNombre: cliente?.razonSocial ?? "",
+      });
+      toast.success("Propuesta registrada.");
+      setShowForm(false);
+      setForm({
+        oportunidadId: undefined,
+        clienteId: "",
+        proyecto: "",
+        montoTotal: undefined,
+        fechaEnvio: hoy(),
+        fechaValidez: "",
+        estado: "Enviada",
+        descripcion: "",
+      });
+      cargar();
+    } catch (error) {
+      console.error("Error guardando propuesta:", error);
+      toast.error("No se pudo guardar la propuesta.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const cambiarEstado = async (p: Propuesta, estado: EstadoPropuesta) => {
+    try {
+      await CRMRepository.updatePropuestaEstado(p.id, estado);
+      setItems((prev) => prev.map((x) => (x.id === p.id ? { ...x, estado } : x)));
+      toast.success(`Propuesta de ${p.clienteNombre} → ${estado}.`);
+    } catch (error) {
+      console.error("Error actualizando propuesta:", error);
+      toast.error("No se pudo actualizar el estado.");
+    }
+  };
+
+  const filtered = items.filter((p) => {
+    if (!search) return true;
+    const q = search.toLowerCase();
+    return p.clienteNombre?.toLowerCase().includes(q) || p.proyecto?.toLowerCase().includes(q);
+  });
+
+  const kpis = useMemo(() => {
+    const enviadas = items.filter((p) => p.estado === "Enviada");
+    const aceptadas = items.filter((p) => p.estado === "Aceptada");
+    const montoEnviado = enviadas.reduce((sum, p) => sum + p.montoTotal, 0);
+    return { total: items.length, pendientes: enviadas.length, aceptadas: aceptadas.length, montoEnviado };
+  }, [items]);
+
+  return (
+    <div className="space-y-8 text-[var(--text-primary)] animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
+              <FileSpreadsheet size={24} />
+            </div>
+            <div>
+              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Total Propuestas</p>
+              <p className="text-2xl font-black tracking-tight mt-1">{loading ? "—" : kpis.total}</p>
+            </div>
+          </div>
+        </div>
+        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-amber-500/20 shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
+              <Clock3 size={24} />
+            </div>
+            <div>
+              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-amber-500/80">En Espera de Respuesta</p>
+              <p className="text-3xl font-black text-amber-500 tracking-tight mt-1">{loading ? "—" : kpis.pendientes}</p>
+            </div>
+          </div>
+        </div>
+        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center">
+              <CheckCircle2 size={24} />
+            </div>
+            <div>
+              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Monto en Espera</p>
+              <p className="text-2xl font-black tracking-tight mt-1">{loading ? "—" : fmt(kpis.montoEnviado)}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+        <div className="relative w-full sm:w-96">
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+          <input
+            type="text"
+            placeholder="Buscar por cliente o proyecto…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[13px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all shadow-inner text-[var(--text-primary)]"
+          />
+        </div>
+        <button
+          onClick={() => setShowForm((v) => !v)}
+          className="flex items-center gap-2 px-4 py-2.5 bg-[var(--primary)] text-white rounded-xl font-bold text-[13px] flex-shrink-0"
+        >
+          {showForm ? <X size={16} /> : <Plus size={16} />}
+          {showForm ? "Cancelar" : "Nueva Propuesta"}
+        </button>
+      </div>
+
+      {showForm && (
+        <motion.form
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          onSubmit={handleGuardar}
+          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-6 grid grid-cols-1 md:grid-cols-3 gap-5"
+        >
+          {form.oportunidadId && (
+            <div className="md:col-span-3 flex items-center gap-2 text-[12px] font-bold text-[var(--primary)] bg-[var(--primary)]/5 border border-[var(--primary)]/20 rounded-xl px-4 py-2.5">
+              <Link2 size={14} /> Generada desde una oportunidad del Pipeline Comercial — se guardará el enlace.
+            </div>
+          )}
+          <div>
+            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Cliente</label>
+            <select
+              value={form.clienteId}
+              onChange={(e) => setForm((f) => ({ ...f, clienteId: e.target.value }))}
+              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              required
+            >
+              <option value="">Selecciona un cliente…</option>
+              {clientes.map((c) => (
+                <option key={c.id} value={c.id}>{c.razonSocial}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Proyecto / Referencia</label>
+            <input
+              type="text"
+              value={form.proyecto}
+              onChange={(e) => setForm((f) => ({ ...f, proyecto: e.target.value }))}
+              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+            />
+          </div>
+          <div>
+            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Monto (CLP)</label>
+            <input
+              type="number"
+              value={form.montoTotal ?? ""}
+              onChange={(e) => setForm((f) => ({ ...f, montoTotal: Number(e.target.value) }))}
+              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] font-mono text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              required
+            />
+          </div>
+          <div>
+            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Fecha de Envío</label>
+            <input
+              type="date"
+              value={form.fechaEnvio}
+              onChange={(e) => setForm((f) => ({ ...f, fechaEnvio: e.target.value }))}
+              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+            />
+          </div>
+          <div>
+            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Válida Hasta</label>
+            <input
+              type="date"
+              value={form.fechaValidez}
+              onChange={(e) => setForm((f) => ({ ...f, fechaValidez: e.target.value }))}
+              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+            />
+          </div>
+          <div className="md:col-span-3">
+            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Descripción</label>
+            <textarea
+              value={form.descripcion}
+              onChange={(e) => setForm((f) => ({ ...f, descripcion: e.target.value }))}
+              rows={2}
+              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+            />
+          </div>
+          <div className="md:col-span-3">
+            <button
+              type="submit"
+              disabled={saving}
+              className="flex items-center justify-center gap-2 px-6 py-3 bg-[var(--primary)] text-white rounded-xl font-bold text-[13px] disabled:opacity-50"
+            >
+              {saving ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
+              Guardar Propuesta
+            </button>
+          </div>
+        </motion.form>
+      )}
+
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.02)]"
+      >
+        <div className="overflow-x-auto">
+          <table className="w-full text-left">
+            <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
+              <tr>
+                {["Cliente", "Proyecto", "Envío", "Válida Hasta", "Monto", "Estado"].map((h) => (
+                  <th key={h} className="px-6 py-4 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {loading && (
+                <tr>
+                  <td colSpan={6} className="px-6 py-10 text-center text-[var(--text-muted)]">
+                    <Loader2 size={18} className="animate-spin inline-block mr-2" />
+                    Cargando propuestas...
+                  </td>
+                </tr>
+              )}
+              {!loading && filtered.map((p) => (
+                <tr key={p.id} className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
+                  <td className="px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">{p.clienteNombre}</td>
+                  <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)]">{p.proyecto || "—"}</td>
+                  <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono">
+                    {p.fechaEnvio ? new Date(p.fechaEnvio).toLocaleDateString("es-CL") : "—"}
+                  </td>
+                  <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono">
+                    {p.fechaValidez ? new Date(p.fechaValidez).toLocaleDateString("es-CL") : "—"}
+                  </td>
+                  <td className="px-6 py-4 text-[13px] font-bold text-[var(--text-primary)] font-mono">{fmt(p.montoTotal)}</td>
+                  <td className="px-6 py-4">
+                    <select
+                      value={p.estado}
+                      onChange={(e) => cambiarEstado(p, e.target.value as EstadoPropuesta)}
+                      className={`px-2 py-1 text-[10px] font-extrabold uppercase tracking-[0.05em] rounded-md border bg-transparent ${
+                        p.estado === "Aceptada"
+                          ? "text-emerald-600 border-emerald-500/20"
+                          : p.estado === "Rechazada" || p.estado === "Vencida"
+                          ? "text-red-500 border-red-500/20"
+                          : "text-amber-600 border-amber-500/20"
+                      }`}
+                    >
+                      <option value="Enviada">Enviada</option>
+                      <option value="Aceptada">Aceptada</option>
+                      <option value="Rechazada">Rechazada</option>
+                      <option value="Vencida">Vencida</option>
+                    </select>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!loading && filtered.length === 0 && (
+            <div className="p-8 text-center text-[var(--text-muted)] text-[13px]">
+              {items.length === 0
+                ? "Todavía no hay propuestas comerciales registradas."
+                : "No se encontraron resultados con esos filtros."}
+            </div>
+          )}
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
+export default function Page() {
+  return (
+    <LocalErrorBoundary>
+      <Toaster position="top-right" />
+      <div className="p-6 md:p-8 max-w-7xl mx-auto">
+        <div className="mb-8">
+          <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight">Cotizaciones y Propuestas</h1>
+          <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">Generador de propuestas comerciales y seguimiento de aceptación.</p>
+        </div>
+        <Suspense fallback={null}>
+          <PropuestasModule />
+        </Suspense>
+      </div>
+    </LocalErrorBoundary>
+  );
+}

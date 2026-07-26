@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast, Toaster } from "sonner";
 import { legalRepository } from "@/lib/repositories/LegalRepository";
+import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import {
   Plus,
   FileCheck2,
@@ -23,6 +24,8 @@ type EstadoRecepcion = "Pendiente" | "Aprobada" | "Rechazada" | "Observada";
 
 interface RecepcionDOM {
   id: string;
+  proyectoId: string;
+  proyectoNombre: string;
   tipo: TipoRecepcion;
   nroResolucion: string;
   nroExpediente: string;
@@ -158,6 +161,8 @@ function Kpi({
 }
 
 const emptyForm = (): Omit<RecepcionDOM, "id" | "organizationId"> => ({
+  proyectoId: "",
+  proyectoNombre: "",
   tipo: "Parcial",
   nroResolucion: "",
   nroExpediente: "",
@@ -172,6 +177,7 @@ const emptyForm = (): Omit<RecepcionDOM, "id" | "organizationId"> => ({
 export default function RecepcionesPage() {
   const { user, sesion } = useAuth();
   const [items, setItems] = useState<RecepcionDOM[]>([]);
+  const [proyectos, setProyectos] = useState<{ id: string; nombre: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -193,11 +199,13 @@ export default function RecepcionesPage() {
     }
     try {
       setLoading(true);
-      const data = await legalRepository.listRecepcionesDOM(
-        sesion.organizationId,
-      );
+      const [data, proys] = await Promise.all([
+        legalRepository.listRecepcionesDOM(sesion.organizationId),
+        new ProjectRepository().listByOrganization(sesion.organizationId),
+      ]);
       data.sort((a, b) => b.fechaSolicitud.localeCompare(a.fechaSolicitud));
       setItems(data);
+      setProyectos((proys as any[]).map((p) => ({ id: p.id, nombre: p.nombre })));
     } catch {
       toast.error("Error al cargar recepciones");
     } finally {
@@ -242,7 +250,8 @@ export default function RecepcionesPage() {
       (i) =>
         i.nroResolucion.toLowerCase().includes(t) ||
         i.inspectorDOM.toLowerCase().includes(t) ||
-        i.tipo.toLowerCase().includes(t),
+        i.tipo.toLowerCase().includes(t) ||
+        (i.proyectoNombre ?? "").toLowerCase().includes(t),
     );
   }, [items, busqueda]);
 
@@ -413,6 +422,7 @@ export default function RecepcionesPage() {
             <thead>
               <tr style={{ background: "var(--bg-elevated)" }}>
                 {[
+                  "Proyecto",
                   "Tipo",
                   "N° Resolución",
                   "N° Expediente",
@@ -454,6 +464,16 @@ export default function RecepcionesPage() {
                         i % 2 === 0 ? "var(--bg-surface)" : "var(--bg-base)",
                     }}
                   >
+                    <td
+                      style={{
+                        padding: "10px 14px",
+                        fontSize: 12,
+                        fontWeight: 700,
+                        color: "var(--text-primary)",
+                      }}
+                    >
+                      {item.proyectoNombre || "—"}
+                    </td>
                     <td style={{ padding: "10px 14px" }}>
                       <span
                         style={{
@@ -636,6 +656,27 @@ export default function RecepcionesPage() {
                         marginBottom: 16,
                       }}
                     >
+                      <div style={{ gridColumn: "span 2" }}>
+                        <label style={st.label}>Proyecto</label>
+                        <select
+                          value={form.proyectoId}
+                          onChange={(e) => {
+                            const p = proyectos.find((x) => x.id === e.target.value);
+                            setForm((prev) => ({
+                              ...prev,
+                              proyectoId: e.target.value,
+                              proyectoNombre: p?.nombre ?? "",
+                            }));
+                          }}
+                          style={st.input}
+                          required
+                        >
+                          <option value="">Selecciona un proyecto…</option>
+                          {proyectos.map((p) => (
+                            <option key={p.id} value={p.id}>{p.nombre}</option>
+                          ))}
+                        </select>
+                      </div>
                       <div>
                         <label style={st.label}>Tipo de Recepción</label>
                         <select

@@ -136,6 +136,75 @@ export class LegalRepository {
       createdAt: serverTimestamp(),
     });
   }
+
+  // --- Contratos Corporativos ---
+  async listContratos(orgId: string): Promise<any[]> {
+    const q = query(
+      collection(db, "legal_contratos"),
+      where("organizationId", "==", orgId),
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  }
+
+  async saveContrato(orgId: string, data: any) {
+    const docRef = await addDoc(collection(db, "legal_contratos"), {
+      ...data,
+      organizationId: orgId,
+      creadoEn: serverTimestamp(),
+    });
+    return { id: docRef.id, ...data, organizationId: orgId };
+  }
+
+  async updateContratoEstado(id: string, estado: string) {
+    await updateDoc(doc(db, "legal_contratos", id), { estado });
+  }
+
+  // --- Juicios y Demandas ---
+  async listJuicios(orgId: string): Promise<any[]> {
+    const q = query(
+      collection(db, "legal_juicios"),
+      where("organizationId", "==", orgId),
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  }
+
+  async saveJuicio(orgId: string, data: any) {
+    const docRef = await addDoc(collection(db, "legal_juicios"), {
+      ...data,
+      organizationId: orgId,
+      creadoEn: serverTimestamp(),
+    });
+    return { id: docRef.id, ...data, organizationId: orgId };
+  }
+
+  async updateJuicioEstado(id: string, estado: string) {
+    await updateDoc(doc(db, "legal_juicios", id), { estado });
+  }
+
+  // --- Pólizas y Garantías ---
+  async listGarantias(orgId: string): Promise<any[]> {
+    const q = query(
+      collection(db, "legal_garantias"),
+      where("organizationId", "==", orgId),
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  }
+
+  async saveGarantia(orgId: string, data: any) {
+    const docRef = await addDoc(collection(db, "legal_garantias"), {
+      ...data,
+      organizationId: orgId,
+      creadoEn: serverTimestamp(),
+    });
+    return { id: docRef.id, ...data, organizationId: orgId };
+  }
+
+  async updateGarantiaEstado(id: string, estado: string) {
+    await updateDoc(doc(db, "legal_garantias", id), { estado });
+  }
 }
 
 export const legalRepository = new LegalRepository();

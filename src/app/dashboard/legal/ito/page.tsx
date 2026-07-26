@@ -7,6 +7,7 @@ import { toast, Toaster } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import { FieldValue } from "firebase/firestore";
 import { legalRepository } from "@/lib/repositories/LegalRepository";
+import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import {
   Plus,
   Search,
@@ -21,6 +22,8 @@ import {
 // --- Tipos ---
 interface InformeIto {
   id: string;
+  proyectoId: string;
+  proyectoNombre: string;
   numeroInforme: string;
   fechaVisita: string;
   inspector: string;
@@ -37,6 +40,7 @@ export default function ItoPage() {
   const { user, sesion } = useAuth();
 
   const [informes, setInformes] = useState<InformeIto[]>([]);
+  const [proyectos, setProyectos] = useState<{ id: string; nombre: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [busqueda, setBusqueda] = useState("");
 
@@ -49,6 +53,8 @@ export default function ItoPage() {
   }, []);
 
   const [form, setForm] = useState<Partial<InformeIto>>({
+    proyectoId: "",
+    proyectoNombre: "",
     numeroInforme: "",
     fechaVisita: new Date().toISOString().split("T")[0],
     inspector: "",
@@ -68,13 +74,17 @@ export default function ItoPage() {
     }
     try {
       setLoading(true);
-      const data = await legalRepository.listInformesITO(sesion.organizationId);
+      const [data, proys] = await Promise.all([
+        legalRepository.listInformesITO(sesion.organizationId),
+        new ProjectRepository().listByOrganization(sesion.organizationId),
+      ]);
       // Sort by fechaVisita desc locally
       data.sort(
         (a: any, b: any) =>
           new Date(b.fechaVisita).getTime() - new Date(a.fechaVisita).getTime(),
       );
       setInformes(data as InformeIto[]);
+      setProyectos((proys as any[]).map((p) => ({ id: p.id, nombre: p.nombre })));
     } catch (e) {
       console.error(e);
       toast.error("Error al cargar informes ITO");
@@ -94,7 +104,8 @@ export default function ItoPage() {
       (it) =>
         it.numeroInforme.toLowerCase().includes(term) ||
         it.inspector.toLowerCase().includes(term) ||
-        it.tipoVisita.toLowerCase().includes(term),
+        it.tipoVisita.toLowerCase().includes(term) ||
+        (it.proyectoNombre ?? "").toLowerCase().includes(term),
     );
   }, [informes, busqueda]);
 
@@ -113,12 +124,18 @@ export default function ItoPage() {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!sesion?.organizationId) return;
+    if (!form.proyectoId) {
+      toast.error("Selecciona el proyecto de este informe.");
+      return;
+    }
     setIsSubmitting(true);
     try {
       await legalRepository.saveInformeITO(sesion.organizationId, form);
       toast.success("Informe ITO registrado");
       setModalOpen(false);
       setForm({
+        proyectoId: "",
+        proyectoNombre: "",
         numeroInforme: "",
         fechaVisita: new Date().toISOString().split("T")[0],
         inspector: "",
@@ -412,6 +429,7 @@ export default function ItoPage() {
                 }}
               >
                 {[
+                  "Proyecto",
                   "N° Informe",
                   "Fecha Visita",
                   "Inspector",
@@ -476,6 +494,16 @@ export default function ItoPage() {
                       key={it.id}
                       style={{ borderBottom: "1px solid var(--border-subtle)" }}
                     >
+                      <td
+                        style={{
+                          padding: "12px 16px",
+                          fontSize: 13,
+                          color: "var(--text-primary)",
+                          fontWeight: 700,
+                        }}
+                      >
+                        {it.proyectoNombre || "—"}
+                      </td>
                       <td
                         style={{
                           padding: "12px 16px",
@@ -632,6 +660,27 @@ export default function ItoPage() {
                       gap: 16,
                     }}
                   >
+                    <div>
+                      <label style={labelStyle}>Proyecto</label>
+                      <select
+                        required
+                        style={inputStyle}
+                        value={form.proyectoId}
+                        onChange={(e) => {
+                          const p = proyectos.find((x) => x.id === e.target.value);
+                          setForm({
+                            ...form,
+                            proyectoId: e.target.value,
+                            proyectoNombre: p?.nombre ?? "",
+                          });
+                        }}
+                      >
+                        <option value="">Selecciona un proyecto…</option>
+                        {proyectos.map((p) => (
+                          <option key={p.id} value={p.id}>{p.nombre}</option>
+                        ))}
+                      </select>
+                    </div>
                     <div
                       style={{
                         display: "grid",

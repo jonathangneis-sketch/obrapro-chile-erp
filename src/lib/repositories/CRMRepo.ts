@@ -69,4 +69,50 @@ export class CRMRepository {
     });
     return { id: docRef.id, ...data, organizationId: orgId };
   }
+
+  // ── Propuestas / Cotizaciones (Colección plana) ──
+  static async getPropuestas(orgId: string): Promise<any[]> {
+    const q = query(
+      collection(db, "crm_propuestas"),
+      where("organizationId", "==", orgId),
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  }
+
+  static async createPropuesta(orgId: string, data: any): Promise<any> {
+    const docRef = await addDoc(collection(db, "crm_propuestas"), {
+      ...data,
+      organizationId: orgId,
+      creadoEn: serverTimestamp(),
+    });
+    return { id: docRef.id, ...data, organizationId: orgId };
+  }
+
+  static async updatePropuestaEstado(id: string, estado: string): Promise<void> {
+    await setDoc(doc(db, "crm_propuestas", id), { estado }, { merge: true });
+  }
+
+  // ── Postventa / Tickets (Colección plana) ──
+  static async getTicketsPostventa(orgId: string): Promise<any[]> {
+    const q = query(
+      collection(db, "crm_postventa"),
+      where("organizationId", "==", orgId),
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  }
+
+  static async createTicketPostventa(orgId: string, data: any): Promise<any> {
+    const docRef = await addDoc(collection(db, "crm_postventa"), {
+      ...data,
+      organizationId: orgId,
+      creadoEn: serverTimestamp(),
+    });
+    return { id: docRef.id, ...data, organizationId: orgId };
+  }
+
+  static async updateTicketEstado(id: string, estado: string): Promise<void> {
+    await setDoc(doc(db, "crm_postventa", id), { estado }, { merge: true });
+  }
 }

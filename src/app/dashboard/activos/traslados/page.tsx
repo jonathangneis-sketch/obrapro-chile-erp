@@ -1,0 +1,374 @@
+"use client";
+
+import React, { useEffect, useMemo, useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
+import { toast, Toaster } from "sonner";
+import { motion } from "framer-motion";
+import { activosRepository } from "@/lib/repositories/ActivosRepository";
+import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
+import { MapPin, Search, Plus, X, Loader2, Truck, PackageCheck } from "lucide-react";
+
+interface ErrorBoundaryProps { children: React.ReactNode; }
+interface ErrorBoundaryState { hasError: boolean; error: Error | null; }
+
+class LocalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  constructor(props: ErrorBoundaryProps) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return { hasError: true, error };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="p-6 bg-red-50 text-red-700 rounded-md border border-red-200">
+          <h2 className="font-bold text-lg">Error en el módulo</h2>
+          <p className="text-sm">{this.state.error?.message}</p>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+interface MaquinariaLite { id: string; patente: string; marcaModelo: string; }
+interface ProyectoLite { id: string; nombre: string; }
+type EstadoTraslado = "En Tránsito" | "En Faena" | "Devuelto";
+
+interface Traslado {
+  id: string;
+  organizationId: string;
+  maquinariaId: string;
+  maquinariaLabel: string;
+  proyectoId: string;
+  proyectoNombre: string;
+  fechaTraslado: string;
+  responsable: string;
+  estado: EstadoTraslado;
+  observaciones: string;
+}
+
+const hoy = () => new Date().toISOString().slice(0, 10);
+
+function TrasladosModule() {
+  const { sesion } = useAuth();
+  const organizationId = sesion?.organizationId;
+
+  const [items, setItems] = useState<Traslado[]>([]);
+  const [maquinaria, setMaquinaria] = useState<MaquinariaLite[]>([]);
+  const [proyectos, setProyectos] = useState<ProyectoLite[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [showForm, setShowForm] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const [form, setForm] = useState<Partial<Traslado>>({
+    maquinariaId: "",
+    proyectoId: "",
+    fechaTraslado: hoy(),
+    responsable: "",
+    estado: "En Tránsito",
+    observaciones: "",
+  });
+
+  const cargar = async () => {
+    if (!organizationId) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    try {
+      const [traslados, maq, proys] = await Promise.all([
+        activosRepository.listTraslados(organizationId),
+        activosRepository.listMaquinaria(organizationId),
+        new ProjectRepository().listByOrganization(organizationId),
+      ]);
+      setItems(traslados as Traslado[]);
+      setMaquinaria(maq as MaquinariaLite[]);
+      setProyectos((proys as any[]).map((p) => ({ id: p.id, nombre: p.nombre })));
+    } catch (error) {
+      console.error("Error cargando traslados:", error);
+      toast.error("No se pudieron cargar los traslados de maquinaria.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    cargar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [organizationId]);
+
+  const handleGuardar = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!organizationId) return;
+    if (!form.maquinariaId || !form.proyectoId) {
+      toast.error("Selecciona la máquina y el proyecto de destino.");
+      return;
+    }
+    setSaving(true);
+    try {
+      const maq = maquinaria.find((m) => m.id === form.maquinariaId);
+      const proy = proyectos.find((p) => p.id === form.proyectoId);
+      await activosRepository.saveTraslado(organizationId, {
+        ...form,
+        maquinariaLabel: maq ? `${maq.patente} · ${maq.marcaModelo}` : "",
+        proyectoNombre: proy?.nombre ?? "",
+      });
+      toast.success("Traslado registrado.");
+      setShowForm(false);
+      setForm({
+        maquinariaId: "",
+        proyectoId: "",
+        fechaTraslado: hoy(),
+        responsable: "",
+        estado: "En Tránsito",
+        observaciones: "",
+      });
+      cargar();
+    } catch (error) {
+      console.error("Error guardando traslado:", error);
+      toast.error("No se pudo guardar el traslado.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const cambiarEstado = async (t: Traslado, estado: EstadoTraslado) => {
+    try {
+      await activosRepository.updateTrasladoEstado(t.id, estado);
+      setItems((prev) => prev.map((x) => (x.id === t.id ? { ...x, estado } : x)));
+      toast.success(`${t.maquinariaLabel} → ${estado}.`);
+    } catch (error) {
+      console.error("Error actualizando traslado:", error);
+      toast.error("No se pudo actualizar el estado.");
+    }
+  };
+
+  const filtered = items.filter((t) => {
+    if (!search) return true;
+    const q = search.toLowerCase();
+    return t.maquinariaLabel?.toLowerCase().includes(q) || t.proyectoNombre?.toLowerCase().includes(q);
+  });
+
+  const kpis = useMemo(() => {
+    const enFaena = items.filter((t) => t.estado === "En Faena").length;
+    const enTransito = items.filter((t) => t.estado === "En Tránsito").length;
+    return { total: items.length, enFaena, enTransito };
+  }, [items]);
+
+  return (
+    <div className="space-y-8 text-[var(--text-primary)] animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center">
+              <MapPin size={24} />
+            </div>
+            <div>
+              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Total Traslados</p>
+              <p className="text-2xl font-black tracking-tight mt-1">{loading ? "—" : kpis.total}</p>
+            </div>
+          </div>
+        </div>
+        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
+              <PackageCheck size={24} />
+            </div>
+            <div>
+              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">En Faena</p>
+              <p className="text-3xl font-black tracking-tight mt-1">{loading ? "—" : kpis.enFaena}</p>
+            </div>
+          </div>
+        </div>
+        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-amber-500/20 shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
+              <Truck size={24} />
+            </div>
+            <div>
+              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-amber-500/80">En Tránsito</p>
+              <p className="text-3xl font-black text-amber-500 tracking-tight mt-1">{loading ? "—" : kpis.enTransito}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+        <div className="relative w-full sm:w-96">
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+          <input
+            type="text"
+            placeholder="Buscar por máquina o proyecto…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[13px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all shadow-inner text-[var(--text-primary)]"
+          />
+        </div>
+        <button
+          onClick={() => setShowForm((v) => !v)}
+          className="flex items-center gap-2 px-4 py-2.5 bg-[var(--primary)] text-white rounded-xl font-bold text-[13px] flex-shrink-0"
+        >
+          {showForm ? <X size={16} /> : <Plus size={16} />}
+          {showForm ? "Cancelar" : "Nuevo Traslado"}
+        </button>
+      </div>
+
+      {showForm && (
+        <motion.form
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          onSubmit={handleGuardar}
+          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-6 grid grid-cols-1 md:grid-cols-3 gap-5"
+        >
+          <div>
+            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Máquina / Equipo</label>
+            <select
+              value={form.maquinariaId}
+              onChange={(e) => setForm((f) => ({ ...f, maquinariaId: e.target.value }))}
+              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              required
+            >
+              <option value="">Selecciona una máquina…</option>
+              {maquinaria.map((m) => (
+                <option key={m.id} value={m.id}>{m.patente} · {m.marcaModelo}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Proyecto Destino</label>
+            <select
+              value={form.proyectoId}
+              onChange={(e) => setForm((f) => ({ ...f, proyectoId: e.target.value }))}
+              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+              required
+            >
+              <option value="">Selecciona un proyecto…</option>
+              {proyectos.map((p) => (
+                <option key={p.id} value={p.id}>{p.nombre}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Fecha de Traslado</label>
+            <input
+              type="date"
+              value={form.fechaTraslado}
+              onChange={(e) => setForm((f) => ({ ...f, fechaTraslado: e.target.value }))}
+              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+            />
+          </div>
+          <div>
+            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Responsable</label>
+            <input
+              type="text"
+              value={form.responsable}
+              onChange={(e) => setForm((f) => ({ ...f, responsable: e.target.value }))}
+              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+            />
+          </div>
+          <div className="md:col-span-2">
+            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Observaciones</label>
+            <input
+              type="text"
+              value={form.observaciones}
+              onChange={(e) => setForm((f) => ({ ...f, observaciones: e.target.value }))}
+              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+            />
+          </div>
+          <div className="md:col-span-3">
+            <button
+              type="submit"
+              disabled={saving}
+              className="flex items-center justify-center gap-2 px-6 py-3 bg-[var(--primary)] text-white rounded-xl font-bold text-[13px] disabled:opacity-50"
+            >
+              {saving ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
+              Guardar Traslado
+            </button>
+          </div>
+        </motion.form>
+      )}
+
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.02)]"
+      >
+        <div className="overflow-x-auto">
+          <table className="w-full text-left">
+            <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
+              <tr>
+                {["Máquina", "Proyecto", "Fecha", "Responsable", "Estado"].map((h) => (
+                  <th key={h} className="px-6 py-4 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {loading && (
+                <tr>
+                  <td colSpan={5} className="px-6 py-10 text-center text-[var(--text-muted)]">
+                    <Loader2 size={18} className="animate-spin inline-block mr-2" />
+                    Cargando traslados...
+                  </td>
+                </tr>
+              )}
+              {!loading && filtered.map((t) => (
+                <tr key={t.id} className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
+                  <td className="px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">{t.maquinariaLabel}</td>
+                  <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)]">{t.proyectoNombre}</td>
+                  <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono">
+                    {t.fechaTraslado ? new Date(t.fechaTraslado).toLocaleDateString("es-CL") : "—"}
+                  </td>
+                  <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)]">{t.responsable || "—"}</td>
+                  <td className="px-6 py-4">
+                    <select
+                      value={t.estado}
+                      onChange={(e) => cambiarEstado(t, e.target.value as EstadoTraslado)}
+                      className={`px-2 py-1 text-[10px] font-extrabold uppercase tracking-[0.05em] rounded-md border bg-transparent ${
+                        t.estado === "En Faena"
+                          ? "text-emerald-600 border-emerald-500/20"
+                          : t.estado === "Devuelto"
+                          ? "text-zinc-500 border-zinc-500/20"
+                          : "text-amber-600 border-amber-500/20"
+                      }`}
+                    >
+                      <option value="En Tránsito">En Tránsito</option>
+                      <option value="En Faena">En Faena</option>
+                      <option value="Devuelto">Devuelto</option>
+                    </select>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!loading && filtered.length === 0 && (
+            <div className="p-8 text-center text-[var(--text-muted)] text-[13px]">
+              {items.length === 0
+                ? "No hay traslados de maquinaria registrados."
+                : "No se encontraron resultados con esos filtros."}
+            </div>
+          )}
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
+export default function Page() {
+  return (
+    <LocalErrorBoundary>
+      <Toaster position="top-right" />
+      <div className="p-6 md:p-8 max-w-7xl mx-auto">
+        <div className="mb-8">
+          <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight">Traslados y Asignaciones</h1>
+          <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">Control de qué máquina está operando en qué proyecto o faena.</p>
+        </div>
+        <TrasladosModule />
+      </div>
+    </LocalErrorBoundary>
+  );
+}

@@ -2,128 +2,215 @@
 
 import React from "react";
 import Link from "next/link";
-import { Truck, Box, Wrench, ShieldCheck, ArrowUpRight } from "lucide-react";
+import {
+  Tractor,
+  Box,
+  Wrench,
+  MapPin,
+  ArrowRight,
+} from "lucide-react";
 
-export default function ActivosHubPage() {
-  const MODULES = [
-    {
-      title: "Inventario Físico",
-      description:
-        "Registro de activos fijos con código, valor libro, depreciación y ubicación actual.",
-      href: "/dashboard/activos/inventario",
-      icon: Box,
-      color: "text-purple-500",
-      bgHover: "hover:bg-purple-500/5 hover:border-purple-500/30",
-    },
-    {
-      title: "Maquinaria Pesada",
-      description:
-        "Ficha técnica de equipos mayores. Control de horas máquina, rendimiento y asignación.",
-      href: "/dashboard/activos/maquinaria",
-      icon: Truck,
-      color: "text-emerald-500",
-      bgHover: "hover:bg-emerald-500/5 hover:border-emerald-500/30",
-    },
-    {
-      title: "Plan de Mantenciones",
-      description:
-        "Programa de mantenciones preventivas y correctivas. Historial y repuestos.",
-      href: "/dashboard/activos/mantenciones",
-      icon: Wrench,
-      color: "text-amber-500",
-      bgHover: "hover:bg-amber-500/5 hover:border-amber-500/30",
-    },
-    {
-      title: "Pólizas y Seguros",
-      description:
-        "Control de pólizas de seguro de equipos, deducibles, siniestros y renovaciones.",
-      href: "/dashboard/activos/seguros",
-      icon: ShieldCheck,
-      color: "text-[var(--primary)]",
-      bgHover: "hover:bg-blue-500/5 hover:border-blue-500/30",
-      pronto: true,
-    },
-  ];
+// ── Paletas de acento — clases LITERALES (Tailwind JIT no genera clases
+// armadas por template string tipo `bg-${accent}-500/10`; deben existir tal
+// cual en el código fuente para que el compilador las incluya en el build). ──
+const ACCENT_CLASSES: Record<
+  string,
+  { halo: string; iconBg: string; iconText: string; iconBorder: string }
+> = {
+  amber: { halo: "bg-amber-500/5", iconBg: "bg-amber-500/10", iconText: "text-amber-500", iconBorder: "border-amber-500/20" },
+  blue: { halo: "bg-blue-500/5", iconBg: "bg-blue-500/10", iconText: "text-blue-500", iconBorder: "border-blue-500/20" },
+  rose: { halo: "bg-rose-500/5", iconBg: "bg-rose-500/10", iconText: "text-rose-500", iconBorder: "border-rose-500/20" },
+  indigo: { halo: "bg-indigo-500/5", iconBg: "bg-indigo-500/10", iconText: "text-indigo-500", iconBorder: "border-indigo-500/20" },
+};
+
+interface ModuleConfig {
+  title: string;
+  description: string;
+  href: string;
+  icon: React.ElementType;
+  accent: keyof typeof ACCENT_CLASSES;
+  normativa: string;
+  group: "registro" | "mantenimiento" | "trazabilidad";
+}
+
+const MODULES: ModuleConfig[] = [
+  {
+    title: "Flota de Maquinaria",
+    description: "Registro de vehículos y equipos: patente, marca, tipo y estado operativo.",
+    href: "/dashboard/activos/maquinaria",
+    icon: Tractor,
+    accent: "amber",
+    normativa: "Registro de Activos Fijos",
+    group: "registro",
+  },
+  {
+    title: "Inventario de Bodega",
+    description: "Stock de insumos y consumibles por bodega, con alertas de stock mínimo.",
+    href: "/dashboard/activos/inventario",
+    icon: Box,
+    accent: "blue",
+    normativa: "Control de Stock",
+    group: "registro",
+  },
+  {
+    title: "Mantenimiento Preventivo",
+    description: "Calendario de mantenciones, alertas de servicio y reparaciones por máquina.",
+    href: "/dashboard/activos/mantenciones",
+    icon: Wrench,
+    accent: "rose",
+    normativa: "Plan de Mantenimiento",
+    group: "mantenimiento",
+  },
+  {
+    title: "Traslados y Asignaciones",
+    description: "Control de qué máquina está operando en qué proyecto o faena.",
+    href: "/dashboard/activos/traslados",
+    icon: MapPin,
+    accent: "indigo",
+    normativa: "Guías de Traslado",
+    group: "trazabilidad",
+  },
+];
+
+const GROUPS = [
+  { id: "registro", label: "Registro de Activos", description: "Flota e inventario centralizado" },
+  { id: "mantenimiento", label: "Mantenciones", description: "Reparaciones y alertas preventivas" },
+  { id: "trazabilidad", label: "Ubicación en Obra", description: "Trazabilidad de equipos y traslados" },
+] as const;
+
+// ── Componente Tarjeta de Módulo ──────────────────────────────────────────────
+
+function ModuleCard({ mod, index }: { mod: ModuleConfig; index: number }) {
+  const Icon = mod.icon;
+  const accent = ACCENT_CLASSES[mod.accent];
 
   return (
-    <div className="relative min-h-screen p-6 md:p-12 lg:p-16 max-w-7xl mx-auto">
-      {/* Header */}
-      <div className="relative z-10 mb-16 flex flex-col gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-2 h-2 rounded-full bg-purple-500 shadow-[0_0_10px_rgba(168,85,247,0.8)]" />
-          <span className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em]">
-            Hub de Operaciones
-          </span>
+    <Link
+      href={mod.href}
+      className="group relative flex flex-col justify-between p-7 rounded-3xl transition-all duration-500 bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:shadow-2xl overflow-hidden hover:-translate-y-1"
+    >
+      <div className={`absolute inset-0 ${accent.halo} opacity-0 group-hover:opacity-100 transition-opacity duration-500`} />
+
+      <div className="relative z-10 flex items-start justify-between mb-8">
+        <div className={`w-14 h-14 rounded-2xl flex items-center justify-center border ${accent.iconBg} ${accent.iconText} ${accent.iconBorder} group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 shadow-inner`}>
+          <Icon size={24} strokeWidth={1.5} />
         </div>
-        <h1 className="text-4xl md:text-6xl font-black text-[var(--text-primary)] tracking-tighter leading-none">
-          Activos y{" "}
-          <span className="text-purple-500 italic font-serif font-normal">
-            Maquinaria
-          </span>
-        </h1>
-        <p className="text-sm md:text-base text-[var(--text-secondary)] max-w-2xl leading-relaxed mt-2">
-          Centro de control integral para inventario físico, gestión de
-          maquinaria pesada, seguros y programas de mantenciones preventivas y
-          correctivas de la empresa.
-        </p>
+        <span className="font-mono text-[11px] font-black tracking-[0.2em] text-[var(--text-muted)] opacity-60">
+          {String(index).padStart(2, "0")}
+        </span>
       </div>
 
-      {/* Premium Bento Grid */}
-      <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {MODULES.map((mod, idx) => {
-          const cardBody = (
-            <>
-              <div className="flex items-start justify-between mb-16 relative z-10">
-                <div
-                  className={`w-14 h-14 rounded-2xl flex items-center justify-center bg-[var(--bg-base)] /[0.03] border border-[var(--border-subtle)] /[0.05] group-hover:scale-110 transition-transform duration-500 ${mod.color}`}
-                >
-                  <mod.icon size={26} strokeWidth={1.5} />
-                </div>
-                {mod.pronto ? (
-                  <span className="text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-full bg-[var(--bg-base)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
-                    Próximamente
-                  </span>
-                ) : (
-                  <ArrowUpRight
-                    size={24}
-                    className="text-[var(--text-muted)] group-hover:text-[var(--text-primary)] dark:group-hover:text-[var(--text-primary)] transition-colors duration-300"
-                  />
-                )}
-              </div>
+      <div className="relative z-10">
+        <h3 className="font-sora text-xl font-bold tracking-tight text-[var(--text-primary)] mb-2 group-hover:text-[var(--primary)] transition-colors">
+          {mod.title}
+        </h3>
+        <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed font-medium min-h-[60px]">
+          {mod.description}
+        </p>
 
-              <div className="mt-auto relative z-10">
-                <h3 className="text-xl md:text-2xl font-bold tracking-tight text-[var(--text-primary)] mb-3">
-                  {mod.title}
-                </h3>
-                <p className="text-sm text-[var(--text-secondary)] font-medium leading-relaxed">
-                  {mod.description}
-                </p>
-              </div>
-            </>
-          );
+        <div className="mt-6 flex items-center justify-between border-t border-[var(--border-subtle)] pt-5">
+          <div className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider uppercase text-[var(--text-muted)]">
+            <Tractor size={12} className="text-[var(--text-muted)]" />
+            {mod.normativa}
+          </div>
+          <div className="w-8 h-8 rounded-full bg-[var(--bg-elevated)] flex items-center justify-center border border-[var(--border-subtle)] group-hover:bg-[var(--primary)] group-hover:border-[var(--primary)] transition-colors">
+            <ArrowRight size={14} className="text-[var(--text-secondary)] group-hover:text-white transition-colors" />
+          </div>
+        </div>
+      </div>
+    </Link>
+  );
+}
 
-          // Módulo sin página aún: card honesta "Próximamente", no navegable.
-          if (mod.pronto) {
-            return (
-              <div
-                key={idx}
-                aria-disabled
-                title="Módulo en desarrollo"
-                className="group relative flex flex-col p-8 rounded-[2rem] bg-[var(--bg-surface)] dark:bg-[#0B0F17] border border-[var(--border-default)] /[0.05] shadow-xl shadow-slate-200/50 dark:shadow-none overflow-hidden opacity-60 cursor-not-allowed"
-              >
-                {cardBody}
+// ── Componente principal ──────────────────────────────────────────────────────
+
+export default function ActivosHubPage() {
+  return (
+    <div className="min-h-screen max-w-[1400px] mx-auto px-6 md:px-12 pb-24 pt-12">
+      <div className="mb-16 md:mb-20">
+        <div className="flex items-center gap-3 mb-6">
+          <div className="relative flex items-center justify-center w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/20">
+            <div className="absolute inset-0 bg-amber-500 rounded-xl blur-md opacity-20" />
+            <Tractor size={16} className="text-amber-500 relative z-10" />
+          </div>
+          <span className="text-[11px] font-black uppercase tracking-[0.25em] text-[var(--text-muted)]">
+            Centro de Operaciones / Módulo Principal
+          </span>
+        </div>
+
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+          <div className="max-w-3xl">
+            <h1 className="text-5xl md:text-6xl lg:text-7xl font-black tracking-tighter leading-[1.1] text-[var(--text-primary)] mb-6 font-sora">
+              Activos y{" "}
+              <span className="italic font-serif font-normal text-amber-500 relative">
+                Maquinaria
+                <div className="absolute -bottom-2 left-0 right-0 h-1 bg-gradient-to-r from-amber-500 to-transparent rounded-full" />
+              </span>
+            </h1>
+            <p className="text-base md:text-lg text-[var(--text-secondary)] leading-relaxed font-medium">
+              Control de flota, herramientas pesadas y equipos. Planificación de mantenciones, asignaciones en faena y trazabilidad completa de activos.
+            </p>
+          </div>
+
+          <div className="hidden lg:flex items-center gap-4 bg-[var(--bg-surface)] p-5 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
+            <div className="text-right">
+              <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Módulos Activos</div>
+              <div className="text-2xl font-black text-[var(--text-primary)]">{MODULES.length}<span className="text-sm font-medium text-[var(--text-muted)] ml-1">/{MODULES.length}</span></div>
+            </div>
+            <div className="w-px h-12 bg-[var(--border-subtle)]" />
+            <div className="text-left">
+              <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Estado del Sistema</div>
+              <div className="flex items-center gap-2 text-sm font-bold text-emerald-500 bg-emerald-500/10 px-3 py-1 rounded-lg">
+                <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
+                Equipos Operativos
               </div>
-            );
-          }
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="space-y-16 md:space-y-24">
+        {GROUPS.map((group, gIdx) => {
+          const groupModules = MODULES.filter((m) => m.group === group.id);
+          const groupNumber = String(gIdx + 1).padStart(2, "0");
 
           return (
-            <Link
-              key={idx}
-              href={mod.href}
-              className={`group relative flex flex-col p-8 rounded-[2rem] bg-[var(--bg-surface)] dark:bg-[#0B0F17] border border-[var(--border-default)] /[0.05] shadow-xl shadow-slate-200/50 dark:shadow-none overflow-hidden transition-all duration-500 hover:-translate-y-1 ${mod.bgHover}`}
-            >
-              {cardBody}
-            </Link>
+            <div key={group.id} className="relative">
+              <div className="hidden lg:block absolute left-[31px] top-24 bottom-[-60px] w-px bg-gradient-to-b from-[var(--border-strong)] to-transparent opacity-20" />
+
+              <div className="flex flex-col lg:flex-row gap-8 lg:gap-16">
+
+                <div className="lg:w-1/4 shrink-0 relative z-10">
+                  <div className="sticky top-24">
+                    <div className="flex items-center gap-4 mb-4">
+                      <div className="w-16 h-16 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center shadow-inner font-mono text-xl font-black text-amber-500">
+                        {groupNumber}
+                      </div>
+                      <div className="h-px flex-1 bg-[var(--border-subtle)] lg:hidden" />
+                    </div>
+                    <h2 className="font-sora text-2xl font-black tracking-tight text-[var(--text-primary)] mb-3 leading-tight">
+                      {group.label}
+                    </h2>
+                    <p className="text-sm text-[var(--text-secondary)] leading-relaxed font-medium">
+                      {group.description}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="lg:w-3/4">
+                  <div className={`grid gap-6 ${groupModules.length >= 2 ? "grid-cols-1 md:grid-cols-2" : "grid-cols-1 md:grid-cols-2"}`}>
+                    {groupModules.map((mod) => (
+                      <ModuleCard
+                        key={mod.href}
+                        mod={mod}
+                        index={MODULES.indexOf(mod) + 1}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+              </div>
+            </div>
           );
         })}
       </div>

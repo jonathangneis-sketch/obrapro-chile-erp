@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { legalRepository } from "@/lib/repositories/LegalRepository";
+import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import {
   Plus,
   Search,
@@ -531,6 +532,7 @@ export default function PermisosDomPage() {
   const router = useRouter();
 
   const [permisos, setPermisos] = useState<PermisoDOM[]>([]);
+  const [proyectos, setProyectos] = useState<{ id: string; nombre: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [showModal, setShowModal] = useState(false);
@@ -564,9 +566,10 @@ export default function PermisosDomPage() {
       return;
     }
     try {
-      const snapDocs = await legalRepository.listPermisosDOM(
-        sesion.organizationId,
-      );
+      const [snapDocs, proys] = await Promise.all([
+        legalRepository.listPermisosDOM(sesion.organizationId),
+        new ProjectRepository().listByOrganization(sesion.organizationId),
+      ]);
       const docs = snapDocs
         .map((data: any) => {
           const dias = calcularDiasRestantes(data.fechaSolicitud);
@@ -574,6 +577,7 @@ export default function PermisosDomPage() {
         })
         .sort((a, b) => a.diasRestantes - b.diasRestantes);
       setPermisos(docs);
+      setProyectos((proys as any[]).map((p) => ({ id: p.id, nombre: p.nombre })));
     } catch (e) {
       console.error(e);
     } finally {
@@ -604,7 +608,7 @@ export default function PermisosDomPage() {
 
       const data: Omit<PermisoDOM, "id"> = {
         organizationId: sesion.organizationId,
-        proyectoId: form.proyectoId || form.proyecto,
+        proyectoId: form.proyectoId,
         proyecto: form.proyecto,
         tipo: form.tipo,
         estado: form.estado,
@@ -1249,18 +1253,24 @@ export default function PermisosDomPage() {
                       >
                         <div style={{ gridColumn: "span 2" }}>
                           <label style={labelSt}>Proyecto</label>
-                          <input
-                            value={form.proyecto}
-                            onChange={(e) =>
-                              setForm((p) => ({
-                                ...p,
-                                proyecto: e.target.value,
-                              }))
-                            }
+                          <select
+                            value={form.proyectoId}
+                            onChange={(e) => {
+                              const p = proyectos.find((x) => x.id === e.target.value);
+                              setForm((prev) => ({
+                                ...prev,
+                                proyectoId: e.target.value,
+                                proyecto: p?.nombre ?? "",
+                              }));
+                            }}
                             required
-                            placeholder="Nombre del proyecto"
                             style={inputSt}
-                          />
+                          >
+                            <option value="">Selecciona un proyecto…</option>
+                            {proyectos.map((p) => (
+                              <option key={p.id} value={p.id}>{p.nombre}</option>
+                            ))}
+                          </select>
                         </div>
                         <div style={{ gridColumn: "span 2" }}>
                           <label style={labelSt}>Tipo de permiso</label>

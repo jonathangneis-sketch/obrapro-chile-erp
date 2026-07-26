@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast, Toaster } from "sonner";
 import { legalRepository } from "@/lib/repositories/LegalRepository";
+import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import { Search, Plus, X } from "lucide-react";
 
 interface ErrorBoundaryProps {
@@ -48,6 +49,8 @@ class LocalErrorBoundary extends React.Component<
 
 interface DocExpediente {
   id: string;
+  proyectoId?: string;
+  proyectoNombre?: string;
   nombre: string;
   tipo: string;
   numero: string;
@@ -61,6 +64,7 @@ function ExpedienteModule() {
   const { sesion } = useAuth();
   const [loading, setLoading] = useState(true);
   const [docs, setDocs] = useState<DocExpediente[]>([]);
+  const [proyectos, setProyectos] = useState<{ id: string; nombre: string }[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -71,6 +75,8 @@ function ExpedienteModule() {
   }, []);
 
   const [formData, setFormData] = useState({
+    proyectoId: "",
+    proyectoNombre: "",
     nombre: "",
     tipo: "Patente",
     numero: "",
@@ -84,10 +90,12 @@ function ExpedienteModule() {
     if (!sesion?.organizationId) return;
     try {
       setLoading(true);
-      const data = await legalRepository.listExpedienteDocs(
-        sesion.organizationId,
-      );
+      const [data, proys] = await Promise.all([
+        legalRepository.listExpedienteDocs(sesion.organizationId),
+        new ProjectRepository().listByOrganization(sesion.organizationId),
+      ]);
       setDocs(data as DocExpediente[]);
+      setProyectos((proys as any[]).map((p) => ({ id: p.id, nombre: p.nombre })));
     } catch (error) {
       toast.error("Error al cargar los documentos");
     } finally {
@@ -105,6 +113,8 @@ function ExpedienteModule() {
     try {
       setSubmitting(true);
       await legalRepository.saveExpedienteDoc(sesion.organizationId, {
+        proyectoId: formData.proyectoId || null,
+        proyectoNombre: formData.proyectoNombre || null,
         nombre: formData.nombre,
         tipo: formData.tipo,
         numero: formData.numero,
@@ -116,6 +126,8 @@ function ExpedienteModule() {
       toast.success("Documento agregado exitosamente");
       setIsModalOpen(false);
       setFormData({
+        proyectoId: "",
+        proyectoNombre: "",
         nombre: "",
         tipo: "Patente",
         numero: "",
@@ -148,7 +160,8 @@ function ExpedienteModule() {
   const filteredDocs = docs.filter(
     (d) =>
       d.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      d.tipo.toLowerCase().includes(searchTerm.toLowerCase()),
+      d.tipo.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (d.proyectoNombre ?? "").toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   const kpis = {
@@ -273,6 +286,7 @@ function ExpedienteModule() {
                   color: "var(--text-secondary)",
                 }}
               >
+                <th className="pb-3 font-medium px-4">Proyecto</th>
                 <th className="pb-3 font-medium px-4">Documento</th>
                 <th className="pb-3 font-medium px-4">Tipo</th>
                 <th className="pb-3 font-medium px-4">N°</th>
@@ -312,6 +326,12 @@ function ExpedienteModule() {
                       className="border-b last:border-0 hover:bg-[var(--bg-base)]/5"
                       style={{ borderColor: "var(--border-subtle)" }}
                     >
+                      <td
+                        className="py-3 px-4"
+                        style={{ color: "var(--text-secondary)" }}
+                      >
+                        {doc.proyectoNombre || "General de la Empresa"}
+                      </td>
                       <td
                         className="py-3 px-4 font-medium"
                         style={{ color: "var(--text-primary)" }}
@@ -405,6 +425,39 @@ function ExpedienteModule() {
 
               <form onSubmit={handleSubmit} className="p-5 space-y-5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="col-span-1 sm:col-span-2">
+                    <label
+                      className="block text-sm font-medium mb-1.5"
+                      style={{ color: "var(--text-secondary)" }}
+                    >
+                      Proyecto{" "}
+                      <span className="font-normal opacity-70">
+                        (opcional — deja vacío si es un documento general de la empresa)
+                      </span>
+                    </label>
+                    <select
+                      className="w-full px-3 py-2.5 rounded-md border outline-none"
+                      style={{
+                        backgroundColor: "var(--bg-base)",
+                        borderColor: "var(--border-default)",
+                        color: "var(--text-primary)",
+                      }}
+                      value={formData.proyectoId}
+                      onChange={(e) => {
+                        const p = proyectos.find((x) => x.id === e.target.value);
+                        setFormData({
+                          ...formData,
+                          proyectoId: e.target.value,
+                          proyectoNombre: p?.nombre ?? "",
+                        });
+                      }}
+                    >
+                      <option value="">General de la Empresa (sin proyecto)</option>
+                      {proyectos.map((p) => (
+                        <option key={p.id} value={p.id}>{p.nombre}</option>
+                      ))}
+                    </select>
+                  </div>
                   <div className="col-span-1 sm:col-span-2">
                     <label
                       className="block text-sm font-medium mb-1.5"

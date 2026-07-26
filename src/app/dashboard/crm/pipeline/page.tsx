@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { CRMRepository } from "@/lib/repositories/CRMRepo";
@@ -14,6 +15,8 @@ import {
   Target,
   X,
   TrendingUp,
+  FileSpreadsheet,
+  FileSignature,
 } from "lucide-react";
 
 const ETAPAS: EtapaPipeline[] = [
@@ -517,6 +520,22 @@ export default function CRMPipelinePage() {
                             <Target size={11} /> {item.probabilidadExito}%
                           </div>
                         </div>
+                        {item.etapaActual === "presupuesto_enviado" && (
+                          <Link
+                            href={`/dashboard/crm/propuestas?oportunidadId=${item.id}&cliente=${encodeURIComponent(item.clienteRazonSocial)}&proyecto=${encodeURIComponent(item.nombreProyecto)}&monto=${item.montoEstimadoNeto}`}
+                            className="mt-1 flex items-center justify-center gap-1.5 text-[11px] font-bold text-[var(--primary)] hover:underline py-1.5"
+                          >
+                            <FileSpreadsheet size={12} /> Generar Propuesta
+                          </Link>
+                        )}
+                        {item.etapaActual === "contrato_firmado" && (
+                          <Link
+                            href={`/dashboard/crm/contratos?oportunidadId=${item.id}&cliente=${encodeURIComponent(item.clienteRazonSocial)}&proyecto=${encodeURIComponent(item.nombreProyecto)}&monto=${item.montoEstimadoNeto}`}
+                            className="mt-1 flex items-center justify-center gap-1.5 text-[11px] font-bold text-emerald-500 hover:underline py-1.5"
+                          >
+                            <FileSignature size={12} /> Generar Contrato
+                          </Link>
+                        )}
                       </div>
                     </motion.div>
                   ))}

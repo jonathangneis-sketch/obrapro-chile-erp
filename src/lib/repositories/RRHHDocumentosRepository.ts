@@ -202,4 +202,34 @@ export class RRHHDocumentosRepository {
   // deprecada. La canónica es "liquidaciones_sueldo" vía HRRepository
   // (modelo LiquidacionSueldo de @/lib/domain/hr/remuneracionesTypes, id
   // determinístico trabajadorId_periodo, organizationId server-side).
+
+  // ── Tratos y Producción (trabajo a trato/destajo por obra) ────────────────
+
+  static async listTratos<T>(orgId: string): Promise<T[]> {
+    const q = query(
+      collection(db, "rrhh_tratos"),
+      where("organizationId", "==", orgId),
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T);
+  }
+
+  static async crearTrato<T extends object>(
+    orgId: string,
+    data: T,
+  ): Promise<string> {
+    const docRef = await addDoc(collection(db, "rrhh_tratos"), {
+      ...data,
+      organizationId: orgId,
+      creadoEn: serverTimestamp(),
+    });
+    return docRef.id;
+  }
+
+  static async actualizarTrato(
+    tratoId: string,
+    data: { avanceFisico?: number; estado?: string },
+  ): Promise<void> {
+    await updateDoc(doc(db, "rrhh_tratos", tratoId), data);
+  }
 }
