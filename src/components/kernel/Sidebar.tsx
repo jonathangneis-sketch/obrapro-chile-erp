@@ -265,9 +265,14 @@ const MAIN_NAV: NavItem[] = [
     href: "/dashboard/legal",
   },
   {
+    // Una sola entrada al hub, igual que Finanzas, Legal, CRM, Activos y RRHH.
+    // Antes era un submenú con 5 sub-ítems: duplicaba la función del hub, se
+    // desincronizaba de él (le faltaba Auditoría Interna) y dejaba
+    // /dashboard/empresa inalcanzable. El hub agrupa las 6 rutas /empresa/*
+    // en Datos de la Empresa · Visión · Gobierno · Auditoría.
     id: "empresa-corporativo",
-    name: "Estrategia y Gobierno",
-    icon: Target,
+    name: "Empresa",
+    icon: Building2,
     href: "/dashboard/empresa",
   },
 
@@ -577,15 +582,14 @@ function MainNav({ onClose }: { onClose?: () => void }) {
     return map;
   }, []);
 
+  // AJUSTES: Solo 2 ítems canónicos.
+  // — "Configuración" = hub con tarjetas (Equipo, Roles, Params, Integraciones).
+  //   Listar sus sub-páginas aquí sería redundante: ya se acceden desde el hub.
+  // — "Empresa" (Perfil, Docs, Sucursales) se movió al ítem "Empresa y Corporativo"
+  //   del menú principal, donde semánticamente pertenecen.
   const AJUSTES_ITEMS = [
-    { name: "Perfil Empresa", href: "/dashboard/empresa/perfil", icon: Building2 },
-    { name: "Documentos de Empresa", href: "/dashboard/empresa/documentos", icon: FileText },
-    { name: "Sucursales", href: "/dashboard/empresa/sucursales", icon: MapPin },
+    { name: "Configuración del Sistema", href: "/dashboard/configuracion", icon: FileCog },
     { name: "Suscripción y Pagos", href: "/dashboard/billing", icon: CreditCard },
-    { name: "Configuración General", href: "/dashboard/configuracion", icon: FileCog },
-    { name: "Gestión de Equipo", href: "/dashboard/configuracion/equipo", icon: Users },
-    { name: "Roles y RBAC", href: "/dashboard/configuracion/roles-rbac", icon: ShieldCheck },
-    { name: "Integraciones API", href: "/dashboard/configuracion/integraciones", icon: Zap },
   ];
 
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({

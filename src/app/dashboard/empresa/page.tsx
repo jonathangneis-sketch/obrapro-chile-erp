@@ -6,6 +6,9 @@ import {
   Target,
   FileSignature,
   ShieldAlert,
+  Building2,
+  FileText,
+  MapPin,
   ArrowRight,
 } from "lucide-react";
 
@@ -19,6 +22,9 @@ const ACCENT_CLASSES: Record<
   blue: { halo: "bg-blue-500/5", iconBg: "bg-blue-500/10", iconText: "text-blue-500", iconBorder: "border-blue-500/20" },
   indigo: { halo: "bg-indigo-500/5", iconBg: "bg-indigo-500/10", iconText: "text-indigo-500", iconBorder: "border-indigo-500/20" },
   rose: { halo: "bg-rose-500/5", iconBg: "bg-rose-500/10", iconText: "text-rose-500", iconBorder: "border-rose-500/20" },
+  slate: { halo: "bg-slate-500/5", iconBg: "bg-slate-500/10", iconText: "text-slate-500", iconBorder: "border-slate-500/20" },
+  cyan: { halo: "bg-cyan-500/5", iconBg: "bg-cyan-500/10", iconText: "text-cyan-500", iconBorder: "border-cyan-500/20" },
+  emerald: { halo: "bg-emerald-500/5", iconBg: "bg-emerald-500/10", iconText: "text-emerald-500", iconBorder: "border-emerald-500/20" },
 };
 
 interface ModuleConfig {
@@ -28,10 +34,37 @@ interface ModuleConfig {
   icon: React.ElementType;
   accent: keyof typeof ACCENT_CLASSES;
   normativa: string;
-  group: "estrategia" | "directorio" | "auditoria";
+  group: "datos" | "estrategia" | "directorio" | "auditoria";
 }
 
 const MODULES: ModuleConfig[] = [
+  {
+    title: "Perfil de la Empresa",
+    description: "Razón social, RUT, giro, representante legal y datos de contacto.",
+    href: "/dashboard/empresa/perfil",
+    icon: Building2,
+    accent: "slate",
+    normativa: "Datos Maestros",
+    group: "datos",
+  },
+  {
+    title: "Documentos de Empresa",
+    description: "Escrituras, certificados, poderes y documentación corporativa vigente.",
+    href: "/dashboard/empresa/documentos",
+    icon: FileText,
+    accent: "cyan",
+    normativa: "Repositorio Legal",
+    group: "datos",
+  },
+  {
+    title: "Sucursales",
+    description: "Oficinas, casas matrices y direcciones operativas de la empresa.",
+    href: "/dashboard/empresa/sucursales",
+    icon: MapPin,
+    accent: "emerald",
+    normativa: "Presencia Territorial",
+    group: "datos",
+  },
   {
     title: "Estrategia y Metas",
     description: "OKRs, KPIs de la compañía y planificación estratégica.",
@@ -62,6 +95,7 @@ const MODULES: ModuleConfig[] = [
 ];
 
 const GROUPS = [
+  { id: "datos", label: "Datos de la Empresa", description: "Identidad, documentación y sucursales" },
   { id: "estrategia", label: "Visión y Objetivos", description: "Metas corporativas y estrategia" },
   { id: "directorio", label: "Gobierno Corporativo", description: "Directorio, firmas y actas" },
   { id: "auditoria", label: "Control y Auditoría", description: "Gestión de calidad y normativas" },
