@@ -183,10 +183,27 @@ service cloud.firestore {
       //  organizaciones/{orgId}/recursos/{id}.
       //  Lectura para cualquier miembro; escritura restringida a owner/editor
       //  (lector es de solo lectura, como anuncia la UI de Equipo).
-
+      //
+      // ⚠ BUG DE SEGURIDAD CORREGIDO (jul-2026): Firestore evalúa TODOS los
+      // `match` que calzan con un path y permite la operación si CUALQUIERA
+      // de ellos la permite (OR, no "el más específico gana"). Este catch-all
+      // (`{path=**}`) calza con CUALQUIER subcolección, incluidas
+      // marcajes_asistencia/asistencia_tails/audit_log_asistencia/
+      // resumen_jornada — así que aunque esos 4 `match` de más arriba digan
+      // `allow write: if false`, este catch-all seguía dejando escribir a
+      // cualquier owner/editor de la organización, anulando en la práctica el
+      // "solo Admin SDK". Detectado por un test de reglas con emulador
+      // (`npm run test:rules`) que fallaba con "Expected request to fail, but
+      // it succeeded" — el mismo patrón de "un test puede blindar un bug" que
+      // ya había aparecido con qr_tokens. Se excluyen explícitamente esas 4
+      // colecciones aquí para que su `if false` sea real.
       match /{path=**} {
         allow read: if isMiembro(orgId);
-        allow write: if esOwnerOEditor(orgId);
+        allow write: if esOwnerOEditor(orgId)
+          && !(path[0] in [
+            'marcajes_asistencia', 'asistencia_tails',
+            'audit_log_asistencia', 'resumen_jornada'
+          ]);
       }
     }
 

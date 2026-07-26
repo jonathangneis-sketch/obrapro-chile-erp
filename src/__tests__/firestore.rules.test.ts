@@ -596,4 +596,129 @@ describe("ObraPro Firestore Security Rules", () => {
       );
     });
   });
+
+  describe("Asistencia — marcajes_asistencia/asistencia_tails/audit_log_asistencia/resumen_jornada escriben solo vía Admin SDK", () => {
+    /**
+     * ⚠ Antes `marcajes_asistencia` aceptaba `create` de cualquier usuario
+     * autenticado (incluido anónimo) con solo `isAuth()` + presencia de keys —
+     * nunca validaba que `timestamp`/`hash` fueran correctos (Firestore Rules
+     * no puede calcular SHA-256). Un trabajador podía fabricar un timestamp
+     * con el reloj de su celular y la cadena de hashes lo aceptaba igual,
+     * invalidando la garantía de inalterabilidad de la Resolución Exenta N°38.
+     * Además `asistencia_tails` nunca tuvo regla propia y caía en el catch-all
+     * `esOwnerOEditor(orgId)` — un trabajador anónimo de QR nunca lo cumple,
+     * así que ese write ya fallaba en producción de todos modos.
+     *
+     * Ahora la única vía de escritura es POST /api/asistencia/marcar (Admin
+     * SDK, que corre con privilegios de servidor y bypassa estas reglas). El
+     * cliente — sea miembro, anónimo o ajeno — nunca debe poder escribir
+     * ninguna de estas cuatro colecciones directamente.
+     */
+    it("RECHAZA crear un marcaje directo, incluso siendo owner de la organización", async () => {
+      await assertFails(
+        ctxOwnerA()
+          .collection("organizaciones")
+          .doc(ORG_A)
+          .collection("marcajes_asistencia")
+          .doc("m1")
+          .set({
+            organizationId: ORG_A,
+            proyectoId: "p1",
+            trabajadorId: "11.111.111-1",
+            tipo: "entrada",
+            timestamp: Date.now(),
+            metodo: "qr_scan",
+            hashPrevio: "GENESIS",
+            hash: "fake",
+            estado: "valido",
+          }),
+      );
+    });
+
+    it("RECHAZA update y delete de un marcaje existente (inmutabilidad legal)", async () => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await ctx
+          .firestore()
+          .collection("organizaciones")
+          .doc(ORG_A)
+          .collection("marcajes_asistencia")
+          .doc("m2")
+          .set({ organizationId: ORG_A, estado: "valido" });
+      });
+      await assertFails(
+        ctxOwnerA()
+          .collection("organizaciones")
+          .doc(ORG_A)
+          .collection("marcajes_asistencia")
+          .doc("m2")
+          .update({ estado: "anulado" }),
+      );
+      await assertFails(
+        ctxOwnerA()
+          .collection("organizaciones")
+          .doc(ORG_A)
+          .collection("marcajes_asistencia")
+          .doc("m2")
+          .delete(),
+      );
+    });
+
+    it("RECHAZA escribir asistencia_tails directamente (antes rota para anónimos, ahora cerrada para todos)", async () => {
+      await assertFails(
+        ctxOwnerA()
+          .collection("organizaciones")
+          .doc(ORG_A)
+          .collection("asistencia_tails")
+          .doc("11.111.111-1")
+          .set({ hash: "fake" }),
+      );
+      await assertFails(
+        ctxAnon()
+          .collection("organizaciones")
+          .doc(ORG_A)
+          .collection("asistencia_tails")
+          .doc("11.111.111-1")
+          .set({ hash: "fake" }),
+      );
+    });
+
+    it("RECHAZA crear audit_log_asistencia directo", async () => {
+      await assertFails(
+        ctxOwnerA()
+          .collection("organizaciones")
+          .doc(ORG_A)
+          .collection("audit_log_asistencia")
+          .doc("a1")
+          .set({ organizationId: ORG_A, accion: "creado" }),
+      );
+    });
+
+    it("RECHAZA escribir resumen_jornada directo, pero sí permite leerlo a un miembro", async () => {
+      await assertFails(
+        ctxOwnerA()
+          .collection("organizaciones")
+          .doc(ORG_A)
+          .collection("resumen_jornada")
+          .doc("r1")
+          .set({ organizationId: ORG_A, trabajadorId: "x" }),
+      );
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await ctx
+          .firestore()
+          .collection("organizaciones")
+          .doc(ORG_A)
+          .collection("resumen_jornada")
+          .doc("r1")
+          .set({ organizationId: ORG_A, trabajadorId: "x" });
+      });
+      await assertSucceeds(
+        ctxOwnerA()
+          .collection("organizaciones")
+          .doc(ORG_A)
+          .collection("resumen_jornada")
+          .doc("r1")
+          .get(),
+      );
+    });
+  });
 });

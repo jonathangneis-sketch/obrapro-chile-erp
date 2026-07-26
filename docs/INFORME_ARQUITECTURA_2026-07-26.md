@@ -284,6 +284,27 @@ producción**, no solo era manipulable.
   `AsistenciaRepository.ts` en vez de dejarlo como código muerto con un docstring
   que contradice lo que hacía.
 
+**Segundo hallazgo, dentro del propio fix: el `if false` no bloqueaba a
+owner/editor.** Firestore evalúa TODOS los `match` que calzan con un path y
+permite la operación si CUALQUIERA de ellos la permite (OR, no "el más
+específico gana"). El catch-all `match /{path=**} { allow write: if
+esOwnerOEditor(orgId); }` al final del bloque `organizaciones/{orgId}` calza
+con cualquier subcolección — incluidas las 4 recién bloqueadas. Un owner o
+editor de la organización (el empleador, exactamente quien tiene incentivo
+para falsificar asistencia) podía seguir escribiendo `marcajes_asistencia`
+directo, pese al `if false` específico.
+
+Se detectó corriendo `npm run test:rules` (emulador real, Java 21 — no un
+chequeo estático) tras agregar 5 tests nuevos para las 4 colecciones: los 5
+fallaron con *"Expected request to fail, but it succeeded"*. Se corrigió
+excluyendo esas 4 colecciones explícitamente del catch-all
+(`!(path[0] in [...])`) y se confirmó con el emulador: 37/37 tests verdes.
+
+Queda como lección operativa: en este archivo, un `allow ...: if false`
+puntual **no es suficiente por sí solo** — hay que verificar que ningún
+`match` más amplio (el catch-all de organización, o el de colecciones planas)
+también calce con esa misma colección y la permita.
+
 ---
 
 ## 5. Redundancia eliminada
