@@ -137,21 +137,53 @@ export class SubcontratoRepository {
       aprobacionId,
     );
 
-    // Hard block para Finanzas (F30-1)
+    // Hard block para Finanzas (F30-1) — Ley 20.123, responsabilidad solidaria.
+    //
+    // ⚠ FIX (jul-2026): este bloqueo fallaba ABIERTO. Si el subcontratista no
+    // se encontraba en proyectos/{id}/subcontratos, el `if (subSnap.exists())`
+    // simplemente no entraba y el pago se aprobaba sin validar nada — con
+    // apariencia de que el control funcionaba. Peor aún: el alta desde la UI
+    // de Abastecimiento escribe en la colección plana `subcontratos`, no en la
+    // subcolección, así que TODO subcontratista creado por pantalla era
+    // invisible para este control.
+    //
+    // Ahora: se buscan ambas rutas y, si no se puede verificar, se BLOQUEA
+    // (fail-closed). Un control legal que no puede comprobar el dato debe
+    // detener el pago, no dejarlo pasar.
     if (nuevoEstado === "vb_finanzas") {
       const snap = await getDoc(ref);
-      if (snap.exists()) {
-        const subId = snap.data().subcontratoId;
-        const subSnap = await getDoc(
-          doc(db, "proyectos", projectId, "subcontratos", subId),
+      if (!snap.exists()) {
+        throw new Error(
+          "ComplianceError: No se encontró la solicitud de aprobación de pago.",
         );
-        if (subSnap.exists()) {
-          if (!subSnap.data().tieneF30_1AlDia) {
-            throw new Error(
-              "ComplianceError: El subcontratista no tiene su Certificado F30-1 al día. (Responsabilidad Solidaria)",
-            );
-          }
-        }
+      }
+      const subId = snap.data().subcontratoId;
+      if (!subId) {
+        throw new Error(
+          "ComplianceError: La aprobación no tiene subcontratista asociado — no se puede verificar el F30-1.",
+        );
+      }
+
+      // Ruta histórica (subcolección por proyecto) y ruta plana (alta por UI).
+      const [subProyecto, subPlano] = await Promise.all([
+        getDoc(doc(db, "proyectos", projectId, "subcontratos", subId)),
+        getDoc(doc(db, "subcontratos", subId)),
+      ]);
+      const subData = subProyecto.exists()
+        ? subProyecto.data()
+        : subPlano.exists()
+          ? subPlano.data()
+          : null;
+
+      if (!subData) {
+        throw new Error(
+          "ComplianceError: No se encontró la ficha del subcontratista, por lo que no se puede verificar su Certificado F30-1. Regístralo antes de aprobar el pago.",
+        );
+      }
+      if (!subData.tieneF30_1AlDia) {
+        throw new Error(
+          "ComplianceError: El subcontratista no tiene su Certificado F30-1 al día. (Responsabilidad Solidaria)",
+        );
       }
     }
 
