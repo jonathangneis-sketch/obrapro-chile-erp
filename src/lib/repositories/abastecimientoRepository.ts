@@ -74,7 +74,7 @@ function proveedorFromDoc(
 function ocFromDoc(id: string, data: Record<string, unknown>): OrdenCompra {
   return {
     id,
-    organizationId: data.organizationId as string,
+    organizationId: (data.organizationId ?? data.empresaId ?? "") as string,
     proyectoId: data.proyectoId as string,
     proveedorId: data.proveedorId as string,
     proveedorNombre: data.proveedorNombre as string,
@@ -236,10 +236,7 @@ export async function getOrdenesCompra(
   filtros: FiltrosOC = {},
 ): Promise<OrdenCompra[]> {
   const ref = collection(db, "ordenes_compra");
-  const constraints = [
-    where("empresaId", "==", orgId),
-    orderBy("creadoEn", "desc"),
-  ];
+  const constraints = [where("organizationId", "==", orgId)];
   if (filtros.estado)
     constraints.push(where("estado", "==", filtros.estado) as never);
   if (filtros.proveedorId)
@@ -248,9 +245,10 @@ export async function getOrdenesCompra(
     constraints.push(where("proyectoId", "==", filtros.proyectoId) as never);
 
   const snap = await getDocs(query(ref, ...constraints));
-  return snap.docs.map((d) =>
+  const ocs = snap.docs.map((d) =>
     ocFromDoc(d.id, d.data() as Record<string, unknown>),
   );
+  return ocs.sort((a, b) => b.creadoEn.getTime() - a.creadoEn.getTime());
 }
 
 export function subscribeOrdenesCompraPendientes(
@@ -260,7 +258,7 @@ export function subscribeOrdenesCompraPendientes(
 ): () => void {
   const q = query(
     collection(db, "ordenes_compra"),
-    where("empresaId", "==", orgId),
+    where("organizationId", "==", orgId),
     where("proyectoId", "==", proyectoId),
     where("estado", "==", "PENDIENTE_APROBACION"),
   );
@@ -307,7 +305,7 @@ export async function createOrdenCompra(
   const numero = await generarNumeroOC(orgId);
   const ref = await addDoc(collection(db, "ordenes_compra"), {
     ...data,
-    empresaId: orgId,
+    organizationId: orgId,
     numero,
     aprobadoPor: null,
     creadoPor: uid,
@@ -324,7 +322,7 @@ export async function updateOrdenCompra(
 ): Promise<void> {
   const {
     id: _id,
-    empresaId: _org,
+    organizationId: _org,
     numero: _n,
     creadoEn: _c,
     creadoPor: _cp,

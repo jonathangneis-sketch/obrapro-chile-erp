@@ -310,19 +310,40 @@ producción**, no solo era manipulable.
 | **Navegación duplicada en Ajustes** — 3 de 8 ítems eran las mismas tarjetas del hub de Configuración | Sidebar reducido a entradas de primer nivel |
 | **6 rutas `/empresa/*` en dos secciones**, hub conocía solo 3 | Hub agrupa las 6; una sola entrada de sidebar |
 
-### 5.3 Redundancia estructural **abierta**
+### 5.3 Redundancia estructural — fork `empresaId`/`organizationId` (✅ CORREGIDO en código; backfill pendiente)
 
 **Tres rutas raíz para el mismo tenant:**
 
 | Ruta | Uso |
 |---|---|
 | `organizaciones/{id}` | Canónica — members, proveedores |
-| `empresas/{id}/counters` | Solo el correlativo de OC |
-| Colecciones planas con `organizationId` **o** `empresaId` | 25 repos usan el primero, 2 el segundo |
+| `empresas/{id}/counters` | Solo el correlativo de OC (path literal, no es un fork de campo — no requiere cambio) |
+| Colecciones planas con `organizationId` **o** `empresaId` | Ver abajo |
 
-⚠️ **Mina latente:** la regla de Firestore exige **XOR** entre ambos campos. Un documento que llegue a tener los dos queda **permanentemente ilegible**. Hoy no ocurre, pero nada lo impide.
+⚠️ **Mina latente:** la regla de Firestore exige **XOR** entre ambos campos. Un documento que llegue a tener los dos queda **permanentemente ilegible**.
 
-No se unificó porque requiere migración de datos con cuidado, y hacerlo mal es peor que dejarlo documentado.
+**Investigado a fondo (jul-2026):** de los "2 repos con `empresaId`" reportados, uno
+(`CubicacionRepository.ts`) resultó ser un parámetro `_empresaId` legado que el
+propio código marca como intencionalmente sin uso (nunca se escribe a Firestore) —
+no era un fork real. El único fork real vivo era `ordenes_compra`, escrito y
+consultado exclusivamente por `abastecimientoRepository.ts` (un solo lector, un
+solo escritor, ambos en el mismo archivo — lo que lo hacía seguro de corregir sin
+tocar código ajeno).
+
+**Estado: ✅ CORREGIDO en código.** `abastecimientoRepository.ts` ahora escribe y
+consulta `organizationId` (antes `empresaId`) en `createOrdenCompra`,
+`getOrdenesCompra`, `subscribeOrdenesCompraPendientes` y `updateOrdenCompra`. La
+lectura por id (`ocFromDoc`) conserva el fallback `organizationId ?? empresaId`
+para no romper documentos ya existentes.
+
+**Pendiente — acción del usuario:** si ya existen órdenes de compra reales en
+producción (creadas antes de este fix), tienen `empresaId` pero no
+`organizationId`, y **no aparecerán** en `getOrdenesCompra`/el listado hasta
+migrarlas — la lectura por id individual sí las encuentra (por el fallback), pero
+las consultas por lista, no. Se agregó `scripts/backfill-ordenes-compra-organizationId.ts`
+(mismo patrón que `backfill-partes-diarios.ts`: idempotente, aditivo, con
+`DRY_RUN=true` para simular antes de ejecutar). No se corrió contra producción —
+requiere las credenciales de Admin SDK del usuario.
 
 ---
 
@@ -425,7 +446,7 @@ Durante la sesión, **dos agentes de IA editaron los mismos archivos en paralelo
 | 5 | **Libro de Obras Digital inexistente** | 🔴 Incumplimiento OGUC/MINVU | 2 sprints |
 | 6 | **SSO no bloquea acceso a obra** | 🔴 Riesgo legal y humano | 1 sprint |
 | 7 | **Dos agentes sin coordinación** | 🟠 Genera bugs más rápido de lo que se detectan | Decisión |
-| 8 | **Fork `organizationId`/`empresaId`** | 🟠 Mina latente: XOR en reglas | 1 sprint + migración |
+| ~~8~~ | ~~**Fork `organizationId`/`empresaId`** (§5.3)~~ | ✅ **CORREGIDO en código** — falta correr el backfill de datos existentes | Hecho (backfill pendiente) |
 | 9 | **Sin validación contable/legal externa** | 🟠 F29, Ley 20.123 sin firmar | Externo |
 | 10 | **`costoIncurridoEquipos` nunca se alimenta** | 🟡 Costo de maquinaria fuera del control | 1 sprint |
 | 11 | **Offline no implementado en flujos de terreno** | 🟡 Parte diario y APU se pierden sin señal | 1 sprint |
@@ -441,8 +462,13 @@ Durante la sesión, **dos agentes de IA editaron los mismos archivos en paralelo
    ```bash
    firebase deploy --only firestore:rules,firestore:indexes
    ```
-2. **Validar Previred con un contador.**
-3. **Establecer fuente de verdad única entre agentes** antes de seguir escribiendo código en paralelo.
+2. **Correr el backfill de `ordenes_compra`** (§5.3) si ya hay OC reales en producción:
+   ```bash
+   DRY_RUN=true npx ts-node scripts/backfill-ordenes-compra-organizationId.ts
+   npx ts-node scripts/backfill-ordenes-compra-organizationId.ts
+   ```
+3. **Validar Previred con un contador.**
+4. **Establecer fuente de verdad única entre agentes** antes de seguir escribiendo código en paralelo.
 
 ### Ola 1 — Realidad (semanas 2–3)
 
@@ -457,8 +483,8 @@ Durante la sesión, **dos agentes de IA editaron los mismos archivos en paralelo
 
 ### Ola 3 — Consolidación (semanas 8–12)
 
-9. Unificar `empresaId` → `organizationId` con migración.
-10. Alimentar `costoIncurridoEquipos` desde Activos.
+9. ~~Unificar `empresaId` → `organizationId`~~ — hecho en código, ver Ola 0.2 para el backfill de datos.
+10. Alimentar `costoIncurridoEquipos` desde Activos (requiere definir antes el modelo de costo de maquinaria: hora/día de arriendo, bitácora de uso por partida — no hay uno hoy).
 11. Protocolos PAC con firma ITO.
 12. E2E sobre los 3 flujos críticos + observabilidad.
 
