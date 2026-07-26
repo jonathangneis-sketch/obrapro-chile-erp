@@ -3,6 +3,7 @@
 
 import React, { useState, useRef } from "react";
 import Link from "next/link";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   Bot,
   Cpu,
@@ -88,27 +89,32 @@ function ChatCard({
   contextKey: keyof typeof CONTEXTS;
   suggestions: string[];
 }) {
+  const { user } = useAuth();
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const send = async (prompt: string) => {
-    if (!prompt.trim() || loading) return;
+    if (!prompt.trim() || loading || !user) return;
     const text = prompt.trim();
     setMessages((p) => [...p, { role: "user", text }]);
     setInput("");
     setLoading(true);
     try {
-      const res = await fetch("/api/ai/chat", {
+      const idToken = await user.getIdToken();
+      const res = await fetch("/api/ai", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: text, contexto: CONTEXTS[contextKey] }),
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({ query: text, context: CONTEXTS[contextKey] }),
       });
       const data = await res.json();
       setMessages((p) => [
         ...p,
-        { role: "ai", text: data.respuesta || data.error || "Sin respuesta." },
+        { role: "ai", text: data.text || data.error || "Sin respuesta." },
       ]);
     } catch {
       setMessages((p) => [
@@ -292,25 +298,30 @@ function ComingSoonCard({
 // ─────────────────────────────────────────────────────────────────────────────
 
 function CorrectorCard() {
+  const { user } = useAuth();
   const [text, setText] = useState("");
   const [result, setResult] = useState("");
   const [loading, setLoading] = useState(false);
 
   const correct = async () => {
-    if (!text.trim() || loading) return;
+    if (!text.trim() || loading || !user) return;
     setLoading(true);
     setResult("");
     try {
-      const res = await fetch("/api/ai/chat", {
+      const idToken = await user.getIdToken();
+      const res = await fetch("/api/ai", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
         body: JSON.stringify({
-          prompt: `Revisa y corrige el siguiente texto académico:\n\n${text}`,
-          contexto: CONTEXTS.corrector,
+          query: `Revisa y corrige el siguiente texto académico:\n\n${text}`,
+          context: CONTEXTS.corrector,
         }),
       });
       const data = await res.json();
-      setResult(data.respuesta || data.error || "Sin respuesta.");
+      setResult(data.text || data.error || "Sin respuesta.");
     } catch {
       setResult("Error de conexión. Intenta de nuevo.");
     } finally {

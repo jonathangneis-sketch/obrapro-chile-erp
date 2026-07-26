@@ -76,6 +76,27 @@ export class SubcontratoRepository {
     });
   }
 
+  // NOTA: además de la subcolección proyectos/{id}/subcontratos (usada por el
+  // kanban de aprobación de pago con bloqueo F30-1), existe la colección
+  // plana raíz "subcontratos" + organizationId, que es lo que lee
+  // listByOrganizationFlat() para la vista consolidada de Abastecimiento.
+  // Son dos rutas distintas — este método escribe en la plana para que lo
+  // creado aquí aparezca de inmediato en esa vista. No están sincronizadas
+  // entre sí; unificarlas es un cambio de arquitectura mayor, fuera de este
+  // alcance.
+  async addSubcontratoFlat(
+    orgId: string,
+    rut: string,
+    data: Omit<Subcontrato, "id" | "organizationId" | "_ts">,
+  ): Promise<void> {
+    const ref = doc(db, "subcontratos", rut);
+    await setDoc(ref, {
+      ...data,
+      organizationId: orgId,
+      _ts: serverTimestamp(),
+    });
+  }
+
   /**
    * KANBAN DE APROBACIONES DE PAGO
    */

@@ -223,6 +223,10 @@ export default function PreviredMutualPage() {
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
+      toast.warning(
+        "Verifica manualmente la columna 12 (Tipo de Contrato) antes de subir el archivo: el sistema aún no mapea Indefinido / Plazo Fijo / Obra o Faena a los códigos oficiales Previred — se exporta un valor sin confirmar.",
+        { duration: 10000 },
+      );
     } catch (err) {
       console.error(err);
       toast.error(
@@ -233,15 +237,8 @@ export default function PreviredMutualPage() {
 
   if (loading) {
     return (
-      <div
-        style={{
-          minHeight: "100vh",
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-        }}
-      >
-        <p style={{ color: "var(--text-muted)", fontSize: "14px" }}>
+      <div className="min-h-screen flex items-center justify-center">
+        <p className="text-[var(--text-muted)] text-[14px] animate-pulse">
           Calculando obligaciones previsionales...
         </p>
       </div>
@@ -249,645 +246,169 @@ export default function PreviredMutualPage() {
   }
 
   return (
-    <div style={{ padding: "40px 48px 80px", minHeight: "100vh" }}>
-      <div
-        style={{
-          marginBottom: "40px",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-end",
-          flexWrap: "wrap",
-          gap: "20px",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-          <div
-            style={{
-              width: "48px",
-              height: "48px",
-              borderRadius: "16px",
-              background: "rgba(139,92,246,0.1)",
-              border: "1px solid rgba(139,92,246,0.2)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
-            }}
-          >
-            <Shield size={22} color="#8b5cf6" />
+    <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="flex flex-wrap items-end justify-between gap-6 mb-8">
+        <div className="flex items-center gap-5">
+          <div className="w-14 h-14 rounded-2xl bg-[var(--primary)]/10 flex items-center justify-center border border-[var(--primary)]/20 shadow-inner shrink-0">
+            <Shield size={26} className="text-[var(--primary)]" strokeWidth={2} />
           </div>
           <div>
-            <h1
-              style={{
-                fontSize: "30px",
-                fontWeight: 900,
-                color: "var(--text-primary)",
-                letterSpacing: "-0.03em",
-                margin: 0,
-              }}
-            >
+            <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight">
               Previred y Mutual
             </h1>
-            <p
-              style={{
-                color: "var(--text-secondary)",
-                fontSize: "13px",
-                margin: "4px 0 0 0",
-              }}
-            >
+            <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">
               Cotizaciones AFP/ISAPRE · Acreditación F30-1 · Ley 20.123
             </p>
           </div>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              background: "var(--bg-surface)",
-              border: "1px solid var(--border-default)",
-              borderRadius: "6px",
-              padding: "4px 12px",
-            }}
-          >
-            <Calendar size={16} color="var(--text-secondary)" />
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 shadow-sm">
+            <Calendar size={18} className="text-[var(--text-secondary)]" />
             <input
               type="month"
               value={periodo}
               onChange={(e) => setPeriodo(e.target.value)}
-              style={{
-                border: "none",
-                background: "transparent",
-                color: "var(--text-primary)",
-                outline: "none",
-                fontSize: "13px",
-                fontWeight: 500,
-              }}
+              className="border-none bg-transparent text-[var(--text-primary)] outline-none text-[14px] font-bold"
             />
           </div>
           <button
             onClick={handleDownloadTXT}
             disabled={detalles.length === 0}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              background: "var(--primary)",
-              color: "#ffffff",
-              border: "none",
-              borderRadius: "6px",
-              padding: "8px 16px",
-              fontSize: "13px",
-              fontWeight: 600,
-              cursor: detalles.length > 0 ? "pointer" : "not-allowed",
-              opacity: detalles.length > 0 ? 1 : 0.6,
-            }}
+            className="flex items-center gap-2 bg-[var(--primary)] hover:bg-blue-600 text-white rounded-xl px-6 py-3 text-[13px] font-bold shadow-[0_4px_12px_rgba(37,99,235,0.3)] hover:shadow-[0_6px_16px_rgba(37,99,235,0.4)] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <Download size={16} />
+            <Download size={18} strokeWidth={2.5} />
             Descargar TXT (105)
           </button>
         </div>
       </div>
 
       {!summary || summary.totalTrabajadores === 0 ? (
-        <div
-          style={{
-            padding: "64px",
-            textAlign: "center",
-            background: "var(--bg-surface)",
-            border: `1px dashed var(--border-default)`,
-            borderRadius: "12px",
-          }}
-        >
-          <ShieldAlert
-            size={32}
-            color="var(--text-muted)"
-            style={{ margin: "0 auto 12px" }}
-          />
-          <p
-            style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}
-          >
-            No hay trabajadores activos registrados.
+        <div className="p-16 text-center bg-[var(--bg-surface)] border-2 border-dashed border-[var(--border-subtle)] rounded-[2rem] flex flex-col items-center">
+          <div className="w-16 h-16 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center mb-4">
+            <ShieldAlert size={28} className="text-[var(--text-muted)]" strokeWidth={2} />
+          </div>
+          <p className="text-[var(--text-muted)] text-[14px] font-bold">
+            No hay trabajadores activos registrados en este periodo.
           </p>
         </div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+        <div className="flex flex-col gap-8">
           {summary && summary.trabajadoresAfpNoReconocida > 0 && (
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 10,
-                padding: "12px 16px",
-                background: "rgba(220,38,38,0.08)",
-                border: "1px solid rgba(220,38,38,0.25)",
-                borderRadius: 8,
-                color: "var(--status-error, #dc2626)",
-                fontSize: 13,
-                fontWeight: 600,
-              }}
-            >
-              <AlertCircle size={16} />
-              {summary.trabajadoresAfpNoReconocida} trabajador(es) con AFP no
-              reconocida — su cotización AFP se calculó en $0 en este
-              resumen. Corrige el nombre de la AFP en su ficha (Capital,
-              Cuprum, Habitat, Modelo, PlanVital, Provida o Uno).
+            <div className="flex items-center gap-3 p-4 bg-rose-500/10 border border-rose-500/25 rounded-2xl text-rose-500 text-[13px] font-bold shadow-sm">
+              <AlertCircle size={18} strokeWidth={2.5} />
+              {summary.trabajadoresAfpNoReconocida} trabajador(es) con AFP no reconocida — su cotización AFP se calculó en $0 en este resumen. Corrige el nombre de la AFP en su ficha.
             </div>
           )}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "2fr 1fr",
-              gap: "24px",
-            }}
-          >
-            <div
-              style={{ display: "flex", flexDirection: "column", gap: "24px" }}
-            >
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2 space-y-6">
               {/* Panel Principal */}
-              <div
-                style={{
-                  background: "var(--bg-surface)",
-                  border: "1px solid var(--border-default)",
-                  borderRadius: "12px",
-                  padding: "24px",
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    marginBottom: "24px",
-                  }}
-                >
-                  <h2
-                    style={{
-                      fontSize: "16px",
-                      fontWeight: 600,
-                      color: "var(--text-primary)",
-                      margin: 0,
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "8px",
-                    }}
-                  >
-                    <TrendingUp size={18} color="var(--primary)" /> Resumen
-                    Periodo
+              <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[2rem] p-8 shadow-sm">
+                <div className="flex justify-between items-center mb-8">
+                  <h2 className="text-[16px] font-extrabold uppercase tracking-[0.1em] text-[var(--primary)] flex items-center gap-3">
+                    <TrendingUp size={20} strokeWidth={2.5} /> Resumen Periodo
                   </h2>
-                  <span
-                    style={{
-                      background: "rgba(22, 163, 74, 0.1)",
-                      color: "var(--status-success)",
-                      padding: "4px 8px",
-                      borderRadius: "4px",
-                      fontSize: "11px",
-                      fontWeight: 700,
-                      textTransform: "uppercase",
-                    }}
-                  >
+                  <span className="px-3 py-1.5 bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 rounded-xl text-[11px] font-extrabold uppercase tracking-[0.1em]">
                     Cálculo Exitoso
                   </span>
                 </div>
 
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "1fr 1fr",
-                    gap: "16px",
-                    marginBottom: "24px",
-                  }}
-                >
-                  <div
-                    style={{
-                      padding: "16px",
-                      background: "var(--bg-base)",
-                      borderRadius: "8px",
-                      border: "1px solid var(--border-subtle)",
-                    }}
-                  >
-                    <div
-                      style={{
-                        fontSize: "11px",
-                        color: "var(--text-secondary)",
-                        textTransform: "uppercase",
-                        fontWeight: 600,
-                        marginBottom: "4px",
-                      }}
-                    >
-                      Trabajadores Informados
+                <div className="grid grid-cols-2 gap-4 mb-8">
+                  <div className="bg-[var(--bg-elevated)] p-6 rounded-2xl border border-[var(--border-subtle)]">
+                    <div className="text-[11px] font-extrabold text-[var(--text-muted)] uppercase tracking-[0.2em] mb-2">
+                      Trabajadores
                     </div>
-                    <div
-                      style={{
-                        fontSize: "24px",
-                        color: "var(--text-primary)",
-                        fontWeight: 700,
-                      }}
-                    >
+                    <div className="text-4xl font-black font-sora text-[var(--text-primary)]">
                       {summary.totalTrabajadores}
                     </div>
                   </div>
-                  <div
-                    style={{
-                      padding: "16px",
-                      background: "var(--bg-base)",
-                      borderRadius: "8px",
-                      border: "1px solid var(--border-subtle)",
-                    }}
-                  >
-                    <div
-                      style={{
-                        fontSize: "11px",
-                        color: "var(--text-secondary)",
-                        textTransform: "uppercase",
-                        fontWeight: 600,
-                        marginBottom: "4px",
-                      }}
-                    >
-                      Renta Imponible Total
+                  <div className="bg-[var(--bg-elevated)] p-6 rounded-2xl border border-[var(--border-subtle)]">
+                    <div className="text-[11px] font-extrabold text-[var(--text-muted)] uppercase tracking-[0.2em] mb-2">
+                      Renta Imponible
                     </div>
-                    <div
-                      style={{
-                        fontSize: "24px",
-                        color: "var(--text-primary)",
-                        fontWeight: 700,
-                      }}
-                    >
+                    <div className="text-4xl font-black font-sora text-[var(--text-primary)] tracking-tight">
                       {formatCLP(summary.totalImponible)}
                     </div>
                   </div>
                 </div>
 
-                <div
-                  style={{
-                    background: "var(--bg-elevated)",
-                    borderRadius: "8px",
-                    border: "1px solid var(--border-subtle)",
-                    overflow: "hidden",
-                  }}
-                >
-                  <div
-                    style={{
-                      padding: "12px 16px",
-                      display: "flex",
-                      justifyContent: "space-between",
-                      borderBottom: "1px solid var(--border-subtle)",
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontSize: "13px",
-                        color: "var(--text-secondary)",
-                        fontWeight: 500,
-                      }}
-                    >
-                      Fondo de Pensiones (AFP)
-                    </span>
-                    <span
-                      style={{
-                        fontSize: "13px",
-                        color: "var(--text-primary)",
-                        fontWeight: 600,
-                      }}
-                    >
-                      {formatCLP(summary.totalAFP)}
-                    </span>
-                  </div>
-                  <div
-                    style={{
-                      padding: "12px 16px",
-                      display: "flex",
-                      justifyContent: "space-between",
-                      borderBottom: "1px solid var(--border-subtle)",
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontSize: "13px",
-                        color: "var(--text-secondary)",
-                        fontWeight: 500,
-                      }}
-                    >
-                      Instituciones de Salud (Salud 7%)
-                    </span>
-                    <span
-                      style={{
-                        fontSize: "13px",
-                        color: "var(--text-primary)",
-                        fontWeight: 600,
-                      }}
-                    >
-                      {formatCLP(summary.totalSalud)}
-                    </span>
-                  </div>
-                  <div
-                    style={{
-                      padding: "12px 16px",
-                      display: "flex",
-                      justifyContent: "space-between",
-                      borderBottom: "1px solid var(--border-subtle)",
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontSize: "13px",
-                        color: "var(--text-secondary)",
-                        fontWeight: 500,
-                      }}
-                    >
-                      Seguro Cesantía (AFC Trab. + Empleador)
-                    </span>
-                    <span
-                      style={{
-                        fontSize: "13px",
-                        color: "var(--text-primary)",
-                        fontWeight: 600,
-                      }}
-                    >
-                      {formatCLP(summary.totalCesantia)}
-                    </span>
-                  </div>
-                  <div
-                    style={{
-                      padding: "12px 16px",
-                      display: "flex",
-                      justifyContent: "space-between",
-                      borderBottom: "1px solid var(--border-subtle)",
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontSize: "13px",
-                        color: "var(--text-secondary)",
-                        fontWeight: 500,
-                      }}
-                    >
-                      Seguro Accidentes (Mutual 0.93% base — más tasa
-                      adicional diferenciada según siniestralidad, no
-                      incluida)
-                    </span>
-                    <span
-                      style={{
-                        fontSize: "13px",
-                        color: "var(--text-primary)",
-                        fontWeight: 600,
-                      }}
-                    >
-                      {formatCLP(summary.totalMutual)}
-                    </span>
-                  </div>
-                  <div
-                    style={{
-                      padding: "12px 16px",
-                      display: "flex",
-                      justifyContent: "space-between",
-                      borderBottom: "1px solid var(--border-subtle)",
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontSize: "13px",
-                        color: "var(--text-secondary)",
-                        fontWeight: 500,
-                      }}
-                    >
-                      SIS — Seguro Invalidez y Sobrevivencia (1.62%)
-                    </span>
-                    <span
-                      style={{
-                        fontSize: "13px",
-                        color: "var(--text-primary)",
-                        fontWeight: 600,
-                      }}
-                    >
-                      {formatCLP(summary.totalSIS)}
-                    </span>
-                  </div>
-                  <div
-                    style={{
-                      padding: "16px",
-                      background: "var(--primary)",
-                      display: "flex",
-                      justifyContent: "space-between",
-                      color: "#fff",
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontSize: "14px",
-                        fontWeight: 600,
-                        textTransform: "uppercase",
-                      }}
-                    >
-                      Total a Pagar en Previred
-                    </span>
-                    <span style={{ fontSize: "18px", fontWeight: 800 }}>
-                      {formatCLP(summary.totalAPagar)}
-                    </span>
+                <div className="bg-[var(--bg-base)] rounded-2xl border border-[var(--border-subtle)] overflow-hidden shadow-inner">
+                  {[
+                    { label: "Fondo de Pensiones (AFP)", value: summary.totalAFP },
+                    { label: "Instituciones de Salud (Salud 7%)", value: summary.totalSalud },
+                    { label: "Seguro Cesantía (AFC Trab. + Emp.)", value: summary.totalCesantia },
+                    { label: "Seguro Accidentes (Mutual 0.93% base)", value: summary.totalMutual },
+                    { label: "Seguro Invalidez y Sobrevivencia (1.62%)", value: summary.totalSIS },
+                  ].map((item, i) => (
+                    <div key={i} className="flex justify-between items-center p-4 border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
+                      <span className="text-[13px] font-medium text-[var(--text-secondary)]">{item.label}</span>
+                      <span className="text-[14px] font-bold font-mono text-[var(--text-primary)]">{formatCLP(item.value)}</span>
+                    </div>
+                  ))}
+                  <div className="p-5 bg-[var(--primary)] flex justify-between items-center text-white">
+                    <span className="text-[13px] font-extrabold uppercase tracking-[0.1em]">Total a Pagar en Previred</span>
+                    <span className="text-[22px] font-black font-sora tracking-tight">{formatCLP(summary.totalAPagar)}</span>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div
-              style={{ display: "flex", flexDirection: "column", gap: "24px" }}
-            >
+            <div className="space-y-6">
               {/* Mutual Card */}
-              <div
-                style={{
-                  background: "var(--bg-surface)",
-                  border: "1px solid var(--border-default)",
-                  borderRadius: "12px",
-                  padding: "24px",
-                }}
-              >
-                <h3
-                  style={{
-                    fontSize: "14px",
-                    fontWeight: 600,
-                    color: "var(--text-primary)",
-                    margin: "0 0 16px 0",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "8px",
-                  }}
-                >
-                  <ShieldAlert size={16} color="var(--status-warning)" />{" "}
-                  Detalle Mutual de Seguridad
+              <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[2rem] p-6 shadow-sm">
+                <h3 className="text-[12px] font-extrabold uppercase tracking-[0.1em] text-[var(--status-warning)] mb-4 flex items-center gap-2">
+                  <ShieldAlert size={16} strokeWidth={2.5} /> Detalle Mutual
                 </h3>
-                <p
-                  style={{
-                    fontSize: "13px",
-                    color: "var(--text-secondary)",
-                    lineHeight: 1.5,
-                    marginBottom: "16px",
-                    margin: 0,
-                  }}
-                >
-                  La Tasa de Cotización Básica es del 0.93% de las
-                  remuneraciones imponibles. La cotización adicional dependerá
-                  de la siniestralidad.
+                <p className="text-[13px] text-[var(--text-secondary)] font-medium mb-4 leading-relaxed">
+                  La Tasa de Cotización Básica es del 0.93% de las remuneraciones imponibles. La cotización adicional dependerá de la siniestralidad.
                 </p>
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    background: "rgba(234, 179, 8, 0.1)",
-                    padding: "12px",
-                    borderRadius: "8px",
-                    border: "1px solid rgba(234, 179, 8, 0.2)",
-                  }}
-                >
-                  <AlertCircle size={16} color="var(--status-warning)" />
-                  <span
-                    style={{
-                      fontSize: "12px",
-                      color: "var(--status-warning)",
-                      fontWeight: 600,
-                    }}
-                  >
-                    Tasa actual: 0.93% + 0.00% (Adicional).
-                  </span>
+                <div className="flex items-center gap-3 bg-amber-500/10 p-3 rounded-xl border border-amber-500/20 text-amber-600 text-[12px] font-bold">
+                  <AlertCircle size={16} strokeWidth={2.5} />
+                  <span>Tasa actual: 0.93% + 0.00%</span>
                 </div>
               </div>
 
               {/* Pasos Card */}
-              <div
-                style={{
-                  background: "var(--bg-surface)",
-                  border: "1px solid var(--border-default)",
-                  borderRadius: "12px",
-                  padding: "24px",
-                }}
-              >
-                <h3
-                  style={{
-                    fontSize: "14px",
-                    fontWeight: 600,
-                    color: "var(--text-primary)",
-                    margin: "0 0 16px 0",
-                  }}
-                >
+              <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[2rem] p-6 shadow-sm">
+                <h3 className="text-[12px] font-extrabold uppercase tracking-[0.1em] text-[var(--text-primary)] mb-4">
                   Instrucciones
                 </h3>
-                <ol
-                  style={{
-                    padding: "0 0 0 16px",
-                    margin: 0,
-                    fontSize: "13px",
-                    color: "var(--text-secondary)",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "10px",
-                  }}
-                >
+                <ol className="list-decimal pl-4 space-y-3 text-[13px] font-medium text-[var(--text-secondary)]">
                   <li>Selecciona el mes y año correspondiente.</li>
+                  <li>Haz clic en <strong className="text-[var(--text-primary)]">Descargar TXT (105)</strong> para obtener el archivo.</li>
                   <li>
-                    Haz clic en <strong>Descargar TXT (105)</strong> para
-                    obtener el archivo.
+                    Ingresa a <a href="https://www.previred.com" target="_blank" rel="noreferrer" className="text-[var(--primary)] hover:underline font-bold">previred.com</a>.
                   </li>
-                  <li>
-                    Ingresa a{" "}
-                    <a
-                      href="https://www.previred.com"
-                      target="_blank"
-                      rel="noreferrer"
-                      style={{
-                        color: "var(--primary)",
-                        textDecoration: "none",
-                      }}
-                    >
-                      previred.com
-                    </a>
-                    .
-                  </li>
-                  <li>
-                    Sube el archivo en la opción "Software de Remuneraciones"
-                    (formato 105 columnas).
-                  </li>
+                  <li>Sube el archivo en la opción "Software de Remuneraciones" (formato 105 columnas).</li>
                 </ol>
+                <div className="flex items-start gap-3 bg-red-500/10 p-3 rounded-xl border border-red-500/20 text-red-600 text-[11px] font-bold mt-4">
+                  <AlertCircle size={16} strokeWidth={2.5} className="flex-shrink-0 mt-0.5" />
+                  <span>
+                    La columna 12 (Tipo de Contrato) se exporta sin confirmar contra el instructivo oficial de Previred —
+                    revísala y corrígela manualmente en el archivo antes de subirlo, o consulta con tu contador/gestor Previred.
+                  </span>
+                </div>
               </div>
             </div>
           </div>
 
           {/* Tabla de Detalle de Trabajadores */}
-          <div
-            style={{
-              background: "var(--bg-surface)",
-              border: "1px solid var(--border-default)",
-              borderRadius: "12px",
-              overflow: "hidden",
-            }}
-          >
-            <div
-              style={{
-                padding: "16px 20px",
-                borderBottom: "1px solid var(--border-subtle)",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
-            >
-              <h3
-                style={{
-                  fontSize: "15px",
-                  fontWeight: 600,
-                  color: "var(--text-primary)",
-                  margin: 0,
-                }}
-              >
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[2rem] overflow-hidden shadow-2xl shadow-black/5 mt-8">
+            <div className="px-8 py-6 border-b border-[var(--border-subtle)] flex justify-between items-center bg-[var(--bg-elevated)]">
+              <h3 className="text-[15px] font-black tracking-tight text-[var(--text-primary)] font-sora">
                 Detalle por Trabajador
               </h3>
-              <span
-                style={{
-                  fontSize: "12px",
-                  color: "var(--text-muted)",
-                  fontWeight: 500,
-                }}
-              >
+              <span className="px-3 py-1 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-lg text-[12px] font-bold text-[var(--text-muted)]">
                 {detalles.length} registros
               </span>
             </div>
-            <div style={{ overflowX: "auto" }}>
-              <table
-                style={{
-                  width: "100%",
-                  borderCollapse: "collapse",
-                  textAlign: "left",
-                }}
-              >
-                <thead>
-                  <tr
-                    style={{
-                      background: "var(--bg-elevated)",
-                      borderBottom: "1px solid var(--border-default)",
-                    }}
-                  >
-                    {[
-                      "Nombre",
-                      "RUT",
-                      "Días",
-                      "Imponible",
-                      "AFP",
-                      "Salud",
-                      "Cesantía",
-                      "Mutual",
-                      "Líquido",
-                    ].map((h) => (
-                      <th
-                        key={h}
-                        style={{
-                          padding: "12px 16px",
-                          fontSize: "11px",
-                          fontWeight: 600,
-                          color: "var(--text-muted)",
-                          textTransform: "uppercase",
-                          whiteSpace: "nowrap",
-                        }}
-                      >
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
+                  <tr>
+                    {["Nombre", "RUT", "Días", "Imponible", "AFP", "Salud", "Cesantía", "Mutual", "Líquido"].map((h) => (
+                      <th key={h} className="px-8 py-5 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)] whitespace-nowrap">
                         {h}
                       </th>
                     ))}
@@ -895,108 +416,32 @@ export default function PreviredMutualPage() {
                 </thead>
                 <tbody>
                   {detalles.map((t) => (
-                    <tr
-                      key={t.id}
-                      style={{
-                        borderBottom: "1px solid var(--border-subtle)",
-                        background: "transparent",
-                        transition: "background 0.1s",
-                      }}
-                      onMouseEnter={(e) =>
-                        ((
-                          e.currentTarget as HTMLTableRowElement
-                        ).style.background = "var(--bg-elevated)")
-                      }
-                      onMouseLeave={(e) =>
-                        ((
-                          e.currentTarget as HTMLTableRowElement
-                        ).style.background = "transparent")
-                      }
-                    >
-                      <td
-                        style={{
-                          padding: "12px 16px",
-                          fontSize: "13px",
-                          color: "var(--text-primary)",
-                          fontWeight: 500,
-                          whiteSpace: "nowrap",
-                        }}
-                      >
+                    <tr key={t.id} className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
+                      <td className="px-8 py-5 text-[13px] font-bold text-[var(--text-primary)] whitespace-nowrap">
                         {t.nombre} {t.apellidoPat}
                       </td>
-                      <td
-                        style={{
-                          padding: "12px 16px",
-                          fontSize: "13px",
-                          color: "var(--text-secondary)",
-                          fontFamily: "monospace",
-                        }}
-                      >
+                      <td className="px-8 py-5 text-[12px] font-mono text-[var(--text-secondary)]">
                         {t.rut}
                       </td>
-                      <td
-                        style={{
-                          padding: "12px 16px",
-                          fontSize: "13px",
-                          color: "var(--text-primary)",
-                          fontWeight: 600,
-                        }}
-                      >
+                      <td className="px-8 py-5 text-[13px] font-bold text-[var(--text-primary)]">
                         {t.dias}
                       </td>
-                      <td
-                        style={{
-                          padding: "12px 16px",
-                          fontSize: "13px",
-                          color: "var(--text-secondary)",
-                        }}
-                      >
+                      <td className="px-8 py-5 text-[13px] font-mono text-[var(--text-secondary)]">
                         {formatCLP(t.rentaImponible)}
                       </td>
-                      <td
-                        style={{
-                          padding: "12px 16px",
-                          fontSize: "13px",
-                          color: "var(--text-secondary)",
-                        }}
-                      >
+                      <td className="px-8 py-5 text-[13px] font-mono text-rose-500">
                         {formatCLP(t.afp)}
                       </td>
-                      <td
-                        style={{
-                          padding: "12px 16px",
-                          fontSize: "13px",
-                          color: "var(--text-secondary)",
-                        }}
-                      >
+                      <td className="px-8 py-5 text-[13px] font-mono text-rose-500">
                         {formatCLP(t.salud)}
                       </td>
-                      <td
-                        style={{
-                          padding: "12px 16px",
-                          fontSize: "13px",
-                          color: "var(--text-secondary)",
-                        }}
-                      >
+                      <td className="px-8 py-5 text-[13px] font-mono text-rose-500">
                         {formatCLP(t.cesantiaTrab + t.cesantiaEmp)}
                       </td>
-                      <td
-                        style={{
-                          padding: "12px 16px",
-                          fontSize: "13px",
-                          color: "var(--text-secondary)",
-                        }}
-                      >
+                      <td className="px-8 py-5 text-[13px] font-mono text-rose-500">
                         {formatCLP(t.mutual)}
                       </td>
-                      <td
-                        style={{
-                          padding: "12px 16px",
-                          fontSize: "13px",
-                          color: "var(--text-primary)",
-                          fontWeight: 600,
-                        }}
-                      >
+                      <td className="px-8 py-5 text-[14px] font-bold font-mono text-[var(--status-success)]">
                         {formatCLP(t.liquido)}
                       </td>
                     </tr>

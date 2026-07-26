@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import { Check, Database } from "lucide-react";
 import { BOMService } from "@/lib/services/bomService";
 import { BOMItemV1 } from "@/types/engineering";
@@ -27,11 +28,10 @@ export function DataBridgeButton({
       setSynced(true);
       setTimeout(() => setSynced(false), 3000);
 
-      // Alerta visual de éxito (simplificada)
-      alert("Materiales inyectados en el Presupuesto (NCh 1156)");
+      toast.success("Materiales inyectados en el Presupuesto (NCh 1156)");
     } catch (e) {
       console.error(e);
-      alert("Error al inyectar materiales. Verifique conexión.");
+      toast.error("Error al inyectar materiales. Verifique conexión.");
     }
   };
 

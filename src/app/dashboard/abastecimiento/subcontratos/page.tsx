@@ -15,6 +15,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { SubcontratoRepository } from "@/lib/repositories/SubcontratoRepo";
 import { Subcontrato } from "@/types/subcontratos";
+import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
+import { validarRUT } from "@/lib/security/rut";
 import {
   EngineeringCard,
   StatusBadge,
@@ -46,13 +48,21 @@ const getEstadoVariant = (estado: string) => {
 const fmt = (n: number) => "$" + n.toLocaleString("es-CL");
 
 export default function SubcontratosPage() {
-  const { sesion } = useAuth();
+  const { sesion, user } = useAuth();
   const [searchTerm, setSearchTerm] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [proyectos, setProyectos] = useState<{ id: string; nombre: string }[]>([]);
   const [form, setForm] = useState({
+    proyectoId: "",
+    rut: "",
     proveedor: "",
     especialidad: "",
     monto: "",
+    retencion: "5",
+    tieneF30AlDia: false,
+    tieneF30_1AlDia: false,
+    vencimientoF30: "",
   });
 
   // ⚠ Barrido #4 Fase 2 (21-jul): antes esta página mostraba 4 subcontratos
@@ -61,39 +71,99 @@ export default function SubcontratosPage() {
   const [subcontratos, setSubcontratos] = useState<Subcontrato[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const cargar = () => {
     const orgId = sesion?.organizationId;
     if (!orgId) {
       setLoading(false);
       return;
     }
-    let vigente = true;
+    setLoading(true);
     const repo = new SubcontratoRepository();
     repo
       .listByOrganizationFlat(orgId)
-      .then((data) => {
-        if (vigente) setSubcontratos(data);
-      })
+      .then((data) => setSubcontratos(data))
       .catch((err) => {
         console.error(err);
-        if (vigente)
-          toast.error(
-            "No se pudieron cargar los subcontratos. Revisa tu conexión y recarga.",
-          );
+        toast.error(
+          "No se pudieron cargar los subcontratos. Revisa tu conexión y recarga.",
+        );
       })
-      .finally(() => {
-        if (vigente) setLoading(false);
-      });
-    return () => {
-      vigente = false;
-    };
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    cargar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sesion?.organizationId]);
 
-  const handleCrear = (e: React.FormEvent) => {
+  useEffect(() => {
+    const orgId = sesion?.organizationId;
+    if (!orgId) return;
+    new ProjectRepository()
+      .listByOrganization(orgId)
+      .then((p) => setProyectos(p.map((x) => ({ id: x.id, nombre: x.nombre }))))
+      .catch((e) => console.error("Error cargando proyectos:", e));
+  }, [sesion?.organizationId]);
+
+  const resetForm = () =>
+    setForm({
+      proyectoId: "",
+      rut: "",
+      proveedor: "",
+      especialidad: "",
+      monto: "",
+      retencion: "5",
+      tieneF30AlDia: false,
+      tieneF30_1AlDia: false,
+      vencimientoF30: "",
+    });
+
+  const handleCrear = async (e: React.FormEvent) => {
     e.preventDefault();
-    // TODO: crear subcontrato real requiere RUT + F30 (fuera de este form).
-    setModalOpen(false);
-    setForm({ proveedor: "", especialidad: "", monto: "" });
+    const orgId = sesion?.organizationId;
+    if (!orgId || !user) return;
+
+    if (!validarRUT(form.rut)) {
+      toast.error("El RUT del subcontratista no es válido. Revisa el dígito verificador.");
+      return;
+    }
+    if (!form.proyectoId) {
+      toast.error("Selecciona el proyecto de este subcontrato.");
+      return;
+    }
+    if (!form.tieneF30AlDia || !form.tieneF30_1AlDia) {
+      const continuar = window.confirm(
+        "Este subcontratista NO tiene F30 y/o F30-1 al día. Por responsabilidad solidaria " +
+          "(Ley 20.123) no podrás emitir su Estado de Pago hasta regularizarlo. ¿Deseas crearlo igual?",
+      );
+      if (!continuar) return;
+    }
+
+    const rutLimpio = form.rut.replace(/[.\s]/g, "").toUpperCase();
+    setSaving(true);
+    try {
+      const repo = new SubcontratoRepository();
+      await repo.addSubcontratoFlat(orgId, rutLimpio, {
+        projectId: form.proyectoId,
+        razonSocial: form.proveedor,
+        especialidad: form.especialidad as Subcontrato["especialidad"],
+        montoContratoNeto: Number(form.monto),
+        porcentajeRetencionGarantia: Number(form.retencion) || 5,
+        tieneF30AlDia: form.tieneF30AlDia,
+        tieneF30_1AlDia: form.tieneF30_1AlDia,
+        vencimientoF30: form.vencimientoF30 || undefined,
+        creadoPor: user.uid,
+      });
+      toast.success("Subcontrato registrado.");
+      setModalOpen(false);
+      resetForm();
+      cargar();
+    } catch (error) {
+      console.error("Error creando subcontrato:", error);
+      toast.error("No se pudo guardar el subcontrato.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   // View-model: mapea el dominio Subcontrato a las columnas de la tabla.
@@ -519,6 +589,65 @@ export default function SubcontratosPage() {
                   color: "var(--text-secondary)",
                 }}
               >
+                Proyecto
+              </label>
+              <select
+                value={form.proyectoId}
+                onChange={(e) => setForm({ ...form, proyectoId: e.target.value })}
+                style={{
+                  width: "100%",
+                  padding: "10px 12px",
+                  borderRadius: 8,
+                  border: "1px solid var(--border-default)",
+                  background: "var(--bg-base)",
+                  color: "var(--text-primary)",
+                  fontSize: 14,
+                }}
+                required
+              >
+                <option value="">Selecciona un proyecto…</option>
+                {proyectos.map((p) => (
+                  <option key={p.id} value={p.id}>{p.nombre}</option>
+                ))}
+              </select>
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <label
+                style={{
+                  fontSize: 13,
+                  fontWeight: 600,
+                  color: "var(--text-secondary)",
+                }}
+              >
+                RUT Empresa Subcontratista
+              </label>
+              <input
+                type="text"
+                value={form.rut}
+                onChange={(e) => setForm({ ...form, rut: e.target.value })}
+                style={{
+                  width: "100%",
+                  padding: "10px 12px",
+                  borderRadius: 8,
+                  border: "1px solid var(--border-default)",
+                  background: "var(--bg-base)",
+                  color: "var(--text-primary)",
+                  fontSize: 14,
+                }}
+                placeholder="76.543.210-K"
+                required
+              />
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <label
+                style={{
+                  fontSize: 13,
+                  fontWeight: 600,
+                  color: "var(--text-secondary)",
+                }}
+              >
                 Razón Social Proveedor
               </label>
               <input
@@ -568,14 +697,15 @@ export default function SubcontratosPage() {
                 required
               >
                 <option value="">Seleccione especialidad...</option>
-                <option value="Movimiento de Tierras">
-                  Movimiento de Tierras
-                </option>
-                <option value="Obra Gruesa">Obra Gruesa</option>
-                <option value="Eléctrico">Eléctrico</option>
-                <option value="Clima">Climatización (HVAC)</option>
-                <option value="Sanitario">Instalaciones Sanitarias</option>
-                <option value="Terminaciones">Terminaciones</option>
+                <option value="movimiento_tierra">Movimiento de Tierras</option>
+                <option value="estructura">Obra Gruesa / Estructura</option>
+                <option value="electrico">Eléctrico</option>
+                <option value="clima">Climatización (HVAC)</option>
+                <option value="sanitario">Instalaciones Sanitarias</option>
+                <option value="terminaciones">Terminaciones</option>
+                <option value="pintura">Pintura</option>
+                <option value="ascensores">Ascensores</option>
+                <option value="otro">Otro</option>
               </select>
             </div>
 
@@ -608,6 +738,82 @@ export default function SubcontratosPage() {
               />
             </div>
 
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <label
+                style={{
+                  fontSize: 13,
+                  fontWeight: 600,
+                  color: "var(--text-secondary)",
+                }}
+              >
+                Retención Garantía (%)
+              </label>
+              <input
+                type="number"
+                min="0"
+                max="100"
+                value={form.retencion}
+                onChange={(e) => setForm({ ...form, retencion: e.target.value })}
+                style={{
+                  width: "100%",
+                  padding: "10px 12px",
+                  borderRadius: 8,
+                  border: "1px solid var(--border-default)",
+                  background: "var(--bg-base)",
+                  color: "var(--text-primary)",
+                  fontSize: 14,
+                }}
+              />
+            </div>
+
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: 10,
+                padding: 14,
+                borderRadius: 10,
+                border: "1px solid rgba(139,92,246,0.25)",
+                background: "rgba(139,92,246,0.06)",
+              }}
+            >
+              <span style={{ fontSize: 12, fontWeight: 700, color: "var(--text-primary)" }}>
+                Cumplimiento Laboral (Ley 20.123 — Responsabilidad Solidaria)
+              </span>
+              <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--text-secondary)" }}>
+                <input
+                  type="checkbox"
+                  checked={form.tieneF30AlDia}
+                  onChange={(e) => setForm({ ...form, tieneF30AlDia: e.target.checked })}
+                />
+                F30 al día (Certificado de Antecedentes Laborales)
+              </label>
+              <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--text-secondary)" }}>
+                <input
+                  type="checkbox"
+                  checked={form.tieneF30_1AlDia}
+                  onChange={(e) => setForm({ ...form, tieneF30_1AlDia: e.target.checked })}
+                />
+                F30-1 al día (Cumplimiento Laboral — leyes sociales pagadas)
+              </label>
+              <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                <label style={{ fontSize: 12, color: "var(--text-secondary)" }}>Vencimiento F30 (opcional)</label>
+                <input
+                  type="date"
+                  value={form.vencimientoF30}
+                  onChange={(e) => setForm({ ...form, vencimientoF30: e.target.value })}
+                  style={{
+                    padding: "8px 10px",
+                    borderRadius: 8,
+                    border: "1px solid var(--border-default)",
+                    background: "var(--bg-base)",
+                    color: "var(--text-primary)",
+                    fontSize: 13,
+                  }}
+                />
+              </div>
+            </div>
+
             <div
               style={{
                 display: "flex",
@@ -634,6 +840,7 @@ export default function SubcontratosPage() {
               </button>
               <button
                 type="submit"
+                disabled={saving}
                 style={{
                   padding: "8px 16px",
                   background: "#8B5CF6",
@@ -642,10 +849,11 @@ export default function SubcontratosPage() {
                   color: "#fff",
                   fontSize: 13,
                   fontWeight: 600,
-                  cursor: "pointer",
+                  cursor: saving ? "not-allowed" : "pointer",
+                  opacity: saving ? 0.7 : 1,
                 }}
               >
-                Crear Contrato
+                {saving ? "Guardando…" : "Crear Contrato"}
               </button>
             </div>
           </form>

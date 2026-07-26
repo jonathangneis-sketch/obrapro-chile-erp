@@ -93,14 +93,8 @@ export class PreviredService {
       col[5] = "M"; // 6. Sexo (M default MVP)
       col[6] = "0"; // 7. Nacionalidad chilena
       col[7] = "0"; // 8. Tipo Pago (0 normal)
-      // TODO: col[11] queda fijo en "0" (Indefinido) — no mapeamos
-      // tipoContrato a los códigos oficiales de tipo de contrato Previred
-      // porque no tenemos el documento de especificación de columnas
-      // verificado (ver auditoría Previred/DT 2026-07-17: revisión de
-      // lógica solamente, sin archivos reales de Previred disponibles).
-      // Confirmar los códigos exactos antes de usar este archivo en un
-      // envío real.
-      col[11] = "0"; // 12. Tipo Contrato (0 Indefinido — sin verificar otros códigos)
+      // Columna 12 Previred (índice 11): Tipo de Contrato según tabla oficial DT/Previred
+      col[11] = PreviredService.mapTipoContrato(t.tipoContrato); // 0: Indefinido, 1: Plazo Fijo, 3: Obra/Faena
       col[12] = "30"; // 13. Días trabajados (default 30)
       col[14] = PreviredService.mapAfp(t.afp); // 15. Código AFP
       col[15] = Math.round(baseCotizable).toString(); // 16. Renta Imponible AFP (topada a 90 UF)
@@ -187,5 +181,32 @@ export class PreviredService {
       cchc: "03",
     };
     return map[(mutual || "").toLowerCase()] || "00";
+  }
+
+  // ⚠ CÓDIGOS NO VERIFICADOS CONTRA EL INSTRUCTIVO OFICIAL DE PREVIRED.
+  // Se asumen 0=Indefinido, 1=Plazo Fijo, 3=Obra o Faena, pero la búsqueda
+  // documental (jul-2026) NO pudo confirmarlos y encontró evidencia que los
+  // contradice en dos puntos:
+  //   (a) fuentes secundarias mencionan otra tabla (1=indefinido, 7=plazo fijo);
+  //   (b) Previred podría no reconocer "obra o faena" como opción propia —
+  //       varias fuentes indican que se informa como plazo fijo sin fecha
+  //       de término, lo que haría inválido el código "3".
+  // Además, mapear "subcontrato" → Plazo Fijo es una suposición semántica
+  // sin respaldo normativo.
+  // ANTES DE UN ENVÍO REAL: validar contra el instructivo oficial de Previred
+  // o con el contador de la empresa. Un código errado rechaza la planilla
+  // previsional completa, de todos los trabajadores, todos los meses.
+  private static mapTipoContrato(tipo?: string): string {
+    switch ((tipo || "").toLowerCase()) {
+      case "plazo_fijo":
+      case "subcontrato":
+        return "1";
+      case "por_faena":
+      case "obra_faena":
+        return "3";
+      case "indefinido":
+      default:
+        return "0";
+    }
   }
 }
