@@ -3,334 +3,220 @@
 import React from "react";
 import Link from "next/link";
 import {
-  Settings,
-  Users,
+  UserCog,
   ShieldCheck,
-  UserPlus,
-  List,
-  Sliders,
-  Plug,
+  Settings,
+  Link as LinkIcon,
   ArrowRight,
-  CheckCircle,
 } from "lucide-react";
 
-const MODULES = [
+// ── Paletas de acento — clases LITERALES (Tailwind JIT no genera clases
+// armadas por template string tipo `bg-${accent}-500/10`; deben existir tal
+// cual en el código fuente para que el compilador las incluya en el build). ──
+const ACCENT_CLASSES: Record<
+  string,
+  { halo: string; iconBg: string; iconText: string; iconBorder: string }
+> = {
+  cyan: { halo: "bg-cyan-500/5", iconBg: "bg-cyan-500/10", iconText: "text-cyan-500", iconBorder: "border-cyan-500/20" },
+  amber: { halo: "bg-amber-500/5", iconBg: "bg-amber-500/10", iconText: "text-amber-500", iconBorder: "border-amber-500/20" },
+  slate: { halo: "bg-slate-500/5", iconBg: "bg-slate-500/10", iconText: "text-slate-500", iconBorder: "border-slate-500/20" },
+  emerald: { halo: "bg-emerald-500/5", iconBg: "bg-emerald-500/10", iconText: "text-emerald-500", iconBorder: "border-emerald-500/20" },
+};
+
+interface ModuleConfig {
+  title: string;
+  description: string;
+  href: string;
+  icon: React.ElementType;
+  accent: keyof typeof ACCENT_CLASSES;
+  normativa: string;
+  group: "accesos" | "parametros" | "integraciones";
+}
+
+const MODULES: ModuleConfig[] = [
   {
-    href: "/dashboard/configuracion/usuarios",
-    icon: Users,
-    color: "#6366F1",
-    bg: "rgba(99,102,241,0.08)",
-    title: "Usuarios",
-    desc: "Gestión de cuentas de usuario: invitaciones, contraseñas y acceso multi-proyecto.",
-    kpi: "Multi-tenant",
+    title: "Gestión de Equipo",
+    description: "Miembros de la organización e invitaciones activas.",
+    href: "/dashboard/configuracion/equipo",
+    icon: UserCog,
+    accent: "cyan",
+    normativa: "Miembros de la Cuenta",
+    group: "accesos",
   },
   {
+    title: "Roles y Permisos (RBAC)",
+    description: "Catálogo de roles del sistema y los módulos que cada uno puede ver.",
     href: "/dashboard/configuracion/roles-rbac",
     icon: ShieldCheck,
-    color: "#10B981",
-    bg: "rgba(16,185,129,0.08)",
-    title: "Roles y Permisos",
-    desc: "Control de acceso por rol (RBAC): SUPER_ADMIN, GERENTE, PRESUPUESTADOR, ITO, etc.",
-    kpi: "11 roles ObraPro",
+    accent: "amber",
+    normativa: "Control de Acceso Basado en Roles",
+    group: "accesos",
   },
   {
-    href: "/dashboard/configuracion/equipo",
-    icon: UserPlus,
-    color: "#3B82F6",
-    bg: "rgba(59,130,246,0.08)",
-    title: "Equipo",
-    desc: "Estructura organizacional: cargos, departamentos y asignaciones a proyectos.",
-    kpi: "Organigrama",
-  },
-  {
-    href: "/dashboard/configuracion/catalogos",
-    icon: List,
-    color: "#F59E0B",
-    bg: "rgba(245,158,11,0.08)",
-    title: "Catálogos",
-    desc: "Listas maestras: AFP, Isapres, Mutuales, unidades de medida, cargos y especialidades.",
-    kpi: "Datos maestros",
-  },
-  {
+    title: "Parametrización",
+    description: "Ajustes de monedas, valores UF, IVA, feriados y constantes legales.",
     href: "/dashboard/configuracion/parametros",
-    icon: Sliders,
-    color: "#8B5CF6",
-    bg: "rgba(139,92,246,0.08)",
-    title: "Parámetros del Sistema",
-    desc: "Configuración global: UTM vigente, monedas, umbrales de alerta y reglas de negocio.",
-    kpi: "UTM 2026: $65.984",
+    icon: Settings,
+    accent: "slate",
+    normativa: "Variables del Sistema",
+    group: "parametros",
   },
   {
-    href: "/dashboard/configuracion/integraciones",
-    icon: Plug,
-    color: "#14B8A6",
-    bg: "rgba(20,184,166,0.08)",
     title: "Integraciones",
-    desc: "Conexión con SII (DTE), Previred, SENCE y APIs externas (clima, geolocalización).",
-    kpi: "API SII · Previred",
+    description: "Conexión con ERP contable, Previred, SII y otras APIs.",
+    href: "/dashboard/configuracion/integraciones",
+    icon: LinkIcon,
+    accent: "emerald",
+    normativa: "Conexiones Externas",
+    group: "integraciones",
   },
 ];
 
-const STATS = [
-  { label: "Usuarios activos", value: "—", icon: Users, color: "#6366F1" },
-  { label: "Roles definidos", value: "—", icon: ShieldCheck, color: "#10B981" },
-  { label: "Integraciones", value: "—", icon: Plug, color: "#3B82F6" },
-  { label: "Catálogos", value: "—", icon: List, color: "#F59E0B" },
-];
+const GROUPS = [
+  { id: "accesos", label: "Control de Accesos", description: "Cuentas, equipo y privilegios" },
+  { id: "parametros", label: "Parámetros Generales", description: "Configuración global de la app" },
+  { id: "integraciones", label: "Servicios Externos", description: "Webhooks y conectores API" },
+] as const;
 
-export default function ConfiguracionPage() {
+// ── Componente Tarjeta de Módulo ──────────────────────────────────────────────
+
+function ModuleCard({ mod, index }: { mod: ModuleConfig; index: number }) {
+  const Icon = mod.icon;
+  const accent = ACCENT_CLASSES[mod.accent];
+
   return (
-    <div
-      style={{
-        padding: "28px 32px",
-        background: "transparent",
-        minHeight: "100vh",
-      }}
+    <Link
+      href={mod.href}
+      className="group relative flex flex-col justify-between p-7 rounded-3xl transition-all duration-500 bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:shadow-2xl overflow-hidden hover:-translate-y-1"
     >
-      {/* Header */}
-      <div style={{ marginBottom: "32px" }}>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "12px",
-            marginBottom: "6px",
-          }}
-        >
-          <div
-            style={{
-              width: "36px",
-              height: "36px",
-              borderRadius: "10px",
-              background: "linear-gradient(135deg, #64748B, #475569)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Settings size={18} color="#fff" />
-          </div>
-          <h1
-            style={{
-              fontFamily: "Sora, sans-serif",
-              fontSize: "22px",
-              fontWeight: 800,
-              color: "var(--text-primary)",
-              margin: 0,
-              letterSpacing: "-0.03em",
-            }}
-          >
-            Configuración
-          </h1>
+      <div className={`absolute inset-0 ${accent.halo} opacity-0 group-hover:opacity-100 transition-opacity duration-500`} />
+
+      <div className="relative z-10 flex items-start justify-between mb-8">
+        <div className={`w-14 h-14 rounded-2xl flex items-center justify-center border ${accent.iconBg} ${accent.iconText} ${accent.iconBorder} group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 shadow-inner`}>
+          <Icon size={24} strokeWidth={1.5} />
         </div>
-        <p
-          style={{
-            color: "var(--text-secondary)",
-            fontSize: "13px",
-            margin: "0 0 0 48px",
-            lineHeight: 1.5,
-          }}
-        >
-          Administración del sistema: empresa, usuarios, roles, catálogos e
-          integraciones externas.
-        </p>
+        <span className="font-mono text-[11px] font-black tracking-[0.2em] text-[var(--text-muted)] opacity-60">
+          {String(index).padStart(2, "0")}
+        </span>
       </div>
 
-      {/* Stats */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(4, 1fr)",
-          gap: "16px",
-          marginBottom: "32px",
-        }}
-      >
-        {STATS.map((s) => (
-          <div
-            key={s.label}
-            style={{
-              background: "var(--bg-surface)",
-              border: "1px solid var(--border-subtle)",
-              borderRadius: "12px",
-              padding: "16px 20px",
-              display: "flex",
-              alignItems: "center",
-              gap: "14px",
-            }}
-          >
-            <div
-              style={{
-                width: "38px",
-                height: "38px",
-                borderRadius: "10px",
-                flexShrink: 0,
-                background: `${s.color}18`,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <s.icon size={17} color={s.color} />
+      <div className="relative z-10">
+        <h3 className="font-sora text-xl font-bold tracking-tight text-[var(--text-primary)] mb-2 group-hover:text-[var(--primary)] transition-colors">
+          {mod.title}
+        </h3>
+        <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed font-medium min-h-[60px]">
+          {mod.description}
+        </p>
+
+        <div className="mt-6 flex items-center justify-between border-t border-[var(--border-subtle)] pt-5">
+          <div className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider uppercase text-[var(--text-muted)]">
+            <ShieldCheck size={12} className="text-[var(--text-muted)]" />
+            {mod.normativa}
+          </div>
+          <div className="w-8 h-8 rounded-full bg-[var(--bg-elevated)] flex items-center justify-center border border-[var(--border-subtle)] group-hover:bg-[var(--primary)] group-hover:border-[var(--primary)] transition-colors">
+            <ArrowRight size={14} className="text-[var(--text-secondary)] group-hover:text-white transition-colors" />
+          </div>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+// ── Componente principal ──────────────────────────────────────────────────────
+
+export default function ConfigHubPage() {
+  return (
+    <div className="min-h-screen max-w-[1400px] mx-auto px-6 md:px-12 pb-24 pt-12">
+      <div className="mb-16 md:mb-20">
+        <div className="flex items-center gap-3 mb-6">
+          <div className="relative flex items-center justify-center w-8 h-8 rounded-xl bg-slate-500/10 border border-slate-500/20">
+            <div className="absolute inset-0 bg-slate-500 rounded-xl blur-md opacity-20" />
+            <Settings size={16} className="text-slate-500 relative z-10" />
+          </div>
+          <span className="text-[11px] font-black uppercase tracking-[0.25em] text-[var(--text-muted)]">
+            Centro de Operaciones / Módulo Principal
+          </span>
+        </div>
+
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+          <div className="max-w-3xl">
+            <h1 className="text-5xl md:text-6xl lg:text-7xl font-black tracking-tighter leading-[1.1] text-[var(--text-primary)] mb-6 font-sora">
+              Ajustes y{" "}
+              <span className="italic font-serif font-normal text-slate-500 relative">
+                Sistema
+                <div className="absolute -bottom-2 left-0 right-0 h-1 bg-gradient-to-r from-slate-500 to-transparent rounded-full" />
+              </span>
+            </h1>
+            <p className="text-base md:text-lg text-[var(--text-secondary)] leading-relaxed font-medium">
+              Panel de control maestro. Configuración de cuentas, permisos de usuario, integraciones de terceros y constantes de cálculo global.
+            </p>
+          </div>
+
+          <div className="hidden lg:flex items-center gap-4 bg-[var(--bg-surface)] p-5 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
+            <div className="text-right">
+              <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Módulos Activos</div>
+              <div className="text-2xl font-black text-[var(--text-primary)]">{MODULES.length}<span className="text-sm font-medium text-[var(--text-muted)] ml-1">/{MODULES.length}</span></div>
             </div>
-            <div>
-              <div
-                style={{
-                  fontSize: "22px",
-                  fontWeight: 800,
-                  color: "var(--text-primary)",
-                  lineHeight: 1,
-                }}
-              >
-                {s.value}
-              </div>
-              <div
-                style={{
-                  fontSize: "10.5px",
-                  color: "var(--text-muted)",
-                  fontWeight: 600,
-                  marginTop: "3px",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.06em",
-                }}
-              >
-                {s.label}
+            <div className="w-px h-12 bg-[var(--border-subtle)]" />
+            <div className="text-left">
+              <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Estado del Sistema</div>
+              <div className="flex items-center gap-2 text-sm font-bold text-emerald-500 bg-emerald-500/10 px-3 py-1 rounded-lg">
+                <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
+                Sistema Estable
               </div>
             </div>
           </div>
-        ))}
+        </div>
       </div>
 
-      {/* Cards */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
-          gap: "20px",
-        }}
-      >
-        {MODULES.map((m) => (
-          <Link key={m.href} href={m.href} style={{ textDecoration: "none" }}>
-            <div
-              style={{
-                background: "var(--bg-surface)",
-                border: "1px solid var(--border-subtle)",
-                borderRadius: "14px",
-                padding: "22px 24px",
-                transition: "box-shadow 0.15s, border-color 0.15s",
-                cursor: "pointer",
-              }}
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLDivElement).style.boxShadow =
-                  "0 4px 24px rgba(0,0,0,0.08)";
-                (e.currentTarget as HTMLDivElement).style.borderColor =
-                  m.color + "60";
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLDivElement).style.boxShadow = "none";
-                (e.currentTarget as HTMLDivElement).style.borderColor =
-                  "var(--border-subtle)";
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "flex-start",
-                  gap: "14px",
-                }}
-              >
-                <div
-                  style={{
-                    width: "42px",
-                    height: "42px",
-                    borderRadius: "11px",
-                    flexShrink: 0,
-                    background: m.bg,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <m.icon size={20} color={m.color} />
-                </div>
-                <div style={{ flex: 1 }}>
-                  <div
-                    style={{
-                      fontSize: "15px",
-                      fontWeight: 700,
-                      color: "var(--text-primary)",
-                      marginBottom: "6px",
-                    }}
-                  >
-                    {m.title}
-                  </div>
-                  <p
-                    style={{
-                      fontSize: "12px",
-                      color: "var(--text-secondary)",
-                      lineHeight: 1.5,
-                      margin: "0 0 10px",
-                    }}
-                  >
-                    {m.desc}
-                  </p>
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontSize: "10px",
-                        fontWeight: 700,
-                        color: m.color,
-                        background: m.bg,
-                        padding: "3px 8px",
-                        borderRadius: "4px",
-                        letterSpacing: "0.04em",
-                      }}
-                    >
-                      {m.kpi}
-                    </span>
-                    <ArrowRight size={13} color="var(--text-muted)" />
+      <div className="space-y-16 md:space-y-24">
+        {GROUPS.map((group, gIdx) => {
+          const groupModules = MODULES.filter((m) => m.group === group.id);
+          const groupNumber = String(gIdx + 1).padStart(2, "0");
+
+          return (
+            <div key={group.id} className="relative">
+              <div className="hidden lg:block absolute left-[31px] top-24 bottom-[-60px] w-px bg-gradient-to-b from-[var(--border-strong)] to-transparent opacity-20" />
+
+              <div className="flex flex-col lg:flex-row gap-8 lg:gap-16">
+
+                <div className="lg:w-1/4 shrink-0 relative z-10">
+                  <div className="sticky top-24">
+                    <div className="flex items-center gap-4 mb-4">
+                      <div className="w-16 h-16 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center shadow-inner font-mono text-xl font-black text-slate-500">
+                        {groupNumber}
+                      </div>
+                      <div className="h-px flex-1 bg-[var(--border-subtle)] lg:hidden" />
+                    </div>
+                    <h2 className="font-sora text-2xl font-black tracking-tight text-[var(--text-primary)] mb-3 leading-tight">
+                      {group.label}
+                    </h2>
+                    <p className="text-sm text-[var(--text-secondary)] leading-relaxed font-medium">
+                      {group.description}
+                    </p>
                   </div>
                 </div>
+
+                <div className="lg:w-3/4">
+                  <div className={`grid gap-6 ${
+                    groupModules.length >= 3
+                      ? "grid-cols-1 md:grid-cols-2 lg:grid-cols-3"
+                      : "grid-cols-1 md:grid-cols-2"
+                  }`}>
+                    {groupModules.map((mod) => (
+                      <ModuleCard
+                        key={mod.href}
+                        mod={mod}
+                        index={MODULES.indexOf(mod) + 1}
+                      />
+                    ))}
+                  </div>
+                </div>
+
               </div>
             </div>
-          </Link>
-        ))}
-      </div>
-
-      {/* Footer */}
-      <div
-        style={{
-          marginTop: "36px",
-          padding: "16px 20px",
-          background: "rgba(45,107,228,0.05)",
-          border: "1px solid rgba(45,107,228,0.15)",
-          borderRadius: "10px",
-          display: "flex",
-          gap: "12px",
-          alignItems: "flex-start",
-        }}
-      >
-        <CheckCircle
-          size={15}
-          color="#2D6BE4"
-          style={{ flexShrink: 0, marginTop: "1px" }}
-        />
-        <p
-          style={{
-            fontSize: "12px",
-            color: "var(--text-secondary)",
-            lineHeight: 1.6,
-            margin: 0,
-          }}
-        >
-          Los parámetros configurados aquí afectan todos los módulos. El valor
-          de UTM, los roles y los catálogos son la base del sistema.
-        </p>
+          );
+        })}
       </div>
     </div>
   );

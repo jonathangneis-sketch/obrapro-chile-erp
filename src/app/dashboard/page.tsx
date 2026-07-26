@@ -342,7 +342,7 @@ export default function DashboardPage() {
                 { label: 'Abastecimiento', sub: 'OC y Proveedores', href: '/dashboard/abastecimiento/ordenes-compra', color: '#f97316' },
                 { label: 'Licitaciones',   sub: 'CDE y Propuestas',  href: '/dashboard/licitacion',               color: 'var(--primary)' },
                 { label: 'Finanzas',       sub: 'CxC / CxP / Flujo', href: '/dashboard/finanzas/cxc',             color: '#10b981' },
-                { label: 'RRHH',           sub: 'Trabajadores',       href: '/dashboard/rrhh/trabajadores',        color: '#8b5cf6' },
+                { label: 'RRHH',           sub: 'Control Subcontratos',       href: '/dashboard/abastecimiento/subcontratos',        color: '#8b5cf6' },
               ].map(m => (
                 <Link key={m.href} href={m.href} className="no-underline group">
                   <div 
@@ -364,7 +364,7 @@ export default function DashboardPage() {
               Accesos Rápidos
             </div>
             <div className="flex flex-col gap-3">
-              <QuickAction label="RRHH / Remuneraciones"  sub="Nómina y Previred"          href="/dashboard/rrhh/previred-mutual"        icon={Users}        color="#8b5cf6" />
+              <QuickAction label="RRHH / Remuneraciones"  sub="Control Previred y F30-1"          href="/dashboard/abastecimiento/subcontratos"        icon={Users}        color="#8b5cf6" />
               <QuickAction label="Programación (Gantt)"   sub="Avance físico"              href="/dashboard/proyectos"                   icon={CalendarDays} color="#059669" />
               <QuickAction label="Licitaciones / CDE"     sub="Documentos y propuestas"    href="/dashboard/licitacion"                  icon={FileText}     color="var(--primary)" />
               <QuickAction label="Órdenes de Compra"      sub="Abastecimiento"             href="/dashboard/abastecimiento/ordenes-compra" icon={ShoppingCart} color="#f97316" />

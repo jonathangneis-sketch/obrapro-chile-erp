@@ -97,6 +97,23 @@
         { "fieldPath": "archivado",      "order": "ASCENDING" },
         { "fieldPath": "creadoEn",       "order": "DESCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "ordenes_compra",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "empresaId", "order": "ASCENDING" },
+        { "fieldPath": "creadoEn",  "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ordenes_compra",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "empresaId",  "order": "ASCENDING" },
+        { "fieldPath": "proyectoId", "order": "ASCENDING" },
+        { "fieldPath": "creadoEn",   "order": "DESCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []

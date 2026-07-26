@@ -10,7 +10,7 @@ import {
   Calendar,
   ScrollText,
   BookOpen,
-  ArrowUpRight,
+  ArrowRight,
   QrCode,
   Briefcase,
   Pickaxe,
@@ -35,7 +35,7 @@ const MODULES: ModuleConfig[] = [
     description: "Ficha personal, ausentismos, amonestaciones y gestión integral del colaborador.",
     href: "/dashboard/rrhh/trabajadores",
     icon: Users,
-    accent: "#2D6BE4",
+    accent: "blue",
     normativa: "Código del Trabajo",
     group: "personal",
   },
@@ -44,7 +44,7 @@ const MODULES: ModuleConfig[] = [
     description: "Generación automática, anexos, firmas electrónicas y vigencias.",
     href: "/dashboard/rrhh/contratos",
     icon: FileText,
-    accent: "#10b981",
+    accent: "emerald",
     normativa: "Código del Trabajo",
     group: "personal",
   },
@@ -53,7 +53,7 @@ const MODULES: ModuleConfig[] = [
     description: "Solicitudes, días progresivos, comprobantes y saldos por trabajador.",
     href: "/dashboard/rrhh/vacaciones",
     icon: Calendar,
-    accent: "#6366f1",
+    accent: "indigo",
     normativa: "Art. 68 y 73 CT",
     group: "personal",
   },
@@ -62,7 +62,7 @@ const MODULES: ModuleConfig[] = [
     description: "Cálculo de haberes, descuentos, horas extras y generación de colillas.",
     href: "/dashboard/rrhh/liquidaciones",
     icon: DollarSign,
-    accent: "#eab308",
+    accent: "amber",
     normativa: "CT Arts. 41–68",
     group: "remuneraciones",
   },
@@ -71,7 +71,7 @@ const MODULES: ModuleConfig[] = [
     description: "Consolidación de leyes sociales, certificados y pago de cotizaciones.",
     href: "/dashboard/rrhh/previred-mutual",
     icon: ShieldCheck,
-    accent: "#f43f5e",
+    accent: "rose",
     normativa: "DL 3.500 · Ley 16.744",
     group: "remuneraciones",
   },
@@ -80,7 +80,7 @@ const MODULES: ModuleConfig[] = [
     description: "Cálculo por causal, indemnizaciones, feriado proporcional y cartas de aviso.",
     href: "/dashboard/rrhh/finiquitos",
     icon: ScrollText,
-    accent: "#a855f7",
+    accent: "purple",
     normativa: "Art. 159–163 CT",
     group: "remuneraciones",
   },
@@ -89,7 +89,7 @@ const MODULES: ModuleConfig[] = [
     description: "Control QR, geocerca, marcaje masivo y exportación DT. Vistas por proyecto y consolidado global.",
     href: "/dashboard/rrhh/asistencia",
     icon: QrCode,
-    accent: "#22c55e",
+    accent: "green",
     normativa: "Res. Exenta N°38 DT",
     isNew: true,
     group: "terreno",
@@ -97,9 +97,9 @@ const MODULES: ModuleConfig[] = [
   {
     title: "Control Subcontratistas",
     description: "Auditoría de F30-1, Previred y cruce de Responsabilidad Solidaria. Bloqueo automático de EEPP.",
-    href: "/dashboard/rrhh/subcontratos",
+    href: "/dashboard/abastecimiento/subcontratos",
     icon: Briefcase,
-    accent: "#ff6b2b",
+    accent: "orange",
     normativa: "Ley 20.123",
     isNew: true,
     group: "terreno",
@@ -109,7 +109,7 @@ const MODULES: ModuleConfig[] = [
     description: "Gestión de anexos por obra, aprobación de avance físico y carga directa a liquidaciones.",
     href: "/dashboard/rrhh/tratos",
     icon: Pickaxe,
-    accent: "#f97316",
+    accent: "orange",
     normativa: "Trato / Destajo",
     isNew: true,
     group: "terreno",
@@ -119,7 +119,7 @@ const MODULES: ModuleConfig[] = [
     description: "Capacitaciones, franquicia tributaria y evaluación de desempeño.",
     href: "/dashboard/rrhh/sence",
     icon: BookOpen,
-    accent: "#06b6d4",
+    accent: "cyan",
     normativa: "Franquicia Tributaria",
     group: "desarrollo",
   },
@@ -129,71 +129,58 @@ const GROUPS = [
   { id: "personal", label: "Ciclo del Colaborador", description: "Ingreso, contrato y descanso" },
   { id: "remuneraciones", label: "Remuneraciones y Cumplimiento", description: "Haberes, leyes sociales y término" },
   { id: "terreno", label: "Terreno y Obra", description: "Asistencia, subcontratos y producción" },
-  { id: "desarrollo", label: "Desarrollo", description: "Capacitación y franquicia" },
+  { id: "desarrollo", label: "Desarrollo y Talento", description: "Capacitación y franquicia SENCE" },
 ] as const;
 
 // ── Componente Tarjeta de Módulo ──────────────────────────────────────────────
 
-function ModuleCard({ mod, sheet }: { mod: ModuleConfig; sheet: number }) {
+function ModuleCard({ mod, index }: { mod: ModuleConfig; index: number }) {
   const Icon = mod.icon;
 
   return (
     <Link
       href={mod.href}
-      className="group relative flex flex-col h-full min-h-[210px] p-5 rounded-2xl border transition-all duration-300 bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:-translate-y-0.5 overflow-hidden"
-      onMouseEnter={(e) => {
-        const el = e.currentTarget as HTMLElement;
-        el.style.borderColor = `${mod.accent}55`;
-        el.style.boxShadow = `0 14px 40px ${mod.accent}14`;
-      }}
-      onMouseLeave={(e) => {
-        const el = e.currentTarget as HTMLElement;
-        el.style.borderColor = "var(--border-subtle)";
-        el.style.boxShadow = "";
-      }}
+      className={`group relative flex flex-col justify-between p-7 rounded-3xl transition-all duration-500 bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:shadow-2xl overflow-hidden hover:-translate-y-1`}
     >
-      {/* Hairline de acento superior en hover */}
-      <div
-        className="absolute top-0 left-0 right-0 h-px opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-        style={{ background: `linear-gradient(90deg, ${mod.accent}, transparent 80%)` }}
-      />
+      {/* Fondo sutil (Halo) en hover según el acento */}
+      <div className={`absolute inset-0 bg-${mod.accent}-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500`} />
 
-      {/* Row superior: N° de lámina + Nuevo / flecha */}
-      <div className="relative z-10 flex items-center justify-between mb-4">
-        <span className="font-mono text-[10px] font-bold tracking-wider text-[var(--text-muted)] opacity-60">
-          {String(sheet).padStart(2, "0")}
-        </span>
-        {mod.isNew ? (
-          <div className="flex items-center gap-1 px-2 py-0.5 bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 rounded-md text-[9px] font-black uppercase tracking-wider">
-            Nuevo
-          </div>
-        ) : (
-          <ArrowUpRight
-            size={15}
-            className="text-[var(--text-muted)] group-hover:text-[var(--text-secondary)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all duration-200"
-          />
-        )}
+      {/* Cabecera de la Tarjeta */}
+      <div className="relative z-10 flex items-start justify-between mb-8">
+        <div className={`w-14 h-14 rounded-2xl flex items-center justify-center border bg-${mod.accent}-500/10 text-${mod.accent}-500 border-${mod.accent}-500/20 group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 shadow-inner`}>
+          <Icon size={24} strokeWidth={1.5} />
+        </div>
+        
+        <div className="flex flex-col items-end gap-2">
+          <span className="font-mono text-[11px] font-black tracking-[0.2em] text-[var(--text-muted)] opacity-60">
+            {String(index).padStart(2, "0")}
+          </span>
+          {mod.isNew && (
+            <span className="px-2.5 py-1 text-[9px] font-black uppercase tracking-wider bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 rounded-lg">
+              NUEVO
+            </span>
+          )}
+        </div>
       </div>
 
-      {/* Icono */}
-      <div
-        className="relative z-10 w-11 h-11 rounded-xl flex items-center justify-center transition-transform duration-300 group-hover:scale-105 shrink-0 mb-3.5"
-        style={{ background: `${mod.accent}15`, border: `1px solid ${mod.accent}25`, color: mod.accent }}
-      >
-        <Icon size={20} strokeWidth={1.5} />
-      </div>
-
-      {/* Contenido */}
-      <div className="relative z-10 flex-1 flex flex-col">
-        <h3 className="font-sora text-[15px] font-black tracking-tight text-[var(--text-primary)] mb-1.5 leading-tight">
+      {/* Contenido de la Tarjeta */}
+      <div className="relative z-10">
+        <h3 className="font-sora text-xl font-bold tracking-tight text-[var(--text-primary)] mb-2 group-hover:text-[var(--primary)] transition-colors">
           {mod.title}
         </h3>
-        <p className="text-[11.5px] text-[var(--text-secondary)] leading-relaxed flex-1">
+        <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed font-medium min-h-[60px]">
           {mod.description}
         </p>
-        <span className="self-start mt-3 font-mono text-[9.5px] font-semibold text-[var(--text-secondary)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-md px-2 py-1">
-          {mod.normativa}
-        </span>
+        
+        <div className="mt-6 flex items-center justify-between border-t border-[var(--border-subtle)] pt-5">
+          <div className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider uppercase text-[var(--text-muted)]">
+            <BookOpen size={12} className="text-[var(--text-muted)]" />
+            {mod.normativa}
+          </div>
+          <div className="w-8 h-8 rounded-full bg-[var(--bg-elevated)] flex items-center justify-center border border-[var(--border-subtle)] group-hover:bg-[var(--primary)] group-hover:border-[var(--primary)] transition-colors">
+            <ArrowRight size={14} className="text-[var(--text-secondary)] group-hover:text-white transition-colors" />
+          </div>
+        </div>
       </div>
     </Link>
   );
@@ -203,63 +190,100 @@ function ModuleCard({ mod, sheet }: { mod: ModuleConfig; sheet: number }) {
 
 export default function RRHHHubPage() {
   return (
-    <div className="min-h-screen max-w-7xl mx-auto px-6 md:px-10 pb-20 pt-8">
-      {/* Header */}
-      <div className="mb-12">
-        <div className="flex items-center gap-3 mb-4">
-          <div
-            className="w-1.5 h-1.5 rounded-full bg-[var(--primary)]"
-            style={{ boxShadow: "0 0 8px var(--primary)" }}
-          />
-          <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[var(--text-muted)]">
-            Hub de Operaciones
+    <div className="min-h-screen max-w-[1400px] mx-auto px-6 md:px-12 pb-24 pt-12">
+      {/* Header Premium */}
+      <div className="mb-16 md:mb-20">
+        <div className="flex items-center gap-3 mb-6">
+          <div className="relative flex items-center justify-center w-8 h-8 rounded-xl bg-blue-500/10 border border-blue-500/20">
+            <div className="absolute inset-0 bg-blue-500 rounded-xl blur-md opacity-20" />
+            <Users size={16} className="text-blue-500 relative z-10" />
+          </div>
+          <span className="text-[11px] font-black uppercase tracking-[0.25em] text-[var(--text-muted)]">
+            Centro de Operaciones / Módulo Principal
           </span>
         </div>
-        <h1 className="text-4xl md:text-5xl font-black tracking-tighter leading-none text-[var(--text-primary)] mb-4">
-          Capital{" "}
-          <span className="italic font-serif font-normal" style={{ color: "var(--primary)" }}>
-            Humano
-          </span>
-        </h1>
-        <p className="text-[14px] text-[var(--text-secondary)] leading-relaxed max-w-xl">
-          Gestión integral del equipo de trabajo. Desde la contratación hasta el cálculo centralizado de remuneraciones y obligaciones laborales.
-        </p>
+        
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+          <div className="max-w-3xl">
+            <h1 className="text-5xl md:text-6xl lg:text-7xl font-black tracking-tighter leading-[1.1] text-[var(--text-primary)] mb-6 font-sora">
+              Capital{" "}
+              <span className="italic font-serif font-normal text-[var(--primary)] relative">
+                Humano
+                <div className="absolute -bottom-2 left-0 right-0 h-1 bg-gradient-to-r from-[var(--primary)] to-transparent rounded-full" />
+              </span>
+            </h1>
+            <p className="text-base md:text-lg text-[var(--text-secondary)] leading-relaxed font-medium">
+              Gestión integral del equipo de trabajo de la constructora. Desde el proceso de contratación, reloj control georreferenciado, cálculo automatizado de remuneraciones, hasta el estricto cumplimiento legal.
+            </p>
+          </div>
+          
+          <div className="hidden lg:flex items-center gap-4 bg-[var(--bg-surface)] p-5 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
+            <div className="text-right">
+              <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Módulos Activos</div>
+              <div className="text-2xl font-black text-[var(--text-primary)]">10<span className="text-sm font-medium text-[var(--text-muted)] ml-1">/10</span></div>
+            </div>
+            <div className="w-px h-12 bg-[var(--border-subtle)]" />
+            <div className="text-left">
+              <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Estado del Sistema</div>
+              <div className="flex items-center gap-2 text-sm font-bold text-emerald-500 bg-emerald-500/10 px-3 py-1 rounded-lg">
+                <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
+                Leyes 100% Cubiertas
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* Grupos de módulos */}
-      <div className="flex flex-col gap-12">
+      {/* Estructura Agrupada por Fases */}
+      <div className="space-y-16 md:space-y-24">
         {GROUPS.map((group, gIdx) => {
           const groupModules = MODULES.filter((m) => m.group === group.id);
+          const groupNumber = String(gIdx + 1).padStart(2, "0");
+          
           return (
-            <div key={group.id}>
-              {/* Group Header — división de lámina numerada */}
-              <div className="flex items-center gap-3 mb-5">
-                <span className="font-mono text-[10px] font-bold text-[var(--primary)] border border-[var(--primary)]/25 bg-[var(--primary)]/[0.08] rounded-md px-1.5 py-0.5">
-                  {String(gIdx + 1).padStart(2, "0")}
-                </span>
-                <div>
-                  <h2 className="font-sora text-[13px] font-black uppercase tracking-widest text-[var(--text-primary)]">
-                    {group.label}
-                  </h2>
-                  <p className="text-[10px] text-[var(--text-muted)] font-medium mt-0.5">
-                    {group.description}
-                  </p>
+            <div key={group.id} className="relative">
+              {/* Línea conectora lateral (solo visual en desktop) */}
+              <div className="hidden lg:block absolute left-[31px] top-24 bottom-[-60px] w-px bg-gradient-to-b from-[var(--border-strong)] to-transparent opacity-20" />
+              
+              <div className="flex flex-col lg:flex-row gap-8 lg:gap-16">
+                
+                {/* Cabecera del Grupo (Columna Izquierda) */}
+                <div className="lg:w-1/4 shrink-0 relative z-10">
+                  <div className="sticky top-24">
+                    <div className="flex items-center gap-4 mb-4">
+                      <div className="w-16 h-16 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center shadow-inner font-mono text-xl font-black text-[var(--primary)]">
+                        {groupNumber}
+                      </div>
+                      <div className="h-px flex-1 bg-[var(--border-subtle)] lg:hidden" />
+                    </div>
+                    <h2 className="font-sora text-2xl font-black tracking-tight text-[var(--text-primary)] mb-3 leading-tight">
+                      {group.label}
+                    </h2>
+                    <p className="text-sm text-[var(--text-secondary)] leading-relaxed font-medium">
+                      {group.description}
+                    </p>
+                  </div>
                 </div>
-              </div>
 
-              {/* Cards Grid */}
-              <div
-                className={`grid gap-4 ${
-                  groupModules.length === 3
-                    ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
-                    : groupModules.length === 1
-                    ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
-                    : "grid-cols-1 sm:grid-cols-2"
-                }`}
-              >
-                {groupModules.map((mod) => (
-                  <ModuleCard key={mod.href} mod={mod} sheet={MODULES.indexOf(mod) + 1} />
-                ))}
+                {/* Tarjetas del Grupo (Columna Derecha) */}
+                <div className="lg:w-3/4">
+                  <div className={`grid gap-6 ${
+                    groupModules.length === 3
+                      ? "grid-cols-1 md:grid-cols-3"
+                      : groupModules.length === 1
+                      ? "grid-cols-1 md:grid-cols-2"
+                      : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3"
+                  }`}>
+                    {groupModules.map((mod) => (
+                      <ModuleCard 
+                        key={mod.href} 
+                        mod={mod} 
+                        index={MODULES.indexOf(mod) + 1} 
+                      />
+                    ))}
+                  </div>
+                </div>
+                
               </div>
             </div>
           );

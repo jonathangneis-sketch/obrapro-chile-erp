@@ -217,18 +217,22 @@ service cloud.firestore {
     //
     function esColeccionPlanaConTenancy(collectionId) {
       return collectionId in [
-        'activos_inventario', 'activos_maquinaria', 'apus',
+        'activos_inventario', 'activos_maquinaria', 'activos_traslados', 'apus',
         'asistencia_diaria', 'audit_logs', 'configuracion_parametros',
         'configuracion_usuarios', 'contratos_trabajo', 'crm_clientes',
-        'crm_contratos', 'cuentas_por_cobrar', 'expediente_docs',
-        'finanzas_facturacion', 'finanzas_presupuestos', 'finiquitos',
-        'ito_informes', 'legal_auditorias', 'legal_normativas',
+        'crm_contratos', 'crm_postventa', 'crm_propuestas', 'cuentas_por_cobrar',
+        'empresa_actas_directorio', 'empresa_auditorias_internas',
+        'empresa_objetivos', 'expediente_docs',
+        'finanzas_cuentas_bancarias', 'finanzas_facturacion',
+        'finanzas_movimientos_bancarios', 'finanzas_presupuestos', 'finiquitos',
+        'ito_informes', 'legal_auditorias', 'legal_contratos', 'legal_garantias',
+        'legal_juicios', 'legal_normativas',
         'liquidaciones_sueldo', 'mantenciones',
         'memoria_tecnica', 'no_conformidades', 'ordenes_compra',
         'partes_diarios', 'permisos_dom', 'presupuestos',
         'presupuestos_historial', 'proyectos', 'quality_checklists', 'rdis',
-        'recepciones_dom', 'resources', 'sence_capacitaciones', 'subcontratos',
-        'trabajadores', 'vacaciones'
+        'recepciones_dom', 'resources', 'rrhh_tratos', 'sence_capacitaciones',
+        'subcontratos', 'trabajadores', 'vacaciones'
       ];
     }
 

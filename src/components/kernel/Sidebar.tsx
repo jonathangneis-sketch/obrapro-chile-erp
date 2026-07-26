@@ -65,6 +65,7 @@ import {
   Gavel,
   Ruler,
   FileOutput,
+  Target,
 } from "lucide-react";
 
 // ── Tipos ──────────────────────────────────────────────────────────────────
@@ -263,6 +264,12 @@ const MAIN_NAV: NavItem[] = [
     permission: "legal",
     href: "/dashboard/legal",
   },
+  {
+    id: "empresa-corporativo",
+    name: "Estrategia y Gobierno",
+    icon: Target,
+    href: "/dashboard/empresa",
+  },
 
   {
     id: "sec_recursos",
@@ -303,7 +310,6 @@ const MAIN_NAV: NavItem[] = [
     icon: Sparkles,
     permission: "ia",
     href: "/dashboard/ia",
-    badge: "pronto",
   },
 ];
 
@@ -384,7 +390,6 @@ const PROJECT_GROUPS: ProjectGroup[] = [
     name: "Bodega y Pañol",
     icon: Package,
     href: (id) => `/dashboard/proyectos/${id}/bodega`,
-    badge: "pronto",
   },
 
   {
@@ -412,7 +417,6 @@ const PROJECT_GROUPS: ProjectGroup[] = [
     name: "IA del Proyecto",
     icon: Sparkles,
     href: (id) => `/dashboard/proyectos/${id}/ia`,
-    badge: "pronto",
   },
 ];
 
@@ -575,6 +579,8 @@ function MainNav({ onClose }: { onClose?: () => void }) {
 
   const AJUSTES_ITEMS = [
     { name: "Perfil Empresa", href: "/dashboard/empresa/perfil", icon: Building2 },
+    { name: "Documentos de Empresa", href: "/dashboard/empresa/documentos", icon: FileText },
+    { name: "Sucursales", href: "/dashboard/empresa/sucursales", icon: MapPin },
     { name: "Suscripción y Pagos", href: "/dashboard/billing", icon: CreditCard },
     { name: "Configuración General", href: "/dashboard/configuracion", icon: FileCog },
     { name: "Gestión de Equipo", href: "/dashboard/configuracion/equipo", icon: Users },

@@ -167,6 +167,38 @@ import {
   Wrench,
   FileText,
   Settings,
+  Users,
+  FileSignature,
+  CalendarOff,
+  Calculator,
+  ShieldCheck,
+  FileX,
+  Clock,
+  UsersRound,
+  Briefcase,
+  GraduationCap,
+  Target,
+  ShoppingCart,
+  Tractor,
+  Users2,
+  Scale,
+  Bot,
+  CreditCard,
+  Building2,
+  PieChart,
+  LineChart,
+  Wallet,
+  Package,
+  ShieldAlert,
+  MapPin,
+  FileSpreadsheet,
+  HeadphonesIcon,
+  Gavel,
+  Shield,
+  Library,
+  BarChart4,
+  Link as LinkIcon,
+  Headphones
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -179,60 +211,241 @@ export interface NavModule {
   permission:  Permission;
   badge?:      string;
   badgeColor?: string;
+  group?:      string;
 }
 
 export const NAV_MODULES: NavModule[] = [
+  // --- Centro de Operaciones ---
   {
-    id: "dashboard",
-    label: "Dashboard",
-    description: "Resumen y métricas del proyecto",
-    href: "/dashboard",
-    icon: LayoutDashboard,
+    id: "empresa",
+    label: "Gestión Corporativa",
+    description: "Estrategia, directorio y auditoría",
+    href: "/dashboard/empresa",
+    icon: Target,
     permission: "view_dashboard",
+    group: "Centro de Operaciones",
   },
   {
-    id: "bim",
-    label: "BIM Viewer",
-    description: "Visualizador 3D de maqueta",
-    href: "/dashboard/proyectos",
-    icon: Box,
-    permission: "view_bim",
-    badge: "3D",
-    badgeColor: colors.info,
+    id: "rrhh",
+    label: "Capital Humano",
+    description: "Personal, remuneraciones y terreno",
+    href: "/dashboard/rrhh",
+    icon: Users,
+    permission: "view_dashboard",
+    group: "Centro de Operaciones",
   },
   {
-    id: "presupuestos",
-    label: "Presupuestos",
-    description: "Itemizados y cotizaciones",
-    href: "/dashboard/proyectos",
+    id: "finanzas",
+    label: "Finanzas y Tesorería",
+    description: "Facturación, flujo de caja y pagos",
+    href: "/dashboard/finanzas",
     icon: DollarSign,
-    permission: "view_presupuestos",
+    permission: "view_dashboard",
+    group: "Centro de Operaciones",
   },
   {
-    id: "especialidades",
-    label: "Especialidades",
-    description: "Eléctrico, sanitario, HVAC",
-    href: "/dashboard/proyectos",
-    icon: Wrench,
-    permission: "view_especialidades",
+    id: "abastecimiento",
+    label: "Abastecimiento y OC",
+    description: "Compras, proveedores y bodega",
+    href: "/dashboard/abastecimiento",
+    icon: ShoppingCart,
+    permission: "view_dashboard",
+    group: "Centro de Operaciones",
   },
   {
-    id: "informes",
-    label: "Informes",
-    description: "Reportes y exportación PDF",
-    href: "/dashboard/reportes",
-    icon: FileText,
-    permission: "view_informes",
+    id: "activos",
+    label: "Activos y Maquinaria",
+    description: "Inventario, mantenciones y traslados",
+    href: "/dashboard/activos",
+    icon: Tractor,
+    permission: "view_dashboard",
+    group: "Centro de Operaciones",
+  },
+  {
+    id: "crm",
+    label: "Comercial (CRM)",
+    description: "Ventas, clientes y postventa",
+    href: "/dashboard/crm",
+    icon: Users2,
+    permission: "view_dashboard",
+    group: "Centro de Operaciones",
+  },
+  {
+    id: "legal",
+    label: "Gestión Legal",
+    description: "Contratos, juicios y pólizas",
+    href: "/dashboard/legal",
+    icon: Scale,
+    permission: "view_dashboard",
+    group: "Centro de Operaciones",
+  },
+  {
+    id: "ia",
+    label: "Inteligencia y Recursos",
+    description: "Biblioteca, BI y Asistente IA",
+    href: "/dashboard/ia",
+    icon: Bot,
+    permission: "view_dashboard",
+    group: "Centro de Operaciones",
   },
   {
     id: "configuracion",
-    label: "Configuración",
-    description: "Empresa y permisos",
-    href: "/dashboard/perfil",
+    label: "Ajustes y Sistema",
+    description: "Usuarios, parámetros y APIs",
+    href: "/dashboard/configuracion",
     icon: Settings,
     permission: "view_configuracion",
+    group: "Centro de Operaciones",
   },
+
+  // --- 01 Ciclo del Colaborador ---
+  {
+    id: "rrhh-trabajadores",
+    label: "Trabajadores",
+    description: "Ficha personal, ausentismos, amonestaciones",
+    href: "/dashboard/rrhh/trabajadores",
+    icon: Users,
+    permission: "view_dashboard", // Usando permisos generales temporalmente
+    group: "Ciclo del Colaborador",
+  },
+  {
+    id: "rrhh-contratos",
+    label: "Contratos",
+    description: "Generación automática, anexos, firmas",
+    href: "/dashboard/rrhh/contratos",
+    icon: FileSignature,
+    permission: "view_dashboard",
+    group: "Ciclo del Colaborador",
+  },
+  {
+    id: "rrhh-vacaciones",
+    label: "Vacaciones",
+    description: "Solicitudes y días progresivos",
+    href: "/dashboard/rrhh/vacaciones",
+    icon: CalendarOff,
+    permission: "view_dashboard",
+    group: "Ciclo del Colaborador",
+  },
+
+  // --- 02 Remuneraciones y Cumplimiento ---
+  {
+    id: "rrhh-liquidaciones",
+    label: "Liquidaciones",
+    description: "Cálculo de haberes y descuentos",
+    href: "/dashboard/rrhh/liquidaciones",
+    icon: Calculator,
+    permission: "view_dashboard",
+    group: "Remuneraciones y Cumplimiento",
+  },
+  {
+    id: "rrhh-previred",
+    label: "Previred y Mutual",
+    description: "Leyes sociales y pago de cotizaciones",
+    href: "/dashboard/rrhh/previred-mutual",
+    icon: ShieldCheck,
+    permission: "view_dashboard",
+    group: "Remuneraciones y Cumplimiento",
+  },
+  {
+    id: "rrhh-finiquitos",
+    label: "Finiquitos",
+    description: "Cálculo por causal e indemnizaciones",
+    href: "/dashboard/rrhh/finiquitos",
+    icon: FileX,
+    permission: "view_dashboard",
+    group: "Remuneraciones y Cumplimiento",
+  },
+
+  // --- 03 Terreno y Obra ---
+  {
+    id: "rrhh-reloj",
+    label: "Reloj Control",
+    description: "Control QR, geocerca, marcaje masivo",
+    href: "/dashboard/rrhh/reloj-control",
+    icon: Clock,
+    permission: "view_dashboard",
+    badge: "NUEVO",
+    badgeColor: colors.primary,
+    group: "Terreno y Obra",
+  },
+  {
+    id: "rrhh-subcontratos",
+    label: "Subcontratistas",
+    description: "Auditoría de F30-1 y Previred",
+    href: "/dashboard/rrhh/subcontratistas",
+    icon: UsersRound,
+    permission: "view_dashboard",
+    badge: "NUEVO",
+    badgeColor: colors.primary,
+    group: "Terreno y Obra",
+  },
+  {
+    id: "rrhh-tratos",
+    label: "Tratos y Producción",
+    description: "Gestión de anexos por obra",
+    href: "/dashboard/rrhh/tratos",
+    icon: Briefcase,
+    permission: "view_dashboard",
+    badge: "NUEVO",
+    badgeColor: colors.primary,
+    group: "Terreno y Obra",
+  },
+
+  // --- 04 Desarrollo y Talento ---
+  {
+    id: "rrhh-sence",
+    label: "SENCE",
+    description: "Capacitaciones y franquicia tributaria",
+    href: "/dashboard/rrhh/sence",
+    icon: GraduationCap,
+    permission: "view_dashboard",
+    group: "Desarrollo y Talento",
+  },
+  // --- FINANZAS ---
+  { id: "fin-fact", label: "Facturación", description: "Facturación electrónica", href: "/dashboard/finanzas/facturacion", icon: FileText, permission: "view_dashboard", group: "Ingresos y Cobranza" },
+  { id: "fin-cxc", label: "Cuentas por Cobrar", description: "Cobranza y EEPP", href: "/dashboard/finanzas/cxc", icon: DollarSign, permission: "view_dashboard", group: "Ingresos y Cobranza" },
+  { id: "fin-cxp", label: "Cuentas por Pagar", description: "Pago a proveedores", href: "/dashboard/finanzas/cxp", icon: CreditCard, permission: "view_dashboard", group: "Egresos y Obligaciones" },
+  { id: "fin-trib", label: "Tributario / F29", description: "Impuestos e IVA", href: "/dashboard/finanzas/tributario", icon: Building2, permission: "view_dashboard", group: "Egresos y Obligaciones" },
+  { id: "fin-pres", label: "Presupuestos", description: "Control presupuestario", href: "/dashboard/finanzas/presupuestos", icon: PieChart, permission: "view_dashboard", group: "Planificación Financiera" },
+  { id: "fin-flujo", label: "Flujo de Caja", description: "Proyecciones", href: "/dashboard/finanzas/flujo-caja", icon: LineChart, permission: "view_dashboard", group: "Planificación Financiera" },
+  { id: "fin-tes", label: "Tesorería", description: "Conciliación bancaria", href: "/dashboard/finanzas/tesoreria", icon: Wallet, permission: "view_dashboard", group: "Tesorería" },
+
+  // --- ABASTECIMIENTO ---
+  { id: "abast-oc", label: "Órdenes de Compra", description: "Emisión de OC", href: "/dashboard/abastecimiento/oc", icon: ShoppingCart, permission: "view_dashboard", group: "Gestión de Compras" },
+  { id: "abast-prov", label: "Proveedores", description: "Cuentas corrientes", href: "/dashboard/abastecimiento/proveedores", icon: Users, permission: "view_dashboard", group: "Red de Proveedores" },
+  { id: "abast-bod", label: "Bodega y Recepción", description: "Guías y despachos", href: "/dashboard/abastecimiento/bodega", icon: Package, permission: "view_dashboard", group: "Control de Inventario" },
+
+  // --- EMPRESA ---
+  { id: "emp-est", label: "Estrategia y Metas", description: "OKRs y KPIs", href: "/dashboard/empresa/estrategia", icon: Target, permission: "view_dashboard", group: "Visión y Objetivos" },
+  { id: "emp-dir", label: "Directorio y Actas", description: "Gestión directiva", href: "/dashboard/empresa/directorio", icon: FileSignature, permission: "view_dashboard", group: "Gobierno Corporativo" },
+  { id: "emp-aud", label: "Auditoría Interna", description: "Normativas", href: "/dashboard/empresa/auditoria", icon: ShieldAlert, permission: "view_dashboard", group: "Control y Auditoría" },
+
+  // --- ACTIVOS ---
+  { id: "act-inv", label: "Inventario", description: "Maquinaria", href: "/dashboard/activos/inventario", icon: Tractor, permission: "view_dashboard", group: "Registro de Activos" },
+  { id: "act-man", label: "Mantenimiento", description: "Reparaciones", href: "/dashboard/activos/mantenciones", icon: Wrench, permission: "view_dashboard", group: "Mantenciones" },
+  { id: "act-tra", label: "Traslados", description: "Ubicaciones", href: "/dashboard/activos/traslados", icon: MapPin, permission: "view_dashboard", group: "Ubicación en Obra" },
+
+  // --- CRM ---
+  { id: "crm-cli", label: "Clientes", description: "Prospectos", href: "/dashboard/crm/clientes", icon: Users2, permission: "view_dashboard", group: "Gestión Comercial" },
+  { id: "crm-pro", label: "Cotizaciones", description: "Propuestas", href: "/dashboard/crm/propuestas", icon: FileSpreadsheet, permission: "view_dashboard", group: "Cotizaciones" },
+  { id: "crm-pos", label: "Postventa", description: "Tickets", href: "/dashboard/crm/postventa", icon: Headphones, permission: "view_dashboard", group: "Servicio al Cliente" },
+
+  // --- LEGAL ---
+  { id: "leg-con", label: "Contratos", description: "Corporativos", href: "/dashboard/legal/contratos", icon: Scale, permission: "view_dashboard", group: "Área Contractual" },
+  { id: "leg-jui", label: "Juicios", description: "Causas y demandas", href: "/dashboard/legal/juicios", icon: Gavel, permission: "view_dashboard", group: "Litigios" },
+  { id: "leg-gar", label: "Pólizas", description: "Garantías", href: "/dashboard/legal/garantias", icon: Shield, permission: "view_dashboard", group: "Pólizas" },
+
+  // --- IA ---
+  { id: "ia-bib", label: "Biblioteca", description: "Documentos", href: "/dashboard/biblioteca", icon: Library, permission: "view_dashboard", group: "Gestión Documental" },
+  { id: "ia-bi", label: "Reportes BI", description: "Rentabilidad", href: "/dashboard/reportes/dashboard", icon: BarChart4, permission: "view_dashboard", group: "Business Intelligence" },
+  { id: "ia-chat", label: "Asistente", description: "Consultas", href: "/dashboard/ia/chat", icon: Bot, permission: "view_dashboard", group: "Inteligencia Artificial" },
+
+  // --- CONFIG ---
+  { id: "conf-usu", label: "Gestión de Equipo", description: "Miembros y roles", href: "/dashboard/configuracion/equipo", icon: Users, permission: "view_dashboard", group: "Control de Accesos" },
+  { id: "conf-par", label: "Parametrización", description: "Ajustes", href: "/dashboard/configuracion/parametros", icon: Settings, permission: "view_dashboard", group: "Parámetros Generales" },
+  { id: "conf-int", label: "Integraciones", description: "Conexiones", href: "/dashboard/configuracion/integraciones", icon: LinkIcon, permission: "view_dashboard", group: "Servicios Externos" },
 ];
+
 
 // ─── Export principal ─────────────────────────────────────────────────────────
 export const theme = { colors, glass, typography, spacing, breakpoints } as const;

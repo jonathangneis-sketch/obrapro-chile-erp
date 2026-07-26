@@ -3,7 +3,6 @@ import {
   doc,
   getDocs,
   addDoc,
-  updateDoc,
   query,
   where,
   serverTimestamp,
@@ -12,28 +11,13 @@ import {
 import { db } from "@/lib/firebase";
 
 export class ConfiguracionRepository {
-  // --- Usuarios (Plataforma) ---
-  async listUsuarios(orgId: string) {
-    const q = query(
-      collection(db, "configuracion_usuarios"),
-      where("organizationId", "==", orgId),
-    );
-    const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  }
-
-  async saveUsuario(orgId: string, data: any) {
-    const docRef = await addDoc(collection(db, "configuracion_usuarios"), {
-      ...data,
-      organizationId: orgId,
-      creadoEn: serverTimestamp(),
-    });
-    return { id: docRef.id, ...data, organizationId: orgId };
-  }
-
-  async updateUsuarioEstado(id: string, estado: string) {
-    await updateDoc(doc(db, "configuracion_usuarios", id), { estado });
-  }
+  // NOTA: la gestión de usuarios/roles vive en OrganizacionRepository
+  // (colección `organizaciones/{orgId}.members` + /api/org/invitations),
+  // que es la única fuente que `usePermissions` realmente resuelve para dar
+  // o quitar acceso. Antes existía aquí un CRUD paralelo sobre
+  // `configuracion_usuarios` — una colección que ningún gate de permisos leía:
+  // asignar un "rol" ahí no otorgaba ni quitaba acceso real. Se eliminó
+  // (jul-2026) para no tener dos sistemas de roles desincronizados.
 
   // --- Parámetros Globales ---
   async getParametros(orgId: string): Promise<any | null> {
