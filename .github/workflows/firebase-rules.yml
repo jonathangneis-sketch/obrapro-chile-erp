@@ -1,0 +1,46 @@
+name: Firebase Security Rules CI
+
+on:
+  push:
+    paths:
+      - 'firestore.rules'
+      - 'src/__tests__/firestore.rules.test.ts'
+      - 'src/lib/repositories/**'
+      - '.github/workflows/firebase-rules.yml'
+  pull_request:
+    paths:
+      - 'firestore.rules'
+      - 'src/__tests__/firestore.rules.test.ts'
+      - 'src/lib/repositories/**'
+      - '.github/workflows/firebase-rules.yml'
+
+jobs:
+  test-rules:
+    name: Test Firestore Rules
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Install Firebase CLI
+        run: npm install -g firebase-tools
+
+      # Cobertura: verifica que toda colección usada en el código tenga regla.
+      # No necesita emulador y falla rápido, así que va primero.
+      - name: Check Rules Coverage
+        run: npx vitest run src/__tests__/firestoreRulesCoverage.test.ts
+
+      - name: Run Emulator & Test Rules
+        run: npm run test:rules
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
