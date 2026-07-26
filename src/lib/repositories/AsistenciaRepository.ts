@@ -1,12 +1,16 @@
 /**
  * AsistenciaRepository — Capa de datos del sistema de control de asistencia premium.
  *
- * Responsabilidades:
- *  - Registrar marcajes con hash chain SHA-256 (inmutabilidad verificable)
+ * Responsabilidades (SOLO lectura y gestión de QR — ver nota abajo):
  *  - Gestión de QR Tokens por proyecto
- *  - Audit log inmutable (solo addDoc, nunca updateDoc/deleteDoc en ese collection)
- *  - Cálculo y persistencia de ResumenJornada
+ *  - Lectura de marcajes, resúmenes de jornada y audit log
  *  - Validación de geocerca (Haversine)
+ *  - Export de datos en formato Resolución Exenta N°38
+ *
+ * La ESCRITURA de marcajes (hash chain SHA-256, audit log, resumen de
+ * jornada) vive exclusivamente en POST /api/asistencia/marcar (Admin SDK,
+ * jul-2026) — necesita el reloj del servidor como entrada de la cadena de
+ * hashes, algo que este repositorio (SDK de cliente) no puede garantizar.
  *
  * Cumplimiento:
  *  - Resolución Exenta N°38 (DT): timestamps servidor, acceso simétrico, inalterable
@@ -29,15 +33,12 @@ import {
   limit,
   serverTimestamp,
   Timestamp,
-  runTransaction,
 } from "firebase/firestore";
 import type {
   MarcajeAsistencia,
   QRToken,
   AuditLogAsistencia,
   ResumenJornada,
-  TipoMarcaje,
-  MetodoMarcaje,
   GeoPoint,
   Geocerca,
   AccionAuditoria,
@@ -52,30 +53,6 @@ const marcajesCol = (orgId: string) => `${orgPath(orgId)}/marcajes_asistencia`;
 const auditCol = (orgId: string) => `${orgPath(orgId)}/audit_log_asistencia`;
 const resumenCol = (orgId: string) => `${orgPath(orgId)}/resumen_jornada`;
 const QR_TOKENS_COL = "qr_tokens"; // top-level: lookup O(1) por token UUID
-
-// ─── Utilidades crypto ────────────────────────────────────────────────────────
-
-/** SHA-256 vía WebCrypto API (disponible en todos los navegadores modernos y Node 15+) */
-async function sha256(message: string): Promise<string> {
-  const data = new TextEncoder().encode(message);
-  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-  return Array.from(new Uint8Array(hashBuffer))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
-
-/** Construye el hash de un marcaje a partir de sus datos determinísticos */
-async function buildMarcajeHash(
-  hashPrevio: string,
-  trabajadorId: string,
-  tipo: TipoMarcaje,
-  proyectoId: string,
-  orgId: string,
-  timestampMs: number,
-): Promise<string> {
-  const raw = `${hashPrevio}|${trabajadorId}|${tipo}|${proyectoId}|${orgId}|${timestampMs}`;
-  return sha256(raw);
-}
 
 // ─── Geolocalización ──────────────────────────────────────────────────────────
 
@@ -111,21 +88,6 @@ export function dentroDeGeocerca(geo: GeoPoint, geocerca: Geocerca): boolean {
 }
 
 // ─── Inputs de creación ───────────────────────────────────────────────────────
-
-export interface RegistrarMarcajeInput {
-  organizationId: string;
-  proyectoId: string;
-  trabajadorId: string;
-  trabajadorNombre: string;
-  tipo: TipoMarcaje;
-  metodo: MetodoMarcaje;
-  validadoPor: string | null;
-  validadoPorNombre: string | null;
-  geolocalizacion: GeoPoint | null;
-  geocerca: Geocerca | null;
-  motivoManual: string | null;
-  rolUsuario: RolUsuario;
-}
 
 export interface CrearQRTokenInput {
   organizationId: string;
@@ -201,109 +163,15 @@ export class AsistenciaRepository {
   }
 
   // ── Marcajes ───────────────────────────────────────────────────────────────
-
-  /**
-   * Registra un marcaje de asistencia con hash chain SHA-256.
-   *
-   * El timestamp lo pone Firestore (serverTimestamp) — no el dispositivo.
-   * La cadena de hashes garantiza que no se puede modificar ni insertar
-   * un registro retroactivo sin romper la cadena completa.
-   */
-  async registrarMarcaje(
-    input: RegistrarMarcajeInput,
-  ): Promise<MarcajeAsistencia> {
-    const { organizationId: orgId } = input;
-
-    // Calcular geocerca
-    let dentroGeocerca: boolean | null = null;
-    let distanciaMetros: number | null = null;
-    if (input.geolocalizacion && input.geocerca) {
-      distanciaMetros = haversineMetros(
-        input.geolocalizacion.lat,
-        input.geolocalizacion.lng,
-        input.geocerca.lat,
-        input.geocerca.lng,
-      );
-      dentroGeocerca = distanciaMetros <= input.geocerca.radioMetros;
-    }
-
-    const tailRef = doc(db, `${orgPath(orgId)}/asistencia_tails`, input.trabajadorId);
-    const docRef = doc(collection(db, marcajesCol(orgId)));
-
-    const marcaje = await runTransaction(db, async (transaction) => {
-      const tailSnap = await transaction.get(tailRef);
-      const hashPrevio = tailSnap.exists() ? tailSnap.data().hash : "GENESIS";
-      
-      const timestampMs = Date.now();
-      const fechaISO = new Date(timestampMs).toISOString().slice(0, 10);
-      
-      const hash = await buildMarcajeHash(
-        hashPrevio,
-        input.trabajadorId,
-        input.tipo,
-        input.proyectoId,
-        orgId,
-        timestampMs,
-      );
-
-      const payload: Omit<MarcajeAsistencia, "id"> = {
-        organizationId: orgId,
-        proyectoId: input.proyectoId,
-        trabajadorId: input.trabajadorId,
-        trabajadorNombre: input.trabajadorNombre,
-        tipo: input.tipo,
-        timestamp: timestampMs as unknown as Timestamp, // Se almacena como number ms para validar el hash matemáticamente
-        fechaISO,
-        metodo: input.metodo,
-        validadoPor: input.validadoPor,
-        validadoPorNombre: input.validadoPorNombre,
-        geolocalizacion: input.geolocalizacion,
-        dentroGeocerca,
-        distanciaMetros,
-        hashPrevio,
-        hash,
-        estado: "valido",
-        motivoManual: input.motivoManual,
-        marcajeCorregidoId: null,
-      };
-
-      transaction.set(docRef, {
-        ...payload,
-        _serverTimestamp: serverTimestamp(), // Audit trail inalterable del servidor
-      });
-      transaction.set(tailRef, { hash });
-
-      return { id: docRef.id, ...payload };
-    });
-
-    // Audit log — entrada de creación
-    await this.addAuditLog({
-      orgId,
-      marcajeId: docRef.id,
-      accion: "creado",
-      realizadoPor: input.validadoPor ?? "worker_anonimo",
-      rolUsuario: input.rolUsuario,
-      valorAnterior: null,
-      // ⚠ BUG CORREGIDO (jul-2026): `payload` estaba declarado DENTRO del
-      // callback de runTransaction (scope de la transacción) y se
-      // referenciaba aquí afuera, donde no existe — error de TypeScript
-      // "Cannot find name 'payload'" que rompía el build. `marcaje` es el
-      // valor que la transacción sí retorna al scope exterior (id + payload).
-      valorNuevo: marcaje as unknown as Record<string, unknown>,
-      motivo: `Marcaje de ${input.tipo} registrado via ${input.metodo}`,
-    });
-
-    // Actualizar ResumenJornada
-    await this.actualizarResumenJornada(
-      orgId,
-      input.proyectoId,
-      input.trabajadorId,
-      input.trabajadorNombre,
-      marcaje.fechaISO,
-    );
-
-    return marcaje;
-  }
+  //
+  // La escritura (registrarMarcaje) vive exclusivamente en
+  // POST /api/asistencia/marcar (Admin SDK, reloj del servidor) desde
+  // jul-2026. Antes existía aquí un método de cliente que usaba Date.now()
+  // del dispositivo como entrada de la cadena de hashes — contradecía la
+  // garantía de inalterabilidad de la Resolución Exenta N°38 y además fallaba
+  // en producción para el flujo anónimo de QR (asistencia_tails no tenía
+  // regla propia y el catch-all exigía esOwnerOEditor, que un trabajador
+  // anónimo nunca cumple). Ver comentario de cabecera de esa ruta.
 
   /** Obtiene el último marcaje válido de un trabajador (para la cadena de hashes) */
   async getUltimoMarcaje(

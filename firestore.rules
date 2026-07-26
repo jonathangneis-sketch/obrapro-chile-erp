@@ -23,12 +23,13 @@ rules_version = '2';
 //  Firebase Anonymous (guest_session e invitados sin cuenta vía QR).
 //
 //  Resolución Exenta N°38 DT — Cumplimiento:
-//    - qr_tokens: lectura pública (trabajadores sin cuenta pueden escanear QR)
-//    - marcajes_asistencia: SOLO addDoc (append-only). Nunca update/delete.
-//      Se crea desde una sesión anónima SIN claim de organización (el
-//      trabajador no es miembro) — por eso solo exige isAuth(), no isMiembro().
-//    - audit_log_asistencia: SOLO addDoc. Nunca update/delete.
-//    - resumen_jornada: lectura para miembro org, escritura solo autenticados
+//    - qr_tokens: la validación del QR y la nómina viven en /api/asistencia/qr
+//      (Admin SDK) — lectura directa desde cliente restringida a miembros.
+//    - marcajes_asistencia / asistencia_tails / audit_log_asistencia /
+//      resumen_jornada: escritura EXCLUSIVA de /api/asistencia/marcar (Admin
+//      SDK, jul-2026). El cliente ya no escribe estas colecciones directamente
+//      — el timestamp de la cadena de hashes lo pone el reloj del servidor,
+//      no el del dispositivo del trabajador (ver cabecera de esa ruta).
 // ─────────────────────────────────────────────────────────────────────────────
 
 service cloud.firestore {
@@ -116,44 +117,65 @@ service cloud.firestore {
 
       /**
        * marcajes_asistencia — append-only (Res. Exenta N°38)
-       * - Cualquier usuario autenticado (incluyendo anónimo, SIN claim de
-       *   organización — el trabajador que escanea el QR no es miembro) puede
-       *   crear marcajes.
-       * - NADIE puede update ni delete (inmutabilidad legal).
-       * - Lectura solo para miembros de la organización.
+       *
+       * ⚠ FIX DE SEGURIDAD + BUG DE PRODUCCIÓN (jul-2026): antes `create` exigía
+       * solo `isAuth()` (cualquier sesión, incluida anónima) y la PRESENCIA de
+       * las keys — nunca validaba que `timestamp`/`hash` fueran correctos, algo
+       * que Firestore Rules no puede verificar (no puede calcular SHA-256). Un
+       * trabajador podía adelantar el reloj de su celular y el marcaje quedaba
+       * con una hora fabricada pero autoconsistente, violando la garantía de
+       * inalterabilidad de la Resolución Exenta N°38.
+       *
+       * Ahora la ÚNICA vía de escritura es POST /api/asistencia/marcar (Admin
+       * SDK, reloj del servidor) — ver comentario de cabecera de ese archivo.
+       * El cliente ya NO puede crear marcajes directamente: `create: if false`.
+       * NADIE puede update ni delete (inmutabilidad legal).
+       * Lectura solo para miembros de la organización.
        */
       match /marcajes_asistencia/{marcajeId} {
         allow read: if isMiembro(orgId);
-        allow create: if isAuth()
-          && request.resource.data.organizationId == orgId
-          && request.resource.data.keys().hasAll([
-               'trabajadorId', 'tipo', 'timestamp', 'metodo',
-               'hashPrevio', 'hash', 'estado', 'proyectoId'
-             ]);
+        allow create: if false; // Solo Admin SDK vía /api/asistencia/marcar
         allow update: if false; // INMUTABLE — nunca modificar
         allow delete: if false; // INMUTABLE — nunca borrar
       }
 
       /**
+       * asistencia_tails — puntero de cola de la cadena de hashes por
+       * trabajador (hashPrevio del próximo marcaje). Escrito exclusivamente
+       * por /api/asistencia/marcar (Admin SDK) dentro de la misma transacción
+       * que crea el marcaje. Antes NO tenía regla propia y caía en el
+       * catch-all `allow write: if esOwnerOEditor(orgId)` de más abajo — un
+       * trabajador anónimo (QR) nunca es owner/editor, así que ese write
+       * fallaba con "permission-denied" y abortaba toda la transacción: el
+       * flujo público de marcaje por QR estaba roto en producción.
+       */
+      match /asistencia_tails/{trabajadorId} {
+        allow read: if isMiembro(orgId);
+        allow write: if false; // Solo Admin SDK vía /api/asistencia/marcar
+      }
+
+      /**
        * audit_log_asistencia — append-only (trazabilidad legal)
-       * Solo usuarios autenticados pueden crear entradas.
+       * Escrito exclusivamente por /api/asistencia/marcar (Admin SDK), en el
+       * mismo cambio que blindó marcajes_asistencia (jul-2026).
        * NADIE puede update ni delete.
        */
       match /audit_log_asistencia/{auditId} {
         allow read: if esOwnerOEditor(orgId);
-        allow create: if isAuth();
+        allow create: if false; // Solo Admin SDK vía /api/asistencia/marcar
         allow update: if false;
         allow delete: if false;
       }
 
       /**
        * resumen_jornada — calculado automáticamente al registrar marcajes.
-       * Lectura para todos los miembros. Escritura para autenticados (el repositorio
-       * valida la lógica antes de llamar a setDoc).
+       * Escrito exclusivamente por /api/asistencia/marcar (Admin SDK) desde
+       * jul-2026 (antes: `allow write: if isAuth()`, cualquier sesión).
+       * Lectura para todos los miembros de la organización.
        */
       match /resumen_jornada/{resumenId} {
         allow read: if isMiembro(orgId);
-        allow write: if isAuth();
+        allow write: if false; // Solo Admin SDK vía /api/asistencia/marcar
       }
 
       // ── Resto de subcollections de organización (cualquier profundidad) ────

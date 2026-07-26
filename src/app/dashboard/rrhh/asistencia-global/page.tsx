@@ -37,11 +37,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import {
-  asistenciaRepository,
-  type RegistrarMarcajeInput,
-} from "@/lib/repositories/AsistenciaRepository";
-import { db } from "@/lib/firebase";
+import { asistenciaRepository } from "@/lib/repositories/AsistenciaRepository";
 import { RRHHRepository } from "@/lib/repositories/RRHHRepo";
 import type {
   MarcajeAsistencia,
@@ -348,25 +344,30 @@ export default function AsistenciaGlobalPage() {
     setMarcandoCapataz(true);
     setResultadoCapataz(null);
     let ok = 0;
+    // Escritura server-side (fix de seguridad, jul-2026): ver comentario de
+    // cabecera en /api/asistencia/marcar/route.ts. El timestamp de la cadena
+    // de hashes ahora lo pone el reloj del servidor, no el del navegador.
+    const idToken = await user.getIdToken();
     for (const tId of seleccionados) {
       const t = trabajadoresCapataz.find((w) => w.id === tId);
       if (!t) continue;
       try {
-        const input: RegistrarMarcajeInput = {
-          organizationId: orgId,
-          proyectoId: proyectoCapataz,
-          trabajadorId: t.id,
-          trabajadorNombre: `${t.nombres} ${t.apellidos}`.trim(),
-          tipo: tipoCapataz,
-          metodo: "capataz",
-          validadoPor: user.uid,
-          validadoPorNombre: user.displayName ?? "Capataz",
-          geolocalizacion: null,
-          geocerca: null,
-          motivoManual: motivoCapataz || null,
-          rolUsuario: "capataz",
-        };
-        await asistenciaRepository.registrarMarcaje(input);
+        const res = await fetch("/api/asistencia/marcar", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({
+            metodo: "capataz",
+            proyectoId: proyectoCapataz,
+            trabajadorId: t.id,
+            tipo: tipoCapataz,
+            geolocalizacion: null,
+            motivoManual: motivoCapataz || null,
+          }),
+        });
+        if (!res.ok) throw new Error("marcaje falló");
         ok++;
       } catch {
         /* continuar */

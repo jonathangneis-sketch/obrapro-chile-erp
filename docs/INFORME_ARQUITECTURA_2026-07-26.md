@@ -240,6 +240,50 @@ Causa: constantes existentes sin importar y una ruta relativa mal escrita (`../r
 
 **Corregido.** De paso apareció un bug funcional: el buscador del catálogo solo cargaba las partidas de Ñuñoa 2024, ignorando la Biblioteca Nacional 2026 que el resto de la app sí usa.
 
+### 4.7 Cadena de hashes de asistencia firmada con el reloj del dispositivo (ABIERTO → CORREGIDO)
+
+`AsistenciaRepository.registrarMarcaje()` implementa una cadena de hashes SHA-256
+(`hashPrevio + datos → hash`) para cumplir la garantía de inalterabilidad de la
+Resolución Exenta N°38 (DT). Su propio docstring afirmaba: *"el timestamp lo pone
+Firestore (serverTimestamp) — no el dispositivo"*. El código hacía exactamente lo
+contrario:
+
+```ts
+const timestampMs = Date.now();          // reloj del CELULAR del trabajador
+const hash = await buildMarcajeHash(hashPrevio, ..., timestampMs);
+...
+timestamp: timestampMs as unknown as Timestamp,  // se guarda como campo canónico
+```
+
+Cualquier trabajador podía adelantar o atrasar el reloj de su celular y el marcaje
+quedaba con una hora fabricada pero perfectamente autoconsistente — la cadena de
+hashes solo prueba que nadie alteró el registro *después* de creado, no que el
+timestamp de origen sea verdadero. Eso invalida la garantía legal que el sistema
+dice implementar.
+
+**Además era un bug de producción, no solo de seguridad.** `firestore.rules` nunca
+tuvo una regla propia para `organizaciones/{orgId}/asistencia_tails` (el puntero de
+la cadena por trabajador); caía en el catch-all `allow write: if esOwnerOEditor(orgId)`.
+Un trabajador anónimo que escanea el QR **nunca** es owner/editor de la organización,
+así que el `transaction.set(tailRef, ...)` fallaba con "permission-denied" y abortaba
+la transacción completa — **el flujo público de marcaje por QR estaba roto en
+producción**, no solo era manipulable.
+
+**Estado: ✅ CORREGIDO.**
+- Nuevo endpoint `POST /api/asistencia/marcar` (Admin SDK) es ahora la única vía de
+  escritura. El timestamp de la cadena de hashes es `Date.now()` del **servidor**
+  (Node runtime), no del dispositivo.
+- `organizationId`/`proyectoId` se resuelven server-side (del `qr_token` o del
+  custom claim del usuario autenticado) — nunca del body del cliente.
+- `trabajadorNombre` se lee de la nómina real; nunca se confía en el nombre que
+  manda el cliente.
+- `firestore.rules`: `marcajes_asistencia`, `asistencia_tails`,
+  `audit_log_asistencia` y `resumen_jornada` ahora niegan escritura directa del
+  cliente (`if false`) — solo Admin SDK puede escribir.
+- El método de cliente `registrarMarcaje()` (ahora sin llamadores) se eliminó de
+  `AsistenciaRepository.ts` en vez de dejarlo como código muerto con un docstring
+  que contradice lo que hacía.
+
 ---
 
 ## 5. Redundancia eliminada
@@ -385,6 +429,7 @@ Durante la sesión, **dos agentes de IA editaron los mismos archivos en paralelo
 | 9 | **Sin validación contable/legal externa** | 🟠 F29, Ley 20.123 sin firmar | Externo |
 | 10 | **`costoIncurridoEquipos` nunca se alimenta** | 🟡 Costo de maquinaria fuera del control | 1 sprint |
 | 11 | **Offline no implementado en flujos de terreno** | 🟡 Parte diario y APU se pierden sin señal | 1 sprint |
+| ~~12~~ | ~~**Hash-chain de asistencia con reloj del dispositivo** (§4.7)~~ | ✅ **CORREGIDO** — timestamp server-side vía Admin SDK, reglas cerradas | Hecho |
 
 ---
 

@@ -40,7 +40,6 @@ import {
 } from "lucide-react";
 import { signInAnonymously } from "firebase/auth";
 import { auth } from "@/lib/firebase";
-import { asistenciaRepository } from "@/lib/repositories/AsistenciaRepository";
 import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
 import type { QRToken, TipoMarcaje, GeoPoint } from "@/types/asistencia";
 import type { Trabajador } from "@/types/rrhh";
@@ -279,21 +278,29 @@ export default function MarcaAsistenciaPage() {
     setGuardando(true);
     setErrorMsg(null);
     try {
-      const marcaje = await asistenciaRepository.registrarMarcaje({
-        organizationId: qrData.organizationId,
-        proyectoId: qrData.proyectoId,
-        trabajadorId: trabajadorSel.id,
-        trabajadorNombre:
-          `${trabajadorSel.nombres} ${trabajadorSel.apellidos}`.trim(),
-        tipo: tipoSel,
-        metodo: "qr_scan",
-        validadoPor: null,
-        validadoPorNombre: null,
-        geolocalizacion: geo,
-        geocerca: qrData.geocerca,
-        motivoManual: null,
-        rolUsuario: "trabajador",
+      // Escritura server-side (fix de seguridad + bug de producción, jul-2026):
+      // ver comentario de cabecera en /api/asistencia/marcar/route.ts. El
+      // timestamp de la cadena de hashes ahora lo pone el reloj del servidor,
+      // no el del celular del trabajador.
+      const idToken = await auth.currentUser?.getIdToken();
+      const res = await fetch("/api/asistencia/marcar", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
+        },
+        body: JSON.stringify({
+          metodo: "qr_scan",
+          qrToken: token,
+          trabajadorId: trabajadorSel.id,
+          tipo: tipoSel,
+          geolocalizacion: geo,
+        }),
       });
+      const marcaje = await res.json();
+      if (!res.ok) {
+        throw new Error(marcaje.error ?? "Error al registrar el marcaje.");
+      }
       setConfirmado({
         trabajadorNombre:
           `${trabajadorSel.nombres} ${trabajadorSel.apellidos}`.trim(),
