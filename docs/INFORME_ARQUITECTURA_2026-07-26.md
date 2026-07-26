@@ -2,7 +2,7 @@
 
 **Fecha:** 26 de julio de 2026
 **Método:** Auditoría de código fuente, ejecución de build/tests, verificación normativa contra fuentes públicas.
-**Alcance:** 135 rutas, ~85 archivos modificados, 10 commits.
+**Alcance:** 135 rutas, ~194.000 líneas TS/TSX, ~85 archivos modificados, 11 commits.
 
 > **Nota sobre el método.** Todo lo afirmado aquí está verificado leyendo el código, compilando o ejecutando tests. Lo que **no** está verificado se marca explícitamente. Nada de este informe fue asumido a partir de documentación previa: durante la sesión se encontró documentación del propio proyecto que contradecía el código real.
 
@@ -19,7 +19,7 @@
 | **Diferenciador** | Normativa chilena embebida y verificada, no un ERP genérico traducido |
 | **Estado real** | **MVP avanzado, pre-producción.** Compila y despliega; nunca usado por un usuario real en obra |
 | **Plataforma** | Web — Next.js 16.2.4 (Turbopack) |
-| **Offline** | ❌ No hay estrategia offline-first (existe `offlineQueueService`, sin uso sistemático) |
+| **Offline** | ⚠️ Solo marcaje QR (localforage + cola). Parte diario, APU y cubicaciones NO — se pierden sin señal |
 | **Obras/usuarios activos** | ⚠️ Dato del negocio — no determinable desde el código |
 | **Objetivo 90 días** | ⚠️ Pendiente de definición del propietario |
 
@@ -175,7 +175,41 @@ El archivo de 105 columnas exporta el Tipo de Contrato con códigos `0/1/3`. La 
 
 > **Un código errado rechaza la planilla previsional completa, de todos los trabajadores, todos los meses.** Requiere validación de un contador antes de cualquier envío real.
 
-### 4.5 El build de producción estaba roto
+### 4.5 🔴 `qr_tokens` con lectura pública — fuga de datos cross-tenant (ABIERTO)
+
+**Omitido en la primera versión de este informe.** Detectado al contrastar con la
+documentación interna del proyecto (`CONTEXTO_CLAUDE_CODE.md`, riesgo "S1/S2") y
+verificado directamente en `firestore.rules`:
+
+```
+match /qr_tokens/{token} {
+  allow read: if true;   // ← sin autenticación, sin tenancy
+  ...
+}
+```
+
+Cualquiera en Internet que enumere o adivine un id de token puede leer:
+
+- `organizationId` — qué organizaciones existen en la plataforma
+- `proyectoId` y `proyectoNombre` — nombres de obras de terceros
+- `geocerca` — **coordenadas GPS de la faena**
+
+Hay una razón de diseño legítima (el trabajador escanea el QR antes de autenticarse,
+la app necesita leer el token para saber proyecto y geocerca). Pero el efecto es una
+divulgación pública de información comercial y de ubicación física de obras ajenas.
+
+**Severidad:** no permite leer datos de trabajadores de otro tenant, pero sí filtra
+la existencia, nombre y ubicación de las obras de todos los clientes de la plataforma.
+Con un solo tenant en piloto el impacto es nulo; **con dos clientes reales es una fuga
+entre competidores.**
+
+**Fix indicado:** mover la validación del QR a un endpoint server-side, de modo que
+el documento del token nunca sea legible públicamente.
+
+**Estado:** abierto — no corregido en esta sesión. Debe resolverse **antes de
+incorporar la segunda organización real**.
+
+### 4.6 El build de producción estaba roto
 
 `npm run build` fallaba por tres archivos cuyos errores se habían estado filtrando de los chequeos de `tsc` como "trabajo ajeno en curso". **La aplicación no era desplegable.** Reportar "tsc limpio" filtrando esos errores era técnicamente cierto y prácticamente engañoso.
 
@@ -285,9 +319,15 @@ Constantes verificadas contra normativa chilena. **No modificar sin verificar co
 | Tests unitarios | ✅ 345 |
 | Tests de reglas de seguridad | ✅ Contra emulador |
 | Test de cobertura de reglas | ✅ Nuevo (§8.2) |
-| Tests E2E | ❌ No existen |
+| Tests E2E | ✅ Playwright — 4 specs (`auth.setup`, `expediente`, `flujo-critico`, `parte-diario`) |
+| Observabilidad | ✅ Sentry (client + server + edge) |
 | Migraciones de datos | ❌ No hay mecanismo formal |
-| Observabilidad | ⚠️ `console.error`, sin agregador |
+
+> **Corrección (26-07, revisión posterior).** La primera versión de este informe afirmaba
+> "Tests E2E ❌ No existen" y "Observabilidad ⚠️ sin agregador". **Ambas eran falsas**:
+> existen 4 specs de Playwright en `e2e/` y Sentry está configurado en las tres capas.
+> El error vino de no haber inspeccionado `package.json` ni el directorio `e2e/`.
+> Se corrige aquí porque un informe con datos falsos es peor que no tener informe.
 
 ### 8.2 Test de cobertura de reglas — nuevo
 
@@ -312,15 +352,16 @@ Durante la sesión, **dos agentes de IA editaron los mismos archivos en paralelo
 | # | Problema | Impacto | Esfuerzo |
 |---|---|---|---|
 | 1 | **Reglas de Firestore sin desplegar** | 🔴 Bloqueante — todo lo nuevo falla en producción | 5 min |
-| 2 | **Previred columna 12 sin validar** | 🔴 Rechazo de planilla completa, todos los meses | 1 llamada |
-| 3 | **Nunca usado por un usuario real** | 🔴 Bugs invisibles a los tests | 1 semana piloto |
-| 4 | **Libro de Obras Digital inexistente** | 🔴 Incumplimiento OGUC/MINVU | 2 sprints |
-| 5 | **SSO no bloquea acceso a obra** | 🔴 Riesgo legal y humano | 1 sprint |
-| 6 | **Dos agentes sin coordinación** | 🟠 Genera bugs más rápido de lo que se detectan | Decisión |
-| 7 | **Fork `organizationId`/`empresaId`** | 🟠 Mina latente: XOR en reglas | 1 sprint + migración |
-| 8 | **Sin validación contable/legal externa** | 🟠 F29, Ley 20.123 sin firmar | Externo |
-| 9 | **`costoIncurridoEquipos` nunca se alimenta** | 🟡 Costo de maquinaria fuera del control | 1 sprint |
-| 10 | **Sin E2E ni observabilidad** | 🟡 Errores en producción invisibles | Continuo |
+| 2 | **`qr_tokens` con lectura pública** (§4.5) | 🔴 Fuga de nombres y GPS de obras entre clientes | 1 sprint |
+| 3 | **Previred columna 12 sin validar** | 🔴 Rechazo de planilla completa, todos los meses | 1 llamada |
+| 4 | **Nunca usado por un usuario real** | 🔴 Bugs invisibles a los tests | 1 semana piloto |
+| 5 | **Libro de Obras Digital inexistente** | 🔴 Incumplimiento OGUC/MINVU | 2 sprints |
+| 6 | **SSO no bloquea acceso a obra** | 🔴 Riesgo legal y humano | 1 sprint |
+| 7 | **Dos agentes sin coordinación** | 🟠 Genera bugs más rápido de lo que se detectan | Decisión |
+| 8 | **Fork `organizationId`/`empresaId`** | 🟠 Mina latente: XOR en reglas | 1 sprint + migración |
+| 9 | **Sin validación contable/legal externa** | 🟠 F29, Ley 20.123 sin firmar | Externo |
+| 10 | **`costoIncurridoEquipos` nunca se alimenta** | 🟡 Costo de maquinaria fuera del control | 1 sprint |
+| 11 | **Offline no implementado en flujos de terreno** | 🟡 Parte diario y APU se pierden sin señal | 1 sprint |
 
 ---
 
