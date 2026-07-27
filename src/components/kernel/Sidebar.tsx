@@ -66,6 +66,7 @@ import {
   Ruler,
   FileOutput,
   Target,
+  Settings,
 } from "lucide-react";
 
 // ── Tipos ──────────────────────────────────────────────────────────────────
@@ -177,11 +178,11 @@ const MAIN_NAV: NavItem[] = [
   },
 
   {
-    id: "sec_estudios_proyectos",
-    name: "Estudios y Proyectos",
-    icon: FlaskConical,
+    id: "sec_core",
+    name: "Gestión Operativa (Core)",
+    icon: FolderOpen,
     isSection: true,
-    description: "Portafolio, licitaciones e ingeniería",
+    description: "Proyectos, obras y propuestas comerciales",
     accent: "blue",
   },
   {
@@ -200,15 +201,6 @@ const MAIN_NAV: NavItem[] = [
     href: "/dashboard/licitacion",
     badge: "pro",
   },
-
-  {
-    id: "catalogo",
-    name: "Catálogo de Recursos",
-    icon: Package,
-    permission: "proyectos",
-    href: "/dashboard/catalogo",
-    badge: "beta",
-  },
   {
     id: "apus",
     name: "Bases de Datos APU",
@@ -220,10 +212,10 @@ const MAIN_NAV: NavItem[] = [
 
   {
     id: "sec_empresa",
-    name: "Gestión Corporativa",
+    name: "Administración Corporativa",
     icon: Building2,
     isSection: true,
-    description: "Personas, finanzas y cumplimiento",
+    description: "Personal, finanzas y cumplimiento legal",
     accent: "emerald",
   },
   {
@@ -243,56 +235,20 @@ const MAIN_NAV: NavItem[] = [
     badge: "pro",
   },
   {
-    id: "abastecimiento",
-    name: "Abastecimiento y OC",
-    icon: Truck,
-    permission: "control_obra",
-    href: "/dashboard/abastecimiento",
-    badge: "beta",
-  },
-  {
-    id: "activos",
-    name: "Activos y Maquinaria",
-    icon: HardHat,
-    permission: "activos",
-    href: "/dashboard/activos",
-    badge: "pronto",
-  },
-  {
-    id: "crm",
-    name: "Comercial (CRM)",
-    icon: Briefcase,
-    permission: "crm",
-    href: "/dashboard/crm",
-    badge: "beta",
-  },
-  {
     id: "legal",
-    name: "Gestión Legal",
+    name: "Legal y Permisos DOM",
     icon: ShieldCheck,
     permission: "legal",
     href: "/dashboard/legal",
     badge: "pro",
   },
-  {
-    // Una sola entrada al hub, igual que Finanzas, Legal, CRM, Activos y RRHH.
-    // Antes era un submenú con 5 sub-ítems: duplicaba la función del hub, se
-    // desincronizaba de él (le faltaba Auditoría Interna) y dejaba
-    // /dashboard/empresa inalcanzable. El hub agrupa las 6 rutas /empresa/*
-    // en Datos de la Empresa · Visión · Gobierno · Auditoría.
-    id: "empresa-corporativo",
-    name: "Empresa",
-    icon: Building2,
-    href: "/dashboard/empresa",
-    badge: "pro",
-  },
 
   {
-    id: "sec_recursos",
-    name: "Inteligencia y Recursos",
+    id: "sec_inteligencia",
+    name: "Inteligencia y BI",
     icon: Sparkles,
     isSection: true,
-    description: "Reportes, normativa y aprendizaje",
+    description: "Reportes, normativa y asistente IA",
     accent: "purple",
   },
   {
@@ -303,34 +259,33 @@ const MAIN_NAV: NavItem[] = [
     badge: "core",
   },
   {
-    id: "normativa-tecnica",
-    name: "Normativa y Calidad",
-    icon: ScrollText,
-    permission: "proyectos",
-    href: "/dashboard/normativas",
-    badge: "core",
-  },
-  {
-    id: "biblioteca",
-    name: "Biblioteca Técnica",
-    icon: BookOpen,
-    href: "/dashboard/biblioteca",
-    badge: "beta",
-  },
-  {
-    id: "academia",
-    name: "Academia ObraPro",
-    icon: GraduationCap,
-    href: "/dashboard/academia",
-    badge: "beta",
-  },
-  {
     id: "ia",
-    name: "IA ObraPro",
+    name: "Asistente IA y Biblioteca",
     icon: Sparkles,
     permission: "ia",
     href: "/dashboard/ia",
     badge: "core",
+  },
+
+  {
+    id: "sec_config",
+    name: "Sistema",
+    icon: Settings,
+    isSection: true,
+    description: "Configuración, equipo y cuenta",
+    accent: "amber",
+  },
+  {
+    id: "configuracion",
+    name: "Configuración y Equipo",
+    icon: Settings,
+    href: "/dashboard/configuracion",
+  },
+  {
+    id: "empresa-perfil",
+    name: "Perfil de Empresa",
+    icon: Building2,
+    href: "/dashboard/empresa/perfil",
   },
 ];
 
