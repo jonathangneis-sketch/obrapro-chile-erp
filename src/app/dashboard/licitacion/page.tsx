@@ -31,10 +31,11 @@ import { motion, AnimatePresence } from "framer-motion";
 import { PDFService } from "@/lib/services/pdfService";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { LicitacionesClient } from "@/app/dashboard/licitaciones/LicitacionesClient";
 
 /* ─────────────────────────── tipos ─────────────────────────────────── */
 
-type TabType = "pipeline" | "metodologia" | "auditoria" | "contratos";
+type TabType = "pipeline" | "mercadopublico" | "metodologia" | "auditoria" | "contratos";
 
 interface ChecklistItem {
   id: string;
@@ -118,6 +119,16 @@ export default function LicitacionPage() {
     }
   }, [user, sesion]);
 
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const tab = params.get("tab") as TabType;
+      if (tab && ["pipeline", "mercadopublico", "metodologia", "auditoria", "contratos"].includes(tab)) {
+        setActiveTab(tab);
+      }
+    }
+  }, []);
+
   const toggleCheck = (id: string) => {
     setChecklist((prev) => prev.map((item) => (item.id === id ? { ...item, checked: !item.checked } : item)));
   };
@@ -146,6 +157,7 @@ export default function LicitacionPage() {
 
   const tabs: { id: TabType; label: string; icon: React.ElementType }[] = [
     { id: "pipeline", label: "Pipeline Comercial", icon: TrendingUp },
+    { id: "mercadopublico", label: "Buscador MercadoPúblico", icon: Search },
     { id: "metodologia", label: "Guía de Postulación", icon: BookOpen },
     { id: "auditoria", label: "Auditoría Legal 19.886", icon: CheckSquare },
     { id: "contratos", label: "Bases y Contratos", icon: FileSignature },
@@ -170,13 +182,13 @@ export default function LicitacionPage() {
           </div>
           <div className="flex items-center gap-4">
             {activeTab === "pipeline" && (
-              <Link
-                href="/dashboard/licitaciones"
-                className="flex items-center gap-2 bg-[#0052A3] hover:bg-[#004282] text-white px-4 py-2 rounded-lg text-[12px] font-bold transition-all shadow-sm"
+              <button
+                onClick={() => setActiveTab("mercadopublico")}
+                className="flex items-center gap-2 bg-[#0052A3] hover:bg-[#004282] text-white px-4 py-2 rounded-lg text-[12px] font-bold transition-all shadow-sm cursor-pointer"
               >
                 <Search size={14} />
                 Buscar en Mercado Público
-              </Link>
+              </button>
             )}
             <div className="flex items-center gap-3 bg-[var(--bg-surface)] border border-[var(--border-default)] px-3 py-1.5 rounded-full">
               <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -217,6 +229,13 @@ export default function LicitacionPage() {
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.2 }}
           >
+            {/* ── BUSCADOR MERCADO PÚBLICO REAL ── */}
+            {activeTab === "mercadopublico" && (
+              <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-6 shadow-sm">
+                <LicitacionesClient />
+              </div>
+            )}
+
             {/* ── PIPELINE COMERCIAL REAL ── */}
             {activeTab === "pipeline" && (
               <div className="space-y-6">

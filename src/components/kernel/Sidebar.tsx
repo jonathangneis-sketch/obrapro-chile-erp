@@ -73,7 +73,7 @@ type SubItem = {
   name: string;
   href: string;
   icon: React.ElementType;
-  badge?: "beta" | "pronto";
+  badge?: "beta" | "pronto" | "pro" | "core" | "nuevo" | string;
 };
 type SectionAccent = "blue" | "emerald" | "purple" | "amber";
 
@@ -84,7 +84,7 @@ type NavItem = {
   href?: string;
   permission?: string;
   sub?: SubItem[];
-  badge?: "beta" | "pronto";
+  badge?: "beta" | "pronto" | "pro" | "core" | "nuevo" | string;
   isSection?: boolean;
   description?: string;
   accent?: SectionAccent;
@@ -94,14 +94,14 @@ type ProjectSub = {
   name: string;
   icon: React.ElementType;
   href: (id: string) => string;
-  badge?: "beta" | "pronto";
+  badge?: "beta" | "pronto" | "pro" | "core" | "nuevo" | string;
 };
 type ProjectGroup = {
   id: string;
   name: string;
   icon: React.ElementType;
   href?: (id: string) => string;
-  badge?: "beta" | "pronto";
+  badge?: "beta" | "pronto" | "pro" | "core" | "nuevo" | string;
   sub?: ProjectSub[];
   isSection?: boolean;
   description?: string;
@@ -190,6 +190,7 @@ const MAIN_NAV: NavItem[] = [
     icon: FolderOpen,
     permission: "proyectos",
     href: "/dashboard/proyectos",
+    badge: "core",
   },
   {
     id: "licitacion",
@@ -197,6 +198,7 @@ const MAIN_NAV: NavItem[] = [
     icon: Gavel,
     permission: "crm",
     href: "/dashboard/licitacion",
+    badge: "pro",
   },
 
   {
@@ -205,6 +207,7 @@ const MAIN_NAV: NavItem[] = [
     icon: Package,
     permission: "proyectos",
     href: "/dashboard/catalogo",
+    badge: "beta",
   },
   {
     id: "apus",
@@ -212,6 +215,7 @@ const MAIN_NAV: NavItem[] = [
     icon: GitMerge,
     permission: "proyectos",
     href: "/dashboard/apus",
+    badge: "core",
   },
 
   {
@@ -228,6 +232,7 @@ const MAIN_NAV: NavItem[] = [
     icon: Users,
     permission: "rrhh",
     href: "/dashboard/rrhh",
+    badge: "core",
   },
   {
     id: "finanzas",
@@ -235,6 +240,7 @@ const MAIN_NAV: NavItem[] = [
     icon: DollarSign,
     permission: "finanzas",
     href: "/dashboard/finanzas",
+    badge: "pro",
   },
   {
     id: "abastecimiento",
@@ -242,6 +248,7 @@ const MAIN_NAV: NavItem[] = [
     icon: Truck,
     permission: "control_obra",
     href: "/dashboard/abastecimiento",
+    badge: "beta",
   },
   {
     id: "activos",
@@ -249,6 +256,7 @@ const MAIN_NAV: NavItem[] = [
     icon: HardHat,
     permission: "activos",
     href: "/dashboard/activos",
+    badge: "pronto",
   },
   {
     id: "crm",
@@ -256,6 +264,7 @@ const MAIN_NAV: NavItem[] = [
     icon: Briefcase,
     permission: "crm",
     href: "/dashboard/crm",
+    badge: "beta",
   },
   {
     id: "legal",
@@ -263,6 +272,7 @@ const MAIN_NAV: NavItem[] = [
     icon: ShieldCheck,
     permission: "legal",
     href: "/dashboard/legal",
+    badge: "pro",
   },
   {
     // Una sola entrada al hub, igual que Finanzas, Legal, CRM, Activos y RRHH.
@@ -274,6 +284,7 @@ const MAIN_NAV: NavItem[] = [
     name: "Empresa",
     icon: Building2,
     href: "/dashboard/empresa",
+    badge: "pro",
   },
 
   {
@@ -289,6 +300,7 @@ const MAIN_NAV: NavItem[] = [
     name: "Reportes y BI",
     icon: PieChart,
     href: "/dashboard/reportes",
+    badge: "core",
   },
   {
     id: "normativa-tecnica",
@@ -296,18 +308,21 @@ const MAIN_NAV: NavItem[] = [
     icon: ScrollText,
     permission: "proyectos",
     href: "/dashboard/normativas",
+    badge: "core",
   },
   {
     id: "biblioteca",
     name: "Biblioteca Técnica",
     icon: BookOpen,
     href: "/dashboard/biblioteca",
+    badge: "beta",
   },
   {
     id: "academia",
     name: "Academia ObraPro",
     icon: GraduationCap,
     href: "/dashboard/academia",
+    badge: "beta",
   },
   {
     id: "ia",
@@ -315,6 +330,7 @@ const MAIN_NAV: NavItem[] = [
     icon: Sparkles,
     permission: "ia",
     href: "/dashboard/ia",
+    badge: "core",
   },
 ];
 
@@ -426,18 +442,38 @@ const PROJECT_GROUPS: ProjectGroup[] = [
 ];
 
 // ── Badge ──────────────────────────────────────────────────────────────────
-function Badge({ tipo }: { tipo: "beta" | "pronto" }) {
-  const isBeta = tipo === "beta";
+function Badge({ tipo }: { tipo: "beta" | "pronto" | "pro" | "core" | "nuevo" | string }) {
+  if (tipo === "core") {
+    return (
+      <span className="text-[8px] font-extrabold px-[5px] py-[1.5px] rounded-[4px] tracking-wider uppercase flex-shrink-0 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+        CORE
+      </span>
+    );
+  }
+  if (tipo === "pro") {
+    return (
+      <span className="text-[8px] font-extrabold px-[5px] py-[1.5px] rounded-[4px] tracking-wider uppercase flex-shrink-0 bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+        PRO
+      </span>
+    );
+  }
+  if (tipo === "beta") {
+    return (
+      <span className="text-[8px] font-extrabold px-[5px] py-[1.5px] rounded-[4px] tracking-wider uppercase flex-shrink-0 bg-[#FF6B00]/15 text-[#FF6B00] border border-[#FF6B00]/20">
+        BETA
+      </span>
+    );
+  }
+  if (tipo === "nuevo") {
+    return (
+      <span className="text-[8px] font-extrabold px-[5px] py-[1.5px] rounded-[4px] tracking-wider uppercase flex-shrink-0 bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/20">
+        NUEVO
+      </span>
+    );
+  }
   return (
-    <span
-      className={cn(
-        "text-[8px] font-extrabold px-[5px] py-[1.5px] rounded-[4px] tracking-wider uppercase flex-shrink-0",
-        isBeta
-          ? "bg-[#FF6B00]/10 text-[#FF6B00]"
-          : "bg-[var(--bg-elevated)] text-[var(--text-muted)]",
-      )}
-    >
-      {isBeta ? "BETA" : "PRONTO"}
+    <span className="text-[8px] font-extrabold px-[5px] py-[1.5px] rounded-[4px] tracking-wider uppercase flex-shrink-0 bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
+      {tipo === "pronto" ? "PRONTO" : tipo.toUpperCase()}
     </span>
   );
 }

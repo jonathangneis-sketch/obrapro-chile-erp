@@ -1,12 +1,10 @@
-import React from 'react';
-import { LicitacionesClient } from './LicitacionesClient';
+import { redirect } from "next/navigation";
 
-export default function LicitacionesPage() {
-  return (
-    <div className="min-h-screen bg-[#050505] text-white">
-      <div className="max-w-[1600px] mx-auto p-4 md:p-8">
-        <LicitacionesClient />
-      </div>
-    </div>
-  );
+/**
+ * Redirección al Hub Unificado de Licitaciones y Estudios.
+ * Eliminamos la duplicidad de rutas (/licitaciones vs /licitacion)
+ * manteniendo el buscador de MercadoPúblico disponible en una pestaña dedicada.
+ */
+export default function LicitacionesRedirectPage() {
+  redirect("/dashboard/licitacion?tab=mercadopublico");
 }
