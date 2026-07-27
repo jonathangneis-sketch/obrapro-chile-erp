@@ -96,3 +96,5 @@ verificar_resultado.txt
 
 # Logs de verificacion locales (Tailwind v4 escanea todo archivo no ignorado)
 _verificacion*.txt
+
+.vercel

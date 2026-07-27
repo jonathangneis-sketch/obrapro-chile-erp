@@ -8,7 +8,7 @@ import {
   RATE_LIMIT_CONFIGS,
 } from "@/lib/infrastructure/rateLimiter";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const resend = new Resend(process.env.RESEND_API_KEY || "re_123456789_dummy_for_build");
 
 /**
  * SEGURIDAD — Prevención de enumeración de cuentas:
