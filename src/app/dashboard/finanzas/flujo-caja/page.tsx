@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import React, { useEffect, useState, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -198,6 +199,7 @@ function FlujoCajaModule() {
         setFacturas(docs);
       } catch (err) {
         console.error("[FlujoCaja] Error Firestore:", err);
+        toast.error("Ocurrió un error en la operación.");
         setFacturas([]);
       } finally {
         setLoading(false);

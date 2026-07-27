@@ -93,17 +93,17 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
     // Optimistic calculation
     const factorLeyes =
       snapshot.categoria === "MANO_OBRA" ? 1 + apu.leyesSocialesPct : 1;
-    newDetail.subtotal = Math.round(
-      newDetail.rendimiento *
+    newDetail.subtotal = Number(
+      (newDetail.rendimiento *
         newDetail.factorAjuste *
         snapshot.precioSnapshot *
-        factorLeyes,
+        factorLeyes).toFixed(2)
     );
 
     setApu((prev) => ({
       ...prev,
       detalles: [...prev.detalles, newDetail],
-      costoDirecto: prev.costoDirecto + newDetail.subtotal,
+      costoDirecto: Number((prev.costoDirecto + newDetail.subtotal).toFixed(2)),
     }));
     setIsModalOpen(false);
   };
@@ -122,18 +122,18 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
             updated.recurso.categoria === "MANO_OBRA"
               ? 1 + prev.leyesSocialesPct
               : 1;
-          updated.subtotal = Math.round(
-            updated.rendimiento *
+          updated.subtotal = Number(
+            (updated.rendimiento *
               updated.factorAjuste *
               updated.recurso.precioSnapshot *
-              factorLeyes,
+              factorLeyes).toFixed(2)
           );
           return updated;
         }
         return d;
       });
 
-      const newTotal = newDetails.reduce((sum, d) => sum + d.subtotal, 0);
+      const newTotal = Number(newDetails.reduce((sum, d) => sum + d.subtotal, 0).toFixed(2));
 
       return {
         ...prev,
@@ -146,7 +146,7 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
   const handleDeleteDetail = (detailId: string) => {
     setApu((prev) => {
       const newDetails = prev.detalles.filter((d) => d.id !== detailId);
-      const newTotal = newDetails.reduce((sum, d) => sum + d.subtotal, 0);
+      const newTotal = Number(newDetails.reduce((sum, d) => sum + d.subtotal, 0).toFixed(2));
       return { ...prev, detalles: newDetails, costoDirecto: newTotal };
     });
   };
@@ -164,29 +164,24 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
     return (
       <div className="mb-6">
         <div
-          className="flex justify-between items-center px-4 py-2 rounded-t-lg"
+          className="flex justify-between items-center px-6 py-4 rounded-t-2xl relative overflow-hidden"
           style={{
             background: "var(--bg-elevated)",
-            border: "1px solid var(--border-default)",
+            border: "1px solid var(--border-subtle)",
             borderBottom: "none",
           }}
         >
-          <h3
-            className="font-semibold"
-            style={{ color: "var(--text-primary)" }}
-          >
+          <div className="absolute inset-0 bg-gradient-to-r from-[var(--primary)]/5 to-transparent pointer-events-none" />
+          <h3 className="font-extrabold text-[13px] uppercase tracking-[0.15em] text-[var(--text-primary)] relative z-10 flex items-center gap-2">
             {title}
           </h3>
-          <span
-            className="font-mono font-medium"
-            style={{ color: "var(--text-secondary)" }}
-          >
+          <span className="font-mono font-bold text-[14px] text-[var(--text-primary)] relative z-10 bg-[var(--bg-base)] px-3 py-1 rounded-lg border border-[var(--border-subtle)] shadow-sm">
             ${categorySubtotal.toLocaleString()}
           </span>
         </div>
         <div
-          className="rounded-b-lg overflow-hidden"
-          style={{ border: "1px solid var(--border-default)" }}
+          className="rounded-b-2xl overflow-hidden shadow-sm"
+          style={{ border: "1px solid var(--border-subtle)" }}
         >
           {items.length === 0 ? (
             <div
@@ -199,25 +194,21 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
               No hay recursos en esta categoría.
             </div>
           ) : (
-            <table className="w-full text-sm text-left">
+            <table className="w-full text-left">
               <thead
-                style={{
-                  background: "var(--bg-elevated)",
-                  color: "var(--text-secondary)",
-                  borderBottom: "1px solid var(--border-subtle)",
-                }}
+                className="bg-[var(--bg-base)] text-[10px] uppercase font-bold tracking-[0.2em] text-[var(--text-secondary)] border-b border-[var(--border-subtle)]"
               >
                 <tr>
-                  <th className="px-4 py-2 w-1/3">Recurso (Snapshot)</th>
-                  <th className="px-4 py-2 text-center">Unidad</th>
-                  <th className="px-4 py-2 text-right">Rendimiento</th>
-                  <th className="px-4 py-2 text-right">Ajuste (%)</th>
-                  <th className="px-4 py-2 text-right">P. Unitario</th>
-                  <th className="px-4 py-2 text-right">Subtotal</th>
-                  <th className="px-4 py-2 text-center w-12"></th>
+                  <th className="px-6 py-4 w-1/3">Recurso (Snapshot)</th>
+                  <th className="px-6 py-4 text-center">Unidad</th>
+                  <th className="px-6 py-4 text-right">Rendimiento</th>
+                  <th className="px-6 py-4 text-right">Ajuste (%)</th>
+                  <th className="px-6 py-4 text-right">P. Unitario</th>
+                  <th className="px-6 py-4 text-right">Subtotal</th>
+                  <th className="px-6 py-4 text-center w-16"></th>
                 </tr>
               </thead>
-              <tbody style={{ background: "var(--bg-surface)" }}>
+              <tbody className="bg-[var(--bg-surface)] divide-y divide-[var(--border-subtle)]">
                 {items.map((detail) => (
                   <tr
                     key={detail.id}
@@ -229,27 +220,16 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
                       (e.currentTarget.style.background = "transparent")
                     }
                   >
-                    <td className="px-4 py-2">
-                      <p
-                        className="font-medium"
-                        style={{ color: "var(--text-primary)" }}
-                      >
-                        {detail.recurso.descripcion}
-                      </p>
-                      <p
-                        className="text-xs font-mono"
-                        style={{ color: "var(--text-muted)" }}
-                      >
-                        {detail.recurso.codigo}
-                      </p>
+                    <td className="px-6 py-4">
+                      <p className="font-bold text-[13px] text-[var(--text-primary)] mb-1">{detail.recurso.descripcion}</p>
+                      <p className="text-[11px] font-mono text-[var(--text-muted)] bg-[var(--bg-base)] inline-block px-1.5 py-0.5 rounded">{detail.recurso.codigo}</p>
                     </td>
-                    <td
-                      className="px-4 py-2 text-center"
-                      style={{ color: "var(--text-secondary)" }}
-                    >
-                      {detail.recurso.unidad}
+                    <td className="px-6 py-4 text-center">
+                      <span className="text-[11px] font-medium text-[var(--text-secondary)] bg-[var(--bg-base)] px-2 py-1 rounded border border-[var(--border-default)]">
+                        {detail.recurso.unidad}
+                      </span>
                     </td>
-                    <td className="px-4 py-2 text-right">
+                    <td className="px-6 py-4 text-right">
                       <input
                         type="number"
                         min="0"
@@ -262,15 +242,10 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
                             Number(e.target.value),
                           )
                         }
-                        className="w-24 text-right px-2 py-1 rounded focus:outline-none"
-                        style={{
-                          background: "var(--bg-elevated)",
-                          border: "1px solid var(--border-default)",
-                          color: "var(--text-primary)",
-                        }}
+                        className="w-24 text-right px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 transition-shadow bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[13px] font-bold text-[var(--text-primary)] shadow-inner"
                       />
                     </td>
-                    <td className="px-4 py-2 text-right">
+                    <td className="px-6 py-4 text-right">
                       <input
                         type="number"
                         min="0"
@@ -284,25 +259,14 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
                             1 + val / 100,
                           );
                         }}
-                        className="w-16 text-right px-2 py-1 rounded focus:outline-none"
-                        style={{
-                          background: "var(--bg-elevated)",
-                          border: "1px solid var(--border-default)",
-                          color: "var(--text-primary)",
-                        }}
+                        className="w-20 text-right px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 transition-shadow bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[13px] font-bold text-[var(--text-primary)] shadow-inner"
                       />
                     </td>
-                    <td
-                      className="px-4 py-2 text-right"
-                      style={{ color: "var(--text-secondary)" }}
-                    >
-                      ${detail.recurso.precioSnapshot.toLocaleString()}
+                    <td className="px-6 py-4 text-right text-[13px] font-medium text-[var(--text-secondary)]">
+                      ${detail.recurso.precioSnapshot.toLocaleString("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </td>
-                    <td
-                      className="px-4 py-2 text-right font-medium"
-                      style={{ color: "var(--text-primary)" }}
-                    >
-                      ${detail.subtotal.toLocaleString()}
+                    <td className="px-6 py-4 text-right text-[14px] font-black tracking-tight text-[var(--text-primary)]">
+                      ${detail.subtotal.toLocaleString("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </td>
                     <td className="px-4 py-2 text-center">
                       <button
@@ -330,57 +294,34 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
   };
 
   return (
-    <div
-      className="flex flex-col h-full"
-      style={{ background: "var(--bg-base)" }}
-    >
+    <div className="flex flex-col h-full bg-[var(--bg-base)]">
       {/* HEADER */}
-      <div
-        className="p-6 shrink-0 shadow-sm z-10"
-        style={{
-          background: "var(--bg-surface)",
-          borderBottom: "1px solid var(--border-default)",
-        }}
-      >
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="p-6 shrink-0 z-10 bg-[var(--bg-surface)]/80 backdrop-blur-xl border-b border-[var(--border-subtle)] shadow-sm">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
           <div className="col-span-2 md:col-span-1">
-            <label
-              className="block text-xs font-medium mb-1"
-              style={{ color: "var(--text-muted)" }}
-            >
+            <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2">
               Descripción de la Partida
             </label>
             <input
               type="text"
               value={apu.descripcion}
-              onChange={(e) =>
-                handleUpdateHeader("descripcion", e.target.value)
-              }
-              className={`${inlineInputCls} font-medium`}
-              style={inlineInputStyle}
+              onChange={(e) => handleUpdateHeader("descripcion", e.target.value)}
+              className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 px-4 py-2.5 rounded-xl font-bold transition-all shadow-inner"
             />
           </div>
           <div>
-            <label
-              className="block text-xs font-medium mb-1"
-              style={{ color: "var(--text-muted)" }}
-            >
+            <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2">
               Unidad
             </label>
             <input
               type="text"
               value={apu.unidad}
               onChange={(e) => handleUpdateHeader("unidad", e.target.value)}
-              className={inlineInputCls}
-              style={inlineInputStyle}
+              className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 px-4 py-2.5 rounded-xl font-bold transition-all shadow-inner text-center"
             />
           </div>
           <div>
-            <label
-              className="block text-xs font-medium mb-1"
-              style={{ color: "var(--text-muted)" }}
-              title="Para Carta Gantt"
-            >
+            <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2" title="Para Carta Gantt">
               Rendimiento (Cant/Día)
             </label>
             <input
@@ -388,19 +329,12 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
               min="0"
               step="0.01"
               value={apu.rendimientoDiario}
-              onChange={(e) =>
-                handleUpdateHeader("rendimientoDiario", Number(e.target.value))
-              }
-              className={inlineInputCls}
-              style={inlineInputStyle}
+              onChange={(e) => handleUpdateHeader("rendimientoDiario", Number(e.target.value))}
+              className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 px-4 py-2.5 rounded-xl font-bold transition-all shadow-inner text-right"
             />
           </div>
           <div>
-            <label
-              className="block text-xs font-medium mb-1"
-              style={{ color: "var(--text-muted)" }}
-              title="Aplica sobre MO"
-            >
+            <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-2" title="Aplica sobre MO">
               Leyes Sociales (%)
             </label>
             <input
@@ -408,76 +342,44 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
               min="0"
               step="1"
               value={Math.round(apu.leyesSocialesPct * 100)}
-              onChange={(e) =>
-                handleUpdateHeader(
-                  "leyesSocialesPct",
-                  Number(e.target.value) / 100,
-                )
-              }
-              className={inlineInputCls}
-              style={inlineInputStyle}
+              onChange={(e) => handleUpdateHeader("leyesSocialesPct", Number(e.target.value) / 100)}
+              className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 px-4 py-2.5 rounded-xl font-bold transition-all shadow-inner text-right"
             />
           </div>
         </div>
 
-        <div className="flex justify-between items-center mt-6">
+        <div className="flex justify-between items-center mt-6 pt-6 border-t border-[var(--border-subtle)]/50">
           <button
             onClick={() => setIsModalOpen(true)}
-            className="text-sm px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors font-medium shadow-sm"
-            style={{
-              background: "var(--bg-surface)",
-              border: "1px solid rgba(45,107,228,0.3)",
-              color: "var(--primary)",
-            }}
-            onMouseEnter={(e) =>
-              (e.currentTarget.style.background = "rgba(45,107,228,0.06)")
-            }
-            onMouseLeave={(e) =>
-              (e.currentTarget.style.background = "var(--bg-surface)")
-            }
+            className="text-[12px] px-5 py-2.5 rounded-full flex items-center gap-2 transition-all font-bold shadow-sm bg-[var(--primary)]/10 text-[var(--primary)] border border-[var(--primary)]/20 hover:bg-[var(--primary)]/20 hover:shadow-md hover:-translate-y-0.5"
           >
             <Plus className="w-4 h-4" />
             Inyectar Recurso desde Catálogo
           </button>
 
-          <div className="flex items-center gap-3">
-            <div
-              className="text-xs flex items-center gap-1.5 min-w-[140px] justify-end"
-              style={{ color: "var(--text-muted)" }}
-            >
-              {savingState === "SAVING" && (
-                <span className="animate-pulse">Guardando...</span>
-              )}
+          <div className="flex items-center gap-4 bg-[var(--bg-elevated)] px-4 py-2 rounded-full border border-[var(--border-subtle)] shadow-inner">
+            <div className="text-[11px] font-bold uppercase tracking-wider flex items-center gap-2 min-w-[150px] justify-end text-[var(--text-muted)]">
+              {savingState === "SAVING" && <span className="animate-pulse text-[var(--primary)]">Guardando...</span>}
               {savingState === "SAVED" && (
                 <>
-                  <CheckCircle2
-                    className="w-3.5 h-3.5"
-                    style={{ color: "#10b981" }}
-                  />
-                  <span style={{ color: "#10b981" }}>
-                    Guardado {lastSavedTime}
-                  </span>
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                  <span className="text-emerald-500">Guardado {lastSavedTime}</span>
                 </>
               )}
               {savingState === "ERROR" && (
                 <>
-                  <AlertCircle
-                    className="w-3.5 h-3.5"
-                    style={{ color: "#ef4444" }}
-                  />
-                  <span style={{ color: "#ef4444" }}>Error al guardar</span>
+                  <AlertCircle className="w-3.5 h-3.5 text-rose-500" />
+                  <span className="text-rose-500">Error al guardar</span>
                 </>
               )}
             </div>
+            <div className="w-px h-4 bg-[var(--border-default)]" />
             <button
               onClick={() => saveApu(apu)}
-              className="text-sm px-4 py-1.5 rounded-lg flex items-center gap-2 transition-opacity shadow-sm"
-              style={{ background: "var(--primary)", color: "#fff" }}
-              onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.88")}
-              onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
+              className="text-[11px] uppercase tracking-wider px-4 py-1.5 rounded-full flex items-center gap-2 transition-all shadow-sm bg-[var(--primary)] text-white font-bold hover:shadow-md hover:bg-blue-600"
             >
-              <Save className="w-4 h-4" />
-              Forzar Guardado
+              <Save className="w-3.5 h-3.5" />
+              Forzar
             </button>
           </div>
         </div>
@@ -497,42 +399,21 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
       </div>
 
       {/* FOOTER */}
-      <div
-        className="p-4 shrink-0 flex justify-between items-center z-20"
-        style={{
-          background: "var(--bg-base)",
-          borderTop: "1px solid var(--border-default)",
-          boxShadow: "0 -4px 6px -1px rgba(0,0,0,0.06)",
-          color: "var(--text-primary)",
-        }}
-      >
+      <div className="p-6 shrink-0 flex justify-between items-center z-20 bg-[var(--bg-surface)]/90 backdrop-blur-md border-t border-[var(--border-subtle)] shadow-[0_-4px_24px_rgba(0,0,0,0.05)]">
         <div>
-          <p
-            className="text-xs uppercase tracking-wider font-semibold"
-            style={{ color: "var(--text-muted)" }}
-          >
+          <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)] mb-1">
             Resumen de Costo Directo
           </p>
-          <p
-            className="text-sm mt-1"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Leyes Sociales aplicadas: {Math.round(apu.leyesSocialesPct * 100)}%
-            sobre Mano de Obra
+          <p className="text-[12px] font-bold text-[var(--text-secondary)] bg-[var(--bg-elevated)] px-3 py-1 rounded-full border border-[var(--border-subtle)]">
+            Leyes Sociales: <span className="text-[var(--text-primary)]">{Math.round(apu.leyesSocialesPct * 100)}%</span> s/Mano de Obra
           </p>
         </div>
-        <div className="text-right">
-          <p
-            className="text-xs uppercase tracking-wider font-semibold"
-            style={{ color: "var(--text-muted)" }}
-          >
+        <div className="text-right flex items-center gap-6">
+          <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
             Total Partida
           </p>
-          <p
-            className="text-3xl font-bold font-mono tracking-tight"
-            style={{ color: "#10b981" }}
-          >
-            ${apu.costoDirecto.toLocaleString()}
+          <p className="text-4xl font-black font-mono tracking-tighter text-emerald-500 drop-shadow-sm">
+            ${apu.costoDirecto.toLocaleString("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </p>
         </div>
       </div>

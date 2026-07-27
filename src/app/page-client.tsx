@@ -37,16 +37,16 @@ import {
 
 // ── Paleta fija del landing (espejo del design system interno) ────────────────
 const C = {
-  base: "#0B0E13",
-  surface: "#10141B",
-  elevated: "#161B24",
-  line: "#1F2632",
-  lineSoft: "#171D27",
-  blue: "#2D6BE4",
-  orange: "#FF6B2B",
-  text: "#E8ECF2",
-  textSec: "#97A3B4",
-  textMuted: "#5C6878",
+  base: "#FAFAFA",     // zinc-50
+  surface: "#FFFFFF",  // white
+  elevated: "#F4F4F5", // zinc-100
+  line: "#E4E4E7",     // zinc-200
+  lineSoft: "#F4F4F5", // zinc-100
+  blue: "#2563EB",     // blue-600 (Blueprint)
+  orange: "#EA580C",   // orange-600
+  text: "#09090B",     // zinc-950
+  textSec: "#52525B",  // zinc-600
+  textMuted: "#A1A1AA",// zinc-400
 };
 
 // ── Animaciones del sistema ───────────────────────────────────────────────────
@@ -68,10 +68,10 @@ function BlueprintGrid() {
       className="pointer-events-none absolute inset-0"
       style={{
         backgroundImage: `
-          linear-gradient(to right, rgba(45,107,228,0.055) 1px, transparent 1px),
-          linear-gradient(to bottom, rgba(45,107,228,0.055) 1px, transparent 1px),
-          linear-gradient(to right, rgba(45,107,228,0.028) 1px, transparent 1px),
-          linear-gradient(to bottom, rgba(45,107,228,0.028) 1px, transparent 1px)
+          linear-gradient(to right, rgba(0,0,0,0.04) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(0,0,0,0.04) 1px, transparent 1px),
+          linear-gradient(to right, rgba(0,0,0,0.02) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(0,0,0,0.02) 1px, transparent 1px)
         `,
         backgroundSize: "120px 120px, 120px 120px, 24px 24px, 24px 24px",
         maskImage:

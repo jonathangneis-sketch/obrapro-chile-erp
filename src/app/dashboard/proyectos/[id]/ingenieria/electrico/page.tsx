@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 /**
  * INSTALACIÓN ELÉCTRICA — Planilla de Cálculo Profesional
@@ -1284,6 +1285,7 @@ function ElectricoPageOld() {
       );
     } catch (err) {
       console.error("[ExportPDF] Error generando memoria eléctrica:", err);
+      toast.error("Ocurrió un error en la operación.");
     }
   }, [
     nombreTablero,

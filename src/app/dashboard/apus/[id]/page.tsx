@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -26,6 +27,7 @@ export default function APUBuilderPage() {
         }
       } catch (error) {
         console.error(error);
+        toast.error("Ocurrió un error en la operación.");
       } finally {
         setLoading(false);
       }

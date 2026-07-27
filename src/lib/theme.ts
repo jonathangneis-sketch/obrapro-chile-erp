@@ -411,9 +411,9 @@ export const NAV_MODULES: NavModule[] = [
   { id: "fin-tes", label: "Tesorería", description: "Conciliación bancaria", href: "/dashboard/finanzas/tesoreria", icon: Wallet, permission: "view_dashboard", group: "Tesorería" },
 
   // --- ABASTECIMIENTO ---
-  { id: "abast-oc", label: "Órdenes de Compra", description: "Emisión de OC", href: "/dashboard/abastecimiento/oc", icon: ShoppingCart, permission: "view_dashboard", group: "Gestión de Compras" },
+  { id: "abast-oc", label: "Órdenes de Compra", description: "Emisión de OC", href: "/dashboard/abastecimiento/ordenes-compra", icon: ShoppingCart, permission: "view_dashboard", group: "Gestión de Compras" },
   { id: "abast-prov", label: "Proveedores", description: "Cuentas corrientes", href: "/dashboard/abastecimiento/proveedores", icon: Users, permission: "view_dashboard", group: "Red de Proveedores" },
-  { id: "abast-bod", label: "Bodega y Recepción", description: "Guías y despachos", href: "/dashboard/abastecimiento/bodega", icon: Package, permission: "view_dashboard", group: "Control de Inventario" },
+  { id: "abast-bod", label: "Bodega y Recepción", description: "Guías y despachos", href: "/dashboard/abastecimiento/bodega-central", icon: Package, permission: "view_dashboard", group: "Control de Inventario" },
 
   // --- EMPRESA ---
   { id: "emp-est", label: "Estrategia y Metas", description: "OKRs y KPIs", href: "/dashboard/empresa/estrategia", icon: Target, permission: "view_dashboard", group: "Visión y Objetivos" },

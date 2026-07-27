@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 import Link from "next/link";
 /**
  * GAS DOMICILIARIO — Unified Master Page (DS N°66/2007 SEC)
@@ -451,6 +452,7 @@ export default function GasPage() {
       });
     } catch (e) {
       console.error(e);
+      toast.error("Ocurrió un error en la operación.");
     } finally {
       setIsExportingGas(false);
     }

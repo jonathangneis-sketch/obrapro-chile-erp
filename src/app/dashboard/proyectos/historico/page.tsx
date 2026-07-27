@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -64,6 +65,7 @@ export default function HistoricoPage() {
         setItems(historicoDocs as unknown as Proyecto[]);
       } catch (error) {
         console.error("Error fetching proyectos", error);
+        toast.error("Ocurrió un error en la operación.");
       } finally {
         setLoading(false);
       }

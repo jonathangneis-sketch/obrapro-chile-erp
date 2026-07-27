@@ -20,12 +20,11 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 import {
-  buscarAPUSeed,
   seedToAPUDetallado,
   seedToPartidaAPU,
   apuRealToAPUDetallado,
-  APUS_NUÑOA_2024,
 } from "@/lib/services/catalogoBridge";
+import { getCapitulosDisponiblesAction, buscarAPUSeedAction } from "@/app/actions/catalogoActions";
 import type { APUSeed } from "@/lib/data/catalogo-maestro-seed";
 import type { APUDetallado, PartidaAPU } from "@/lib/engines/apuEngine";
 import type { APU } from "@/types/apu";
@@ -125,16 +124,29 @@ export default function CatalogoPicker({
   }, [misAPUs, query, mode]);
 
   // Capítulos distintos presentes en el catálogo (para chips de filtro)
-  const capitulos = useMemo<string[]>(() => {
-    const set = new Set(APUS_NUÑOA_2024.map((a) => a.capitulo).filter(Boolean));
-    return ["Todos", ...Array.from(set)];
+  const [capitulos, setCapitulos] = useState<string[]>(["Todos"]);
+  
+  useEffect(() => {
+    getCapitulosDisponiblesAction().then(setCapitulos).catch(console.error);
   }, []);
 
-  const resultados = useMemo<APUSeed[]>(() => {
-    const base = buscarAPUSeed(query);
-    return capFiltro === "Todos"
-      ? base
-      : base.filter((a) => a.capitulo === capFiltro);
+  const [resultados, setResultados] = useState<APUSeed[]>([]);
+  const [loadingSeed, setLoadingSeed] = useState(false);
+
+  useEffect(() => {
+    let activo = true;
+    setLoadingSeed(true);
+    buscarAPUSeedAction(query, capFiltro)
+      .then((res) => {
+        if (activo) setResultados(res);
+      })
+      .catch(console.error)
+      .finally(() => {
+        if (activo) setLoadingSeed(false);
+      });
+    return () => {
+      activo = false;
+    };
   }, [query, capFiltro]);
 
   function handleSelect(seed: APUSeed) {
@@ -157,7 +169,8 @@ export default function CatalogoPicker({
     return "$ " + n.toLocaleString("es-CL", { maximumFractionDigits: 0 });
   }
 
-  const total = APUS_NUÑOA_2024.length;
+  // Eliminado total estático para evitar bundling.
+  const total = resultados.length;
 
   return (
     // AnimatePresence debe estar en el padre para animaciones de salida.

@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -29,7 +30,7 @@ const MODULES = [
 // número fijo en "—" que nunca se conecta a nada es peor que no mostrarlo
 // (ver auditoría de coherencia: parecía un dashboard roto).
 export default function ReportesPage() {
-  const { sesion } = useAuth();
+  const { sesion, loading: authLoading } = useAuth();
   const [stats, setStats] = useState<{ proyectosActivos: number | null; alertasAbiertas: number | null }>({
     proyectosActivos: null,
     alertasAbiertas: null,
@@ -54,6 +55,7 @@ export default function ReportesPage() {
         });
       } catch (err) {
         console.error("[ReportesPage] Error al cargar estadísticas:", err);
+        toast.error("Ocurrió un error en la operación.");
       }
     })();
   }, [sesion?.organizationId]);

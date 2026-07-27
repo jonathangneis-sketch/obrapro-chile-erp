@@ -32,6 +32,7 @@ import {
   type ModuloIngenieriaMetadata,
   type EstadoModuloIngenieria,
 } from "@/lib/repositories/IngenieriaRepository";
+import { EngineeringSlideOver } from "@/components/engineering/EngineeringSlideOver";
 
 // ── Configuración de módulos ────────────────────────────────────────────────
 
@@ -193,17 +194,112 @@ function ModuleCard({
   proyectoId,
   idx,
   sheet,
+  onOpenSlideOver,
 }: {
   mod: ModuleConfig;
   meta?: ModuloIngenieriaMetadata;
   proyectoId: string;
   idx: number;
   sheet: number;
+  onOpenSlideOver: (disciplina: DisciplinaIngenieria) => void;
 }) {
   const estado: EstadoModuloIngenieria = meta?.estado ?? "sin_datos";
   const cfg = ESTADO_CONFIG[estado];
   const Icon = mod.icon;
   const isComplete = estado === "calculado" || estado === "aprobado";
+  const isSlideOverReady = ["electrico", "sanitario", "mecanica_suelos", "topografia"].includes(mod.disciplina);
+
+  const innerContent = (
+    <>
+      {/* Hairline de acento superior en hover */}
+      <div
+        className="absolute top-0 left-0 right-0 h-px opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+        style={{ background: `linear-gradient(90deg, ${mod.accent}, transparent 80%)` }}
+      />
+
+      {/* Row superior: N° de lámina + PRO / flecha */}
+      <div className="relative z-10 flex items-center justify-between mb-4">
+        <span className="font-mono text-[10px] font-bold tracking-wider text-[var(--text-muted)] opacity-60">
+          {String(sheet).padStart(2, "0")}
+        </span>
+        {mod.isPro ? (
+          <div className="flex items-center gap-1 px-2 py-0.5 bg-amber-500/10 border border-amber-500/20 text-amber-500 rounded-md text-[9px] font-black uppercase tracking-wider">
+            <Crown size={8} />
+            PRO
+          </div>
+        ) : (
+          <ArrowUpRight
+            size={15}
+            className="text-[var(--text-muted)] group-hover:text-[var(--text-secondary)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all duration-200"
+          />
+        )}
+      </div>
+
+      {/* Icono */}
+      <div
+        className="relative z-10 w-11 h-11 rounded-xl flex items-center justify-center transition-transform duration-300 group-hover:scale-105 shrink-0 mb-3.5"
+        style={{
+          background: `${mod.accent}15`,
+          border: `1px solid ${mod.accent}25`,
+          color: mod.accent,
+        }}
+      >
+        <Icon size={20} strokeWidth={1.5} />
+      </div>
+
+      {/* Contenido */}
+      <div className="relative z-10 flex-1 flex flex-col">
+        <h3 className="font-sora text-[15px] font-black tracking-tight text-[var(--text-primary)] mb-1.5 leading-tight">
+          {mod.title}
+        </h3>
+        <p className="text-[11.5px] text-[var(--text-secondary)] leading-relaxed flex-1">
+          {mod.description}
+        </p>
+        {/* Tag de normativa (chip técnico) */}
+        <span className="self-start mt-3 font-mono text-[9.5px] font-semibold text-[var(--text-secondary)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-md px-2 py-1">
+          {mod.normativa}
+        </span>
+      </div>
+
+      {/* Footer: estado (indicador LED) */}
+      <div className="relative z-10 flex items-center justify-between mt-3.5 pt-3 border-t border-[var(--border-subtle)]">
+        <div className="flex items-center gap-2">
+          <span
+            className={`w-[7px] h-[7px] rounded-full ${cfg.dot}`}
+            style={{
+              boxShadow: isComplete
+                ? `0 0 0 3px ${mod.accent}22`
+                : "0 0 0 3px var(--border-subtle)",
+            }}
+          />
+          <span className={`text-[10px] font-bold uppercase tracking-wider ${cfg.color}`}>
+            {cfg.label}
+          </span>
+        </div>
+        {meta?.resumen ? (
+          <span className="text-[10px] text-[var(--text-muted)] truncate max-w-[100px]">
+            {meta.resumen}
+          </span>
+        ) : meta?.totalElementos ? (
+          <span className="font-mono text-[10px] text-[var(--text-muted)]">
+            {meta.totalElementos} elem.
+          </span>
+        ) : null}
+      </div>
+    </>
+  );
+
+  const commonClasses = "text-left group relative flex flex-col h-full min-h-[210px] w-full p-5 rounded-2xl border transition-all duration-300 bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:-translate-y-0.5 overflow-hidden";
+  const handleMouseEnter = (e: React.MouseEvent) => {
+    const el = e.currentTarget as HTMLElement;
+    el.style.borderColor = `${mod.accent}55`;
+    el.style.boxShadow = `0 14px 40px ${mod.accent}14`;
+  };
+  const handleMouseLeave = (e: React.MouseEvent) => {
+    const el = e.currentTarget as HTMLElement;
+    el.style.borderColor = "var(--border-subtle)";
+    el.style.boxShadow = "";
+  };
 
   return (
     <motion.div
@@ -212,106 +308,37 @@ function ModuleCard({
       transition={{ delay: idx * 0.04, duration: 0.3 }}
       className="h-full"
     >
-      <Link
-        href={`/dashboard/proyectos/${proyectoId}/ingenieria/${mod.disciplina.replace("_", "-")}`}
-        className="group relative flex flex-col h-full min-h-[210px] p-5 rounded-2xl border transition-all duration-300 bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:-translate-y-0.5 overflow-hidden"
-        onMouseEnter={(e) => {
-          const el = e.currentTarget as HTMLElement;
-          el.style.borderColor = `${mod.accent}55`;
-          el.style.boxShadow = `0 14px 40px ${mod.accent}14`;
-        }}
-        onMouseLeave={(e) => {
-          const el = e.currentTarget as HTMLElement;
-          el.style.borderColor = "var(--border-subtle)";
-          el.style.boxShadow = "";
-        }}
-      >
-        {/* Hairline de acento superior en hover */}
-        <div
-          className="absolute top-0 left-0 right-0 h-px opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-          style={{ background: `linear-gradient(90deg, ${mod.accent}, transparent 80%)` }}
-        />
-
-        {/* Row superior: N° de lámina + PRO / flecha */}
-        <div className="relative z-10 flex items-center justify-between mb-4">
-          <span className="font-mono text-[10px] font-bold tracking-wider text-[var(--text-muted)] opacity-60">
-            {String(sheet).padStart(2, "0")}
-          </span>
-          {mod.isPro ? (
-            <div className="flex items-center gap-1 px-2 py-0.5 bg-amber-500/10 border border-amber-500/20 text-amber-500 rounded-md text-[9px] font-black uppercase tracking-wider">
-              <Crown size={8} />
-              PRO
-            </div>
-          ) : (
-            <ArrowUpRight
-              size={15}
-              className="text-[var(--text-muted)] group-hover:text-[var(--text-secondary)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all duration-200"
-            />
-          )}
-        </div>
-
-        {/* Icono */}
-        <div
-          className="relative z-10 w-11 h-11 rounded-xl flex items-center justify-center transition-transform duration-300 group-hover:scale-105 shrink-0 mb-3.5"
-          style={{
-            background: `${mod.accent}15`,
-            border: `1px solid ${mod.accent}25`,
-            color: mod.accent,
-          }}
+      {isSlideOverReady ? (
+        <button
+          onClick={() => onOpenSlideOver(mod.disciplina)}
+          type="button"
+          className={commonClasses}
+          onMouseEnter={handleMouseEnter}
+          onMouseLeave={handleMouseLeave}
         >
-          <Icon size={20} strokeWidth={1.5} />
-        </div>
-
-        {/* Contenido */}
-        <div className="relative z-10 flex-1 flex flex-col">
-          <h3 className="font-sora text-[15px] font-black tracking-tight text-[var(--text-primary)] mb-1.5 leading-tight">
-            {mod.title}
-          </h3>
-          <p className="text-[11.5px] text-[var(--text-secondary)] leading-relaxed flex-1">
-            {mod.description}
-          </p>
-          {/* Tag de normativa (chip técnico) */}
-          <span className="self-start mt-3 font-mono text-[9.5px] font-semibold text-[var(--text-secondary)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-md px-2 py-1">
-            {mod.normativa}
-          </span>
-        </div>
-
-        {/* Footer: estado (indicador LED) */}
-        <div className="relative z-10 flex items-center justify-between mt-3.5 pt-3 border-t border-[var(--border-subtle)]">
-          <div className="flex items-center gap-2">
-            <span
-              className={`w-[7px] h-[7px] rounded-full ${cfg.dot}`}
-              style={{
-                boxShadow: isComplete
-                  ? `0 0 0 3px ${mod.accent}22`
-                  : "0 0 0 3px var(--border-subtle)",
-              }}
-            />
-            <span className={`text-[10px] font-bold uppercase tracking-wider ${cfg.color}`}>
-              {cfg.label}
-            </span>
-          </div>
-          {meta?.resumen ? (
-            <span className="text-[10px] text-[var(--text-muted)] truncate max-w-[100px]">
-              {meta.resumen}
-            </span>
-          ) : meta?.totalElementos ? (
-            <span className="font-mono text-[10px] text-[var(--text-muted)]">
-              {meta.totalElementos} elem.
-            </span>
-          ) : null}
-        </div>
-      </Link>
+          {innerContent}
+        </button>
+      ) : (
+        <Link
+          href={`/dashboard/proyectos/${proyectoId}/ingenieria/${mod.disciplina.replace("_", "-")}`}
+          className={commonClasses}
+          onMouseEnter={handleMouseEnter}
+          onMouseLeave={handleMouseLeave}
+        >
+          {innerContent}
+        </Link>
+      )}
     </motion.div>
   );
 }
+
 
 // ── Componente principal ──────────────────────────────────────────────────────
 
 export default function IngenieriaHubPage() {
   const params = useParams();
   const id = params?.id as string;
-  const { sesion } = useAuth();
+  const { sesion, loading: authLoading } = useAuth();
   const { plan, isPro } = useSubscription();
   const { proyecto } = useProyectoActivo();
 
@@ -319,6 +346,13 @@ export default function IngenieriaHubPage() {
     Partial<Record<DisciplinaIngenieria, ModuloIngenieriaMetadata>>
   >({});
   const [loadingMeta, setLoadingMeta] = useState(false);
+  const [slideOverOpen, setSlideOverOpen] = useState(false);
+  const [activeDisciplina, setActiveDisciplina] = useState<DisciplinaIngenieria | null>(null);
+
+  const handleOpenSlideOver = (disciplina: DisciplinaIngenieria) => {
+    setActiveDisciplina(disciplina);
+    setSlideOverOpen(true);
+  };
 
   useEffect(() => {
     if (!sesion?.organizationId || !id) return;
@@ -494,14 +528,15 @@ export default function IngenieriaHubPage() {
                   ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
                   : "grid-cols-1 sm:grid-cols-2"
               }`}>
-                {groupModules.map((mod, idx) => (
+                {groupModules.map((m, idx) => (
                   <ModuleCard
-                    key={mod.disciplina}
-                    mod={mod}
-                    meta={metadata[mod.disciplina]}
+                    key={m.disciplina}
+                    mod={m}
+                    meta={metadata[m.disciplina]}
                     proyectoId={id}
-                    idx={gIdx * 4 + idx}
-                    sheet={MODULES.indexOf(mod) + 1}
+                    idx={idx}
+                    sheet={MODULES.indexOf(m) + 1}
+                    onOpenSlideOver={handleOpenSlideOver}
                   />
                 ))}
               </div>
@@ -509,6 +544,13 @@ export default function IngenieriaHubPage() {
           );
         })}
       </div>
+      {/* Slide-Over para Especialidades Técnicas */}
+      <EngineeringSlideOver 
+        isOpen={slideOverOpen} 
+        onClose={() => setSlideOverOpen(false)} 
+        disciplina={activeDisciplina}
+        proyectoId={id}
+      />
     </div>
   );
 }

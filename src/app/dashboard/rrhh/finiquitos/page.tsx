@@ -44,7 +44,7 @@ const CAUSAL_LABEL: Record<Finiquito["causal"], string> = {
 const fmt = (n: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
 
 function FiniquitosModule() {
-  const { sesion } = useAuth();
+  const { sesion, loading: authLoading , isAnonymous } = useAuth();
   const organizationId = sesion?.organizationId;
   const [finiquitos, setFiniquitos] = useState<Finiquito[]>([]);
   const [loading, setLoading] = useState(true);
@@ -52,7 +52,7 @@ function FiniquitosModule() {
   const [showForm, setShowForm] = useState(false);
 
   const cargar = useCallback(async () => {
-    if (!organizationId) return;
+    if (authLoading || !organizationId || isAnonymous) return;
     setLoading(true);
     try {
       const data = await RRHHDocumentosRepository.listFiniquitos<Finiquito>(organizationId);

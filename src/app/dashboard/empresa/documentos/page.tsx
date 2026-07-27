@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -53,6 +54,7 @@ export default function DocumentosEmpresaPage() {
         setItems(data as DocumentoEmpresa[]);
       } catch (error) {
         console.error("Error fetching documentos:", error);
+        toast.error("Ocurrió un error en la operación.");
         setItems([]);
       } finally {
         setLoading(false);
@@ -88,6 +90,7 @@ export default function DocumentosEmpresaPage() {
       });
     } catch (error) {
       console.error("Error añadiendo documento:", error);
+      toast.error("Ocurrió un error en la operación.");
     } finally {
       setSaving(false);
     }

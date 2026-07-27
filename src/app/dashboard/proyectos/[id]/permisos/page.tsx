@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
@@ -123,6 +124,7 @@ export default function PermisosPage() {
         setTramites(data);
       } catch (err) {
         console.error("Error al cargar trámites:", err);
+        toast.error("Ocurrió un error en la operación.");
       } finally {
         setCargando(false);
       }

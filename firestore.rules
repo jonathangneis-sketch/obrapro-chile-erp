@@ -240,7 +240,12 @@ service cloud.firestore {
     // ── Colecciones de usuarios ───────────────────────────────────────────────
 
     match /usuarios/{uid} {
-      allow read: if isSelf(uid) || isAuth();
+      // Solo el propio usuario puede leer su perfil. La UI de equipo debe
+      // acceder a nombres/avatares a través de campos desnormalizados en los
+      // documentos de la organización, no leyendo perfiles directamente.
+      // FIX 27-07-2026: `|| isAuth()` permitía que cualquier anónimo leyera
+      // el perfil de cualquier usuario (nombre, email, avatarUrl, plan).
+      allow read: if isSelf(uid);
       allow write: if isSelf(uid);
     }
 
@@ -250,7 +255,9 @@ service cloud.firestore {
      * toolStateService y persistTheme. Mismo contrato que usuarios/{uid}.
      */
     match /users/{uid} {
-      allow read: if isSelf(uid) || isAuth();
+      // Ídem que /usuarios/{uid} — misma corrección.
+      // FIX 27-07-2026: `|| isAuth()` permitía lectura pública de perfiles.
+      allow read: if isSelf(uid);
       allow write: if isSelf(uid);
     }
 

@@ -47,7 +47,7 @@ export default function CalidadPage({
   params: Promise<{ id: string }>;
 }) {
   const { id: projectId } = use(params);
-  const { user, sesion } = useAuth();
+  const { user, sesion, isAnonymous } = useAuth();
 
   const [checklists, setChecklists] = useState<QualityChecklist[]>([]);
   const [loading, setLoading] = useState(true);
@@ -70,7 +70,10 @@ export default function CalidadPage({
   });
 
   const fetchData = useCallback(async () => {
-    if (!sesion?.organizationId || !projectId) return;
+    if (!sesion?.organizationId || !projectId || isAnonymous) {
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       const docsData = await QualityRepository.getChecklists(

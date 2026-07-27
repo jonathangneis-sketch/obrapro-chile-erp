@@ -33,3 +33,5 @@ export interface GridColumnDefinition {
   width?: number | string;
   renderCell?: (val: unknown, row: Record<string, unknown>) => unknown;
 }
+
+export * from "./especialidades";

@@ -33,7 +33,7 @@ class LocalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBounda
 }
 
 function VacacionesModule() {
-  const { sesion } = useAuth();
+  const { sesion, loading: authLoading , isAnonymous } = useAuth();
   const organizationId = sesion?.organizationId;
   const [solicitudes, setSolicitudes] = useState<SolicitudVacaciones[]>([]);
   const [loading, setLoading] = useState(true);
@@ -42,7 +42,7 @@ function VacacionesModule() {
   const [actuando, setActuando] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
-    if (!organizationId) return;
+    if (authLoading || !organizationId || isAnonymous) return;
     setLoading(true);
     try {
       const data = await RRHHDocumentosRepository.listVacaciones<SolicitudVacaciones>(organizationId);

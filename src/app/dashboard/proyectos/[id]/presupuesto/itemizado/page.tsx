@@ -113,7 +113,7 @@ const ESTADO_ITEMIZADO_DEFAULT: EstadoItemizado = {
 export default function ItemizadoPage() {
   const { proyectoId, proyecto } = useProyectoActivo();
   const router = useRouter();
-  const { sesion } = useAuth();
+  const { sesion, loading: authLoading } = useAuth();
   const { requirePro } = useProGate();
 
   // ── Persistencia: Firestore fuente de verdad · localStorage solo caché ─────

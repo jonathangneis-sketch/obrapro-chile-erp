@@ -55,7 +55,7 @@ interface Ticket {
 const hoy = () => new Date().toISOString().slice(0, 10);
 
 function PostventaModule() {
-  const { sesion } = useAuth();
+  const { sesion, loading: authLoading , isAnonymous } = useAuth();
   const organizationId = sesion?.organizationId;
 
   const [items, setItems] = useState<Ticket[]>([]);
@@ -76,7 +76,7 @@ function PostventaModule() {
   });
 
   const cargar = async () => {
-    if (!organizationId) {
+    if (authLoading || !organizationId || isAnonymous) {
       setLoading(false);
       return;
     }
@@ -103,7 +103,7 @@ function PostventaModule() {
 
   const handleGuardar = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!organizationId) return;
+    if (authLoading || !organizationId || isAnonymous) return;
     if (!form.clienteId || !form.descripcion) {
       toast.error("Selecciona un cliente y describe el reclamo.");
       return;

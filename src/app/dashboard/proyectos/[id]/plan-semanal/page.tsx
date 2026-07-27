@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import React, { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
@@ -26,7 +27,7 @@ export default function PlanSemanalPage() {
   const params = useParams();
   const projectId = params?.id as string;
   const { activeProject } = useProject();
-  const { sesion } = useAuth();
+  const { sesion, loading: authLoading } = useAuth();
 
   const [tarjetas, setTarjetas] = useState<TarjetaLean[]>([]);
   const [loading, setLoading] = useState(true);
@@ -41,6 +42,7 @@ export default function PlanSemanalPage() {
         setTarjetas(data);
       } catch (error) {
         console.error("Error loading lean cards", error);
+        toast.error("Ocurrió un error en la operación.");
         setTarjetas([]);
       } finally {
         setLoading(false);
@@ -96,6 +98,7 @@ export default function PlanSemanalPage() {
       );
     } catch (error) {
       console.error("Error moviendo tarjeta", error);
+      toast.error("Ocurrió un error en la operación.");
       // Revert si falla (por ejemplo si hay permisos faltantes)
       setTarjetas(previousState);
     }

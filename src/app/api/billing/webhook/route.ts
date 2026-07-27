@@ -5,6 +5,8 @@ import {
   flowConfigured,
 } from "@/lib/services/flowService";
 import { createHmac } from "crypto";
+import { checkRateLimitAsync, rateLimitHeaders } from "@/lib/security/rateLimit";
+import { getClientIP } from "@/lib/security/apiAuth";
 
 /**
  * POST /api/billing/webhook
@@ -40,6 +42,17 @@ function verifyFlowSignature(params: URLSearchParams): boolean {
 }
 
 export async function POST(request: NextRequest) {
+  // Rate limit: 30 req/min por IP (DDoS con firmas inválidas es barato para
+  // un atacante pero caro de procesar en HMAC + consultas a Flow).
+  const ip = getClientIP(request);
+  const rl = await checkRateLimitAsync(`billing-webhook:${ip}`, { windowMs: 60_000, max: 30 });
+  if (!rl.allowed) {
+    return new NextResponse("ok", {
+      status: 200, // Siempre 200 para Flow — no revelar límites al atacante
+      headers: rateLimitHeaders(rl),
+    });
+  }
+
   // Rechazar si Flow no está configurado.
   if (!flowConfigured()) {
     return new NextResponse("ok", { status: 200 });

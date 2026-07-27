@@ -43,7 +43,7 @@ interface FacturaRecibida {
 const fmt = (n: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
 
 function CxpModule() {
-  const { sesion } = useAuth();
+  const { sesion, loading: authLoading , isAnonymous } = useAuth();
   const organizationId = sesion?.organizationId;
   const [facturas, setFacturas] = useState<FacturaRecibida[]>([]);
   const [loading, setLoading] = useState(true);
@@ -51,7 +51,7 @@ function CxpModule() {
   const [pagando, setPagando] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!organizationId) {
+    if (authLoading || !organizationId || isAnonymous) {
       setLoading(false);
       return;
     }

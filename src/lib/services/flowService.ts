@@ -145,5 +145,9 @@ export async function getFlowPaymentStatus(
 }
 
 export function flowConfigured(): boolean {
-  return Boolean(FLOW_API_KEY) && Boolean(FLOW_SECRET_KEY);
+  const key = FLOW_API_KEY;
+  const secret = FLOW_SECRET_KEY;
+  // Reject empty strings or placeholder values set during dev setup
+  const isReal = (v: string) => Boolean(v) && v !== "PENDIENTE" && !v.startsWith("YOUR_");
+  return isReal(key) && isReal(secret);
 }

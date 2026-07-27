@@ -46,14 +46,14 @@ interface FilaPresupuesto {
 const fmt = (n: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
 
 function PresupuestosModule() {
-  const { sesion } = useAuth();
+  const { sesion, loading: authLoading , isAnonymous } = useAuth();
   const organizationId = sesion?.organizationId;
 
   const [filas, setFilas] = useState<FilaPresupuesto[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!organizationId) {
+    if (authLoading || !organizationId || isAnonymous) {
       setLoading(false);
       return;
     }

@@ -118,9 +118,34 @@ function Sidebar({ collapsed, onToggle, onClose, isMobileOpen, role }: {
 
       {/* Nav */}
       <nav className="flex-1 px-3 py-4 flex flex-col gap-1 overflow-y-auto">
-        {visibleModules.map((module) => (
-          <NavItem key={module.id} module={module} collapsed={collapsed} active={pathname === module.href} />
-        ))}
+        {(() => {
+          const grouped = visibleModules.reduce((acc, m) => {
+            const g = m.group || "General";
+            if (!acc[g]) acc[g] = [];
+            acc[g].push(m);
+            return acc;
+          }, {} as Record<string, typeof visibleModules>);
+          
+          return Object.entries(grouped).map(([groupName, mods], idx) => (
+            <div key={groupName} className={idx > 0 ? "mt-4" : ""}>
+              {!collapsed && (
+                <div className="px-3 mb-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: colors.textFaint }}>
+                    {groupName}
+                  </span>
+                </div>
+              )}
+              {collapsed && idx > 0 && (
+                <div className="mx-3 my-2 border-t" style={{ borderColor: colors.borderSubtle }} />
+              )}
+              <div className="flex flex-col gap-1">
+                {mods.map((module) => (
+                  <NavItem key={module.id} module={module} collapsed={collapsed} active={pathname === module.href || pathname.startsWith(module.href + "/")} />
+                ))}
+              </div>
+            </div>
+          ));
+        })()}
       </nav>
 
       {/* Footer usuario */}

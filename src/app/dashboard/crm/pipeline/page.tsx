@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -139,6 +140,7 @@ export default function CRMPipelinePage() {
         setItems(data);
       } catch (error: unknown) {
         console.error("Error cargando pipeline", error);
+        toast.error("Ocurrió un error en la operación.");
       } finally {
         setLoading(false);
       }
@@ -181,6 +183,7 @@ export default function CRMPipelinePage() {
       setFormData(emptyForm());
     } catch (error: unknown) {
       console.error("Error guardando oportunidad", error);
+      toast.error("Ocurrió un error en la operación.");
     } finally {
       setSaving(false);
     }
@@ -224,6 +227,7 @@ export default function CRMPipelinePage() {
       await CRMRepository.saveOportunidad(sesion.organizationId, updated);
     } catch (error: unknown) {
       console.error("Error moviendo oportunidad", error);
+      toast.error("Ocurrió un error en la operación.");
       setItems((prev) => prev.map((it) => (it.id === id ? current : it)));
     }
   };

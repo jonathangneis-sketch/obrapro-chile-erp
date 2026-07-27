@@ -243,11 +243,13 @@ export default function LicitacionPage() {
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   {/* Columna Buscando */}
-                  <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4 shadow-sm flex flex-col h-[600px] overflow-hidden">
-                    <h3 className="text-[13px] font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-4 flex items-center justify-between shrink-0">
-                      Buscando / Analizando <span className="bg-[var(--bg-base)] px-2 py-0.5 rounded text-[11px]">{totalBuscando}</span>
+                  <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-5 shadow-[0_4px_24px_rgba(0,0,0,0.02)] flex flex-col h-[650px] overflow-hidden relative">
+                    <div className="absolute inset-0 bg-gradient-to-b from-transparent to-[var(--bg-base)]/50 pointer-events-none" />
+                    <h3 className="text-[11px] font-extrabold text-[var(--text-secondary)] uppercase tracking-[0.15em] mb-5 flex items-center justify-between shrink-0 relative z-10">
+                      Buscando / Analizando 
+                      <span className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] px-2.5 py-1 rounded-md text-[10px]">{totalBuscando}</span>
                     </h3>
-                    <div className="flex-1 space-y-3 overflow-y-auto pr-2 custom-scrollbar">
+                    <div className="flex-1 space-y-3.5 overflow-y-auto pr-2 custom-scrollbar relative z-10">
                       {isLoading ? (
                          <div className="flex justify-center p-10"><RefreshCw className="animate-spin text-[var(--text-muted)]" /></div>
                       ) : (
@@ -255,74 +257,89 @@ export default function LicitacionPage() {
                           {pipelineData.filter(p => p.estado === "buscando").map(p => (
                             <motion.div 
                               key={p.id}
-                              initial={{ opacity: 0, height: 0 }}
-                              animate={{ opacity: 1, height: "auto" }}
-                              className="bg-[var(--bg-base)] border border-[var(--border-default)] hover:border-[var(--text-secondary)] p-4 rounded-lg cursor-pointer transition-colors relative group"
+                              initial={{ opacity: 0, y: 10 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--text-secondary)] p-4.5 rounded-xl cursor-pointer transition-all duration-300 group hover:shadow-md hover:-translate-y-0.5"
                             >
-                              <p className="font-bold text-[13px] text-[var(--text-primary)] leading-tight mb-1 pr-4 truncate">{p.nombre}</p>
-                              <p className="text-[11px] text-[var(--text-secondary)] mb-3">{p.cliente}</p>
-                              <div className="flex justify-between items-center text-[12px] font-medium text-[var(--text-primary)]">
-                                <span>{formatCLP(p.presupuestoTotal)}</span>
-                                <span className="text-[10px] text-[var(--text-muted)]">{p.fechaTermino}</span>
+                              <p className="font-bold text-[13px] text-[var(--text-primary)] leading-snug mb-1.5 pr-4 truncate group-hover:text-[var(--accent)] transition-colors">{p.nombre}</p>
+                              <p className="text-[11px] text-[var(--text-secondary)] mb-4">{p.cliente}</p>
+                              <div className="flex justify-between items-center">
+                                <span className="text-[12.5px] font-black tracking-tight text-[var(--text-primary)]">{formatCLP(p.presupuestoTotal)}</span>
+                                <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">{p.fechaTermino}</span>
                               </div>
                             </motion.div>
                           ))}
                         </AnimatePresence>
                       )}
                       {!isLoading && totalBuscando === 0 && (
-                        <p className="text-[12px] text-center mt-10 text-[var(--text-muted)]">No hay obras en esta etapa.</p>
+                        <div className="flex flex-col items-center justify-center h-40 opacity-40">
+                          <Search size={24} className="mb-2" />
+                          <p className="text-[11px] font-bold uppercase tracking-wider">Sin Obras</p>
+                        </div>
                       )}
                     </div>
                   </div>
                   
                   {/* Columna En Estudio */}
-                  <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4 shadow-sm flex flex-col h-[600px] overflow-hidden">
-                    <h3 className="text-[13px] font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-4 flex items-center justify-between shrink-0">
-                      En Estudio Técnico <span className="bg-[var(--bg-base)] px-2 py-0.5 rounded text-[11px]">{totalEstudio}</span>
+                  <div className="bg-[var(--bg-surface)] border border-[var(--primary-muted)] rounded-2xl p-5 shadow-[0_4px_32px_var(--primary-glow)] flex flex-col h-[650px] overflow-hidden relative">
+                    <div className="absolute inset-0 bg-gradient-to-b from-[var(--primary)]/5 to-transparent pointer-events-none" />
+                    <h3 className="text-[11px] font-extrabold text-[var(--primary)] uppercase tracking-[0.15em] mb-5 flex items-center justify-between shrink-0 relative z-10">
+                      En Estudio Técnico 
+                      <span className="bg-[var(--primary)] text-white px-2.5 py-1 rounded-md text-[10px] shadow-sm">{totalEstudio}</span>
                     </h3>
-                    <div className="flex-1 space-y-3 overflow-y-auto pr-2 custom-scrollbar">
+                    <div className="flex-1 space-y-3.5 overflow-y-auto pr-2 custom-scrollbar relative z-10">
                       {isLoading ? (
-                         <div className="flex justify-center p-10"><RefreshCw className="animate-spin text-[var(--text-muted)]" /></div>
+                         <div className="flex justify-center p-10"><RefreshCw className="animate-spin text-[var(--primary)]/50" /></div>
                       ) : (
                         pipelineData.filter(p => p.estado === "estudio").map(p => (
-                          <div key={p.id} className="bg-[var(--bg-base)] border border-indigo-200 dark:border-indigo-900/50 p-4 rounded-lg hover:border-indigo-300 cursor-pointer transition-colors">
-                            <p className="font-bold text-[13px] text-[var(--text-primary)] leading-tight mb-1 truncate">{p.nombre}</p>
-                            <p className="text-[11px] text-[var(--text-secondary)] mb-3">{p.cliente}</p>
-                            <div className="flex justify-between items-center text-[12px] font-medium text-[var(--text-primary)]">
-                              <span>{formatCLP(p.presupuestoTotal)}</span>
-                              <span className="text-[10px] text-[var(--text-muted)]">{p.fechaTermino}</span>
+                          <div key={p.id} className="bg-[var(--bg-elevated)] border border-[var(--primary-muted)] p-4.5 rounded-xl hover:border-[var(--primary)] cursor-pointer transition-all duration-300 group hover:shadow-lg hover:-translate-y-0.5 relative overflow-hidden">
+                            <div className="absolute left-0 top-0 bottom-0 w-1 bg-[var(--primary)] opacity-0 group-hover:opacity-100 transition-opacity" />
+                            <p className="font-bold text-[13px] text-[var(--text-primary)] leading-snug mb-1.5 truncate group-hover:text-[var(--primary)] transition-colors pl-1">{p.nombre}</p>
+                            <p className="text-[11px] text-[var(--text-secondary)] mb-4 pl-1">{p.cliente}</p>
+                            <div className="flex justify-between items-center pl-1">
+                              <span className="text-[12.5px] font-black tracking-tight text-[var(--text-primary)]">{formatCLP(p.presupuestoTotal)}</span>
+                              <span className="text-[10px] font-bold text-[var(--primary)]/70 uppercase tracking-wider">{p.fechaTermino}</span>
                             </div>
                           </div>
                         ))
                       )}
                       {!isLoading && totalEstudio === 0 && (
-                        <p className="text-[12px] text-center mt-10 text-[var(--text-muted)]">Crea un proyecto desde "Nuevo Proyecto" y asígnale el estado Licitación.</p>
+                        <div className="flex flex-col items-center justify-center h-40 opacity-40 text-[var(--primary)]">
+                          <Calculator size={24} className="mb-2" />
+                          <p className="text-[11px] font-bold uppercase tracking-wider">Vacío</p>
+                        </div>
                       )}
                     </div>
                   </div>
 
                   {/* Columna Enviadas */}
-                  <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4 shadow-sm flex flex-col h-[600px] overflow-hidden">
-                    <h3 className="text-[13px] font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-4 flex items-center justify-between shrink-0">
-                      Enviada / Esperando Fallo <span className="bg-[var(--bg-base)] px-2 py-0.5 rounded text-[11px]">{totalEnviadas}</span>
+                  <div className="bg-[var(--bg-surface)] border border-emerald-500/20 rounded-2xl p-5 shadow-[0_4px_32px_rgba(16,185,129,0.05)] flex flex-col h-[650px] overflow-hidden relative">
+                    <div className="absolute inset-0 bg-gradient-to-b from-emerald-500/5 to-transparent pointer-events-none" />
+                    <h3 className="text-[11px] font-extrabold text-emerald-600 dark:text-emerald-500 uppercase tracking-[0.15em] mb-5 flex items-center justify-between shrink-0 relative z-10">
+                      Enviada / Esperando Fallo 
+                      <span className="bg-emerald-500 text-white px-2.5 py-1 rounded-md text-[10px] shadow-sm">{totalEnviadas}</span>
                     </h3>
-                    <div className="flex-1 space-y-3 overflow-y-auto pr-2 custom-scrollbar">
+                    <div className="flex-1 space-y-3.5 overflow-y-auto pr-2 custom-scrollbar relative z-10">
                       {isLoading ? (
-                         <div className="flex justify-center p-10"><RefreshCw className="animate-spin text-[var(--text-muted)]" /></div>
+                         <div className="flex justify-center p-10"><RefreshCw className="animate-spin text-emerald-500/50" /></div>
                       ) : (
                         pipelineData.filter(p => p.estado === "enviada").map(p => (
-                          <div key={p.id} className="bg-[var(--bg-base)] border border-emerald-200 dark:border-emerald-900/50 p-4 rounded-lg hover:border-emerald-300 cursor-pointer transition-colors">
-                            <p className="font-bold text-[13px] text-[var(--text-primary)] leading-tight mb-1 truncate">{p.nombre}</p>
-                            <p className="text-[11px] text-[var(--text-secondary)] mb-3">{p.cliente}</p>
-                            <div className="flex justify-between items-center text-[12px] font-medium text-[var(--text-primary)]">
-                              <span>{formatCLP(p.presupuestoTotal)}</span>
-                              <span className="text-[10px] text-[var(--text-muted)]">{p.fechaTermino}</span>
+                          <div key={p.id} className="bg-[var(--bg-elevated)] border border-emerald-500/20 p-4.5 rounded-xl hover:border-emerald-500/50 cursor-pointer transition-all duration-300 group hover:shadow-lg hover:-translate-y-0.5 relative overflow-hidden">
+                            <div className="absolute left-0 top-0 bottom-0 w-1 bg-emerald-500 opacity-0 group-hover:opacity-100 transition-opacity" />
+                            <p className="font-bold text-[13px] text-[var(--text-primary)] leading-snug mb-1.5 truncate group-hover:text-emerald-600 transition-colors pl-1">{p.nombre}</p>
+                            <p className="text-[11px] text-[var(--text-secondary)] mb-4 pl-1">{p.cliente}</p>
+                            <div className="flex justify-between items-center pl-1">
+                              <span className="text-[12.5px] font-black tracking-tight text-[var(--text-primary)]">{formatCLP(p.presupuestoTotal)}</span>
+                              <span className="text-[10px] font-bold text-emerald-600/70 uppercase tracking-wider">{p.fechaTermino}</span>
                             </div>
                           </div>
                         ))
                       )}
                       {!isLoading && totalEnviadas === 0 && (
-                        <p className="text-[12px] text-center mt-10 text-[var(--text-muted)]">No hay obras en esta etapa.</p>
+                        <div className="flex flex-col items-center justify-center h-40 opacity-40 text-emerald-600">
+                          <Send size={24} className="mb-2" />
+                          <p className="text-[11px] font-bold uppercase tracking-wider">Vacío</p>
+                        </div>
                       )}
                     </div>
                   </div>
@@ -483,16 +500,34 @@ export default function LicitacionPage() {
               </div>
             )}
 
-            {/* ── CONTRATOS TIPO ── */}
+            {/* ── CONTRATOS TIPO & CDE ── */}
             {activeTab === "contratos" && (
-              <div className="flex flex-col items-center justify-center text-center py-20 px-6 border border-dashed border-[var(--border-default)] rounded-xl bg-[var(--bg-surface)]">
-                <div className="p-4 bg-[var(--bg-base)] rounded-full mb-4">
-                  <FileSignature className="text-[var(--text-secondary)]" size={24} />
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-8 shadow-sm flex flex-col items-center justify-center text-center">
+                  <div className="w-16 h-16 bg-[var(--bg-elevated)] rounded-2xl flex items-center justify-center mb-6 shadow-inner border border-[var(--border-subtle)]">
+                    <FileSignature className="text-[var(--accent)]" size={28} strokeWidth={1.5} />
+                  </div>
+                  <h3 className="text-xl font-bold text-[var(--text-primary)] mb-2">Repositorio de Bases</h3>
+                  <p className="text-[13px] text-[var(--text-secondary)] max-w-sm mb-6 leading-relaxed">
+                    Biblioteca de contratos estandarizados del MINVU, MOP y privados. Utiliza las plantillas para acelerar la redacción de contratos.
+                  </p>
+                  <button className="bg-[var(--accent)] text-white px-6 py-2.5 rounded-full text-[13px] font-bold shadow-md hover:bg-orange-600 transition-colors">
+                    Explorar Plantillas
+                  </button>
                 </div>
-                <p className="text-[15px] font-bold text-[var(--text-primary)]">Repositorio de Bases Administrativas</p>
-                <p className="text-[13px] text-[var(--text-secondary)] mt-2 max-w-sm">
-                  La biblioteca de contratos estandarizados del MINVU y MOP estará disponible próximamente en este espacio.
-                </p>
+                
+                <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-8 shadow-sm flex flex-col items-center justify-center text-center">
+                  <div className="w-16 h-16 bg-[var(--bg-elevated)] rounded-2xl flex items-center justify-center mb-6 shadow-inner border border-[var(--border-subtle)]">
+                    <CheckSquare className="text-emerald-500" size={28} strokeWidth={1.5} />
+                  </div>
+                  <h3 className="text-xl font-bold text-[var(--text-primary)] mb-2">CDE (Entorno de Datos Común)</h3>
+                  <p className="text-[13px] text-[var(--text-secondary)] max-w-sm mb-6 leading-relaxed">
+                    Repositorio centralizado para planos, EETT y anexos. Sube aquí los antecedentes de la licitación para evaluación colaborativa.
+                  </p>
+                  <button className="bg-emerald-500 text-white px-6 py-2.5 rounded-full text-[13px] font-bold shadow-md hover:bg-emerald-600 transition-colors">
+                    Cargar Documentos CDE
+                  </button>
+                </div>
               </div>
             )}
           </motion.div>

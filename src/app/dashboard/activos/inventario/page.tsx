@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -53,6 +54,7 @@ export default function InventarioPage() {
         setItems(docs as Articulo[]);
       } catch (error) {
         console.error("Error fetching inventario", error);
+        toast.error("Ocurrió un error en la operación.");
       } finally {
         setLoading(false);
       }
@@ -96,6 +98,7 @@ export default function InventarioPage() {
       });
     } catch (error) {
       console.error("Error guardando articulo", error);
+      toast.error("Ocurrió un error en la operación.");
     } finally {
       setSaving(false);
     }
@@ -116,6 +119,7 @@ export default function InventarioPage() {
       );
     } catch (error) {
       console.error("Error actualizando stock", error);
+      toast.error("Ocurrió un error en la operación.");
     }
   };
 

@@ -125,65 +125,57 @@ export async function aprobarEDP(
   edpId: string,
   aprobadoPor: string,
 ): Promise<void> {
-  const edpDocRef = doc(db, "proyectos", proyectoId, "estados_de_pago", edpId);
+  const { runTransaction, increment } = await import("firebase/firestore");
 
-  const batch = writeBatch(db);
+  await runTransaction(db, async (transaction) => {
+    const edpDocRef = doc(db, "proyectos", proyectoId, "estados_de_pago", edpId);
+    const edpSnap = await transaction.get(edpDocRef);
 
-  // 1. Cambiar estado a APROBADO
-  batch.update(edpDocRef, {
-    estado: "APROBADO",
-    aprobadoPor,
-    aprobadoEn: new Date().toISOString(),
-    _ts: serverTimestamp(),
-  });
+    if (!edpSnap.exists()) throw new Error("EDP no encontrado");
+    const edpData = edpSnap.data() as EstadoPago;
 
-  // Nota: Para obtener las líneas, necesitamos leer el doc dentro de esta función,
-  // o pasarlo como parámetro. Para garantizar atomicidad sin lectura cruzada, lo ideal es usar runTransaction,
-  // pero el usuario especificó writeBatch. Como es una función servidora,
-  // ejecutaremos una lectura simple y luego batch.
+    if (edpData.estado !== "BORRADOR" && edpData.estado !== "EN_REVISION") {
+      throw new Error("Solo se pueden aprobar EDPs en Borrador o Revisión");
+    }
 
-  const { getDoc } = await import("firebase/firestore");
-  const edpSnap = await getDoc(edpDocRef);
-  if (!edpSnap.exists()) throw new Error("EDP no encontrado");
-
-  const edpData = edpSnap.data() as EstadoPago;
-
-  if (edpData.estado !== "BORRADOR" && edpData.estado !== "EN_REVISION") {
-    throw new Error("Solo se pueden aprobar EDPs en Borrador o Revisión");
-  }
-
-  // 1.5 Validación de Compliance Laboral (F30-1) - Hard Block
-  if (edpData.subcontratoId) {
-    const subSnap = await getDoc(
-      doc(db, "proyectos", proyectoId, "subcontratos", edpData.subcontratoId),
-    );
-    if (subSnap.exists()) {
-      const subData = subSnap.data();
-      if (!subData.tieneF30_1AlDia) {
-        throw new Error(
-          "ComplianceError: El subcontratista no tiene su Certificado F30-1 al día. Pago bloqueado por Responsabilidad Solidaria.",
-        );
+    // 1.5 Validación de Compliance Laboral (F30-1) - Hard Block
+    if (edpData.subcontratoId) {
+      const subSnap = await transaction.get(
+        doc(db, "proyectos", proyectoId, "subcontratos", edpData.subcontratoId),
+      );
+      if (subSnap.exists()) {
+        const subData = subSnap.data();
+        if (!subData.tieneF30_1AlDia) {
+          throw new Error(
+            "ComplianceError: El subcontratista no tiene su Certificado F30-1 al día. Pago bloqueado por Responsabilidad Solidaria.",
+          );
+        }
       }
     }
-  }
 
-  // 2. Iterar las líneas del EDP y aumentar cantidadFacturada en cada partida (APU)
-  const { increment } = await import("firebase/firestore");
+    // --- Fin de lecturas, inicio de escrituras ---
 
-  for (const linea of edpData.lineas) {
-    const partidaRef = doc(
-      db,
-      "proyectos",
-      proyectoId,
-      "presupuesto_partidas",
-      linea.partidaId,
-    );
-    batch.update(partidaRef, {
-      cantidadFacturada: increment(linea.cantidadEjecutadaPeriodo),
+    // 1. Cambiar estado a APROBADO
+    transaction.update(edpDocRef, {
+      estado: "APROBADO",
+      aprobadoPor,
+      aprobadoEn: new Date().toISOString(),
       _ts: serverTimestamp(),
     });
-  }
 
-  // 3. Ejecutar actualización atómica
-  await batch.commit();
+    // 2. Iterar las líneas del EDP y aumentar cantidadFacturada en cada partida (APU)
+    for (const linea of edpData.lineas) {
+      const partidaRef = doc(
+        db,
+        "proyectos",
+        proyectoId,
+        "presupuesto_partidas",
+        linea.partidaId,
+      );
+      transaction.update(partidaRef, {
+        cantidadFacturada: increment(linea.cantidadEjecutadaPeriodo),
+        _ts: serverTimestamp(),
+      });
+    }
+  });
 }

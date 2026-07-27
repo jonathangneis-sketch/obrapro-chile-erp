@@ -13,16 +13,23 @@ import {
   Zap,
   Building2,
   Crown,
+  XCircle,
+  ArrowRight,
+  ShieldCheck,
+  LifeBuoy,
+  ChevronDown,
+  ChevronUp,
+  X,
 } from "lucide-react";
 import { toast, Toaster } from "sonner";
 
+// ── Paleta por plan ────────────────────────────────────────────────────────────
 const PLAN_ICON: Record<Plan, React.ReactNode> = {
   free: <Zap size={20} />,
   estudio: <Crown size={20} />,
   pro: <Crown size={20} />,
   enterprise: <Building2 size={20} />,
 };
-
 const PLAN_COLOR: Record<Plan, string> = {
   free: "#64748B",
   estudio: "#0EA5E9",
@@ -30,6 +37,366 @@ const PLAN_COLOR: Record<Plan, string> = {
   enterprise: "#7C3AED",
 };
 
+// ── Razones de cancelación (patrón Google/Stripe) ─────────────────────────────
+const CANCEL_REASONS = [
+  { id: "too_expensive", label: "Es demasiado costoso para mi empresa" },
+  { id: "missing_features", label: "Le falta una funcionalidad que necesito" },
+  { id: "switching", label: "Me cambio a otra plataforma" },
+  { id: "temporary", label: "Es una pausa temporal, volveré" },
+  { id: "project_ended", label: "La obra o proyecto finalizó" },
+  { id: "other", label: "Otro motivo" },
+];
+
+// ── Modal de Cancelación ───────────────────────────────────────────────────────
+function CancelModal({
+  plan,
+  onClose,
+  onConfirm,
+}: {
+  plan: Plan;
+  onClose: () => void;
+  onConfirm: (reason: string, comment: string) => Promise<void>;
+}) {
+  const planConfig = PLANES.find((p) => p.id === plan);
+  const planNombre = planConfig?.nombre ?? plan;
+
+  const [step, setStep] = useState<"retention" | "confirm" | "processing">("retention");
+  const [selectedReason, setSelectedReason] = useState<string>("");
+  const [comment, setComment] = useState("");
+  const [confirmInput, setConfirmInput] = useState("");
+  const [processing, setProcessing] = useState(false);
+
+  const canProceedToConfirm = !!selectedReason;
+  const canConfirmCancel = confirmInput.trim().toLowerCase() === planNombre.toLowerCase();
+
+  async function handleCancel() {
+    if (!canConfirmCancel) return;
+    setStep("processing");
+    setProcessing(true);
+    try {
+      await onConfirm(selectedReason, comment);
+    } finally {
+      setProcessing(false);
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
+      style={{ background: "rgba(0,0,0,0.75)", backdropFilter: "blur(6px)" }}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+    >
+      <div
+        className="w-full max-w-lg rounded-3xl overflow-hidden shadow-2xl"
+        style={{
+          background: "var(--bg-surface)",
+          border: "1px solid var(--border-subtle)",
+        }}
+      >
+        {/* Header */}
+        <div
+          className="flex items-center justify-between px-7 py-5"
+          style={{ borderBottom: "1px solid var(--border-subtle)" }}
+        >
+          <div className="flex items-center gap-3">
+            <div
+              className="w-9 h-9 rounded-xl flex items-center justify-center"
+              style={{ background: "#EF444415", color: "#EF4444" }}
+            >
+              <XCircle size={18} />
+            </div>
+            <div>
+              <p className="text-[14px] font-bold" style={{ color: "var(--text-primary)" }}>
+                Cancelar plan {planNombre}
+              </p>
+              <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+                Esto no puede deshacerse fácilmente
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-lg transition-colors hover:bg-[var(--bg-subtle)]"
+            style={{ color: "var(--text-muted)" }}
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        {/* Step 1: Retención */}
+        {step === "retention" && (
+          <div className="p-7 space-y-6">
+            {/* Pitch de retención */}
+            <div
+              className="rounded-2xl p-4 space-y-2"
+              style={{ background: "var(--bg-base)", border: "1px solid var(--border-subtle)" }}
+            >
+              <p className="text-[12px] font-semibold" style={{ color: "var(--text-primary)" }}>
+                Antes de irse, considera lo que perderás:
+              </p>
+              <ul className="space-y-1.5">
+                {(planConfig?.features ?? []).map((f) => (
+                  <li key={f} className="flex items-center gap-2 text-[12px]" style={{ color: "var(--text-secondary)" }}>
+                    <CheckCircle2 size={12} style={{ color: PLAN_COLOR[plan], flexShrink: 0 }} />
+                    {f}
+                  </li>
+                ))}
+              </ul>
+              <p className="text-[11px] mt-2" style={{ color: "var(--text-muted)" }}>
+                Al cancelar, tu plan baja a <strong>Gratuito</strong> (1 proyecto, sin IA, sin PDF).
+              </p>
+            </div>
+
+            {/* Razones */}
+            <div className="space-y-2">
+              <p className="text-[12px] font-semibold mb-3" style={{ color: "var(--text-primary)" }}>
+                ¿Por qué deseas cancelar?
+              </p>
+              <div className="space-y-2">
+                {CANCEL_REASONS.map((r) => (
+                  <label
+                    key={r.id}
+                    className="flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-all"
+                    style={{
+                      background: selectedReason === r.id ? "#EF444410" : "var(--bg-base)",
+                      border: `1px solid ${selectedReason === r.id ? "#EF4444" : "var(--border-subtle)"}`,
+                    }}
+                  >
+                    <input
+                      type="radio"
+                      name="cancel_reason"
+                      value={r.id}
+                      checked={selectedReason === r.id}
+                      onChange={() => setSelectedReason(r.id)}
+                      className="accent-red-500"
+                    />
+                    <span className="text-[13px]" style={{ color: "var(--text-primary)" }}>
+                      {r.label}
+                    </span>
+                  </label>
+                ))}
+              </div>
+
+              {/* Comentario libre */}
+              <textarea
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                placeholder="Comentario adicional (opcional)…"
+                rows={2}
+                className="w-full text-[12px] rounded-xl px-3 py-2.5 outline-none resize-none mt-2 transition-colors"
+                style={{
+                  background: "var(--bg-base)",
+                  border: "1px solid var(--border-subtle)",
+                  color: "var(--text-primary)",
+                }}
+              />
+            </div>
+
+            {/* Acciones */}
+            <div className="flex gap-3 pt-2">
+              <button
+                onClick={onClose}
+                className="flex-1 py-2.5 rounded-xl text-[13px] font-semibold transition-all"
+                style={{
+                  background: "var(--bg-base)",
+                  border: "1px solid var(--border-subtle)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                Mantener mi plan
+              </button>
+              <button
+                onClick={() => setStep("confirm")}
+                disabled={!canProceedToConfirm}
+                className="flex-1 py-2.5 rounded-xl text-[13px] font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                style={{
+                  background: canProceedToConfirm ? "#EF4444" : "#EF444440",
+                  color: "#fff",
+                }}
+              >
+                Continuar con la cancelación
+              </button>
+            </div>
+
+            {/* Soporte */}
+            <p className="text-center text-[11px]" style={{ color: "var(--text-muted)" }}>
+              ¿Tienes un problema?{" "}
+              <a
+                href="mailto:soporte@obrapro.cl"
+                className="underline"
+                style={{ color: "var(--primary)" }}
+              >
+                Escríbenos y lo resolvemos
+              </a>
+            </p>
+          </div>
+        )}
+
+        {/* Step 2: Confirmación explícita */}
+        {step === "confirm" && (
+          <div className="p-7 space-y-5">
+            <div
+              className="rounded-2xl p-4"
+              style={{ background: "#EF444408", border: "1px solid #EF444440" }}
+            >
+              <div className="flex items-start gap-3">
+                <AlertTriangle size={16} style={{ color: "#EF4444", flexShrink: 0, marginTop: 1 }} />
+                <div className="text-[12px] space-y-1" style={{ color: "var(--text-secondary)" }}>
+                  <p className="font-semibold" style={{ color: "#EF4444" }}>
+                    Esta acción bajará tu cuenta a plan Gratuito.
+                  </p>
+                  <p>Perderás acceso inmediato a todas las funciones premium. No hay reembolso proporcional.</p>
+                  <p>Tus proyectos y datos se conservarán, pero solo podrás editar 1 proyecto activo.</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-[13px] font-medium" style={{ color: "var(--text-primary)" }}>
+                Escribe{" "}
+                <span className="font-bold px-1.5 py-0.5 rounded-md" style={{ background: "var(--bg-base)", color: PLAN_COLOR[plan] }}>
+                  {planNombre}
+                </span>{" "}
+                para confirmar:
+              </p>
+              <input
+                type="text"
+                value={confirmInput}
+                onChange={(e) => setConfirmInput(e.target.value)}
+                placeholder={`Escribe "${planNombre}" aquí…`}
+                className="w-full px-4 py-3 rounded-xl text-[13px] outline-none transition-all font-mono"
+                style={{
+                  background: "var(--bg-base)",
+                  border: `1px solid ${canConfirmCancel ? "#EF4444" : "var(--border-subtle)"}`,
+                  color: "var(--text-primary)",
+                }}
+                autoFocus
+              />
+              {confirmInput && !canConfirmCancel && (
+                <p className="text-[11px]" style={{ color: "#EF4444" }}>
+                  El texto no coincide. Escribe exactamente: {planNombre}
+                </p>
+              )}
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                onClick={() => setStep("retention")}
+                className="flex-1 py-2.5 rounded-xl text-[13px] font-semibold transition-all"
+                style={{
+                  background: "var(--bg-base)",
+                  border: "1px solid var(--border-subtle)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                ← Volver
+              </button>
+              <button
+                onClick={() => void handleCancel()}
+                disabled={!canConfirmCancel || processing}
+                className="flex-1 py-2.5 rounded-xl text-[13px] font-bold transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+                style={{
+                  background: canConfirmCancel ? "#EF4444" : "#EF444440",
+                  color: "#fff",
+                }}
+              >
+                {processing ? (
+                  <>
+                    <Loader2 size={14} className="animate-spin" />
+                    Cancelando…
+                  </>
+                ) : (
+                  "Cancelar suscripción definitivamente"
+                )}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Step 3: Procesando */}
+        {step === "processing" && (
+          <div className="p-12 flex flex-col items-center justify-center gap-4">
+            <Loader2 size={32} className="animate-spin" style={{ color: "var(--primary)" }} />
+            <p className="text-[14px] font-medium" style={{ color: "var(--text-primary)" }}>
+              Procesando cancelación…
+            </p>
+            <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>
+              Bajando a plan Gratuito. Esto tomará unos segundos.
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── Panel de beneficios de soporte ────────────────────────────────────────────
+function SupportCallout() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div
+      className="mt-8 rounded-2xl overflow-hidden"
+      style={{ border: "1px solid var(--border-subtle)", background: "var(--bg-surface)" }}
+    >
+      <button
+        onClick={() => setOpen((o) => !o)}
+        className="w-full flex items-center justify-between px-6 py-4 transition-colors hover:bg-[var(--bg-subtle)]"
+      >
+        <div className="flex items-center gap-3">
+          <div
+            className="w-8 h-8 rounded-lg flex items-center justify-center"
+            style={{ background: "#2D6BE415", color: "#2D6BE4" }}
+          >
+            <LifeBuoy size={16} />
+          </div>
+          <span className="text-[13px] font-semibold" style={{ color: "var(--text-primary)" }}>
+            ¿Necesitas ayuda antes de decidir?
+          </span>
+        </div>
+        {open ? (
+          <ChevronUp size={16} style={{ color: "var(--text-muted)" }} />
+        ) : (
+          <ChevronDown size={16} style={{ color: "var(--text-muted)" }} />
+        )}
+      </button>
+      {open && (
+        <div
+          className="px-6 pb-5 space-y-3"
+          style={{ borderTop: "1px solid var(--border-subtle)" }}
+        >
+          <p className="text-[12px] pt-4" style={{ color: "var(--text-secondary)" }}>
+            Nuestro equipo está disponible para ayudarte a sacar el máximo provecho de ObraPro.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <a
+              href="mailto:soporte@obrapro.cl"
+              className="flex items-center gap-2 px-4 py-2 rounded-xl text-[12px] font-semibold transition-all hover:opacity-80"
+              style={{ background: "#2D6BE415", color: "#2D6BE4", border: "1px solid #2D6BE430" }}
+            >
+              Escribir a soporte
+              <ArrowRight size={13} />
+            </a>
+            <a
+              href="https://docs.obrapro.cl"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 px-4 py-2 rounded-xl text-[12px] font-semibold transition-all hover:opacity-80"
+              style={{
+                background: "var(--bg-base)",
+                color: "var(--text-secondary)",
+                border: "1px solid var(--border-subtle)",
+              }}
+            >
+              Ver documentación
+            </a>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── BillingContent (main) ─────────────────────────────────────────────────────
 function BillingContent() {
   const { user } = useAuth();
   const params = useSearchParams();
@@ -37,14 +404,13 @@ function BillingContent() {
   const [sub, setSub] = useState<Partial<Suscripcion> | null>(null);
   const [cargando, setCargando] = useState(true);
   const [pagando, setPagando] = useState<Plan | null>(null);
+  const [showCancelModal, setShowCancelModal] = useState(false);
 
   // Manejar retorno desde Flow
   useEffect(() => {
     const status = params.get("status");
     if (status === "pendiente") {
-      toast.info("Pago en proceso. Te avisaremos cuando se confirme.", {
-        duration: 6000,
-      });
+      toast.info("Pago en proceso. Te avisaremos cuando se confirme.", { duration: 6000 });
       router.replace("/dashboard/billing");
     } else if (status === "error") {
       toast.error("El pago no fue completado. Puedes intentarlo nuevamente.");
@@ -52,9 +418,9 @@ function BillingContent() {
     }
   }, [params, router]);
 
+  // Cargar estado de suscripción
   useEffect(() => {
     if (!user) return;
-
     async function cargarEstado() {
       try {
         const idToken = await user!.getIdToken();
@@ -69,7 +435,6 @@ function BillingContent() {
         setCargando(false);
       }
     }
-
     void cargarEstado();
   }, [user]);
 
@@ -83,13 +448,8 @@ function BillingContent() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ idToken, plan: planId }),
       });
-      const data = (await res.json()) as {
-        redirectUrl?: string;
-        error?: string;
-      };
-      if (!res.ok || !data.redirectUrl) {
-        throw new Error(data.error ?? "Error al iniciar el pago");
-      }
+      const data = (await res.json()) as { redirectUrl?: string; error?: string };
+      if (!res.ok || !data.redirectUrl) throw new Error(data.error ?? "Error al iniciar el pago");
       window.location.assign(data.redirectUrl);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Error al procesar el pago");
@@ -97,140 +457,133 @@ function BillingContent() {
     }
   }
 
+  async function handleCancelConfirmed(reason: string, comment: string) {
+    if (!user) return;
+    try {
+      const idToken = await user.getIdToken();
+      const res = await fetch("/api/billing/cancel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken, reason, comment }),
+      });
+      if (!res.ok) {
+        const data = (await res.json()) as { error?: string };
+        throw new Error(data.error ?? "Error al cancelar la suscripción");
+      }
+      // Actualizar estado local inmediatamente (optimistic)
+      setSub((prev) => ({ ...prev, plan: "free", estado: "cancelled" }));
+      setShowCancelModal(false);
+      toast.success("Suscripción cancelada. Tu cuenta ha bajado al plan Gratuito.", {
+        duration: 8000,
+        description: "Tus datos y proyectos están seguros.",
+      });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "No pudimos cancelar la suscripción");
+      throw e; // Re-lanza para que el modal vuelva al paso de retención
+    }
+  }
+
   const planActual = (sub?.plan ?? "free") as Plan;
   const estadoActivo = sub?.estado === "active" || sub?.estado === "trialing";
+  const puedeCancel = planActual !== "free" && estadoActivo;
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background: "transparent",
-        padding: "32px 24px",
-      }}
-    >
-      <Toaster richColors />
+    <div className="min-h-screen" style={{ background: "transparent", padding: "32px 24px" }}>
+      <Toaster richColors position="top-right" />
+
+      {/* Cancel Modal */}
+      {showCancelModal && (
+        <CancelModal
+          plan={planActual}
+          onClose={() => setShowCancelModal(false)}
+          onConfirm={handleCancelConfirmed}
+        />
+      )}
 
       <div style={{ maxWidth: 900, margin: "0 auto" }}>
-        {/* Header */}
-        <div style={{ marginBottom: 32 }}>
+
+        {/* ── Header ── */}
+        <div className="mb-8">
           <h1
-            style={{
-              fontSize: 24,
-              fontWeight: 700,
-              color: "var(--text-primary)",
-              fontFamily: "var(--font-display)",
-              marginBottom: 6,
-            }}
+            className="text-[24px] font-bold mb-1.5"
+            style={{ color: "var(--text-primary)", fontFamily: "var(--font-display)" }}
           >
             Suscripción y Pagos
           </h1>
-          <p style={{ fontSize: 13, color: "var(--text-secondary)" }}>
-            Gestiona tu plan ObraPro. Los pagos se procesan de forma segura a
-            través de Flow (Webpay Plus / débito / prepago).
+          <p className="text-[13px]" style={{ color: "var(--text-secondary)" }}>
+            Gestiona tu plan ObraPro. Los pagos se procesan de forma segura a través de Flow (Webpay Plus / débito / prepago).
           </p>
         </div>
 
-        {/* Estado actual */}
+        {/* ── Estado actual ── */}
         {cargando ? (
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              color: "var(--text-muted)",
-              marginBottom: 32,
-            }}
-          >
+          <div className="flex items-center gap-2 mb-8" style={{ color: "var(--text-muted)" }}>
             <Loader2 size={16} className="animate-spin" />
-            <span style={{ fontSize: 13 }}>
-              Cargando estado de suscripción…
-            </span>
+            <span className="text-[13px]">Cargando estado de suscripción…</span>
           </div>
         ) : (
           <div
+            className="flex items-center gap-4 p-5 rounded-2xl mb-8"
             style={{
               background: "var(--bg-surface)",
               border: `1.5px solid ${PLAN_COLOR[planActual]}33`,
-              borderRadius: 12,
-              padding: "16px 20px",
-              marginBottom: 32,
-              display: "flex",
-              alignItems: "center",
-              gap: 14,
             }}
           >
             <div
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 10,
-                background: `${PLAN_COLOR[planActual]}18`,
-                color: PLAN_COLOR[planActual],
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
+              className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0"
+              style={{ background: `${PLAN_COLOR[planActual]}18`, color: PLAN_COLOR[planActual] }}
             >
               {PLAN_ICON[planActual]}
             </div>
-            <div style={{ flex: 1 }}>
-              <p
-                style={{
-                  fontSize: 11,
-                  color: "var(--text-muted)",
-                  marginBottom: 2,
-                }}
-              >
-                PLAN ACTUAL
+            <div className="flex-1 min-w-0">
+              <p className="text-[11px] font-mono uppercase tracking-wider mb-0.5" style={{ color: "var(--text-muted)" }}>
+                Plan Actual
               </p>
-              <p
-                style={{
-                  fontSize: 16,
-                  fontWeight: 700,
-                  color: "var(--text-primary)",
-                }}
-              >
+              <p className="text-[17px] font-bold" style={{ color: "var(--text-primary)" }}>
                 {PLANES.find((p) => p.id === planActual)?.nombre ?? "Gratuito"}
               </p>
-            </div>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-                fontSize: 12,
-                color: estadoActivo ? "#16A34A" : "#D97706",
-                background: estadoActivo ? "#16A34A18" : "#D9770618",
-                padding: "4px 10px",
-                borderRadius: 99,
-              }}
-            >
-              {estadoActivo ? (
-                <CheckCircle2 size={13} />
-              ) : (
-                <AlertTriangle size={13} />
+              {sub?.venceEn && planActual !== "free" && (
+                <p className="text-[11px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                  Próximo cobro: {new Date(sub.venceEn).toLocaleDateString("es-CL", { day: "numeric", month: "long", year: "numeric" })}
+                </p>
               )}
-              {estadoActivo
-                ? "Activo"
-                : sub?.estado === "past_due"
-                  ? "Vencido"
-                  : "Cancelado"}
             </div>
-            {sub?.venceEn && planActual !== "free" && (
-              <p style={{ fontSize: 11, color: "var(--text-muted)" }}>
-                Vence: {new Date(sub.venceEn).toLocaleDateString("es-CL")}
-              </p>
-            )}
+            <div className="flex items-center gap-3 flex-shrink-0">
+              {/* Badge estado */}
+              <div
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold"
+                style={{
+                  color: estadoActivo ? "#16A34A" : "#D97706",
+                  background: estadoActivo ? "#16A34A18" : "#D9770618",
+                }}
+              >
+                {estadoActivo ? <ShieldCheck size={12} /> : <AlertTriangle size={12} />}
+                {estadoActivo ? "Activo" : sub?.estado === "past_due" ? "Vencido" : "Cancelado"}
+              </div>
+
+              {/* Botón cancelar — solo si plan activo y no free */}
+              {puedeCancel && (
+                <button
+                  onClick={() => setShowCancelModal(true)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold transition-all hover:opacity-80"
+                  style={{
+                    background: "#EF444412",
+                    color: "#EF4444",
+                    border: "1px solid #EF444430",
+                  }}
+                >
+                  <XCircle size={12} />
+                  Cancelar plan
+                </button>
+              )}
+            </div>
           </div>
         )}
 
-        {/* Planes */}
+        {/* ── Grid de planes ── */}
         <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-            gap: 16,
-          }}
+          className="grid gap-4"
+          style={{ gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}
         >
           {PLANES.map((plan) => {
             const esActual = plan.id === planActual && estadoActivo;
@@ -239,191 +592,105 @@ function BillingContent() {
             return (
               <div
                 key={plan.id}
+                className="flex flex-col rounded-2xl overflow-hidden relative"
                 style={{
                   background: "var(--bg-surface)",
                   border: `1.5px solid ${esActual ? PLAN_COLOR[plan.id] : "var(--border-default)"}`,
-                  borderRadius: 14,
+                  boxShadow: esActual ? `0 0 0 3px ${PLAN_COLOR[plan.id]}18` : "none",
                   padding: "24px 20px",
-                  display: "flex",
-                  flexDirection: "column",
-                  position: "relative",
-                  overflow: "hidden",
                 }}
               >
+                {/* Badge recomendado */}
                 {plan.id === "pro" && !esActual && (
                   <div
-                    style={{
-                      position: "absolute",
-                      top: 12,
-                      right: 12,
-                      background: "#2D6BE4",
-                      color: "#fff",
-                      fontSize: 10,
-                      fontWeight: 700,
-                      padding: "2px 8px",
-                      borderRadius: 99,
-                      letterSpacing: "0.05em",
-                    }}
+                    className="absolute top-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded-full tracking-wide"
+                    style={{ background: "#2D6BE4", color: "#fff" }}
                   >
                     RECOMENDADO
                   </div>
                 )}
 
+                {/* Ícono */}
                 <div
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: 9,
-                    background: `${PLAN_COLOR[plan.id]}15`,
-                    color: PLAN_COLOR[plan.id],
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    marginBottom: 14,
-                  }}
+                  className="w-9 h-9 rounded-xl flex items-center justify-center mb-4"
+                  style={{ background: `${PLAN_COLOR[plan.id]}15`, color: PLAN_COLOR[plan.id] }}
                 >
                   {PLAN_ICON[plan.id]}
                 </div>
 
-                <p
-                  style={{
-                    fontSize: 17,
-                    fontWeight: 700,
-                    color: "var(--text-primary)",
-                    marginBottom: 2,
-                  }}
-                >
+                {/* Nombre y descripción */}
+                <p className="text-[17px] font-bold mb-1" style={{ color: "var(--text-primary)" }}>
                   {plan.nombre}
                 </p>
-                <p
-                  style={{
-                    fontSize: 11,
-                    color: "var(--text-muted)",
-                    marginBottom: 16,
-                  }}
-                >
+                <p className="text-[11px] mb-4" style={{ color: "var(--text-muted)" }}>
                   {plan.descripcion}
                 </p>
 
-                <p
-                  style={{
-                    fontSize: 28,
-                    fontWeight: 800,
-                    color: "var(--text-primary)",
-                    marginBottom: 4,
-                  }}
-                >
+                {/* Precio */}
+                <p className="text-[28px] font-extrabold mb-4" style={{ color: "var(--text-primary)" }}>
                   {plan.precioCLP === 0
                     ? "Gratis"
                     : plan.precioCLP < 0
-                      ? "A convenir"
-                      : `$${plan.precioCLP.toLocaleString("es-CL")}`}
+                    ? "A convenir"
+                    : `$${plan.precioCLP.toLocaleString("es-CL")}`}
                   {plan.precioCLP > 0 && (
-                    <span
-                      style={{
-                        fontSize: 13,
-                        fontWeight: 400,
-                        color: "var(--text-muted)",
-                      }}
-                    >
-                      {" "}
+                    <span className="text-[13px] font-normal ml-1" style={{ color: "var(--text-muted)" }}>
                       /mes
                     </span>
                   )}
                 </p>
 
-                <ul
-                  style={{
-                    listStyle: "none",
-                    padding: 0,
-                    margin: "16px 0 24px",
-                    flex: 1,
-                  }}
-                >
+                {/* Features */}
+                <ul className="flex-1 space-y-2 mb-6">
                   {plan.features.map((f) => (
-                    <li
-                      key={f}
-                      style={{
-                        display: "flex",
-                        alignItems: "flex-start",
-                        gap: 8,
-                        fontSize: 12,
-                        color: "var(--text-secondary)",
-                        marginBottom: 8,
-                      }}
-                    >
-                      <CheckCircle2
-                        size={13}
-                        style={{
-                          color: PLAN_COLOR[plan.id],
-                          flexShrink: 0,
-                          marginTop: 1,
-                        }}
-                      />
+                    <li key={f} className="flex items-start gap-2 text-[12px]" style={{ color: "var(--text-secondary)" }}>
+                      <CheckCircle2 size={13} style={{ color: PLAN_COLOR[plan.id], flexShrink: 0, marginTop: 1 }} />
                       {f}
                     </li>
                   ))}
                 </ul>
 
+                {/* CTA */}
                 {esActual ? (
                   <div
+                    className="text-center text-[12px] font-semibold py-2.5 rounded-xl"
                     style={{
-                      textAlign: "center",
-                      fontSize: 12,
-                      fontWeight: 600,
                       color: PLAN_COLOR[plan.id],
-                      padding: "10px 0",
-                      border: `1px solid ${PLAN_COLOR[plan.id]}33`,
-                      borderRadius: 8,
+                      background: `${PLAN_COLOR[plan.id]}12`,
+                      border: `1px solid ${PLAN_COLOR[plan.id]}30`,
                     }}
                   >
-                    Plan actual
+                    ✓ Plan actual
                   </div>
                 ) : esEnterprise ? (
                   <a
                     href="mailto:contacto@obrapro.cl?subject=ObraPro Enterprise"
+                    className="block text-center py-2.5 rounded-xl text-[12px] font-semibold transition-all hover:opacity-80 no-underline"
                     style={{
-                      display: "block",
-                      textAlign: "center",
-                      fontSize: 12,
-                      fontWeight: 600,
                       color: PLAN_COLOR["enterprise"],
-                      padding: "10px 0",
-                      border: `1px solid ${PLAN_COLOR["enterprise"]}33`,
-                      borderRadius: 8,
-                      textDecoration: "none",
+                      background: `${PLAN_COLOR["enterprise"]}12`,
+                      border: `1px solid ${PLAN_COLOR["enterprise"]}30`,
                     }}
                   >
-                    Contactar ventas
+                    Contactar ventas →
                   </a>
                 ) : plan.precioCLP > 0 ? (
                   <button
                     onClick={() => void handleUpgrade(plan.id)}
                     disabled={pagando !== null}
-                    style={{
-                      background: PLAN_COLOR[plan.id],
-                      color: "#fff",
-                      border: "none",
-                      borderRadius: 8,
-                      padding: "11px 0",
-                      fontSize: 13,
-                      fontWeight: 600,
-                      cursor: pagando !== null ? "not-allowed" : "pointer",
-                      opacity: pagando !== null ? 0.7 : 1,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 8,
-                      width: "100%",
-                    }}
+                    className="w-full py-2.5 rounded-xl text-[13px] font-semibold transition-all flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                    style={{ background: PLAN_COLOR[plan.id], color: "#fff" }}
                   >
                     {pagando === plan.id ? (
                       <>
                         <Loader2 size={14} className="animate-spin" />
-                        Redirigiendo a Flow…
+                        Redirigiendo…
                       </>
                     ) : (
-                      "Suscribirse ahora"
+                      <>
+                        Suscribirse ahora
+                        <ArrowRight size={13} />
+                      </>
                     )}
                   </button>
                 ) : null}
@@ -432,36 +699,24 @@ function BillingContent() {
           })}
         </div>
 
-        {/* Nota legal */}
+        {/* ── Soporte colapsable ── */}
+        <SupportCallout />
+
+        {/* ── Nota legal ── */}
         <p
-          style={{
-            marginTop: 24,
-            fontSize: 11,
-            color: "var(--text-muted)",
-            textAlign: "center",
-            lineHeight: 1.6,
-          }}
+          className="mt-6 text-[11px] text-center leading-relaxed"
+          style={{ color: "var(--text-muted)" }}
         >
           Al suscribirte aceptas nuestros{" "}
-          <Link
-            href="/legal/terminos"
-            style={{ color: "var(--primary)", fontWeight: 500, textDecoration: "underline" }}
-          >
-            Términos de Servicio y Descargo de Responsabilidad Legal
+          <Link href="/legal/terminos" className="underline" style={{ color: "var(--primary)" }}>
+            Términos de Servicio
           </Link>
-          .
-          <br />
-          Los pagos se procesan a través de Flow S.A., empresa acreditada ante
-          el Banco Central de Chile (Ley N° 20.950). ObraPro no almacena datos
-          de tarjetas. Precios en CLP incluyen IVA 19%. Factura electrónica
-          disponible al solicitar a{" "}
-          <a
-            href="mailto:facturacion@obrapro.cl"
-            style={{ color: "var(--primary)" }}
-          >
+          .{" "}
+          Los pagos se procesan a través de Flow S.A. (Ley N° 20.950). ObraPro no almacena datos de tarjetas.
+          Precios en CLP incluyen IVA 19%.{" "}
+          <a href="mailto:facturacion@obrapro.cl" style={{ color: "var(--primary)" }}>
             facturacion@obrapro.cl
           </a>
-          .
         </p>
       </div>
     </div>

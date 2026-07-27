@@ -61,7 +61,7 @@ interface DocExpediente {
 }
 
 function ExpedienteModule() {
-  const { sesion } = useAuth();
+  const { sesion, loading: authLoading , isAnonymous } = useAuth();
   const [loading, setLoading] = useState(true);
   const [docs, setDocs] = useState<DocExpediente[]>([]);
   const [proyectos, setProyectos] = useState<{ id: string; nombre: string }[]>([]);
@@ -87,7 +87,8 @@ function ExpedienteModule() {
   });
 
   const loadData = async () => {
-    if (!sesion?.organizationId) return;
+    // Esperar a que el ID token tenga los custom claims sincronizados.
+    if (authLoading || !sesion?.organizationId || isAnonymous) return;
     try {
       setLoading(true);
       const [data, proys] = await Promise.all([
@@ -104,12 +105,13 @@ function ExpedienteModule() {
   };
 
   useEffect(() => {
-    loadData();
-  }, [sesion?.organizationId]);
+    void loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoading, sesion?.organizationId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!sesion?.organizationId) return;
+    if (!sesion?.organizationId || isAnonymous) return;
     try {
       setSubmitting(true);
       await legalRepository.saveExpedienteDoc(sesion.organizationId, {

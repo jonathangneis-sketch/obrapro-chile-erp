@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 import Link from "next/link";
 
 /**
@@ -522,6 +523,7 @@ export default function SanitarioPage() {
       });
     } catch (err) {
       console.error(err);
+      toast.error("Ocurrió un error en la operación.");
     } finally {
       setIsExporting(false);
     }

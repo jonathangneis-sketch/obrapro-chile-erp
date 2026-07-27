@@ -358,7 +358,7 @@ export default function ProyectoIAPage({
   params: Promise<{ id: string }>;
 }) {
   const { id: proyectoId } = use(params);
-  const { sesion } = useAuth();
+  const { sesion, loading: authLoading } = useAuth();
   const { activeProject: proyecto } = useProject();
   const orgId = sesion?.organizationId ?? "";
 

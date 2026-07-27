@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -64,6 +65,7 @@ export default function MaquinariaPage() {
         setItems(docs as Maquinaria[]);
       } catch (error) {
         console.error("Error fetching maquinaria", error);
+        toast.error("Ocurrió un error en la operación.");
       } finally {
         setLoading(false);
       }
@@ -102,6 +104,7 @@ export default function MaquinariaPage() {
       });
     } catch (error) {
       console.error("Error guardando maquinaria", error);
+      toast.error("Ocurrió un error en la operación.");
     } finally {
       setSaving(false);
     }
@@ -119,6 +122,7 @@ export default function MaquinariaPage() {
       );
     } catch (error) {
       console.error("Error actualizando", error);
+      toast.error("Ocurrió un error en la operación.");
     }
   };
 

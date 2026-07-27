@@ -81,7 +81,7 @@ export default function ParteDiarioPage({ params }: { params: Promise<{ id: stri
   const store = useParteDiarioStore();
 
   const { id: proyectoId } = React.use(params);
-  const { sesion } = useAuth();
+  const { sesion, loading: authLoading } = useAuth();
   const empresaId = sesion?.organizationId ?? "";
 
   React.useEffect(() => {

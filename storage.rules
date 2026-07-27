@@ -3,17 +3,19 @@ rules_version = '2';
 // ─────────────────────────────────────────────────────────────────────────────
 //  ObraPro Chile — Storage Security Rules
 //
-//  Corregido 03-07-2026: la versión anterior exigía el custom claim
-//  request.auth.token.empresaId, pero el código (api/auth/claims/route.ts,
-//  api/org/join/route.ts) solo setea `organizationId` — el claim `empresaId`
-//  NUNCA existe, así que todo Storage fallaba con "permission denied" siempre,
-//  sin importar el usuario. Además dependía de que el cliente refresque su ID
-//  token después de setear el claim (getIdToken(true)), un timing frágil.
+//  Corregido 03-07-2026 (v1): la versión anterior exigía el custom claim
+//  request.auth.token.empresaId que NUNCA existía → todo Storage fallaba.
 //
-//  Fix: en vez de custom claims, se usa firestore.exists()/firestore.get()
-//  para verificar membresía contra las MISMAS colecciones que ya usa
-//  firestore.rules (organizaciones/{orgId}/miembros/{uid}). Una sola fuente
-//  de verdad para "quién pertenece a qué organización".
+//  Corregido 27-07-2026 (v2 — SECURITY FIX):
+//  La corrección v1 usaba firestore.exists() contra
+//  organizaciones/{orgId}/miembros/{uid}, pero esa subcolección NUNCA se
+//  escribe en el código de la app — isMiembro() siempre devolvía false para
+//  usuarios reales (mismo bug raíz, distinta colección).
+//
+//  Fix definitivo: usar request.auth.token.organizationId (custom claim JWT)
+//  idéntico al que ya usa firestore.rules. Una sola fuente de verdad:
+//  /api/auth/claims setea el claim al login, AuthContext lo sincroniza.
+//  Cero lecturas extra a Firestore por request de Storage.
 // ─────────────────────────────────────────────────────────────────────────────
 
 service firebase.storage {
@@ -23,10 +25,13 @@ service firebase.storage {
       return request.auth != null;
     }
 
-    /** ¿Es miembro de la organización? Consulta directa a Firestore. */
+    /**
+     * ¿Es miembro de la organización?
+     * Usa el custom claim del ID token (sincronizado por /api/auth/claims),
+     * igual que firestore.rules — cero lecturas extra por request.
+     */
     function isMiembro(orgId) {
-      return isAuth() &&
-        firestore.exists(/databases/(default)/documents/organizaciones/$(orgId)/miembros/$(request.auth.uid));
+      return isAuth() && request.auth.token.organizationId == orgId;
     }
 
     /** organizationId del proyecto padre (para rutas ancladas a proyectos/{id}/...). */
@@ -62,10 +67,14 @@ service firebase.storage {
     }
 
     // Avatares de perfil — avatars/{uid}_{timestamp}
-    // Lectura pública (se muestran en la UI a otros miembros), escritura solo autenticado.
+    // Lectura pública (se muestran en la UI a otros miembros).
+    // Escritura: solo el propio usuario puede subir/sobrescribir su avatar
+    // (fileName debe empezar con su UID), y solo imágenes ≤ 5 MB.
     match /avatars/{fileName} {
       allow read: if true;
-      allow write: if isAuth();
+      allow write: if isAuth()
+        && fileName.matches(request.auth.uid + '_.*')
+        && isValidImage();
     }
   }
 }

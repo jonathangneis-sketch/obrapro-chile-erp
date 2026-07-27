@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -58,6 +59,7 @@ export default function ParametrosPage() {
         }
       } catch (error) {
         console.error("Error fetching parametros", error);
+        toast.error("Ocurrió un error en la operación.");
       } finally {
         setLoading(false);
       }
@@ -89,6 +91,7 @@ export default function ParametrosPage() {
       );
     } catch (error) {
       console.error("Error guardando parametros", error);
+      toast.error("Ocurrió un error en la operación.");
     } finally {
       setSaving(false);
     }

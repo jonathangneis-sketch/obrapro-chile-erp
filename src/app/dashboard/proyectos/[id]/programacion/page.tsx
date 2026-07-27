@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import React, { useEffect, useState, useMemo } from "react";
 import { ProgramacionRepository } from "@/lib/repositories/ProgramacionRepo";
@@ -34,7 +35,7 @@ export default function ProgramacionPage({
   params: Promise<{ id: string }>;
 }) {
   const { id: proyectoId } = React.use(params);
-  const { sesion } = useAuth();
+  const { sesion, loading: authLoading } = useAuth();
   const empresaId = sesion?.organizationId || "";
 
   const [tareas, setTareas] = useState<TareaGantt[]>([]);
@@ -164,6 +165,7 @@ export default function ProgramacionPage({
       await fijarLineaBase(empresaId, proyectoId);
     } catch (e) {
       console.error(e);
+      toast.error("Ocurrió un error en la operación.");
       alert("Error al fijar la línea base.");
     } finally {
       setSavingBase(false);

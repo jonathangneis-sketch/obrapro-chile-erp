@@ -38,7 +38,7 @@ const fmt = (n: number) => new Intl.NumberFormat("es-CL", { style: "currency", c
 const mesActual = () => new Date().toISOString().slice(0, 7);
 
 function TributarioModule() {
-  const { sesion } = useAuth();
+  const { sesion, loading: authLoading , isAnonymous } = useAuth();
   const organizationId = sesion?.organizationId;
 
   const [loading, setLoading] = useState(true);
@@ -55,7 +55,7 @@ function TributarioModule() {
   // viven a nivel de proyecto (proyectos/{id}/gastos, .../estados_de_pago),
   // pero el F29 es un consolidado tributario a nivel de organización.
   const cargar = useCallback(async () => {
-    if (!organizationId) return;
+    if (authLoading || !organizationId || isAnonymous) return;
     setLoading(true);
     try {
       const finRepo = new FinanzasRepository();

@@ -853,7 +853,7 @@ function IntegCard({
 // ── Página principal ──────────────────────────────────────────────────────────
 
 export default function IntegracionesPage() {
-  const { sesion } = useAuth();
+  const { sesion, loading: authLoading , isAnonymous } = useAuth();
   const [modalOpen, setModalOpen] = useState<IntegConfig | null>(null);
   const [savedConfigs, setSavedConfigs] = useState<Record<string, boolean>>({});
   const [catActiva, setCatActiva] = useState<string | null>(null);
@@ -863,7 +863,7 @@ export default function IntegracionesPage() {
       // No se traga el error: si el guardado falla, se propaga para que el
       // modal NO muestre "Guardado" en falso (barrido #3). Config sensible
       // (llaves de integraciones) — un exito falso aqui es grave.
-      if (!sesion?.organizationId) {
+      if (!sesion?.organizationId || isAnonymous) {
         throw new Error("No se pudo identificar tu organización.");
       }
       const orgId = sesion.organizationId;
@@ -879,7 +879,7 @@ export default function IntegracionesPage() {
   // Cargar estado inicial de integraciones
   useEffect(() => {
     const loadIntegraciones = async () => {
-      if (!sesion?.organizationId) return;
+      if (!sesion?.organizationId || isAnonymous) return;
       try {
         const snap = await configuracionRepository.listIntegraciones(
           sesion.organizationId,

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast, Toaster } from "sonner";
 import { motion } from "framer-motion";
@@ -47,7 +47,7 @@ interface Objetivo {
 }
 
 function EstrategiaModule() {
-  const { sesion } = useAuth();
+  const { sesion, loading: authLoading , isAnonymous } = useAuth();
   const organizationId = sesion?.organizationId;
 
   const [items, setItems] = useState<Objetivo[]>([]);
@@ -66,8 +66,11 @@ function EstrategiaModule() {
     estado: "En Curso",
   });
 
-  const cargar = async () => {
-    if (!organizationId) {
+  const cargar = useCallback(async () => {
+    // Esperar a que el ID token tenga los custom claims sincronizados.
+    // Si authLoading aún es true o no hay sesión, el claim organizationId
+    // del token puede no haberse propagado aún → Firestore rechaza la query.
+    if (authLoading || !organizationId || isAnonymous) {
       setLoading(false);
       return;
     }
@@ -81,12 +84,11 @@ function EstrategiaModule() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [authLoading, organizationId]);
 
   useEffect(() => {
-    cargar();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [organizationId]);
+    void cargar();
+  }, [cargar]);
 
   const handleGuardar = async (e: React.FormEvent) => {
     e.preventDefault();

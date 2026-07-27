@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import React, { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -86,7 +87,7 @@ const getStatusBadge = (estado: string) => {
 export default function ProyectoResumenPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { user, sesion } = useAuth();
+  const { user, sesion, isAnonymous } = useAuth();
   const [proyecto, setProyecto] = useState<ProyectoView | null>(null);
   const [stats, setStats] = useState<ResumenStats>({
     rdiAbiertas: 0,
@@ -96,7 +97,7 @@ export default function ProyectoResumenPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!id || !sesion?.organizationId) {
+    if (!id || !sesion?.organizationId || isAnonymous) {
       setLoading(false);
       return;
     }
@@ -126,6 +127,7 @@ export default function ProyectoResumenPage() {
         });
       } catch (err) {
         console.error(err);
+        toast.error("Ocurrió un error en la operación.");
       } finally {
         setLoading(false);
       }

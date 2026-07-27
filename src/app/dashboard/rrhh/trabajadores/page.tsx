@@ -34,13 +34,13 @@ class LocalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBounda
 }
 
 function TrabajadoresModule() {
-  const { sesion } = useAuth();
+  const { sesion, loading: authLoading , isAnonymous } = useAuth();
   const organizationId = sesion?.organizationId;
   const [trabajadores, setTrabajadores] = useState<Trabajador[]>([]);
   const [loading, setLoading] = useState(true);
 
   const cargar = useCallback(async () => {
-    if (!organizationId) return;
+    if (authLoading || !organizationId || isAnonymous) return;
     setLoading(true);
     try {
       const data = await RRHHDocumentosRepository.listTrabajadores(organizationId);

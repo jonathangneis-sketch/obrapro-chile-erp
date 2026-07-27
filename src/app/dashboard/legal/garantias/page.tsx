@@ -55,7 +55,7 @@ const fmt = (n: number, moneda: "UF" | "CLP") =>
 const hoy = () => new Date().toISOString().slice(0, 10);
 
 function GarantiasModule() {
-  const { sesion } = useAuth();
+  const { sesion, loading: authLoading , isAnonymous } = useAuth();
   const organizationId = sesion?.organizationId;
 
   const [items, setItems] = useState<Garantia[]>([]);
@@ -76,7 +76,7 @@ function GarantiasModule() {
   });
 
   const cargar = async () => {
-    if (!organizationId) {
+    if (authLoading || !organizationId || isAnonymous) {
       setLoading(false);
       return;
     }
@@ -99,7 +99,7 @@ function GarantiasModule() {
 
   const handleGuardar = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!organizationId) return;
+    if (authLoading || !organizationId || isAnonymous) return;
     if (!form.beneficiario || !form.monto || form.monto <= 0 || !form.fechaVencimiento) {
       toast.error("Completa beneficiario, monto y fecha de vencimiento.");
       return;

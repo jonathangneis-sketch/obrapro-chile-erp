@@ -55,7 +55,7 @@ const fmt = (n: number) => new Intl.NumberFormat("es-CL", { style: "currency", c
 const hoy = () => new Date().toISOString().slice(0, 10);
 
 function TratosModule() {
-  const { sesion } = useAuth();
+  const { sesion, loading: authLoading , isAnonymous } = useAuth();
   const organizationId = sesion?.organizationId;
 
   const [items, setItems] = useState<Trato[]>([]);
@@ -79,7 +79,7 @@ function TratosModule() {
   });
 
   const cargar = async () => {
-    if (!organizationId) {
+    if (authLoading || !organizationId || isAnonymous) {
       setLoading(false);
       return;
     }
@@ -108,7 +108,7 @@ function TratosModule() {
 
   const handleGuardar = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!organizationId) return;
+    if (authLoading || !organizationId || isAnonymous) return;
     if (!form.proyectoId || !form.contratista || !form.montoAsignado) {
       toast.error("Completa proyecto, contratista y monto antes de guardar.");
       return;

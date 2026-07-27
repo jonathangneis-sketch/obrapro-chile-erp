@@ -54,7 +54,7 @@ const fmt = (n: number) => new Intl.NumberFormat("es-CL", { style: "currency", c
 const hoy = () => new Date().toISOString().slice(0, 10);
 
 function PropuestasModule() {
-  const { sesion } = useAuth();
+  const { sesion, loading: authLoading , isAnonymous } = useAuth();
   const organizationId = sesion?.organizationId;
   const searchParams = useSearchParams();
   const oportunidadId = searchParams.get("oportunidadId");
@@ -78,7 +78,7 @@ function PropuestasModule() {
   });
 
   const cargar = async () => {
-    if (!organizationId) {
+    if (authLoading || !organizationId || isAnonymous) {
       setLoading(false);
       return;
     }
@@ -128,7 +128,7 @@ function PropuestasModule() {
 
   const handleGuardar = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!organizationId) return;
+    if (authLoading || !organizationId || isAnonymous) return;
     if (!form.clienteId || !form.montoTotal || form.montoTotal <= 0) {
       toast.error("Selecciona un cliente e ingresa el monto de la propuesta.");
       return;

@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -536,6 +537,7 @@ export default function CabinaAcademiaPage() {
       setMessages((prev) => [...prev, aiMsg]);
     } catch (error) {
       console.error(error);
+      toast.error("Ocurrió un error en la operación.");
       const errorMsg: Message = {
         id: `err_${Date.now()}`,
         role: "assistant",

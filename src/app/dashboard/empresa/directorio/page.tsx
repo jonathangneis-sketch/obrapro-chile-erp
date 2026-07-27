@@ -47,7 +47,7 @@ interface Acta {
 const hoy = () => new Date().toISOString().slice(0, 10);
 
 function DirectorioModule() {
-  const { sesion } = useAuth();
+  const { sesion, loading: authLoading , isAnonymous } = useAuth();
   const organizationId = sesion?.organizationId;
 
   const [items, setItems] = useState<Acta[]>([]);
@@ -65,7 +65,7 @@ function DirectorioModule() {
   });
 
   const cargar = async () => {
-    if (!organizationId) {
+    if (authLoading || !organizationId || isAnonymous) {
       setLoading(false);
       return;
     }
@@ -88,7 +88,7 @@ function DirectorioModule() {
 
   const handleGuardar = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!organizationId) return;
+    if (authLoading || !organizationId || isAnonymous) return;
     if (!form.acuerdos) {
       toast.error("Describe los acuerdos de la sesión antes de guardar.");
       return;

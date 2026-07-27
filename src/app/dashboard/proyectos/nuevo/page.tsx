@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import React, { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -91,6 +92,7 @@ export default function NuevoProyectoPage() {
       router.push("/dashboard/proyectos");
     } catch (error) {
       console.error("Error creando proyecto", error);
+      toast.error("Ocurrió un error en la operación.");
       alert(
         error instanceof Error ? error.message : "Error al crear el proyecto",
       );

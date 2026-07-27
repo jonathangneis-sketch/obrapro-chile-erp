@@ -74,6 +74,52 @@ export async function proxy(request: NextRequest) {
   const ip = getClientIP(request);
   const ua = request.headers.get("user-agent") || "";
 
+  // 0. STAGING GUARD — Basic Auth + X-Robots-Tag
+  //
+  // Si STAGING_PASSWORD está configurada Y el dominio no es obrapro.cl,
+  // se asume entorno de staging / preview. Se aplican dos capas:
+  //   a) HTTP Basic Auth: cualquier visitante necesita usuario+contraseña.
+  //   b) X-Robots-Tag: noindex en TODA respuesta (cubre crawlers que ignoran <meta>).
+  //
+  // Para activar: añade STAGING_PASSWORD a las Environment Variables de
+  // Vercel → Preview. El usuario de Basic Auth es "obrapro".
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
+  const isProduction = appUrl.includes("obrapro.cl");
+  const stagingPassword = process.env.STAGING_PASSWORD;
+
+  if (!isProduction && stagingPassword && !pathname.startsWith("/_next") && pathname !== "/favicon.ico") {
+    const authHeader = request.headers.get("authorization");
+    const isBasicAuth = authHeader?.startsWith("Basic ") ?? false;
+
+    if (isBasicAuth) {
+      try {
+        const decoded = atob(authHeader!.slice(6));
+        const colonIdx = decoded.indexOf(":");
+        const user = decoded.slice(0, colonIdx);
+        const pass = decoded.slice(colonIdx + 1);
+        if (user !== "obrapro" || pass !== stagingPassword) {
+          return new NextResponse("Unauthorized", {
+            status: 401,
+            headers: { "WWW-Authenticate": 'Basic realm="ObraPro Staging"' },
+          });
+        }
+      } catch {
+        return new NextResponse("Unauthorized", {
+          status: 401,
+          headers: { "WWW-Authenticate": 'Basic realm="ObraPro Staging"' },
+        });
+      }
+    } else {
+      return new NextResponse("Authentication Required", {
+        status: 401,
+        headers: {
+          "WWW-Authenticate": 'Basic realm="ObraPro Staging"',
+          "X-Robots-Tag": "noindex, nofollow, noarchive",
+        },
+      });
+    }
+  }
+
   // 1. Bloquear bots
   if (BAD_BOTS.test(ua)) return new NextResponse("Forbidden", { status: 403 });
 
@@ -147,6 +193,11 @@ export async function proxy(request: NextRequest) {
   res.headers.set("X-Permitted-Cross-Domain-Policies", "none");
   res.headers.set("Cross-Origin-Embedder-Policy", "unsafe-none");
   res.headers.set("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+
+  // 6. Anti-indexing en staging — header HTTP (cubre crawlers que ignoran <meta>)
+  if (!isProduction) {
+    res.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+  }
 
   return res;
 }

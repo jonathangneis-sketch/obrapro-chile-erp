@@ -52,7 +52,7 @@ interface Traslado {
 const hoy = () => new Date().toISOString().slice(0, 10);
 
 function TrasladosModule() {
-  const { sesion } = useAuth();
+  const { sesion, loading: authLoading , isAnonymous } = useAuth();
   const organizationId = sesion?.organizationId;
 
   const [items, setItems] = useState<Traslado[]>([]);
@@ -73,7 +73,7 @@ function TrasladosModule() {
   });
 
   const cargar = async () => {
-    if (!organizationId) {
+    if (authLoading || !organizationId || isAnonymous) {
       setLoading(false);
       return;
     }
@@ -102,7 +102,7 @@ function TrasladosModule() {
 
   const handleGuardar = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!organizationId) return;
+    if (authLoading || !organizationId || isAnonymous) return;
     if (!form.maquinariaId || !form.proyectoId) {
       toast.error("Selecciona la máquina y el proyecto de destino.");
       return;

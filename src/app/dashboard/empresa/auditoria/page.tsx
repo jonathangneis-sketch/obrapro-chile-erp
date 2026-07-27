@@ -48,7 +48,7 @@ interface AuditoriaInterna {
 const hoy = () => new Date().toISOString().slice(0, 10);
 
 function AuditoriaModule() {
-  const { sesion } = useAuth();
+  const { sesion, loading: authLoading , isAnonymous } = useAuth();
   const organizationId = sesion?.organizationId;
 
   const [items, setItems] = useState<AuditoriaInterna[]>([]);
@@ -67,7 +67,7 @@ function AuditoriaModule() {
   });
 
   const cargar = async () => {
-    if (!organizationId) {
+    if (authLoading || !organizationId || isAnonymous) {
       setLoading(false);
       return;
     }
@@ -90,7 +90,7 @@ function AuditoriaModule() {
 
   const handleGuardar = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!organizationId) return;
+    if (authLoading || !organizationId || isAnonymous) return;
     if (!form.area || !form.hallazgos) {
       toast.error("Completa el área y los hallazgos antes de guardar.");
       return;

@@ -30,49 +30,67 @@ export const viewport: Viewport = {
   userScalable: false,
 };
 
-export const metadata: Metadata = {
-  metadataBase: new URL("https://obrapro.cl"),
-  title: { template: "%s — ObraPro Chile", default: "ObraPro Chile — El ERP de Ingeniería y Construcción" },
-  description:
-    "Sistema Operativo de la Construcción — ERP integral para proyectos de ingeniería, cálculo estructural, instalaciones (SEC/RIDDA) y presupuestos en Chile.",
-  keywords: ["construcción", "ingeniería", "erp", "arquitectura", "chile", "cálculo estructural", "presupuestos", "bim", "sec", "ridda"],
-  authors: [{ name: "ObraPro" }],
-  openGraph: {
-    type: "website",
-    locale: "es_CL",
-    url: "https://obrapro.cl",
-    siteName: "ObraPro Chile",
-    title: "ObraPro Chile — El ERP de Ingeniería y Construcción",
-    description: "Cálculo de instalaciones, presupuestos integrados y gestión BIM en un solo lugar.",
-    images: [
-      {
-        url: "/og-image.png", // Debes crear esta imagen y ponerla en public/
-        width: 1200,
-        height: 630,
-        alt: "ObraPro Chile Dashboard",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "ObraPro Chile — El ERP de Ingeniería y Construcción",
-    description: "Cálculo de instalaciones, presupuestos integrados y gestión BIM en un solo lugar.",
-    images: ["/og-image.png"],
-  },
-  manifest: "/manifest.json",
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "default",
-    title: "ObraPro Chile",
-  },
-  formatDetection: { telephone: false },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: { index: true, follow: true },
-  },
-  alternates: { canonical: "/" },
-};
+/**
+ * generateMetadata — condicional por entorno.
+ *
+ * En staging / preview (NEXT_PUBLIC_APP_URL != obrapro.cl) se inyecta
+ * robots: noindex/nofollow para que Googlebot no indexe URLs de prueba.
+ * En producción se indexa normalmente.
+ *
+ * Se usa generateMetadata() (función) en vez del objeto estático `metadata`
+ * porque process.env se evalúa en build-time en el objeto estático y no
+ * permite condicionales dinámicas basadas en variables de entorno del servidor.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
+  const isProduction = appUrl.includes("obrapro.cl");
+
+  return {
+    metadataBase: new URL("https://obrapro.cl"),
+    title: { template: "%s — ObraPro Chile", default: "ObraPro Chile — El ERP de Ingeniería y Construcción" },
+    description:
+      "Sistema Operativo de la Construcción — ERP integral para proyectos de ingeniería, cálculo estructural, instalaciones (SEC/RIDDA) y presupuestos en Chile.",
+    keywords: ["construcción", "ingeniería", "erp", "arquitectura", "chile", "cálculo estructural", "presupuestos", "bim", "sec", "ridda"],
+    authors: [{ name: "ObraPro" }],
+    openGraph: {
+      type: "website",
+      locale: "es_CL",
+      url: "https://obrapro.cl",
+      siteName: "ObraPro Chile",
+      title: "ObraPro Chile — El ERP de Ingeniería y Construcción",
+      description: "Cálculo de instalaciones, presupuestos integrados y gestión BIM en un solo lugar.",
+      images: [
+        {
+          url: "/og-image.png",
+          width: 1200,
+          height: 630,
+          alt: "ObraPro Chile Dashboard",
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: "ObraPro Chile — El ERP de Ingeniería y Construcción",
+      description: "Cálculo de instalaciones, presupuestos integrados y gestión BIM en un solo lugar.",
+      images: ["/og-image.png"],
+    },
+    manifest: "/manifest.json",
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: "default",
+      title: "ObraPro Chile",
+    },
+    formatDetection: { telephone: false },
+    // SECURITY: Staging/preview deployments are NOT indexed by search engines.
+    // Production: indexed normally.
+    robots: {
+      index: isProduction,
+      follow: isProduction,
+      googleBot: { index: isProduction, follow: isProduction },
+    },
+    alternates: { canonical: "/" },
+  };
+}
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -127,6 +145,7 @@ export default function RootLayout({
   return (
     <html
       lang="es"
+      data-scroll-behavior="smooth"
       className={cn(
         inter.variable,
         outfit.variable,
@@ -137,10 +156,11 @@ export default function RootLayout({
     >
       <head>
         {/* CRITICO: primer elemento — bloquea el render hasta resolver el tema */}
-        <script dangerouslySetInnerHTML={{ __html: antiFlashScript }} />
+        <script dangerouslySetInnerHTML={{ __html: antiFlashScript }} suppressHydrationWarning />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          suppressHydrationWarning
         />
       </head>
       <body

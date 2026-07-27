@@ -129,7 +129,7 @@ export default function CubicacionPage() {
       ESTADO_INICIAL,
     );
 
-  const { items, apuItems, apuNombre, categoriaFiltro } = estado;
+  const { items = [], apuItems = [], apuNombre = "APU", categoriaFiltro = "Todos" } = estado || {};
 
   // ── Mutadores tipados ─────────────────────────────────────────────────────
 

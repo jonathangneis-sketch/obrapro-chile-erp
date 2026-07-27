@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -38,7 +39,7 @@ const isUpcoming = (dateStr: string) => {
 };
 
 export default function DashboardReportesPage() {
-  const { sesion } = useAuth();
+  const { sesion, loading: authLoading , isAnonymous } = useAuth();
   const [loading, setLoading] = useState(true);
 
   const [proyectos, setProyectos] = useState<any[]>([]);
@@ -46,7 +47,7 @@ export default function DashboardReportesPage() {
   const [subcontratos, setSubcontratos] = useState<any[]>([]);
 
   useEffect(() => {
-    if (!sesion?.organizationId) return;
+    if (!sesion?.organizationId || isAnonymous) return;
 
     const fetchData = async () => {
       try {
@@ -69,6 +70,7 @@ export default function DashboardReportesPage() {
         setSubcontratos(sData);
       } catch (error) {
         console.error("Error al cargar los datos del dashboard", error);
+        toast.error("Ocurrió un error en la operación.");
       } finally {
         setLoading(false);
       }

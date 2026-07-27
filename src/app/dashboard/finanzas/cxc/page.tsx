@@ -49,7 +49,7 @@ interface FilaCxC {
 const fmt = (n: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
 
 function CxcModule() {
-  const { sesion } = useAuth();
+  const { sesion, loading: authLoading , isAnonymous } = useAuth();
   const organizationId = sesion?.organizationId;
   const [facturas, setFacturas] = useState<FilaCxC[]>([]);
   const [cuentas, setCuentas] = useState<FilaCxC[]>([]);
@@ -58,7 +58,7 @@ function CxcModule() {
   const [marcando, setMarcando] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!organizationId) {
+    if (authLoading || !organizationId || isAnonymous) {
       setLoading(false);
       return;
     }
@@ -111,7 +111,7 @@ function CxcModule() {
   }, [organizationId]);
 
   const marcarCobrado = async (fila: FilaCxC) => {
-    if (!organizationId) return;
+    if (authLoading || !organizationId || isAnonymous) return;
     setMarcando(fila.id);
     try {
       if (fila.origen === "Factura") {

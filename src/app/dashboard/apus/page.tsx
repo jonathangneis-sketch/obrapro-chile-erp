@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import { useState, useEffect, useCallback } from "react";
 import { APU } from "@/types/apu";
@@ -6,6 +7,8 @@ import { Plus, Search, GitMerge } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { APURepository } from "@/lib/repositories/APURepository";
+
+import { motion } from "framer-motion";
 
 export default function APUsListPage() {
   const [apus, setApus] = useState<APU[]>([]);
@@ -22,6 +25,7 @@ export default function APUsListPage() {
       setApus(data);
     } catch (error) {
       console.error("Error fetching APUs:", error);
+      toast.error("Ocurrió un error en la operación.");
     } finally {
       setLoading(false);
     }
@@ -58,190 +62,139 @@ export default function APUsListPage() {
       router.push(`/dashboard/apus/${newApu.id}`);
     } catch (error) {
       console.error("Error al crear la partida:", error);
+      toast.error("Ocurrió un error en la operación.");
       alert("Error al crear la partida. Verifica tus permisos.");
     }
   };
 
+  // KPIs
+  const totalCostoDirecto = apus.reduce((acc, a) => acc + (a.costoDirecto || 0), 0);
+  const totalPartidas = apus.length;
+  const avgCosto = totalPartidas > 0 ? totalCostoDirecto / totalPartidas : 0;
+
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1
-            className="text-3xl font-bold tracking-tight flex items-center gap-2"
-            style={{ color: "var(--text-primary)" }}
-          >
-            <GitMerge className="w-8 h-8" style={{ color: "var(--primary)" }} />
-            Análisis de Precios Unitarios
-          </h1>
-          <p className="mt-1" style={{ color: "var(--text-secondary)" }}>
-            Construye partidas inyectando recursos del Catálogo Maestro.
-          </p>
-        </div>
-
-        <button
-          onClick={handleCreate}
-          className="px-4 py-2 rounded-lg flex items-center gap-2 transition-colors shadow-sm font-medium text-sm"
-          style={{
-            background: "var(--primary)",
-            color: "#fff",
-          }}
-          onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.88")}
-          onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
-        >
-          <Plus className="w-5 h-5" />
-          Nueva Partida
-        </button>
-      </div>
-
-      {/* Info bar */}
-      <div
-        className="rounded-lg px-4 py-3 flex items-center justify-between text-sm"
-        style={{
-          background: "var(--primary-muted, rgba(45,107,228,0.08))",
-          border: "1px solid rgba(45,107,228,0.15)",
-          color: "var(--text-secondary)",
-        }}
-      >
-        <span>
-          <span style={{ color: "var(--text-primary)", fontWeight: 600 }}>
-            {apus.length}
-          </span>{" "}
-          APU{apus.length !== 1 ? "s" : ""} en el catálogo maestro ·
-          reutilizables en cualquier proyecto
-        </span>
-      </div>
-
-      {/* Table card */}
-      <div
-        className="rounded-xl shadow-sm overflow-hidden"
-        style={{
-          background: "var(--bg-surface)",
-          border: "1px solid var(--border-subtle)",
-        }}
-      >
-        {/* Search bar */}
-        <div
-          className="p-4 flex flex-col sm:flex-row justify-between items-center gap-4"
-          style={{
-            borderBottom: "1px solid var(--border-subtle)",
-            background: "var(--bg-elevated)",
-          }}
-        >
-          <div className="relative w-full sm:w-96">
-            <Search
-              className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2"
-              style={{ color: "var(--text-muted)" }}
-            />
-            <input
-              type="text"
-              placeholder="Buscar por código o descripción..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 rounded-lg text-sm focus:outline-none transition-all"
-              style={{
-                background: "var(--bg-surface)",
-                border: "1px solid var(--border-default)",
-                color: "var(--text-primary)",
-              }}
-            />
+    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] font-inter selection:bg-[var(--accent)]/30">
+      <header className="sticky top-0 z-40 bg-[var(--bg-base)]/80 backdrop-blur-md border-b border-[var(--border-subtle)]">
+        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <div className="w-8 h-8 flex items-center justify-center rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] border border-[var(--primary)]/20 shadow-inner">
+              <GitMerge size={16} strokeWidth={2.5} />
+            </div>
+            <h1 className="text-[14px] font-bold tracking-tight text-[var(--text-primary)] flex items-center gap-2 uppercase">
+              Catálogo Maestro APUs
+            </h1>
           </div>
-        </div>
-
-        {/* Content */}
-        {loading ? (
-          <div
-            className="p-8 text-center animate-pulse"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            Cargando partidas...
-          </div>
-        ) : filteredApus.length === 0 ? (
-          <div
-            className="p-12 text-center"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            <p
-              className="text-lg font-medium mb-2"
-              style={{ color: "var(--text-primary)" }}
+          <div className="flex items-center gap-4">
+            <button
+              onClick={handleCreate}
+              className="flex items-center gap-2 bg-[var(--accent)] hover:bg-orange-600 text-white px-5 py-2 rounded-full text-[12px] font-bold transition-all shadow-md hover:shadow-lg hover:-translate-y-0.5"
             >
-              No hay partidas creadas
-            </p>
-            <p className="text-sm">
-              Haz clic en &quot;Nueva Partida&quot; para iniciar el Constructor
-              Visual.
-            </p>
+              <Plus size={14} strokeWidth={2.5} />
+              Nueva Partida
+            </button>
           </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left">
-              <thead
-                className="font-medium"
-                style={{
-                  background: "var(--bg-elevated)",
-                  color: "var(--text-secondary)",
-                  borderBottom: "1px solid var(--border-subtle)",
-                }}
-              >
-                <tr>
-                  <th className="px-4 py-3">Código</th>
-                  <th className="px-4 py-3">Descripción</th>
-                  <th className="px-4 py-3 text-center">Unidad</th>
-                  <th className="px-4 py-3 text-right">Rend. Diario</th>
-                  <th className="px-4 py-3 text-right">Costo Directo</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredApus.map((apu) => (
-                  <tr
-                    key={apu.id}
-                    onClick={() => router.push(`/dashboard/apus/${apu.id}`)}
-                    className="transition-colors cursor-pointer group"
-                    style={{ borderBottom: "1px solid var(--border-subtle)" }}
-                    onMouseEnter={(e) =>
-                      (e.currentTarget.style.background =
-                        "var(--primary-muted, rgba(45,107,228,0.05))")
-                    }
-                    onMouseLeave={(e) =>
-                      (e.currentTarget.style.background = "transparent")
-                    }
-                  >
-                    <td
-                      className="px-4 py-3 font-mono text-xs"
-                      style={{ color: "var(--text-muted)" }}
-                    >
-                      {apu.codigo}
-                    </td>
-                    <td
-                      className="px-4 py-3 font-medium"
-                      style={{ color: "var(--text-primary)" }}
-                    >
-                      {apu.descripcion}
-                    </td>
-                    <td
-                      className="px-4 py-3 text-center"
-                      style={{ color: "var(--text-secondary)" }}
-                    >
-                      {apu.unidad}
-                    </td>
-                    <td
-                      className="px-4 py-3 text-right"
-                      style={{ color: "var(--text-secondary)" }}
-                    >
-                      {apu.rendimientoDiario}
-                    </td>
-                    <td
-                      className="px-4 py-3 text-right font-medium"
-                      style={{ color: "var(--text-primary)" }}
-                    >
-                      ${apu.costoDirecto.toLocaleString()}
-                    </td>
+        </div>
+      </header>
+
+      <div className="max-w-7xl mx-auto px-6 py-8 space-y-8">
+        
+        {/* KPIs Bento Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm relative overflow-hidden group">
+            <div className="absolute inset-0 bg-gradient-to-br from-[var(--primary)]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+            <p className="text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.15em] mb-2">Total Partidas Maestras</p>
+            <p className="text-3xl font-black text-[var(--text-primary)] tracking-tighter">
+              {loading ? "..." : totalPartidas}
+            </p>
+          </motion.div>
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm relative overflow-hidden group">
+            <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+            <p className="text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.15em] mb-2">Costo Directo Promedio</p>
+            <p className="text-3xl font-black text-[var(--text-primary)] tracking-tighter">
+              {loading ? "..." : `$${avgCosto.toLocaleString("es-CL", { maximumFractionDigits: 0 })}`}
+            </p>
+          </motion.div>
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm relative overflow-hidden group flex flex-col justify-center">
+            <div className="relative w-full">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+              <input
+                type="text"
+                placeholder="Buscar por código o descripción..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-9 pr-4 py-3 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 transition-all bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-primary)] shadow-inner"
+              />
+            </div>
+          </motion.div>
+        </div>
+
+
+
+        {/* Table card */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}
+          className="bg-[var(--bg-surface)] rounded-2xl border border-[var(--border-subtle)] shadow-[0_4px_24px_rgba(0,0,0,0.02)] overflow-hidden"
+        >
+          {loading ? (
+            <div className="flex flex-col items-center justify-center p-20 text-[var(--text-muted)] animate-pulse">
+              <div className="w-10 h-10 border-4 border-[var(--primary)]/20 border-t-[var(--primary)] rounded-full animate-spin mb-4" />
+              <p className="text-[13px] font-bold uppercase tracking-widest">Cargando Catálogo...</p>
+            </div>
+          ) : filteredApus.length === 0 ? (
+            <div className="flex flex-col items-center justify-center p-20 text-[var(--text-muted)]">
+              <GitMerge size={48} strokeWidth={1} className="mb-4 opacity-30" />
+              <p className="text-[15px] font-bold text-[var(--text-primary)] mb-2">No hay partidas maestras</p>
+              <p className="text-[13px] text-[var(--text-secondary)]">Crea una Nueva Partida para iniciar la construcción.</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto custom-scrollbar">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-[var(--bg-elevated)]/50 border-b border-[var(--border-subtle)]">
+                    <th className="px-6 py-4 text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em] whitespace-nowrap">Código</th>
+                    <th className="px-6 py-4 text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em]">Descripción</th>
+                    <th className="px-6 py-4 text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em] text-center whitespace-nowrap">Unidad</th>
+                    <th className="px-6 py-4 text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em] text-right whitespace-nowrap">Rend. Diario</th>
+                    <th className="px-6 py-4 text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em] text-right whitespace-nowrap">Costo Directo</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)]">
+                  {filteredApus.map((apu) => (
+                    <tr
+                      key={apu.id}
+                      onClick={() => router.push(`/dashboard/apus/${apu.id}`)}
+                      className="group cursor-pointer hover:bg-[var(--bg-elevated)] transition-colors duration-200"
+                    >
+                      <td className="px-6 py-4">
+                        <span className="font-mono text-[11px] font-bold text-[var(--primary)]/70 bg-[var(--primary)]/5 px-2 py-1 rounded border border-[var(--primary)]/10">
+                          {apu.codigo}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4">
+                        <p className="text-[13px] font-bold text-[var(--text-primary)] group-hover:text-[var(--primary)] transition-colors">{apu.descripcion}</p>
+                      </td>
+                      <td className="px-6 py-4 text-center">
+                        <span className="text-[11px] font-medium text-[var(--text-secondary)] bg-[var(--bg-base)] px-2 py-1 rounded border border-[var(--border-default)]">
+                          {apu.unidad}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <span className="text-[12px] font-medium text-[var(--text-secondary)]">
+                          {apu.rendimientoDiario}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <span className="text-[14px] font-black tracking-tight text-[var(--text-primary)] group-hover:text-[var(--primary)] transition-colors">
+                          ${(apu.costoDirecto || 0).toLocaleString("es-CL")}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </motion.div>
       </div>
     </div>
   );

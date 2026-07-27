@@ -40,7 +40,7 @@ const TIPO_LABEL: Record<ContratoTrabajo["tipoContrato"], string> = {
 };
 
 function ContratosModule() {
-  const { sesion } = useAuth();
+  const { sesion, loading: authLoading , isAnonymous } = useAuth();
   const organizationId = sesion?.organizationId;
   const [contratos, setContratos] = useState<ContratoTrabajo[]>([]);
   const [loading, setLoading] = useState(true);
@@ -48,7 +48,7 @@ function ContratosModule() {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const cargar = useCallback(async () => {
-    if (!organizationId) return;
+    if (authLoading || !organizationId || isAnonymous) return;
     setLoading(true);
     try {
       const data = await RRHHDocumentosRepository.listContratos<ContratoTrabajo>(organizationId);

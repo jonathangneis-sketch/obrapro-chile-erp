@@ -136,7 +136,7 @@ function EstadoBadge({ estado }: { estado: EstadoAsistencia }) {
 // ─── Página ──────────────────────────────────────────────────────────────────
 
 export default function AsistenciaDiariaPage() {
-  const { user, sesion } = useAuth();
+  const { user, sesion , isAnonymous } = useAuth();
   const { proyectoId, proyecto } = useProyectoActivo();
 
   const [fecha, setFecha] = useState<string>(hoyISO());
@@ -168,7 +168,7 @@ export default function AsistenciaDiariaPage() {
 
   // Cargar QR existente cuando hay proyecto activo
   useEffect(() => {
-    if (!proyectoId || !orgId) return;
+    if (!proyectoId || !orgId || isAnonymous) return;
     setQrLoading(true);
     asistenciaRepository
       .getQRTokenByProyecto(orgId, proyectoId)
@@ -185,7 +185,7 @@ export default function AsistenciaDiariaPage() {
   }, [proyectoId, orgId]);
 
   const generarQR = async () => {
-    if (!proyectoId || !orgId) return;
+    if (!proyectoId || !orgId || isAnonymous) return;
     setQrLoading(true);
     try {
       const qr = await asistenciaRepository.crearQRToken({

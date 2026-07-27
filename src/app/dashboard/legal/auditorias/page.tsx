@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -58,6 +59,7 @@ export default function AuditoriasPage() {
         setItems(docs as Auditoria[]);
       } catch (error) {
         console.error("Error fetching auditorias", error);
+        toast.error("Ocurrió un error en la operación.");
       } finally {
         setLoading(false);
       }
@@ -96,6 +98,7 @@ export default function AuditoriasPage() {
       });
     } catch (error) {
       console.error("Error guardando auditoria", error);
+      toast.error("Ocurrió un error en la operación.");
     } finally {
       setSaving(false);
     }
@@ -113,6 +116,7 @@ export default function AuditoriasPage() {
       );
     } catch (error) {
       console.error("Error actualizando estado", error);
+      toast.error("Ocurrió un error en la operación.");
     }
   };
 

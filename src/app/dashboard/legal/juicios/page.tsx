@@ -53,7 +53,7 @@ const fmt = (n: number) => new Intl.NumberFormat("es-CL", { style: "currency", c
 const hoy = () => new Date().toISOString().slice(0, 10);
 
 function JuiciosModule() {
-  const { sesion } = useAuth();
+  const { sesion, loading: authLoading , isAnonymous } = useAuth();
   const organizationId = sesion?.organizationId;
 
   const [items, setItems] = useState<Juicio[]>([]);
@@ -76,7 +76,7 @@ function JuiciosModule() {
   });
 
   const cargar = async () => {
-    if (!organizationId) {
+    if (authLoading || !organizationId || isAnonymous) {
       setLoading(false);
       return;
     }
@@ -99,7 +99,7 @@ function JuiciosModule() {
 
   const handleGuardar = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!organizationId) return;
+    if (authLoading || !organizationId || isAnonymous) return;
     if (!form.caratulado || !form.tribunal) {
       toast.error("Completa el caratulado y el tribunal antes de guardar.");
       return;
