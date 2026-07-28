@@ -18,6 +18,7 @@ import {
   CheckCircle2,
   Clock,
   AlertTriangle,
+  Shield,
   Crown,
   ChevronLeft,
   TrendingUp,
