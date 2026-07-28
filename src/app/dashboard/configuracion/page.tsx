@@ -1,222 +1,73 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
-import {
-  UserCog,
-  ShieldCheck,
-  Settings,
-  Link as LinkIcon,
-  ArrowRight,
-} from "lucide-react";
+import { Settings, Users, Shield, Bell, CreditCard, Box } from "lucide-react";
 
-// ── Paletas de acento — clases LITERALES (Tailwind JIT no genera clases
-// armadas por template string tipo `bg-${accent}-500/10`; deben existir tal
-// cual en el código fuente para que el compilador las incluya en el build). ──
-const ACCENT_CLASSES: Record<
-  string,
-  { halo: string; iconBg: string; iconText: string; iconBorder: string }
-> = {
-  cyan: { halo: "bg-cyan-500/5", iconBg: "bg-cyan-500/10", iconText: "text-cyan-500", iconBorder: "border-cyan-500/20" },
-  amber: { halo: "bg-amber-500/5", iconBg: "bg-amber-500/10", iconText: "text-amber-500", iconBorder: "border-amber-500/20" },
-  slate: { halo: "bg-slate-500/5", iconBg: "bg-slate-500/10", iconText: "text-slate-500", iconBorder: "border-slate-500/20" },
-  emerald: { halo: "bg-emerald-500/5", iconBg: "bg-emerald-500/10", iconText: "text-emerald-500", iconBorder: "border-emerald-500/20" },
-};
-
-interface ModuleConfig {
-  title: string;
-  description: string;
-  href: string;
-  icon: React.ElementType;
-  accent: keyof typeof ACCENT_CLASSES;
-  normativa: string;
-  group: "accesos" | "parametros" | "integraciones";
-}
-
-const MODULES: ModuleConfig[] = [
-  {
-    title: "Gestión de Equipo",
-    description: "Miembros de la organización e invitaciones activas.",
-    href: "/dashboard/configuracion/equipo",
-    icon: UserCog,
-    accent: "cyan",
-    normativa: "Miembros de la Cuenta",
-    group: "accesos",
-  },
-  {
-    title: "Roles y Permisos (RBAC)",
-    description: "Catálogo de roles del sistema y los módulos que cada uno puede ver.",
-    href: "/dashboard/configuracion/roles-rbac",
-    icon: ShieldCheck,
-    accent: "amber",
-    normativa: "Control de Acceso Basado en Roles",
-    group: "accesos",
-  },
-  {
-    title: "Parametrización",
-    description: "Ajustes de monedas, valores UF, IVA, feriados y constantes legales.",
-    href: "/dashboard/configuracion/parametros",
-    icon: Settings,
-    accent: "slate",
-    normativa: "Variables del Sistema",
-    group: "parametros",
-  },
-  {
-    title: "Integraciones",
-    description: "Conexión con ERP contable, Previred, SII y otras APIs.",
-    href: "/dashboard/configuracion/integraciones",
-    icon: LinkIcon,
-    accent: "emerald",
-    normativa: "Conexiones Externas",
-    group: "integraciones",
-  },
-];
-
-const GROUPS = [
-  { id: "accesos", label: "Control de Accesos", description: "Cuentas, equipo y privilegios" },
-  { id: "parametros", label: "Parámetros Generales", description: "Configuración global de la app" },
-  { id: "integraciones", label: "Servicios Externos", description: "Webhooks y conectores API" },
-] as const;
-
-// ── Componente Tarjeta de Módulo ──────────────────────────────────────────────
-
-function ModuleCard({ mod, index }: { mod: ModuleConfig; index: number }) {
-  const Icon = mod.icon;
-  const accent = ACCENT_CLASSES[mod.accent];
-
+export default function ConfiguracionPage() {
   return (
-    <Link
-      href={mod.href}
-      className="group relative flex flex-col justify-between p-7 rounded-3xl transition-all duration-500 bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:shadow-2xl overflow-hidden hover:-translate-y-1"
-    >
-      <div className={`absolute inset-0 ${accent.halo} opacity-0 group-hover:opacity-100 transition-opacity duration-500`} />
-
-      <div className="relative z-10 flex items-start justify-between mb-8">
-        <div className={`w-14 h-14 rounded-2xl flex items-center justify-center border ${accent.iconBg} ${accent.iconText} ${accent.iconBorder} group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 shadow-inner`}>
-          <Icon size={24} strokeWidth={1.5} />
-        </div>
-        <span className="font-mono text-[11px] font-black tracking-[0.2em] text-[var(--text-muted)] opacity-60">
-          {String(index).padStart(2, "0")}
-        </span>
+    <div className="h-full flex flex-col bg-white">
+      <div className="border-b border-gray-200 px-6 py-4 bg-white shrink-0">
+        <h1 className="text-2xl font-bold text-gray-900">Configuración del Sistema</h1>
+        <p className="text-sm text-gray-500 mt-1">Gestiona los parámetros globales, usuarios y permisos de la plataforma</p>
       </div>
-
-      <div className="relative z-10">
-        <h3 className="font-sora text-xl font-bold tracking-tight text-[var(--text-primary)] mb-2 group-hover:text-[var(--primary)] transition-colors">
-          {mod.title}
-        </h3>
-        <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed font-medium min-h-[60px]">
-          {mod.description}
-        </p>
-
-        <div className="mt-6 flex items-center justify-between border-t border-[var(--border-subtle)] pt-5">
-          <div className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider uppercase text-[var(--text-muted)]">
-            <ShieldCheck size={12} className="text-[var(--text-muted)]" />
-            {mod.normativa}
-          </div>
-          <div className="w-8 h-8 rounded-full bg-[var(--bg-elevated)] flex items-center justify-center border border-[var(--border-subtle)] group-hover:bg-[var(--primary)] group-hover:border-[var(--primary)] transition-colors">
-            <ArrowRight size={14} className="text-[var(--text-secondary)] group-hover:text-white transition-colors" />
-          </div>
-        </div>
-      </div>
-    </Link>
-  );
-}
-
-// ── Componente principal ──────────────────────────────────────────────────────
-
-export default function ConfigHubPage() {
-  return (
-    <div className="min-h-screen max-w-[1400px] mx-auto px-6 md:px-12 pb-24 pt-12">
-      <div className="mb-16 md:mb-20">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="relative flex items-center justify-center w-8 h-8 rounded-xl bg-slate-500/10 border border-slate-500/20">
-            <div className="absolute inset-0 bg-slate-500 rounded-xl blur-md opacity-20" />
-            <Settings size={16} className="text-slate-500 relative z-10" />
-          </div>
-          <span className="text-[11px] font-black uppercase tracking-[0.25em] text-[var(--text-muted)]">
-            Centro de Operaciones / Módulo Principal
-          </span>
-        </div>
-
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
-          <div className="max-w-3xl">
-            <h1 className="text-5xl md:text-6xl lg:text-7xl font-black tracking-tighter leading-[1.1] text-[var(--text-primary)] mb-6 font-sora">
-              Ajustes y{" "}
-              <span className="italic font-serif font-normal text-slate-500 relative">
-                Sistema
-                <div className="absolute -bottom-2 left-0 right-0 h-1 bg-gradient-to-r from-slate-500 to-transparent rounded-full" />
-              </span>
-            </h1>
-            <p className="text-base md:text-lg text-[var(--text-secondary)] leading-relaxed font-medium">
-              Panel de control maestro. Configuración de cuentas, permisos de usuario, integraciones de terceros y constantes de cálculo global.
-            </p>
-          </div>
-
-          <div className="hidden lg:flex items-center gap-4 bg-[var(--bg-surface)] p-5 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
-            <div className="text-right">
-              <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Módulos Activos</div>
-              <div className="text-2xl font-black text-[var(--text-primary)]">{MODULES.length}<span className="text-sm font-medium text-[var(--text-muted)] ml-1">/{MODULES.length}</span></div>
-            </div>
-            <div className="w-px h-12 bg-[var(--border-subtle)]" />
-            <div className="text-left">
-              <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Estado del Sistema</div>
-              <div className="flex items-center gap-2 text-sm font-bold text-emerald-500 bg-emerald-500/10 px-3 py-1 rounded-lg">
-                <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
-                Sistema Estable
+      
+      <div className="flex-1 overflow-auto p-6 bg-gray-50">
+        <div className="max-w-5xl mx-auto">
+          
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            
+            {/* Tarjeta Usuarios */}
+            <div className="bg-white border border-gray-200 rounded-xl p-6 hover:shadow-md hover:border-blue-300 transition-all cursor-pointer group">
+              <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-lg flex items-center justify-center mb-4 group-hover:bg-blue-600 group-hover:text-white transition-colors">
+                <Users size={24} />
               </div>
+              <h3 className="text-lg font-bold text-gray-900 mb-2">Equipo y Usuarios</h3>
+              <p className="text-sm text-gray-500 mb-4">Administra los miembros del equipo, invitaciones y contraseñas.</p>
+              <span className="text-sm font-semibold text-blue-600 group-hover:underline">Gestionar equipo &rarr;</span>
             </div>
+
+            {/* Tarjeta Permisos */}
+            <div className="bg-white border border-gray-200 rounded-xl p-6 hover:shadow-md hover:border-emerald-300 transition-all cursor-pointer group">
+              <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-lg flex items-center justify-center mb-4 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                <Shield size={24} />
+              </div>
+              <h3 className="text-lg font-bold text-gray-900 mb-2">Roles y Accesos</h3>
+              <p className="text-sm text-gray-500 mb-4">Define políticas de seguridad, permisos por módulo (RBAC) y roles.</p>
+              <span className="text-sm font-semibold text-emerald-600 group-hover:underline">Configurar roles &rarr;</span>
+            </div>
+
+            {/* Tarjeta Proyectos Base */}
+            <div className="bg-white border border-gray-200 rounded-xl p-6 hover:shadow-md hover:border-purple-300 transition-all cursor-pointer group">
+              <div className="w-12 h-12 bg-purple-50 text-purple-600 rounded-lg flex items-center justify-center mb-4 group-hover:bg-purple-600 group-hover:text-white transition-colors">
+                <Box size={24} />
+              </div>
+              <h3 className="text-lg font-bold text-gray-900 mb-2">Parámetros Maestros</h3>
+              <p className="text-sm text-gray-500 mb-4">Configura leyes sociales (Leyes), IPC, UTM y parámetros por defecto.</p>
+              <span className="text-sm font-semibold text-purple-600 group-hover:underline">Ver parámetros &rarr;</span>
+            </div>
+
+            {/* Tarjeta Facturación */}
+            <div className="bg-white border border-gray-200 rounded-xl p-6 hover:shadow-md hover:border-amber-300 transition-all cursor-pointer group">
+              <div className="w-12 h-12 bg-amber-50 text-amber-600 rounded-lg flex items-center justify-center mb-4 group-hover:bg-amber-600 group-hover:text-white transition-colors">
+                <CreditCard size={24} />
+              </div>
+              <h3 className="text-lg font-bold text-gray-900 mb-2">Suscripción y Pagos</h3>
+              <p className="text-sm text-gray-500 mb-4">Revisa el uso de licencias, facturas emitidas y método de pago (Stripe).</p>
+              <span className="text-sm font-semibold text-amber-600 group-hover:underline">Ver facturación &rarr;</span>
+            </div>
+
+            {/* Tarjeta Notificaciones */}
+            <div className="bg-white border border-gray-200 rounded-xl p-6 hover:shadow-md hover:border-rose-300 transition-all cursor-pointer group">
+              <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-lg flex items-center justify-center mb-4 group-hover:bg-rose-600 group-hover:text-white transition-colors">
+                <Bell size={24} />
+              </div>
+              <h3 className="text-lg font-bold text-gray-900 mb-2">Notificaciones (Alertas)</h3>
+              <p className="text-sm text-gray-500 mb-4">Reglas de alerta por atrasos (SPI), quiebres de stock y reportes automáticos.</p>
+              <span className="text-sm font-semibold text-rose-600 group-hover:underline">Configurar alertas &rarr;</span>
+            </div>
+
           </div>
         </div>
-      </div>
-
-      <div className="space-y-16 md:space-y-24">
-        {GROUPS.map((group, gIdx) => {
-          const groupModules = MODULES.filter((m) => m.group === group.id);
-          const groupNumber = String(gIdx + 1).padStart(2, "0");
-
-          return (
-            <div key={group.id} className="relative">
-              <div className="hidden lg:block absolute left-[31px] top-24 bottom-[-60px] w-px bg-gradient-to-b from-[var(--border-strong)] to-transparent opacity-20" />
-
-              <div className="flex flex-col lg:flex-row gap-8 lg:gap-16">
-
-                <div className="lg:w-1/4 shrink-0 relative z-10">
-                  <div className="sticky top-24">
-                    <div className="flex items-center gap-4 mb-4">
-                      <div className="w-16 h-16 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center shadow-inner font-mono text-xl font-black text-slate-500">
-                        {groupNumber}
-                      </div>
-                      <div className="h-px flex-1 bg-[var(--border-subtle)] lg:hidden" />
-                    </div>
-                    <h2 className="font-sora text-2xl font-black tracking-tight text-[var(--text-primary)] mb-3 leading-tight">
-                      {group.label}
-                    </h2>
-                    <p className="text-sm text-[var(--text-secondary)] leading-relaxed font-medium">
-                      {group.description}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="lg:w-3/4">
-                  <div className={`grid gap-6 ${
-                    groupModules.length >= 3
-                      ? "grid-cols-1 md:grid-cols-2 lg:grid-cols-3"
-                      : "grid-cols-1 md:grid-cols-2"
-                  }`}>
-                    {groupModules.map((mod) => (
-                      <ModuleCard
-                        key={mod.href}
-                        mod={mod}
-                        index={MODULES.indexOf(mod) + 1}
-                      />
-                    ))}
-                  </div>
-                </div>
-
-              </div>
-            </div>
-          );
-        })}
       </div>
     </div>
   );
