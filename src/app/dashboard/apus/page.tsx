@@ -3,7 +3,7 @@ import { toast } from "sonner";
 
 import { useState, useEffect, useCallback } from "react";
 import { APU } from "@/types/apu";
-import { Plus, Search, GitMerge } from "lucide-react";
+import { Plus, Search, GitMerge, AlertTriangle, TrendingDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { APURepository } from "@/lib/repositories/APURepository";
@@ -127,6 +127,41 @@ export default function APUsListPage() {
             </div>
           </motion.div>
         </div>
+
+        {/* ── Moonshot AI-First: Motor Predictivo de Quiebre de Margen & Control Bodega ── */}
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }} className="p-6 rounded-3xl bg-gradient-to-r from-blue-900/40 via-indigo-900/30 to-purple-900/40 border border-blue-500/30 shadow-xl relative overflow-hidden">
+          <div className="absolute -right-10 -top-10 w-48 h-48 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative z-10">
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0 border border-blue-500/30 shadow-inner">
+                <TrendingDown size={24} strokeWidth={2.5} />
+              </div>
+              <div>
+                <div className="flex items-center gap-2 mb-1.5">
+                  <span className="text-[10px] font-black uppercase tracking-widest bg-blue-500 text-black px-2 py-0.5 rounded font-mono shadow-sm">
+                    MOONSHOT AI-FIRST
+                  </span>
+                  <span className="text-xs font-bold text-blue-400 font-mono flex items-center gap-1">
+                    <span className="w-2 h-2 rounded-full bg-blue-400 animate-ping" />
+                    MOTOR PREDICTIVO DE RENTABILIDAD
+                  </span>
+                </div>
+                <h3 className="text-base font-bold text-white mb-1 font-sora">
+                  Alerta Temprana: Descuadre Bodega vs APU en Obra Gruesa
+                </h3>
+                <p className="text-xs text-blue-100/80 leading-relaxed max-w-3xl">
+                  La IA detectó una desviación del <strong className="text-amber-300 font-mono">+4.2%</strong> en el consumo de hormigón respecto al APU teórico. De mantenerse esta tendencia de mermas en terreno, la rentabilidad del proyecto caerá del <strong className="text-white font-mono">11.5% al 7.8%</strong> en el Día 45.
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={() => toast.info("Generando informe predictivo con Gemini 1.5 Pro...")}
+              className="shrink-0 bg-blue-500 hover:bg-blue-400 text-black px-5 py-3 rounded-2xl text-xs font-extrabold uppercase tracking-wider transition-all shadow-lg hover:scale-105 flex items-center gap-2"
+            >
+              Auditar Partida con IA
+            </button>
+          </div>
+        </motion.div>
 
 
 

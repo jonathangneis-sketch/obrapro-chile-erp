@@ -13,6 +13,7 @@ import {
   ScrollText,
   Landmark,
   ArrowRight,
+  AlertTriangle,
 } from "lucide-react";
 
 // ── Paletas de acento — clases LITERALES (Tailwind JIT no genera clases
@@ -220,6 +221,39 @@ export default function LegalHubPage() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* ── Banner Ejecutivo Zero-Trust & Blindaje Ley 20.123 ── */}
+      <div className="mb-14 p-6 rounded-3xl bg-amber-500/10 border border-amber-500/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative overflow-hidden shadow-sm">
+        <div className="absolute -right-10 -bottom-10 w-40 h-40 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="flex items-start gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-500 flex items-center justify-center shrink-0 border border-amber-500/30 shadow-inner">
+            <AlertTriangle size={24} strokeWidth={2} />
+          </div>
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="text-[11px] font-black uppercase tracking-wider bg-amber-500 text-black px-2 py-0.5 rounded-md font-mono">
+                RETENCIÓN PREVENTIVA ACTIVA
+              </span>
+              <span className="text-xs font-bold text-amber-500 font-mono">
+                LEY N° 20.123 · CHILE
+              </span>
+            </div>
+            <p className="text-sm font-bold text-[var(--text-primary)] mb-1 font-sora">
+              Protección de Responsabilidad Solidaria en Terreno
+            </p>
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed max-w-3xl">
+              El motor de auditoría <strong className="text-[var(--text-primary)]">Zero-Trust</strong> de ObraPro monitorea en tiempo real las certificaciones F30 y F30-1 de los subcontratos. Si un contratista presenta cotizaciones previsionales vencidas (Previred), el sistema bloquea automáticamente la liberación de sus Estados de Pago (EEPP) en Tesorería.
+            </p>
+          </div>
+        </div>
+        <Link
+          href="/dashboard/legal/auditorias"
+          className="shrink-0 bg-amber-500 hover:bg-amber-400 text-black px-5 py-3 rounded-2xl text-xs font-extrabold uppercase tracking-wider transition-all shadow-md hover:scale-105 flex items-center gap-2"
+        >
+          Ver Auditorías F30
+          <ArrowRight size={14} strokeWidth={2.5} />
+        </Link>
       </div>
 
       <div className="space-y-16 md:space-y-24">
