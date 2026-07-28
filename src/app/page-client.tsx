@@ -505,7 +505,7 @@ function HeroSection() {
                 >
                   <span style={{ color: D.textMut }}>"</span>
                   <span style={{ color: "#F0F2F5" }}>{row.k}</span>
-                  <span style={{ color: D.textMut }}":</span>
+                  <span style={{ color: D.textMut }}>{"\""}:</span>
                   <span
                     style={{
                       color: row.c,
