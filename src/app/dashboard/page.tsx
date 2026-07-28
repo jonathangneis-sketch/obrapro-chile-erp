@@ -121,6 +121,14 @@ export default function DashboardPage() {
     );
   }
 
+  const horaActual = new Date().getHours();
+  let saludo = "Buenos días";
+  if (horaActual >= 12 && horaActual < 20) {
+    saludo = "Buenas tardes";
+  } else if (horaActual >= 20 || horaActual < 5) {
+    saludo = "Buenas noches";
+  }
+
   const nombreUsuario = user?.displayName?.split(' ')[0] || 'Operador';
 
   return (
@@ -137,7 +145,7 @@ export default function DashboardPage() {
             </span>
           </div>
           <h1 style={{ fontSize: 'clamp(36px,5vw,64px)', fontWeight: 900, color: 'var(--text-primary)', letterSpacing: '-0.03em', lineHeight: 1.05, margin: 0 }}>
-            Buenos días,{' '}
+            {saludo},{' '}
             <span style={{ fontStyle: 'italic', fontWeight: 400, color: '#FF6B00', fontFamily: 'Georgia, serif' }}>{nombreUsuario}</span>
           </h1>
           <p style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '16px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.16em' }}>
