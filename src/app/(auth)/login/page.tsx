@@ -705,6 +705,7 @@ export default function LoginPage() {
                   ) : (
                     "CREAR CUENTA AHORA"
                   )}{" "}
+                </button>{" "}
               </form>{" "}
             </div>
           )}{" "}
