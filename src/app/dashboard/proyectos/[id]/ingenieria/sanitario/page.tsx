@@ -3,31 +3,23 @@
 import React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ChevronLeft, Droplets, FileText, Sliders } from "lucide-react";
+import { Droplets, Sliders } from "lucide-react";
+import { EngineeringActionHeader } from "@/components/engineering/EngineeringActionHeader";
 
 export default function SanitarioPage() {
-  const { id } = useParams();
-
   return (
     <div className="h-full flex flex-col bg-white">
-      <div className="border-b border-gray-200 px-6 py-4 flex items-center justify-between bg-white shrink-0">
-        <div className="flex items-center gap-4">
-          <Link href={`/dashboard/proyectos/${id}/ingenieria`} className="p-2 hover:bg-gray-100 rounded-md text-gray-500 transition-colors">
-            <ChevronLeft size={18} />
-          </Link>
-          <div>
-            <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-              Ingeniería Sanitaria <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-cyan-100 text-cyan-800 uppercase">RIDAA</span>
-            </h1>
-            <p className="text-sm text-gray-500">Cálculo de equivalencia hidráulica y alcantarillado</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <button className="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-white bg-black rounded-md hover:bg-gray-900 transition-colors">
-            <Droplets size={16} /> Procesar Cuadro UEH
-          </button>
-        </div>
-      </div>
+      <EngineeringActionHeader
+        disciplina="sanitario"
+        titulo="Ingeniería Sanitaria"
+        badge="RIDAA · NCh 2485"
+        badgeColor="bg-cyan-100 text-cyan-800"
+        descripcion="Cálculo de equivalencia hidráulica y alcantarillado"
+        btnLabel="Procesar y Guardar Cuadro UEH"
+        icon={Droplets}
+        normativa="NCh 2485 · RIDAA DS N°50"
+        resumenDefault="23 UEH totales | Red de presiones conforme (25 mca) | Aprobado RIDAA"
+      />
 
       <div className="flex-1 overflow-auto p-6 bg-gray-50">
         <div className="max-w-5xl mx-auto space-y-6">

@@ -3,10 +3,10 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ChevronLeft, Calculator, Search, Filter, UploadCloud, Plus } from "lucide-react";
+import { Calculator, Search, Filter, UploadCloud, Plus } from "lucide-react";
+import { EngineeringActionHeader } from "@/components/engineering/EngineeringActionHeader";
 
 export default function CubicacionPage() {
-  const { id } = useParams();
   const [searchTerm, setSearchTerm] = useState("");
 
   const MOCK_CUBICACIONES = [
@@ -18,28 +18,17 @@ export default function CubicacionPage() {
   return (
     <div className="h-full flex flex-col bg-white">
       {/* HEADER */}
-      <div className="border-b border-gray-200 px-6 py-4 flex items-center justify-between bg-white shrink-0">
-        <div className="flex items-center gap-4">
-          <Link href={`/dashboard/proyectos/${id}/ingenieria`} className="p-2 hover:bg-gray-100 rounded-md text-gray-500 transition-colors">
-            <ChevronLeft size={18} />
-          </Link>
-          <div>
-            <h1 className="text-xl font-bold text-gray-900">Cubicaciones y Geometría</h1>
-            <p className="text-sm text-gray-500">Respaldos de cálculo geométrico y pérdidas</p>
-          </div>
-        </div>
-        
-        <div className="flex items-center gap-3">
-          <button className="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors">
-            <UploadCloud size={16} />
-            Importar CAD/BIM
-          </button>
-          <button className="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-white bg-black rounded-md hover:bg-gray-900 transition-colors">
-            <Plus size={16} />
-            Nueva Cubicación
-          </button>
-        </div>
-      </div>
+      <EngineeringActionHeader
+        disciplina="cubicacion"
+        titulo="Cubicaciones y Geometría"
+        badge="Presupuesto"
+        badgeColor="bg-emerald-100 text-emerald-800"
+        descripcion="Respaldos de cálculo geométrico, partidas e integración de pérdidas"
+        btnLabel="Procesar y Guardar Cubicaciones"
+        icon={Calculator}
+        normativa="MINVU / Mercado Local CL"
+        resumenDefault="35.8 m³ hormigón | 12 tiras madera | Pérdida 5% | Sincronizado APU"
+      />
 
       {/* FILTERS */}
       <div className="px-6 py-3 border-b border-gray-100 bg-gray-50/50 flex flex-wrap gap-4 shrink-0">

@@ -3,31 +3,23 @@
 import React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ChevronLeft, Map, Sliders } from "lucide-react";
+import { Map, Sliders } from "lucide-react";
+import { EngineeringActionHeader } from "@/components/engineering/EngineeringActionHeader";
 
 export default function TopografiaPage() {
-  const { id } = useParams();
-
   return (
     <div className="h-full flex flex-col bg-white">
-      <div className="border-b border-gray-200 px-6 py-4 flex items-center justify-between bg-white shrink-0">
-        <div className="flex items-center gap-4">
-          <Link href={`/dashboard/proyectos/${id}/ingenieria`} className="p-2 hover:bg-gray-100 rounded-md text-gray-500 transition-colors">
-            <ChevronLeft size={18} />
-          </Link>
-          <div>
-            <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-              Topografía y Geomensura <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-green-100 text-green-800 uppercase">PRC</span>
-            </h1>
-            <p className="text-sm text-gray-500">Curvas de nivel y movimiento de tierras</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <button className="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-white bg-black rounded-md hover:bg-gray-900 transition-colors">
-            <Map size={16} /> Ver Superficie
-          </button>
-        </div>
-      </div>
+      <EngineeringActionHeader
+        disciplina="topografia"
+        titulo="Topografía y Geomensura"
+        badge="Manual MOP Vol. 5"
+        badgeColor="bg-cyan-100 text-cyan-800"
+        descripcion="Polígonos, nubes de puntos, movimiento de tierras y replanteos"
+        btnLabel="Procesar y Guardar Topografía"
+        icon={Map}
+        normativa="Manual MOP Vol. 5 · SIRGAS Chile"
+        resumenDefault="Área 12,450 m² | Desmonte 1,200 m³ | Terraplén 450 m³ | SIRGAS Chile"
+      />
       <div className="flex-1 overflow-auto p-6 bg-gray-50">
         <div className="max-w-5xl mx-auto bg-white border border-gray-200 rounded-xl p-6 shadow-sm flex items-start gap-6">
           <div className="w-12 h-12 bg-green-50 text-green-600 rounded-lg flex items-center justify-center shrink-0">

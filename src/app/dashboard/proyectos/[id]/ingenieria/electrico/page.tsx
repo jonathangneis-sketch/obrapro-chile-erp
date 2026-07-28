@@ -3,34 +3,24 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ChevronLeft, Zap, Download, FileText, CheckCircle2, Sliders } from "lucide-react";
+import { EngineeringActionHeader } from "@/components/engineering/EngineeringActionHeader";
+import { Zap, Sliders } from "lucide-react";
 
 export default function ElectricoPage() {
-  const { id } = useParams();
-
   return (
     <div className="h-full flex flex-col bg-white">
-      <div className="border-b border-gray-200 px-6 py-4 flex items-center justify-between bg-white shrink-0">
-        <div className="flex items-center gap-4">
-          <Link href={`/dashboard/proyectos/${id}/ingenieria`} className="p-2 hover:bg-gray-100 rounded-md text-gray-500 transition-colors">
-            <ChevronLeft size={18} />
-          </Link>
-          <div>
-            <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-              Ingeniería Eléctrica <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800 uppercase">Norma RIC</span>
-            </h1>
-            <p className="text-sm text-gray-500">Cálculo de cuadros de carga y protecciones</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <button className="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors">
-            <FileText size={16} /> Memoria TE1
-          </button>
-          <button className="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-white bg-black rounded-md hover:bg-gray-900 transition-colors">
-            <Zap size={16} /> Procesar Cuadro
-          </button>
-        </div>
-      </div>
+      <EngineeringActionHeader
+        disciplina="electrico"
+        titulo="Ingeniería Eléctrica"
+        badge="Norma RIC"
+        badgeColor="bg-yellow-100 text-yellow-800"
+        descripcion="Cálculo de cuadros de carga, conductores y protecciones (Memoria TE1)"
+        btnLabel="Procesar y Guardar Cuadro"
+        icon={Zap}
+        normativa="Pliegos RIC SEC N°01 al N°19"
+        resumenDefault="3 circuitos | 7.7 kW instalados | ΔV max 1.8% | Cumple RIC SEC"
+      />
+
 
       <div className="flex-1 overflow-auto p-6 bg-gray-50">
         <div className="max-w-5xl mx-auto space-y-6">
