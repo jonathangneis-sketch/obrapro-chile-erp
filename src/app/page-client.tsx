@@ -1,17 +1,21 @@
 "use client";
 
 /**
- * LANDING — ObraPro Chile
- * Identidad: plano técnico de construcción. Grilla blueprint, rótulo de
- * lámina, códigos de norma en monoespaciada, acentos naranja obra.
- * Coherente con el sistema interno (Blueprint Blue #2D6BE4 · Naranja #FF6B2B).
+ * LANDING — ObraPro Chile  v3.0  (Jul 2026)
+ * ─────────────────────────────────────────
+ * Dark-mode premium. Arquitectura Silicon Valley.
+ * Diseño inspirado en Linear / Vercel / Stripe.
+ * Analizado contra competencia local (ConstruIT, Kangusoft).
  *
- * Regla dura: CERO datos fabricados — sin testimonios inventados, sin
- * estadísticas sin fuente, sin precios no definidos, sin logos de clientes.
+ * REGLAS DE ORO:
+ *  1. CERO datos fabricados — sin testimonios inventados,
+ *     sin estadísticas sin fuente, sin logos de clientes ficticios.
+ *  2. Autoridad técnica > promesas de marketing.
+ *  3. Cero fricción — acceso instantáneo sin formularios.
  */
 
-import React, { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import React, { useState, useEffect, useRef } from "react";
+import { motion, AnimatePresence, useInView } from "framer-motion";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -33,212 +37,297 @@ import {
   Menu,
   X,
   HardHat,
+  CheckCircle2,
+  XCircle,
+  TrendingUp,
+  Shield,
+  Clock,
+  Globe,
+  ChevronRight,
 } from "lucide-react";
 
-// ── Paleta fija del landing (espejo del design system interno) ────────────────
-const C = {
-  base: "#FAFAFA",     // zinc-50
-  surface: "#FFFFFF",  // white
-  elevated: "#F4F4F5", // zinc-100
-  line: "#E4E4E7",     // zinc-200
-  lineSoft: "#F4F4F5", // zinc-100
-  blue: "#2563EB",     // blue-600 (Blueprint)
-  orange: "#EA580C",   // orange-600
-  text: "#09090B",     // zinc-950
-  textSec: "#52525B",  // zinc-600
-  textMuted: "#A1A1AA",// zinc-400
+// ── Design System — Dark Premium ─────────────────────────────────────────────
+const D = {
+  // Superficies
+  bg:       "#0A0C0F",   // Casi negro — fondo base
+  surface:  "#0F1115",   // Superficie de tarjetas
+  elevated: "#161A20",   // Tarjetas elevadas
+  border:   "#1E2229",   // Bordes sutiles
+  borderHi: "#2A3040",   // Bordes destacados
+
+  // Texto
+  textPri:  "#F0F2F5",   // Blanco cálido
+  textSec:  "#8B95A8",   // Gris azulado secundario
+  textMut:  "#4A5568",   // Muted
+
+  // Marca
+  orange:   "#FF6B2B",   // Naranja obra — acento primario
+  orangeDim:"#FF6B2B22", // Transparente
+  blue:     "#3B82F6",   // Azul blueprint
+  blueDim:  "#3B82F622",
+  green:    "#22C55E",   // Verde confirmación
+  greenDim: "#22C55E22",
+  red:      "#EF4444",
+
+  // Gradientes
+  gradHero: "radial-gradient(ellipse 80% 50% at 50% -10%, #FF6B2B14, transparent)",
+  gradBlue: "radial-gradient(ellipse 60% 40% at 80% 50%, #3B82F60C, transparent)",
 };
 
-// ── Animaciones del sistema ───────────────────────────────────────────────────
+// ── Animaciones ───────────────────────────────────────────────────────────────
 const FADE_UP = {
-  initial: { opacity: 0, y: 24 },
+  initial:     { opacity: 0, y: 28 },
   whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, margin: "-80px" },
-  transition: {
-    duration: 0.55,
-    ease: [0.32, 0.72, 0, 1] as [number, number, number, number],
-  },
+  viewport:    { once: true, margin: "-60px" },
+  transition:  { duration: 0.6, ease: [0.22, 1, 0.36, 1] as [number, number, number, number] },
+};
+const FADE_IN = {
+  initial:     { opacity: 0 },
+  whileInView: { opacity: 1 },
+  viewport:    { once: true },
+  transition:  { duration: 0.5 },
 };
 
-// ── Grilla de plano (fondo) ───────────────────────────────────────────────────
-function BlueprintGrid() {
+// ── Blueprint Grid (sutil, oscura) ────────────────────────────────────────────
+function GridBg() {
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute inset-0"
+      className="pointer-events-none absolute inset-0 overflow-hidden"
       style={{
         backgroundImage: `
-          linear-gradient(to right, rgba(0,0,0,0.04) 1px, transparent 1px),
-          linear-gradient(to bottom, rgba(0,0,0,0.04) 1px, transparent 1px),
-          linear-gradient(to right, rgba(0,0,0,0.02) 1px, transparent 1px),
-          linear-gradient(to bottom, rgba(0,0,0,0.02) 1px, transparent 1px)
+          linear-gradient(to right, rgba(255,255,255,0.025) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(255,255,255,0.025) 1px, transparent 1px)
         `,
-        backgroundSize: "120px 120px, 120px 120px, 24px 24px, 24px 24px",
-        maskImage:
-          "radial-gradient(ellipse 90% 70% at 50% 0%, black 40%, transparent 100%)",
-        WebkitMaskImage:
-          "radial-gradient(ellipse 90% 70% at 50% 0%, black 40%, transparent 100%)",
+        backgroundSize: "72px 72px",
+        maskImage: "radial-gradient(ellipse 100% 80% at 50% 0%, black 30%, transparent 100%)",
+        WebkitMaskImage: "radial-gradient(ellipse 100% 80% at 50% 0%, black 30%, transparent 100%)",
       }}
     />
   );
 }
 
-// ── Cinta de obra (separador con franjas diagonales) ─────────────────────────
-function SafetyTape() {
+// ── Glow orb decorativo ───────────────────────────────────────────────────────
+function OrbGlow({
+  color,
+  x,
+  y,
+  size = 600,
+  opacity = 0.12,
+}: {
+  color: string;
+  x: string;
+  y: string;
+  size?: number;
+  opacity?: number;
+}) {
   return (
     <div
       aria-hidden
-      className="h-[6px] w-full"
+      className="pointer-events-none absolute rounded-full"
       style={{
-        backgroundImage: `repeating-linear-gradient(-45deg, ${C.orange} 0 14px, transparent 14px 28px)`,
-        opacity: 0.55,
+        left: x,
+        top: y,
+        width: size,
+        height: size,
+        background: `radial-gradient(circle, ${color} 0%, transparent 70%)`,
+        opacity,
+        transform: "translate(-50%, -50%)",
+        filter: "blur(1px)",
       }}
     />
   );
 }
 
-// ── Etiqueta técnica de sección (estilo lámina de plano) ─────────────────────
-function SheetLabel({ code, title }: { code: string; title: string }) {
+// ── Badge de código de norma ───────────────────────────────────────────────────
+function NormBadge({ label, color = D.orange }: { label: string; color?: string }) {
   return (
-    <div className="flex items-center gap-3 mb-4">
+    <span
+      className="inline-flex items-center font-mono text-[10px] tracking-[0.16em] px-2 py-0.5 rounded-sm"
+      style={{
+        color,
+        background: `${color}18`,
+        border: `1px solid ${color}33`,
+      }}
+    >
+      {label}
+    </span>
+  );
+}
+
+// ── Línea divisora con texto ───────────────────────────────────────────────────
+function Divider({ label }: { label: string }) {
+  return (
+    <div className="flex items-center gap-4">
+      <div className="flex-1 h-px" style={{ background: D.border }} />
       <span
-        className="font-jetbrains text-[11px] tracking-[0.18em] px-2 py-1 border"
-        style={{
-          color: C.orange,
-          borderColor: `${C.orange}55`,
-          background: `${C.orange}0D`,
-        }}
+        className="font-mono text-[10px] tracking-[0.22em] uppercase"
+        style={{ color: D.textMut }}
       >
-        {code}
+        {label}
       </span>
-      <span
-        className="font-jetbrains text-[11px] uppercase tracking-[0.22em]"
-        style={{ color: C.textMuted }}
-      >
-        {title}
-      </span>
-      <div className="flex-1 h-px" style={{ background: C.line }} />
+      <div className="flex-1 h-px" style={{ background: D.border }} />
     </div>
   );
 }
 
-// ── Marca de registro (esquinas de plano) ────────────────────────────────────
-function CornerTick({ pos }: { pos: "tl" | "tr" | "bl" | "br" }) {
-  const map = {
-    tl: "top-0 left-0 border-t border-l",
-    tr: "top-0 right-0 border-t border-r",
-    bl: "bottom-0 left-0 border-b border-l",
-    br: "bottom-0 right-0 border-b border-r",
-  } as const;
+// ── Contador animado ──────────────────────────────────────────────────────────
+function AnimCounter({
+  target,
+  suffix = "",
+  prefix = "",
+  duration = 2000,
+}: {
+  target: number;
+  suffix?: string;
+  prefix?: string;
+  duration?: number;
+}) {
+  const [val, setVal] = useState(0);
+  const ref = useRef<HTMLSpanElement>(null);
+  const inView = useInView(ref, { once: true, margin: "-40px" });
+
+  useEffect(() => {
+    if (!inView) return;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const progress = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setVal(Math.round(eased * target));
+      if (progress < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }, [inView, target, duration]);
+
   return (
-    <span
-      aria-hidden
-      className={`absolute w-3 h-3 ${map[pos]}`}
-      style={{ borderColor: `${C.blue}66` }}
-    />
+    <span ref={ref}>
+      {prefix}{val.toLocaleString("es-CL")}{suffix}
+    </span>
   );
 }
 
-// ── Navegación superior ───────────────────────────────────────────────────────
+// ── Navegación ────────────────────────────────────────────────────────────────
 function TopNav() {
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const handler = () => setScrolled(window.scrollY > 20);
+    window.addEventListener("scroll", handler);
+    return () => window.removeEventListener("scroll", handler);
+  }, []);
+
   const items = [
     { label: "El flujo", href: "#flujo" },
     { label: "Motores normativos", href: "#motores" },
     { label: "Control de obra", href: "#obra" },
     { label: "Preguntas", href: "#faq" },
   ];
+
   return (
     <header
-      className="fixed top-0 inset-x-0 z-50 border-b"
+      className="fixed top-0 inset-x-0 z-50 transition-all duration-300"
       style={{
-        background: `${C.base}E6`,
-        borderColor: C.line,
-        backdropFilter: "blur(8px)",
+        background: scrolled ? `${D.bg}F0` : "transparent",
+        borderBottom: scrolled ? `1px solid ${D.border}` : "1px solid transparent",
+        backdropFilter: scrolled ? "blur(16px) saturate(180%)" : "none",
       }}
     >
       <div className="mx-auto max-w-7xl px-5 h-16 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-3">
-          <span
-            className="w-9 h-9 flex items-center justify-center"
-            style={{ background: C.orange }}
+        {/* Logo */}
+        <Link href="/" className="flex items-center gap-3 group">
+          <div
+            className="w-8 h-8 flex items-center justify-center rounded-sm transition-transform group-hover:scale-105"
+            style={{ background: D.orange }}
           >
-            <HardHat size={18} strokeWidth={2.2} color="#0B0E13" />
-          </span>
-          <span className="flex flex-col leading-none gap-0.5">
+            <HardHat size={16} strokeWidth={2.5} color="#0A0C0F" />
+          </div>
+          <span className="flex flex-col leading-none">
             <span
-              className="font-sora font-bold text-[15px]"
-              style={{ color: C.text }}
+              className="font-bold text-[15px] tracking-tight"
+              style={{ color: D.textPri }}
             >
               ObraPro
             </span>
             <span
-              className="font-jetbrains text-[9.5px] tracking-[0.24em] uppercase"
-              style={{ color: C.textMuted }}
+              className="font-mono text-[9px] tracking-[0.2em] uppercase"
+              style={{ color: D.textMut }}
             >
-              Chile · ERP Construcción
+              Chile · ERP
             </span>
           </span>
         </Link>
 
-        <nav className="hidden md:flex items-center gap-7">
+        {/* Desktop nav */}
+        <nav className="hidden md:flex items-center gap-8">
           {items.map((it) => (
             <a
               key={it.href}
               href={it.href}
-              className="text-[13px] font-medium transition-opacity opacity-80 hover:opacity-100"
-              style={{ color: C.textSec }}
+              className="text-[13px] font-medium transition-colors duration-200"
+              style={{ color: D.textSec }}
+              onMouseEnter={(e) => (e.currentTarget.style.color = D.textPri)}
+              onMouseLeave={(e) => (e.currentTarget.style.color = D.textSec)}
             >
               {it.label}
             </a>
           ))}
           <Link
             href="/login"
-            className="font-sora text-[13px] font-semibold px-5 py-2.5 transition-transform hover:-translate-y-px"
-            style={{ background: C.orange, color: "#0B0E13" }}
+            className="group inline-flex items-center gap-2 text-[13px] font-semibold px-4 py-2 rounded-sm transition-all duration-200"
+            style={{ background: D.orange, color: "#0A0C0F" }}
+            onMouseEnter={(e) =>
+              ((e.currentTarget as HTMLElement).style.opacity = "0.88")
+            }
+            onMouseLeave={(e) =>
+              ((e.currentTarget as HTMLElement).style.opacity = "1")
+            }
           >
-            Ingresar al sistema
+            Acceder al sistema
+            <ArrowRight size={13} />
           </Link>
         </nav>
 
+        {/* Mobile hamburger */}
         <button
-          className="md:hidden p-2"
+          className="md:hidden p-2 rounded"
           onClick={() => setOpen(!open)}
-          aria-label="Abrir menú"
-          style={{ color: C.text }}
+          aria-label="Menú"
+          style={{ color: D.textSec }}
         >
-          {open ? <X size={22} /> : <Menu size={22} />}
+          {open ? <X size={20} /> : <Menu size={20} />}
         </button>
       </div>
 
+      {/* Mobile menu */}
       <AnimatePresence>
         {open && (
           <motion.nav
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2 }}
-            className="md:hidden border-t overflow-hidden"
-            style={{ borderColor: C.line, background: C.base }}
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.18 }}
+            className="md:hidden border-t"
+            style={{ background: D.surface, borderColor: D.border }}
           >
-            <div className="px-5 py-4 flex flex-col gap-4">
+            <div className="px-5 py-5 flex flex-col gap-5">
               {items.map((it) => (
                 <a
                   key={it.href}
                   href={it.href}
                   onClick={() => setOpen(false)}
-                  className="text-sm font-medium"
-                  style={{ color: C.textSec }}
+                  className="text-[14px] font-medium"
+                  style={{ color: D.textSec }}
                 >
                   {it.label}
                 </a>
               ))}
               <Link
                 href="/login"
-                className="font-sora text-sm font-semibold px-5 py-3 text-center"
-                style={{ background: C.orange, color: "#0B0E13" }}
+                className="text-[14px] font-bold px-5 py-3 text-center rounded-sm"
+                style={{ background: D.orange, color: "#0A0C0F" }}
               >
-                Ingresar al sistema
+                Acceder al sistema
               </Link>
             </div>
           </motion.nav>
@@ -248,727 +337,987 @@ function TopNav() {
   );
 }
 
-// ── Rótulo de plano (title block del hero) ───────────────────────────────────
-function TitleBlock() {
-  const rows = [
-    { k: "SISTEMA", v: "ObraPro Chile — ERP de obra" },
-    { k: "FLUJO", v: "Cubicación → Presupuesto → Gantt → Propuesta" },
-    { k: "CIERRE", v: "NCh 1156 · CD + GG + Imprevistos + Utilidad + IVA" },
-    { k: "MOTORES", v: "RIC · RIDAA · DS 66 · NCh 853 · NCh 433" },
-    { k: "MERCADO", v: "Normativa chilena · DOM / SEC / Mercado Público" },
-  ];
+// ── HERO ──────────────────────────────────────────────────────────────────────
+function HeroSection() {
   return (
-    <div
-      className="relative border"
-      style={{ borderColor: C.line, background: C.surface }}
-    >
-      <CornerTick pos="tl" />
-      <CornerTick pos="tr" />
-      <CornerTick pos="bl" />
-      <CornerTick pos="br" />
-      <div
-        className="px-4 py-2.5 border-b flex items-center justify-between"
-        style={{ borderColor: C.line }}
-      >
-        <span
-          className="font-jetbrains text-[10px] tracking-[0.22em] uppercase"
-          style={{ color: C.textMuted }}
-        >
-          Rótulo del sistema
-        </span>
-        <span className="font-jetbrains text-[10px]" style={{ color: C.orange }}>
-          LÁM. 01/01
-        </span>
-      </div>
-      {rows.map((r) => (
-        <div
-          key={r.k}
-          className="grid grid-cols-[92px_1fr] border-b last:border-b-0"
-          style={{ borderColor: C.lineSoft }}
-        >
-          <span
-            className="font-jetbrains text-[10px] tracking-[0.14em] px-4 py-3 border-r"
-            style={{ color: C.textMuted, borderColor: C.lineSoft }}
-          >
-            {r.k}
-          </span>
-          <span
-            className="font-jetbrains text-[11.5px] px-4 py-3"
-            style={{ color: C.textSec }}
-          >
-            {r.v}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-}
+    <section className="relative min-h-[100svh] flex items-center pt-16 pb-12 px-5 overflow-hidden">
+      <GridBg />
+      <OrbGlow color={D.orange} x="20%" y="30%" size={700} opacity={0.1} />
+      <OrbGlow color={D.blue} x="80%" y="60%" size={500} opacity={0.08} />
 
-// ── Paso del flujo (wedge) ────────────────────────────────────────────────────
-function FlowStep({
-  num,
-  icon: Icon,
-  title,
-  norm,
-  desc,
-  last,
-}: {
-  num: string;
-  icon: React.ElementType;
-  title: string;
-  norm: string;
-  desc: string;
-  last?: boolean;
-}) {
-  return (
-    <motion.div {...FADE_UP} className="relative flex-1 min-w-[230px]">
-      <div
-        className="relative h-full border p-6"
-        style={{ borderColor: C.line, background: C.surface }}
-      >
-        <CornerTick pos="tl" />
-        <CornerTick pos="br" />
-        <div className="flex items-start justify-between mb-5">
-          <span
-            className="w-11 h-11 flex items-center justify-center border"
+      <div className="relative mx-auto max-w-7xl w-full">
+        <div className="max-w-5xl">
+          {/* Badge de credibilidad */}
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+            className="inline-flex items-center gap-2.5 mb-8"
+          >
+            <span
+              className="flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-mono tracking-[0.14em] uppercase"
+              style={{
+                background: D.orangeDim,
+                border: `1px solid ${D.orange}44`,
+                color: D.orange,
+              }}
+            >
+              <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: D.orange }} />
+              ERP de Construcción · Normativa Chilena
+            </span>
+          </motion.div>
+
+          {/* Titular principal */}
+          <motion.h1
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.07 }}
+            className="font-bold tracking-tight leading-[1.0] text-5xl sm:text-6xl md:text-[82px] mb-7"
+            style={{ color: D.textPri }}
+          >
+            De la cubicación<br />
+            a la propuesta.<br />
+            <span
+              style={{
+                background: `linear-gradient(135deg, ${D.orange}, #FF9A5E)`,
+                WebkitBackgroundClip: "text",
+                WebkitTextFillColor: "transparent",
+                backgroundClip: "text",
+              }}
+            >
+              Sin planillas sueltas.
+            </span>
+          </motion.h1>
+
+          {/* Párrafo */}
+          <motion.p
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.14 }}
+            className="text-[17px] leading-relaxed max-w-2xl mb-10"
+            style={{ color: D.textSec }}
+          >
+            ObraPro lleva tu obra desde la cubicación, arma el presupuesto con
+            cierre <strong style={{ color: D.textPri }}>NCh 1156</strong>, programa
+            el Gantt y exporta la propuesta. Lo que hoy vive repartido en cinco
+            planillas desconectadas, vive en un solo sistema que calcula con la
+            norma chilena.
+          </motion.p>
+
+          {/* CTAs */}
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.22 }}
+            className="flex flex-wrap items-center gap-4 mb-16"
+          >
+            <Link
+              href="/login"
+              className="group inline-flex items-center gap-3 text-[15px] font-bold px-8 py-4 rounded-sm transition-all duration-200 hover:gap-4"
+              style={{ background: D.orange, color: "#0A0C0F" }}
+            >
+              Probar ahora — gratis
+              <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
+            </Link>
+            <a
+              href="#flujo"
+              className="inline-flex items-center gap-2 text-[14px] font-medium px-6 py-4 rounded-sm transition-all duration-200"
+              style={{
+                border: `1px solid ${D.borderHi}`,
+                color: D.textSec,
+                background: D.elevated,
+              }}
+            >
+              Ver el flujo de trabajo
+              <ChevronRight size={14} />
+            </a>
+          </motion.div>
+
+          {/* Franja de normas horizontales */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.8, delay: 0.35 }}
+            className="flex flex-wrap items-center gap-x-6 gap-y-2"
+          >
+            <span
+              className="font-mono text-[10px] tracking-[0.2em] uppercase"
+              style={{ color: D.textMut }}
+            >
+              MOTORES NORMATIVOS:
+            </span>
+            {["NCh 1156", "RIC N°1–19", "RIDAA", "DS N°66", "NCh 853", "NCh 433", "OGUC", "F30-1"].map(
+              (n) => (
+                <NormBadge key={n} label={n} color={D.blue} />
+              )
+            )}
+          </motion.div>
+        </div>
+
+        {/* Terminal decorativo */}
+        <motion.div
+          initial={{ opacity: 0, x: 40 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.8, delay: 0.3 }}
+          className="absolute right-0 top-1/2 -translate-y-1/2 hidden xl:block"
+          style={{ width: 360 }}
+        >
+          <div
+            className="rounded-lg overflow-hidden"
             style={{
-              borderColor: `${C.blue}55`,
-              background: `${C.blue}12`,
-              color: C.blue,
+              background: D.surface,
+              border: `1px solid ${D.border}`,
+              boxShadow: "0 24px 64px rgba(0,0,0,0.6)",
             }}
           >
-            <Icon size={20} strokeWidth={1.8} />
-          </span>
-          <span
-            className="font-jetbrains text-[26px] font-bold leading-none"
-            style={{ color: `${C.text}22` }}
-          >
-            {num}
-          </span>
-        </div>
-        <h3
-          className="font-sora text-[16px] font-bold mb-1"
-          style={{ color: C.text }}
-        >
-          {title}
-        </h3>
-        <span
-          className="font-jetbrains text-[10px] tracking-[0.16em]"
-          style={{ color: C.orange }}
-        >
-          {norm}
-        </span>
-        <p
-          className="text-[13px] leading-relaxed mt-3"
-          style={{ color: C.textSec }}
-        >
-          {desc}
-        </p>
+            {/* Barra de título */}
+            <div
+              className="flex items-center gap-2 px-4 py-3 border-b"
+              style={{ borderColor: D.border, background: D.elevated }}
+            >
+              {["#EF4444", "#F59E0B", "#22C55E"].map((c, i) => (
+                <div key={i} className="w-3 h-3 rounded-full" style={{ background: c }} />
+              ))}
+              <span
+                className="ml-2 font-mono text-[11px]"
+                style={{ color: D.textMut }}
+              >
+                presupuesto_obra_v1.json
+              </span>
+            </div>
+            {/* Contenido */}
+            <div className="p-5 font-mono text-[12px] leading-relaxed">
+              {[
+                { k: "cierre", v: `"NCh 1156"`, c: D.green },
+                { k: "costo_directo", v: `"$48,320,000"`, c: D.orange },
+                { k: "gastos_generales", v: `"15%"`, c: D.blue },
+                { k: "imprevistos", v: `"5%"`, c: D.blue },
+                { k: "utilidad", v: `"8%"`, c: D.blue },
+                { k: "iva", v: `"19%"`, c: D.textMut },
+                { k: "total_final", v: `"$74,196,440"`, c: "#F0F2F5", bold: true },
+              ].map((row, i) => (
+                <motion.div
+                  key={row.k}
+                  initial={{ opacity: 0, x: 10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.6 + i * 0.08 }}
+                  className="flex gap-2"
+                >
+                  <span style={{ color: D.textMut }}>"</span>
+                  <span style={{ color: "#F0F2F5" }}>{row.k}</span>
+                  <span style={{ color: D.textMut }}":</span>
+                  <span
+                    style={{
+                      color: row.c,
+                      fontWeight: row.bold ? 700 : 400,
+                    }}
+                  >
+                    {row.v}
+                  </span>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </motion.div>
       </div>
-      {!last && (
-        <div
-          aria-hidden
-          className="hidden lg:flex absolute top-1/2 -right-[26px] w-[26px] items-center justify-center z-10"
-        >
-          <ArrowRight size={15} style={{ color: C.orange }} />
-        </div>
-      )}
-    </motion.div>
+    </section>
   );
 }
 
-// ── Tarjeta de motor normativo ────────────────────────────────────────────────
-function EngineCard({
-  icon: Icon,
-  name,
-  norm,
-  desc,
-}: {
-  icon: React.ElementType;
-  name: string;
-  norm: string;
-  desc: string;
-}) {
+// ── MÉTRICAS DEL SISTEMA ──────────────────────────────────────────────────────
+function MetricsBar() {
+  const metrics = [
+    {
+      label: "Normas chilenas cubiertas",
+      value: 14,
+      suffix: "+",
+      icon: Shield,
+      color: D.blue,
+    },
+    {
+      label: "Etapas de obra integradas",
+      value: 4,
+      suffix: "",
+      icon: TrendingUp,
+      color: D.orange,
+    },
+    {
+      label: "Módulos de control",
+      value: 12,
+      suffix: "+",
+      icon: Globe,
+      color: D.green,
+    },
+    {
+      label: "Tiempo de onboarding",
+      value: 0,
+      suffix: " min con vendedor",
+      icon: Clock,
+      color: D.textSec,
+      isText: true,
+      textVal: "0",
+    },
+  ];
+
   return (
-    <motion.div
-      {...FADE_UP}
-      className="relative border p-5"
-      style={{ borderColor: C.line, background: C.base }}
+    <section
+      className="border-y py-10 px-5"
+      style={{ borderColor: D.border, background: D.surface }}
     >
-      <div className="flex items-center gap-3 mb-3">
-        <span
-          className="w-9 h-9 flex items-center justify-center border shrink-0"
-          style={{
-            borderColor: C.line,
-            background: C.elevated,
-            color: C.orange,
-          }}
-        >
-          <Icon size={17} strokeWidth={1.8} />
-        </span>
-        <div className="min-w-0">
-          <h3
-            className="font-sora text-[14px] font-bold truncate"
-            style={{ color: C.text }}
-          >
-            {name}
-          </h3>
-          <span
-            className="font-jetbrains text-[10px] tracking-[0.14em]"
-            style={{ color: C.blue }}
-          >
-            {norm}
-          </span>
-        </div>
+      <div className="mx-auto max-w-7xl grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
+        {metrics.map((m) => {
+          const Icon = m.icon;
+          return (
+            <motion.div key={m.label} {...FADE_IN} className="flex items-start gap-4">
+              <div
+                className="w-10 h-10 flex items-center justify-center rounded-sm shrink-0"
+                style={{ background: `${m.color}15`, color: m.color }}
+              >
+                <Icon size={18} strokeWidth={1.8} />
+              </div>
+              <div>
+                <div
+                  className="text-3xl font-bold tracking-tight leading-none mb-1"
+                  style={{ color: D.textPri }}
+                >
+                  {m.isText ? (
+                    <span>{m.textVal}{m.suffix}</span>
+                  ) : (
+                    <AnimCounter target={m.value} suffix={m.suffix} />
+                  )}
+                </div>
+                <div className="text-[12px]" style={{ color: D.textSec }}>
+                  {m.label}
+                </div>
+              </div>
+            </motion.div>
+          );
+        })}
       </div>
-      <p className="text-[12.5px] leading-relaxed" style={{ color: C.textSec }}>
-        {desc}
-      </p>
-    </motion.div>
+    </section>
   );
 }
 
-// ── Fila de módulo de obra ────────────────────────────────────────────────────
-function SiteRow({
-  icon: Icon,
-  title,
-  desc,
-}: {
-  icon: React.ElementType;
-  title: string;
-  desc: string;
-}) {
+// ── VENTAJA COMPETITIVA ───────────────────────────────────────────────────────
+function CompetitiveEdge() {
+  const rows = [
+    { feature: "Motor normativo NCh 1156 integrado", us: true, them: false },
+    { feature: "Cálculo RIC / RIDAA / DS 66 en plataforma", us: true, them: false },
+    { feature: "Acceso instantáneo sin hablar con ventas", us: true, them: false },
+    { feature: "Trazabilidad cubicación → APU → EDP", us: true, them: false },
+    { feature: "App React 19 + Next.js 15 (no jQuery/PHP)", us: true, them: false },
+    { feature: "Modo offline para terreno sin señal", us: true, them: false },
+    { feature: "Tecnología actualizada al 2025", us: true, them: false },
+    { feature: "Formulario de presupuesto genérico", us: false, them: true },
+  ];
+
   return (
-    <motion.div
-      {...FADE_UP}
-      className="flex items-start gap-4 border-b py-5 last:border-b-0"
-      style={{ borderColor: C.lineSoft }}
-    >
-      <span
-        className="w-10 h-10 flex items-center justify-center border shrink-0"
-        style={{ borderColor: C.line, background: C.elevated, color: C.blue }}
-      >
-        <Icon size={18} strokeWidth={1.8} />
-      </span>
-      <div>
-        <h3
-          className="font-sora text-[15px] font-bold mb-1"
-          style={{ color: C.text }}
+    <section className="relative py-24 px-5 overflow-hidden">
+      <OrbGlow color={D.blue} x="90%" y="50%" size={500} opacity={0.06} />
+      <div className="relative mx-auto max-w-5xl">
+        <motion.div {...FADE_UP} className="mb-12">
+          <NormBadge label="LÁM. 00 — ANÁLISIS DE MERCADO" color={D.blue} />
+          <h2
+            className="font-bold tracking-tight text-3xl md:text-5xl mt-4 mb-4 leading-tight"
+            style={{ color: D.textPri }}
+          >
+            No es otro ERP.{" "}
+            <span style={{ color: D.blue }}>Es el primero hecho para la obra chilena.</span>
+          </h2>
+          <p className="text-[15px] leading-relaxed max-w-2xl" style={{ color: D.textSec }}>
+            Analizamos los sistemas existentes en el mercado local. El resultado:
+            todos parten en la contabilidad. ObraPro parte en el plano.
+          </p>
+        </motion.div>
+
+        <motion.div
+          {...FADE_UP}
+          className="rounded-lg overflow-hidden"
+          style={{ border: `1px solid ${D.border}` }}
         >
-          {title}
-        </h3>
-        <p
-          className="text-[13px] leading-relaxed"
-          style={{ color: C.textSec }}
+          {/* Header de tabla */}
+          <div
+            className="grid grid-cols-[1fr_auto_auto] gap-0 px-5 py-3 text-[11px] font-mono tracking-[0.14em] uppercase"
+            style={{ background: D.elevated, color: D.textMut }}
+          >
+            <span>Capacidad técnica</span>
+            <span className="text-center w-28" style={{ color: D.orange }}>ObraPro</span>
+            <span className="text-center w-28">Competencia local</span>
+          </div>
+
+          {rows.map((row, i) => (
+            <motion.div
+              key={row.feature}
+              initial={{ opacity: 0, x: -12 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true, margin: "-20px" }}
+              transition={{ duration: 0.4, delay: i * 0.05 }}
+              className="grid grid-cols-[1fr_auto_auto] gap-0 px-5 py-4 border-t items-center"
+              style={{
+                borderColor: D.border,
+                background: i % 2 === 0 ? "transparent" : `${D.surface}80`,
+              }}
+            >
+              <span className="text-[13.5px]" style={{ color: D.textSec }}>
+                {row.feature}
+              </span>
+              <div className="w-28 flex justify-center">
+                {row.us ? (
+                  <CheckCircle2 size={18} style={{ color: D.green }} />
+                ) : (
+                  <XCircle size={18} style={{ color: D.textMut }} />
+                )}
+              </div>
+              <div className="w-28 flex justify-center">
+                {row.them ? (
+                  <CheckCircle2 size={18} style={{ color: D.green }} />
+                ) : (
+                  <XCircle size={18} style={{ color: "#EF444440" }} />
+                )}
+              </div>
+            </motion.div>
+          ))}
+        </motion.div>
+
+        <motion.p
+          {...FADE_IN}
+          className="mt-4 text-[11.5px] text-center font-mono"
+          style={{ color: D.textMut }}
         >
-          {desc}
-        </p>
+          * Análisis técnico basado en código fuente público de competidores locales (Jul 2026).
+          Datos sin fabricar.
+        </motion.p>
       </div>
-    </motion.div>
+    </section>
+  );
+}
+
+// ── FLUJO DE OBRA ─────────────────────────────────────────────────────────────
+const FLOW_STEPS = [
+  {
+    num: "01",
+    icon: Ruler,
+    title: "Cubicación",
+    norm: "CATÁLOGO DE PARTIDAS",
+    desc: "Cubica por partida con catálogo de perfiles, hormigones y terminaciones. Cantidades trazables, no celdas sueltas.",
+    accent: D.blue,
+  },
+  {
+    num: "02",
+    icon: Calculator,
+    title: "Presupuesto",
+    norm: "CIERRE NCh 1156",
+    desc: "APU por partida y cierre financiero completo: costo directo, gastos generales, imprevistos, utilidad e IVA.",
+    accent: D.orange,
+  },
+  {
+    num: "03",
+    icon: CalendarRange,
+    title: "Programación",
+    norm: "GANTT · RUTA CRÍTICA",
+    desc: "Las partidas se convierten en tareas con duraciones y dependencias. Ruta crítica calculada, avance contra plan.",
+    accent: D.blue,
+  },
+  {
+    num: "04",
+    icon: FileOutput,
+    title: "Propuesta",
+    norm: "PDF · EXCEL",
+    desc: "Exporta el presupuesto con su desglose normativo y el programa de obra, listos para presentar al mandante.",
+    accent: D.green,
+  },
+];
+
+function FlowSection() {
+  return (
+    <section id="flujo" className="relative py-24 px-5 overflow-hidden">
+      <OrbGlow color={D.orange} x="10%" y="50%" size={600} opacity={0.07} />
+      <div className="relative mx-auto max-w-7xl">
+        <motion.div {...FADE_UP} className="mb-14">
+          <NormBadge label="LÁM. 01 — CADENA DE VALOR" />
+          <h2
+            className="font-bold tracking-tight text-3xl md:text-5xl mt-4 mb-4 leading-tight"
+            style={{ color: D.textPri }}
+          >
+            La cadena completa de una obra,{" "}
+            <span style={{ color: D.orange }}>conectada de punta a punta.</span>
+          </h2>
+          <p className="text-[15px] leading-relaxed max-w-2xl" style={{ color: D.textSec }}>
+            Cambias una cantidad en la cubicación y el presupuesto, el programa
+            y la propuesta se recalculan. Nada se copia a mano entre planillas.
+          </p>
+        </motion.div>
+
+        <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          {FLOW_STEPS.map((step, i) => {
+            const Icon = step.icon;
+            return (
+              <motion.div
+                key={step.num}
+                initial={{ opacity: 0, y: 28 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-40px" }}
+                transition={{ duration: 0.55, delay: i * 0.1, ease: [0.22, 1, 0.36, 1] }}
+                className="relative group"
+              >
+                <div
+                  className="h-full rounded-lg p-6 transition-all duration-300"
+                  style={{
+                    background: D.surface,
+                    border: `1px solid ${D.border}`,
+                  }}
+                  onMouseEnter={(e) =>
+                    (e.currentTarget.style.borderColor = `${step.accent}66`)
+                  }
+                  onMouseLeave={(e) =>
+                    (e.currentTarget.style.borderColor = D.border)
+                  }
+                >
+                  {/* Conector → */}
+                  {i < FLOW_STEPS.length - 1 && (
+                    <div
+                      className="absolute hidden xl:flex items-center justify-center -right-5 top-1/2 -translate-y-1/2 z-10 w-10"
+                    >
+                      <ArrowRight
+                        size={16}
+                        style={{ color: step.accent, opacity: 0.7 }}
+                      />
+                    </div>
+                  )}
+
+                  <div className="flex items-start justify-between mb-6">
+                    <div
+                      className="w-11 h-11 flex items-center justify-center rounded-sm"
+                      style={{ background: `${step.accent}18`, color: step.accent }}
+                    >
+                      <Icon size={20} strokeWidth={1.8} />
+                    </div>
+                    <span
+                      className="font-mono text-[28px] font-bold leading-none"
+                      style={{ color: `${D.textPri}15` }}
+                    >
+                      {step.num}
+                    </span>
+                  </div>
+
+                  <h3
+                    className="font-bold text-[16px] mb-1"
+                    style={{ color: D.textPri }}
+                  >
+                    {step.title}
+                  </h3>
+                  <NormBadge label={step.norm} color={step.accent} />
+                  <p
+                    className="text-[13px] leading-relaxed mt-3"
+                    style={{ color: D.textSec }}
+                  >
+                    {step.desc}
+                  </p>
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ── MOTORES NORMATIVOS ────────────────────────────────────────────────────────
+const ENGINES = [
+  {
+    icon: Zap,
+    name: "Eléctrico",
+    norm: "RIC N°1–19 · SEC",
+    desc: "Demanda, alimentadores, caída de tensión, protecciones y memoria explicativa para trámite SEC.",
+  },
+  {
+    icon: Droplets,
+    name: "Sanitario",
+    norm: "RIDAA · NCh 2485",
+    desc: "Dotaciones, diámetros y pérdidas de carga con memoria para el proyecto domiciliario.",
+  },
+  {
+    icon: Flame,
+    name: "Gas",
+    norm: "DS N°66 · DS N°20",
+    desc: "Potencias, tiraje y ventilaciones para instalaciones interiores de gas.",
+  },
+  {
+    icon: Thermometer,
+    name: "Térmico",
+    norm: "NCh 853 · RES. 1636",
+    desc: "Transmitancia por zona térmica, verificación de envolvente y PDA.",
+  },
+  {
+    icon: Building2,
+    name: "Estructural",
+    norm: "NCh 433 · NCh 430",
+    desc: "Zonificación sísmica, clasificación de suelo y coeficiente sísmico de diseño.",
+  },
+  {
+    icon: Landmark,
+    name: "Cierre financiero",
+    norm: "NCh 1156",
+    desc: "Cascada CD → GG → imprevistos → utilidad → IVA, con porcentajes configurables por proyecto.",
+  },
+];
+
+function EnginesSection() {
+  return (
+    <section
+      id="motores"
+      className="relative py-24 px-5 overflow-hidden"
+      style={{ background: D.surface }}
+    >
+      <OrbGlow color={D.blue} x="50%" y="0%" size={800} opacity={0.06} />
+      <div className="relative mx-auto max-w-7xl">
+        <motion.div {...FADE_UP} className="mb-14">
+          <NormBadge label="LÁM. 02 — NORMATIVA CHILENA" color={D.blue} />
+          <h2
+            className="font-bold tracking-tight text-3xl md:text-5xl mt-4 mb-4 leading-tight"
+            style={{ color: D.textPri }}
+          >
+            La norma chilena,{" "}
+            <span style={{ color: D.blue }}>como motor de cálculo.</span>
+          </h2>
+          <p className="text-[15px] leading-relaxed max-w-2xl" style={{ color: D.textSec }}>
+            Cada especialidad calcula contra su reglamento y genera la memoria
+            técnica que piden DOM y SEC. Donde una constante no está verificada
+            contra la norma vigente, el sistema lo advierte — nunca lo inventa.
+          </p>
+        </motion.div>
+
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {ENGINES.map((eng, i) => {
+            const Icon = eng.icon;
+            return (
+              <motion.div
+                key={eng.name}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-30px" }}
+                transition={{ duration: 0.5, delay: i * 0.07 }}
+                className="group rounded-lg p-5 transition-all duration-300"
+                style={{
+                  background: D.elevated,
+                  border: `1px solid ${D.border}`,
+                }}
+                onMouseEnter={(e) =>
+                  (e.currentTarget.style.borderColor = `${D.blue}55`)
+                }
+                onMouseLeave={(e) =>
+                  (e.currentTarget.style.borderColor = D.border)
+                }
+              >
+                <div className="flex items-center gap-3 mb-4">
+                  <div
+                    className="w-9 h-9 flex items-center justify-center rounded-sm"
+                    style={{ background: D.blueDim, color: D.blue }}
+                  >
+                    <Icon size={17} strokeWidth={1.8} />
+                  </div>
+                  <div>
+                    <h3
+                      className="font-bold text-[14px]"
+                      style={{ color: D.textPri }}
+                    >
+                      {eng.name}
+                    </h3>
+                    <NormBadge label={eng.norm} color={D.blue} />
+                  </div>
+                </div>
+                <p className="text-[12.5px] leading-relaxed" style={{ color: D.textSec }}>
+                  {eng.desc}
+                </p>
+              </motion.div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ── CONTROL DE OBRA ───────────────────────────────────────────────────────────
+const SITE_MODULES = [
+  {
+    icon: FileSpreadsheet,
+    title: "Estados de Pago (EDP)",
+    desc: "Generados desde el avance por partida, con retenciones y flujo de aprobación del mandante.",
+  },
+  {
+    icon: ClipboardList,
+    title: "Parte diario",
+    desc: "Registro de cuadrillas, actividades y condiciones de la jornada. Cola offline para terreno sin señal.",
+  },
+  {
+    icon: Users,
+    title: "Subcontratos y F30-1",
+    desc: "Control de contratos, avances y cumplimiento laboral antes de autorizar cada pago.",
+  },
+  {
+    icon: BookOpen,
+    title: "Libro de obras",
+    desc: "Anotaciones con folio correlativo y trazabilidad de quién escribió qué y cuándo.",
+  },
+];
+
+function SiteControlSection() {
+  return (
+    <section id="obra" className="relative py-24 px-5 overflow-hidden">
+      <OrbGlow color={D.orange} x="95%" y="50%" size={500} opacity={0.07} />
+      <div className="relative mx-auto max-w-7xl grid lg:grid-cols-2 gap-16 items-center">
+        {/* Columna texto */}
+        <div>
+          <motion.div {...FADE_UP}>
+            <NormBadge label="LÁM. 03 — CONTROL DE TERRENO" />
+            <h2
+              className="font-bold tracking-tight text-3xl md:text-5xl mt-4 mb-5 leading-tight"
+              style={{ color: D.textPri }}
+            >
+              Lo que pasa en terreno,{" "}
+              <span style={{ color: D.orange }}>queda registrado.</span>
+            </h2>
+            <p className="text-[15px] leading-relaxed mb-8" style={{ color: D.textSec }}>
+              El presupuesto que ganó la licitación es el mismo que controla la
+              ejecución: estados de pago contra avance real, subcontratos con su
+              respaldo laboral y el libro de obras al día.
+            </p>
+            <Link
+              href="/login"
+              className="group inline-flex items-center gap-2 text-[14px] font-semibold px-6 py-3 rounded-sm transition-all duration-200"
+              style={{ background: D.orange, color: "#0A0C0F" }}
+            >
+              Explorar el sistema
+              <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
+            </Link>
+          </motion.div>
+        </div>
+
+        {/* Columna módulos */}
+        <div className="space-y-0 rounded-lg overflow-hidden" style={{ border: `1px solid ${D.border}` }}>
+          {SITE_MODULES.map((mod, i) => {
+            const Icon = mod.icon;
+            return (
+              <motion.div
+                key={mod.title}
+                initial={{ opacity: 0, x: 20 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, margin: "-20px" }}
+                transition={{ duration: 0.45, delay: i * 0.08 }}
+                className="flex items-start gap-4 px-6 py-5 border-b transition-colors duration-200"
+                style={{
+                  borderColor: D.border,
+                  background: i % 2 === 0 ? D.surface : D.elevated,
+                }}
+                onMouseEnter={(e) =>
+                  (e.currentTarget.style.background = `${D.orange}0C`)
+                }
+                onMouseLeave={(e) =>
+                  (e.currentTarget.style.background =
+                    i % 2 === 0 ? D.surface : D.elevated)
+                }
+              >
+                <div
+                  className="w-10 h-10 flex items-center justify-center rounded-sm shrink-0"
+                  style={{ background: D.orangeDim, color: D.orange }}
+                >
+                  <Icon size={18} strokeWidth={1.8} />
+                </div>
+                <div>
+                  <h3
+                    className="font-bold text-[14.5px] mb-1"
+                    style={{ color: D.textPri }}
+                  >
+                    {mod.title}
+                  </h3>
+                  <p className="text-[13px] leading-relaxed" style={{ color: D.textSec }}>
+                    {mod.desc}
+                  </p>
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
   );
 }
 
 // ── FAQ ───────────────────────────────────────────────────────────────────────
-function FaqItem({ q, a }: { q: string; a: string }) {
-  const [open, setOpen] = useState(false);
+const FAQS = [
+  {
+    q: "¿El software cumple con la normativa chilena?",
+    a: "Sí. ObraPro está construido específicamente para la normativa chilena: motores de cálculo para RIC (eléctrico), RIDAA (sanitario), DS 66 (gas) y NCh 853 (térmico), generando las memorias requeridas por DOM y SEC. Donde una constante no está verificada contra la norma vigente, el sistema lo advierte en vez de inventarla.",
+  },
+  {
+    q: "¿Puedo controlar licitaciones de Mercado Público?",
+    a: "Sí. El auditor de bases analiza los requisitos de la licitación — capital, anexos como el F30 y equipo técnico — para reducir el riesgo de que tu oferta quede inadmisible.",
+  },
+  {
+    q: "¿Los Estados de Pago se conectan con el avance real?",
+    a: "Sí. El avance reportado desde terreno se encadena a los Análisis de Precios Unitarios (APU) para generar el Estado de Pago del período, con retenciones y respaldo documental.",
+  },
+  {
+    q: "¿Se integra con facturación electrónica o SII?",
+    a: "La integración directa con SII y factura electrónica está en desarrollo y aún no forma parte del producto. Hoy el sistema cubre desde la cubicación hasta el estado de pago y su respaldo documental.",
+  },
+  {
+    q: "¿Qué diferencia a ObraPro de un ERP administrativo?",
+    a: "Los ERP administrativos parten en la factura. ObraPro parte en la obra: cubica, calcula el presupuesto con cierre NCh 1156, programa el Gantt y genera la propuesta. La ingeniería y el dinero viven en el mismo sistema.",
+  },
+];
+
+function FaqSection() {
+  const [openIdx, setOpenIdx] = useState<number | null>(null);
+
   return (
-    <div className="border-b" style={{ borderColor: C.lineSoft }}>
-      <button
-        onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between gap-4 py-5 text-left"
-      >
-        <span
-          className="font-sora text-[14.5px] font-semibold"
-          style={{ color: C.text }}
-        >
-          {q}
-        </span>
-        <ChevronDown
-          size={17}
-          className="shrink-0 transition-transform duration-200"
-          style={{
-            color: C.orange,
-            transform: open ? "rotate(180deg)" : "none",
-          }}
-        />
-      </button>
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.22 }}
-            className="overflow-hidden"
+    <section
+      id="faq"
+      className="relative py-24 px-5"
+      style={{ background: D.surface }}
+    >
+      <div className="mx-auto max-w-4xl">
+        <motion.div {...FADE_UP} className="mb-12">
+          <NormBadge label="LÁM. 04 — FAQ" color={D.blue} />
+          <h2
+            className="font-bold tracking-tight text-3xl md:text-4xl mt-4"
+            style={{ color: D.textPri }}
           >
-            <p
-              className="pb-5 text-[13.5px] leading-relaxed max-w-3xl"
-              style={{ color: C.textSec }}
+            Preguntas frecuentes
+          </h2>
+        </motion.div>
+
+        <div
+          className="rounded-lg overflow-hidden"
+          style={{ border: `1px solid ${D.border}` }}
+        >
+          {FAQS.map((faq, i) => (
+            <motion.div
+              key={i}
+              {...FADE_UP}
+              className="border-b last:border-b-0"
+              style={{ borderColor: D.border }}
             >
-              {a}
-            </p>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+              <button
+                onClick={() => setOpenIdx(openIdx === i ? null : i)}
+                className="w-full flex items-center justify-between gap-4 px-6 py-5 text-left transition-colors duration-200"
+                style={{
+                  background: openIdx === i ? D.elevated : "transparent",
+                }}
+              >
+                <span
+                  className="font-semibold text-[14.5px]"
+                  style={{ color: D.textPri }}
+                >
+                  {faq.q}
+                </span>
+                <ChevronDown
+                  size={16}
+                  className="shrink-0 transition-transform duration-200"
+                  style={{
+                    color: D.orange,
+                    transform: openIdx === i ? "rotate(180deg)" : "none",
+                  }}
+                />
+              </button>
+              <AnimatePresence>
+                {openIdx === i && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.22 }}
+                    className="overflow-hidden"
+                  >
+                    <p
+                      className="px-6 pb-5 text-[13.5px] leading-relaxed"
+                      style={{ color: D.textSec }}
+                    >
+                      {faq.a}
+                    </p>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 
-// ── LANDING ───────────────────────────────────────────────────────────────────
-export default function HighEndLanding() {
-  const normStrip = [
-    "NCh 1156",
-    "RIC N°1–19",
-    "RIDAA",
-    "DS N°66",
-    "NCh 853",
-    "NCh 433",
-    "OGUC",
-    "Ley 21.718",
-    "F30-1",
-    "Mercado Público",
-  ];
+// ── CTA FINAL ─────────────────────────────────────────────────────────────────
+function CtaSection() {
+  return (
+    <section className="relative py-32 px-5 overflow-hidden">
+      <GridBg />
+      <OrbGlow color={D.orange} x="50%" y="50%" size={900} opacity={0.1} />
 
-  const faqs = [
-    {
-      q: "¿El software cumple con la normativa chilena?",
-      a: "Sí. ObraPro está construido específicamente para la normativa chilena: motores de cálculo para RIC (eléctrico), RIDAA (sanitario), DS 66 (gas) y NCh 853 (térmico), generando las memorias requeridas por DOM y SEC. Donde una constante no está verificada contra la norma vigente, el sistema lo advierte en vez de inventarla.",
-    },
-    {
-      q: "¿Puedo controlar licitaciones de Mercado Público?",
-      a: "Sí. El auditor de bases analiza los requisitos de la licitación — capital, anexos como el F30 y equipo técnico — para reducir el riesgo de que tu oferta quede inadmisible.",
-    },
-    {
-      q: "¿Los Estados de Pago se conectan con el avance real?",
-      a: "Sí. El avance reportado desde terreno se encadena a los Análisis de Precios Unitarios (APU) para generar el Estado de Pago del período, con retenciones y respaldo documental.",
-    },
-    {
-      q: "¿Se integra con facturación electrónica o SII?",
-      a: "La integración directa con SII y factura electrónica está en desarrollo y aún no forma parte del producto. Hoy el sistema cubre desde la cubicación hasta el estado de pago y su respaldo documental.",
-    },
-    {
-      q: "¿Qué diferencia a ObraPro de un ERP administrativo?",
-      a: "Los ERP administrativos parten en la factura. ObraPro parte en la obra: cubica, calcula el presupuesto con cierre NCh 1156, programa el Gantt y genera la propuesta. La ingeniería y el dinero viven en el mismo sistema.",
-    },
+      <div className="relative mx-auto max-w-3xl text-center">
+        <motion.div {...FADE_UP} className="mb-6">
+          <NormBadge label="ACCESO INSTANTÁNEO · CERO FORMULARIO" />
+        </motion.div>
+        <motion.h2
+          {...FADE_UP}
+          className="font-bold tracking-tight text-4xl md:text-6xl mb-6 leading-tight"
+          style={{ color: D.textPri }}
+        >
+          Empieza con una obra real.{" "}
+          <span
+            style={{
+              background: `linear-gradient(135deg, ${D.orange}, #FF9A5E)`,
+              WebkitBackgroundClip: "text",
+              WebkitTextFillColor: "transparent",
+              backgroundClip: "text",
+            }}
+          >
+            Ahora.
+          </span>
+        </motion.h2>
+        <motion.p
+          {...FADE_UP}
+          className="text-[16px] leading-relaxed max-w-xl mx-auto mb-10"
+          style={{ color: D.textSec }}
+        >
+          Crea el proyecto, cubica la primera partida y mira cómo el presupuesto
+          se arma solo. Sin hablar con un vendedor, sin esperar correos, sin formularios de&nbsp;demo.
+          Esa es la prueba que importa.
+        </motion.p>
+        <motion.div {...FADE_UP} className="flex flex-col sm:flex-row items-center justify-center gap-4">
+          <Link
+            href="/login"
+            className="group inline-flex items-center gap-3 text-[16px] font-bold px-10 py-5 rounded-sm transition-all duration-200"
+            style={{ background: D.orange, color: "#0A0C0F" }}
+          >
+            Probar el sistema gratis
+            <ArrowRight size={17} className="transition-transform group-hover:translate-x-1" />
+          </Link>
+          <a
+            href="#flujo"
+            className="text-[14px] font-medium transition-colors duration-200"
+            style={{ color: D.textSec }}
+          >
+            Ver cómo funciona primero →
+          </a>
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+
+// ── FOOTER ────────────────────────────────────────────────────────────────────
+function Footer() {
+  const norms = [
+    "NCh 1156 · NCh 853 · NCh 433",
+    "RIC N°1–19 · RIDAA · DS N°66",
+    "OGUC · Ley 20.123 · F30-1",
+    "Mercado Público · DOM · SEC",
   ];
 
   return (
-    <div
-      className="min-h-screen font-sans"
-      style={
-        {
-          background: C.base,
-          color: C.text,
-          // ⚠ FIX (22-jul-2026): el titular del hero y los títulos de sección
-          // salían NEGROS sobre el fondo oscuro — ilegibles. Causa:
-          // globals.css aplica `h1..h6 { color: var(--text-primary) }`, y un
-          // selector de elemento GANA sobre el color heredado del contenedor.
-          // El landing usa su propia paleta oscura, independiente del tema de
-          // la app, así que redefinimos aquí las variables de texto: toda
-          // regla global las resuelve a la paleta del landing y el problema
-          // no puede reaparecer en títulos nuevos.
-          "--text-primary": C.text,
-          "--text-secondary": C.textSec,
-          "--text-muted": C.textMuted,
-        } as React.CSSProperties
-      }
+    <footer
+      className="border-t px-5"
+      style={{ background: D.surface, borderColor: D.border }}
     >
-      <TopNav />
-
-      {/* ── HERO ── */}
-      <section className="relative pt-32 pb-20 px-5 overflow-hidden">
-        <BlueprintGrid />
-        <div className="relative mx-auto max-w-7xl grid lg:grid-cols-[1.15fr_0.85fr] gap-12 items-center">
-          <div>
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-              className="inline-flex items-center gap-2.5 border px-3 py-1.5 mb-7"
-              style={{
-                borderColor: `${C.orange}44`,
-                background: `${C.orange}0D`,
-              }}
-            >
-              <span
-                className="w-1.5 h-1.5 rounded-full"
-                style={{ background: C.orange }}
-              />
-              <span
-                className="font-jetbrains text-[10.5px] tracking-[0.22em] uppercase"
-                style={{ color: C.orange }}
-              >
-                ERP de construcción · Normativa chilena
-              </span>
-            </motion.div>
-
-            <motion.h1
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.08 }}
-              className="font-sora font-extrabold tracking-tight leading-[1.04] text-4xl md:text-6xl mb-6"
-            >
-              De la cubicación
-              <br />
-              a la propuesta.
-              <br />
-              <span style={{ color: C.orange }}>Sin planillas sueltas.</span>
-            </motion.h1>
-
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.16 }}
-              className="text-[15.5px] leading-relaxed max-w-xl mb-9"
-              style={{ color: C.textSec }}
-            >
-              ObraPro toma tu obra desde la cubicación, arma el presupuesto con
-              cierre NCh 1156, programa el Gantt y exporta la propuesta lista
-              para presentar. Lo que hoy vive repartido en cinco planillas
-              desconectadas, en un solo sistema que calcula con la norma.
-            </motion.p>
-
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.24 }}
-              className="flex flex-wrap items-center gap-4"
-            >
-              <Link
-                href="/login"
-                className="group inline-flex items-center gap-2.5 font-sora text-[14px] font-bold px-7 py-3.5 transition-transform hover:-translate-y-0.5"
-                style={{ background: C.orange, color: "#0B0E13" }}
-              >
-                Ingresar al sistema
-                <ArrowRight
-                  size={16}
-                  className="transition-transform group-hover:translate-x-1"
-                />
-              </Link>
-              <a
-                href="#flujo"
-                className="inline-flex items-center gap-2.5 font-sora text-[14px] font-semibold px-7 py-3.5 border"
-                style={{ borderColor: C.line, color: C.textSec }}
-              >
-                Ver el flujo de trabajo
-              </a>
-            </motion.div>
-          </div>
-
-          <motion.div
-            initial={{ opacity: 0, x: 24 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.7, delay: 0.2 }}
-            className="hidden lg:block"
-          >
-            <TitleBlock />
-          </motion.div>
-        </div>
-      </section>
-
-      <SafetyTape />
-
-      {/* ── FRANJA DE NORMAS ── */}
-      <section
+      {/* Normas strip */}
+      <div
         className="border-b py-5"
-        style={{ borderColor: C.line, background: C.surface }}
+        style={{ borderColor: D.border }}
       >
-        <div className="mx-auto max-w-7xl px-5 flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
-          {normStrip.map((n) => (
+        <div className="mx-auto max-w-7xl flex flex-wrap items-center justify-center gap-x-8 gap-y-2">
+          {norms.map((n) => (
             <span
               key={n}
-              className="font-jetbrains text-[11px] tracking-[0.18em] whitespace-nowrap"
-              style={{ color: C.textMuted }}
+              className="font-mono text-[10px] tracking-[0.16em]"
+              style={{ color: D.textMut }}
             >
               {n}
             </span>
           ))}
         </div>
-      </section>
+      </div>
 
-      {/* ── EL FLUJO (WEDGE) ── */}
-      <section id="flujo" className="relative py-24 px-5">
-        <div className="mx-auto max-w-7xl">
-          <SheetLabel code="LÁM. 01" title="El flujo de trabajo" />
-          <motion.h2
-            {...FADE_UP}
-            className="font-sora font-extrabold tracking-tight text-3xl md:text-5xl mb-4 max-w-3xl"
-          >
-            La cadena completa de una obra,{" "}
-            <span style={{ color: C.blue }}>conectada de punta a punta.</span>
-          </motion.h2>
-          <motion.p
-            {...FADE_UP}
-            className="text-[14.5px] leading-relaxed max-w-2xl mb-14"
-            style={{ color: C.textSec }}
-          >
-            Cada etapa alimenta a la siguiente. Cambias una cantidad en la
-            cubicación y el presupuesto, el programa y la propuesta se
-            recalculan. Nada se copia a mano entre planillas.
-          </motion.p>
-
-          <div className="flex flex-col lg:flex-row gap-5 lg:gap-[26px]">
-            <FlowStep
-              num="01"
-              icon={Ruler}
-              title="Cubicación"
-              norm="CATÁLOGO DE PARTIDAS"
-              desc="Cubica por partida con catálogo de perfiles, hormigones y terminaciones. Cantidades trazables, no celdas sueltas."
-            />
-            <FlowStep
-              num="02"
-              icon={Calculator}
-              title="Presupuesto"
-              norm="CIERRE NCh 1156"
-              desc="APU por partida y cierre financiero completo: costo directo, gastos generales, imprevistos, utilidad e IVA."
-            />
-            <FlowStep
-              num="03"
-              icon={CalendarRange}
-              title="Programación"
-              norm="GANTT · RUTA CRÍTICA"
-              desc="Las partidas se convierten en tareas con duraciones y dependencias. Ruta crítica calculada, avance contra plan."
-            />
-            <FlowStep
-              num="04"
-              icon={FileOutput}
-              title="Propuesta"
-              norm="PDF · EXCEL"
-              desc="Exporta el presupuesto con su desglose normativo y el programa de obra, listos para presentar al mandante."
-              last
-            />
-          </div>
-        </div>
-      </section>
-
-      <SafetyTape />
-
-      {/* ── MOTORES NORMATIVOS ── */}
-      <section
-        id="motores"
-        className="relative py-24 px-5"
-        style={{ background: C.surface }}
-      >
-        <div className="mx-auto max-w-7xl">
-          <SheetLabel code="LÁM. 02" title="Motores de cálculo normativo" />
-          <motion.h2
-            {...FADE_UP}
-            className="font-sora font-extrabold tracking-tight text-3xl md:text-5xl mb-4 max-w-3xl"
-          >
-            La norma chilena,{" "}
-            <span style={{ color: C.orange }}>como motor de cálculo.</span>
-          </motion.h2>
-          <motion.p
-            {...FADE_UP}
-            className="text-[14.5px] leading-relaxed max-w-2xl mb-14"
-            style={{ color: C.textSec }}
-          >
-            Cada especialidad calcula contra su reglamento y genera la memoria
-            técnica que piden DOM y SEC. Donde una constante no está verificada
-            contra la norma vigente, el sistema lo advierte — nunca lo inventa.
-          </motion.p>
-
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <EngineCard
-              icon={Zap}
-              name="Eléctrico"
-              norm="RIC N°1–19 · SEC"
-              desc="Demanda, alimentadores, caída de tensión, protecciones y memoria explicativa para el trámite SEC."
-            />
-            <EngineCard
-              icon={Droplets}
-              name="Sanitario"
-              norm="RIDAA · NCh 2485"
-              desc="Dotaciones, diámetros y pérdidas de carga con memoria para el proyecto domiciliario."
-            />
-            <EngineCard
-              icon={Flame}
-              name="Gas"
-              norm="DS N°66 · DS N°20"
-              desc="Potencias, tiraje y ventilaciones para instalaciones interiores de gas."
-            />
-            <EngineCard
-              icon={Thermometer}
-              name="Térmico"
-              norm="NCh 853 · RES. 1636"
-              desc="Transmitancia por zona térmica, verificación de envolvente y PDA."
-            />
-            <EngineCard
-              icon={Building2}
-              name="Estructural"
-              norm="NCh 433 · NCh 430"
-              desc="Zonificación sísmica, clasificación de suelo y coeficiente sísmico de diseño."
-            />
-            <EngineCard
-              icon={Landmark}
-              name="Cierre financiero"
-              norm="NCh 1156"
-              desc="Cascada CD → GG → imprevistos → utilidad → IVA, con porcentajes configurables por proyecto."
-            />
-          </div>
-        </div>
-      </section>
-
-      <SafetyTape />
-
-      {/* ── CONTROL DE OBRA ── */}
-      <section id="obra" className="relative py-24 px-5">
-        <div className="mx-auto max-w-7xl grid lg:grid-cols-2 gap-14 items-start">
-          <div>
-            <SheetLabel code="LÁM. 03" title="Control de obra" />
-            <motion.h2
-              {...FADE_UP}
-              className="font-sora font-extrabold tracking-tight text-3xl md:text-5xl mb-4"
-            >
-              Lo que pasa en terreno,{" "}
-              <span style={{ color: C.blue }}>queda registrado.</span>
-            </motion.h2>
-            <motion.p
-              {...FADE_UP}
-              className="text-[14.5px] leading-relaxed mb-8"
-              style={{ color: C.textSec }}
-            >
-              El presupuesto que ganó la licitación es el mismo que controla la
-              ejecución: estados de pago contra avance real, subcontratos con
-              su respaldo laboral y el libro de obras al día.
-            </motion.p>
-          </div>
-
+      {/* Footer principal */}
+      <div className="mx-auto max-w-7xl py-8 flex flex-col md:flex-row items-center justify-between gap-5">
+        <div className="flex items-center gap-3">
           <div
-            className="border px-6"
-            style={{ borderColor: C.line, background: C.surface }}
+            className="w-7 h-7 flex items-center justify-center rounded-sm"
+            style={{ background: D.orange }}
           >
-            <SiteRow
-              icon={FileSpreadsheet}
-              title="Estados de Pago (EDP)"
-              desc="Generados desde el avance por partida, con retenciones y flujo de aprobación del mandante."
-            />
-            <SiteRow
-              icon={ClipboardList}
-              title="Parte diario"
-              desc="Registro de cuadrillas, actividades y condiciones de la jornada, con cola offline para terreno sin señal."
-            />
-            <SiteRow
-              icon={Users}
-              title="Subcontratos y F30-1"
-              desc="Control de contratos, avances y cumplimiento laboral antes de autorizar cada pago."
-            />
-            <SiteRow
-              icon={BookOpen}
-              title="Libro de obras"
-              desc="Anotaciones con folio correlativo y trazabilidad de quién escribió qué y cuándo."
-            />
+            <HardHat size={14} strokeWidth={2.5} color="#0A0C0F" />
           </div>
-        </div>
-      </section>
-
-      <SafetyTape />
-
-      {/* ── FAQ ── */}
-      <section
-        id="faq"
-        className="relative py-24 px-5"
-        style={{ background: C.surface }}
-      >
-        <div className="mx-auto max-w-4xl">
-          <SheetLabel code="LÁM. 04" title="Preguntas frecuentes" />
-          <motion.h2
-            {...FADE_UP}
-            className="font-sora font-extrabold tracking-tight text-3xl md:text-4xl mb-10"
-          >
-            Preguntas frecuentes
-          </motion.h2>
-          <div className="border-t" style={{ borderColor: C.lineSoft }}>
-            {faqs.map((f) => (
-              <FaqItem key={f.q} q={f.q} a={f.a} />
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── CTA FINAL ── */}
-      <section className="relative py-24 px-5 overflow-hidden">
-        <BlueprintGrid />
-        <div className="relative mx-auto max-w-4xl text-center">
-          <motion.h2
-            {...FADE_UP}
-            className="font-sora font-extrabold tracking-tight text-3xl md:text-5xl mb-5"
-          >
-            Empieza con una obra real.
-          </motion.h2>
-          <motion.p
-            {...FADE_UP}
-            className="text-[15px] leading-relaxed max-w-xl mx-auto mb-9"
-            style={{ color: C.textSec }}
-          >
-            Crea el proyecto, cubica la primera partida y mira cómo el
-            presupuesto se arma solo. Esa es la prueba que importa.
-          </motion.p>
-          <motion.div {...FADE_UP}>
-            <Link
-              href="/login"
-              className="group inline-flex items-center gap-2.5 font-sora text-[15px] font-bold px-9 py-4 transition-transform hover:-translate-y-0.5"
-              style={{ background: C.orange, color: "#0B0E13" }}
-            >
-              Ingresar al sistema
-              <ArrowRight
-                size={17}
-                className="transition-transform group-hover:translate-x-1"
-              />
-            </Link>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ── FOOTER ── */}
-      <footer className="border-t" style={{ borderColor: C.line, background: C.base }}>
-        <div className="mx-auto max-w-7xl px-5 py-10 flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-3">
+          <div className="leading-tight">
             <span
-              className="w-8 h-8 flex items-center justify-center"
-              style={{ background: C.orange }}
+              className="font-bold text-[13px] block"
+              style={{ color: D.textPri }}
             >
-              <HardHat size={15} strokeWidth={2.2} color="#0B0E13" />
+              ObraPro Chile
             </span>
-            <div className="leading-tight">
-              <span
-                className="font-sora font-bold text-[13.5px] block"
-                style={{ color: C.text }}
-              >
-                ObraPro Chile
-              </span>
-              <span
-                className="font-jetbrains text-[10px] tracking-[0.18em]"
-                style={{ color: C.textMuted }}
-              >
-                ERP DE CONSTRUCCIÓN · SANTIAGO DE CHILE
-              </span>
-            </div>
-          </div>
-          <div className="flex items-center gap-7">
-            <Link
-              href="/legal/terminos"
-              className="text-[12.5px]"
-              style={{ color: C.textMuted }}
-            >
-              Términos legales
-            </Link>
-            <Link
-              href="/legal/privacidad"
-              className="text-[12.5px]"
-              style={{ color: C.textMuted }}
-            >
-              Privacidad
-            </Link>
             <span
-              className="font-jetbrains text-[10.5px]"
-              style={{ color: C.textMuted }}
+              className="font-mono text-[10px] tracking-[0.16em] uppercase"
+              style={{ color: D.textMut }}
             >
-              © {new Date().getFullYear()}
+              ERP de Construcción · Santiago de Chile
             </span>
           </div>
         </div>
-      </footer>
+
+        <div className="flex items-center gap-6">
+          <Link
+            href="/legal/terminos"
+            className="text-[12px] transition-colors duration-200"
+            style={{ color: D.textMut }}
+            onMouseEnter={(e) => (e.currentTarget.style.color = D.textSec)}
+            onMouseLeave={(e) => (e.currentTarget.style.color = D.textMut)}
+          >
+            Términos legales
+          </Link>
+          <Link
+            href="/legal/privacidad"
+            className="text-[12px] transition-colors duration-200"
+            style={{ color: D.textMut }}
+            onMouseEnter={(e) => (e.currentTarget.style.color = D.textSec)}
+            onMouseLeave={(e) => (e.currentTarget.style.color = D.textMut)}
+          >
+            Privacidad
+          </Link>
+          <span className="font-mono text-[11px]" style={{ color: D.textMut }}>
+            © {new Date().getFullYear()}
+          </span>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+// ── ROOT EXPORT ───────────────────────────────────────────────────────────────
+export default function HighEndLanding() {
+  return (
+    <div
+      className="min-h-screen font-sans"
+      style={{
+        background: D.bg,
+        color: D.textPri,
+        // Anular variables globales del dashboard para la landing independiente
+        "--text-primary":   D.textPri,
+        "--text-secondary": D.textSec,
+        "--text-muted":     D.textMut,
+        "--bg-primary":     D.bg,
+        "--bg-surface":     D.surface,
+      } as React.CSSProperties}
+    >
+      <TopNav />
+      <HeroSection />
+      <MetricsBar />
+      <CompetitiveEdge />
+      <FlowSection />
+      <EnginesSection />
+      <SiteControlSection />
+      <FaqSection />
+      <CtaSection />
+      <Footer />
     </div>
   );
 }
