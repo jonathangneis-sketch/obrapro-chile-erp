@@ -27,7 +27,7 @@ const FADE_UP = {
   initial:     { opacity: 0, y: 15 },
   whileInView: { opacity: 1, y: 0 },
   viewport:    { once: true, margin: "-40px" },
-  transition:  { duration: 0.5, ease: "easeOut" },
+  transition:  { duration: 0.5 },
 };
 
 // ── Navegación ────────────────────────────────────────────────────────────
