@@ -159,7 +159,7 @@ export const NORMATIVA_CHILENA_2026: Normativa[] = [
     descripcion:
       "Requisitos técnicos para instalaciones eléctricas domiciliarias e industriales BT. Empalmes, tableros, circuitos derivados, conductores mínimos y protecciones diferenciales.",
     vigencia: "2003",
-    estado: "Vigente",
+    estado: "Derogada (Reemplazada por RIC SEC N°01 al N°19)",
   },
   {
     id: "ds244",

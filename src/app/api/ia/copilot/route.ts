@@ -35,7 +35,7 @@ Analiza la información proporcionada e identifica:
 2. Riesgos de seguridad eléctrica
 3. Dimensionamientos incorrectos de conductores o protecciones
 4. Problemas de puesta a tierra o continuidad del neutro
-5. Incompatibilidades con la norma NCh Elec. 4/2003
+5. Incompatibilidades con los 19 Pliegos Técnicos Normativos RIC SEC
 
 Estructura:
 ## Infracciones Críticas (detención inmediata)

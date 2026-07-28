@@ -1,6 +1,6 @@
 /**
  * Pure validators — Módulo Eléctrico
- * Normativa: RIC N°2 · RIC N°3 · RIC N°4 · NCh Elec. 4/2003 · DS 594 MINSAL
+ * Normativa: Pliegos RIC SEC N°01 al N°19 · DS 594 MINSAL
  * Sin efectos secundarios. Sin imports de React ni estado.
  */
 

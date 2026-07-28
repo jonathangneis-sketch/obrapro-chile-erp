@@ -56,7 +56,7 @@ const MODULES: ModuleConfig[] = [
     description: "Tableros, circuitos, conductores y verificación RIC completa.",
     icon: Zap,
     accent: "#eab308",
-    normativa: "RIC N°3/4 · NCh Elec. 4/2003",
+    normativa: "Pliegos RIC SEC N°01 al N°19",
     group: "instalaciones",
   },
   {
@@ -207,7 +207,7 @@ function ModuleCard({
   const cfg = ESTADO_CONFIG[estado];
   const Icon = mod.icon;
   const isComplete = estado === "calculado" || estado === "aprobado";
-  const isSlideOverReady = ["electrico", "sanitario", "mecanica_suelos", "topografia"].includes(mod.disciplina);
+  const isSlideOverReady = false; // Abrir vista completa en lugar de drawer lateral
 
   const innerContent = (
     <>

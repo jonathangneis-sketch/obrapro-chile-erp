@@ -35,7 +35,7 @@ export interface ModuloIngenieriaMetadata {
   estado: EstadoModuloIngenieria;
   /** Resumen legible del último cálculo guardado. Ej: "12 circuitos | ΔV=2.3%" */
   resumen?: string;
-  /** Normativa asociada. Ej: "RIC N°3/4 · NCh Elec. 4/2003" */
+  /** Normativa asociada. Ej: "Pliegos RIC SEC N°01 al N°19" */
   normativa?: string;
   /** Número de elementos calculados (circuitos, tramos, elementos, etc.) */
   totalElementos?: number;

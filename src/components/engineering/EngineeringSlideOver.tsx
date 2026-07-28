@@ -72,7 +72,7 @@ export function EngineeringSlideOver({
               </div>
               <div>
                 <h3 className="font-sora font-black text-lg text-[var(--text-primary)]">Parámetros Eléctricos</h3>
-                <p className="text-xs text-[var(--text-secondary)] font-mono">RIC N°3/4 · NCh Elec. 4/2003</p>
+                <p className="text-xs text-[var(--text-secondary)] font-mono">Pliegos RIC SEC N°01 al N°19</p>
               </div>
             </div>
 

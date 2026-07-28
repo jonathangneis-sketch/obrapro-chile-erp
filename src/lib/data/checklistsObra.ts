@@ -728,7 +728,7 @@ export const PROTOCOLOS_ITO: ProtocoloITO[] = [
         id: "el-01",
         descripcion:
           "Calibre de conductores conforme a plano eléctrico (mínimo 2.5mm² circuitos de enchufes; 1.5mm² iluminación)",
-        referencia: "RIC N°4 + NCh Elec 4/2003",
+        referencia: "Pliegos RIC SEC N°01 al N°19",
         criticidad: "Crítico",
         estado: "Pendiente",
       },
