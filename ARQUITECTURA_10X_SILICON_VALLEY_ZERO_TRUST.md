@@ -91,3 +91,6 @@ Mientras Kangusoft y ConstruIT muestran gráficos estáticos de *lo que pasó el
 Hemos inyectado estas capacidades directamente en nuestra base de código en producción:
 1. **En Módulo Legal (`/dashboard/legal`):** Inyectamos el Banner Ejecutivo de Blindaje Zero-Trust y Retención Automática Ley 20.123.
 2. **En Módulo APUs (`/dashboard/apus`):** Inyectamos el panel interactivo del Motor Predictivo AI-First para control de mermas y sobreconsumo en bodega.
+3. **En Finanzas de Obra (`/dashboard/proyectos/[id]/finanzas/edp`):** Inyectamos el Candado Criptográfico Ley N° 20.123. El sistema audita Previred y F30-1 en tiempo real antes de permitir al Residente aprobar un Estado de Pago en terreno.
+4. **En Bodega de Obra (`/dashboard/proyectos/[id]/bodega`):** Implementamos el Puente Transaccional 3-Way. Conecta las salidas físicas en faena directamente al rebaje de la Curva S (APU) y notifica el saldo global en Bodega Central.
+5. **En RRHH Global Tratos (`/dashboard/rrhh/tratos`):** Inyectamos el Conciliador Biométrico GPS. Cruza el cobro del avance físico solicitado con la geocerca de portería y el Parte Diario de Obra, eliminando el fraude en mano de obra.

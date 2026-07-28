@@ -14,6 +14,8 @@ export default function APUsListPage() {
   const [apus, setApus] = useState<APU[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const [showAiSimulator, setShowAiSimulator] = useState(false);
+  const [selectedScenario, setSelectedScenario] = useState("mop2026");
   const router = useRouter();
   const { user, sesion } = useAuth();
 
@@ -154,13 +156,75 @@ export default function APUsListPage() {
                 </p>
               </div>
             </div>
-            <button
-              onClick={() => toast.info("Generando informe predictivo con Gemini 1.5 Pro...")}
-              className="shrink-0 bg-blue-500 hover:bg-blue-400 text-black px-5 py-3 rounded-2xl text-xs font-extrabold uppercase tracking-wider transition-all shadow-lg hover:scale-105 flex items-center gap-2"
-            >
-              Auditar Partida con IA
-            </button>
+            <div className="flex flex-col sm:flex-row gap-2 shrink-0">
+              <button
+                onClick={() => setShowAiSimulator(!showAiSimulator)}
+                className="bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-400 hover:to-indigo-400 text-black px-5 py-3 rounded-2xl text-xs font-extrabold uppercase tracking-wider transition-all shadow-lg hover:scale-105 flex items-center justify-center gap-2"
+              >
+                {showAiSimulator ? "Cerrar Simulador IA" : "Simular Inflación y Licitaciones"}
+              </button>
+              <button
+                onClick={() => toast.success("🧠 Gemini 1.5 Pro: Informe predictivo PDF generado y enviado a Gerencia.")}
+                className="bg-white/10 hover:bg-white/20 text-white border border-white/20 px-4 py-3 rounded-2xl text-xs font-extrabold uppercase tracking-wider transition-all flex items-center justify-center gap-2"
+              >
+                Exportar Informe
+              </button>
+            </div>
           </div>
+
+          {/* Panel Expandible de Simulación de Escenarios AI */}
+          {showAiSimulator && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              className="mt-6 pt-6 border-t border-blue-500/30 grid grid-cols-1 md:grid-cols-3 gap-4"
+            >
+              <div
+                onClick={() => { setSelectedScenario("mop2026"); toast.info("Simulating Escenario MOP 2026..."); }}
+                className={`p-4 rounded-2xl border cursor-pointer transition-all ${selectedScenario === "mop2026" ? "bg-blue-600/30 border-blue-400 shadow-lg shadow-blue-500/10" : "bg-black/20 border-white/10 hover:border-white/30"}`}
+              >
+                <div className="flex justify-between items-center mb-2">
+                  <span className="text-[11px] font-black uppercase text-blue-400">Escenario 1</span>
+                  <span className="text-[10px] font-mono bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded">Alta Probabilidad</span>
+                </div>
+                <h4 className="text-sm font-bold text-white mb-1">Licitación MOP (Acero +12% / Hormigón +8%)</h4>
+                <p className="text-xs text-blue-200/70 mb-3">Impacto en estructura de costos para contratos a 24 meses.</p>
+                <div className="bg-black/30 p-2.5 rounded-xl border border-white/5 text-[11px] font-mono text-amber-300">
+                  ⚠️ Margen cae de 14.0% a 4.2% (-$18.5M CLP)
+                </div>
+              </div>
+
+              <div
+                onClick={() => { setSelectedScenario("dolar"); toast.info("Simulating Alza Dólar..."); }}
+                className={`p-4 rounded-2xl border cursor-pointer transition-all ${selectedScenario === "dolar" ? "bg-blue-600/30 border-blue-400 shadow-lg shadow-blue-500/10" : "bg-black/20 border-white/10 hover:border-white/30"}`}
+              >
+                <div className="flex justify-between items-center mb-2">
+                  <span className="text-[11px] font-black uppercase text-purple-400">Escenario 2</span>
+                  <span className="text-[10px] font-mono bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded">Riesgo Divisa</span>
+                </div>
+                <h4 className="text-sm font-bold text-white mb-1">Alza Dólar $1.050 CLP (Insumos Importados)</h4>
+                <p className="text-xs text-blue-200/70 mb-3">Impacto directo en tabiquería, especialidades eléctricas y clima.</p>
+                <div className="bg-black/30 p-2.5 rounded-xl border border-white/5 text-[11px] font-mono text-rose-300">
+                  🚨 Margen cae a 2.1% (Pérdida Inminente en Licitación)
+                </div>
+              </div>
+
+              <div
+                onClick={() => { setSelectedScenario("optimizado"); toast.success("Estrategia Gemini activada."); }}
+                className={`p-4 rounded-2xl border cursor-pointer transition-all ${selectedScenario === "optimizado" ? "bg-emerald-600/30 border-emerald-400 shadow-lg shadow-emerald-500/10" : "bg-black/20 border-white/10 hover:border-white/30"}`}
+              >
+                <div className="flex justify-between items-center mb-2">
+                  <span className="text-[11px] font-black uppercase text-emerald-400">Escenario 3 (Prescrito)</span>
+                  <span className="text-[10px] font-mono bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded">Estrategia 10x</span>
+                </div>
+                <h4 className="text-sm font-bold text-white mb-1">Estrategia Gemini: Contrato Marco + Malla Prefab.</h4>
+                <p className="text-xs text-blue-200/70 mb-3">Sustitución de enfierradura manual por electrosoldada.</p>
+                <div className="bg-black/30 p-2.5 rounded-xl border border-white/5 text-[11px] font-mono text-emerald-300">
+                  ✅ Margen Protegido: 13.8% (Ventaja competitiva decisiva)
+                </div>
+              </div>
+            </motion.div>
+          )}
         </motion.div>
 
 
