@@ -2,117 +2,58 @@
 
 import React from "react";
 import Link from "next/link";
-import {
-  ClipboardList,
-  Package,
-  Users,
-  UserCheck,
-  ShieldCheck,
-  ArrowUpRight,
-} from "lucide-react";
+import { useParams } from "next/navigation";
+import { ChevronLeft, ClipboardList, Users, CheckSquare, HardHat } from "lucide-react";
 
-export default function EjecucionHubPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = React.use(params);
-
+export default function EjecucionHub() {
+  const { id } = useParams();
 
   const MODULES = [
     {
-      title: "Parte Diario",
-      description:
-        "Registro de avances, clima, incidentes y dotación en terreno.",
+      title: "Parte Diario de Obra",
+      desc: "Control de asistencia, cuadrillas, maquinaria y novedades diarias.",
       href: `/dashboard/proyectos/${id}/ejecucion/parte-diario`,
       icon: ClipboardList,
-      color: "text-orange-500",
-      bgHover: "hover:bg-orange-500/5 hover:border-orange-500/30",
     },
     {
-      title: "Bodega y Materiales",
-      description:
-        "Recepción de materiales, guías de despacho y vales de consumo.",
-      href: `/dashboard/proyectos/${id}/bodega`,
-      icon: Package,
-      color: "text-indigo-500",
-      bgHover: "hover:bg-indigo-500/5 hover:border-indigo-500/30",
-    },
-    {
-      title: "RRHH / Cuadrillas",
-      description:
-        "Organización de turnos, rendimientos y asignación de tareas.",
+      title: "Recursos Humanos",
+      desc: "Dotación activa, subcontratos, liquidaciones y control F30-1.",
       href: `/dashboard/proyectos/${id}/ejecucion/rrhh`,
       icon: Users,
-      color: "text-[var(--primary)]",
-      bgHover: "hover:bg-blue-500/5 hover:border-blue-500/30",
     },
     {
-      title: "Asistencia Biométrica",
-      description: "Marcaciones de entrada/salida y horas extras.",
-      href: `/dashboard/proyectos/${id}/ejecucion/rrhh/asistencia`,
-      icon: UserCheck,
-      color: "text-emerald-500",
-      bgHover: "hover:bg-emerald-500/5 hover:border-emerald-500/30",
+      title: "Prevención de Riesgos",
+      desc: "Charlas operativas, inspecciones ODI, y control de EPP.",
+      href: `/dashboard/proyectos/${id}/ejecucion/sso`,
+      icon: HardHat,
     },
     {
-      title: "Subcontratos",
-      description:
-        "Evaluación de avance, calidad y seguridad de subcontratistas.",
-      href: `/dashboard/proyectos/${id}/ejecucion/subcontratos`,
-      icon: ShieldCheck,
-      color: "text-rose-500",
-      bgHover: "hover:bg-rose-500/5 hover:border-rose-500/30",
-    },
+      title: "Permisos y Expediente DOM",
+      desc: "Seguimiento de permisos municipales y recepciones.",
+      href: `/dashboard/proyectos/${id}/ejecucion/expediente-dom`,
+      icon: CheckSquare,
+    }
   ];
 
   return (
-    <div className="relative min-h-screen p-6 md:p-12 lg:p-16 max-w-7xl mx-auto">
-      <div className="relative z-10 mb-16 flex flex-col gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-2 h-2 rounded-full bg-orange-500 shadow-[0_0_10px_rgba(249,115,22,0.8)]" />
-          <span className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em]">
-            Hub del Proyecto
-          </span>
-        </div>
-        <h1 className="text-4xl md:text-6xl font-black text-[var(--text-primary)] tracking-tighter leading-none">
-          Ejecución y{" "}
-          <span className="text-orange-500 italic font-serif font-normal">
-            Terreno
-          </span>
-        </h1>
-        <p className="text-sm md:text-base text-[var(--text-secondary)] max-w-2xl leading-relaxed mt-2">
-          Control en tiempo real de la producción física de la obra, los
-          recursos consumidos y la fuerza laboral activa.
-        </p>
+    <div className="max-w-6xl mx-auto px-6 py-8">
+      <Link href={`/dashboard/proyectos/${id}/resumen`} className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-black mb-8 font-medium transition-colors">
+        <ChevronLeft size={16} /> Volver al Resumen del Proyecto
+      </Link>
+      
+      <div className="mb-10">
+        <h1 className="text-3xl font-bold tracking-tight text-gray-900 mb-2">Ejecución y Terreno</h1>
+        <p className="text-gray-600 max-w-2xl">Control de la operación diaria. Captura de datos en la trinchera para alimentar el presupuesto y los estados de pago.</p>
       </div>
 
-      <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {MODULES.map((mod, idx) => (
-          <Link
-            key={idx}
-            href={mod.href}
-            className={`group relative flex flex-col p-8 rounded-[2rem] bg-[var(--bg-surface)] dark:bg-[#0B0F17] border border-[var(--border-default)] /[0.05] shadow-xl shadow-slate-200/50 dark:shadow-none overflow-hidden transition-all duration-500 hover:-translate-y-1 ${mod.bgHover}`}
-          >
-            <div className="flex items-start justify-between mb-16 relative z-10">
-              <div
-                className={`w-14 h-14 rounded-2xl flex items-center justify-center bg-[var(--bg-base)] /[0.03] border border-[var(--border-subtle)] /[0.05] group-hover:scale-110 transition-transform duration-500 ${mod.color}`}
-              >
-                <mod.icon size={26} strokeWidth={1.5} />
-              </div>
-              <ArrowUpRight
-                size={24}
-                className="text-[var(--text-muted)] group-hover:text-[var(--text-primary)] dark:group-hover:text-[var(--text-primary)] transition-colors duration-300"
-              />
+      <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {MODULES.map(m => (
+          <Link key={m.href} href={m.href} className="block p-6 bg-white border border-gray-200 rounded-xl hover:border-blue-500 hover:shadow-md transition-all group">
+            <div className="w-12 h-12 bg-gray-50 text-gray-700 rounded-lg flex items-center justify-center mb-4 group-hover:bg-blue-50 group-hover:text-blue-600 transition-colors">
+              <m.icon size={24} />
             </div>
-            <div className="mt-auto relative z-10">
-              <h3 className="text-xl md:text-2xl font-bold tracking-tight text-[var(--text-primary)] mb-3">
-                {mod.title}
-              </h3>
-              <p className="text-sm text-[var(--text-secondary)] font-medium leading-relaxed">
-                {mod.description}
-              </p>
-            </div>
+            <h3 className="text-lg font-bold text-gray-900 mb-2 group-hover:text-blue-700 transition-colors">{m.title}</h3>
+            <p className="text-sm text-gray-500 leading-relaxed">{m.desc}</p>
           </Link>
         ))}
       </div>
