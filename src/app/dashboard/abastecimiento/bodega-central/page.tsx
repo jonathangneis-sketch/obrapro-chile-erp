@@ -53,6 +53,21 @@ const TAB_STYLE = {
   },
 };
 
+/** Formatea un Timestamp de Firestore (o Date) a "dd-mm-aaaa hh:mm". */
+function fmtFecha(fecha: unknown): string {
+  const d =
+    (fecha as { toDate?: () => Date })?.toDate?.() ??
+    (fecha instanceof Date ? fecha : null);
+  if (!d) return "—";
+  return d.toLocaleString("es-CL", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 export default function BodegaCentralPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [tab, setTab] = useState<"inventario" | "ingresos" | "egresos">(
@@ -108,6 +123,19 @@ export default function BodegaCentralPage() {
     }
     return { ingresosHoy: ing, valesConsumoHoy: val };
   }, [movimientos, inicioHoy]);
+
+  // Movimientos filtrados por la pestaña activa (ingresos = ENTRADA,
+  // egresos = SALIDA), ordenados del más reciente al más antiguo.
+  const movimientosTab = useMemo(() => {
+    const objetivo = tab === "ingresos" ? "ENTRADA" : "SALIDA";
+    return movimientos
+      .filter((m) => m.tipo === objetivo)
+      .sort((a, b) => {
+        const fa = (a.fecha as { toMillis?: () => number })?.toMillis?.() ?? 0;
+        const fb = (b.fecha as { toMillis?: () => number })?.toMillis?.() ?? 0;
+        return fb - fa;
+      });
+  }, [movimientos, tab]);
 
   const getStockStatus = (stock: number, minimo: number) => {
     if (stock <= 0) return { label: "Sin Stock", variant: "red" as const };
@@ -515,33 +543,106 @@ export default function BodegaCentralPage() {
       )}
 
       {tab !== "inventario" && (
-        <div
-          style={{
-            padding: "48px",
-            textAlign: "center",
-            border: "1px dashed var(--border-default)",
-            borderRadius: "16px",
-            background: "var(--bg-surface)",
-          }}
+        <EngineeringCard
+          title={tab === "ingresos" ? "Historial de Ingresos" : "Historial de Egresos (Vales de Consumo)"}
+          variant="orange"
         >
-          <AlertTriangle
-            size={32}
-            color="var(--text-muted)"
-            style={{ margin: "0 auto 16px" }}
-          />
-          <h3
-            style={{
-              color: "var(--text-primary)",
-              fontWeight: 700,
-              marginBottom: "8px",
-            }}
-          >
-            Vista en construcción
-          </h3>
-          <p style={{ color: "var(--text-secondary)", fontSize: "13px" }}>
-            La tabla de historial estará disponible pronto.
-          </p>
-        </div>
+          <div style={{ overflowX: "auto" }}>
+            <table
+              style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}
+            >
+              <thead>
+                <tr
+                  style={{
+                    background: "var(--bg-elevated)",
+                    borderBottom: "1px solid var(--border-default)",
+                  }}
+                >
+                  {[
+                    "Fecha",
+                    "Material",
+                    "Cantidad",
+                    "Stock Resultante",
+                    tab === "ingresos" ? "Orden de Compra" : "Partida",
+                    "Responsable",
+                  ].map((h) => (
+                    <th
+                      key={h}
+                      style={{
+                        padding: "12px 16px",
+                        fontSize: "10px",
+                        textTransform: "uppercase",
+                        letterSpacing: "0.12em",
+                        color: "var(--text-muted)",
+                        fontWeight: 700,
+                        whiteSpace: "nowrap",
+                        textAlign:
+                          h === "Cantidad" || h === "Stock Resultante"
+                            ? "right"
+                            : "left",
+                      }}
+                    >
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {(sinProyecto || loading || movimientosTab.length === 0) && (
+                  <tr>
+                    <td
+                      colSpan={6}
+                      style={{
+                        padding: "48px 16px",
+                        textAlign: "center",
+                        color: "var(--text-muted)",
+                        fontSize: "13px",
+                      }}
+                    >
+                      {sinProyecto
+                        ? "Selecciona un proyecto activo para ver su bodega."
+                        : loading
+                          ? "Cargando movimientos…"
+                          : tab === "ingresos"
+                            ? "Aún no hay ingresos registrados en esta bodega."
+                            : "Aún no hay egresos registrados en esta bodega."}
+                    </td>
+                  </tr>
+                )}
+                {!sinProyecto &&
+                  !loading &&
+                  movimientosTab.map((m) => (
+                    <tr
+                      key={m.id}
+                      style={{ borderBottom: "1px solid var(--border-subtle)" }}
+                    >
+                      <td style={{ padding: "12px 16px", fontSize: "13px", color: "var(--text-secondary)", whiteSpace: "nowrap" }}>
+                        {fmtFecha(m.fecha)}
+                      </td>
+                      <td style={{ padding: "12px 16px", fontSize: "13px", color: "var(--text-primary)", fontWeight: 600 }}>
+                        {m.itemNombre}
+                      </td>
+                      <td style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 700, textAlign: "right", color: tab === "ingresos" ? "#10b981" : "#ef4444", whiteSpace: "nowrap" }}>
+                        {tab === "ingresos" ? "+" : "−"}
+                        {m.cantidad}
+                      </td>
+                      <td style={{ padding: "12px 16px", fontSize: "13px", textAlign: "right", color: "var(--text-secondary)" }}>
+                        {m.stockResultante}
+                      </td>
+                      <td style={{ padding: "12px 16px", fontSize: "13px", color: "var(--text-secondary)" }}>
+                        {tab === "ingresos"
+                          ? m.ocNumero ?? "—"
+                          : m.partidaCodigo ?? "—"}
+                      </td>
+                      <td style={{ padding: "12px 16px", fontSize: "13px", color: "var(--text-secondary)" }}>
+                        {m.responsableNombre}
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+        </EngineeringCard>
       )}
 
       {/* Modal Registrar Movimiento */}
