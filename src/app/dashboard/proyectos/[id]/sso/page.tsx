@@ -54,98 +54,28 @@ import type {
   ConsecuenciaIPER,
   ResultadoSUSESO,
 } from "@/lib/engines/sso";
+import { useEstadoHerramienta } from "@/hooks/useEstadoHerramienta";
 
 // ── Tipos locales ──────────────────────────────────────────────────────────────
 
 type SSOTab = "dashboard" | "iper" | "accidentes" | "memoria";
 
-// ── Datos demo ─────────────────────────────────────────────────────────────────
+/** Estado persistido del módulo SSO por proyecto (Firestore vía useEstadoHerramienta). */
+interface SSOEstado {
+  accidentes: AccidenteRegistro[];
+  iperItems: IPERItem[];
+  horasHombre: number;
+  trabajadores: number;
+  periodoMeses: number;
+}
 
-const DEMO_ACCIDENTES: AccidenteRegistro[] = [
-  {
-    id: "a1",
-    fecha: "2026-06-15",
-    tipo: "leve",
-    diasPerdidos: 2,
-    descripcion:
-      "Corte superficial en mano derecha al manipular fierro corrugado sin guantes.",
-    area: "Moldajes",
-    resuelto: true,
-  },
-  {
-    id: "a2",
-    fecha: "2026-05-28",
-    tipo: "grave",
-    diasPerdidos: 14,
-    descripcion: "Caída desde andamio a 2.1m de altura. Fractura de muñeca.",
-    area: "Estructura",
-    resuelto: false,
-  },
-  {
-    id: "a3",
-    fecha: "2026-04-10",
-    tipo: "leve",
-    diasPerdidos: 1,
-    descripcion:
-      "Proyección de partículas durante corte. Irritación ocular leve.",
-    area: "Terminaciones",
-    resuelto: true,
-  },
-];
-
-const DEMO_IPER: IPERItem[] = [
-  {
-    id: "i1",
-    tarea: "Trabajos en altura > 1.8m",
-    peligro: "Caída de personas",
-    riesgo: "Fractura, TEC, muerte",
-    probabilidad: 3,
-    consecuencia: 5,
-    medidasControl:
-      "Arnés certificado, línea de vida, red de seguridad. DS N°594 Art. 37.",
-    responsable: "Jefe de Obra",
-    plazo: "2026-07-15",
-    estado: "en_proceso",
-  },
-  {
-    id: "i2",
-    tarea: "Excavaciones > 1.5m",
-    peligro: "Derrumbe de taludes",
-    riesgo: "Aplastamiento, muerte",
-    probabilidad: 2,
-    consecuencia: 5,
-    medidasControl: "Entibado o talud 1:1, señalización perimetral. DS N°594.",
-    responsable: "Jefe de Obra",
-    plazo: "2026-07-20",
-    estado: "pendiente",
-  },
-  {
-    id: "i3",
-    tarea: "Izaje con grúa torre",
-    peligro: "Caída de carga suspendida",
-    riesgo: "Golpe, aplastamiento, muerte",
-    probabilidad: 2,
-    consecuencia: 4,
-    medidasControl:
-      "Rigger certificado, señalización zona de izaje, radio de exclusión.",
-    responsable: "Operador Grúa",
-    plazo: "2026-07-10",
-    estado: "cerrado",
-  },
-  {
-    id: "i4",
-    tarea: "Uso de amoladoras y esmeriles",
-    peligro: "Proyección de fragmentos",
-    riesgo: "Heridas oculares, cortes graves",
-    probabilidad: 3,
-    consecuencia: 3,
-    medidasControl:
-      "EPP obligatorio: careta facial + guantes. Disco certificado.",
-    responsable: "Supervisor área",
-    plazo: "2026-07-30",
-    estado: "en_proceso",
-  },
-];
+const SSO_ESTADO_INICIAL: SSOEstado = {
+  accidentes: [],
+  iperItems: [],
+  horasHombre: 0,
+  trabajadores: 0,
+  periodoMeses: 6,
+};
 
 // ── Helpers UI ────────────────────────────────────────────────────────────────
 
@@ -244,15 +174,57 @@ export default function SSOPage() {
   // ── Tabs ────────────────────────────────────────────────────────────────────
   const [activeTab, setActiveTab] = useState<SSOTab>("dashboard");
 
-  // ── Estado datos ─────────────────────────────────────────────────────────────
-  const [accidentes, setAccidentes] =
-    useState<AccidenteRegistro[]>(DEMO_ACCIDENTES);
-  const [iperItems, setIperItems] = useState<IPERItem[]>(DEMO_IPER);
+  // ── Estado datos + config (persistido por proyecto en Firestore) ─────────────
+  // Antes eran useState con DEMO_ACCIDENTES / DEMO_IPER y HH hardcodeadas: datos
+  // falsos que no se guardaban. Ahora el estado real vive en useEstadoHerramienta
+  // (misma persistencia que las herramientas de ingeniería). Los setters de abajo
+  // conservan los nombres originales, así que el resto de la página no cambia.
+  const { estado: ssoEstado, setEstado: setSSOEstado } =
+    useEstadoHerramienta<SSOEstado>(proyectoId, "sso", SSO_ESTADO_INICIAL);
 
-  // ── Config SUSESO ────────────────────────────────────────────────────────────
-  const [horasHombre, setHorasHombre] = useState(125000);
-  const [trabajadores, setTrabajadores] = useState(45);
-  const [periodoMeses, setPeriodoMeses] = useState(6);
+  const { accidentes, iperItems, horasHombre, trabajadores, periodoMeses } =
+    ssoEstado;
+
+  const setAccidentes = useCallback(
+    (v: React.SetStateAction<AccidenteRegistro[]>) =>
+      setSSOEstado((p) => ({
+        ...p,
+        accidentes: typeof v === "function" ? v(p.accidentes) : v,
+      })),
+    [setSSOEstado],
+  );
+  const setIperItems = useCallback(
+    (v: React.SetStateAction<IPERItem[]>) =>
+      setSSOEstado((p) => ({
+        ...p,
+        iperItems: typeof v === "function" ? v(p.iperItems) : v,
+      })),
+    [setSSOEstado],
+  );
+  const setHorasHombre = useCallback(
+    (v: React.SetStateAction<number>) =>
+      setSSOEstado((p) => ({
+        ...p,
+        horasHombre: typeof v === "function" ? v(p.horasHombre) : v,
+      })),
+    [setSSOEstado],
+  );
+  const setTrabajadores = useCallback(
+    (v: React.SetStateAction<number>) =>
+      setSSOEstado((p) => ({
+        ...p,
+        trabajadores: typeof v === "function" ? v(p.trabajadores) : v,
+      })),
+    [setSSOEstado],
+  );
+  const setPeriodoMeses = useCallback(
+    (v: React.SetStateAction<number>) =>
+      setSSOEstado((p) => ({
+        ...p,
+        periodoMeses: typeof v === "function" ? v(p.periodoMeses) : v,
+      })),
+    [setSSOEstado],
+  );
 
   // ── Nuevo accidente ──────────────────────────────────────────────────────────
   const [showFormAcc, setShowFormAcc] = useState(false);

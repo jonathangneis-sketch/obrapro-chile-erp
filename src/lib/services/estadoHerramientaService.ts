@@ -50,7 +50,8 @@ export type HerramientaId =
   | "permisos"
   | "ridda"
   | "cuadro-cargas-sec"
-  | "programacion";
+  | "programacion"
+  | "sso";
 
 export interface EstadoHerramienta<T> {
   data: T;
