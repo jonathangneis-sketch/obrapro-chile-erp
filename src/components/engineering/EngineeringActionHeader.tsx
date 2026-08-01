@@ -42,7 +42,7 @@ export function EngineeringActionHeader({
   useEffect(() => {
     if (!sesion?.organizationId || !id) return;
     setLoading(true);
-    IngenieriaRepository.getCalculo(sesion.organizationId, id, disciplina)
+    IngenieriaRepository.cargarCalculo(sesion.organizationId, id, disciplina)
       .then((calc) => {
         if (calc && calc.estado) {
           setEstado(calc.estado);

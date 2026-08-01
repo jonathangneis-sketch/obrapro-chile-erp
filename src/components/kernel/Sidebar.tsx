@@ -255,7 +255,7 @@ const MAIN_NAV: NavItem[] = [
     id: "reportes",
     name: "Reportes y BI",
     icon: PieChart,
-    href: "/dashboard/reportes",
+    href: "/dashboard/reportes/dashboard",
     badge: "core",
   },
   {
@@ -263,7 +263,7 @@ const MAIN_NAV: NavItem[] = [
     name: "Asistente IA y Biblioteca",
     icon: Sparkles,
     permission: "ia",
-    href: "/dashboard/ia",
+    href: "/dashboard/ia/chat",
     badge: "core",
   },
 

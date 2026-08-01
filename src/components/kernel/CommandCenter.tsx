@@ -98,7 +98,7 @@ const STATIC_ITEMS: SearchItem[] = [
   {
     label: "IA ObraPro Copiloto",
     sublabel: "Analisis normativo inteligente",
-    href: "/dashboard/ia",
+    href: "/dashboard/ia/chat",
     icon: Cpu,
     group: "IA ObraPro",
   },

@@ -720,7 +720,7 @@ export default function PermisosDomPage() {
         </div>
         <div style={{ display: "flex", gap: 8 }}>
           <button
-            onClick={() => router.push("/dashboard/ia")}
+            onClick={() => router.push("/dashboard/ia/chat")}
             style={{
               display: "flex",
               alignItems: "center",
