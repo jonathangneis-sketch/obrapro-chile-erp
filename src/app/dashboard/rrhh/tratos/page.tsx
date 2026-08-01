@@ -8,7 +8,7 @@ import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepos
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import { SubcontratoRepository } from "@/lib/repositories/SubcontratoRepo";
 import type { Subcontrato } from "@/types/subcontratos";
-import { Pickaxe, Search, Plus, X, Loader2, ShieldCheck, Clock, MapPin, RefreshCw, AlertTriangle, CheckCircle, Smartphone } from "lucide-react";
+import { Pickaxe, Search, Plus, X, Loader2, ShieldCheck, Clock, MapPin, AlertTriangle, CheckCircle, Smartphone } from "lucide-react";
 
 interface ErrorBoundaryProps { children: React.ReactNode; }
 interface ErrorBoundaryState { hasError: boolean; error: Error | null; }
@@ -65,16 +65,6 @@ function TratosModule() {
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [simulatingGps, setSimulatingGps] = useState(false);
-
-  const runGpsAudit = () => {
-    setSimulatingGps(true);
-    setTimeout(() => {
-      setSimulatingGps(false);
-      toast.info("📡 Auditoría GPS en Terreno completada: 1 Trato retenido por discrepancia de horas en portería biométrica.");
-    }, 1200);
-  };
-
   const [form, setForm] = useState<Partial<Trato>>({
     proyectoId: "",
     subcontratoId: "",
@@ -198,14 +188,6 @@ function TratosModule() {
               </p>
             </div>
           </div>
-          <button
-            onClick={runGpsAudit}
-            disabled={simulatingGps}
-            className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold bg-orange-500 text-white hover:bg-orange-600 transition-colors shadow-sm shrink-0"
-          >
-            <RefreshCw size={13} className={simulatingGps ? "animate-spin" : ""} />
-            {simulatingGps ? "Cruzando GPS con Portería..." : "📡 Auditar Asistencia Biométrica (GPS)"}
-          </button>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
