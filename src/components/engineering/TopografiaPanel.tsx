@@ -2,17 +2,24 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Compass, Beaker, ArrowRight, Save, Mountain, TrendingDown } from "lucide-react";
+import { toast } from "sonner";
+import { Compass, Beaker, ArrowRight, Mountain, TrendingDown } from "lucide-react";
 
 export default function TopografiaPanel() {
   const [corte, setCorte] = useState(1500); // m3
   const [terraplen, setTerraplen] = useState(800); // m3
-  const [isInjecting, setIsInjecting] = useState(false);
 
-  const handleInject = () => {
-    setIsInjecting(true);
-    // Simula inyección a la WEDGE API
-    setTimeout(() => setIsInjecting(false), 2000);
+  // Balance de tierras: corte (lo que se saca) − terraplén (lo que se rellena).
+  // > 0 → excedente que debe retirarse a botadero; < 0 → déficit de material
+  // que debe importarse. Es el dato de movimiento de tierras que alimenta el
+  // costo de transporte y las partidas de excavación/relleno.
+  const balance = corte - terraplen;
+  const excedente = balance >= 0;
+
+  const handleCopiar = () => {
+    const resumen = `Corte ${corte} m³ · Terraplén ${terraplen} m³ · Balance ${balance >= 0 ? "+" : ""}${balance} m³ (${excedente ? "excedente a botadero" : "déficit a importar"})`;
+    void navigator.clipboard?.writeText(resumen).catch(() => {});
+    toast.success("Balance de tierras copiado. Aplícalo en las partidas de movimiento de tierras.");
   };
 
   return (
@@ -92,13 +99,30 @@ export default function TopografiaPanel() {
                 <span className="text-[13px] font-black text-rose-500">{corte.toLocaleString()} m³</span>
               </div>
               <div className="flex justify-between items-center bg-[var(--bg-base)] px-3 py-2 rounded-lg border border-[var(--border-subtle)]">
-                <span className="text-[12px] font-medium text-[var(--text-secondary)]">Inyección a Relleno Compactado:</span>
+                <span className="text-[12px] font-medium text-[var(--text-secondary)]">Relleno Compactado:</span>
                 <span className="text-[13px] font-black text-emerald-500">{terraplen.toLocaleString()} m³</span>
+              </div>
+              <div
+                className="flex justify-between items-center px-3 py-2 rounded-lg border"
+                style={{
+                  background: excedente ? "rgba(245,158,11,0.08)" : "rgba(59,130,246,0.08)",
+                  borderColor: excedente ? "rgba(245,158,11,0.25)" : "rgba(59,130,246,0.25)",
+                }}
+              >
+                <span className="text-[12px] font-bold text-[var(--text-primary)]">
+                  Balance de tierras:
+                </span>
+                <span className="text-[13px] font-black" style={{ color: excedente ? "#f59e0b" : "#3b82f6" }}>
+                  {balance >= 0 ? "+" : ""}
+                  {balance.toLocaleString()} m³ {excedente ? "(botadero)" : "(importar)"}
+                </span>
               </div>
             </div>
 
             <div className="text-[11px] font-medium text-[var(--text-secondary)] leading-relaxed">
-              La sincronización reemplazará la <strong>Cantidad Global</strong> de las partidas vinculadas en el Presupuesto. Esto actualizará el Costo Total y recalculará la duración de la actividad en la Carta Gantt.
+              El balance de tierras determina el volumen a retirar a botadero o a
+              importar, y alimenta el costo de transporte y las partidas de
+              excavación / relleno del presupuesto.
             </div>
           </div>
         </div>
@@ -106,14 +130,13 @@ export default function TopografiaPanel() {
 
       {/* FOOTER */}
       <div className="bg-[var(--bg-surface)] p-5 border-t border-[var(--border-subtle)] flex items-center justify-between mt-auto">
-        <span className="text-[11px] font-mono text-[var(--text-muted)]">Modelo Civil3D: V2.4_Final</span>
-        <button 
-          onClick={handleInject}
-          disabled={isInjecting}
-          className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-full text-[12px] font-bold uppercase tracking-wider flex items-center gap-2 transition-all shadow-md hover:shadow-lg disabled:opacity-70 disabled:cursor-wait"
+        <span className="text-[11px] font-mono text-[var(--text-muted)]">Movimiento de tierras · Corte / Terraplén</span>
+        <button
+          onClick={handleCopiar}
+          className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-full text-[12px] font-bold uppercase tracking-wider flex items-center gap-2 transition-all shadow-md hover:shadow-lg"
         >
-          {isInjecting ? "Inyectando Volúmenes..." : "Inyectar a APUs"}
-          {!isInjecting && <ArrowRight size={14} strokeWidth={3} />}
+          Copiar balance
+          <ArrowRight size={14} strokeWidth={3} />
         </button>
       </div>
     </motion.div>

@@ -2,20 +2,27 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { FlaskConical, Beaker, Save, AlertTriangle, ArrowRight } from "lucide-react";
+import { toast } from "sonner";
+import { FlaskConical, Beaker, AlertTriangle, ArrowRight } from "lucide-react";
 
 export default function SuelosAssayPanel() {
   const [esponjamiento, setEsponjamiento] = useState(20); // Valor por defecto 20%
   const [humedad, setHumedad] = useState(12);
   const [densidad, setDensidad] = useState(1800);
-  const [isInjecting, setIsInjecting] = useState(false);
 
   const factorAjuste = 1 + (esponjamiento / 100);
 
-  const handleInject = () => {
-    setIsInjecting(true);
-    // Simula inyección a la WEDGE API
-    setTimeout(() => setIsInjecting(false), 2000);
+  // El factor se calcula en vivo arriba. La inyección automática a los APUs
+  // (WedgeSyncService.procesarEnsayoSuelos) requiere vincular qué APUs afectar
+  // — sub-flujo aún no disponible en esta UI. En vez de simular la inyección
+  // con un spinner falso, informamos honestamente el factor calculado.
+  const handleCopiarFactor = () => {
+    void navigator.clipboard
+      ?.writeText(factorAjuste.toFixed(2))
+      .catch(() => {});
+    toast.success(
+      `Factor de esponjamiento ${factorAjuste.toFixed(2)}x copiado. Aplícalo en el APU de Excavación / Transporte.`,
+    );
   };
 
   return (
@@ -99,14 +106,13 @@ export default function SuelosAssayPanel() {
 
       {/* FOOTER */}
       <div className="bg-[var(--bg-surface)] p-5 border-t border-[var(--border-subtle)] flex items-center justify-between">
-        <span className="text-[11px] font-mono text-[var(--text-muted)]">Cód Ensayo: PRJ-SL-2026-004</span>
-        <button 
-          onClick={handleInject}
-          disabled={isInjecting}
-          className="bg-[var(--primary)] hover:bg-blue-600 text-white px-6 py-2.5 rounded-full text-[12px] font-bold uppercase tracking-wider flex items-center gap-2 transition-all shadow-md hover:shadow-lg disabled:opacity-70 disabled:cursor-wait"
+        <span className="text-[11px] font-mono text-[var(--text-muted)]">Ensayo NCh 1532 · Proctor Modificado</span>
+        <button
+          onClick={handleCopiarFactor}
+          className="bg-[var(--primary)] hover:bg-blue-600 text-white px-6 py-2.5 rounded-full text-[12px] font-bold uppercase tracking-wider flex items-center gap-2 transition-all shadow-md hover:shadow-lg"
         >
-          {isInjecting ? "Inyectando WEDGE..." : "Inyectar a APUs"}
-          {!isInjecting && <ArrowRight size={14} strokeWidth={3} />}
+          Copiar factor {factorAjuste.toFixed(2)}x
+          <ArrowRight size={14} strokeWidth={3} />
         </button>
       </div>
     </motion.div>
