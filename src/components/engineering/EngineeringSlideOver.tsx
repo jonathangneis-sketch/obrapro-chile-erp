@@ -462,33 +462,17 @@ export function EngineeringSlideOver({
                       }
                     }
 
-                    // Construir el Payload
-                    const payload = {
-                      projectId: proyectoId,
-                      disciplina: disciplina.toUpperCase(),
-                      data: disciplina === "electrico" ? electrica : 
-                            disciplina === "sanitario" ? sanitaria : 
-                            disciplina === "topografia" ? topografia : suelos,
-                      isCriticalAlert,
-                      alertMessage,
-                      impactLevel
-                    };
-
-                    // Disparar Webhook
-                    const response = await fetch("/api/engineering/webhook", {
-                      method: "POST",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify(payload),
-                    });
-
-                    const result = await response.json();
-                    
-                    if (result.success && isCriticalAlert) {
-                      toast.warning(result.message);
+                    // Validación local: si el cálculo detecta un impacto crítico
+                    // en presupuesto, se avisa al usuario. (Antes esto pasaba por
+                    // /api/engineering/webhook, un stub que solo guardaba la alerta
+                    // en un array en memoria y devolvía el mismo mensaje — no
+                    // persistía nada. Se eliminó ese endpoint falso.)
+                    void impactLevel;
+                    if (isCriticalAlert && alertMessage) {
+                      toast.warning(alertMessage);
                     }
-
                   } catch (error) {
-                    console.error("Error al sincronizar parámetros técnicos:", error);
+                    console.error("Error al validar parámetros técnicos:", error);
                   } finally {
                     onClose();
                   }

@@ -4,7 +4,7 @@ import {
   getFlowPaymentStatus,
   flowConfigured,
 } from "@/lib/services/flowService";
-import { createHmac } from "crypto";
+import { createHmac, timingSafeEqual } from "crypto";
 import { checkRateLimitAsync, rateLimitHeaders } from "@/lib/security/rateLimit";
 import { getClientIP } from "@/lib/security/apiAuth";
 
@@ -38,7 +38,12 @@ function verifyFlowSignature(params: URLSearchParams): boolean {
   const sorted = Object.keys(entries).sort();
   const toSign = sorted.map((k) => `${k}${entries[k]}`).join("");
   const expected = createHmac("sha256", secretKey).update(toSign).digest("hex");
-  return expected === s;
+  // Comparación en tiempo constante: `===` sobre strings filtra información de
+  // temporización que un atacante puede usar para forjar la firma byte a byte.
+  const expBuf = Buffer.from(expected, "utf8");
+  const sBuf = Buffer.from(s, "utf8");
+  if (expBuf.length !== sBuf.length) return false;
+  return timingSafeEqual(expBuf, sBuf);
 }
 
 export async function POST(request: NextRequest) {
