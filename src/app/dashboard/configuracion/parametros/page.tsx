@@ -86,8 +86,8 @@ export default function ParametrosPage() {
       if (!docId) {
         setDocId(newDocId);
       }
-      alert(
-        "Parámetros actualizados correctamente. Estos regirán en los próximos cálculos de liquidaciones.",
+      toast.success(
+        "Parámetros actualizados correctamente. Regirán en los próximos cálculos de liquidaciones.",
       );
     } catch (error) {
       console.error("Error guardando parametros", error);

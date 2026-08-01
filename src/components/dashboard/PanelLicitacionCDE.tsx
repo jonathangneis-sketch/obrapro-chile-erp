@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   FolderArchive,
@@ -76,7 +77,7 @@ export function PanelLicitacionCDE({
       );
     } catch (error) {
       console.error("Error al subir documento:", error);
-      alert("No se pudo subir el documento. Revisa tu conexión o permisos.");
+      toast.error("No se pudo subir el documento. Revisa tu conexión o permisos.");
     } finally {
       setUploadProgress(null);
       if (fileInputRef.current) fileInputRef.current.value = "";

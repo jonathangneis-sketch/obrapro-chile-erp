@@ -535,7 +535,7 @@ function TesoreriaModule() {
       setMatchesConciliacion(matched);
     } catch (error) {
       console.error("Error al procesar CSV", error);
-      alert(
+      toast.error(
         "No se pudo leer la cartola bancaria. Asegúrate de que sea un archivo CSV válido.",
       );
     } finally {

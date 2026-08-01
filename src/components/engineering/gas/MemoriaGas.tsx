@@ -8,6 +8,7 @@ import React, {
   useCallback,
 } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import {
   Flame,
   Plus,
@@ -425,7 +426,7 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
   // ── Guardar Firestore ────────────────────────────────────────────────────
   const saveToCloud = async () => {
     if (isToolMode) {
-      alert("Modo herramienta: datos solo en local.");
+      toast.info("Modo herramienta: los datos se guardan solo en local.");
       return;
     }
     try {

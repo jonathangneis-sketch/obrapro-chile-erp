@@ -8,6 +8,7 @@
 
 import React, { useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Thermometer,
@@ -99,7 +100,7 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
 
   const exportPDF = useCallback(() => {
     if (!resultado) {
-      alert("Ejecuta el cálculo primero.");
+      toast.warning("Ejecuta el cálculo primero.");
       return;
     }
     const gen = new ThermalMemoGenerator();

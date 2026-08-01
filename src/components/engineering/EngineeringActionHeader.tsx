@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { toast } from "sonner";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ChevronLeft, CheckCircle2, Loader2, FileText, Sparkles } from "lucide-react";
@@ -54,7 +55,7 @@ export function EngineeringActionHeader({
 
   const handleProcesar = async () => {
     if (!sesion?.organizationId || !id) {
-      alert("Error: No se encontró la organización o ID de proyecto.");
+      toast.error("No se encontró la organización o el ID de proyecto.");
       return;
     }
     setProcesando(true);
@@ -80,7 +81,7 @@ export function EngineeringActionHeader({
       setEstado("calculado");
     } catch (e) {
       console.error("Error al guardar cálculo de ingeniería:", e);
-      alert("Hubo un error al guardar el cálculo.");
+      toast.error("Hubo un error al guardar el cálculo.");
     } finally {
       setProcesando(false);
     }

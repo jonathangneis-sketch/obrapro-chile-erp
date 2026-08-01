@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { toast } from "sonner";
 import { X, CheckCircle2, AlertTriangle, Zap, Droplets, Cpu, MapPin, Save } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { DisciplinaIngenieria } from "@/lib/repositories/IngenieriaRepository";
@@ -483,7 +484,7 @@ export function EngineeringSlideOver({
                     const result = await response.json();
                     
                     if (result.success && isCriticalAlert) {
-                      alert("⚠️ " + result.message);
+                      toast.warning(result.message);
                     }
 
                   } catch (error) {

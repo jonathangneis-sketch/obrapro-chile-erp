@@ -64,8 +64,7 @@ export default function APUsListPage() {
       router.push(`/dashboard/apus/${newApu.id}`);
     } catch (error) {
       console.error("Error al crear la partida:", error);
-      toast.error("Ocurrió un error en la operación.");
-      alert("Error al crear la partida. Verifica tus permisos.");
+      toast.error("Error al crear la partida. Verifica tus permisos.");
     }
   };
 

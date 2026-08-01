@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { useParams, useRouter } from "next/navigation";
 import {
   generarBorradorEDP,
@@ -77,7 +78,7 @@ export default function AsistenteCrearEDP() {
       await guardarBorradorEDP(borrador);
       router.push(`/dashboard/proyectos/${proyectoId}/finanzas/edp`);
     } catch (err: any) {
-      alert("Error al guardar: " + err.message);
+      toast.error("Error al guardar: " + err.message);
       setSaving(false);
     }
   };

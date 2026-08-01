@@ -80,7 +80,7 @@ export default function NuevoProyectoPage() {
       });
       const json = await res.json().catch(() => ({}));
       if (res.status === 403 && json?.upgrade) {
-        alert(
+        toast.warning(
           json.error ??
             "Alcanzaste el límite de licitaciones de tu plan. Actualiza a Pro para ofertar más obras.",
         );
@@ -92,8 +92,7 @@ export default function NuevoProyectoPage() {
       router.push("/dashboard/proyectos");
     } catch (error) {
       console.error("Error creando proyecto", error);
-      toast.error("Ocurrió un error en la operación.");
-      alert(
+      toast.error(
         error instanceof Error ? error.message : "Error al crear el proyecto",
       );
       setSaving(false);

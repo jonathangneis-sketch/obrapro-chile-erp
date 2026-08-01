@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { toast } from "sonner";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { motion } from "framer-motion";
@@ -373,10 +374,10 @@ export default function IngenieriaHubPage() {
       }
       const data = await IngenieriaRepository.getMetadataProyecto(sesion.organizationId, id);
       setMetadata(data);
-      alert("✅ ¡Éxito! Los 9 módulos de ingeniería han sido verificados según normativa chilena SEC / RIDAA / NCh / MINVU.");
+      toast.success("Los 9 módulos de ingeniería fueron verificados según normativa chilena SEC / RIDAA / NCh / MINVU.");
     } catch (e) {
       console.error("Error al inicializar las especialidades:", e);
-      alert("Hubo un error al inicializar las especialidades.");
+      toast.error("Hubo un error al inicializar las especialidades.");
     } finally {
       setProcesandoTodo(false);
     }
