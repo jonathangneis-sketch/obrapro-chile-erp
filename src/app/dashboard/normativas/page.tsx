@@ -15,25 +15,17 @@ import {
   Plus,
   CheckCircle2,
   Lock,
-  Cpu,
   FileSearch,
   Activity,
-  Send,
-  Terminal,
-  ExternalLink,
   BookOpen,
-  Scale,
   Library,
-  Database,
   History,
   FileBadge,
   Binary,
   Globe,
-  MonitorCheck,
-  FileDown
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { EngineeringCard, TechnicalGlass, StatusBadge, TelemetryCard, HUDFrame, DataMetric } from "@/components/kernel/BaseElements";
+import { EngineeringCard, TechnicalGlass, TelemetryCard, HUDFrame } from "@/components/kernel/BaseElements";
 import { cn } from "@/lib/utils";
 
 // ── Catálogo normativo completo 2026 — ObraPro Chile ──────────────────────────
@@ -132,7 +124,7 @@ export default function NormativasPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
         
         {/* Technical Archive Grid */}
-        <div className="lg:col-span-8 space-y-10">
+        <div className="lg:col-span-12 space-y-10">
           <TechnicalGlass className="p-4 bg-[var(--bg-surface)] border-[var(--border-subtle)] shadow-sm">
             <div className="flex gap-4 overflow-x-auto pb-2 no-scrollbar">
               {categories.map(cat => (
@@ -193,97 +185,12 @@ export default function NormativasPage() {
                             </HUDFrame>
                          </div>
 
-                         <div className="flex items-center justify-between pt-8 border-t border-[var(--border-subtle)]">
-                            <button className="flex items-center gap-3 px-8 py-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[1.8rem] text-[10px] font-black text-[var(--text-muted)] hover:text-engineering-navy hover:border-engineering-navy/20 transition-all uppercase tracking-widest shadow-sm group">
-                               <FileDown size={16} className="group-hover:translate-y-0.5 transition-transform" /> Descargar Spec
-                            </button>
-                            <div className="p-3 bg-[var(--bg-base)] rounded-2xl text-[var(--text-muted)] border border-[var(--border-subtle)] cursor-pointer hover:bg-engineering-navy hover:text-[var(--text-primary)] transition-all">
-                               <ExternalLink size={18} />
-                            </div>
-                         </div>
                       </div>
                    </EngineeringCard>
                 </motion.div>
               ))}
             </AnimatePresence>
           </div>
-        </div>
-
-        {/* Forensic Audit IA Terminal */}
-        <div className="lg:col-span-4 space-y-10">
-          <EngineeringCard title="Auditor Forense" subtitle="Motor RAG Institucional" variant="navy" status="ACTIVO">
-             <div className="mt-6 space-y-8">
-                <HUDFrame title="Sistema Mapeo Vectorial" className="bg-[var(--bg-base)] p-8 shadow-inner relative overflow-hidden rounded-[2rem]">
-                   <div className="space-y-6 relative z-10">
-                      <div className="flex justify-between items-center">
-                         <div className="flex items-center gap-3">
-                            <div className="w-2 h-2 rounded-full bg-engineering-red animate-pulse" />
-                            <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.3em]">Memoria Contexto RAG</span>
-                         </div>
-                         <span className="text-[12px] font-black text-engineering-navy tracking-widest">88.4%</span>
-                      </div>
-                      <div className="w-full h-2 bg-[var(--bg-surface)] rounded-full overflow-hidden p-0.5 shadow-sm border border-[var(--border-subtle)]">
-                         <motion.div initial={{ width: 0 }} animate={{ width: "88.4%" }} transition={{ duration: 3 }} className="h-full bg-engineering-red rounded-full" />
-                      </div>
-                      <p className="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-widest text-center">
-                         Base normativa local — última revisión Q1 2025
-                      </p>
-                   </div>
-                </HUDFrame>
-
-                <div className="bg-[var(--bg-surface)] rounded-[3rem] border border-[var(--border-subtle)] h-[450px] flex flex-col p-8 overflow-hidden relative shadow-sm">
-                   <div className="flex-1 space-y-8 overflow-y-auto no-scrollbar">
-                      <div className="flex gap-5">
-                         <div className="w-10 h-10 rounded-2xl bg-[var(--bg-base)] flex items-center justify-center text-[var(--text-muted)] border border-[var(--border-subtle)] shrink-0 shadow-sm">
-                            <MonitorCheck size={20} />
-                         </div>
-                         <div className="space-y-2">
-                            <div className="bg-[var(--bg-base)] p-6 rounded-[2.5rem] rounded-tl-none border border-[var(--border-subtle)] shadow-sm">
-                               <p className="text-[12px] font-black text-engineering-navy uppercase leading-relaxed tracking-tight">
-                                  Terminal de Auditoría Forense Activa. El sistema está operando bajo protocolos de validación institucional.
-                               </p>
-                            </div>
-                            <p className="text-[9px] font-black text-[var(--text-muted)] ml-4 uppercase tracking-[0.2em]">Auth: Kernel_V6 // Status: Verificado</p>
-                         </div>
-                      </div>
-                   </div>
-                   
-                   <div className="mt-8 pt-8 border-t border-[var(--border-subtle)] relative">
-                      <input 
-                        type="text"
-                        placeholder="CONSULTAR PARÁMETRO TÉCNICO..."
-                        className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-[2rem] py-5 pl-8 pr-16 text-[11px] font-black text-engineering-navy outline-none focus:border-engineering-red/40 placeholder:text-[var(--text-primary)] uppercase tracking-[0.2em] shadow-inner"
-                      />
-                      <button className="absolute right-3 top-1/2 -translate-y-1/2 p-3.5 bg-engineering-navy text-[var(--text-primary)] rounded-[1.5rem] hover:bg-engineering-red transition-all shadow-md">
-                         <Send size={22} />
-                      </button>
-                   </div>
-                </div>
-             </div>
-          </EngineeringCard>
-
-          <TechnicalGlass className="p-10 bg-[var(--bg-surface)] border-[var(--border-subtle)] space-y-8 shadow-sm">
-             <div className="flex items-center justify-between pb-6 border-b border-[var(--border-subtle)]">
-                <div className="flex items-center gap-4">
-                   <div className="p-3 bg-[var(--bg-base)] rounded-2xl border border-[var(--border-subtle)] shadow-sm">
-                      <Database size={24} className="text-[var(--text-muted)]" />
-                   </div>
-                   <div>
-                      <span className="text-[11px] font-black text-engineering-navy uppercase tracking-widest">Motor Lógico</span>
-                      <p className="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-[0.3em] mt-0.5">Núcleo Computacional</p>
-                   </div>
-                </div>
-                <StatusBadge status="OPERATIVO" variant="navy" />
-             </div>
-             <div className="grid grid-cols-2 gap-6">
-                <button className="group p-6 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-[2rem] text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest hover:text-engineering-navy hover:border-engineering-navy/20 transition-all flex flex-col items-center gap-4 shadow-sm">
-                   <Terminal size={24} className="group-hover:text-engineering-navy transition-colors" /> Consola
-                </button>
-                <button className="group p-6 bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-[2rem] text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest hover:text-engineering-red hover:border-engineering-red/20 transition-all flex flex-col items-center gap-4 shadow-sm">
-                   <Scale size={24} className="group-hover:text-engineering-red transition-colors" /> RAG Legal
-                </button>
-             </div>
-          </TechnicalGlass>
         </div>
 
       </div>
