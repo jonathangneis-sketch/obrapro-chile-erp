@@ -8,7 +8,7 @@ import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepos
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import { SubcontratoRepository } from "@/lib/repositories/SubcontratoRepo";
 import type { Subcontrato } from "@/types/subcontratos";
-import { Pickaxe, Search, Plus, X, Loader2, ShieldCheck, Clock, MapPin, AlertTriangle, CheckCircle, Smartphone } from "lucide-react";
+import { Pickaxe, Search, Plus, X, Loader2, ShieldCheck, Clock } from "lucide-react";
 
 interface ErrorBoundaryProps { children: React.ReactNode; }
 interface ErrorBoundaryState { hasError: boolean; error: Error | null; }
@@ -166,63 +166,6 @@ function TratosModule() {
 
   return (
     <div className="space-y-8 text-[var(--text-primary)] animate-in fade-in slide-in-from-bottom-4 duration-500">
-      {/* ── CONCILIADOR BIOMÉTRICO / GPS DE TRATOS EN OBRA (ZERO-FRAUD) ── */}
-      <div className="bg-gradient-to-br from-[var(--bg-surface)] to-[var(--bg-elevated)] border-2 border-orange-500/30 rounded-2xl p-5 shadow-lg relative overflow-hidden">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4 pb-3 border-b border-[var(--border-subtle)]">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-orange-500/10 border border-orange-500/20 flex items-center justify-center text-orange-500 shrink-0">
-              <MapPin size={20} />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 bg-orange-500/10 text-orange-600 rounded-full border border-orange-500/20">
-                  Zero-Fraud Tratos Engine
-                </span>
-                <span className="text-[11px] font-bold text-amber-500">Geocerca GPS en Faena</span>
-              </div>
-              <h3 className="text-base font-bold text-[var(--text-primary)] mt-0.5">
-                Conciliación Biométrica: Avance de Tratos vs. Asistencia Real en Obra
-              </h3>
-              <p className="text-xs text-[var(--text-secondary)]">
-                Cruza el avance físico cobrado con los registros GPS de portería. Prohíbe pagos por "marca por mí" o horas muertas no trabajadas.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="bg-rose-500/5 border border-rose-500/30 rounded-xl p-3.5 flex items-start justify-between">
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-xs font-mono font-bold text-[var(--text-primary)]">Trato #T-102 - Enfierradura Muro</span>
-                <span className="px-1.5 py-0.5 bg-rose-500/10 text-rose-600 rounded text-[9px] font-black uppercase tracking-wider flex items-center gap-1">
-                  <AlertTriangle size={10} /> Discrepancia GPS
-                </span>
-              </div>
-              <p className="text-xs font-bold text-rose-600">Cuadrilla Los Andes ($2.400.000 CLP cobrados)</p>
-              <p className="text-[11px] text-[var(--text-secondary)] mt-1">
-                🚨 <strong>Alerta de Cobro Retenido:</strong> El Parte Diario de faena solo valida 45% de avance real y 12 jornales con marcaje georreferenciado en caseta.
-              </p>
-            </div>
-          </div>
-
-          <div className="bg-emerald-500/5 border border-emerald-500/30 rounded-xl p-3.5 flex items-start justify-between">
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-xs font-mono font-bold text-[var(--text-primary)]">Trato #T-105 - Tabiquería Piso 4</span>
-                <span className="px-1.5 py-0.5 bg-emerald-500/10 text-emerald-600 rounded text-[9px] font-black uppercase tracking-wider flex items-center gap-1">
-                  <CheckCircle size={10} /> Validado por ITO
-                </span>
-              </div>
-              <p className="text-xs font-bold text-emerald-600">Servicios Constructivos Sur ($1.850.000 CLP)</p>
-              <p className="text-[11px] text-[var(--text-secondary)] mt-1">
-                🟢 <strong>Validado en Terreno:</strong> Avance del 100% verificado en App Móvil por Capataz con fotografía geoetiquetada y asistencia biométrica completa.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
           <div className="flex items-center gap-4">
