@@ -15,7 +15,6 @@ import {
   CheckCircle2,
   AlertTriangle,
   XCircle,
-  Download,
   FileSignature,
 } from "lucide-react";
 
@@ -436,7 +435,6 @@ export default function ItoPage() {
                   "Tipo Visita",
                   "Partidas",
                   "Estado",
-                  "Acción",
                 ].map((h) => (
                   <th
                     key={h}
@@ -571,26 +569,6 @@ export default function ItoPage() {
                         >
                           <Icon size={12} /> {it.estado}
                         </span>
-                      </td>
-                      <td style={{ padding: "12px 16px" }}>
-                        <button
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 6,
-                            padding: "6px 10px",
-                            background: "var(--bg-elevated)",
-                            border: "1px solid var(--border-default)",
-                            color: "var(--text-primary)",
-                            borderRadius: 6,
-                            fontSize: 12,
-                            fontWeight: 500,
-                            cursor: "pointer",
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          <Download size={14} /> Exportar PDF
-                        </button>
                       </td>
                     </tr>
                   );

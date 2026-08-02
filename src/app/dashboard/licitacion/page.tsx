@@ -530,22 +530,29 @@ export default function LicitacionPage() {
                   <p className="text-[13px] text-[var(--text-secondary)] max-w-sm mb-6 leading-relaxed">
                     Biblioteca de contratos estandarizados del MINVU, MOP y privados. Utiliza las plantillas para acelerar la redacción de contratos.
                   </p>
-                  <button className="bg-[var(--accent)] text-white px-6 py-2.5 rounded-full text-[13px] font-bold shadow-md hover:bg-orange-600 transition-colors">
-                    Explorar Plantillas
+                  <button
+                    disabled
+                    title="Función en desarrollo"
+                    className="bg-[var(--bg-elevated)] text-[var(--text-muted)] px-6 py-2.5 rounded-full text-[13px] font-bold border border-[var(--border-subtle)] cursor-not-allowed"
+                  >
+                    Próximamente
                   </button>
                 </div>
-                
+
                 <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-8 shadow-sm flex flex-col items-center justify-center text-center">
                   <div className="w-16 h-16 bg-[var(--bg-elevated)] rounded-2xl flex items-center justify-center mb-6 shadow-inner border border-[var(--border-subtle)]">
                     <CheckSquare className="text-emerald-500" size={28} strokeWidth={1.5} />
                   </div>
                   <h3 className="text-xl font-bold text-[var(--text-primary)] mb-2">CDE (Entorno de Datos Común)</h3>
                   <p className="text-[13px] text-[var(--text-secondary)] max-w-sm mb-6 leading-relaxed">
-                    Repositorio centralizado para planos, EETT y anexos. Sube aquí los antecedentes de la licitación para evaluación colaborativa.
+                    Repositorio centralizado para planos, EETT y anexos. Para gestionar documentos del proyecto, usa el Expediente Documental.
                   </p>
-                  <button className="bg-emerald-500 text-white px-6 py-2.5 rounded-full text-[13px] font-bold shadow-md hover:bg-emerald-600 transition-colors">
-                    Cargar Documentos CDE
-                  </button>
+                  <Link
+                    href="/dashboard/legal/expediente"
+                    className="bg-emerald-500 text-white px-6 py-2.5 rounded-full text-[13px] font-bold shadow-md hover:bg-emerald-600 transition-colors"
+                  >
+                    Ir al Expediente Documental
+                  </Link>
                 </div>
               </div>
             )}
