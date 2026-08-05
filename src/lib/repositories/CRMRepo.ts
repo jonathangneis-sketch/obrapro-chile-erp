@@ -45,23 +45,30 @@ export class CRMRepository {
   }
 
   // ── Contratos (Colección plana) ──
-  static async getContratos(orgId: string): Promise<any[]> {
+  static async getContratos<T extends { fechaTermino?: string } = Record<string, unknown> & { fechaTermino?: string }>(
+    orgId: string,
+  ): Promise<(T & { id: string })[]> {
     const q = query(
       collection(db, "crm_contratos"),
       where("organizationId", "==", orgId),
     );
     const snap = await getDocs(q);
-    const docs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    const docs = snap.docs.map(
+      (d) => ({ id: d.id, ...d.data() }) as T & { id: string },
+    );
     // Ordenamiento por defecto
     docs.sort(
-      (a: any, b: any) =>
+      (a, b) =>
         new Date(b.fechaTermino || 0).getTime() -
         new Date(a.fechaTermino || 0).getTime(),
     );
     return docs;
   }
 
-  static async createContrato(orgId: string, data: any): Promise<any> {
+  static async createContrato<T extends Record<string, unknown>>(
+    orgId: string,
+    data: T,
+  ) {
     const docRef = await addDoc(collection(db, "crm_contratos"), {
       ...data,
       organizationId: orgId,
@@ -71,16 +78,21 @@ export class CRMRepository {
   }
 
   // ── Propuestas / Cotizaciones (Colección plana) ──
-  static async getPropuestas(orgId: string): Promise<any[]> {
+  static async getPropuestas<T = Record<string, unknown>>(
+    orgId: string,
+  ): Promise<(T & { id: string })[]> {
     const q = query(
       collection(db, "crm_propuestas"),
       where("organizationId", "==", orgId),
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T & { id: string });
   }
 
-  static async createPropuesta(orgId: string, data: any): Promise<any> {
+  static async createPropuesta<T extends Record<string, unknown>>(
+    orgId: string,
+    data: T,
+  ) {
     const docRef = await addDoc(collection(db, "crm_propuestas"), {
       ...data,
       organizationId: orgId,
@@ -94,16 +106,21 @@ export class CRMRepository {
   }
 
   // ── Postventa / Tickets (Colección plana) ──
-  static async getTicketsPostventa(orgId: string): Promise<any[]> {
+  static async getTicketsPostventa<T = Record<string, unknown>>(
+    orgId: string,
+  ): Promise<(T & { id: string })[]> {
     const q = query(
       collection(db, "crm_postventa"),
       where("organizationId", "==", orgId),
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T & { id: string });
   }
 
-  static async createTicketPostventa(orgId: string, data: any): Promise<any> {
+  static async createTicketPostventa<T extends Record<string, unknown>>(
+    orgId: string,
+    data: T,
+  ) {
     const docRef = await addDoc(collection(db, "crm_postventa"), {
       ...data,
       organizationId: orgId,

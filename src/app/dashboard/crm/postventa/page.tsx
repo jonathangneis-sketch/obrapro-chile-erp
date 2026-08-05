@@ -83,10 +83,10 @@ function PostventaModule() {
     setLoading(true);
     try {
       const [tickets, cli] = await Promise.all([
-        CRMRepository.getTicketsPostventa(organizationId),
+        CRMRepository.getTicketsPostventa<Ticket>(organizationId),
         ClienteRepository.getClientes(organizationId),
       ]);
-      setItems(tickets as Ticket[]);
+      setItems(tickets);
       setClientes(cli);
     } catch (error) {
       console.error("Error cargando tickets de postventa:", error);

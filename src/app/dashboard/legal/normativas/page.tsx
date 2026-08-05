@@ -56,13 +56,13 @@ export default function NormativasPage() {
     const fetchData = async () => {
       try {
         const orgId = sesion.organizationId;
-        const docs = await legalRepository.listNormativas(orgId);
+        const docs = await legalRepository.listNormativas<Normativa>(orgId);
         docs.sort(
           (a, b) =>
             new Date(b.fechaPublicacion).getTime() -
             new Date(a.fechaPublicacion).getTime(),
         );
-        setItems(docs as Normativa[]);
+        setItems(docs);
       } catch (error) {
         console.error("Error fetching normativas", error);
         toast.error("Ocurrió un error en la operación.");

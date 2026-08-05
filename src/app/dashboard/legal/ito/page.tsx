@@ -74,16 +74,16 @@ export default function ItoPage() {
     try {
       setLoading(true);
       const [data, proys] = await Promise.all([
-        legalRepository.listInformesITO(sesion.organizationId),
+        legalRepository.listInformesITO<InformeIto>(sesion.organizationId),
         new ProjectRepository().listByOrganization(sesion.organizationId),
       ]);
       // Sort by fechaVisita desc locally
       data.sort(
-        (a: any, b: any) =>
+        (a, b) =>
           new Date(b.fechaVisita).getTime() - new Date(a.fechaVisita).getTime(),
       );
-      setInformes(data as InformeIto[]);
-      setProyectos((proys as any[]).map((p) => ({ id: p.id, nombre: p.nombre })));
+      setInformes(data);
+      setProyectos(proys.map((p) => ({ id: p.id, nombre: p.nombre })));
     } catch (e) {
       console.error(e);
       toast.error("Error al cargar informes ITO");

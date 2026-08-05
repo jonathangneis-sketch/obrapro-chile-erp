@@ -92,11 +92,11 @@ function ExpedienteModule() {
     try {
       setLoading(true);
       const [data, proys] = await Promise.all([
-        legalRepository.listExpedienteDocs(sesion.organizationId),
+        legalRepository.listExpedienteDocs<DocExpediente>(sesion.organizationId),
         new ProjectRepository().listByOrganization(sesion.organizationId),
       ]);
-      setDocs(data as DocExpediente[]);
-      setProyectos((proys as any[]).map((p) => ({ id: p.id, nombre: p.nombre })));
+      setDocs(data);
+      setProyectos(proys.map((p) => ({ id: p.id, nombre: p.nombre })));
     } catch (error) {
       toast.error("Error al cargar los documentos");
     } finally {

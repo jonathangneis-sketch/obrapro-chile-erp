@@ -76,8 +76,8 @@ function EstrategiaModule() {
     }
     setLoading(true);
     try {
-      const docs = await empresaRepository.listObjetivos(organizationId);
-      setItems(docs as Objetivo[]);
+      const docs = await empresaRepository.listObjetivos<Objetivo>(organizationId);
+      setItems(docs);
     } catch (error) {
       console.error("Error cargando objetivos:", error);
       toast.error("No se pudieron cargar los objetivos estratégicos.");

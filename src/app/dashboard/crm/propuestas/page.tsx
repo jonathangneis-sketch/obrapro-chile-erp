@@ -85,10 +85,10 @@ function PropuestasModule() {
     setLoading(true);
     try {
       const [props, cli] = await Promise.all([
-        CRMRepository.getPropuestas(organizationId),
+        CRMRepository.getPropuestas<Propuesta>(organizationId),
         ClienteRepository.getClientes(organizationId),
       ]);
-      setItems(props as Propuesta[]);
+      setItems(props);
       setClientes(cli);
 
       if (oportunidadId) {
