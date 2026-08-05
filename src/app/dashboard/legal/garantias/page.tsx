@@ -6,7 +6,8 @@ import { toast, Toaster } from "sonner";
 import { motion } from "framer-motion";
 import { legalRepository } from "@/lib/repositories/LegalRepository";
 import { procesarAlertasGarantias, resumirAlertas, type AlertaVencimiento } from "@/lib/services/alertasVencimientoService";
-import { Shield, Search, Plus, X, Loader2, AlertTriangle, Landmark, Bell } from "lucide-react";
+import { uploadLegalDoc } from "@/lib/services/storageService";
+import { Shield, Search, Plus, X, Loader2, AlertTriangle, Landmark, Bell, FileText, ExternalLink } from "lucide-react";
 
 interface ErrorBoundaryProps { children: React.ReactNode; }
 interface ErrorBoundaryState { hasError: boolean; error: Error | null; }
@@ -46,6 +47,7 @@ interface Garantia {
   fechaEmision: string;
   fechaVencimiento: string;
   estado: EstadoGarantia;
+  urlDocumento?: string;
 }
 
 const fmt = (n: number, moneda: "UF" | "CLP") =>
@@ -75,6 +77,7 @@ function GarantiasModule() {
     fechaVencimiento: "",
     estado: "Vigente",
   });
+  const [file, setFile] = useState<File | null>(null);
 
   const cargar = async () => {
     if (authLoading || !organizationId || isAnonymous) {
@@ -107,7 +110,18 @@ function GarantiasModule() {
     }
     setSaving(true);
     try {
-      await legalRepository.saveGarantia(organizationId, form);
+      const savedGarantia = await legalRepository.saveGarantia(organizationId, form);
+      
+      if (file) {
+        try {
+          const url = await uploadLegalDoc(organizationId, "garantias", savedGarantia.id, file);
+          await legalRepository.updateGarantia(savedGarantia.id, { urlDocumento: url });
+        } catch (uploadError) {
+          console.error("Error subiendo el documento adjunto:", uploadError);
+          toast.error("La garantía se guardó, pero falló la subida del documento adjunto.");
+        }
+      }
+
       toast.success("Garantía registrada.");
       setShowForm(false);
       setForm({
@@ -120,6 +134,7 @@ function GarantiasModule() {
         fechaVencimiento: "",
         estado: "Vigente",
       });
+      setFile(null);
       cargar();
     } catch (error) {
       console.error("Error guardando garantía:", error);
@@ -362,7 +377,16 @@ function GarantiasModule() {
               required
             />
           </div>
-          <div className="md:col-span-3">
+          <div>
+            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Documento Adjunto (PDF/Img)</label>
+            <input
+              type="file"
+              accept=".pdf,.png,.jpg,.jpeg"
+              onChange={(e) => setFile(e.target.files ? e.target.files[0] : null)}
+              className="w-full px-4 py-2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[12px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] file:mr-4 file:py-1.5 file:px-4 file:rounded-full file:border-0 file:text-[11px] file:font-extrabold file:bg-[var(--primary)] file:text-white hover:file:bg-blue-600 file:cursor-pointer file:transition-colors"
+            />
+          </div>
+          <div className="md:col-span-3 mt-2">
             <button
               type="submit"
               disabled={saving}
@@ -417,14 +441,27 @@ function GarantiasModule() {
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right">
-                      {g.estado === "Vigente" && (
-                        <button
-                          onClick={() => marcarDevuelta(g)}
-                          className="px-3 py-1.5 border-2 border-[var(--border-default)] text-[var(--text-secondary)] hover:border-[var(--primary)] hover:text-[var(--primary)] rounded-lg text-[11px] font-bold transition-colors"
-                        >
-                          Marcar Devuelta
-                        </button>
-                      )}
+                      <div className="flex items-center justify-end gap-3">
+                        {g.urlDocumento && (
+                          <a
+                            href={g.urlDocumento}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="p-1.5 text-[var(--text-muted)] hover:text-[var(--primary)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--primary)] rounded-lg transition-colors"
+                            title="Ver documento adjunto"
+                          >
+                            <FileText size={16} />
+                          </a>
+                        )}
+                        {g.estado === "Vigente" && (
+                          <button
+                            onClick={() => marcarDevuelta(g)}
+                            className="px-3 py-1.5 border-2 border-[var(--border-default)] text-[var(--text-secondary)] hover:border-[var(--primary)] hover:text-[var(--primary)] rounded-lg text-[11px] font-bold transition-colors"
+                          >
+                            Marcar Devuelta
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );
