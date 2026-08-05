@@ -60,12 +60,12 @@ export default function MisProyectosPage() {
           sesion.organizationId,
         );
         const activeDocs = docs.filter(
-          (d: any) => d.estado === "activo" || d.estado === "pausado" || d.estado === "ejecucion" || d.estado === "licitacion"
+          (d) => d.estado === "activo" || d.estado === "pausado" || d.estado === "ejecucion" || d.estado === "licitacion"
         );
         activeDocs.sort(
-          (a: any, b: any) =>
-            new Date(b.fechaInicio || 0).getTime() -
-            new Date(a.fechaInicio || 0).getTime(),
+          (a, b) =>
+            new Date((b.fechaInicio as string) || 0).getTime() -
+            new Date((a.fechaInicio as string) || 0).getTime(),
         );
         setItems(activeDocs as unknown as Proyecto[]);
       } catch (error) {

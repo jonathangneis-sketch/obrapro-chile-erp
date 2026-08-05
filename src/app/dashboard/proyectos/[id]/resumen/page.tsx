@@ -105,19 +105,24 @@ export default function ProyectoResumenPage() {
       try {
         const projectRepo = new ProjectRepository();
         const p = await projectRepo.getById(id as string);
-        if (p) setProyecto(p as any);
+        if (p) setProyecto(p as unknown as ProyectoView);
 
         const [rdisData, ncrsData, trabsData] = await Promise.all([
-          DashboardRepository.getRdis(sesion.organizationId),
-          DashboardRepository.getNoConformidades(sesion.organizationId),
+          DashboardRepository.getRdis<{ proyectoId?: string; estado?: string }>(
+            sesion.organizationId,
+          ),
+          DashboardRepository.getNoConformidades<{
+            proyectoId?: string;
+            estado?: string;
+          }>(sesion.organizationId),
           FinanzasRepository.getTrabajadoresActivos(sesion.organizationId),
         ]);
 
         const rdiProyecto = rdisData.filter(
-          (r: any) => r.proyectoId === id && r.estado === "Abierta",
+          (r) => r.proyectoId === id && r.estado === "Abierta",
         );
         const ncrProyecto = ncrsData.filter(
-          (n: any) => n.proyectoId === id && n.estado === "Abierta",
+          (n) => n.proyectoId === id && n.estado === "Abierta",
         );
 
         setStats({

@@ -9,14 +9,31 @@ import {
 import { db } from "../firebase";
 import { ProyectoResumen } from "@/hooks/useDashboardData";
 
+/** Forma mínima de un doc de `proyectos` tal como lo leen los widgets de
+ * dashboard/programación — no es la entidad completa (ver ProjectRecord),
+ * solo los campos que estas vistas realmente consumen. */
+export interface DashboardProyectoDoc {
+  id: string;
+  nombre?: string;
+  estado?: string;
+  fase?: string;
+  presupuesto?: number;
+  presupuestoTotal?: number;
+  avance?: number;
+  fechaInicio?: string;
+  fechaTermino?: string;
+}
+
 export class DashboardRepository {
-  static async getDashboardProyectos(organizationId: string): Promise<any[]> {
+  static async getDashboardProyectos<T = Record<string, unknown>>(
+    organizationId: string,
+  ): Promise<(T & { id: string })[]> {
     const q = query(
       collection(db, "proyectos"),
       where("organizationId", "==", organizationId),
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T & { id: string });
   }
 
   static async getUltimosPartesDiarios(organizationId: string) {
@@ -63,21 +80,25 @@ export class DashboardRepository {
     return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   }
 
-  static async getRdis(organizationId: string) {
+  static async getRdis<T = Record<string, unknown>>(
+    organizationId: string,
+  ): Promise<(T & { id: string })[]> {
     const q = query(
       collection(db, "rdis"),
       where("organizationId", "==", organizationId),
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T & { id: string });
   }
 
-  static async getNoConformidades(organizationId: string) {
+  static async getNoConformidades<T = Record<string, unknown>>(
+    organizationId: string,
+  ): Promise<(T & { id: string })[]> {
     const q = query(
       collection(db, "no_conformidades"),
       where("organizationId", "==", organizationId),
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T & { id: string });
   }
 }

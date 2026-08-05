@@ -14,7 +14,7 @@ export interface BaseCubicacion extends BaseEntity {
   nombre: string; // e.g. "Eje A - Zapata 1"
   tipo: TipoCubicacion;
   cantidadFinal: number; // The computed result
-  _ts?: any;
+  _ts?: unknown; // Firestore serverTimestamp
 }
 
 export interface CubicacionVolumen extends BaseCubicacion {
@@ -76,7 +76,7 @@ export type Cubicacion =
   | CubicacionEnfierradura
   | CubicacionLongitud;
 
-export type DistributiveOmit<T, K extends keyof any> = T extends any
+export type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
   ? Omit<T, K>
   : never;
 export type CubicacionInput = DistributiveOmit<

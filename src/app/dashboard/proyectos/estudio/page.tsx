@@ -54,11 +54,11 @@ export default function EstudioLicitacionesPage() {
         const docs = await projectRepo.listByOrganization(
           sesion.organizationId,
         );
-        const estudioDocs = docs.filter((d: any) => d.estado === "estudio");
+        const estudioDocs = docs.filter((d) => d.estado === "estudio");
         estudioDocs.sort(
-          (a: any, b: any) =>
-            new Date(b.creadoEn || 0).getTime() -
-            new Date(a.creadoEn || 0).getTime(),
+          (a, b) =>
+            new Date((b.creadoEn as string) || 0).getTime() -
+            new Date((a.creadoEn as string) || 0).getTime(),
         );
         setItems(estudioDocs as unknown as Proyecto[]);
       } catch (error) {
