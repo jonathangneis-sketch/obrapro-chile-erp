@@ -41,7 +41,14 @@ admin/Cloud Functions.
 Subcolecciones bajo `proyectos/{projectId}/...`:
 
 - `presupuesto_partidas` (con contadores `costoIncurrido*` alimentados
-  atómicamente por asistencia — `writeBatch` + `increment`)
+  atómicamente por asistencia — `writeBatch` + `increment`). Servicio
+  canónico: `presupuestoMaestroService.ts` (+ `itemizadoService.ts` para el
+  detalle por ítem) — son los únicos con múltiples consumidores reales hoy
+  (auditoría ago-2026: 6 y 3 importadores respectivamente, frente a 1-2 del
+  resto). `presupuestoService.ts`, `presupuestoMaestroBridge.ts`,
+  `apuItemizadoBridge.ts` y `APUService.ts` son capas de soporte/puente
+  explícitas, no alternativas — no crear features nuevas contra ellas sin
+  pasar por el canónico.
 - `cronograma`, `plan_semanal`, `subcontratos`, `estados_de_pago`,
   `aprobaciones_pago`, `sso_*`, `bodega`, `asistencia`, `audit_logs`, …
 
