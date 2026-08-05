@@ -16,11 +16,15 @@ import {
   type AlertaVencimiento,
 } from "@/lib/services/alertasVencimientoService";
 
-// ─── Helper: construye una fecha ISO relativa a HOY ──────────────────────────
+// ─── Helper: construye una fecha ISO relativa a HOY (zona local) ─────────────
 function fechaEnDias(dias: number): string {
   const d = new Date();
   d.setDate(d.getDate() + dias);
-  return d.toISOString().slice(0, 10);
+  // Usar partes locales para evitar desfase UTC vs local en setHours(0,0,0,0)
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
 }
 
 // ─── calcularDiasRestantes ────────────────────────────────────────────────────

@@ -56,14 +56,19 @@ export const UMBRALES_ALERTA = {
 /**
  * Calcula los días que faltan entre hoy y la fecha de vencimiento.
  * Resultado negativo → ya venció.
+ *
+ * IMPORTANTE: Parsea YYYY-MM-DD como fecha local (no UTC) para evitar
+ * off-by-one en zonas horarias con offset negativo (ej. Chile UTC-4).
  */
 export function calcularDiasRestantes(fechaVencimiento: string): number {
   const hoy = new Date();
   hoy.setHours(0, 0, 0, 0);
-  const venc = new Date(fechaVencimiento);
+  // Parsear como local: new Date("YYYY-MM-DD") interpreta UTC, causando off-by-one
+  const [y, m, d] = fechaVencimiento.split("-").map(Number);
+  const venc = new Date(y, m - 1, d);
   venc.setHours(0, 0, 0, 0);
   const diffMs = venc.getTime() - hoy.getTime();
-  return Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+  return Math.round(diffMs / (1000 * 60 * 60 * 24));
 }
 
 /**
