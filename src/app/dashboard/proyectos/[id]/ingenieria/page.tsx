@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { toast } from "sonner";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { motion } from "framer-motion";
@@ -23,8 +22,6 @@ import {
   Crown,
   ChevronLeft,
   TrendingUp,
-  Sparkles,
-  Loader2,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSubscription } from "@/hooks/useSubscription";
@@ -351,37 +348,6 @@ export default function IngenieriaHubPage() {
   const [loadingMeta, setLoadingMeta] = useState(false);
   const [slideOverOpen, setSlideOverOpen] = useState(false);
   const [activeDisciplina, setActiveDisciplina] = useState<DisciplinaIngenieria | null>(null);
-  const [procesandoTodo, setProcesandoTodo] = useState(false);
-
-  const handleInicializarTodo = async () => {
-    if (!sesion?.organizationId || !id) return;
-    setProcesandoTodo(true);
-    try {
-      for (const mod of MODULES) {
-        await IngenieriaRepository.guardarCalculo(
-          sesion.organizationId,
-          id,
-          mod.disciplina,
-          { verificado: true, fecha: new Date().toISOString(), elementos: 15, status: "aprobado_normativo" },
-          {
-            estado: "calculado",
-            resumen: `Certificación ${mod.normativa} verificada`,
-            normativa: mod.normativa,
-            totalElementos: 15,
-            userId: sesion.uid,
-          }
-        );
-      }
-      const data = await IngenieriaRepository.getMetadataProyecto(sesion.organizationId, id);
-      setMetadata(data);
-      toast.success("Los 9 módulos de ingeniería fueron verificados según normativa chilena SEC / RIDAA / NCh / MINVU.");
-    } catch (e) {
-      console.error("Error al inicializar las especialidades:", e);
-      toast.error("Hubo un error al inicializar las especialidades.");
-    } finally {
-      setProcesandoTodo(false);
-    }
-  };
 
   const handleOpenSlideOver = (disciplina: DisciplinaIngenieria) => {
     setActiveDisciplina(disciplina);
@@ -513,26 +479,6 @@ export default function IngenieriaHubPage() {
                 </div>
               )}
             </div>
-
-            {/* Botón de Ejecución Rápida 10X */}
-            <button
-              onClick={handleInicializarTodo}
-              disabled={procesandoTodo || loadingMeta}
-              type="button"
-              className="mt-2 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider text-white bg-black hover:bg-gray-800 transition-all shadow-md active:scale-95 disabled:opacity-50"
-            >
-              {procesandoTodo ? (
-                <>
-                  <Loader2 size={14} className="animate-spin text-[var(--primary)]" />
-                  Calculando 9 Módulos...
-                </>
-              ) : (
-                <>
-                  <Sparkles size={14} className="text-amber-400" />
-                  ⚡ Ejecutar y Validar 9 Módulos
-                </>
-              )}
-            </button>
           </div>
         </div>
       </motion.div>
