@@ -75,7 +75,7 @@ function TributarioModule() {
     } finally {
       setLoading(false);
     }
-  }, [organizationId]);
+  }, [organizationId, authLoading, isAnonymous]);
 
   useEffect(() => {
     cargar();

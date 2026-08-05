@@ -101,7 +101,7 @@ function PresupuestosModule() {
     return () => {
       cancelado = true;
     };
-  }, [organizationId]);
+  }, [organizationId, authLoading, isAnonymous]);
 
   const kpis = useMemo(() => {
     const totalPresupuestado = filas.reduce((s, f) => s + f.presupuestado, 0);

@@ -108,7 +108,7 @@ function CxcModule() {
       cancelado = true;
       unsub();
     };
-  }, [organizationId]);
+  }, [organizationId, authLoading, isAnonymous]);
 
   const marcarCobrado = async (fila: FilaCxC) => {
     if (authLoading || !organizationId || isAnonymous) return;

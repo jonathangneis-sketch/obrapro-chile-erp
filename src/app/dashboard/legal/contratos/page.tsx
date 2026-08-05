@@ -93,7 +93,7 @@ function ContratosModule() {
     } finally {
       setLoading(false);
     }
-  }, [authLoading, organizationId]);
+  }, [authLoading, organizationId, isAnonymous]);
 
   useEffect(() => {
     void cargar();

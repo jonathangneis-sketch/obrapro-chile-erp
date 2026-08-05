@@ -182,7 +182,7 @@ export default function AsistenciaDiariaPage() {
       })
       .catch(() => {})
       .finally(() => setQrLoading(false));
-  }, [proyectoId, orgId]);
+  }, [proyectoId, orgId, isAnonymous]);
 
   const generarQR = async () => {
     if (!proyectoId || !orgId || isAnonymous) return;

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast, Toaster } from "sonner";
@@ -120,7 +120,7 @@ export default function MantencionesPage() {
   const isGuest =
     user?.isAnonymous || (user?.uid?.startsWith("demo-") ?? false);
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (isGuest || !sesion?.organizationId) {
       setLoading(false);
@@ -140,11 +140,11 @@ export default function MantencionesPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [isGuest, sesion?.organizationId]);
 
   useEffect(() => {
     void fetchData();
-  }, [sesion?.organizationId]);
+  }, [fetchData]);
 
   const handleChange = (
     e: React.ChangeEvent<

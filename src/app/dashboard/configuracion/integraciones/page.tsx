@@ -873,7 +873,7 @@ export default function IntegracionesPage() {
       });
       setSavedConfigs((c) => ({ ...c, [id]: true }));
     },
-    [sesion?.organizationId],
+    [sesion?.organizationId, isAnonymous],
   );
 
   // Cargar estado inicial de integraciones
@@ -894,7 +894,7 @@ export default function IntegracionesPage() {
       }
     };
     loadIntegraciones();
-  }, []);
+  }, [sesion?.organizationId, isAnonymous]);
 
   const integFiltradas = catActiva
     ? INTEGRACIONES.filter((i) => i.categoria === catActiva)
