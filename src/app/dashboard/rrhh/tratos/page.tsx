@@ -90,7 +90,7 @@ function TratosModule() {
         new SubcontratoRepository().listByOrganizationFlat(organizationId),
       ]);
       setItems(tratos);
-      setProyectos((proys as any[]).map((p) => ({ id: p.id, nombre: p.nombre })));
+      setProyectos(proys.map((p) => ({ id: p.id, nombre: p.nombre })));
       setSubcontratos(subs);
     } catch (error) {
       console.error("Error cargando tratos:", error);

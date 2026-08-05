@@ -327,7 +327,7 @@ export async function updateOrdenCompra(
     creadoEn: _c,
     creadoPor: _cp,
     ...rest
-  } = data as any;
+  } = data;
   void _id;
   void _org;
   void _n;

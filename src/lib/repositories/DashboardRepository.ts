@@ -71,13 +71,15 @@ export class DashboardRepository {
     return snap.docs.map((d) => d.data());
   }
 
-  static async getFinanzasFacturacion(organizationId: string) {
+  static async getFinanzasFacturacion<T = Record<string, unknown>>(
+    organizationId: string,
+  ): Promise<(T & { id: string })[]> {
     const q = query(
       collection(db, "finanzas_facturacion"),
       where("organizationId", "==", organizationId),
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T & { id: string });
   }
 
   static async getRdis<T = Record<string, unknown>>(

@@ -18,11 +18,19 @@ export async function checkRateLimit(
   return rateLimiter.checkLimit(key, config);
 }
 
+/** Forma mínima que necesitamos del request — cubre tanto `Request` (Web
+ * estándar, sin `.ip`) como `NextRequest` (que sí expone `.ip` en algunos
+ * runtimes de Vercel). */
+interface RequestWithOptionalIp {
+  ip?: string;
+  headers: { get(name: string): string | null };
+}
+
 /**
  * Extrae la IP del cliente desde los headers de Next.js.
  * Usa x-forwarded-for (proxies/CDN) con fallback a x-real-ip.
  */
-export function getClientIp(req: Request | any): string {
+export function getClientIp(req: RequestWithOptionalIp): string {
   // En Vercel u otros entornos Next.js serverless, `req.ip` es la fuente segura y protegida.
   if (req.ip) return req.ip;
   

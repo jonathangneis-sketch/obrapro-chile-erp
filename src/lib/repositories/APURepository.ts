@@ -56,11 +56,26 @@ export class APURepository {
     );
     // Ordenar en memoria para evitar errores de índice compuesto faltante en Firebase
     return apus.sort((a, b) => {
-      const getMs = (val: any) => {
+      // El tipo declarado de actualizadoEn es string, pero el dato real en
+      // Firestore puede seguir siendo un Timestamp (serverTimestamp()) —
+      // por eso la firma es unknown y se narrowea a mano en runtime.
+      const getMs = (val: unknown): number => {
         if (!val) return 0;
         if (typeof val === "string") return new Date(val).getTime();
-        if (val.toMillis) return val.toMillis();
-        if (val.seconds) return val.seconds * 1000;
+        if (typeof val === "object") {
+          if (
+            "toMillis" in val &&
+            typeof (val as { toMillis: unknown }).toMillis === "function"
+          ) {
+            return (val as { toMillis(): number }).toMillis();
+          }
+          if (
+            "seconds" in val &&
+            typeof (val as { seconds: unknown }).seconds === "number"
+          ) {
+            return (val as { seconds: number }).seconds * 1000;
+          }
+        }
         return 0;
       };
       return getMs(b.actualizadoEn) - getMs(a.actualizadoEn);

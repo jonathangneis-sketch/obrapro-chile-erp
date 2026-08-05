@@ -271,7 +271,9 @@ export class FinanzasRepository {
   }
 
   /** Crea una cuenta por cobrar nueva */
-  static async addCuentaPorCobrar(data: any): Promise<void> {
+  static async addCuentaPorCobrar<T extends Record<string, unknown>>(
+    data: T,
+  ): Promise<void> {
     await addDoc(collection(db, COL_CXC), data);
   }
 

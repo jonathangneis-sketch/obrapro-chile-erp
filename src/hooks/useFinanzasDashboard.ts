@@ -1,6 +1,16 @@
 import { useState, useEffect } from "react";
 import { db } from "@/lib/firebase";
 import { DashboardRepository } from "@/lib/repositories/DashboardRepository";
+
+/** Forma mínima que este dashboard consume de un doc de
+ * `finanzas_facturacion` — no la entidad completa. */
+interface FacturaFinanzasResumen {
+  monto?: number;
+  tipo?: string;
+  estado?: string;
+  fechaEmision?: string;
+  fechaVencimiento?: string;
+}
 import { useAuth } from "@/contexts/AuthContext";
 
 export interface FinanzasDashboard {
@@ -53,7 +63,9 @@ export function useFinanzasDashboard(): FinanzasDashboard {
         }
 
         const facturasData =
-          await DashboardRepository.getFinanzasFacturacion(organizationId);
+          await DashboardRepository.getFinanzasFacturacion<FacturaFinanzasResumen>(
+            organizationId,
+          );
 
         const hoy = new Date();
         const mesActual = hoy.getMonth();
@@ -68,7 +80,7 @@ export function useFinanzasDashboard(): FinanzasDashboard {
         let facturasPendientesCount = 0;
         let facturasVencidasCount = 0;
 
-        facturasData.forEach((f: any) => {
+        facturasData.forEach((f) => {
           const monto: number = typeof f.monto === "number" ? f.monto : 0;
           const tipo: string = f.tipo ?? "";
           const estado: string = f.estado ?? "";

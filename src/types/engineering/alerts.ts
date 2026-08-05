@@ -15,7 +15,7 @@ export interface AlertaPresupuesto {
 export interface EngineeringUpdatePayload {
   projectId: string;
   disciplina: AlertaOrigen | string;
-  data: any; // Contains the specific parameters (e.g., UEH, RIC norm)
+  data: unknown; // Contains the specific parameters (e.g., UEH, RIC norm) — narrow por disciplina antes de usar
   isCriticalAlert: boolean;
   alertMessage?: string;
   impactLevel?: AlertaImpactoCosto;

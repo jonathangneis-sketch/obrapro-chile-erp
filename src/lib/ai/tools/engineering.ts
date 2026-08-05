@@ -36,11 +36,11 @@ export const engineeringTools = {
   // AI SDK v6: tool() transforms `parameters` → `inputSchema` internally;
   // the public overload for `{ parameters, execute }` does not surface in .d.ts,
   // so TypeScript picks the wrong overload without this cast.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   calculateVoltageDrop: tool({
     description:
       "Calcula la caída de tensión en un circuito eléctrico según RIC SEC.",
     parameters: voltageDropSchema,
     execute: executeVoltageDrop,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } as any),
 };
