@@ -92,14 +92,19 @@ export default function LicitacionPage() {
       
       // Mapear los proyectos que estén en etapa comercial
       const licitaciones: LicitacionItem[] = docs
-        .filter((d: any) => ["buscando", "estudio", "enviada", "licitacion"].includes(d.estado))
-        .map((d: any) => ({
+        .filter((d) =>
+          ["buscando", "estudio", "enviada", "licitacion"].includes(
+            d.estado as string,
+          ),
+        )
+        .map((d) => ({
           id: d.id,
-          nombre: d.nombre || "Proyecto sin nombre",
-          cliente: d.cliente || "Cliente no especificado",
-          presupuestoTotal: d.presupuestoTotal || 0,
-          estado: d.estado === "licitacion" ? "estudio" : d.estado, // normalizamos "licitacion" a "estudio" para las columnas
-          fechaTermino: d.fechaTermino || "Sin fecha",
+          nombre: (d.nombre as string) || "Proyecto sin nombre",
+          cliente: (d.cliente as string) || "Cliente no especificado",
+          presupuestoTotal: (d.presupuestoTotal as number) || 0,
+          estado:
+            d.estado === "licitacion" ? "estudio" : (d.estado as string), // normalizamos "licitacion" a "estudio" para las columnas
+          fechaTermino: (d.fechaTermino as string) || "Sin fecha",
         }));
         
       setPipelineData(licitaciones);

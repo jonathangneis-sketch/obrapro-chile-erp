@@ -62,8 +62,8 @@ export default function AsistenteCrearEDP() {
           user?.uid || "unknown",
         );
         setBorrador(edp);
-      } catch (err: any) {
-        setErrorMsg(err.message);
+      } catch (err) {
+        setErrorMsg(err instanceof Error ? err.message : String(err));
       } finally {
         setLoading(false);
       }
@@ -77,8 +77,10 @@ export default function AsistenteCrearEDP() {
     try {
       await guardarBorradorEDP(borrador);
       router.push(`/dashboard/proyectos/${proyectoId}/finanzas/edp`);
-    } catch (err: any) {
-      toast.error("Error al guardar: " + err.message);
+    } catch (err) {
+      toast.error(
+        "Error al guardar: " + (err instanceof Error ? err.message : String(err)),
+      );
       setSaving(false);
     }
   };
