@@ -114,3 +114,33 @@ paga el costo. Es la segunda raíz de agregado del sistema y la única excepció
   mientras no haya liquidaciones emitidas → banner honesto agregado `b9a2814`
   (04-ago-2026). Conectar a liquidaciones reales cuando exista emisión masiva.
 
+## Motores de cálculo sin UI (roadmap explícito, no "en limbo")
+
+Estos motores en `src/lib/engines/` son código real y probado (tienen test
+suite propia) pero **ningún componente/página los importa hoy** —
+verificado ago-2026. Se documentan aquí en vez de dejarlos sin registro,
+para que quede claro que es trabajo de ingeniería aprovechable, no código
+muerto candidato a borrar:
+
+- `soilMechanics.ts` — clasificación USCS, capacidad portante (Terzaghi),
+  ensayo SPT. Candidato natural: sección de mecánica de suelos del hub de
+  Ingeniería (hoy solo tiene calculadoras de esponjamiento/balance de
+  tierras, no clasificación de suelo formal).
+- `cev.ts` — Calificación Energética de Vivienda (OGUC 4.1.10 / NCh853).
+  Candidato: módulo térmico, como complemento al cálculo de transmitancia
+  ya cableado.
+- `condensation.ts` — punto de rocío / condensación intersticial (método de
+  Glaser). Mismo candidato que `cev.ts`.
+- `motor-interpolacion-lineal.ts` — utilidad genérica de interpolación,
+  sin dominio propio; probablemente deba consumirse desde otro motor
+  (ej. tablas normativas) en vez de tener su propia pantalla.
+- `analisisMatricial.ts` + `linalg.ts` — solver de rigidez 2D validado
+  numéricamente. Bloqueado por la construcción de un editor visual de
+  nodos/elementos (`estructural/matricial/page.tsx` hoy declara
+  explícitamente que falta esa UI, ver `EstadoNoDisponible`) — es el de
+  mayor esfuerzo de los cinco, no un simple cableado de formulario.
+
+Ninguno se cablea en esta pasada — es trabajo de UI nuevo, no limpieza de
+deuda. Prioridad sugerida si se retoma: `cev`/`condensation` (menor
+esfuerzo, forms simples) antes que el editor matricial.
+
