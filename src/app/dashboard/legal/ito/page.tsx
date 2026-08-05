@@ -720,7 +720,8 @@ export default function ItoPage() {
                           onChange={(e) =>
                             setForm({
                               ...form,
-                              tipoVisita: e.target.value as any,
+                              tipoVisita: e.target
+                                .value as InformeIto["tipoVisita"],
                             })
                           }
                         >
@@ -767,7 +768,10 @@ export default function ItoPage() {
                         style={{ ...inputStyle, fontWeight: 600 }}
                         value={form.estado}
                         onChange={(e) =>
-                          setForm({ ...form, estado: e.target.value as any })
+                          setForm({
+                            ...form,
+                            estado: e.target.value as InformeIto["estado"],
+                          })
                         }
                       >
                         <option value="Conforme">✅ Conforme</option>

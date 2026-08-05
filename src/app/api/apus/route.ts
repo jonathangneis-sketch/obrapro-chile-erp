@@ -97,7 +97,7 @@ export async function POST(req: Request) {
 
     if (detalles && detalles.length > 0) {
       const detallesRef = docRef.collection("detalles");
-      detalles.forEach((detalle: any, i: number) => {
+      detalles.forEach((detalle: { id?: string }, i: number) => {
         const detId = detalle.id || `det_${i}`;
         batch.set(detallesRef.doc(detId), detalle);
       });
@@ -106,7 +106,7 @@ export async function POST(req: Request) {
     await batch.commit();
 
     return NextResponse.json(apuData, { status: 201 });
-  } catch (error: any) {
+  } catch (error) {
     console.error("APU Creation Error:", error);
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Error interno" },

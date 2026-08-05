@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import { MapPin } from "lucide-react";
 import dynamic from "next/dynamic";
+import type { Proyecto } from "./MapComponent";
 
 const MapComponent = dynamic(() => import("./MapComponent"), {
   ssr: false,
@@ -14,7 +15,7 @@ const MapComponent = dynamic(() => import("./MapComponent"), {
 
 export default function MapaProyectosPage() {
   const { user, sesion } = useAuth();
-  const [items, setItems] = useState<any[]>([]);
+  const [items, setItems] = useState<Proyecto[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -29,9 +30,9 @@ export default function MapaProyectosPage() {
         const projectRepo = new ProjectRepository();
         const docs = await projectRepo.listByOrganization(sesion.organizationId);
         const activeDocs = docs.filter(
-          (d: any) => d.estado === "activo" || d.estado === "pausado",
+          (d) => d.estado === "activo" || d.estado === "pausado",
         );
-        setItems(activeDocs);
+        setItems(activeDocs as unknown as Proyecto[]);
       } catch (error) {
         console.error("Error fetching proyectos", error);
         toast.error("Ocurrió un error en la operación.");

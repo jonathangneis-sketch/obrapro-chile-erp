@@ -567,17 +567,19 @@ export default function PermisosDomPage() {
     }
     try {
       const [snapDocs, proys] = await Promise.all([
-        legalRepository.listPermisosDOM(sesion.organizationId),
+        legalRepository.listPermisosDOM<Omit<PermisoDOM, "diasRestantes">>(
+          sesion.organizationId,
+        ),
         new ProjectRepository().listByOrganization(sesion.organizationId),
       ]);
       const docs = snapDocs
-        .map((data: any) => {
+        .map((data) => {
           const dias = calcularDiasRestantes(data.fechaSolicitud);
-          return { ...data, diasRestantes: dias } as PermisoDOM;
+          return { ...data, diasRestantes: dias };
         })
         .sort((a, b) => a.diasRestantes - b.diasRestantes);
       setPermisos(docs);
-      setProyectos((proys as any[]).map((p) => ({ id: p.id, nombre: p.nombre })));
+      setProyectos(proys.map((p) => ({ id: p.id, nombre: p.nombre })));
     } catch (e) {
       console.error(e);
     } finally {

@@ -239,9 +239,9 @@ export default function AsistenciaGlobalPage() {
     const projectRepo = new ProjectRepository();
     projectRepo
       .listByOrganization(orgId)
-      .then((proyectos: any[]) =>
+      .then((proyectos) =>
         setProyectos(
-          proyectos.map((p: any) => ({ id: p.id, nombre: p.nombre })),
+          proyectos.map((p) => ({ id: p.id, nombre: p.nombre })),
         ),
       )
       .catch(() => {});
