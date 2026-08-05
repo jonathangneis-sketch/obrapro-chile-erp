@@ -6,6 +6,24 @@ import { useAuth } from "@/contexts/AuthContext";
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
 import { SubcontratoRepository } from "@/lib/repositories/SubcontratoRepo";
+import type { Trabajador } from "@/types/rrhh";
+import type { Subcontrato } from "@/types/subcontratos";
+
+/** Forma que esta vista de reportes consume del proyecto — subconjunto
+ * suelto de ProjectRecord (cuyo índice es `unknown`) para no encadenar
+ * casts en cada acceso de campo. */
+interface ProyectoDashboard {
+  id: string;
+  nombre: string;
+  tipo?: string;
+  cliente?: string;
+  estado?: string;
+  presupuesto?: number;
+  presupuestoTotal?: number;
+  avance?: number;
+  avanceFisico?: number;
+  fechaTermino?: string;
+}
 
 // Formatters
 const formatCLP = (amount: number) => {
@@ -42,9 +60,9 @@ export default function DashboardReportesPage() {
   const { sesion, loading: authLoading , isAnonymous } = useAuth();
   const [loading, setLoading] = useState(true);
 
-  const [proyectos, setProyectos] = useState<any[]>([]);
-  const [trabajadores, setTrabajadores] = useState<any[]>([]);
-  const [subcontratos, setSubcontratos] = useState<any[]>([]);
+  const [proyectos, setProyectos] = useState<ProyectoDashboard[]>([]);
+  const [trabajadores, setTrabajadores] = useState<Trabajador[]>([]);
+  const [subcontratos, setSubcontratos] = useState<Subcontrato[]>([]);
 
   useEffect(() => {
     if (!sesion?.organizationId || isAnonymous) return;
@@ -65,7 +83,7 @@ export default function DashboardReportesPage() {
         const subcontratoRepo = new SubcontratoRepository();
         const sData = await subcontratoRepo.listByOrganizationFlat(orgId);
 
-        setProyectos(pData);
+        setProyectos(pData as unknown as ProyectoDashboard[]);
         setTrabajadores(tData);
         setSubcontratos(sData);
       } catch (error) {
@@ -109,18 +127,21 @@ export default function DashboardReportesPage() {
   const trabActivos = trabajadores.filter(
     (t) => (t.estado || "").toLowerCase() === "activo",
   ).length;
+  // El dominio Subcontrato no rastrea "estado" ni "avance" (ver
+  // abastecimiento/subcontratos/page.tsx) — "vigente" se deriva de los
+  // certificados legales reales (F30/F30-1), no de un campo inventado.
   const subVigentes = subcontratos.filter(
-    (s) => (s.estado || "").toLowerCase() === "vigente",
+    (s) => s.tieneF30AlDia && s.tieneF30_1AlDia,
   ).length;
 
-  // Alerts Computations
+  // Alerts Computations — riesgo real de Responsabilidad Solidaria (Ley
+  // 20.123), no un umbral de "avance" que el dominio no registra.
   const alertSubcontratos = subcontratos.filter(
-    (s) =>
-      (s.avance || 0) > 90 && (s.estado || "").toLowerCase() !== "finalizado",
+    (s) => !s.tieneF30AlDia || !s.tieneF30_1AlDia,
   );
   const alertProyectos = proyectos.filter(
     (p) =>
-      isUpcoming(p.fechaTermino) &&
+      isUpcoming(p.fechaTermino || "") &&
       (p.estado || "").toLowerCase() !== "terminado" &&
       (p.estado || "").toLowerCase() !== "finalizado",
   );
@@ -420,7 +441,7 @@ export default function DashboardReportesPage() {
                         {p.cliente || "N/A"}
                       </td>
                       <td style={{ padding: "1rem", fontSize: "0.875rem" }}>
-                        {formatCLP(p.presupuestoTotal || p.presupuesto)}
+                        {formatCLP(p.presupuestoTotal || p.presupuesto || 0)}
                       </td>
                       <td style={{ padding: "1rem", fontSize: "0.875rem" }}>
                         <div
@@ -461,8 +482,8 @@ export default function DashboardReportesPage() {
                             borderRadius: "9999px",
                             fontSize: "0.75rem",
                             fontWeight: 600,
-                            border: `1px solid ${getProyBadgeColor(p.estado)}`,
-                            color: getProyBadgeColor(p.estado),
+                            border: `1px solid ${getProyBadgeColor(p.estado || "")}`,
+                            color: getProyBadgeColor(p.estado || ""),
                           }}
                         >
                           {p.estado || "Desconocido"}
@@ -599,7 +620,7 @@ export default function DashboardReportesPage() {
                           fontWeight: 500,
                         }}
                       >
-                        {t.nombre}
+                        {`${t.nombres} ${t.apellidos}`.trim()}
                       </td>
                       <td
                         style={{
@@ -616,7 +637,7 @@ export default function DashboardReportesPage() {
                           fontSize: "0.875rem",
                         }}
                       >
-                        {t.cargo || "N/A"}
+                        {t.cargoId || "N/A"}
                       </td>
                       <td
                         style={{
@@ -710,7 +731,7 @@ export default function DashboardReportesPage() {
                         color: "var(--text-primary)",
                       }}
                     >
-                      Posible Finiquito Próximo
+                      Certificados Laborales Pendientes
                     </p>
                     <p
                       style={{
@@ -719,8 +740,9 @@ export default function DashboardReportesPage() {
                         color: "var(--text-secondary)",
                       }}
                     >
-                      Subcontrato: <strong>{s.empresa}</strong> al {s.avance}%
-                      de avance.
+                      Subcontrato: <strong>{s.razonSocial}</strong> con
+                      F30/F30-1 vencido — riesgo de Responsabilidad Solidaria
+                      (Ley 20.123).
                     </p>
                   </div>
                 ))}
@@ -753,7 +775,7 @@ export default function DashboardReportesPage() {
                       }}
                     >
                       Proyecto: <strong>{p.nombre}</strong> (Cierre estipulado:{" "}
-                      {formatDate(p.fechaTermino)})
+                      {formatDate(p.fechaTermino || "")})
                     </p>
                   </div>
                 ))}
