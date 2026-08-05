@@ -182,7 +182,7 @@ export default function CubicacionesPage() {
     id: string;
     partidaId: string;
   };
-  const { user } = useAuth();
+  const { sesion } = useAuth();
   const router = useRouter();
 
   const [partida, setPartida] = useState<Partida | null>(null);
@@ -191,6 +191,11 @@ export default function CubicacionesPage() {
   const [saving, setSaving] = useState(false);
 
   const form = useForm<FormValues>({
+    // zodResolver + z.coerce en una discriminated union: el tipo de ENTRADA
+    // de z.coerce.number() es `unknown` (antes de coercionar), pero
+    // useForm<FormValues> espera el tipo de SALIDA (number) -- fricción de
+    // tipos conocida y documentada de @hookform/resolvers con zod, no un
+    // error real (en runtime coerciona y valida correctamente).
     resolver: zodResolver(formSchema) as any,
     defaultValues: DEFAULT_VALUES as any,
   });
@@ -210,11 +215,23 @@ export default function CubicacionesPage() {
   // ── ON SNAPSHOT ────────────────────────────────────────────────
 
   useEffect(() => {
-    if (!(user as any)?.empresaId || !proyectoId || !partidaId) return;
+    // ⚠ Bug crítico corregido (05-ago-2026): antes verificaba
+    // `(user as any).empresaId` -- una propiedad que NO existe en el User
+    // de Firebase (silenciada por el cast a `any`). La condición era
+    // SIEMPRE verdadera (`!undefined`), así que este efecto retornaba
+    // temprano en cada carga y jamás llamaba a subscribePartida ni a
+    // subscribeCubicaciones: la página de cubicación por partida (el WEDGE
+    // que alimenta el presupuesto) nunca mostraba datos. La tenencia real
+    // vive en `sesion.organizationId` (ver AuthContext.tsx), nunca en
+    // `user` -- CubicacionRepository ni siquiera usa este parámetro
+    // (marcado `_empresaId`, ignorado, conservado solo por compatibilidad
+    // de firma), así que cualquier valor lo destraba; el problema era
+    // puramente el guard roto de esta página.
+    if (!sesion?.organizationId || !proyectoId || !partidaId) return;
 
     // Listen to Partida
     const unsubPartida = CubicacionRepository.subscribePartida(
-      (user as any).empresaId,
+      sesion.organizationId,
       proyectoId,
       partidaId,
       (p) => setPartida(p),
@@ -222,7 +239,7 @@ export default function CubicacionesPage() {
 
     // Listen to Cubicaciones
     const unsubCubicaciones = CubicacionRepository.subscribeCubicaciones(
-      (user as any).empresaId,
+      sesion.organizationId,
       proyectoId,
       partidaId,
       (data) => {
@@ -235,31 +252,31 @@ export default function CubicacionesPage() {
       unsubPartida();
       unsubCubicaciones();
     };
-  }, [(user as any)?.empresaId, proyectoId, partidaId]);
+  }, [sesion?.organizationId, proyectoId, partidaId]);
 
   // ── HANDLERS ───────────────────────────────────────────────────
 
   const onSubmit = async (data: FormValues) => {
-    if (!(user as any)?.empresaId) return;
+    if (!sesion?.organizationId) return;
     setSaving(true);
     try {
       await CubicacionRepository.guardarYActualizarPartida(
-        (user as any).empresaId,
+        sesion.organizationId,
         proyectoId,
         partidaId,
         data as unknown as CubicacionInput,
       );
       toast?.success?.("Memoria guardada y APU actualizado");
       form.reset({ tipo: watchTipo as any, nombre: "", multiplicador: 1 });
-    } catch (err: any) {
-      toast?.error?.("Error al guardar: " + err.message);
+    } catch (err) {
+      toast?.error?.("Error al guardar: " + (err instanceof Error ? err.message : String(err)));
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async (cubiId: string) => {
-    if (!(user as any)?.empresaId) return;
+    if (!sesion?.organizationId) return;
     if (
       !window.confirm(
         "¿Eliminar esta cubicación? Restará la cantidad del APU permanentemente.",
@@ -269,14 +286,14 @@ export default function CubicacionesPage() {
 
     try {
       await CubicacionRepository.eliminarCubicacionYActualizarPartida(
-        (user as any).empresaId,
+        sesion.organizationId,
         proyectoId,
         partidaId,
         cubiId,
       );
       toast?.success?.("Eliminada correctamente");
-    } catch (err: any) {
-      toast?.error?.("Error al eliminar: " + err.message);
+    } catch (err) {
+      toast?.error?.("Error al eliminar: " + (err instanceof Error ? err.message : String(err)));
     }
   };
 
@@ -403,7 +420,7 @@ export default function CubicacionesPage() {
                 <FormField
                   control={form.control}
                   name="tipo"
-                  render={({ field }: { field: any }) => (
+                  render={({ field }) => (
                     <FormItem>
                       <FormLabel>Tipo de Matemática</FormLabel>
                       <Select
@@ -453,7 +470,7 @@ export default function CubicacionesPage() {
                 <FormField
                   control={form.control}
                   name="nombre"
-                  render={({ field }: { field: any }) => (
+                  render={({ field }) => (
                     <FormItem>
                       <FormLabel>Nombre / Ubicación</FormLabel>
                       <FormControl>
@@ -470,7 +487,7 @@ export default function CubicacionesPage() {
                     <FormField
                       control={form.control}
                       name="largo"
-                      render={({ field }: { field: any }) => (
+                      render={({ field }) => (
                         <FormItem>
                           <FormLabel>Largo (m)</FormLabel>
                           <FormControl>
@@ -482,7 +499,7 @@ export default function CubicacionesPage() {
                     <FormField
                       control={form.control}
                       name="ancho"
-                      render={({ field }: { field: any }) => (
+                      render={({ field }) => (
                         <FormItem>
                           <FormLabel>Ancho (m)</FormLabel>
                           <FormControl>
@@ -494,7 +511,7 @@ export default function CubicacionesPage() {
                     <FormField
                       control={form.control}
                       name="alto"
-                      render={({ field }: { field: any }) => (
+                      render={({ field }) => (
                         <FormItem>
                           <FormLabel>Alto (m)</FormLabel>
                           <FormControl>
@@ -511,7 +528,7 @@ export default function CubicacionesPage() {
                     <FormField
                       control={form.control}
                       name="largo"
-                      render={({ field }: { field: any }) => (
+                      render={({ field }) => (
                         <FormItem>
                           <FormLabel>Largo Total (m)</FormLabel>
                           <FormControl>
@@ -529,7 +546,7 @@ export default function CubicacionesPage() {
                       <FormField
                         control={form.control}
                         name="largo"
-                        render={({ field }: { field: any }) => (
+                        render={({ field }) => (
                           <FormItem>
                             <FormLabel>Largo Base (m)</FormLabel>
                             <FormControl>
@@ -541,7 +558,7 @@ export default function CubicacionesPage() {
                       <FormField
                         control={form.control}
                         name="alto"
-                        render={({ field }: { field: any }) => (
+                        render={({ field }) => (
                           <FormItem>
                             <FormLabel>Alto Base (m)</FormLabel>
                             <FormControl>
@@ -582,7 +599,7 @@ export default function CubicacionesPage() {
                           <FormField
                             control={form.control}
                             name={`vanos.${index}.nombre` as never}
-                            render={({ field }: { field: any }) => (
+                            render={({ field }) => (
                               <FormItem>
                                 <FormControl>
                                   <Input placeholder="Ventana" {...field} />
@@ -593,7 +610,7 @@ export default function CubicacionesPage() {
                           <FormField
                             control={form.control}
                             name={`vanos.${index}.largo` as never}
-                            render={({ field }: { field: any }) => (
+                            render={({ field }) => (
                               <FormItem>
                                 <FormControl>
                                   <Input
@@ -609,7 +626,7 @@ export default function CubicacionesPage() {
                           <FormField
                             control={form.control}
                             name={`vanos.${index}.alto` as never}
-                            render={({ field }: { field: any }) => (
+                            render={({ field }) => (
                               <FormItem>
                                 <FormControl>
                                   <Input
@@ -625,7 +642,7 @@ export default function CubicacionesPage() {
                           <FormField
                             control={form.control}
                             name={`vanos.${index}.multiplicador` as never}
-                            render={({ field }: { field: any }) => (
+                            render={({ field }) => (
                               <FormItem>
                                 <FormControl>
                                   <Input
@@ -657,7 +674,7 @@ export default function CubicacionesPage() {
                     <FormField
                       control={form.control}
                       name="diametro"
-                      render={({ field }: { field: any }) => (
+                      render={({ field }) => (
                         <FormItem>
                           <FormLabel>Diámetro Comercial ($\phi$ mm)</FormLabel>
                           <Select
@@ -687,7 +704,7 @@ export default function CubicacionesPage() {
                       <FormField
                         control={form.control}
                         name="longitudNominal"
-                        render={({ field }: { field: any }) => (
+                        render={({ field }) => (
                           <FormItem>
                             <FormLabel>Long. Corte (m)</FormLabel>
                             <FormControl>
@@ -699,7 +716,7 @@ export default function CubicacionesPage() {
                       <FormField
                         control={form.control}
                         name="cantidadBarras"
-                        render={({ field }: { field: any }) => (
+                        render={({ field }) => (
                           <FormItem>
                             <FormLabel>Cant. Barras</FormLabel>
                             <FormControl>
@@ -711,7 +728,7 @@ export default function CubicacionesPage() {
                       <FormField
                         control={form.control}
                         name="traslapePorcentaje"
-                        render={({ field }: { field: any }) => (
+                        render={({ field }) => (
                           <FormItem>
                             <FormLabel>Traslape (%)</FormLabel>
                             <FormControl>
@@ -723,7 +740,7 @@ export default function CubicacionesPage() {
                       <FormField
                         control={form.control}
                         name="perdidaPorcentaje"
-                        render={({ field }: { field: any }) => (
+                        render={({ field }) => (
                           <FormItem>
                             <FormLabel>Pérdida (%)</FormLabel>
                             <FormControl>
@@ -739,16 +756,16 @@ export default function CubicacionesPage() {
                 {/* ── LOTE 1 ── */}
                 {watchTipo === "radier" && (
                   <div className="grid grid-cols-2 gap-2">
-                    <FormField control={form.control} name="largo" render={({ field }: { field: any }) => (
+                    <FormField control={form.control} name="largo" render={({ field }) => (
                       <FormItem><FormLabel>Largo (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
                     )} />
-                    <FormField control={form.control} name="ancho" render={({ field }: { field: any }) => (
+                    <FormField control={form.control} name="ancho" render={({ field }) => (
                       <FormItem><FormLabel>Ancho (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
                     )} />
-                    <FormField control={form.control} name="espesorCapaM" render={({ field }: { field: any }) => (
+                    <FormField control={form.control} name="espesorCapaM" render={({ field }) => (
                       <FormItem><FormLabel>Espesor (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
                     )} />
-                    <FormField control={form.control} name="mallaKgM2" render={({ field }: { field: any }) => (
+                    <FormField control={form.control} name="mallaKgM2" render={({ field }) => (
                       <FormItem><FormLabel>Malla ACMA (kg/m²) opcional</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
                     )} />
                   </div>
@@ -756,21 +773,21 @@ export default function CubicacionesPage() {
 
                 {watchTipo === "muro_contencion" && (
                   <div className="grid grid-cols-2 gap-2">
-                    <FormField control={form.control} name="largo" render={({ field }: { field: any }) => (
+                    <FormField control={form.control} name="largo" render={({ field }) => (
                       <FormItem><FormLabel>Largo del Muro (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
                     )} />
                     <div className="col-span-2 text-xs font-bold mt-2 border-b pb-1">Pantalla</div>
-                    <FormField control={form.control} name="alturaPantallaM" render={({ field }: { field: any }) => (
+                    <FormField control={form.control} name="alturaPantallaM" render={({ field }) => (
                       <FormItem><FormLabel>Altura (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
                     )} />
-                    <FormField control={form.control} name="espesorPantallaM" render={({ field }: { field: any }) => (
+                    <FormField control={form.control} name="espesorPantallaM" render={({ field }) => (
                       <FormItem><FormLabel>Espesor (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
                     )} />
                     <div className="col-span-2 text-xs font-bold mt-2 border-b pb-1">Zapata</div>
-                    <FormField control={form.control} name="anchoZapataM" render={({ field }: { field: any }) => (
+                    <FormField control={form.control} name="anchoZapataM" render={({ field }) => (
                       <FormItem><FormLabel>Ancho (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
                     )} />
-                    <FormField control={form.control} name="altoZapataM" render={({ field }: { field: any }) => (
+                    <FormField control={form.control} name="altoZapataM" render={({ field }) => (
                       <FormItem><FormLabel>Alto/Espesor (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
                     )} />
                   </div>
@@ -778,19 +795,19 @@ export default function CubicacionesPage() {
 
                 {watchTipo === "escalera_hormigon" && (
                   <div className="grid grid-cols-2 gap-2">
-                    <FormField control={form.control} name="nPeldanos" render={({ field }: { field: any }) => (
+                    <FormField control={form.control} name="nPeldanos" render={({ field }) => (
                       <FormItem><FormLabel>Nº Peldaños</FormLabel><FormControl><Input type="number" {...field} /></FormControl></FormItem>
                     )} />
-                    <FormField control={form.control} name="anchoEscaleraM" render={({ field }: { field: any }) => (
+                    <FormField control={form.control} name="anchoEscaleraM" render={({ field }) => (
                       <FormItem><FormLabel>Ancho Útil (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
                     )} />
-                    <FormField control={form.control} name="huellaM" render={({ field }: { field: any }) => (
+                    <FormField control={form.control} name="huellaM" render={({ field }) => (
                       <FormItem><FormLabel>Huella (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
                     )} />
-                    <FormField control={form.control} name="contrahuellaM" render={({ field }: { field: any }) => (
+                    <FormField control={form.control} name="contrahuellaM" render={({ field }) => (
                       <FormItem><FormLabel>Contrahuella (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
                     )} />
-                    <FormField control={form.control} name="espesorLosaM" render={({ field }: { field: any }) => (
+                    <FormField control={form.control} name="espesorLosaM" render={({ field }) => (
                       <FormItem><FormLabel>Espesor Losa (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
                     )} />
                   </div>
@@ -798,16 +815,16 @@ export default function CubicacionesPage() {
 
                 {watchTipo === "excavacion_zanja" && (
                   <div className="grid grid-cols-2 gap-2">
-                    <FormField control={form.control} name="largo" render={({ field }: { field: any }) => (
+                    <FormField control={form.control} name="largo" render={({ field }) => (
                       <FormItem><FormLabel>Largo (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
                     )} />
-                    <FormField control={form.control} name="ancho" render={({ field }: { field: any }) => (
+                    <FormField control={form.control} name="ancho" render={({ field }) => (
                       <FormItem><FormLabel>Ancho (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
                     )} />
-                    <FormField control={form.control} name="profundidadM" render={({ field }: { field: any }) => (
+                    <FormField control={form.control} name="profundidadM" render={({ field }) => (
                       <FormItem><FormLabel>Profundidad (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
                     )} />
-                    <FormField control={form.control} name="factorEsponjamiento" render={({ field }: { field: any }) => (
+                    <FormField control={form.control} name="factorEsponjamiento" render={({ field }) => (
                       <FormItem><FormLabel>Esponjamiento</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
                     )} />
                   </div>
@@ -815,7 +832,7 @@ export default function CubicacionesPage() {
 
                 {watchTipo === "pavimento_capa" && (
                   <div className="grid grid-cols-2 gap-2">
-                    <FormField control={form.control} name="tipoBase" render={({ field }: { field: any }) => (
+                    <FormField control={form.control} name="tipoBase" render={({ field }) => (
                       <FormItem className="col-span-2"><FormLabel>Capa</FormLabel>
                         <Select onValueChange={field.onChange} defaultValue={field.value}>
                           <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
@@ -828,13 +845,13 @@ export default function CubicacionesPage() {
                         </Select>
                       </FormItem>
                     )} />
-                    <FormField control={form.control} name="largo" render={({ field }: { field: any }) => (
+                    <FormField control={form.control} name="largo" render={({ field }) => (
                       <FormItem><FormLabel>Largo (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
                     )} />
-                    <FormField control={form.control} name="ancho" render={({ field }: { field: any }) => (
+                    <FormField control={form.control} name="ancho" render={({ field }) => (
                       <FormItem><FormLabel>Ancho (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
                     )} />
-                    <FormField control={form.control} name="espesorCapaM" render={({ field }: { field: any }) => (
+                    <FormField control={form.control} name="espesorCapaM" render={({ field }) => (
                       <FormItem><FormLabel>Espesor (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
                     )} />
                   </div>
@@ -849,7 +866,7 @@ export default function CubicacionesPage() {
                 {/* ── LOTE 2 ── */}
                 {watchTipo === "acero_estructural_perfil" && (
                   <div className="space-y-4">
-                    <FormField control={form.control} name="designacionPerfil" render={({ field }: { field: any }) => (
+                    <FormField control={form.control} name="designacionPerfil" render={({ field }) => (
                       <FormItem>
                         <FormLabel>Designación (Catálogo)</FormLabel>
                         <Select
@@ -878,17 +895,17 @@ export default function CubicacionesPage() {
                       </FormItem>
                     )} />
                     <div className="grid grid-cols-2 gap-2">
-                      <FormField control={form.control} name="largo" render={({ field }: { field: any }) => (
+                      <FormField control={form.control} name="largo" render={({ field }) => (
                         <FormItem><FormLabel>Largo Total (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
                       )} />
-                      <FormField control={form.control} name="pesoLinealKgM" render={({ field }: { field: any }) => (
+                      <FormField control={form.control} name="pesoLinealKgM" render={({ field }) => (
                         <FormItem><FormLabel>Peso (kg/m) tabulado</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
                       )} />
                       <div className="col-span-2 text-xs text-blue-600 mt-1">O usar geometría (si kg/m es vacío):</div>
-                      <FormField control={form.control} name="desarrolloM" render={({ field }: { field: any }) => (
+                      <FormField control={form.control} name="desarrolloM" render={({ field }) => (
                         <FormItem><FormLabel>Desarrollo (m)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>
                       )} />
-                      <FormField control={form.control} name="espesorPerfilM" render={({ field }: { field: any }) => (
+                      <FormField control={form.control} name="espesorPerfilM" render={({ field }) => (
                         <FormItem><FormLabel>Espesor Chapa (m)</FormLabel><FormControl><Input type="number" step="0.001" {...field} /></FormControl></FormItem>
                       )} />
                     </div>
@@ -899,7 +916,7 @@ export default function CubicacionesPage() {
                   <FormField
                     control={form.control}
                     name="multiplicador"
-                    render={({ field }: { field: any }) => (
+                    render={({ field }) => (
                       <FormItem>
                         <FormLabel>
                           Multiplicador General (Repeticiones)
