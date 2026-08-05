@@ -283,6 +283,31 @@ export default function PreviredMutualPage() {
         </div>
       </div>
 
+      {/* ── Banner: valores estimados ─────────────────────────────────────────── */}
+      <div
+        className="flex items-start gap-3 p-4 rounded-2xl text-[13px] font-medium"
+        style={{
+          background: "color-mix(in srgb, var(--primary) 8%, transparent)",
+          border: "1px solid color-mix(in srgb, var(--primary) 20%, transparent)",
+          color: "var(--text-secondary)",
+        }}
+      >
+        <AlertCircle
+          size={18}
+          strokeWidth={2.5}
+          style={{ color: "var(--primary)", marginTop: 1, flexShrink: 0 }}
+        />
+        <span>
+          <strong style={{ color: "var(--text-primary)" }}>
+            Montos calculados desde sueldo base de la ficha del trabajador.
+          </strong>{" "}
+          Para valores exactos y legalmente vinculantes, emita las liquidaciones del período en
+          el módulo de{" "}
+          <strong style={{ color: "var(--primary)" }}>Liquidaciones</strong>{" "}
+          y el sistema usará esos importes confirmados.
+        </span>
+      </div>
+
       {!summary || summary.totalTrabajadores === 0 ? (
         <div className="p-16 text-center bg-[var(--bg-surface)] border-2 border-dashed border-[var(--border-subtle)] rounded-[2rem] flex flex-col items-center">
           <div className="w-16 h-16 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center mb-4">
