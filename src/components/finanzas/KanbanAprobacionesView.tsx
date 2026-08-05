@@ -293,9 +293,10 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
         dict[s.id] = s;
       });
       setSubcontratos(dict);
-    } catch (error: any) {
+    } catch (error) {
       console.error(error);
-      toast.error("Error al cargar subcontratos: " + (error.message || "Error desconocido"));
+      const msg = error instanceof Error ? error.message : "Error desconocido";
+      toast.error("Error al cargar subcontratos: " + msg);
     } finally {
       setLoading(false);
     }
@@ -343,9 +344,10 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
       setShowModal(false);
       setForm({ subcontratoId: "", montoNetoCobrado: "", descripcion: "" });
       await loadData();
-    } catch (error: any) {
+    } catch (error) {
       console.error(error);
-      toast.error("No se pudo registrar el estado de pago. " + (error.message || "Inténtalo de nuevo."));
+      const msg = error instanceof Error ? error.message : "Inténtalo de nuevo.";
+      toast.error("No se pudo registrar el estado de pago. " + msg);
     } finally {
       setSaving(false);
     }
@@ -384,12 +386,13 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
         firmaData,
       );
       await loadData();
-    } catch (error: any) {
+    } catch (error) {
       console.error(error);
-      if (error.message?.includes("ComplianceError")) {
-        setBlockAlert(error.message);
+      const errMsg = error instanceof Error ? error.message : undefined;
+      if (errMsg?.includes("ComplianceError")) {
+        setBlockAlert(errMsg);
       } else {
-        const msg = "Error en backend: " + (error.message || "No se pudo actualizar el estado");
+        const msg = "Error en backend: " + (errMsg || "No se pudo actualizar el estado");
         setBlockAlert(msg);
         toast.error(msg);
       }

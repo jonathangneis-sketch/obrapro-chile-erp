@@ -4,13 +4,13 @@ import React, { useState } from 'react';
 import { Search, Filter, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
-import { LicitacionCard } from '@/components/licitaciones/LicitacionCard';
+import { LicitacionCard, type LicitacionMercadoPublico } from '@/components/licitaciones/LicitacionCard';
 
 export function LicitacionesClient() {
   const { user } = useAuth();
   const [fecha, setFecha] = useState(new Date().toISOString().split('T')[0]); // YYYY-MM-DD
   const [keyword, setKeyword] = useState('');
-  const [licitaciones, setLicitaciones] = useState<any[]>([]);
+  const [licitaciones, setLicitaciones] = useState<LicitacionMercadoPublico[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [importing, setImporting] = useState<string | null>(null);
@@ -39,16 +39,16 @@ export function LicitacionesClient() {
         throw new Error(data.message || 'Error al obtener licitaciones.');
       }
 
-      let filtered = data.Listado || [];
+      let filtered: LicitacionMercadoPublico[] = data.Listado || [];
       if (keyword.trim()) {
         const lowerKw = keyword.toLowerCase();
-        filtered = filtered.filter((l: any) =>
+        filtered = filtered.filter((l) =>
           l.Nombre.toLowerCase().includes(lowerKw) || l.CodigoEstado.toString().includes(lowerKw) || l.CodigoExterno.toLowerCase().includes(lowerKw)
         );
       }
       setLicitaciones(filtered);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
     } finally {
       setIsLoading(false);
     }
@@ -56,7 +56,7 @@ export function LicitacionesClient() {
 
   // Importa una licitación REAL como proyecto en la organización (vía /api/projects,
   // que valida sesión, organización y límite de plan). No inserta datos falsos.
-  const handleImport = async (lic: any) => {
+  const handleImport = async (lic: LicitacionMercadoPublico) => {
     if (!user || importing) return;
     setImporting(lic.CodigoExterno);
     const t = toast.loading('Importando licitación como proyecto…');
@@ -79,8 +79,8 @@ export function LicitacionesClient() {
       const d = await res.json();
       if (!res.ok) throw new Error(d.error || 'No se pudo importar la licitación.');
       toast.success(`"${lic.Nombre.slice(0, 40)}…" importada a tus proyectos.`, { id: t, duration: 4000 });
-    } catch (err: any) {
-      toast.error(err.message || 'Error al importar la licitación.', { id: t });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Error al importar la licitación.', { id: t });
     } finally {
       setImporting(null);
     }

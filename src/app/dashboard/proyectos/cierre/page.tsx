@@ -54,11 +54,11 @@ export default function CierrePage() {
         const docs = await projectRepo.listByOrganization(
           sesion.organizationId,
         );
-        const cierreDocs = docs.filter((d: any) => d.estado === "cierre");
+        const cierreDocs = docs.filter((d) => d.estado === "cierre");
         cierreDocs.sort(
-          (a: any, b: any) =>
-            new Date(b.actualizadoEn || 0).getTime() -
-            new Date(a.actualizadoEn || 0).getTime(),
+          (a, b) =>
+            new Date((b.actualizadoEn as string) || 0).getTime() -
+            new Date((a.actualizadoEn as string) || 0).getTime(),
         );
         setItems(cierreDocs as unknown as Proyecto[]);
       } catch (error) {

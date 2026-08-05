@@ -87,7 +87,7 @@ export async function PUT(
     
     // Instead of using apuService.updateAPU, we need to do the update via adminDb
     // Calculate new values:
-    const mergedAPU = { ...(existing as any), ...body };
+    const mergedAPU = { ...existing, ...body };
     const recalculated = apuService.calculateDirectCost(mergedAPU);
     
     const { detalles, ...cabecera } = recalculated;
@@ -103,7 +103,7 @@ export async function PUT(
     if (detalles) {
       // First, get all existing details to delete the ones that were removed
       const existingDetalles = await docRef.collection("detalles").get();
-      const newDetallesIds = new Set(detalles.map((d: any) => d.id));
+      const newDetallesIds = new Set(detalles.map((d) => d.id));
       
       existingDetalles.docs.forEach((docSnap) => {
         if (!newDetallesIds.has(docSnap.id)) {
@@ -112,7 +112,7 @@ export async function PUT(
       });
 
       // Update or set current details
-      detalles.forEach((detalle: any) => {
+      detalles.forEach((detalle) => {
         batch.set(docRef.collection("detalles").doc(detalle.id), detalle);
       });
     }

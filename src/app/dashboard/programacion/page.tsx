@@ -3,7 +3,10 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { db } from "@/lib/firebase";
-import { DashboardRepository } from "@/lib/repositories/DashboardRepository";
+import {
+  DashboardRepository,
+  type DashboardProyectoDoc,
+} from "@/lib/repositories/DashboardRepository";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   CalendarDays,
@@ -112,10 +115,11 @@ export default function ProgramacionPage() {
 
     const fetchProyectos = async () => {
       try {
-        const snapDocs = await DashboardRepository.getDashboardProyectos(
-          sesion.organizationId,
-        );
-        const lista: ProyectoGantt[] = snapDocs.map((d: any) => ({
+        const snapDocs =
+          await DashboardRepository.getDashboardProyectos<DashboardProyectoDoc>(
+            sesion.organizationId,
+          );
+        const lista: ProyectoGantt[] = snapDocs.map((d) => ({
           id: d.id,
           nombre: d.nombre ?? "Sin nombre",
           avance: d.avance ?? 0,

@@ -46,15 +46,17 @@ export function useRiesgosKPIs(): RiesgosKPIs {
 
     try {
       const [rdisData, ncrsData] = await Promise.all([
-        DashboardRepository.getRdis(organizationId),
-        DashboardRepository.getNoConformidades(organizationId),
+        DashboardRepository.getRdis<{ estado?: string }>(organizationId),
+        DashboardRepository.getNoConformidades<{ estado?: string }>(
+          organizationId,
+        ),
       ]);
 
       const rdiAbiertas = rdisData.filter(
-        (d: any) => d.estado === "Abierta",
+        (d) => d.estado === "Abierta",
       ).length;
       const ncrPendientes = ncrsData.filter(
-        (d: any) => d.estado === "Abierta" || d.estado === "En revisión",
+        (d) => d.estado === "Abierta" || d.estado === "En revisión",
       ).length;
 
       setData({

@@ -55,12 +55,12 @@ export default function HistoricoPage() {
           sesion.organizationId,
         );
         const historicoDocs = docs.filter(
-          (d: any) => d.estado === "completado",
+          (d) => d.estado === "completado",
         );
         historicoDocs.sort(
-          (a: any, b: any) =>
-            new Date(b.fechaTermino || 0).getTime() -
-            new Date(a.fechaTermino || 0).getTime(),
+          (a, b) =>
+            new Date((b.fechaTermino as string) || 0).getTime() -
+            new Date((a.fechaTermino as string) || 0).getTime(),
         );
         setItems(historicoDocs as unknown as Proyecto[]);
       } catch (error) {

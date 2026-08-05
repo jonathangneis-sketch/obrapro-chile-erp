@@ -2,9 +2,20 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Building, Calendar, ChevronRight, Hash, Loader2, FolderPlus } from 'lucide-react';
 
+/** Forma de un ítem de `Listado` en la respuesta de la API de Mercado
+ * Público (ChileCompra) — ver /api/mercadopublico. Campos opcionales
+ * porque la API externa no garantiza presencia de todos ellos. */
+export interface LicitacionMercadoPublico {
+  CodigoExterno: string;
+  CodigoEstado: number;
+  Nombre: string;
+  Institucion?: string;
+  FechaCierre?: string;
+}
+
 interface LicitacionCardProps {
-  data: any;
-  onImport?: (data: any) => void;
+  data: LicitacionMercadoPublico;
+  onImport?: (data: LicitacionMercadoPublico) => void;
   importing?: boolean;
 }
 

@@ -14,7 +14,10 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { db } from "@/lib/firebase";
-import { DashboardRepository } from "@/lib/repositories/DashboardRepository";
+import {
+  DashboardRepository,
+  type DashboardProyectoDoc,
+} from "@/lib/repositories/DashboardRepository";
 import { useAuth } from "@/contexts/AuthContext";
 
 // ── Tipos públicos del hook ───────────────────────────────────────────────────
@@ -109,7 +112,9 @@ export function useDashboardData(): DashboardData {
     try {
       // ── CONSULTA 1: Proyectos de la organización ─────────────────────────
       const proyectosDocs =
-        await DashboardRepository.getDashboardProyectos(organizationId);
+        await DashboardRepository.getDashboardProyectos<DashboardProyectoDoc>(
+          organizationId,
+        );
 
       let proyectosActivos = 0;
       let proyectosEnEstudio = 0;
