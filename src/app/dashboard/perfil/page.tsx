@@ -6,35 +6,44 @@ import {
   Settings,
   LogOut,
   Shield,
-  Clock,
   Key,
   Activity,
   Cpu,
   Mail,
   Palette,
   ChevronRight,
-  RefreshCw,
   Check,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import {
-  useTheme,
-  type ThemeId,
-  type ThemeDefinition,
-} from "@/contexts/ThemeContext";
-import { cn } from "@/lib/utils";
+import { useTheme, type ThemeId, type ThemeDefinition } from "@/contexts/ThemeContext";
 import Link from "next/link";
+import { toast } from "sonner";
+
+/** Nombre humano del proveedor de autenticación de Firebase. */
+function nombreProveedor(providerId?: string): string {
+  switch (providerId) {
+    case "google.com":
+      return "Google";
+    case "password":
+      return "Correo y contraseña";
+    default:
+      return providerId || "Desconocido";
+  }
+}
 
 export default function PerfilPage() {
-  const { user, signOut } = useAuth();
-  const { themes, themeDefinition, setTheme, isDark } = useTheme();
+  const { user, signOut, resetPassword } = useAuth();
+  const { themes, themeDefinition, setTheme } = useTheme();
   const [activeSection, setActiveSection] = useState<
     "cuenta" | "apariencia" | "seguridad"
   >("cuenta");
+  const [enviandoReset, setEnviandoReset] = useState(false);
 
   const nombre = user?.displayName || "Usuario";
   const email = user?.email || "sin correo";
   const inicial = nombre[0]?.toUpperCase() ?? "U";
+  const esCuentaConContrasena =
+    user?.providerData?.[0]?.providerId === "password";
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-16 pt-2">
@@ -193,75 +202,22 @@ export default function PerfilPage() {
             </div>
           </div>
 
-          {/* Actividad reciente */}
+          {/* Actividad reciente — aún no hay un log de auditoría por usuario
+              (antes esta sección mostraba 4 entradas hardcodeadas que nunca
+              cambiaban, con un botón de refrescar sin acción real). Se
+              retira hasta tener una fuente real de eventos. */}
           <div className="card-enterprise p-5">
-            <div className="flex items-center justify-between mb-4">
-              <h2
-                className="text-sm font-semibold flex items-center gap-2"
-                style={{ color: "#64748B" }}
-              >
-                <Activity size={14} style={{ color: "#94A3B8" }} /> Actividad
-                reciente
-              </h2>
-              <button
-                className="p-1.5 rounded-lg transition-colors"
-                style={{ color: "#94A3B8" }}
-              >
-                <RefreshCw size={13} />
-              </button>
-            </div>
-            <div className="space-y-2">
-              {[
-                {
-                  accion: "Acceso exitoso",
-                  sistema: "Dashboard",
-                  hora: "14:22",
-                },
-                {
-                  accion: "Cálculo Eléctrico",
-                  sistema: "Herramientas",
-                  hora: "12:05",
-                },
-                {
-                  accion: "Consulta Gas DS 66",
-                  sistema: "Herramientas",
-                  hora: "11:48",
-                },
-                {
-                  accion: "Proyecto creado",
-                  sistema: "Proyectos",
-                  hora: "09:30",
-                },
-              ].map((log, i) => (
-                <div
-                  key={i}
-                  className="flex items-center gap-3 py-2.5 last:border-0"
-                  style={{ borderBottom: "1px solid rgba(226,232,240,0.6)" }}
-                >
-                  <div
-                    className="w-1.5 h-1.5 rounded-full shrink-0"
-                    style={{ background: "#2D6BE4" }}
-                  />
-                  <div className="flex-1 min-w-0">
-                    <p
-                      className="text-xs font-medium truncate"
-                      style={{ color: "#64748B" }}
-                    >
-                      {log.accion}
-                    </p>
-                    <p className="text-[10px]" style={{ color: "#94A3B8" }}>
-                      {log.sistema}
-                    </p>
-                  </div>
-                  <span
-                    className="text-[10px] shrink-0"
-                    style={{ color: "#94A3B8" }}
-                  >
-                    {log.hora}
-                  </span>
-                </div>
-              ))}
-            </div>
+            <h2
+              className="text-sm font-semibold mb-2 flex items-center gap-2"
+              style={{ color: "#64748B" }}
+            >
+              <Activity size={14} style={{ color: "#94A3B8" }} /> Actividad
+              reciente
+            </h2>
+            <p className="text-xs" style={{ color: "#94A3B8" }}>
+              Aún no disponible — este registro requiere un log de auditoría
+              por usuario que todavía no existe en el sistema.
+            </p>
           </div>
 
           {/* Accesos rápidos */}
@@ -279,11 +235,6 @@ export default function PerfilPage() {
                   label: "Ir a Proyectos",
                   href: "/dashboard/proyectos",
                   icon: Cpu,
-                },
-                {
-                  label: "Herramientas",
-                  href: "/dashboard/proyectos",
-                  icon: Settings,
                 },
                 {
                   label: "Academia IA",
@@ -444,14 +395,15 @@ export default function PerfilPage() {
               {[
                 {
                   label: "Autenticación",
-                  value: "Google / Firebase",
+                  value: nombreProveedor(user?.providerData?.[0]?.providerId),
                   ok: true,
                 },
-                { label: "2FA", value: "No configurado", ok: false },
                 { label: "Sesión", value: "Activa", ok: true },
                 {
                   label: "Último acceso",
-                  value: "Hace unos momentos",
+                  value: user?.metadata?.lastSignInTime
+                    ? new Date(user.metadata.lastSignInTime).toLocaleString("es-CL")
+                    : "—",
                   ok: true,
                 },
               ].map(({ label, value, ok }) => (
@@ -489,17 +441,47 @@ export default function PerfilPage() {
               <Key size={14} style={{ color: "#94A3B8" }} /> Acceso y sesión
             </h2>
             <div className="space-y-2">
-              <button
-                className="w-full flex items-center justify-between px-4 py-3 rounded-xl border transition-colors group"
-                style={{
-                  borderColor: "rgba(226,232,240,0.6)",
-                  background: "#F8FAFC",
-                  color: "#64748B",
-                }}
-              >
-                <span className="text-sm">Cambiar contraseña</span>
-                <ChevronRight size={14} style={{ color: "#94A3B8" }} />
-              </button>
+              {esCuentaConContrasena ? (
+                <button
+                  disabled={enviandoReset || !email || email === "sin correo"}
+                  onClick={async () => {
+                    setEnviandoReset(true);
+                    try {
+                      await resetPassword(email);
+                      toast.success(
+                        "Te hemos enviado un correo para restablecer tu contraseña",
+                      );
+                    } catch (err) {
+                      toast.error(
+                        err instanceof Error
+                          ? err.message
+                          : "No se pudo enviar el correo de restablecimiento",
+                      );
+                    } finally {
+                      setEnviandoReset(false);
+                    }
+                  }}
+                  className="w-full flex items-center justify-between px-4 py-3 rounded-xl border transition-colors group disabled:opacity-50"
+                  style={{
+                    borderColor: "rgba(226,232,240,0.6)",
+                    background: "#F8FAFC",
+                    color: "#64748B",
+                  }}
+                >
+                  <span className="text-sm">
+                    {enviandoReset ? "Enviando…" : "Cambiar contraseña"}
+                  </span>
+                  <ChevronRight size={14} style={{ color: "#94A3B8" }} />
+                </button>
+              ) : (
+                <p
+                  className="text-xs px-1"
+                  style={{ color: "#94A3B8" }}
+                >
+                  Tu cuenta usa {nombreProveedor(user?.providerData?.[0]?.providerId)} para
+                  iniciar sesión — administra tu contraseña ahí, no aquí.
+                </p>
+              )}
               <button
                 onClick={signOut}
                 className="w-full flex items-center justify-between px-4 py-3 rounded-xl border transition-colors"
