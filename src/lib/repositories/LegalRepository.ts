@@ -197,9 +197,30 @@ export class LegalRepository {
     const docRef = await addDoc(collection(db, "legal_garantias"), {
       ...data,
       organizationId: orgId,
+      // urlDocumento: URL de Firebase Storage del adjunto escaneado (opcional).
+      // Se guarda cuando el usuario sube el PDF/imagen desde la UI.
+      urlDocumento: data.urlDocumento ?? null,
       creadoEn: serverTimestamp(),
     });
     return { id: docRef.id, ...data, organizationId: orgId };
+  }
+
+  /**
+   * Actualiza campos de una garantía existente.
+   * Únicos campos admitidos: `estado`, `urlDocumento`, `fechaVencimiento`.
+   * Usarse para:
+   *   - Registrar la URL del adjunto tras la subida a Storage.
+   *   - Marcar como Devuelta.
+   *   - Prorrogar el vencimiento.
+   */
+  async updateGarantia(
+    id: string,
+    patch: { estado?: string; urlDocumento?: string; fechaVencimiento?: string },
+  ) {
+    await updateDoc(doc(db, "legal_garantias", id), {
+      ...patch,
+      actualizadoEn: serverTimestamp(),
+    });
   }
 
   async updateGarantiaEstado(id: string, estado: string) {

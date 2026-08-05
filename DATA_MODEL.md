@@ -36,6 +36,15 @@ admin/Cloud Functions.
 - `asistencia_diaria` — id `${trabajadorId}_${fecha}`, vía `HRRepository`
 - `contratos_trabajo`, `finiquitos`, `vacaciones`, `sence_capacitaciones`
 - `crm_*`, `legal_*`, `activos_maquinaria`, `configuracion_*`, …
+- Colecciones legales: `legal_garantias`, `legal_contratos`, `legal_auditorias`,
+  `legal_juicios`, `legal_normativas`, `permisos_dom`, `recepciones_dom`,
+  `ito_informes`, `expediente_docs` — todas con `organizationId` + `creadoEn`.
+  Campo `urlDocumento` (nullable) apunta a la URL de Firebase Storage del adjunto
+  escaneado. Servicio de adjuntos: `storageService.uploadLegalDoc()` →
+  ruta `legal_docs/{orgId}/{tipo}/{docId}.ext` (storage.rules v3, ago-2026).
+- Motor de alertas de vencimiento: `alertasVencimientoService.ts` (lógica pura,
+  sin side effects). Umbrales: 7 días (crítico) · 15 días (urgente) · 30 días (próximo).
+  Canal de notificación (Resend) pendiente — ver MAPA_DEUDA_TECNICA.md §Ola 2.
 
 ### 3. Proyecto
 Subcolecciones bajo `proyectos/{projectId}/...`:

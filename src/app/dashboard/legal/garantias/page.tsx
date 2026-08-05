@@ -5,7 +5,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast, Toaster } from "sonner";
 import { motion } from "framer-motion";
 import { legalRepository } from "@/lib/repositories/LegalRepository";
-import { Shield, Search, Plus, X, Loader2, AlertTriangle, Landmark } from "lucide-react";
+import { procesarAlertasGarantias, resumirAlertas, type AlertaVencimiento } from "@/lib/services/alertasVencimientoService";
+import { Shield, Search, Plus, X, Loader2, AlertTriangle, Landmark, Bell } from "lucide-react";
 
 interface ErrorBoundaryProps { children: React.ReactNode; }
 interface ErrorBoundaryState { hasError: boolean; error: Error | null; }
@@ -162,6 +163,13 @@ function GarantiasModule() {
     return { total: items.length, vigentes: vigentes.length, porVencer };
   }, [items]);
 
+  // Motor de alertas de vencimiento — derivado de items, sin fetch adicional
+  const alertas = useMemo(
+    () => procesarAlertasGarantias(items),
+    [items],
+  );
+  const resumenAlertas = useMemo(() => resumirAlertas(alertas), [alertas]);
+
   return (
     <div className="space-y-8 text-[var(--text-primary)] animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -193,12 +201,64 @@ function GarantiasModule() {
               <AlertTriangle size={24} />
             </div>
             <div>
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-amber-500/80">Vencen en 60 días</p>
-              <p className="text-3xl font-black text-amber-500 tracking-tight mt-1">{loading ? "—" : kpis.porVencer}</p>
+              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-amber-500/80">Alertas activas</p>
+              <p className="text-3xl font-black text-amber-500 tracking-tight mt-1">
+                {loading ? "—" : resumenAlertas.total}
+              </p>
+              {!loading && resumenAlertas.total > 0 && (
+                <p className="text-[10px] text-amber-500/70 mt-0.5 font-semibold">
+                  {resumenAlertas.vencidas > 0 && `${resumenAlertas.vencidas} vencida${resumenAlertas.vencidas !== 1 ? "s" : ""} · `}
+                  {resumenAlertas.criticos > 0 && `${resumenAlertas.criticos} crítica${resumenAlertas.criticos !== 1 ? "s" : ""}  `}
+                </p>
+              )}
             </div>
           </div>
         </div>
       </div>
+
+      {/* ── Panel de Alertas de Vencimiento ─────────────────────────────────── */}
+      {!loading && alertas.length > 0 && (
+        <div className="bg-[var(--bg-surface)] border border-amber-500/20 rounded-2xl p-5 shadow-sm space-y-2">
+          <div className="flex items-center gap-2 mb-3">
+            <Bell size={16} style={{ color: "var(--accent)" }} />
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.15em] text-amber-500">
+              Alertas de Vencimiento
+            </p>
+          </div>
+          {alertas.map((alerta) => {
+            const colorMap = {
+              critico: { bg: "bg-red-500/8", border: "border-red-500/20", text: "text-red-500", badge: "bg-red-500/15 text-red-500" },
+              urgente: { bg: "bg-orange-500/8", border: "border-orange-500/20", text: "text-orange-500", badge: "bg-orange-500/15 text-orange-500" },
+              proximo: { bg: "bg-amber-500/8", border: "border-amber-500/20", text: "text-amber-600", badge: "bg-amber-500/15 text-amber-600" },
+            };
+            const c = colorMap[alerta.nivel];
+            const diasLabel = alerta.vencida
+              ? `Venció hace ${Math.abs(alerta.diasRestantes)} día${Math.abs(alerta.diasRestantes) !== 1 ? "s" : ""}`
+              : alerta.diasRestantes === 0
+              ? "Vence hoy"
+              : `Vence en ${alerta.diasRestantes} día${alerta.diasRestantes !== 1 ? "s" : ""}`;
+            return (
+              <div
+                key={alerta.docId}
+                className={`flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border ${c.bg} ${c.border}`}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <AlertTriangle size={14} className={c.text} />
+                  <span className="text-[12px] font-semibold text-[var(--text-primary)] truncate">
+                    {alerta.descripcion}
+                    {alerta.beneficiario !== "—" && (
+                      <span className="text-[var(--text-muted)] font-normal"> — {alerta.beneficiario}</span>
+                    )}
+                  </span>
+                </div>
+                <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${c.badge}`}>
+                  {diasLabel}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
         <div className="relative w-full sm:w-96">

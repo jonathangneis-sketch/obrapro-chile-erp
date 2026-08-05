@@ -76,5 +76,25 @@ service firebase.storage {
         && fileName.matches(request.auth.uid + '_.*')
         && isValidImage();
     }
+
+    // Documentos Legales — legal_docs/{organizationId}/{tipo}/{fileName}
+    // {tipo}: garantias | contratos | permisos_dom | recepciones |
+    //         expediente | ito | auditorias | juicios
+    //
+    // Solo miembros de la misma organización pueden leer y escribir.
+    // Máx. 20 MB por archivo (contratos y planos pueden ser pesados).
+    // Tipos permitidos: PDF, Word (.doc/.docx), Excel (.xlsx), imágenes.
+    match /legal_docs/{orgId}/{tipo}/{fileName} {
+      allow read: if isMiembro(orgId);
+      allow create, update: if isMiembro(orgId)
+        && request.resource.size <= 20 * 1024 * 1024
+        && (
+          request.resource.contentType.matches('application/pdf')
+          || request.resource.contentType.matches('application/msword')
+          || request.resource.contentType.matches('application/vnd.openxmlformats.*')
+          || request.resource.contentType.matches('image/.*')
+        );
+      allow delete: if isMiembro(orgId);
+    }
   }
 }
