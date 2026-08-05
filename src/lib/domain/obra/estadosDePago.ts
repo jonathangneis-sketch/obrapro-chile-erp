@@ -15,17 +15,19 @@
  * sean type-safe desde el inicio.
  */
 
-import type { EstadoDePago } from "./tipos";
+import type { EstadoDePagoObraFase3 } from "./tipos";
 import { ObraError } from "./tipos";
 
 /**
- * Calcula el monto IVA y total de un estado de pago.
+ * Calcula el monto IVA y total de un estado de pago DE SUBCONTRATISTA
+ * (dominio Fase 3 — ver EstadoDePagoObraFase3, no el EDP financiero
+ * canónico de @/types/finanzas).
  * (Fase 3 implementará el flujo completo con retenciones y deuda solidaria.)
  */
 export function calcularMontosTotales(
   montoNeto: number,
   ivaPct: number = 19,
-): Pick<EstadoDePago, "montoNeto" | "montoIVA" | "montoTotal"> {
+): Pick<EstadoDePagoObraFase3, "montoNeto" | "montoIVA" | "montoTotal"> {
   if (montoNeto < 0) {
     throw new ObraError(
       "DOTACION_INVALIDA",
