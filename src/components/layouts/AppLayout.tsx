@@ -52,7 +52,7 @@ function NavItem({ module, collapsed, active }: {
   return (
     <Link href={module.href} title={collapsed ? module.label : undefined}
       className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 group relative
-        ${active ? "text-[#FF6B00]" : "text-[#A1A1AA] hover:text-white hover:bg-[var(--bg-surface)]/[0.05]"}`}
+        ${active ? "text-[var(--accent)]" : "text-[var(--text-muted)] hover:text-white hover:bg-[var(--bg-surface)]/[0.05]"}`}
       style={active ? { backgroundColor: colors.primaryMuted } : {}}
     >
       {/* Indicador lateral activo */}

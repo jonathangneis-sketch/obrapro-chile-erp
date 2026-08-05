@@ -186,7 +186,7 @@ export default function OnboardingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] flex flex-col items-center justify-center px-4 py-16">
+    <div className="min-h-screen bg-[var(--bg-base)] flex flex-col items-center justify-center px-4 py-16">
       <Toaster />
 
       {/* Logo */}

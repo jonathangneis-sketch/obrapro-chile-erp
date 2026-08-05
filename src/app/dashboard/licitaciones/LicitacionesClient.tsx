@@ -91,7 +91,7 @@ export function LicitacionesClient() {
       <div className="flex items-end justify-between">
         <div>
           <h1 className="text-4xl font-bold tracking-tight text-white flex items-center gap-3">
-            <Search className="w-8 h-8 text-[#2D6BE4]" />
+            <Search className="w-8 h-8 text-[var(--primary)]" />
             Mercado Público
           </h1>
           <p className="text-zinc-400 mt-2">Buscador en tiempo real de licitaciones públicas de ChileCompra.</p>
@@ -100,7 +100,7 @@ export function LicitacionesClient() {
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
         {/* Panel Izquierdo: Buscador y Filtros */}
-        <div className="lg:col-span-1 bg-[#0A0A0A] border border-[#1A1A1A] rounded-xl p-5 sticky top-8">
+        <div className="lg:col-span-1 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl p-5 sticky top-8">
           <h2 className="text-lg font-medium text-white mb-4 flex items-center gap-2">
             <Filter className="w-5 h-5 text-zinc-400" />
             Filtros
@@ -113,7 +113,7 @@ export function LicitacionesClient() {
                 type="date"
                 value={fecha}
                 onChange={(e) => setFecha(e.target.value)}
-                className="w-full bg-[#111] border border-[#222] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#2D6BE4] focus:ring-1 focus:ring-[#2D6BE4]"
+                className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[#2D6BE4]"
               />
             </div>
 
@@ -125,7 +125,7 @@ export function LicitacionesClient() {
                   value={keyword}
                   onChange={(e) => setKeyword(e.target.value)}
                   placeholder="Ej: Construcción, 1234-5-LE23..."
-                  className="w-full bg-[#111] border border-[#222] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[#2D6BE4] focus:ring-1 focus:ring-[#2D6BE4] placeholder:text-zinc-700"
+                  className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[#2D6BE4] placeholder:text-zinc-700"
                 />
                 <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
               </div>
@@ -134,7 +134,7 @@ export function LicitacionesClient() {
             <button
               onClick={fetchLicitaciones}
               disabled={isLoading}
-              className="w-full mt-4 bg-[#2D6BE4] hover:bg-[#2D6BE4]/90 disabled:opacity-50 text-white rounded-lg py-2.5 text-sm font-medium transition-colors flex items-center justify-center gap-2"
+              className="w-full mt-4 bg-[var(--primary)] hover:bg-[var(--primary)]/90 disabled:opacity-50 text-white rounded-lg py-2.5 text-sm font-medium transition-colors flex items-center justify-center gap-2"
             >
               {isLoading ? (
                 <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
@@ -156,7 +156,7 @@ export function LicitacionesClient() {
         {/* Panel Derecho: Resultados */}
         <div className="lg:col-span-3 space-y-4">
           {!isLoading && licitaciones.length === 0 && !error && (
-            <div className="flex flex-col items-center justify-center py-20 bg-[#0A0A0A] border border-[#1A1A1A] rounded-xl border-dashed">
+            <div className="flex flex-col items-center justify-center py-20 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl border-dashed">
               <Search className="w-12 h-12 text-zinc-800 mb-4" />
               <p className="text-zinc-500 text-sm">Selecciona una fecha y presiona Buscar para ver resultados reales.</p>
             </div>

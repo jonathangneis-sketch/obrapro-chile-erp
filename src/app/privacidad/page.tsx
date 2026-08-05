@@ -34,7 +34,7 @@ const sections: Section[] = [
           </strong>{" "}
           <a
             href={`mailto:${CONTACT_EMAIL}`}
-            className="text-[#FF6B00] hover:underline"
+            className="text-[var(--accent)] hover:underline"
           >
             {CONTACT_EMAIL}
           </a>
@@ -53,7 +53,7 @@ const sections: Section[] = [
         </p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
           <div className="rounded-xl border border-white/10 bg-[var(--bg-surface)]/5 p-4">
-            <p className="text-[#FF6B00] font-semibold text-xs uppercase tracking-wider mb-2">
+            <p className="text-[var(--accent)] font-semibold text-xs uppercase tracking-wider mb-2">
               Responsable
             </p>
             <p className="text-sm">
@@ -227,7 +227,7 @@ const sections: Section[] = [
               Google Firebase / Google Cloud Platform
             </strong>{" "}
             — base de datos, autenticación, almacenamiento. Región:{" "}
-            <code className="text-[#FF6B00]">southamerica-west1</code>{" "}
+            <code className="text-[var(--accent)]">southamerica-west1</code>{" "}
             (Santiago, Chile).
           </li>
           <li>Proveedor de email transaccional (cuando se integre).</li>
@@ -264,7 +264,7 @@ const sections: Section[] = [
           Para ejercerlos, escribe a{" "}
           <a
             href={`mailto:${CONTACT_EMAIL}`}
-            className="text-[#FF6B00] hover:underline"
+            className="text-[var(--accent)] hover:underline"
           >
             {CONTACT_EMAIL}
           </a>
@@ -309,7 +309,7 @@ const sections: Section[] = [
           estrictamente necesarias
         </strong>{" "}
         para mantener la sesión (cookie{" "}
-        <code className="text-[#FF6B00]">__session</code>) y garantizar la
+        <code className="text-[var(--accent)]">__session</code>) y garantizar la
         seguridad. No usamos cookies publicitarias de terceros.
       </p>
     ),
@@ -376,8 +376,8 @@ export default function PrivacidadPage() {
           </Link>
 
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-[#FF6B00]/10 border border-[#FF6B00]/20 flex items-center justify-center">
-              <Shield size={18} className="text-[#FF6B00]" />
+            <div className="w-10 h-10 rounded-xl bg-[var(--accent)]/10 border border-[var(--accent)]/20 flex items-center justify-center">
+              <Shield size={18} className="text-[var(--accent)]" />
             </div>
             <div>
               <h1 className="text-2xl font-bold tracking-tight">
@@ -421,7 +421,7 @@ export default function PrivacidadPage() {
               momento escribiendo a{" "}
               <a
                 href={`mailto:${CONTACT_EMAIL}`}
-                className="text-[#FF6B00] hover:underline"
+                className="text-[var(--accent)] hover:underline"
               >
                 {CONTACT_EMAIL}
               </a>
@@ -444,7 +444,7 @@ export default function PrivacidadPage() {
             Tratamiento (DPA)?{" "}
             <a
               href={`mailto:${CONTACT_EMAIL}`}
-              className="text-[#FF6B00] hover:underline"
+              className="text-[var(--accent)] hover:underline"
             >
               Contáctanos
             </a>

@@ -153,7 +153,7 @@ export default function PlanSemanalPage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-widest text-[#FF6B00] mb-2">
+          <div className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-widest text-[var(--accent)] mb-2">
             <Hammer size={12} />
             <span>Terreno / {activeProject?.nombre || "Proyecto"}</span>
           </div>

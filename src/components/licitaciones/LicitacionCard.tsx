@@ -33,20 +33,20 @@ export function LicitacionCard({ data, onImport, importing }: LicitacionCardProp
     <motion.div 
       initial={{ opacity: 0, y: 10 }} 
       animate={{ opacity: 1, y: 0 }}
-      className="group bg-[#0A0A0A] border border-[#1A1A1A] hover:border-[#2D6BE4]/50 rounded-xl overflow-hidden transition-all duration-300 shadow-[0_4px_24px_rgba(0,0,0,0.2)] hover:shadow-[0_8px_32px_rgba(45,107,228,0.15)]"
+      className="group bg-[var(--bg-base)] border border-[var(--border-default)] hover:border-[var(--primary)]/50 rounded-xl overflow-hidden transition-all duration-300 shadow-[0_4px_24px_rgba(0,0,0,0.2)] hover:shadow-[0_8px_32px_rgba(45,107,228,0.15)]"
     >
       <div className="p-5 flex flex-col md:flex-row gap-5">
         {/* Info Principal */}
         <div className="flex-1 space-y-3">
           <div className="flex items-center gap-3">
-            <span className="flex items-center gap-1.5 text-xs font-mono text-zinc-400 bg-[#111] border border-[#222] px-2 py-1 rounded-md">
+            <span className="flex items-center gap-1.5 text-xs font-mono text-zinc-400 bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-2 py-1 rounded-md">
               <Hash className="w-3 h-3 text-zinc-500" />
               {data.CodigoExterno}
             </span>
             {getEstadoBadge(data.CodigoEstado)}
           </div>
           
-          <h3 className="text-lg font-semibold text-white leading-snug line-clamp-2 group-hover:text-[#2D6BE4] transition-colors">
+          <h3 className="text-lg font-semibold text-white leading-snug line-clamp-2 group-hover:text-[var(--primary)] transition-colors">
             {data.Nombre}
           </h3>
           
@@ -68,12 +68,12 @@ export function LicitacionCard({ data, onImport, importing }: LicitacionCardProp
         </div>
 
         {/* Action Buttons */}
-        <div className="flex flex-row md:flex-col items-stretch justify-start gap-2 border-t md:border-t-0 md:border-l border-[#1A1A1A] pt-4 md:pt-0 md:pl-5 shrink-0">
+        <div className="flex flex-row md:flex-col items-stretch justify-start gap-2 border-t md:border-t-0 md:border-l border-[var(--border-default)] pt-4 md:pt-0 md:pl-5 shrink-0">
           {onImport && (
             <button
               onClick={() => onImport(data)}
               disabled={importing}
-              className="flex items-center justify-center gap-2 px-4 py-2 bg-[#2D6BE4] hover:bg-[#2D6BE4]/90 disabled:opacity-50 text-white rounded-lg text-sm font-medium transition-all whitespace-nowrap"
+              className="flex items-center justify-center gap-2 px-4 py-2 bg-[var(--primary)] hover:bg-[var(--primary)]/90 disabled:opacity-50 text-white rounded-lg text-sm font-medium transition-all whitespace-nowrap"
             >
               {importing ? <Loader2 className="w-4 h-4 animate-spin" /> : <FolderPlus className="w-4 h-4" />}
               {importing ? 'Importando…' : 'Importar como proyecto'}
@@ -83,7 +83,7 @@ export function LicitacionCard({ data, onImport, importing }: LicitacionCardProp
             href={`https://www.mercadopublico.cl/Procurement/Modules/RFB/DetailsAcquisition.aspx?qs=${data.CodigoExterno}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center justify-center gap-2 px-4 py-2 bg-[#111] hover:bg-[#2D6BE4]/10 text-zinc-300 hover:text-[#2D6BE4] border border-[#222] hover:border-[#2D6BE4]/30 rounded-lg text-sm font-medium transition-all whitespace-nowrap"
+            className="flex items-center justify-center gap-2 px-4 py-2 bg-[var(--bg-surface)] hover:bg-[var(--primary)]/10 text-zinc-300 hover:text-[var(--primary)] border border-[var(--border-subtle)] hover:border-[var(--primary)]/30 rounded-lg text-sm font-medium transition-all whitespace-nowrap"
           >
             Ver Ficha Oficial
             <ChevronRight className="w-4 h-4" />

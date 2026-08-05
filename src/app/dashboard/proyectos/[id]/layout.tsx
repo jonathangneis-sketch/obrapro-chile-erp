@@ -69,8 +69,8 @@ export default function ProjectLayout({ children, params }: Props) {
 
   if (loading || !proyecto) {
     return (
-      <div className="flex h-screen w-full items-center justify-center bg-[#F4F6F9]">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#2D6BE4]" />
+      <div className="flex h-screen w-full items-center justify-center bg-[var(--bg-base)]">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--primary)]" />
       </div>
     );
   }

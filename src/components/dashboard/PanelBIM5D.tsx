@@ -164,7 +164,7 @@ export function PanelBIM5D({ proyectoId }: { proyectoId: string }) {
       </div>
 
       {/* CENTER: 3D VIEWER SIMULATION */}
-      <div className="flex-1 relative bg-[var(--bg-elevated)] dark:bg-[#0a0a0c] overflow-hidden flex flex-col">
+      <div className="flex-1 relative bg-[var(--bg-elevated)] dark:bg-[var(--bg-base)] overflow-hidden flex flex-col">
         {/* Top bar controls */}
         <div className="absolute top-4 left-4 right-4 flex justify-between z-20 pointer-events-none">
           <div className="flex gap-2 pointer-events-auto">

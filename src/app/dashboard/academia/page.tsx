@@ -131,7 +131,7 @@ function ChatCard({
   };
 
   return (
-    <div className="relative flex flex-col p-6 rounded-[2rem] bg-[var(--bg-surface)] dark:bg-[#0B0F17] border border-[var(--border-default)] /[0.05] shadow-xl shadow-slate-200/50 dark:shadow-none overflow-hidden transition-all duration-500 hover:-translate-y-1 h-[400px]">
+    <div className="relative flex flex-col p-6 rounded-[2rem] bg-[var(--bg-surface)] dark:bg-[var(--bg-base)] border border-[var(--border-default)] /[0.05] shadow-xl shadow-slate-200/50 dark:shadow-none overflow-hidden transition-all duration-500 hover:-translate-y-1 h-[400px]">
       {/* Header */}
       <div className="flex items-center gap-3 mb-3 flex-shrink-0">
         <div
@@ -266,7 +266,7 @@ function ComingSoonCard({
   description: string;
 }) {
   return (
-    <div className="flex flex-col p-5 relative flex flex-col p-6 rounded-[2rem] bg-[var(--bg-surface)] dark:bg-[#0B0F17] border border-[var(--border-default)] /[0.05] shadow-xl shadow-slate-200/50 dark:shadow-none overflow-hidden transition-all duration-500 hover:-translate-y-1">
+    <div className="flex flex-col p-5 relative flex flex-col p-6 rounded-[2rem] bg-[var(--bg-surface)] dark:bg-[var(--bg-base)] border border-[var(--border-default)] /[0.05] shadow-xl shadow-slate-200/50 dark:shadow-none overflow-hidden transition-all duration-500 hover:-translate-y-1">
       <div className="flex items-center gap-3 mb-4">
         <div
           className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
@@ -330,7 +330,7 @@ function CorrectorCard() {
   };
 
   return (
-    <div className="flex flex-col p-5 relative flex flex-col p-6 rounded-[2rem] bg-[var(--bg-surface)] dark:bg-[#0B0F17] border border-[var(--border-default)] /[0.05] shadow-xl shadow-slate-200/50 dark:shadow-none overflow-hidden transition-all duration-500 hover:-translate-y-1">
+    <div className="flex flex-col p-5 relative flex flex-col p-6 rounded-[2rem] bg-[var(--bg-surface)] dark:bg-[var(--bg-base)] border border-[var(--border-default)] /[0.05] shadow-xl shadow-slate-200/50 dark:shadow-none overflow-hidden transition-all duration-500 hover:-translate-y-1">
       <div className="flex items-center gap-3 mb-4">
         <div
           className="w-9 h-9 rounded-xl flex items-center justify-center"
@@ -413,7 +413,7 @@ function MemoriasCard() {
       : null;
 
   return (
-    <div className="flex flex-col p-5 relative flex flex-col p-6 rounded-[2rem] bg-[var(--bg-surface)] dark:bg-[#0B0F17] border border-[var(--border-default)] /[0.05] shadow-xl shadow-slate-200/50 dark:shadow-none overflow-hidden transition-all duration-500 hover:-translate-y-1">
+    <div className="flex flex-col p-5 relative flex flex-col p-6 rounded-[2rem] bg-[var(--bg-surface)] dark:bg-[var(--bg-base)] border border-[var(--border-default)] /[0.05] shadow-xl shadow-slate-200/50 dark:shadow-none overflow-hidden transition-all duration-500 hover:-translate-y-1">
       <div className="flex items-center gap-3 mb-4">
         <div
           className="w-9 h-9 rounded-xl flex items-center justify-center"
@@ -463,7 +463,7 @@ function MemoriasCard() {
           </p>
           <a
             href="/dashboard/proyectos"
-            className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl text-[12px] font-semibold border transition-colors hover:bg-[#EEF4FF]"
+            className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl text-[12px] font-semibold border transition-colors hover:bg-[var(--bg-elevated)]"
             style={{ borderColor: "#2D6BE4", color: "#2D6BE4" }}
           >
             Seleccionar Proyecto <ChevronRight size={12} />
@@ -621,7 +621,7 @@ export default function AcademiaIAPage() {
             />
             <Link
               href="/dashboard/biblioteca"
-              className="group relative flex flex-col p-6 rounded-[1.5rem] border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[#10B981]/40 transition-all"
+              className="group relative flex flex-col p-6 rounded-[1.5rem] border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--status-success)]/40 transition-all"
             >
               <div
                 className="w-11 h-11 rounded-xl flex items-center justify-center mb-4"

@@ -52,21 +52,22 @@ function TopNav() {
     >
       <div className="mx-auto max-w-6xl px-6 h-16 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-3">
-          <div className="w-7 h-7 flex items-center justify-center bg-black text-white rounded-sm">
+          <div className="w-7 h-7 flex items-center justify-center rounded-sm" style={{ background: D.textPri, color: D.surface }}>
             <HardHat size={14} strokeWidth={2} />
           </div>
-          <span className="font-bold text-[15px] tracking-tight text-black">
+          <span className="font-bold text-[15px] tracking-tight" style={{ color: D.textPri }}>
             ObraPro
           </span>
         </Link>
 
         <nav className="hidden md:flex items-center gap-8">
-          <Link href="/login" className="text-[13px] font-medium text-black hover:text-gray-600 transition-colors">
+          <Link href="/login" className="text-[13px] font-medium hover:opacity-70 transition-opacity" style={{ color: D.textPri }}>
             Acceso Clientes
           </Link>
           <Link
             href="/login"
-            className="inline-flex items-center gap-2 text-[13px] font-medium px-4 py-2 bg-black text-white rounded-sm hover:bg-gray-900 transition-colors"
+            className="inline-flex items-center gap-2 text-[13px] font-medium px-4 py-2 rounded-sm hover:opacity-90 transition-opacity"
+            style={{ background: D.textPri, color: D.surface }}
           >
             Iniciar Sesión
             <ArrowRight size={14} />
@@ -74,7 +75,8 @@ function TopNav() {
         </nav>
 
         <button
-          className="md:hidden p-2 text-black"
+          className="md:hidden p-2"
+          style={{ color: D.textPri }}
           onClick={() => setOpen(!open)}
         >
           {open ? <X size={20} /> : <Menu size={20} />}
@@ -87,19 +89,21 @@ function TopNav() {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            className="md:hidden border-t bg-white overflow-hidden"
-            style={{ borderColor: D.border }}
+            className="md:hidden border-t overflow-hidden"
+            style={{ borderColor: D.border, background: D.surface }}
           >
             <div className="px-6 py-4 flex flex-col gap-4">
               <Link
                 href="/login"
-                className="text-[14px] font-medium text-black text-center py-2 border rounded-sm"
+                className="text-[14px] font-medium text-center py-2 border rounded-sm"
+                style={{ color: D.textPri }}
               >
                 Acceso Clientes
               </Link>
               <Link
                 href="/login"
-                className="text-[14px] font-medium bg-black text-white text-center py-2 rounded-sm"
+                className="text-[14px] font-medium text-center py-2 rounded-sm"
+                style={{ background: D.textPri, color: D.surface }}
               >
                 Iniciar Sesión
               </Link>
@@ -121,17 +125,18 @@ function HeroSection() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
         >
-          <h1 className="text-4xl md:text-6xl font-bold tracking-tight text-black mb-6 leading-[1.1]">
+          <h1 className="text-4xl md:text-6xl font-bold tracking-tight mb-6 leading-[1.1]" style={{ color: D.textPri }}>
             Sistema de Gestión Integral para la Construcción Chilena.
           </h1>
-          <p className="text-[16px] md:text-[18px] text-gray-600 mb-10 max-w-2xl mx-auto leading-relaxed">
+          <p className="text-[16px] md:text-[18px] mb-10 max-w-2xl mx-auto leading-relaxed" style={{ color: D.textSec }}>
             Plataforma ERP diseñada para constructoras. Centraliza el control de presupuestos, programación de obra, estados de pago y cumplimiento normativo en un único entorno.
           </p>
-          
+
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
               href="/login"
-              className="inline-flex items-center justify-center gap-2 text-[14px] font-medium px-8 py-3.5 bg-black text-white rounded-sm hover:bg-gray-900 transition-colors w-full sm:w-auto"
+              className="inline-flex items-center justify-center gap-2 text-[14px] font-medium px-8 py-3.5 rounded-sm hover:opacity-90 transition-opacity w-full sm:w-auto"
+              style={{ background: D.textPri, color: D.surface }}
             >
               Ingresar al Sistema
             </Link>
@@ -184,13 +189,13 @@ const MODULES = [
 
 function ModulesSection() {
   return (
-    <section className="py-24 px-6 bg-white border-b" style={{ borderColor: D.border }}>
+    <section className="py-24 px-6 border-b" style={{ borderColor: D.border, background: D.surface }}>
       <div className="mx-auto max-w-6xl">
         <motion.div {...FADE_UP} className="mb-16">
-          <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-black mb-4">
+          <h2 className="text-2xl md:text-3xl font-bold tracking-tight mb-4" style={{ color: D.textPri }}>
             Arquitectura de la Plataforma
           </h2>
-          <p className="text-[15px] text-gray-600 max-w-3xl">
+          <p className="text-[15px] max-w-3xl" style={{ color: D.textSec }}>
             ObraPro estructura la información en cuatro pilares fundamentales, cubriendo el ciclo de vida completo del proyecto de construcción, desde la licitación hasta la recepción definitiva.
           </p>
         </motion.div>
@@ -206,15 +211,15 @@ function ModulesSection() {
               className="flex flex-col"
             >
               <div className="pb-4 border-b border-gray-200 mb-4 flex items-center justify-between">
-                <h3 className="text-[16px] font-bold text-black uppercase tracking-wide">
+                <h3 className="text-[16px] font-bold uppercase tracking-wide" style={{ color: D.textPri }}>
                   {String(i + 1).padStart(2, "0")} — {mod.title}
                 </h3>
               </div>
               <ul className="space-y-3">
                 {mod.items.map((item, j) => (
                   <li key={j} className="flex items-start gap-3">
-                    <span className="w-1.5 h-1.5 bg-gray-400 rounded-full mt-2 shrink-0" />
-                    <span className="text-[14px] text-gray-600 leading-relaxed">{item}</span>
+                    <span className="w-1.5 h-1.5 rounded-full mt-2 shrink-0" style={{ background: D.textMut }} />
+                    <span className="text-[14px] leading-relaxed" style={{ color: D.textSec }}>{item}</span>
                   </li>
                 ))}
               </ul>
@@ -229,22 +234,22 @@ function ModulesSection() {
 // ── FOOTER ────────────────────────────────────────────────────────────────
 function Footer() {
   return (
-    <footer className="py-12 px-6 bg-gray-50">
+    <footer className="py-12 px-6" style={{ background: D.bg }}>
       <div className="mx-auto max-w-6xl flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="flex items-center gap-3">
-          <div className="w-6 h-6 flex items-center justify-center bg-black text-white rounded-sm">
+          <div className="w-6 h-6 flex items-center justify-center rounded-sm" style={{ background: D.textPri, color: D.surface }}>
             <HardHat size={12} strokeWidth={2} />
           </div>
-          <span className="font-bold text-[13px] text-black">
+          <span className="font-bold text-[13px]" style={{ color: D.textPri }}>
             ObraPro Chile © {new Date().getFullYear()}
           </span>
         </div>
-        
+
         <div className="flex items-center gap-6">
-          <Link href="/legal/terminos" className="text-[12px] text-gray-500 hover:text-black transition-colors">
+          <Link href="/legal/terminos" className="text-[12px] hover:opacity-70 transition-opacity" style={{ color: D.textMut }}>
             Términos Legales
           </Link>
-          <Link href="/legal/privacidad" className="text-[12px] text-gray-500 hover:text-black transition-colors">
+          <Link href="/legal/privacidad" className="text-[12px] hover:opacity-70 transition-opacity" style={{ color: D.textMut }}>
             Privacidad
           </Link>
         </div>
@@ -256,7 +261,7 @@ function Footer() {
 // ── ROOT EXPORT ───────────────────────────────────────────────────────────
 export default function EditorialLanding() {
   return (
-    <div className="min-h-screen font-sans bg-gray-50">
+    <div className="min-h-screen font-sans" style={{ background: D.bg }}>
       <TopNav />
       <HeroSection />
       <ModulesSection />
