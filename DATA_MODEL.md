@@ -87,14 +87,27 @@ paga el costo. Es la segunda raíz de agregado del sistema y la única excepció
 
 ### ✅ Resuelta
 
-- **D1** — ~~`organizaciones/{orgId}/trabajadores` (RRHHRepo) duplicaba el hogar
-  de trabajadores~~ → **RESUELTO** `8b5b3cc` (04-ago-2026): `RRHHRepository`
-  migrado a colección plana `trabajadores/` con `where(organizationId)`.
-  Backfill script: `scripts/backfill-users-a-usuarios.ts` (listo, pendiente de
-  ejecutar en producción antes de que usuarios viejos aparezcan en la vista
-  de asistencia).
+(vacío — D1 se movió abajo, quedó a medio resolver, ver 05-ago-2026)
 
 ### 🟡 Pendiente de backfill
+
+- **D1** — `organizaciones/{orgId}/trabajadores` (RRHHRepo) duplicaba el hogar
+  de trabajadores. **Código migrado** `8b5b3cc` (04-ago-2026):
+  `RRHHRepository` lee/escribe la colección plana `trabajadores/` con
+  `where(organizationId)`. **Corregido 05-ago-2026**: el commit `8b5b3cc`
+  había dejado sin migrar `api/asistencia/qr/[token]/route.ts` y
+  `api/asistencia/marcar/route.ts`, que seguían leyendo exclusivamente la
+  subcolección legada — cualquier trabajador dado de alta desde el
+  23-jul-2026 (vía el CRUD real, `RRHHDocumentosRepository`) era invisible
+  para el marcaje por QR. Ambos endpoints ya leen de `trabajadores/`.
+  Backfill script correcto: `scripts/backfill-trabajadores-organizacion-a-plana.ts`
+  (la referencia previa a `backfill-users-a-usuarios.ts` era un error — ese
+  script es de identidad de usuario, no de trabajadores). **Pendiente real**:
+  correr el backfill contra producción (requiere credenciales del owner) y
+  desplegar el índice compuesto `trabajadores: organizationId ASC + apellidos
+  ASC` ya declarado en `firestore.indexes.json` (`firebase deploy --only
+  firestore:indexes`) — sin ese índice, `RRHHRepo.listTrabajadores` falla en
+  producción con `FAILED_PRECONDITION`.
 
 - **D2** — `organizaciones/{orgId}/recursos` (`ResourceRepository`, `presupuestoService`)
   → camino canónico futuro: `recursos/` plana con `organizationId`.

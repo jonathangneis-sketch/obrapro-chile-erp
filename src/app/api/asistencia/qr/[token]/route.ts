@@ -70,10 +70,15 @@ export async function GET(
 
     // Nómina del proyecto — solo activos o con licencia, y solo nombre + id.
     // Nunca sueldo, AFP, previsión, mutual ni tipo de contrato.
+    //
+    // ⚠ Fix ago-2026: leía de organizaciones/{orgId}/trabajadores (subcolección
+    // legada) — nadie escribe ahí desde el 23-jul-2026 (RRHHDocumentosRepository,
+    // el escritor canónico real, usa la colección plana). Cualquier trabajador
+    // dado de alta desde esa fecha era invisible para este QR. Ahora lee del
+    // mismo hogar que el CRUD real de RRHH.
     const nominaSnap = await db
-      .collection("organizaciones")
-      .doc(organizationId)
       .collection("trabajadores")
+      .where("organizationId", "==", organizationId)
       .where("proyectoId", "==", proyectoId)
       .get();
 

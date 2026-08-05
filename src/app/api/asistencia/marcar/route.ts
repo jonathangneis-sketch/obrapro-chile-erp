@@ -166,16 +166,22 @@ export async function POST(req: Request) {
   }
 
   // Nunca confiar en trabajadorNombre del cliente — se lee de la nómina real.
-  const trabajadorSnap = await db
-    .collection("organizaciones")
-    .doc(organizationId)
-    .collection("trabajadores")
-    .doc(body.trabajadorId)
-    .get();
+  //
+  // ⚠ Fix ago-2026: leía de organizaciones/{orgId}/trabajadores (subcolección
+  // legada, abandonada desde el 23-jul-2026 — ver qr/[token]/route.ts). Ahora
+  // lee de la colección plana canónica trabajadores/{id}. A diferencia de la
+  // ruta anidada, la colección plana no scopea el tenant por path, así que
+  // hay que verificar organizationId explícitamente (Admin SDK bypassea
+  // Firestore Rules) para no permitir marcar asistencia de un trabajador de
+  // OTRA organización con solo adivinar/probar su id.
+  const trabajadorSnap = await db.collection("trabajadores").doc(body.trabajadorId).get();
   if (!trabajadorSnap.exists) {
     return NextResponse.json({ error: "Trabajador no encontrado." }, { status: 404 });
   }
   const trabajador = trabajadorSnap.data() as Record<string, unknown>;
+  if (trabajador.organizationId !== organizationId) {
+    return NextResponse.json({ error: "Trabajador no encontrado." }, { status: 404 });
+  }
   if (trabajador.proyectoId !== proyectoId) {
     return NextResponse.json(
       { error: "El trabajador no pertenece a este proyecto." },
