@@ -74,14 +74,34 @@ paga el costo. Es la segunda raíz de agregado del sistema y la única excepció
 6. **Acceso solo vía `src/lib/repositories/`** — los componentes UI jamás
    llaman a Firestore directo (regla de CLAUDE.md).
 
-## Deuda estructural conocida (no resuelta aún)
+## Deuda estructural conocida
 
-- `organizaciones/{orgId}/trabajadores` (RRHHRepo/matriz asistencia mensual)
-  duplica el hogar de trabajadores → consolidar hacia la colección plana.
-- `obras/{empresaId}/proyectos/{id}/partidas` (parte-diario) es un tercer
-  naming para partidas → consolidar hacia `proyectos/{id}/presupuesto_partidas`.
-- `organizaciones/{orgId}/proyectos` duplica `proyectos/` raíz → eliminar.
-- Campo `proyectoId` en trabajador limita a 1 obra sin historial → futura
-  subcolección `asignaciones` (desde/hasta).
-- `previred-mutual/page.tsx` recalcula cotizaciones desde `sueldoBase` en vez
-  de consumir las liquidaciones del periodo → conectar cuando haya emisión real.
+### ✅ Resuelta
+
+- **D1** — ~~`organizaciones/{orgId}/trabajadores` (RRHHRepo) duplicaba el hogar
+  de trabajadores~~ → **RESUELTO** `8b5b3cc` (04-ago-2026): `RRHHRepository`
+  migrado a colección plana `trabajadores/` con `where(organizationId)`.
+  Backfill script: `scripts/backfill-users-a-usuarios.ts` (listo, pendiente de
+  ejecutar en producción antes de que usuarios viejos aparezcan en la vista
+  de asistencia).
+
+### 🟡 Pendiente de backfill
+
+- **D2** — `organizaciones/{orgId}/recursos` (`ResourceRepository`, `presupuestoService`)
+  → camino canónico futuro: `recursos/` plana con `organizationId`.
+  **Bloqueado** por backfill de datos en producción. Ver `@deprecated-path`
+  en `ResourceRepository.ts` y `presupuestoService.ts`.
+
+### 📋 Documentado / baja prioridad
+
+- **D3** — `obras/{empresaId}/proyectos/{id}/partidas` (parte-diario) — tercer
+  naming para partidas → consolidar hacia `proyectos/{id}/presupuesto_partidas`
+  cuando se migre parte-diario a backend real.
+- **D4** — `organizaciones/{orgId}/proyectos` duplica `proyectos/` raíz → eliminar
+  cuando se limpie el código legado de creación de proyectos.
+- **D5** — Campo `proyectoId` en trabajador limita a 1 obra sin historial →
+  futura subcolección `asignaciones` (desde/hasta).
+- **D6** — `previred-mutual/page.tsx` calcula cotizaciones desde `sueldoBase`
+  mientras no haya liquidaciones emitidas → banner honesto agregado `b9a2814`
+  (04-ago-2026). Conectar a liquidaciones reales cuando exista emisión masiva.
+
