@@ -23,7 +23,7 @@ export class QualityRepository {
     return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   }
 
-  static async addChecklist(data: any) {
+  static async addChecklist<T extends object>(data: T) {
     const docRef = await addDoc(collection(db, "quality_checklists"), {
       ...data,
       _ts: serverTimestamp(),
@@ -31,7 +31,7 @@ export class QualityRepository {
     return docRef;
   }
 
-  static async updateChecklist(id: string, data: any) {
+  static async updateChecklist<T extends object>(id: string, data: T) {
     await updateDoc(doc(db, "quality_checklists", id), {
       ...data,
       _ts: serverTimestamp(),

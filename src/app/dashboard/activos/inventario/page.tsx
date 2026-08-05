@@ -47,11 +47,11 @@ export default function InventarioPage() {
     const fetchData = async () => {
       try {
         const orgId = sesion.organizationId;
-        const docs = await activosRepository.listInventario(orgId);
-        docs.sort((a: any, b: any) =>
+        const docs = await activosRepository.listInventario<Articulo>(orgId);
+        docs.sort((a, b) =>
           a.descripcion.localeCompare(b.descripcion),
         );
-        setItems(docs as Articulo[]);
+        setItems(docs);
       } catch (error) {
         console.error("Error fetching inventario", error);
         toast.error("Ocurrió un error en la operación.");

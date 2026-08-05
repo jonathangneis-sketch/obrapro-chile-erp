@@ -12,7 +12,9 @@ import {
   TOPE_IMPONIBLE_UF,
   calcularGratificacionLegal,
   type TipoContratoCesantia,
+  type TasaAFP,
 } from "@/lib/domain/hr/previredIndicadores";
+import type { EstadoLiquidacion } from "@/lib/domain/hr/remuneracionesTypes";
 
 const inputSt: React.CSSProperties = {
   width: "100%",
@@ -40,6 +42,32 @@ const fmt = (n: number) =>
     currency: "CLP",
     maximumFractionDigits: 0,
   }).format(n);
+
+export interface TrabajadorOption {
+  id: string;
+  nombre: string;
+  rut: string;
+  sueldoBase: number;
+  afp: string;
+  isapre: string;
+  tipoContrato: TipoContratoCesantia;
+}
+
+export interface LiquidacionFormState {
+  trabajadorId: string;
+  trabajadorNombre: string;
+  rut: string;
+  afp: string;
+  isapre: string;
+  tipoContrato: TipoContratoCesantia;
+  periodo: string;
+  sueldoBase: number;
+  horasExtra: number;
+  asignacionMovilidad: number;
+  viaticos: number;
+  descOtros: number;
+  estado: EstadoLiquidacion;
+}
 
 function calcularLiquidacion(
   sueldoBase: number,
@@ -79,13 +107,20 @@ function calcularLiquidacion(
   };
 }
 
+export type CalcLiquidacion = ReturnType<typeof calcularLiquidacion>;
+
 interface Props {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (form: any, calc: any, tasaAFPInfo: any, tasaCesantiaTrabajador: number) => Promise<void>;
-  trabajadores: any[];
+  onSave: (
+    form: LiquidacionFormState,
+    calc: CalcLiquidacion,
+    tasaAFPInfo: TasaAFP | null,
+    tasaCesantiaTrabajador: number,
+  ) => Promise<void>;
+  trabajadores: TrabajadorOption[];
   valorUF: number | null;
-  initialForm: any;
+  initialForm: LiquidacionFormState;
   saving: boolean;
 }
 
@@ -101,7 +136,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
   const handleTrabajadorSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const t = trabajadores.find((x) => x.id === e.target.value);
     if (t)
-      setForm((p: any) => ({
+      setForm((p) => ({
         ...p,
         trabajadorId: t.id,
         trabajadorNombre: t.nombre,
@@ -124,7 +159,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
       "viaticos",
       "descOtros",
     ];
-    setForm((p: any) => ({
+    setForm((p) => ({
       ...p,
       [name]: nums.includes(name) ? Number(value) : value,
     }));

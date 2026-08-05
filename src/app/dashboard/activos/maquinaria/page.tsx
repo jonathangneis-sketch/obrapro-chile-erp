@@ -56,13 +56,13 @@ export default function MaquinariaPage() {
     const fetchData = async () => {
       try {
         const orgId = sesion.organizationId;
-        const docs = await activosRepository.listMaquinaria(orgId);
+        const docs = await activosRepository.listMaquinaria<Maquinaria>(orgId);
         docs.sort(
-          (a: any, b: any) =>
+          (a, b) =>
             new Date(a.proximaMantencion).getTime() -
             new Date(b.proximaMantencion).getTime(),
         );
-        setItems(docs as Maquinaria[]);
+        setItems(docs);
       } catch (error) {
         console.error("Error fetching maquinaria", error);
         toast.error("Ocurrió un error en la operación.");

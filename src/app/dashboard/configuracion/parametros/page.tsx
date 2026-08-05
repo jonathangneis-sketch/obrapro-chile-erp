@@ -45,7 +45,7 @@ export default function ParametrosPage() {
     const fetchData = async () => {
       try {
         const orgId = sesion.organizationId;
-        const data = await configuracionRepository.getParametros(orgId);
+        const data = await configuracionRepository.getParametros<Parametros>(orgId);
         if (data) {
           setDocId(data.id);
           setParamData({
