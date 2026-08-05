@@ -13,17 +13,7 @@
  */
 
 import { NextRequest } from "next/server";
-import { db } from "@/lib/firebase";
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  query,
-  where,
-  orderBy,
-  limit,
-} from "firebase/firestore";
+import { adminDb } from "@/lib/firebaseAdmin";
 import { checkRateLimitAsync, rateLimitHeaders } from "@/lib/security/rateLimit";
 import {
   sanitizeString,
@@ -176,9 +166,12 @@ async function buildProjectContext(
     fase: "planificacion",
   };
   try {
-    const pSnap = await getDoc(doc(db, "proyectos", safeId));
-    if (pSnap.exists()) {
-      const d = pSnap.data();
+    // Admin SDK — el SDK cliente corriendo server-side sin sesión Firebase
+    // Auth asociada quedaba sujeto a las Firestore Rules y probablemente
+    // fallaba en silencio (auditoría ago-2026).
+    const pSnap = await adminDb().collection("proyectos").doc(safeId).get();
+    if (pSnap.exists) {
+      const d = pSnap.data()!;
       proyecto = {
         nombre: String(d.nombre ?? ""),
         tipo: String(d.tipo ?? "Construcción"),
@@ -200,14 +193,12 @@ async function buildProjectContext(
   // ── APUs (top 8 por costo) ──
   const apus: APUItem[] = [];
   try {
-    const apuSnap = await getDocs(
-      query(
-        collection(db, "apus"),
-        where("organizationId", "==", safeOrg),
-        where("proyectoId", "==", safeId),
-        limit(30),
-      ),
-    );
+    const apuSnap = await adminDb()
+      .collection("apus")
+      .where("organizationId", "==", safeOrg)
+      .where("proyectoId", "==", safeId)
+      .limit(30)
+      .get();
     apuSnap.docs.forEach((d) => {
       const a = d.data();
       apus.push({
@@ -226,15 +217,13 @@ async function buildProjectContext(
   // ── Partes diarios (últimos 15) ──
   const partes: ParteDiario[] = [];
   try {
-    const partesSnap = await getDocs(
-      query(
-        collection(db, "partes_diarios"),
-        where("organizationId", "==", safeOrg),
-        where("proyectoId", "==", safeId),
-        orderBy("fecha", "desc"),
-        limit(15),
-      ),
-    );
+    const partesSnap = await adminDb()
+      .collection("partes_diarios")
+      .where("organizationId", "==", safeOrg)
+      .where("proyectoId", "==", safeId)
+      .orderBy("fecha", "desc")
+      .limit(15)
+      .get();
     partesSnap.docs.forEach((d) => {
       const p = d.data();
       partes.push({
@@ -254,14 +243,12 @@ async function buildProjectContext(
   // ── RDIs ──
   const rdis: RDIItem[] = [];
   try {
-    const rdisSnap = await getDocs(
-      query(
-        collection(db, "rdis"),
-        where("organizationId", "==", safeOrg),
-        where("proyectoId", "==", safeId),
-        limit(30),
-      ),
-    );
+    const rdisSnap = await adminDb()
+      .collection("rdis")
+      .where("organizationId", "==", safeOrg)
+      .where("proyectoId", "==", safeId)
+      .limit(30)
+      .get();
     rdisSnap.docs.forEach((d) => {
       const r = d.data();
       const emision = r.fechaEmision ?? r.fecha ?? "";
@@ -288,9 +275,12 @@ async function buildProjectContext(
   // vacío/en cero (hallazgo de la auditoría 4-ago-2026).
   const pagos: EstadoPagoResumen[] = [];
   try {
-    const pagosSnap = await getDocs(
-      query(collection(db, "proyectos", safeId, "estados_de_pago"), limit(20)),
-    );
+    const pagosSnap = await adminDb()
+      .collection("proyectos")
+      .doc(safeId)
+      .collection("estados_de_pago")
+      .limit(20)
+      .get();
     pagosSnap.docs.forEach((d) => {
       const e = d.data();
       pagos.push({

@@ -27,17 +27,8 @@ import {
   badRequestResponse,
 } from "@/lib/security/apiAuth";
 import { verifyRequestAuth } from "@/lib/auth/apiAuth";
-import { db } from "@/lib/firebase";
-import {
-  collection,
-  addDoc,
-  getDocs,
-  query,
-  where,
-  orderBy,
-  limit,
-  serverTimestamp,
-} from "firebase/firestore";
+import { adminDb } from "@/lib/firebaseAdmin";
+import { FieldValue } from "firebase-admin/firestore";
 
 // ── GET /api/memoria ─────────────────────────────────────────────────────────
 export async function GET(req: NextRequest) {
@@ -52,13 +43,15 @@ export async function GET(req: NextRequest) {
   if (!orgId) return badRequestResponse("orgId requerido.");
 
   try {
-    const q = query(
-      collection(db, "memoria_tecnica"),
-      where("organizationId", "==", orgId),
-      orderBy("creadoEn", "desc"),
-      limit(50),
-    );
-    const snap = await getDocs(q);
+    // Admin SDK — el SDK cliente corriendo server-side sin sesión Firebase
+    // Auth asociada quedaba sujeto a las Firestore Rules y probablemente
+    // fallaba en silencio (auditoría ago-2026).
+    const snap = await adminDb()
+      .collection("memoria_tecnica")
+      .where("organizationId", "==", orgId)
+      .orderBy("creadoEn", "desc")
+      .limit(50)
+      .get();
     const docs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     return NextResponse.json(
       { memorias: docs },
@@ -141,7 +134,7 @@ export async function POST(req: NextRequest) {
       titulo: sanitizeFirestoreValue(b.prof_titulo),
       reg: sanitizeString(b.prof_reg, 50),
     },
-    creadoEn: serverTimestamp(),
+    creadoEn: FieldValue.serverTimestamp(),
     version: 1,
   };
 
@@ -149,7 +142,7 @@ export async function POST(req: NextRequest) {
     return badRequestResponse("organizationId requerido.");
 
   try {
-    const ref = await addDoc(collection(db, "memoria_tecnica"), doc);
+    const ref = await adminDb().collection("memoria_tecnica").add(doc);
     return NextResponse.json(
       { id: ref.id, ok: true },
       { status: 201, headers: rateLimitHeaders(rl) },
