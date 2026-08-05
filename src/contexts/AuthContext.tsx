@@ -9,7 +9,7 @@ import {
   signOut as firebaseSignOut,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
-  sendPasswordResetEmail,
+  sendEmailVerification,
   updateProfile,
 } from "firebase/auth";
 import { auth, googleProvider, db } from "@/lib/firebase";
@@ -448,6 +448,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const cred = await createUserWithEmailAndPassword(auth, email, pass);
       if (cred.user) {
         await updateProfile(cred.user, { displayName: name });
+        // Antes nunca se enviaba: cualquier correo (real o inventado) entraba
+        // directo al ERP sin confirmar que existe. DashboardShell bloquea el
+        // acceso hasta que emailVerified sea true (cuentas password; Google
+        // ya viene verificado por su proveedor).
+        await sendEmailVerification(cred.user).catch((e) =>
+          console.warn("[AuthContext] No se pudo enviar el correo de verificación:", e),
+        );
       }
     } catch (err: unknown) {
       console.warn("[AuthContext] Error en Email Sign-Up:", (err as Error)?.message || err);

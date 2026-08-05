@@ -16,10 +16,9 @@ import {
   Shield,
   Building2,
   ArrowLeft,
-  Sparkles,
-  Fingerprint,
   Zap,
 } from "lucide-react";
+import { validarRUT } from "@/lib/security/rut";
 // ── Bloqueo de intentos de login (anti fuerza-bruta, complementa el rate
 // limit por IP del servidor en proxy.ts) ──────────────────────────────────
 // Se guarda en localStorage por navegador, NO por correo — así el contador
@@ -48,6 +47,18 @@ function guardarEstadoIntentos(estado: { intentos: number; bloqueadoHasta: numbe
   window.localStorage.setItem(LOGIN_LOCKOUT_KEY, JSON.stringify(estado));
 }
 
+// ── Política de contraseña — ERP con datos financieros (SII, Previred):
+// Firebase por sí solo solo exige 6 caracteres (permitiría "123456"). Se
+// exige un mínimo real en el frontend antes de crear la cuenta. ──────────
+const PASSWORD_MIN_LENGTH = 8;
+function passwordEsSegura(pass: string): boolean {
+  return (
+    pass.length >= PASSWORD_MIN_LENGTH &&
+    /[A-Z]/.test(pass) &&
+    /[0-9]/.test(pass)
+  );
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const {
@@ -73,6 +84,7 @@ export default function LoginPage() {
   const [rut, setRut] = useState("");
   const [regEmail, setRegEmail] = useState("");
   const [regPassword, setRegPassword] = useState("");
+  const [regPasswordConfirm, setRegPasswordConfirm] = useState("");
   const [aceptaTerminos, setAceptaTerminos] = useState(false);
   const [segundosBloqueo, setSegundosBloqueo] = useState(0);
 
@@ -152,6 +164,20 @@ export default function LoginPage() {
     }
     if (tipoCuenta === "empresa" && (!empresa || !rut)) {
       toast.error("Por favor completa los datos de la empresa");
+      return;
+    }
+    if (tipoCuenta === "empresa" && !validarRUT(rut)) {
+      toast.error("El RUT de la empresa no es válido. Revisa el dígito verificador.");
+      return;
+    }
+    if (regPassword !== regPasswordConfirm) {
+      toast.error("Las contraseñas no coinciden.");
+      return;
+    }
+    if (!passwordEsSegura(regPassword)) {
+      toast.error(
+        `La contraseña debe tener al menos ${PASSWORD_MIN_LENGTH} caracteres, una mayúscula y un número.`,
+      );
       return;
     }
     if (!aceptaTerminos) {
@@ -246,14 +272,6 @@ export default function LoginPage() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleBiometricLogin = () => {
-    toast.info("📡 Escaneando huella / FaceID con geocerca de faena...");
-    setTimeout(() => {
-      toast.success("✅ Identidad biométrica confirmada (Residente Las Condes). Ingresando...");
-      handleGuestLogin();
-    }, 1200);
   };
 
   return (
@@ -646,6 +664,30 @@ export default function LoginPage() {
                       )}{" "}
                     </button>{" "}
                   </div>{" "}
+                  <p className="text-[10.5px] text-[var(--text-muted)] ml-1 mt-1">
+                    Mínimo {PASSWORD_MIN_LENGTH} caracteres, una mayúscula y un número.
+                  </p>{" "}
+                </div>{" "}
+                <div className="flex flex-col gap-1.5">
+                  {" "}
+                  <label className="text-[var(--text-secondary)] dark:text-[var(--text-muted)] text-[11px] font-bold tracking-wide ml-1">
+                    Confirmar contraseña
+                  </label>{" "}
+                  <div className="relative group">
+                    {" "}
+                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-[var(--text-muted)] group-focus-within:text-[var(--accent)] transition-colors">
+                      {" "}
+                      <Lock size={16} strokeWidth={2} />{" "}
+                    </div>{" "}
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      required
+                      value={regPasswordConfirm}
+                      onChange={(e) => setRegPasswordConfirm(e.target.value)}
+                      placeholder="••••••••"
+                      className="w-full h-[48px] bg-[var(--bg-base)]/50 dark:bg-[var(--bg-base)]/5 border border-[var(--border-default)] rounded-xl pl-11 pr-4 text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-[14px] font-medium"
+                    />{" "}
+                  </div>{" "}
                 </div>{" "}
                 <div
                   className="mt-2 flex items-start gap-3 px-1 cursor-pointer group"
@@ -709,32 +751,23 @@ export default function LoginPage() {
               </form>{" "}
             </div>
           )}{" "}
-          {/* ── 10X SILICON VALLEY INSTANT-ACCESS SANDBOX & BIOMETRICS ── */}
-          <div className="mt-6 pt-5 border-t border-[var(--border-default)] relative z-10 space-y-3">
-            <div className="flex items-center justify-center gap-2 mb-1">
-              <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 bg-gradient-to-r from-orange-500/20 to-amber-500/20 text-orange-500 rounded-full border border-orange-500/30 flex items-center gap-1.5">
-                <Sparkles size={11} /> Acceso Fricción-Cero (Enterprise Standard)
-              </span>
-            </div>
-
+          {/* Acceso invitado — antes era un botón hero (naranjo, ancho
+              completo) que competía visualmente con "Ingresar"/"Crear
+              cuenta" en un ERP de producción. Se baja a link discreto,
+              acorde a un entorno corporativo. El botón "biométrico" que
+              vivía aquí simulaba un escaneo de huella con un setTimeout y
+              texto hardcodeado ("Residente Las Condes") y en realidad solo
+              llamaba a signInAsGuest() — teatro puro, sin WebAuthn real
+              detrás. Se retira. */}
+          <div className="mt-6 pt-4 border-t border-[var(--border-default)] relative z-10 flex justify-center">
             <button
               type="button"
               onClick={handleGuestLogin}
               disabled={loading}
-              className="w-full h-[46px] flex items-center justify-center gap-2.5 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-sora text-[11px] font-black uppercase tracking-wider rounded-xl transition-all shadow-[0_4px_15px_rgba(255,107,0,0.25)] active:scale-[0.98] disabled:opacity-50"
+              className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors disabled:opacity-50"
             >
-              <Zap size={15} className="fill-white" />
-              Probar Demo Instantánea (Datos Reales 10x)
-            </button>
-
-            <button
-              type="button"
-              onClick={handleBiometricLogin}
-              disabled={loading}
-              className="w-full h-[44px] flex items-center justify-center gap-2 bg-[var(--bg-base)] dark:bg-[var(--bg-base)]/10 border border-[var(--border-default)] hover:border-orange-500/50 text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-sora text-[11px] font-bold uppercase tracking-wider rounded-xl transition-all active:scale-[0.98] disabled:opacity-50"
-            >
-              <Fingerprint size={16} className="text-orange-500" />
-              Acceso Biométrico en Faena (Passkey / FaceID)
+              <Zap size={12} />
+              Acceso para invitados (modo demo)
             </button>
           </div>
 

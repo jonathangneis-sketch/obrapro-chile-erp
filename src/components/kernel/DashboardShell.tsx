@@ -6,7 +6,10 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
-import { ShieldCheck, WifiOff, RefreshCw } from "lucide-react";
+import { auth } from "@/lib/firebase";
+import { sendEmailVerification } from "firebase/auth";
+import { toast } from "sonner";
+import { ShieldCheck, WifiOff, RefreshCw, MailCheck, LogOut } from "lucide-react";
 import {
   processOfflineQueue,
   getQueueLength,
@@ -74,6 +77,83 @@ function LoadingScreen() {
   );
 }
 
+/** Pantalla de bloqueo hasta confirmar el correo — cuentas creadas con
+ * email/contraseña. Las cuentas Google (y las de invitado/demo) no pasan
+ * por aquí: su proveedor ya certifica el correo. */
+function VerificacionCorreoScreen({
+  email,
+  onReenviar,
+  onYaVerifique,
+  onCerrarSesion,
+  reenviando,
+  verificando,
+}: {
+  email: string | null | undefined;
+  onReenviar: () => void;
+  onYaVerifique: () => void;
+  onCerrarSesion: () => void;
+  reenviando: boolean;
+  verificando: boolean;
+}) {
+  return (
+    <div
+      className="fixed inset-0 flex items-center justify-center p-6"
+      style={{ background: "var(--bg-base)", zIndex: 999 }}
+    >
+      <div
+        className="max-w-[420px] w-full flex flex-col items-center text-center p-10 rounded-[2rem]"
+        style={{
+          background: "var(--bg-surface)",
+          border: "1px solid var(--border-default)",
+          boxShadow: "0 8px 32px rgba(0,0,0,0.06)",
+        }}
+      >
+        <div
+          className="w-16 h-16 rounded-2xl flex items-center justify-center mb-6"
+          style={{ background: "var(--primary)" }}
+        >
+          <MailCheck className="text-white" size={28} strokeWidth={2} />
+        </div>
+        <h1 className="text-lg font-black text-[var(--text-primary)] mb-2">
+          Verifica tu correo
+        </h1>
+        <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed mb-1">
+          Te enviamos un enlace de confirmación a
+        </p>
+        <p className="text-[13px] font-bold text-[var(--text-primary)] mb-6">
+          {email || "tu correo"}
+        </p>
+        <p className="text-[12px] text-[var(--text-muted)] leading-relaxed mb-8">
+          Ábrelo desde este dispositivo o el que prefieras y luego vuelve
+          aquí. Por seguridad de tu organización (datos SII, Previred), no
+          se puede operar el ERP sin confirmar que el correo es real.
+        </p>
+        <button
+          onClick={onYaVerifique}
+          disabled={verificando}
+          className="w-full h-[46px] mb-3 bg-[var(--primary)] text-white rounded-xl font-bold text-[13px] disabled:opacity-60 transition-all"
+        >
+          {verificando ? "Comprobando…" : "Ya verifiqué, continuar"}
+        </button>
+        <button
+          onClick={onReenviar}
+          disabled={reenviando}
+          className="w-full h-[42px] mb-4 border rounded-xl font-bold text-[12.5px] text-[var(--text-secondary)] disabled:opacity-60 transition-all"
+          style={{ borderColor: "var(--border-default)" }}
+        >
+          {reenviando ? "Enviando…" : "Reenviar correo de verificación"}
+        </button>
+        <button
+          onClick={onCerrarSesion}
+          className="flex items-center gap-1.5 text-[12px] font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+        >
+          <LogOut size={13} /> Cerrar sesión
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /** Banner sutil que aparece cuando no hay conexion a internet */
 function OfflineBanner({ queueLength }: { queueLength: number }) {
   return (
@@ -122,12 +202,56 @@ function SyncNotification({ synced }: { synced: number }) {
 }
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth();
+  const { user, loading, signOut } = useAuth();
   const router = useRouter();
   const [redirecting, setRedirecting] = useState(false);
   const [isGuestSession] = useState(
     () => getClientCookie("guest_session") === "true",
   );
+
+  // Verificación de correo — solo aplica a cuentas email/contraseña; Google
+  // y sesiones de invitado/demo ya vienen certificadas por su proveedor.
+  // `verificadoManualmente` es un override local: reload() en Firebase muta
+  // el User existente sin disparar onAuthStateChanged, así que el `user` del
+  // contexto no refleja el nuevo emailVerified solo — se confirma a mano acá
+  // sin necesitar un efecto (evita set-state-in-effect).
+  const esCuentaConContrasena =
+    user?.providerData?.[0]?.providerId === "password";
+  const [verificadoManualmente, setVerificadoManualmente] = useState(false);
+  const emailVerificado =
+    !esCuentaConContrasena || !!user?.emailVerified || verificadoManualmente;
+  const [reenviandoVerificacion, setReenviandoVerificacion] = useState(false);
+  const [comprobandoVerificacion, setComprobandoVerificacion] = useState(false);
+
+  const handleReenviarVerificacion = useCallback(async () => {
+    if (!auth.currentUser) return;
+    setReenviandoVerificacion(true);
+    try {
+      await sendEmailVerification(auth.currentUser);
+      toast.success("Te reenviamos el correo de verificación.");
+    } catch {
+      toast.error(
+        "No se pudo reenviar el correo. Espera unos minutos e intenta de nuevo.",
+      );
+    } finally {
+      setReenviandoVerificacion(false);
+    }
+  }, []);
+
+  const handleComprobarVerificacion = useCallback(async () => {
+    if (!auth.currentUser) return;
+    setComprobandoVerificacion(true);
+    try {
+      await auth.currentUser.reload();
+      if (auth.currentUser.emailVerified) {
+        setVerificadoManualmente(true);
+      } else {
+        toast.error("Todavía no detectamos la confirmación. Revisa tu correo (y spam).");
+      }
+    } finally {
+      setComprobandoVerificacion(false);
+    }
+  }, []);
 
   // Offline state
   const [isOnline, setIsOnline] = useState(
@@ -180,6 +304,19 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
   if (!user && !isGuestSession) {
     return <LoadingScreen />;
+  }
+
+  if (esCuentaConContrasena && !emailVerificado) {
+    return (
+      <VerificacionCorreoScreen
+        email={user?.email}
+        onReenviar={handleReenviarVerificacion}
+        onYaVerifique={handleComprobarVerificacion}
+        onCerrarSesion={() => void signOut()}
+        reenviando={reenviandoVerificacion}
+        verificando={comprobandoVerificacion}
+      />
+    );
   }
 
   const showBanner = !isOnline || syncedCount !== null;
