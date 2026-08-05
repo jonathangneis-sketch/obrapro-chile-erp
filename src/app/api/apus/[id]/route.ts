@@ -8,6 +8,7 @@ import {
   getClientIp,
   RATE_LIMIT_CONFIGS,
 } from "@/lib/infrastructure/rateLimiter";
+import { orgPersonalId } from "@/types/organizacion";
 
 const apuService = new APUService();
 const apuRepo = new APURepository();
@@ -28,7 +29,10 @@ export async function GET(
       { error: "Demasiadas solicitudes." },
       { status: 429 },
     );
-  const organizationId = auth.uid;
+  // organizationId real desde el claim (un invitado tiene org ≠ org_{uid});
+  // fallback legacy — antes usaba auth.uid directo, aislando APUs por
+  // usuario individual en vez de compartirlos a nivel de organización.
+  const organizationId = auth.organizationId ?? orgPersonalId(auth.uid);
   const { id } = await params;
 
   try {
@@ -63,7 +67,10 @@ export async function PUT(
       { error: "Demasiadas solicitudes." },
       { status: 429 },
     );
-  const organizationId = auth.uid;
+  // organizationId real desde el claim (un invitado tiene org ≠ org_{uid});
+  // fallback legacy — antes usaba auth.uid directo, aislando APUs por
+  // usuario individual en vez de compartirlos a nivel de organización.
+  const organizationId = auth.organizationId ?? orgPersonalId(auth.uid);
   const { id } = await params;
 
   try {
@@ -139,7 +146,10 @@ export async function DELETE(
       { error: "Demasiadas solicitudes." },
       { status: 429 },
     );
-  const organizationId = auth.uid;
+  // organizationId real desde el claim (un invitado tiene org ≠ org_{uid});
+  // fallback legacy — antes usaba auth.uid directo, aislando APUs por
+  // usuario individual en vez de compartirlos a nivel de organización.
+  const organizationId = auth.organizationId ?? orgPersonalId(auth.uid);
   const { id } = await params;
 
   try {

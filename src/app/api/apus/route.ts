@@ -8,6 +8,7 @@ import {
   getClientIp,
   RATE_LIMIT_CONFIGS,
 } from "@/lib/infrastructure/rateLimiter";
+import { orgPersonalId } from "@/types/organizacion";
 
 const apuRepo = new APURepository();
 
@@ -24,7 +25,10 @@ export async function GET(req: Request) {
       { error: "Demasiadas solicitudes." },
       { status: 429 },
     );
-  const organizationId = auth.uid;
+  // organizationId real desde el claim (un invitado tiene org ≠ org_{uid});
+  // fallback legacy — antes usaba auth.uid directo, aislando APUs por
+  // usuario individual en vez de compartirlos a nivel de organización.
+  const organizationId = auth.organizationId ?? orgPersonalId(auth.uid);
 
   try {
     // Para simplificar MVP, listamos todo usando el repo.
@@ -54,7 +58,10 @@ export async function POST(req: Request) {
       { error: "Demasiadas solicitudes." },
       { status: 429 },
     );
-  const organizationId = auth.uid;
+  // organizationId real desde el claim (un invitado tiene org ≠ org_{uid});
+  // fallback legacy — antes usaba auth.uid directo, aislando APUs por
+  // usuario individual en vez de compartirlos a nivel de organización.
+  const organizationId = auth.organizationId ?? orgPersonalId(auth.uid);
 
   try {
     const body = await req.json();
