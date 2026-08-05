@@ -22,7 +22,7 @@ export class OrganizacionRepository {
     return null;
   }
 
-  async updatePerfil(orgId: string, data: any) {
+  async updatePerfil<T extends object>(orgId: string, data: T) {
     const docRef = doc(db, "organizaciones", orgId);
     await setDoc(
       docRef,
@@ -53,7 +53,7 @@ export class OrganizacionRepository {
     }
   }
 
-  async saveDocumento(orgId: string, data: any) {
+  async saveDocumento<T extends object>(orgId: string, data: T) {
     const docRef = await addDoc(
       collection(db, "organizaciones", orgId, "documentos"),
       {
@@ -71,7 +71,7 @@ export class OrganizacionRepository {
     return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   }
 
-  async saveSucursal(orgId: string, data: any) {
+  async saveSucursal<T extends object>(orgId: string, data: T) {
     const docRef = await addDoc(
       collection(db, "organizaciones", orgId, "sucursales"),
       {

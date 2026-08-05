@@ -20,19 +20,25 @@ export class ConfiguracionRepository {
   // (jul-2026) para no tener dos sistemas de roles desincronizados.
 
   // --- Parámetros Globales ---
-  async getParametros(orgId: string): Promise<any | null> {
+  async getParametros<T = Record<string, unknown>>(
+    orgId: string,
+  ): Promise<(T & { id: string }) | null> {
     const q = query(
       collection(db, "configuracion_parametros"),
       where("organizationId", "==", orgId),
     );
     const snap = await getDocs(q);
     if (!snap.empty) {
-      return { id: snap.docs[0].id, ...snap.docs[0].data() };
+      return { id: snap.docs[0].id, ...snap.docs[0].data() } as T & { id: string };
     }
     return null;
   }
 
-  async saveParametros(orgId: string, data: any, docId: string | null) {
+  async saveParametros<T extends object>(
+    orgId: string,
+    data: T,
+    docId: string | null,
+  ) {
     if (docId) {
       // simulate override by addDoc for MVP as stated in original code (though updateDoc makes more sense, keeping original behavior)
       await addDoc(collection(db, "configuracion_parametros"), {
@@ -52,14 +58,20 @@ export class ConfiguracionRepository {
   }
 
   // --- Integraciones ---
-  async listIntegraciones(orgId: string) {
+  async listIntegraciones<T = Record<string, unknown>>(
+    orgId: string,
+  ): Promise<(T & { id: string })[]> {
     const snap = await getDocs(
       collection(db, "organizaciones", orgId, "integraciones"),
     );
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T & { id: string });
   }
 
-  async saveIntegracion(orgId: string, integId: string, data: any) {
+  async saveIntegracion<T extends object>(
+    orgId: string,
+    integId: string,
+    data: T,
+  ) {
     const ref = doc(db, "organizaciones", orgId, "integraciones", integId);
     await setDoc(ref, data, { merge: true });
   }

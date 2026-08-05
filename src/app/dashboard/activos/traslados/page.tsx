@@ -80,13 +80,13 @@ function TrasladosModule() {
     setLoading(true);
     try {
       const [traslados, maq, proys] = await Promise.all([
-        activosRepository.listTraslados(organizationId),
-        activosRepository.listMaquinaria(organizationId),
+        activosRepository.listTraslados<Traslado>(organizationId),
+        activosRepository.listMaquinaria<MaquinariaLite>(organizationId),
         new ProjectRepository().listByOrganization(organizationId),
       ]);
-      setItems(traslados as Traslado[]);
-      setMaquinaria(maq as MaquinariaLite[]);
-      setProyectos((proys as any[]).map((p) => ({ id: p.id, nombre: p.nombre })));
+      setItems(traslados);
+      setMaquinaria(maq);
+      setProyectos(proys.map((p) => ({ id: p.id, nombre: p.nombre })));
     } catch (error) {
       console.error("Error cargando traslados:", error);
       toast.error("No se pudieron cargar los traslados de maquinaria.");

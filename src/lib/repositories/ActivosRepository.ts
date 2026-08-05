@@ -12,16 +12,18 @@ import { db } from "@/lib/firebase";
 
 export class ActivosRepository {
   // --- Inventario / Bodega ---
-  async listInventario(orgId: string) {
+  async listInventario<T = Record<string, unknown>>(
+    orgId: string,
+  ): Promise<(T & { id: string })[]> {
     const q = query(
       collection(db, "activos_inventario"),
       where("organizationId", "==", orgId),
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T & { id: string });
   }
 
-  async saveInventario(orgId: string, data: any) {
+  async saveInventario<T extends object>(orgId: string, data: T) {
     const docRef = await addDoc(collection(db, "activos_inventario"), {
       ...data,
       organizationId: orgId,
@@ -35,16 +37,18 @@ export class ActivosRepository {
   }
 
   // --- Maquinaria ---
-  async listMaquinaria(orgId: string) {
+  async listMaquinaria<T = Record<string, unknown>>(
+    orgId: string,
+  ): Promise<(T & { id: string })[]> {
     const q = query(
       collection(db, "activos_maquinaria"),
       where("organizationId", "==", orgId),
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T & { id: string });
   }
 
-  async saveMaquinaria(orgId: string, data: any) {
+  async saveMaquinaria<T extends object>(orgId: string, data: T) {
     const docRef = await addDoc(collection(db, "activos_maquinaria"), {
       ...data,
       organizationId: orgId,
@@ -58,16 +62,18 @@ export class ActivosRepository {
   }
 
   // --- Traslados y Asignaciones ---
-  async listTraslados(orgId: string) {
+  async listTraslados<T = Record<string, unknown>>(
+    orgId: string,
+  ): Promise<(T & { id: string })[]> {
     const q = query(
       collection(db, "activos_traslados"),
       where("organizationId", "==", orgId),
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T & { id: string });
   }
 
-  async saveTraslado(orgId: string, data: any) {
+  async saveTraslado<T extends object>(orgId: string, data: T) {
     const docRef = await addDoc(collection(db, "activos_traslados"), {
       ...data,
       organizationId: orgId,

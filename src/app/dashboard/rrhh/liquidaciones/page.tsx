@@ -5,7 +5,11 @@ import { toast } from "sonner";
 import { useSearchParams, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
-import LiquidacionFormModal from "@/components/rrhh/LiquidacionFormModal";
+import LiquidacionFormModal, {
+  type TrabajadorOption,
+  type LiquidacionFormState,
+  type CalcLiquidacion,
+} from "@/components/rrhh/LiquidacionFormModal";
 import { useProGate } from "@/hooks/useProGate";
 import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
 import { HRRepository } from "@/lib/repositories/HRRepository";
@@ -14,13 +18,9 @@ import type {
   EstadoLiquidacion,
 } from "@/lib/domain/hr/remuneracionesTypes";
 import {
-  getTasaAFP,
   TASA_SALUD_LEGAL,
-  getTasaCesantiaTrabajador,
-  aplicarTopeImponible,
-  TOPE_IMPONIBLE_UF,
-  calcularGratificacionLegal,
   type TipoContratoCesantia,
+  type TasaAFP,
 } from "@/lib/domain/hr/previredIndicadores";
 import { obtenerIndicadoresChile } from "@/lib/precios/indicadoresChile";
 import {
@@ -46,15 +46,9 @@ const ESTADO_LABELS: Record<EstadoLiquidacion, string> = {
   pagada: "Pagada",
 };
 
-interface TrabajadorOption {
-  id: string;
-  nombre: string;
-  rut: string;
-  sueldoBase: number;
-  afp: string;
-  isapre: string;
-  tipoContrato: TipoContratoCesantia;
-}
+// TrabajadorOption y LiquidacionFormState se definen en LiquidacionFormModal.tsx
+// (el modal es dueño de la forma del formulario) y se importan aquí para no
+// duplicar la interfaz.
 
 // ─── Normativa CT Arts. 41–68 ─────────────────────────────────────────────────
 // Las tasas (AFP/salud/cesantía) YA NO se hardcodean acá: dependen de la AFP
@@ -262,7 +256,7 @@ function LiquidacionesInner() {
       .catch((e) => console.warn("[Liquidaciones] No se pudo obtener UF del día:", e));
   }, []);
 
-  const emptyForm = {
+  const emptyForm: LiquidacionFormState = {
     trabajadorId: "",
     trabajadorNombre: "",
     rut: "",
@@ -338,8 +332,18 @@ function LiquidacionesInner() {
     void fetchData();
   }, [fetchData]);
 
-  const handleSaveModal = async (formData: any, calcData: any, tasaAFPInfoParam: any) => {
-    if (!sesion?.organizationId || !formData.trabajadorId || !user) return;
+  const handleSaveModal = async (
+    formData: LiquidacionFormState,
+    calcData: CalcLiquidacion,
+    tasaAFPInfoParam: TasaAFP | null,
+  ) => {
+    if (
+      !sesion?.organizationId ||
+      !formData.trabajadorId ||
+      !user ||
+      !tasaAFPInfoParam
+    )
+      return;
     setSaving(true);
     try {
       const saved = await hrRepo.saveLiquidacion(

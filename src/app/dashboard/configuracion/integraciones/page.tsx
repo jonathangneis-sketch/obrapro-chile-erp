@@ -885,7 +885,7 @@ export default function IntegracionesPage() {
           sesion.organizationId,
         );
         const configs: Record<string, boolean> = {};
-        snap.forEach((doc: any) => {
+        snap.forEach((doc) => {
           configs[doc.id] = true;
         });
         setSavedConfigs(configs);

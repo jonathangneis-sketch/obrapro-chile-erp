@@ -127,9 +127,13 @@ export default function EmpresaPerfilPage() {
       setTimeout(() => {
         window.location.href = "/";
       }, 1500);
-    } catch (error: any) {
+    } catch (error) {
       console.error("Error al eliminar cuenta:", error);
-      if (error.code === "auth/requires-recent-login") {
+      const code =
+        error instanceof Error && "code" in error
+          ? (error as { code?: string }).code
+          : undefined;
+      if (code === "auth/requires-recent-login") {
         toast.error(
           "Por seguridad, debes cerrar sesión, volver a ingresar e intentarlo nuevamente.",
         );
