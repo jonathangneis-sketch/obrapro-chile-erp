@@ -79,7 +79,7 @@ interface RDIItem {
   diasAbierto?: number;
 }
 
-interface EstadoPago {
+interface EstadoPagoResumen {
   numero: number;
   monto: number;
   estado: string;
@@ -281,7 +281,12 @@ async function buildProjectContext(
   }
 
   // ── Estados de pago ──
-  const pagos: EstadoPago[] = [];
+  // Campos reales de EstadoDePago (@/types/finanzas): numeroEdp,
+  // montoTotalCobrado, estadoPago ("pagado"|"pendiente"|"vencido"),
+  // fechaEmision. Antes leía numero/monto/estado/fecha — campos que no
+  // existen en el documento real, así que este contexto siempre quedaba
+  // vacío/en cero (hallazgo de la auditoría 4-ago-2026).
+  const pagos: EstadoPagoResumen[] = [];
   try {
     const pagosSnap = await getDocs(
       query(collection(db, "proyectos", safeId, "estados_de_pago"), limit(20)),
@@ -289,10 +294,10 @@ async function buildProjectContext(
     pagosSnap.docs.forEach((d) => {
       const e = d.data();
       pagos.push({
-        numero: Number(e.numero ?? 0),
-        monto: Number(e.montoNeto ?? e.monto ?? 0),
-        estado: String(e.estado ?? ""),
-        fecha: String(e.fecha ?? e.fechaEmision ?? ""),
+        numero: Number(e.numeroEdp ?? 0),
+        monto: Number(e.montoTotalCobrado ?? e.montoNetoCobrado ?? 0),
+        estado: String(e.estadoPago ?? e.flujoEstado ?? "pendiente"),
+        fecha: String(e.fechaEmision ?? e.fechaCorte ?? ""),
       });
     });
   } catch {
@@ -308,10 +313,10 @@ async function buildProjectContext(
     ? Math.floor((Date.now() - new Date(ultimaParte).getTime()) / 86_400_000)
     : 30;
   const montoFacturado = pagos
-    .filter((p) => p.estado === "PAGADO")
+    .filter((p) => p.estado === "pagado" || p.estado === "facturado")
     .reduce((s, p) => s + p.monto, 0);
   const montoPendiente = pagos
-    .filter((p) => p.estado !== "PAGADO")
+    .filter((p) => p.estado !== "pagado" && p.estado !== "facturado")
     .reduce((s, p) => s + p.monto, 0);
 
   const health = calcularHealthScore({

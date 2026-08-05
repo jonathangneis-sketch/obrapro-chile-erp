@@ -1,3 +1,5 @@
+import type { LineaEDP } from "./edp";
+
 export type TipoDocumentoFinanciero =
   | "factura_electronica"
   | "boleta"
@@ -52,10 +54,17 @@ export interface EstadoDePago {
   organizationId: string;
   projectId: string;
 
-  numeroEdp: number; // Correlativo (Ej: EDP N° 1)
+  numeroEdp: number; // Correlativo (Ej: EDP N° 1) — único nombre de campo canónico en todo el repo
   nombreCorto: string; // Ej: "EDP N° 1 - Fundaciones"
   fechaCorte: string; // ISO 8601
   fechaEmision: string; // ISO 8601
+
+  // Si el EDP es de un subcontratista (gate F30-1 de cumplimiento laboral)
+  subcontratoId?: string;
+  // Detalle por partida cuando el EDP se generó desde el itemizado
+  // (unificado 4-ago-2026 desde el extinto tipo `EstadoPago`)
+  lineas?: LineaEDP[];
+  montoTotalBruto?: number; // Suma bruta de líneas, antes de retención/IVA
 
   // Financiero
   porcentajeAvanceAcumulado: number;

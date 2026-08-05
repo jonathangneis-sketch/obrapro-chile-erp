@@ -7,7 +7,7 @@ import {
   generarBorradorEDP,
   guardarBorradorEDP,
 } from "@/lib/services/edpService";
-import { EstadoPago } from "@/types/edp";
+import { EstadoDePago } from "@/types/finanzas";
 import { useAuth } from "@/contexts/AuthContext";
 
 import { Button } from "@/components/ui/button";
@@ -35,7 +35,7 @@ export default function AsistenteCrearEDP() {
   const router = useRouter();
   const { user, sesion } = useAuth();
 
-  const [borrador, setBorrador] = useState<Omit<EstadoPago, "id"> | null>(null);
+  const [borrador, setBorrador] = useState<Omit<EstadoDePago, "id"> | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -115,7 +115,7 @@ export default function AsistenteCrearEDP() {
         <div>
           <h1 className="text-2xl font-black uppercase text-[var(--text-primary)]">
             Generador de Estado de Pago{" "}
-            {borrador ? `#${borrador.numeroEDP}` : ""}
+            {borrador ? `#${borrador.numeroEdp}` : ""}
           </h1>
           <p className="text-[var(--text-secondary)] text-sm">
             Asistente reactivo de facturación según avance físico
@@ -133,7 +133,7 @@ export default function AsistenteCrearEDP() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {borrador?.lineas.length === 0 ? (
+            {(borrador?.lineas ?? []).length === 0 ? (
               <div className="text-center py-10 bg-[var(--bg-base)] /50 rounded-lg text-[var(--text-secondary)] border border-dashed border-[var(--border-default)]">
                 No hay avances nuevos por cobrar hasta la fecha de corte.
               </div>
@@ -153,7 +153,7 @@ export default function AsistenteCrearEDP() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {borrador?.lineas.map((linea) => (
+                    {(borrador?.lineas ?? []).map((linea) => (
                       <TableRow key={linea.partidaId}>
                         <TableCell>
                           <div className="font-medium text-sm">
@@ -229,7 +229,7 @@ export default function AsistenteCrearEDP() {
               </div>
               <div className="flex justify-between text-sm text-red-400">
                 <span>Retenciones ({porcentajeRetencion}%):</span>
-                <span>-{formatCurrency(borrador?.montoRetencion || 0)}</span>
+                <span>-{formatCurrency(borrador?.montoRetencionGarantia || 0)}</span>
               </div>
               <div className="border-t border-[var(--border-default)] my-2 pt-2 flex justify-between font-bold text-lg text-emerald-400">
                 <span>Neto a Pagar:</span>
@@ -239,7 +239,7 @@ export default function AsistenteCrearEDP() {
             <CardFooter>
               <Button
                 onClick={handleGuardar}
-                disabled={saving || borrador?.lineas.length === 0}
+                disabled={saving || (borrador?.lineas ?? []).length === 0}
                 className="w-full bg-emerald-600 hover:bg-emerald-700 text-[var(--text-primary)] font-bold h-12"
               >
                 {saving ? "Guardando Borrador..." : "Generar Estado de Pago"}

@@ -3,7 +3,6 @@ import {
   doc,
   getDocs,
   query,
-  where,
   writeBatch,
   orderBy,
   limit,
@@ -11,11 +10,21 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Partida } from "@/types/core";
-import { EstadoPago, LineaEDP } from "@/types/edp";
+import { EstadoDePago } from "@/types/finanzas";
+import { LineaEDP } from "@/types/edp";
+
+// IVA Chile — mismo 19% ya usado en el formulario manual de EstadosPagoView.tsx.
+const TASA_IVA = 0.19;
 
 /**
- * Motor de Cobro: Lee el estado de las partidas y genera el borrador del EDP.
- * Esta función no persiste en base de datos, solo computa el borrador en memoria.
+ * Motor de Cobro: Lee el estado de las partidas y genera el borrador del EDP
+ * a partir del avance real del itemizado. Esta función no persiste en base
+ * de datos, solo computa el borrador en memoria.
+ *
+ * ⚠ Unificado 4-ago-2026: antes construía un `EstadoPago` (campo `numeroEDP`)
+ * que competía con `EstadoDePago` (campo `numeroEdp`) por la misma colección
+ * — un EDP creado aquí podía desaparecer de la lista que muestra
+ * `EstadosPagoView`, y viceversa. Ahora ambos flujos escriben el mismo tipo.
  */
 export async function generarBorradorEDP(
   empresaId: string,
@@ -23,14 +32,14 @@ export async function generarBorradorEDP(
   fechaCorte: string,
   porcentajeRetencion: number,
   creadoPor: string,
-): Promise<Omit<EstadoPago, "id">> {
-  // 1. Determinar el Número de EDP (Secuencial básico leyendo el último)
+): Promise<Omit<EstadoDePago, "id">> {
+  // 1. Determinar el correlativo leyendo el último numeroEdp existente.
   const edpRef = collection(db, "proyectos", proyectoId, "estados_de_pago");
-  const qUltimoEDP = query(edpRef, orderBy("numeroEDP", "desc"), limit(1));
+  const qUltimoEDP = query(edpRef, orderBy("numeroEdp", "desc"), limit(1));
   const snapUltimo = await getDocs(qUltimoEDP);
-  let numeroEDP = 1;
+  let numeroEdp = 1;
   if (!snapUltimo.empty) {
-    numeroEDP = snapUltimo.docs[0].data().numeroEDP + 1;
+    numeroEdp = (snapUltimo.docs[0].data().numeroEdp ?? 0) + 1;
   }
 
   // 2. Leer todas las Partidas del Proyecto
@@ -45,14 +54,12 @@ export async function generarBorradorEDP(
   const lineas: LineaEDP[] = [];
   let montoTotalBruto = 0;
 
-  // 3. Procesar las partidas y generar líneas de cobro
+  // 3. Procesar las partidas y generar líneas de cobro (delta del periodo)
   partidasSnap.docs.forEach((d) => {
     const p = { id: d.id, ...d.data() } as Partida;
 
     const cantidadEjecutadaTotal = p.cantidadEjecutada || 0;
     const cantidadFacturadaHist = p.cantidadFacturada || 0;
-
-    // Solo cobramos el delta (Avance del periodo)
     const cantidadEjecutadaPeriodo =
       cantidadEjecutadaTotal - cantidadFacturadaHist;
 
@@ -65,45 +72,56 @@ export async function generarBorradorEDP(
         partidaId: p.id,
         codigoPartida: p.codigo,
         descripcionPartida: p.descripcion,
-        unidad: (p.unidad as any)?.codigo || String(p.unidad),
+        unidad: (p.unidad as unknown as { codigo?: string })?.codigo || String(p.unidad),
         precioUnitario: p.precioUnitario,
         cantidadTotal: p.cantidad,
         cantidadEjecutadaAnterior: cantidadFacturadaHist,
-        cantidadEjecutadaPeriodo: cantidadEjecutadaPeriodo,
+        cantidadEjecutadaPeriodo,
         cantidadAcumulada: cantidadFacturadaHist + cantidadEjecutadaPeriodo,
-        montoCobrarPeriodo: montoCobrarPeriodo,
+        montoCobrarPeriodo,
       });
     }
   });
 
-  const montoRetencion = montoTotalBruto * (porcentajeRetencion / 100);
-  const montoLiquidoAPagar = montoTotalBruto - montoRetencion;
+  // El "bruto" de las líneas del itemizado es el monto neto (pre-IVA).
+  const montoIvaCobrado = Math.round(montoTotalBruto * TASA_IVA);
+  const montoTotalCobrado = montoTotalBruto + montoIvaCobrado;
+  const montoRetencionGarantia = Math.round(
+    montoTotalBruto * (porcentajeRetencion / 100),
+  );
+  const montoLiquidoAPagar = montoTotalCobrado - montoRetencionGarantia;
 
   return {
     organizationId: empresaId,
-    empresaId,
-    proyectoId,
-    numeroEDP,
+    projectId: proyectoId,
+    numeroEdp,
+    nombreCorto: `EDP N° ${numeroEdp}`,
     fechaCorte,
-    montoTotalBruto,
-    porcentajeRetencion,
-    montoRetencion,
-    montoLiquidoAPagar,
-    estado: "BORRADOR",
+    fechaEmision: new Date().toISOString(),
     lineas,
+    montoTotalBruto,
+    porcentajeAvanceAcumulado: 0,
+    montoNetoCobrado: montoTotalBruto,
+    montoIvaCobrado,
+    montoTotalCobrado,
+    porcentajeRetencionGarantia: porcentajeRetencion,
+    montoRetencionGarantia,
+    montoLiquidoAPagar,
+    facturado: false,
+    estadoPago: "pendiente",
+    flujoEstado: "borrador",
     creadoPor,
-    creadoEn: new Date().toISOString(),
   };
 }
 
 /**
- * Persiste el borrador generado en la base de datos de Firestore
+ * Persiste el borrador generado en la base de datos de Firestore.
  */
 export async function guardarBorradorEDP(
-  borrador: Omit<EstadoPago, "id">,
+  borrador: Omit<EstadoDePago, "id">,
 ): Promise<string> {
   const edpRef = doc(
-    collection(db, "proyectos", borrador.proyectoId, "estados_de_pago"),
+    collection(db, "proyectos", borrador.projectId, "estados_de_pago"),
   );
   const batch = writeBatch(db);
 
@@ -117,10 +135,14 @@ export async function guardarBorradorEDP(
 }
 
 /**
- * Aprueba el EDP y Sella las cantidades (Actualiza cantidadFacturada en las Partidas)
+ * Aprueba el EDP (avanza flujoEstado a "aprobado_mandante") y sella las
+ * cantidades — actualiza `cantidadFacturada` en cada partida cobrada, y
+ * bloquea la aprobación si el subcontratista no tiene su F30-1 al día
+ * (Responsabilidad Solidaria, Ley 20.123). Solo aplica a EDPs que tienen
+ * `lineas` (generados desde el itemizado) — un EDP manual sin líneas no
+ * tiene partidas que sellar.
  */
 export async function aprobarEDP(
-  empresaId: string,
   proyectoId: string,
   edpId: string,
   aprobadoPor: string,
@@ -132,13 +154,14 @@ export async function aprobarEDP(
     const edpSnap = await transaction.get(edpDocRef);
 
     if (!edpSnap.exists()) throw new Error("EDP no encontrado");
-    const edpData = edpSnap.data() as EstadoPago;
+    const edpData = edpSnap.data() as EstadoDePago;
 
-    if (edpData.estado !== "BORRADOR" && edpData.estado !== "EN_REVISION") {
-      throw new Error("Solo se pueden aprobar EDPs en Borrador o Revisión");
+    const flujoActual = edpData.flujoEstado ?? "borrador";
+    if (flujoActual !== "borrador" && flujoActual !== "enviado") {
+      throw new Error("Solo se pueden aprobar EDPs en Borrador o Enviado");
     }
 
-    // 1.5 Validación de Compliance Laboral (F30-1) - Hard Block
+    // Validación de Compliance Laboral (F30-1) — Hard Block.
     if (edpData.subcontratoId) {
       const subSnap = await transaction.get(
         doc(db, "proyectos", proyectoId, "subcontratos", edpData.subcontratoId),
@@ -155,16 +178,14 @@ export async function aprobarEDP(
 
     // --- Fin de lecturas, inicio de escrituras ---
 
-    // 1. Cambiar estado a APROBADO
     transaction.update(edpDocRef, {
-      estado: "APROBADO",
+      flujoEstado: "aprobado_mandante",
       aprobadoPor,
       aprobadoEn: new Date().toISOString(),
       _ts: serverTimestamp(),
     });
 
-    // 2. Iterar las líneas del EDP y aumentar cantidadFacturada en cada partida (APU)
-    for (const linea of edpData.lineas) {
+    for (const linea of edpData.lineas ?? []) {
       const partidaRef = doc(
         db,
         "proyectos",

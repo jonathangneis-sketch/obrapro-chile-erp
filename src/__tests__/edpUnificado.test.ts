@@ -1,0 +1,142 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+
+// ── Mocks ────────────────────────────────────────────────────────────────────
+// Cubre exactamente el bug encontrado en la auditoría 4-ago-2026: dos tipos
+// de dominio (`EstadoPago`.numeroEDP vs `EstadoDePago`.numeroEdp) competían
+// por la misma colección `proyectos/{id}/estados_de_pago` con `orderBy`
+// distintos, así que un EDP creado por un flujo podía "desaparecer" de la
+// lista que muestra el otro. Estos tests fijan el comportamiento correcto:
+// un solo campo (`numeroEdp`) en todo el ciclo de vida del EDP.
+
+vi.mock("@/lib/firebase", () => ({ db: {} }));
+
+const batchSet = vi.fn();
+const batchCommit = vi.fn().mockResolvedValue(undefined);
+
+vi.mock("firebase/firestore", () => ({
+  collection: vi.fn(() => ({ __kind: "collection" })),
+  doc: vi.fn(() => ({ id: "nuevo-edp-id" })),
+  getDocs: vi.fn(),
+  query: vi.fn((...args: unknown[]) => ({ __kind: "query", args })),
+  where: vi.fn(),
+  orderBy: vi.fn((field: string, dir: string) => ({ field, dir })),
+  limit: vi.fn((n: number) => ({ n })),
+  writeBatch: vi.fn(() => ({ set: batchSet, commit: batchCommit })),
+  serverTimestamp: vi.fn(() => "SERVER_TS"),
+}));
+
+import { getDocs } from "firebase/firestore";
+import { generarBorradorEDP, guardarBorradorEDP } from "@/lib/services/edpService";
+
+function snapConDocs(docsData: Record<string, unknown>[]) {
+  return {
+    empty: docsData.length === 0,
+    docs: docsData.map((data) => ({ id: "doc-id", data: () => data })),
+  };
+}
+
+describe("edpService — unificación EstadoPago/EstadoDePago", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("calcula el correlativo desde el campo numeroEdp (no numeroEDP)", async () => {
+    // 1ª llamada: query del último EDP → ya existe uno con numeroEdp=5
+    vi.mocked(getDocs)
+      .mockResolvedValueOnce(snapConDocs([{ numeroEdp: 5 }]) as never)
+      // 2ª llamada: partidas del proyecto → sin avance nuevo
+      .mockResolvedValueOnce(snapConDocs([]) as never);
+
+    const borrador = await generarBorradorEDP(
+      "org-1",
+      "proyecto-1",
+      "2026-08-01",
+      10,
+      "user-1",
+    );
+
+    expect(borrador.numeroEdp).toBe(6);
+    // No debe existir ningún rastro del campo legado en mayúscula.
+    expect(borrador as unknown as Record<string, unknown>).not.toHaveProperty("numeroEDP");
+  });
+
+  it("arranca en 1 cuando no hay EDPs previos", async () => {
+    vi.mocked(getDocs)
+      .mockResolvedValueOnce(snapConDocs([]) as never)
+      .mockResolvedValueOnce(snapConDocs([]) as never);
+
+    const borrador = await generarBorradorEDP(
+      "org-1",
+      "proyecto-1",
+      "2026-08-01",
+      10,
+      "user-1",
+    );
+
+    expect(borrador.numeroEdp).toBe(1);
+  });
+
+  it("calcula IVA 19% y monto líquido de forma consistente con el resto del sistema", async () => {
+    vi.mocked(getDocs)
+      .mockResolvedValueOnce(snapConDocs([]) as never)
+      .mockResolvedValueOnce(
+        snapConDocs([
+          {
+            codigo: "1.1",
+            descripcion: "Excavación",
+            unidad: "m3",
+            precioUnitario: 1000,
+            cantidad: 100,
+            cantidadEjecutada: 10,
+            cantidadFacturada: 0,
+          },
+        ]) as never,
+      );
+
+    const borrador = await generarBorradorEDP(
+      "org-1",
+      "proyecto-1",
+      "2026-08-01",
+      10, // 10% retención
+      "user-1",
+    );
+
+    expect(borrador.montoTotalBruto).toBe(10000);
+    expect(borrador.montoNetoCobrado).toBe(10000);
+    expect(borrador.montoIvaCobrado).toBe(1900); // 19% — mismo criterio que EstadosPagoView.tsx
+    expect(borrador.montoTotalCobrado).toBe(11900);
+    expect(borrador.montoRetencionGarantia).toBe(1000); // 10% del bruto
+    expect(borrador.montoLiquidoAPagar).toBe(10900);
+    expect(borrador.lineas).toHaveLength(1);
+  });
+
+  it("guardarBorradorEDP persiste el documento con numeroEdp (campo único)", async () => {
+    await guardarBorradorEDP({
+      organizationId: "org-1",
+      projectId: "proyecto-1",
+      numeroEdp: 7,
+      nombreCorto: "EDP N° 7",
+      fechaCorte: "2026-08-01",
+      fechaEmision: "2026-08-01T00:00:00.000Z",
+      lineas: [],
+      montoTotalBruto: 0,
+      porcentajeAvanceAcumulado: 0,
+      montoNetoCobrado: 0,
+      montoIvaCobrado: 0,
+      montoTotalCobrado: 0,
+      porcentajeRetencionGarantia: 10,
+      montoRetencionGarantia: 0,
+      montoLiquidoAPagar: 0,
+      facturado: false,
+      estadoPago: "pendiente",
+      flujoEstado: "borrador",
+      creadoPor: "user-1",
+    });
+
+    expect(batchSet).toHaveBeenCalledTimes(1);
+    const [, payload] = batchSet.mock.calls[0] as [unknown, Record<string, unknown>];
+    expect(payload.numeroEdp).toBe(7);
+    expect(payload).not.toHaveProperty("numeroEDP");
+    expect(batchCommit).toHaveBeenCalledTimes(1);
+  });
+});

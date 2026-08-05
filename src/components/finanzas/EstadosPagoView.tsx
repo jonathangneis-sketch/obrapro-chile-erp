@@ -303,11 +303,16 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
     if (!sesion?.organizationId) return;
     setSaving(true);
     try {
+      // Correlativo desde el máximo numeroEdp existente, no desde la
+      // longitud de la lista — con longitud, borrar cualquier EDP hacía que
+      // el siguiente creado reutilizara un número ya usado (auditoría 4-ago-2026).
+      const siguienteNumero =
+        edps.reduce((max, e) => Math.max(max, e.numeroEdp || 0), 0) + 1;
       const nuevoEdp = {
         organizationId: sesion.organizationId,
         projectId,
-        numeroEdp: edps.length + 1,
-        nombreCorto: form.nombreCorto || `EDP N° ${edps.length + 1}`,
+        numeroEdp: siguienteNumero,
+        nombreCorto: form.nombreCorto || `EDP N° ${siguienteNumero}`,
         fechaCorte: form.fechaCorte,
         fechaEmision: form.fechaEmision,
         porcentajeAvanceAcumulado: form.porcentajeAvanceAcumulado,
