@@ -21,8 +21,11 @@ export class AuthRepository {
       creadoEn: new Date().toISOString(),
     });
 
-    // Crear usuario
-    await setDoc(doc(db, "users", uid), {
+    // Crear usuario — hogar canónico usuarios/ (auditoría ago-2026: antes
+    // creaba en users/, el hogar legado; AuthContext ya prefería leer de
+    // usuarios/ con fallback, así que el alta nueva quedaba invisible hasta
+    // el fallback la encontraba en users/. Ahora ambos coinciden).
+    await setDoc(doc(db, "usuarios", uid), {
       email: email,
       organizationId: orgId,
       role: "SUPER_ADMIN",

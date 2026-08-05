@@ -130,7 +130,12 @@ export async function POST(request: NextRequest) {
         { status: 404 },
       );
     }
-    const userDoc = await adminDb().collection("users").doc(uid).get();
+    // Hogar canónico usuarios/, cae a users/ (legado) — mismo patrón que
+    // AuthContext.tsx (auditoría ago-2026, unificación de identidad).
+    let userDoc = await adminDb().collection("usuarios").doc(uid).get();
+    if (!userDoc.exists) {
+      userDoc = await adminDb().collection("users").doc(uid).get();
+    }
     const dbRole = userDoc.data()?.role as string | undefined;
     if (!dbRole || !ROLES_PUEDEN_INVITAR.includes(dbRole as RolObrasPro)) {
       return NextResponse.json(

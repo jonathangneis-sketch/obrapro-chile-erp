@@ -21,8 +21,12 @@ import {
  * Persiste la preferencia de tema del usuario.
  *
  * - Si el usuario esta autenticado y Firebase esta listo: escribe en Firestore
- *   en users/{uid}.preferences.theme + localStorage (para carga instantanea).
+ *   en usuarios/{uid}.preferences.theme + localStorage (para carga instantanea).
  * - Si no: solo localStorage.
+ *
+ * usuarios/ es el hogar canónico (auditoría ago-2026 — ver AuthRepository.ts);
+ * users/ queda como fallback de lectura para preferencias guardadas antes de
+ * la unificación.
  */
 export async function persistThemePreference(
   uid: string | null,
@@ -35,7 +39,7 @@ export async function persistThemePreference(
 
   try {
     await setDoc(
-      doc(db, "users", uid),
+      doc(db, "usuarios", uid),
       { preferences: { theme: themeId } },
       { merge: true },
     );
@@ -59,7 +63,8 @@ export async function loadThemeFromFirestore(
   if (!isFirebaseReady) return null;
 
   try {
-    const snap = await getDoc(doc(db, "users", uid));
+    let snap = await getDoc(doc(db, "usuarios", uid));
+    if (!snap.exists()) snap = await getDoc(doc(db, "users", uid));
     if (!snap.exists()) return null;
     const raw = snap.data()?.preferences?.theme;
     return isValidThemeId(raw) ? raw : null;

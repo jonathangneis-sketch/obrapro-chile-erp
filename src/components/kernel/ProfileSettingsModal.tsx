@@ -32,8 +32,13 @@ export default function ProfileSettingsModal({
 
   React.useEffect(() => {
     if (isOpen && user) {
-      // Load extra profile data
-      getDoc(doc(db, "users", user.uid))
+      // Carga extra de perfil — prefiere el hogar canónico usuarios/, cae a
+      // users/ (legado) para no "perder" datos guardados antes de la
+      // unificación ago-2026 (ver AuthRepository.ts).
+      getDoc(doc(db, "usuarios", user.uid))
+        .then((canonico) =>
+          canonico.exists() ? canonico : getDoc(doc(db, "users", user.uid)),
+        )
         .then((docSnap) => {
           if (docSnap.exists()) {
             const data = docSnap.data();
@@ -94,8 +99,9 @@ export default function ProfileSettingsModal({
     try {
       setIsSaving(true);
       await updateProfile(user, { displayName });
+      // Hogar canónico usuarios/ (auditoría ago-2026 — ver AuthRepository.ts)
       await setDoc(
-        doc(db, "users", user.uid),
+        doc(db, "usuarios", user.uid),
         {
           jobTitle,
           biography,

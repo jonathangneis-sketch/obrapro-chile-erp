@@ -158,8 +158,9 @@ export default function OnboardingPage() {
         creadoEn: new Date().toISOString(),
         perfil: { actor, rol, volumen, planSugerido: planKey },
       });
+      // Hogar canónico usuarios/ (auditoría ago-2026 — ver AuthRepository.ts)
       await setDoc(
-        doc(db, "users", user.uid),
+        doc(db, "usuarios", user.uid),
         {
           organizationId: orgId,
           role: "SUPER_ADMIN",
