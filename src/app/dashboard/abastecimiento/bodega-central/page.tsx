@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
+import { toast } from "sonner";
 import { useProject } from "@/contexts/ProjectContext";
 import { useBodega } from "@/hooks/useBodega";
 import {
@@ -78,6 +79,7 @@ export default function BodegaCentralPage() {
     item: "",
     tipo: "Ingreso",
     cantidad: "",
+    partidaId: "",
     observaciones: "",
   });
 
@@ -88,8 +90,10 @@ export default function BodegaCentralPage() {
   // proyectos/{id}/...), así que se enlaza al proyecto activo del contexto.
   const { activeProject } = useProject();
   const proyectoId = activeProject?.id ?? "";
-  const { items, movimientos, loading } = useBodega(proyectoId);
+  const { items, movimientos, loading, entrar, salir } = useBodega(proyectoId);
   const sinProyecto = !proyectoId;
+  const [guardandoMovimiento, setGuardandoMovimiento] = useState(false);
+  const itemSeleccionado = items.find((it) => it.id === form.item);
 
   // View-model: dominio ItemBodega → columnas de la tabla (mismos nombres que
   // usaba el mock para no tocar el render).
@@ -144,10 +148,44 @@ export default function BodegaCentralPage() {
     return { label: "Stock Óptimo", variant: "green" as const };
   };
 
-  const handleRegistrar = (e: React.FormEvent) => {
+  // ⚠ Auditoría 4-ago-2026: este handler cerraba el modal y limpiaba el
+  // formulario sin llamar nunca a entrar()/salir() del hook — el material
+  // "registrado" nunca se guardaba en ningún lado. Ahora sí muta stock real.
+  const handleRegistrar = async (e: React.FormEvent) => {
     e.preventDefault();
-    setModalOpen(false);
-    setForm({ item: "", tipo: "Ingreso", cantidad: "", observaciones: "" });
+    const cantidad = Number(form.cantidad);
+    if (!form.item || !cantidad || cantidad <= 0) {
+      toast.error("Selecciona un material y una cantidad válida.");
+      return;
+    }
+    setGuardandoMovimiento(true);
+    try {
+      if (form.tipo === "Ingreso") {
+        await entrar(form.item, cantidad, form.observaciones || undefined);
+        toast.success("Ingreso registrado.");
+      } else {
+        if (!form.partidaId) {
+          toast.error("Selecciona la partida que consume esta salida.");
+          setGuardandoMovimiento(false);
+          return;
+        }
+        await salir(
+          form.item,
+          cantidad,
+          form.partidaId,
+          form.partidaId,
+          form.observaciones || undefined,
+        );
+        toast.success("Salida registrada.");
+      }
+      setModalOpen(false);
+      setForm({ item: "", tipo: "Ingreso", cantidad: "", partidaId: "", observaciones: "" });
+    } catch (err) {
+      console.error("Error al registrar movimiento de bodega:", err);
+      toast.error(err instanceof Error ? err.message : "No se pudo registrar el movimiento.");
+    } finally {
+      setGuardandoMovimiento(false);
+    }
   };
 
   const bajoStockCount = inventario.filter(
@@ -671,7 +709,7 @@ export default function BodegaCentralPage() {
               </label>
               <select
                 value={form.item}
-                onChange={(e) => setForm({ ...form, item: e.target.value })}
+                onChange={(e) => setForm({ ...form, item: e.target.value, partidaId: "" })}
                 style={{
                   width: "100%",
                   padding: "10px 12px",
@@ -759,6 +797,47 @@ export default function BodegaCentralPage() {
               </div>
             </div>
 
+            {form.tipo === "Egreso" && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                <label
+                  style={{
+                    fontSize: 13,
+                    fontWeight: 600,
+                    color: "var(--text-secondary)",
+                  }}
+                >
+                  Partida que consume
+                </label>
+                {itemSeleccionado && itemSeleccionado.partidasVinculadas.length > 0 ? (
+                  <select
+                    value={form.partidaId}
+                    onChange={(e) => setForm({ ...form, partidaId: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "10px 12px",
+                      borderRadius: 8,
+                      border: "1px solid var(--border-default)",
+                      background: "var(--bg-base)",
+                      color: "var(--text-primary)",
+                      fontSize: 14,
+                    }}
+                    required
+                  >
+                    <option value="">Seleccione partida...</option>
+                    {itemSeleccionado.partidasVinculadas.map((pid) => (
+                      <option key={pid} value={pid}>{pid}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <p style={{ fontSize: 12, color: "var(--accent)" }}>
+                    {itemSeleccionado
+                      ? "Este material no tiene partidas vinculadas — no se puede registrar una salida trazable todavía."
+                      : "Selecciona un material primero."}
+                  </p>
+                )}
+              </div>
+            )}
+
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <label
                 style={{
@@ -814,6 +893,7 @@ export default function BodegaCentralPage() {
               </button>
               <button
                 type="submit"
+                disabled={guardandoMovimiento}
                 style={{
                   padding: "8px 16px",
                   background: "var(--accent)",
@@ -822,10 +902,11 @@ export default function BodegaCentralPage() {
                   color: "#fff",
                   fontSize: 13,
                   fontWeight: 600,
-                  cursor: "pointer",
+                  cursor: guardandoMovimiento ? "wait" : "pointer",
+                  opacity: guardandoMovimiento ? 0.6 : 1,
                 }}
               >
-                Guardar Movimiento
+                {guardandoMovimiento ? "Guardando..." : "Guardar Movimiento"}
               </button>
             </div>
           </form>
