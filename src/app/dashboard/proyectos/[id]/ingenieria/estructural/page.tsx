@@ -15,6 +15,13 @@ import {
   type ZonaSismica,
   type SistemaEstructural,
 } from "@/lib/engines/motor-nch433-2026";
+import {
+  StructuralEngine,
+  type LosaResult,
+  type VigaResult,
+  type PilarResult,
+  type ZapataResult,
+} from "@/lib/engines/structural";
 
 // ── Datos de UI (solo etiquetas — la clasificación de suelo, R y las cotas
 // las calcula el motor, no se duplican constantes normativas aquí) ──────────
@@ -323,8 +330,219 @@ export default function EstructuralPage() {
               )}
             </motion.div>
           )}
+
+          <PredimensionamientoPanel />
         </div>
       </div>
+    </div>
+  );
+}
+
+// ── Predimensionamiento de elementos (P1, ago-2026) ─────────────────────────
+// StructuralEngine.calcLosa/calcViga/calcPilar/calcZapata (src/lib/engines/
+// structural.ts) eran motores reales y probados sin ningún consumidor. Son
+// cálculos de apoyo puntuales (no un "estado del módulo" como el análisis
+// sísmico de arriba), así que no se persisten a Firestore — mismo criterio
+// que los cálculos rápidos de suelos/topografía.
+
+function PredimensionamientoPanel() {
+  const [tipo, setTipo] = useState<"losa" | "viga" | "pilar" | "zapata">("losa");
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-6 shadow-sm"
+    >
+      <h2 className="text-base font-bold text-[var(--text-primary)] mb-1">
+        Predimensionamiento de Elementos
+      </h2>
+      <p className="text-xs text-[var(--text-muted)] mb-4">
+        Prediseño de referencia (NCh 430) — no reemplaza el cálculo estructural definitivo con firma de Ingeniero Civil habilitado.
+      </p>
+      <div className="flex gap-2 mb-5 flex-wrap">
+        {(
+          [
+            ["losa", "Losa"],
+            ["viga", "Viga"],
+            ["pilar", "Pilar"],
+            ["zapata", "Zapata"],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            onClick={() => setTipo(value)}
+            className={`px-3 py-1.5 rounded-md text-xs font-semibold border transition-colors ${
+              tipo === value
+                ? "bg-[var(--primary)] text-white border-[var(--primary)]"
+                : "border-[var(--border-default)] text-[var(--text-secondary)]"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {tipo === "losa" && <CalcLosa />}
+      {tipo === "viga" && <CalcViga />}
+      {tipo === "pilar" && <CalcPilar />}
+      {tipo === "zapata" && <CalcZapata />}
+    </motion.div>
+  );
+}
+
+function CalcLosa() {
+  const [luce, setLuce] = useState("");
+  const [w, setW] = useState("");
+  const [r, setR] = useState<LosaResult | null>(null);
+  const calcular = () => {
+    if (!Number(luce) || !Number(w)) return;
+    setR(StructuralEngine.calcLosa(Number(luce), Number(w)));
+  };
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-2 gap-4">
+        <Field label="Luz libre (m)">
+          <input type="number" min={0} value={luce} onChange={(e) => setLuce(e.target.value)} placeholder="ej. 4.5" className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]" />
+        </Field>
+        <Field label="Sobrecarga w (kN/m²)">
+          <input type="number" min={0} value={w} onChange={(e) => setW(e.target.value)} placeholder="ej. 3" className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]" />
+        </Field>
+      </div>
+      <button onClick={calcular} type="button" className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-white bg-[var(--primary)] hover:opacity-90">Calcular</button>
+      {r && (
+        <>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <Metric label="Espesor mín." value={`${r.espesorMinMm} mm`} />
+            <Metric label="Flecha máx." value={`${r.flechaMaxMm.toFixed(1)} mm`} sub={r.cumpleFlechaMin ? "cumple" : "no cumple"} />
+            <Metric label="Momento" value={`${r.momentoKNm} kN·m`} />
+            <Metric label="Cortante" value={`${r.cortanteKN} kN`} />
+          </div>
+          <ObservacionesList items={r.observaciones} />
+        </>
+      )}
+    </div>
+  );
+}
+
+function CalcViga() {
+  const [luce, setLuce] = useState("");
+  const [w, setW] = useState("");
+  const [r, setR] = useState<VigaResult | null>(null);
+  const calcular = () => {
+    if (!Number(luce) || !Number(w)) return;
+    setR(StructuralEngine.calcViga(Number(luce), Number(w)));
+  };
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-2 gap-4">
+        <Field label="Luz libre (m)">
+          <input type="number" min={0} value={luce} onChange={(e) => setLuce(e.target.value)} placeholder="ej. 6" className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]" />
+        </Field>
+        <Field label="Carga distribuida w (kN/m)">
+          <input type="number" min={0} value={w} onChange={(e) => setW(e.target.value)} placeholder="ej. 15" className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]" />
+        </Field>
+      </div>
+      <button onClick={calcular} type="button" className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-white bg-[var(--primary)] hover:opacity-90">Calcular</button>
+      {r && (
+        <>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <Metric label="Altura mín." value={`${r.alturaMinMm} mm`} />
+            <Metric label="Base recomendada" value={`${r.baseRecomMm} mm`} />
+            <Metric label="Armadura (+)" value={`${r.armaduraPositiva_cm2} cm²`} />
+            <Metric label="Armadura (-)" value={`${r.armaduraNeg_cm2} cm²`} />
+          </div>
+          <ObservacionesList items={r.observaciones} />
+        </>
+      )}
+    </div>
+  );
+}
+
+function CalcPilar() {
+  const [largo, setLargo] = useState("");
+  const [ancho, setAncho] = useState("");
+  const [alto, setAlto] = useState("");
+  const [p, setP] = useState("");
+  const [r, setR] = useState<PilarResult | null>(null);
+  const calcular = () => {
+    if (!Number(largo) || !Number(ancho) || !Number(alto) || !Number(p)) return;
+    setR(StructuralEngine.calcPilar(Number(largo), Number(ancho), Number(alto), Number(p)));
+  };
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <Field label="Largo sección (cm)">
+          <input type="number" min={0} value={largo} onChange={(e) => setLargo(e.target.value)} placeholder="30" className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]" />
+        </Field>
+        <Field label="Ancho sección (cm)">
+          <input type="number" min={0} value={ancho} onChange={(e) => setAncho(e.target.value)} placeholder="30" className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]" />
+        </Field>
+        <Field label="Altura libre (m)">
+          <input type="number" min={0} value={alto} onChange={(e) => setAlto(e.target.value)} placeholder="2.8" className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]" />
+        </Field>
+        <Field label="Carga axial P (kN)">
+          <input type="number" min={0} value={p} onChange={(e) => setP(e.target.value)} placeholder="800" className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]" />
+        </Field>
+      </div>
+      <button onClick={calcular} type="button" className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-white bg-[var(--primary)] hover:opacity-90">Calcular</button>
+      {r && (
+        <>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <Metric label="Esbeltez λ" value={r.esbeltez.toString()} sub={r.cumpleEsbeltez ? "cumple" : "no cumple"} />
+            <Metric label="P crítica Euler" value={`${r.cargaCriticaEulerKN} kN`} />
+            <Metric label="Acero mín." value={`${r.pAreaMinCm2} cm²`} />
+          </div>
+          <ObservacionesList items={r.observaciones} />
+        </>
+      )}
+    </div>
+  );
+}
+
+function CalcZapata() {
+  const [p, setP] = useState("");
+  const [sigma, setSigma] = useState("");
+  const [r, setR] = useState<ZapataResult | null>(null);
+  const calcular = () => {
+    if (!Number(p) || !Number(sigma)) return;
+    setR(StructuralEngine.calcZapata(Number(p), Number(sigma)));
+  };
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-2 gap-4">
+        <Field label="Carga P (kN)">
+          <input type="number" min={0} value={p} onChange={(e) => setP(e.target.value)} placeholder="800" className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]" />
+        </Field>
+        <Field label="Tensión admisible σ (kN/m²)">
+          <input type="number" min={0} value={sigma} onChange={(e) => setSigma(e.target.value)} placeholder="150" className="w-full text-sm border border-[var(--border-default)] rounded-md p-2 bg-[var(--bg-base)] text-[var(--text-primary)] outline-none focus:border-[var(--primary)]" />
+        </Field>
+      </div>
+      <button onClick={calcular} type="button" className="self-start px-4 py-2 rounded-lg text-sm font-semibold text-white bg-[var(--primary)] hover:opacity-90">Calcular</button>
+      {r && (
+        <>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <Metric label="Área mín." value={`${r.areaMinM2} m²`} />
+            <Metric label="Lado" value={`${r.ladoMm} mm`} />
+            <Metric label="Altura mín." value={`${r.alturaMinMm} mm`} />
+          </div>
+          <ObservacionesList items={r.observaciones} />
+        </>
+      )}
+    </div>
+  );
+}
+
+function ObservacionesList({ items }: { items: string[] }) {
+  if (items.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      {items.map((a, i) => (
+        <div key={i} className="flex items-start gap-2 text-xs text-[var(--text-muted)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg p-2.5">
+          <AlertTriangle size={13} className="shrink-0 mt-0.5" />
+          <span>{a}</span>
+        </div>
+      ))}
     </div>
   );
 }
