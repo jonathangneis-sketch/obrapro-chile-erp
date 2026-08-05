@@ -5,9 +5,7 @@ import {
   getDoc,
   getDocs,
   setDoc,
-  addDoc,
   updateDoc,
-  deleteDoc,
   query,
   where,
   orderBy,
@@ -15,38 +13,47 @@ import {
 } from "firebase/firestore";
 import { Trabajador, RegistroAsistenciaMensual } from "@/types/rrhh";
 
+/**
+ * RRHHRepository — Repositorio legado para la vista de Asistencia.
+ *
+ * TRABAJADORES — Patrón canónico (DATA_MODEL.md §Organización):
+ *   Colección plana raíz `trabajadores/` con campo `organizationId`.
+ *   Migrado desde `organizaciones/{orgId}/trabajadores` el 04-ago-2026
+ *   para unificar con HRRepository y RRHHDocumentosRepository.
+ *   Script de backfill: `scripts/backfill-users-a-usuarios.ts`
+ *
+ * ASISTENCIA — Sigue bajo `proyectos/{id}/asistencia` (correcto, es dato
+ *   de proyecto, no de organización — ver DATA_MODEL.md §Proyecto).
+ */
 export class RRHHRepository {
-  /**
-   * TRABAJADORES
-   * Se guardan a nivel de organización para poder rotarlos entre proyectos.
-   */
+  // ────────────────────────────────────────────────────────────
+  //  TRABAJADORES
+  // ────────────────────────────────────────────────────────────
+
   async listTrabajadores(
     organizationId: string,
     projectId?: string,
   ): Promise<Trabajador[]> {
+    // Colección plana canónica con filtro de tenant
     let q = query(
-      collection(db, "organizaciones", organizationId, "trabajadores"),
+      collection(db, "trabajadores"),
+      where("organizationId", "==", organizationId),
       orderBy("apellidos", "asc"),
     );
 
-    // Si se pasa projectId, filtramos solo los asignados a esa obra
-    if (projectId) {
-      q = query(
-        collection(db, "organizaciones", organizationId, "trabajadores"),
-        where("projectId", "==", projectId),
-        // Firebase requiere un índice compuesto si mezclamos where() con orderBy().
-        // Para el MVP, si filtramos por projectId traemos todos y ordenamos en memoria.
-      );
-    }
-
+    // Si se filtra por proyecto, traemos todos del org y filtramos en memoria
+    // (evita índice compuesto en Firestore — aceptable para el volumen del MVP).
     const snap = await getDocs(q);
-    const trabajadores = snap.docs.map(
+    let trabajadores = snap.docs.map(
       (d) => ({ id: d.id, ...d.data() }) as Trabajador,
     );
 
     if (projectId) {
+      trabajadores = trabajadores.filter((t) => t.proyectoId === projectId);
       trabajadores.sort((a, b) => a.apellidos.localeCompare(b.apellidos));
     }
+    // proyectoId en Trabajador limita a 1 obra sin historial.
+    // Futura mejora: subcolección asignaciones (desde/hasta) — ver DATA_MODEL.md §Deuda.
 
     return trabajadores;
   }
@@ -56,7 +63,9 @@ export class RRHHRepository {
     rut: string,
     data: Omit<Trabajador, "id" | "organizationId" | "_ts">,
   ): Promise<void> {
-    const ref = doc(db, "organizaciones", organizationId, "trabajadores", rut);
+    // ID determinístico = RUT (clave natural del trabajador en Chile).
+    // Idempotente: re-crear con el mismo RUT actualiza en vez de duplicar.
+    const ref = doc(db, "trabajadores", rut);
     await setDoc(ref, {
       ...data,
       organizationId,
@@ -69,17 +78,18 @@ export class RRHHRepository {
     rut: string,
     data: Partial<Omit<Trabajador, "id" | "organizationId" | "_ts">>,
   ): Promise<void> {
-    const ref = doc(db, "organizaciones", organizationId, "trabajadores", rut);
+    const ref = doc(db, "trabajadores", rut);
     await updateDoc(ref, {
       ...data,
       _ts: serverTimestamp(),
     });
   }
 
-  /**
-   * ASISTENCIA
-   * Se guarda a nivel de proyecto para que el Residente lleve el control local.
-   */
+  // ────────────────────────────────────────────────────────────
+  //  ASISTENCIA MENSUAL (resumen agregado, nivel proyecto)
+  //  Colección: proyectos/{projectId}/asistencia/{mesCorte}
+  // ────────────────────────────────────────────────────────────
+
   async getAsistenciaMensual(
     projectId: string,
     mesCorte: string,
@@ -95,7 +105,8 @@ export class RRHHRepository {
     projectId: string,
     data: Omit<RegistroAsistenciaMensual, "id" | "_ts">,
   ): Promise<void> {
-    // Usamos el mesCorte como ID del documento (Ej: "2026-06")
+    // mesCorte como ID determinístico (ej: "2026-06").
+    // merge: true evita pisar días ya marcados en actualizaciones parciales.
     const ref = doc(db, "proyectos", projectId, "asistencia", data.mesCorte);
     await setDoc(
       ref,
@@ -104,6 +115,6 @@ export class RRHHRepository {
         _ts: serverTimestamp(),
       },
       { merge: true },
-    ); // Merge es clave para no pisar días ya marcados si alguien actualiza parcial
+    );
   }
 }
