@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useCallback, Suspense } from "react";
 import { toast } from "sonner";
 import { useSearchParams, useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import LiquidacionFormModal from "@/components/rrhh/LiquidacionFormModal";
 import { useProGate } from "@/hooks/useProGate";
@@ -27,13 +27,10 @@ import {
   Plus,
   Search,
   FileText,
-  User,
-  Calendar,
   CheckCircle2,
   DollarSign,
   TrendingUp,
   Download,
-  X,
 } from "lucide-react";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
@@ -66,53 +63,11 @@ interface TrabajadorOption {
 // consolidada tras la auditoría 2026-07-17 que encontró 3 implementaciones
 // con tasas distintas para el mismo concepto).
 
-/**
- * Calcula una liquidación aplicando el tope imponible real (90 UF AFP/salud,
- * con `valorUF` en vivo — ver obtenerIndicadoresChile) y la gratificación
- * legal (Art. 50 CT, 25% tope 4.75 IMM/12). `tasaAFP` es null cuando la AFP
- * del trabajador no está en la tabla reconocida — en ese caso el llamador
- * debe bloquear el guardado, nunca asumir una tasa por defecto en silencio.
- */
-function calcularLiquidacion(
-  sueldoBase: number,
-  horasExtra: number,
-  asignacionMovilidad: number,
-  viaticos: number,
-  descOtros: number,
-  tasaAFP: number | null,
-  tasaCesantiaTrabajador: number,
-  valorUF: number | null,
-) {
-  const imponibleBruto = sueldoBase + horasExtra;
-  const gratificacion = calcularGratificacionLegal(imponibleBruto);
-  const totalImponible = imponibleBruto + gratificacion;
-  const noImponibles = asignacionMovilidad + viaticos;
-  const totalHaberes = totalImponible + noImponibles;
-
-  // Tope imponible (90 UF) — solo se puede aplicar con un valor de UF real;
-  // sin él, se calcula sobre el imponible completo (mejor sobreestimar el
-  // descuento visible en el preview que fallar silenciosamente).
-  const baseCotizable = valorUF
-    ? aplicarTopeImponible(totalImponible, TOPE_IMPONIBLE_UF, valorUF)
-    : totalImponible;
-
-  const descAFP = tasaAFP !== null ? Math.round(baseCotizable * tasaAFP) : 0;
-  const descSalud = Math.round(baseCotizable * TASA_SALUD_LEGAL);
-  const descCesantia = Math.round(baseCotizable * tasaCesantiaTrabajador);
-  const totalDescuentos = descAFP + descSalud + descCesantia + descOtros;
-  const liquido = totalHaberes - totalDescuentos;
-  return {
-    totalImponible,
-    gratificacion,
-    totalHaberes,
-    baseCotizable,
-    descAFP,
-    descSalud,
-    descCesantia,
-    totalDescuentos,
-    liquido,
-  };
-}
+// El cálculo real (tope 90 UF, gratificación Art. 50 CT) vive en
+// LiquidacionFormModal.tsx — este archivo llamaba a su propia copia
+// duplicada hasta que se movió el formulario al modal; la copia de aquí
+// quedó muerta (05-ago-2026) y se elimina para no tener dos versiones de
+// la misma fórmula legal divergiendo con el tiempo.
 
 const fmt = (n: number) =>
   new Intl.NumberFormat("es-CL", {
@@ -120,27 +75,6 @@ const fmt = (n: number) =>
     currency: "CLP",
     maximumFractionDigits: 0,
   }).format(n);
-
-const inputSt: React.CSSProperties = {
-  width: "100%",
-  padding: "8px 12px",
-  background: "var(--bg-base)",
-  border: "1px solid var(--border-default)",
-  borderRadius: 7,
-  color: "var(--text-primary)",
-  fontSize: 13,
-  outline: "none",
-  boxSizing: "border-box",
-};
-const labelSt: React.CSSProperties = {
-  display: "block",
-  marginBottom: 5,
-  fontSize: 10,
-  fontWeight: 700,
-  color: "var(--text-muted)",
-  textTransform: "uppercase",
-  letterSpacing: "0.07em",
-};
 
 // ─── PDF Export via jsPDF ─────────────────────────────────────────────────────
 async function exportarPDF(liq: LiquidacionSueldo) {
@@ -244,7 +178,12 @@ function KpiCard({
   delay: number;
 }) {
   return (
-    <div className="bg-[var(--bg-surface)] p-6 rounded-[2rem] border border-[var(--border-subtle)] shadow-sm relative overflow-hidden group">
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3, delay }}
+      className="bg-[var(--bg-surface)] p-6 rounded-[2rem] border border-[var(--border-subtle)] shadow-sm relative overflow-hidden group"
+    >
       <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" style={{ backgroundImage: `linear-gradient(to right, ${color}10, transparent)` }} />
       <div className="flex items-center gap-5 relative z-10">
         <div className="w-14 h-14 rounded-2xl flex items-center justify-center border shadow-inner" style={{ backgroundColor: `${color}15`, color: color, borderColor: `${color}30` }}>
@@ -257,7 +196,7 @@ function KpiCard({
           </div>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -399,53 +338,7 @@ function LiquidacionesInner() {
     void fetchData();
   }, [fetchData]);
 
-  const handleTrabajadorSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const t = trabajadores.find((x) => x.id === e.target.value);
-    if (t)
-      setForm((p) => ({
-        ...p,
-        trabajadorId: t.id,
-        trabajadorNombre: t.nombre,
-        rut: t.rut,
-        sueldoBase: t.sueldoBase,
-        afp: t.afp,
-        isapre: t.isapre,
-        tipoContrato: t.tipoContrato,
-      }));
-  };
-
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
-  ) => {
-    const { name, value } = e.target;
-    const nums = [
-      "sueldoBase",
-      "horasExtra",
-      "asignacionMovilidad",
-      "viaticos",
-      "descOtros",
-    ];
-    setForm((p) => ({
-      ...p,
-      [name]: nums.includes(name) ? Number(value) : value,
-    }));
-  };
-
-  const tasaAFPInfo = getTasaAFP(form.afp);
-  const tasaCesantiaTrabajador = getTasaCesantiaTrabajador(form.tipoContrato);
-
-  const calc = calcularLiquidacion(
-    form.sueldoBase,
-    form.horasExtra,
-    form.asignacionMovilidad,
-    form.viaticos,
-    form.descOtros,
-    tasaAFPInfo?.tasaTotal ?? null,
-    tasaCesantiaTrabajador,
-    valorUF,
-  );
-
-  const handleSaveModal = async (formData: any, calcData: any, tasaAFPInfoParam: any, tasaCesantiaTrabajadorParam: number) => {
+  const handleSaveModal = async (formData: any, calcData: any, tasaAFPInfoParam: any) => {
     if (!sesion?.organizationId || !formData.trabajadorId || !user) return;
     setSaving(true);
     try {
@@ -631,7 +524,7 @@ function LiquidacionesInner() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((item, i) => (
+                {filtered.map((item) => (
                   <tr key={item.id} className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors group">
                     <td className="px-8 py-6">
                       <div className="flex items-center gap-4">
@@ -657,20 +550,12 @@ function LiquidacionesInner() {
                       {fmt(item.alcanceLiquido)}
                     </td>
                     <td className="px-8 py-6">
-                      <span className={`px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.1em] rounded-lg border ${
-                        item.estado === "pagada"
-                          ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
-                          : item.estado === "emitida"
-                          ? "bg-[var(--primary)]/10 text-[var(--primary)] border-[var(--primary)]/20"
-                          : "bg-amber-500/10 text-amber-600 border-amber-500/20"
-                      }`}>
-                        {item.estado}
-                      </span>
+                      <EstadoBadge estado={item.estado} />
                     </td>
                     <td className="px-8 py-6 text-right">
                       <div className="flex items-center justify-end opacity-0 group-hover:opacity-100 transition-opacity">
                         <button
-                          onClick={() => handleExport(item)}
+                          onClick={() => requirePro(() => handleExport(item), "pdfExport")}
                           disabled={exporting === item.id}
                           className="w-10 h-10 rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--primary)] hover:bg-[var(--primary)]/10 border border-transparent hover:border-[var(--primary)]/20 transition-all disabled:opacity-50"
                         >

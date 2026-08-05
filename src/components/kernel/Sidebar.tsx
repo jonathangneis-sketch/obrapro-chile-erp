@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProject } from "@/contexts/ProjectContext";
 import { cn } from "@/lib/utils";
@@ -12,60 +12,31 @@ import ThemeSelector from "@/components/kernel/ThemeSelector";
 import {
   Home,
   FolderOpen,
-  BarChart3,
   DollarSign,
   Users,
   ShieldCheck,
   Sparkles,
   ChevronDown,
   ChevronLeft,
-  Plus,
   LogOut,
   Menu,
   X,
   Palette,
-  FileText,
-  TrendingUp,
   Package,
-  Zap,
-  Droplets,
-  Flame,
-  Thermometer,
-  Activity,
-  ClipboardCheck,
-  BookOpen,
   Calendar,
   HardHat,
-  AlertTriangle,
   GitMerge,
-  LineChart,
-  Wrench,
-  MapPin,
   Building2,
-  ClipboardList,
   Layers,
-  FlaskConical,
-  Cpu,
-  ScrollText,
   LayoutDashboard,
   Receipt,
   PieChart,
-  FileSpreadsheet,
-  Calculator,
-  List,
-  UserCheck,
-  CheckCircle,
   Hash,
   FileCog,
   CreditCard,
-  Briefcase,
-  Truck,
-  Bot,
-  GraduationCap,
   Gavel,
   Ruler,
   FileOutput,
-  Target,
   Settings,
 } from "lucide-react";
 
@@ -414,7 +385,7 @@ function Badge({ tipo }: { tipo: "beta" | "pronto" | "pro" | "core" | "nuevo" | 
   }
   if (tipo === "beta") {
     return (
-      <span className="text-[8px] font-extrabold px-[5px] py-[1.5px] rounded-[4px] tracking-wider uppercase flex-shrink-0 bg-[#FF6B00]/15 text-[#FF6B00] border border-[#FF6B00]/20">
+      <span className="text-[8px] font-extrabold px-[5px] py-[1.5px] rounded-[4px] tracking-wider uppercase flex-shrink-0 bg-[var(--accent)]/15 text-[var(--accent)] border border-[var(--accent)]/20">
         BETA
       </span>
     );
@@ -464,9 +435,9 @@ function LogoObraPro({ onClose }: { onClose?: () => void }) {
         <div>
           <div className="text-[15px] font-extrabold tracking-tight leading-none flex items-baseline">
             <span style={{ color: "var(--text-primary)" }}>OBRA</span>
-            <span className="text-[#FF6B00]">PRO</span>
+            <span className="text-[var(--accent)]">PRO</span>
           </div>
-          <div className="text-[8px] font-bold text-[#FF6B00] tracking-[0.2em] uppercase mt-0.5 opacity-90">
+          <div className="text-[8px] font-bold text-[var(--accent)] tracking-[0.2em] uppercase mt-0.5 opacity-90">
             Chile · ERP
           </div>
         </div>
@@ -509,7 +480,7 @@ function LogoObraPro({ onClose }: { onClose?: () => void }) {
 // ── MainNav ────────────────────────────────────────────────────────────────
 function MainNav({ onClose }: { onClose?: () => void }) {
   const pathname = usePathname();
-  const { user, signOut } = useAuth();
+  const { signOut } = useAuth();
   const { canAccess } = usePermissions();
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [showTheme, setShowTheme] = useState(false);
@@ -912,7 +883,7 @@ function ProjectNav({
           </div>
         </Link>
         <div className="px-5 pb-5">
-          <div className="text-[9px] font-extrabold text-[#FF6B00] uppercase tracking-widest mb-1 opacity-90">
+          <div className="text-[9px] font-extrabold text-[var(--accent)] uppercase tracking-widest mb-1 opacity-90">
             Proyecto activo
           </div>
           <div
