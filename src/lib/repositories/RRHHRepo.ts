@@ -20,7 +20,11 @@ import { Trabajador, RegistroAsistenciaMensual } from "@/types/rrhh";
  *   Colección plana raíz `trabajadores/` con campo `organizationId`.
  *   Migrado desde `organizaciones/{orgId}/trabajadores` el 04-ago-2026
  *   para unificar con HRRepository y RRHHDocumentosRepository.
- *   Script de backfill: `scripts/backfill-users-a-usuarios.ts`
+ *   Script de backfill: `scripts/backfill-trabajadores-organizacion-a-plana.ts`
+ *   (la referencia anterior a `backfill-users-a-usuarios.ts` era un error —
+ *   ese script migra identidad de usuario, no trabajadores. Corregido
+ *   05-ago-2026 junto con el fix de api/asistencia/qr y api/asistencia/marcar,
+ *   que hasta entonces seguían leyendo la subcolección legada.)
  *
  * ASISTENCIA — Sigue bajo `proyectos/{id}/asistencia` (correcto, es dato
  *   de proyecto, no de organización — ver DATA_MODEL.md §Proyecto).

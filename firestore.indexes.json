@@ -114,6 +114,14 @@
         { "fieldPath": "proyectoId", "order": "ASCENDING" },
         { "fieldPath": "creadoEn",   "order": "DESCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "trabajadores",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "organizationId", "order": "ASCENDING" },
+        { "fieldPath": "apellidos",      "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []
