@@ -9,7 +9,7 @@ import { motion } from 'framer-motion';
 import {
   FolderKanban, DollarSign, TrendingUp, AlertTriangle,
   Building2, ArrowRight, Plus, ArrowUpRight, ShoppingCart,
-  Users, CalendarDays, HardHat, Cpu, FileText, Loader2,
+  Users, CalendarDays, HardHat, FileText, Loader2,
   ShieldAlert, ClipboardX,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -350,7 +350,7 @@ export default function DashboardPage() {
                 { label: 'Abastecimiento', sub: 'OC y Proveedores', href: '/dashboard/abastecimiento/ordenes-compra', color: '#f97316' },
                 { label: 'Licitaciones',   sub: 'CDE y Propuestas',  href: '/dashboard/licitacion',               color: 'var(--primary)' },
                 { label: 'Finanzas',       sub: 'CxC / CxP / Flujo', href: '/dashboard/finanzas/cxc',             color: '#10b981' },
-                { label: 'RRHH',           sub: 'Control Subcontratos',       href: '/dashboard/abastecimiento/subcontratos',        color: '#8b5cf6' },
+                { label: 'RRHH',           sub: 'Nómina y Personal',       href: '/dashboard/rrhh',        color: '#8b5cf6' },
               ].map(m => (
                 <Link key={m.href} href={m.href} className="no-underline group">
                   <div 
@@ -372,18 +372,22 @@ export default function DashboardPage() {
               Accesos Rápidos
             </div>
             <div className="flex flex-col gap-3">
-              <QuickAction label="RRHH / Remuneraciones"  sub="Control Previred y F30-1"          href="/dashboard/abastecimiento/subcontratos"        icon={Users}        color="#8b5cf6" />
+              <QuickAction label="RRHH / Remuneraciones"  sub="Control Previred y F30-1"          href="/dashboard/rrhh/previred-mutual"        icon={Users}        color="#8b5cf6" />
               <QuickAction label="Programación (Gantt)"   sub="Avance físico"              href="/dashboard/proyectos"                   icon={CalendarDays} color="#059669" />
               <QuickAction label="Licitaciones / CDE"     sub="Documentos y propuestas"    href="/dashboard/licitacion"                  icon={FileText}     color="var(--primary)" />
               <QuickAction label="Órdenes de Compra"      sub="Abastecimiento"             href="/dashboard/abastecimiento/ordenes-compra" icon={ShoppingCart} color="#f97316" />
             </div>
           </div>
 
-          {/* Obras Activas */}
+          {/* Top proyectos por presupuesto — de cualquier fase (no solo
+              "ejecución"). Antes decía "Obras Activas", lo que contradecía
+              al KPI "Proyectos Activos" de más arriba cuando los proyectos
+              con mayor presupuesto estaban en estudio/licitación: mostraba
+              obras aquí mientras el KPI decía 0 activas, sin explicación. */}
           <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl p-6">
             <div className="flex items-center justify-between mb-5">
               <div className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-[0.12em]">
-                Obras Activas
+                Tus Proyectos
               </div>
               <Link href="/dashboard/proyectos" className="text-[10px] font-bold text-[var(--accent)] bg-[var(--accent)]/10 px-3 py-1 rounded-full no-underline transition-colors hover:bg-[var(--accent)]/20">
                 Ver todas
@@ -393,7 +397,7 @@ export default function DashboardPage() {
             {topProyectos.length === 0 ? (
               <div className="text-center opacity-50 p-6 flex flex-col items-center">
                 <Building2 size={32} className="text-[var(--text-secondary)] mb-3" />
-                <div className="text-[13px] font-bold text-[var(--text-primary)]">Sin proyectos activos</div>
+                <div className="text-[13px] font-bold text-[var(--text-primary)]">Sin proyectos</div>
                 <div className="text-[11px] text-[var(--text-muted)] mt-1">Crea uno para ver el progreso aquí.</div>
               </div>
             ) : (
