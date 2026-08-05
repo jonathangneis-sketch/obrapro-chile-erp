@@ -349,7 +349,7 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
                   <div>
                     <h4 className="text-[13px] font-bold text-[var(--text-primary)]">Firma Electrónica</h4>
                     <p className="text-[12px] text-[var(--text-secondary)] mt-1 leading-relaxed">
-                      El contrato se guarda con estado "Por Firmar". La generación del PDF oficial y la firma electrónica avanzada son un paso siguiente — hoy este formulario registra los datos legales base del contrato.
+                      El contrato se guarda con estado “Por Firmar”. La generación del PDF oficial y la firma electrónica avanzada son un paso siguiente — hoy este formulario registra los datos legales base del contrato.
                     </p>
                   </div>
                 </div>

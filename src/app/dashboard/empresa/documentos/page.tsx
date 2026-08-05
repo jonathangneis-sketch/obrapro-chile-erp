@@ -375,7 +375,7 @@ export default function DocumentosEmpresaPage() {
               marginTop: "4px",
             }}
           >
-            Haz clic en "Subir Documento" para cargar escrituras o patentes.
+            Haz clic en “Subir Documento” para cargar escrituras o patentes.
           </p>
         </div>
       ) : (

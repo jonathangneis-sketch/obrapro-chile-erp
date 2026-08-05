@@ -359,7 +359,7 @@ export default function SucursalesPage() {
               marginTop: "4px",
             }}
           >
-            Haz clic en "Nueva Sucursal" para registrar tu primera sede.
+            Haz clic en “Nueva Sucursal” para registrar tu primera sede.
           </p>
         </div>
       ) : (

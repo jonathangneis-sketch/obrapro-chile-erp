@@ -425,7 +425,7 @@ export default function LicitacionPage() {
                         <Send size={18} className="text-[var(--text-secondary)]" /> Cierre y Subida a Portal
                       </h4>
                       <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
-                        Prepara el "Sobre Administrativo", "Sobre Técnico" y "Sobre Económico". Súbelos al portal Mercado Público con al menos 4 horas de anticipación al cierre para evitar colapsos del sitio web del gobierno.
+                        Prepara el “Sobre Administrativo”, “Sobre Técnico” y “Sobre Económico”. Súbelos al portal Mercado Público con al menos 4 horas de anticipación al cierre para evitar colapsos del sitio web del gobierno.
                       </p>
                     </div>
                   </div>

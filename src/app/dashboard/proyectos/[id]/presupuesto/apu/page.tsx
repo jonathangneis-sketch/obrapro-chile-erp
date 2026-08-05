@@ -1965,8 +1965,8 @@ export default function APUPage() {
               background: "#F8FAFC",
             }}
           >
-            Sin partidas en este capítulo. Usa "Agregar Partida APU" para crear
-            una o selecciona "Todas" para ver el resto.
+            Sin partidas en este capítulo. Usa “Agregar Partida APU” para crear
+            una o selecciona “Todas” para ver el resto.
           </div>
         )}
         {partidasVisibles.map((p) => (
