@@ -210,6 +210,10 @@ export const presupuestoService = {
 
   /**
    * Obtiene la lista maestra de recursos normalizados para una organización.
+   *
+   * @deprecated-path organizaciones/{orgId}/recursos
+   * Pendiente migración a colección plana `recursos/` con organizationId.
+   * No cambiar sin script de backfill — ver ResourceRepository.ts y DATA_MODEL.md.
    */
   async getRecursosMaestros(orgId: string): Promise<Resource[]> {
     const q = query(

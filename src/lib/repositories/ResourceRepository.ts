@@ -15,6 +15,17 @@ import {
 } from "firebase/firestore";
 import { Resource } from "@/types/apu";
 
+/**
+ * @deprecated-path organizaciones/{orgId}/recursos
+ *
+ * Ruta actual: subcolección anidada `organizaciones/{orgId}/recursos`.
+ * Ruta canónica futura: colección plana `recursos/` con campo `organizationId`
+ * (mismo patrón que `trabajadores/` y `asistencia_diaria/`).
+ *
+ * Migración bloqueada por backfill de datos en producción — NO cambiar la
+ * ruta sin ejecutar primero el script de migración.
+ * Registrado en DATA_MODEL.md §Deuda estructural (ago-2026).
+ */
 export class ResourceRepository {
   private getCollectionRef(organizationId: string) {
     return collection(db, `organizaciones/${organizationId}/recursos`);
