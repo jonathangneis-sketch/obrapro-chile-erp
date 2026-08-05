@@ -104,18 +104,18 @@ function WorkspaceItem({ org, activo, cargando, onClick }: WorkspaceItemProps) {
       disabled={cargando}
       className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl border-none text-left transition-colors duration-200 ${
         cargando ? "cursor-not-allowed" : "cursor-pointer"
-      } ${activo ? "bg-[#FF6B00]/10" : "hover:bg-[var(--bg-surface)]/5 bg-transparent"}`}
+      } ${activo ? "bg-[var(--accent)]/10" : "hover:bg-[var(--bg-surface)]/5 bg-transparent"}`}
     >
       <WorkspaceAvatar org={org} />
       <div className="flex-1 overflow-hidden">
         <div
-          className={`text-[12.5px] truncate ${activo ? "font-bold text-[#FF6B00]" : "font-semibold text-[var(--text-secondary)]"}`}
+          className={`text-[12.5px] truncate ${activo ? "font-bold text-[var(--accent)]" : "font-semibold text-[var(--text-secondary)]"}`}
         >
           {org.nombre}
         </div>
         <div className="text-[10px] text-[var(--text-secondary)] font-medium flex items-center gap-1.5 mt-0.5">
           {org.tipo === "personal" ? (
-            <span className="bg-[#FF6B00]/20 text-[#FF6B00] px-1.5 py-[1px] rounded-[4px] text-[9px] font-bold">
+            <span className="bg-[var(--accent)]/20 text-[var(--accent)] px-1.5 py-[1px] rounded-[4px] text-[9px] font-bold">
               PERSONAL
             </span>
           ) : (
@@ -127,7 +127,7 @@ function WorkspaceItem({ org, activo, cargando, onClick }: WorkspaceItemProps) {
         </div>
       </div>
       {activo && (
-        <Check size={14} className="text-[#FF6B00]" strokeWidth={2.5} />
+        <Check size={14} className="text-[var(--accent)]" strokeWidth={2.5} />
       )}
     </button>
   );
@@ -276,7 +276,7 @@ export default function WorkspaceSwitcher() {
                   setAbierto(false);
                   setModalEmpresa(true);
                 }}
-                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[9px] border border-dashed border-white/20 bg-transparent text-[var(--text-muted)] text-[12px] font-semibold transition-all duration-200 mb-0.5 hover:bg-[var(--bg-surface)]/5 hover:border-[#FF6B00]/50 hover:text-[#FF6B00]"
+                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[9px] border border-dashed border-white/20 bg-transparent text-[var(--text-muted)] text-[12px] font-semibold transition-all duration-200 mb-0.5 hover:bg-[var(--bg-surface)]/5 hover:border-[var(--accent)]/50 hover:text-[var(--accent)]"
               >
                 <Plus size={14} />
                 <span>Crear workspace de empresa</span>

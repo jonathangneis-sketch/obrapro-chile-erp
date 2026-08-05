@@ -1,28 +1,14 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { 
-  Search, 
-  Book, 
-  Download, 
-  Filter, 
-  FileText, 
+import {
+  Search,
   Zap,
-  Droplets,
-  HardHat,
-  Gavel,
   ShieldCheck,
-  Plus,
-  CheckCircle2,
-  Lock,
-  FileSearch,
-  Activity,
-  BookOpen,
   Library,
   History,
   FileBadge,
   Binary,
-  Globe,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { EngineeringCard, TechnicalGlass, TelemetryCard, HUDFrame } from "@/components/kernel/BaseElements";

@@ -184,7 +184,7 @@ export default function LicitacionPage() {
             {activeTab === "pipeline" && (
               <button
                 onClick={() => setActiveTab("mercadopublico")}
-                className="flex items-center gap-2 bg-[#0052A3] hover:bg-[#004282] text-white px-4 py-2 rounded-lg text-[12px] font-bold transition-all shadow-sm cursor-pointer"
+                className="flex items-center gap-2 bg-[var(--primary)] hover:opacity-90 text-white px-4 py-2 rounded-lg text-[12px] font-bold transition-all shadow-sm cursor-pointer"
               >
                 <Search size={14} />
                 Buscar en Mercado Público

@@ -44,14 +44,14 @@ export function ExportPDFButton({
       onClick={handleExport}
       disabled={isExporting}
       className={cn(
-        "pdf-exclude flex items-center gap-2 bg-[var(--bg-surface)] dark:bg-[#1A1D24] text-[var(--text-primary)] border border-[var(--border-subtle)] dark:border-white/10 hover:bg-[var(--bg-base)] dark:hover:bg-[var(--bg-surface)]/5 hover:border-[#C8973A] transition-colors px-4 py-2 rounded-xl font-bold text-sm shadow-sm disabled:opacity-50",
+        "pdf-exclude flex items-center gap-2 bg-[var(--bg-surface)] dark:bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)] dark:border-white/10 hover:bg-[var(--bg-base)] dark:hover:bg-[var(--bg-surface)]/5 hover:border-[var(--accent)] transition-colors px-4 py-2 rounded-xl font-bold text-sm shadow-sm disabled:opacity-50",
         className,
       )}
     >
       {isExporting ? (
-        <Loader2 className="w-4 h-4 animate-spin text-[#C8973A]" />
+        <Loader2 className="w-4 h-4 animate-spin text-[var(--accent)]" />
       ) : (
-        <FileText className="w-4 h-4 text-[#C8973A]" />
+        <FileText className="w-4 h-4 text-[var(--accent)]" />
       )}
       <span>{isExporting ? "Generando..." : label}</span>
       {!isExporting && <Download className="w-3.5 h-3.5 opacity-60 ml-1" />}

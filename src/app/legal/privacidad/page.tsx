@@ -4,7 +4,7 @@ import { ArrowLeft, Shield } from "lucide-react";
 
 export default function PrivacidadPage() {
   return (
-    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] selection:bg-[#FF6B00] selection:text-[var(--text-primary)]">
+    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] selection:bg-[var(--accent)] selection:text-[var(--text-primary)]">
       {/* Header */}
       <header className="border-b border-white/10 bg-[var(--bg-base)]/50 backdrop-blur-md sticky top-0 z-50">
         <div className="max-w-4xl mx-auto px-6 h-16 flex items-center justify-between">
@@ -12,9 +12,9 @@ export default function PrivacidadPage() {
             href="/"
             className="flex items-center gap-2 hover:opacity-80 transition-opacity"
           >
-            <Shield className="text-[#FF6B00]" size={20} />
+            <Shield className="text-[var(--accent)]" size={20} />
             <span className="font-bold text-[15px] tracking-tight">
-              OBRA<span className="text-[#FF6B00]">PRO</span> Privacidad
+              OBRA<span className="text-[var(--accent)]">PRO</span> Privacidad
             </span>
           </Link>
           <Link

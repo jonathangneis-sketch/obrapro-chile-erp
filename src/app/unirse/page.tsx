@@ -257,7 +257,7 @@ function UnirseContenido() {
           <span className="text-[32px] font-extrabold tracking-tight text-[var(--text-primary)]">
             OBRA
           </span>
-          <span className="text-[32px] font-extrabold tracking-tight text-[#FF6B00]">
+          <span className="text-[32px] font-extrabold tracking-tight text-[var(--accent)]">
             PRO
           </span>
         </div>
@@ -274,7 +274,7 @@ function UnirseContenido() {
           {/* Cargando */}
           {estado === "cargando" && (
             <div className="py-8 flex flex-col items-center gap-4 text-[var(--text-muted)]">
-              <Loader2 className="animate-spin text-[#FF6B00]" size={32} />
+              <Loader2 className="animate-spin text-[var(--accent)]" size={32} />
               <p className="text-sm">Verificando invitación…</p>
             </div>
           )}
@@ -308,7 +308,7 @@ function UnirseContenido() {
               </div>
               <a
                 href="/dashboard"
-                className="mt-2 text-[13px] text-[#FF6B00] hover:underline"
+                className="mt-2 text-[13px] text-[var(--accent)] hover:underline"
               >
                 Ir al dashboard →
               </a>
@@ -319,7 +319,7 @@ function UnirseContenido() {
           {(estado === "lista" || estado === "uniendo") && inv && (
             <div className="flex flex-col items-center gap-6 text-center">
               {/* Icono de la empresa */}
-              <div className="w-16 h-16 rounded-2xl bg-[#FF6B00]/10 border border-[#FF6B00]/20 text-[#FF6B00] flex items-center justify-center">
+              <div className="w-16 h-16 rounded-2xl bg-[var(--accent)]/10 border border-[var(--accent)]/20 text-[var(--accent)] flex items-center justify-center">
                 <Building2 size={32} strokeWidth={1.5} />
               </div>
 
@@ -392,7 +392,7 @@ function UnirseContenido() {
                 <button
                   onClick={() => void handleUnirse()}
                   disabled={estado === "uniendo"}
-                  className="w-full h-[52px] bg-[#FF6B00] hover:bg-[#E55A00] text-white font-bold uppercase tracking-wide rounded-xl flex items-center justify-center gap-2 active:scale-[0.98] transition-all disabled:opacity-70 disabled:pointer-events-none text-sm"
+                  className="w-full h-[52px] bg-[var(--accent)] hover:opacity-90 text-white font-bold uppercase tracking-wide rounded-xl flex items-center justify-center gap-2 active:scale-[0.98] transition-all disabled:opacity-70 disabled:pointer-events-none text-sm"
                 >
                   {estado === "uniendo" ? (
                     <Loader2 className="animate-spin" size={20} />
@@ -417,7 +417,7 @@ export default function UnirsePage() {
     <Suspense
       fallback={
         <div className="min-h-screen w-full flex items-center justify-center bg-[var(--bg-base)]">
-          <Loader2 className="animate-spin text-[#FF6B00]" size={32} />
+          <Loader2 className="animate-spin text-[var(--accent)]" size={32} />
         </div>
       }
     >

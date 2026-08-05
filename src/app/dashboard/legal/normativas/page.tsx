@@ -8,7 +8,6 @@ import {
   Plus,
   Search,
   Scale,
-  FileText,
   ExternalLink,
   ShieldCheck,
 } from "lucide-react";
@@ -210,6 +209,34 @@ export default function NormativasPage() {
           <Plus size={16} />
           Registrar Normativa
         </button>
+      </div>
+
+      <div style={{ position: "relative", maxWidth: "360px", marginBottom: "20px" }}>
+        <Search
+          size={16}
+          style={{
+            position: "absolute",
+            left: "12px",
+            top: "50%",
+            transform: "translateY(-50%)",
+            color: "var(--text-muted)",
+          }}
+        />
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Buscar por título o categoría..."
+          style={{
+            width: "100%",
+            padding: "8px 12px 8px 36px",
+            background: "var(--bg-surface)",
+            border: "1px solid var(--border-default)",
+            borderRadius: "8px",
+            color: "var(--text-primary)",
+            fontSize: "13px",
+          }}
+        />
       </div>
 
       {showForm && (

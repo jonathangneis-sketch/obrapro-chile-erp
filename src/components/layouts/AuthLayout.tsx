@@ -89,18 +89,18 @@ export function AuthLayout({
                 device.mobile ? "text-[32px]" : "text-[46px]"
               }`}
             >
-              OBRA <span className="text-[#FF6B00] ml-2 sm:ml-3">PRO</span>
+              OBRA <span className="text-[var(--accent)] ml-2 sm:ml-3">PRO</span>
             </h1>
           </div>
 
           {/* Tagline */}
-          <p className="mt-3 text-[10px] sm:text-[12px] text-[#D4D4D8] font-medium tracking-[0.25em] uppercase flex items-center justify-center gap-2 drop-shadow-md text-center px-4">
+          <p className="mt-3 text-[10px] sm:text-[12px] text-[var(--text-muted)] font-medium tracking-[0.25em] uppercase flex items-center justify-center gap-2 drop-shadow-md text-center px-4">
             <span>GESTIONA</span>
-            <span className="text-[#FF6B00] text-sm" aria-hidden="true">
+            <span className="text-[var(--accent)] text-sm" aria-hidden="true">
               •
             </span>
             <span>CONSTRUYE</span>
-            <span className="text-[#FF6B00] text-sm" aria-hidden="true">
+            <span className="text-[var(--accent)] text-sm" aria-hidden="true">
               •
             </span>
             <span>AVANZA</span>

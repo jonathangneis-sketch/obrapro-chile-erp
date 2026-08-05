@@ -22,7 +22,7 @@ export default function TerrenoDashboard() {
   return (
     <div className="min-h-full flex flex-col">
       {/* Header Mobile */}
-      <div className="bg-[#C8973A] pt-safe pb-4 px-5 shadow-md">
+      <div className="bg-[var(--accent)] pt-safe pb-4 px-5 shadow-md">
         <div className="flex items-center justify-between mt-4">
           <div>
             <h1 className="text-2xl font-black text-[var(--text-primary)] tracking-tight leading-none">

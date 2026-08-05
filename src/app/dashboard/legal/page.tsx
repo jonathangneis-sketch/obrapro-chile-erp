@@ -27,7 +27,7 @@ const ACCENT_CLASSES: Record<
   emerald: { halo: "bg-emerald-500/5", iconBg: "bg-emerald-500/10", iconText: "text-emerald-500", iconBorder: "border-emerald-500/20" },
   rose: { halo: "bg-rose-500/5", iconBg: "bg-rose-500/10", iconText: "text-rose-500", iconBorder: "border-rose-500/20" },
   amber: { halo: "bg-amber-500/5", iconBg: "bg-amber-500/10", iconText: "text-amber-500", iconBorder: "border-amber-500/20" },
-  slate: { halo: "bg-slate-500/5", iconBg: "bg-slate-500/10", iconText: "text-slate-500", iconBorder: "border-slate-500/20" },
+  slate: { halo: "bg-[var(--text-muted)]/5", iconBg: "bg-[var(--text-muted)]/10", iconText: "text-[var(--text-muted)]", iconBorder: "border-[var(--text-muted)]/20" },
   cyan: { halo: "bg-cyan-500/5", iconBg: "bg-cyan-500/10", iconText: "text-cyan-500", iconBorder: "border-cyan-500/20" },
 };
 
@@ -183,9 +183,9 @@ export default function LegalHubPage() {
     <div className="min-h-screen max-w-[1400px] mx-auto px-6 md:px-12 pb-24 pt-12">
       <div className="mb-16 md:mb-20">
         <div className="flex items-center gap-3 mb-6">
-          <div className="relative flex items-center justify-center w-8 h-8 rounded-xl bg-slate-500/10 border border-slate-500/20">
-            <div className="absolute inset-0 bg-slate-500 rounded-xl blur-md opacity-20" />
-            <Scale size={16} className="text-slate-500 relative z-10" />
+          <div className="relative flex items-center justify-center w-8 h-8 rounded-xl bg-[var(--text-muted)]/10 border border-[var(--text-muted)]/20">
+            <div className="absolute inset-0 bg-[var(--text-muted)] rounded-xl blur-md opacity-20" />
+            <Scale size={16} className="text-[var(--text-muted)] relative z-10" />
           </div>
           <span className="text-[11px] font-black uppercase tracking-[0.25em] text-[var(--text-muted)]">
             Centro de Operaciones / Módulo Principal
@@ -196,7 +196,7 @@ export default function LegalHubPage() {
           <div className="max-w-3xl">
             <h1 className="text-5xl md:text-6xl lg:text-7xl font-black tracking-tighter leading-[1.1] text-[var(--text-primary)] mb-6 font-sora">
               Gestión{" "}
-              <span className="italic font-serif font-normal text-slate-500 relative">
+              <span className="italic font-serif font-normal text-[var(--text-muted)] relative">
                 Legal
                 <div className="absolute -bottom-2 left-0 right-0 h-1 bg-gradient-to-r from-slate-500 to-transparent rounded-full" />
               </span>
@@ -232,7 +232,7 @@ export default function LegalHubPage() {
           </div>
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-[11px] font-black uppercase tracking-wider bg-amber-500 text-black px-2 py-0.5 rounded-md font-mono">
+              <span className="text-[11px] font-black uppercase tracking-wider bg-amber-500 text-amber-950 px-2 py-0.5 rounded-md font-mono">
                 RETENCIÓN PREVENTIVA ACTIVA
               </span>
               <span className="text-xs font-bold text-amber-500 font-mono">
@@ -249,7 +249,7 @@ export default function LegalHubPage() {
         </div>
         <Link
           href="/dashboard/legal/auditorias"
-          className="shrink-0 bg-amber-500 hover:bg-amber-400 text-black px-5 py-3 rounded-2xl text-xs font-extrabold uppercase tracking-wider transition-all shadow-md hover:scale-105 flex items-center gap-2"
+          className="shrink-0 bg-amber-500 hover:bg-amber-400 text-amber-950 px-5 py-3 rounded-2xl text-xs font-extrabold uppercase tracking-wider transition-all shadow-md hover:scale-105 flex items-center gap-2"
         >
           Ver Auditorías F30
           <ArrowRight size={14} strokeWidth={2.5} />
@@ -270,7 +270,7 @@ export default function LegalHubPage() {
                 <div className="lg:w-1/4 shrink-0 relative z-10">
                   <div className="sticky top-24">
                     <div className="flex items-center gap-4 mb-4">
-                      <div className="w-16 h-16 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center shadow-inner font-mono text-xl font-black text-slate-500">
+                      <div className="w-16 h-16 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center shadow-inner font-mono text-xl font-black text-[var(--text-muted)]">
                         {groupNumber}
                       </div>
                       <div className="h-px flex-1 bg-[var(--border-subtle)] lg:hidden" />

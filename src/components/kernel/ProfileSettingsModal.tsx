@@ -121,7 +121,7 @@ export default function ProfileSettingsModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md bg-[var(--bg-surface)] dark:bg-[#0A0A0A] border-[var(--border-subtle)] dark:border-white/10 shadow-2xl">
+      <DialogContent className="sm:max-w-md bg-[var(--bg-surface)] dark:bg-[var(--bg-base)] border-[var(--border-subtle)] dark:border-white/10 shadow-2xl">
         <DialogHeader>
           <DialogTitle className="text-xl font-bold font-sora text-[var(--text-primary)] dark:text-white">
             Configuración de Perfil
@@ -134,7 +134,7 @@ export default function ProfileSettingsModal({
               className="relative group cursor-pointer"
               onClick={() => fileInputRef.current?.click()}
             >
-              <div className="w-24 h-24 rounded-full overflow-hidden border-2 border-[#FF6B00] bg-[var(--bg-elevated)] dark:bg-[var(--bg-surface)] flex items-center justify-center">
+              <div className="w-24 h-24 rounded-full overflow-hidden border-2 border-[var(--accent)] bg-[var(--bg-elevated)] dark:bg-[var(--bg-surface)] flex items-center justify-center">
                 {user?.photoURL ? (
                   <img
                     src={user.photoURL}
@@ -142,7 +142,7 @@ export default function ProfileSettingsModal({
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <span className="text-3xl font-bold text-[#FF6B00]">
+                  <span className="text-3xl font-bold text-[var(--accent)]">
                     {user?.displayName?.charAt(0).toUpperCase() ||
                       user?.email?.charAt(0).toUpperCase()}
                   </span>
@@ -181,7 +181,7 @@ export default function ProfileSettingsModal({
                 type="text"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                className="w-full h-11 px-3 bg-[var(--bg-base)] dark:bg-[var(--bg-surface)]/5 border border-[var(--border-subtle)] dark:border-white/10 rounded-lg text-[var(--text-primary)] dark:text-white focus:outline-none focus:border-[#FF6B00] transition-colors"
+                className="w-full h-11 px-3 bg-[var(--bg-base)] dark:bg-[var(--bg-surface)]/5 border border-[var(--border-subtle)] dark:border-white/10 rounded-lg text-[var(--text-primary)] dark:text-white focus:outline-none focus:border-[var(--accent)] transition-colors"
                 placeholder="Ej. Juan Pérez"
               />
             </div>
@@ -194,7 +194,7 @@ export default function ProfileSettingsModal({
                 type="text"
                 value={jobTitle}
                 onChange={(e) => setJobTitle(e.target.value)}
-                className="w-full h-11 px-3 bg-[var(--bg-base)] dark:bg-[var(--bg-surface)]/5 border border-[var(--border-subtle)] dark:border-white/10 rounded-lg text-[var(--text-primary)] dark:text-white focus:outline-none focus:border-[#FF6B00] transition-colors"
+                className="w-full h-11 px-3 bg-[var(--bg-base)] dark:bg-[var(--bg-surface)]/5 border border-[var(--border-subtle)] dark:border-white/10 rounded-lg text-[var(--text-primary)] dark:text-white focus:outline-none focus:border-[var(--accent)] transition-colors"
                 placeholder="Ej. Ingeniero Civil, Arquitecto..."
               />
             </div>
@@ -206,7 +206,7 @@ export default function ProfileSettingsModal({
               <textarea
                 value={biography}
                 onChange={(e) => setBiography(e.target.value)}
-                className="w-full min-h-[80px] p-3 bg-[var(--bg-base)] dark:bg-[var(--bg-surface)]/5 border border-[var(--border-subtle)] dark:border-white/10 rounded-lg text-[var(--text-primary)] dark:text-white focus:outline-none focus:border-[#FF6B00] transition-colors resize-none"
+                className="w-full min-h-[80px] p-3 bg-[var(--bg-base)] dark:bg-[var(--bg-surface)]/5 border border-[var(--border-subtle)] dark:border-white/10 rounded-lg text-[var(--text-primary)] dark:text-white focus:outline-none focus:border-[var(--accent)] transition-colors resize-none"
                 placeholder="Cuéntanos un poco sobre tu experiencia o rol..."
               />
             </div>
@@ -230,7 +230,7 @@ export default function ProfileSettingsModal({
           <button
             onClick={handleSaveProfile}
             disabled={isSaving || isUploading}
-            className="w-full h-11 bg-[#FF6B00] hover:bg-[#E66000] disabled:bg-[var(--bg-elevated)] disabled:cursor-not-allowed text-white font-bold rounded-lg transition-colors flex items-center justify-center gap-2"
+            className="w-full h-11 bg-[var(--accent)] hover:opacity-90 disabled:bg-[var(--bg-elevated)] disabled:cursor-not-allowed text-white font-bold rounded-lg transition-colors flex items-center justify-center gap-2"
           >
             {isSaving ? (
               <Loader2 className="w-4 h-4 animate-spin" />

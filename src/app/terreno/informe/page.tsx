@@ -81,7 +81,7 @@ export default function InformeDiarioPage() {
             <select
               value={partida}
               onChange={(e) => setPartida(e.target.value)}
-              className="w-full h-14 bg-[var(--bg-base)] border-2 border-[var(--border-default)] rounded-xl px-4 text-base font-semibold focus:border-[#C8973A] focus:ring-0 outline-none transition-colors appearance-none"
+              className="w-full h-14 bg-[var(--bg-base)] border-2 border-[var(--border-default)] rounded-xl px-4 text-base font-semibold focus:border-[var(--accent)] focus:ring-0 outline-none transition-colors appearance-none"
             >
               <option value="">Seleccione una partida...</option>
               <option value="2.1.3">2.1.3 - Hormigón Losa 1er Piso</option>
@@ -101,7 +101,7 @@ export default function InformeDiarioPage() {
                   inputMode="decimal"
                   value={avance}
                   onChange={(e) => setAvance(e.target.value)}
-                  className="w-full h-14 bg-[var(--bg-base)] border-2 border-[var(--border-default)] rounded-xl px-4 pr-12 text-xl font-black font-mono focus:border-[#C8973A] focus:ring-0 outline-none transition-colors"
+                  className="w-full h-14 bg-[var(--bg-base)] border-2 border-[var(--border-default)] rounded-xl px-4 pr-12 text-xl font-black font-mono focus:border-[var(--accent)] focus:ring-0 outline-none transition-colors"
                   placeholder="0.0"
                 />
                 <span className="absolute right-4 top-1/2 -translate-y-1/2 font-bold text-[var(--text-muted)]">
@@ -118,7 +118,7 @@ export default function InformeDiarioPage() {
                 inputMode="numeric"
                 value={hh}
                 onChange={(e) => setHh(e.target.value)}
-                className="w-full h-14 bg-[var(--bg-base)] border-2 border-[var(--border-default)] rounded-xl px-4 text-xl font-black font-mono focus:border-[#C8973A] focus:ring-0 outline-none transition-colors"
+                className="w-full h-14 bg-[var(--bg-base)] border-2 border-[var(--border-default)] rounded-xl px-4 text-xl font-black font-mono focus:border-[var(--accent)] focus:ring-0 outline-none transition-colors"
                 placeholder="0"
               />
             </div>
@@ -141,7 +141,7 @@ export default function InformeDiarioPage() {
             <textarea
               value={observaciones}
               onChange={(e) => setObservaciones(e.target.value)}
-              className="w-full min-h-[100px] bg-[var(--bg-base)] border-2 border-[var(--border-default)] rounded-xl p-4 text-base font-medium focus:border-[#C8973A] outline-none transition-colors"
+              className="w-full min-h-[100px] bg-[var(--bg-base)] border-2 border-[var(--border-default)] rounded-xl p-4 text-base font-medium focus:border-[var(--accent)] outline-none transition-colors"
               placeholder="Describa problemas, retrasos o interferencias..."
             />
           </div>
@@ -151,7 +151,7 @@ export default function InformeDiarioPage() {
             <button
               onClick={handleGuardar}
               disabled={isSaving}
-              className="w-full h-16 bg-[#C8973A] hover:bg-[#B68935] text-[var(--text-primary)] font-black text-lg rounded-2xl shadow-lg flex items-center justify-center gap-3 active:scale-[0.98] transition-all disabled:opacity-70"
+              className="w-full h-16 bg-[var(--accent)] hover:bg-[var(--accent)] text-[var(--text-primary)] font-black text-lg rounded-2xl shadow-lg flex items-center justify-center gap-3 active:scale-[0.98] transition-all disabled:opacity-70"
             >
               {isSaving ? (
                 <span>Guardando...</span>
