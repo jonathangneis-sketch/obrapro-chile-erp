@@ -428,7 +428,7 @@ export default function EquipoPage() {
         {pendientes.length === 0 ? (
           <div className="py-12 text-center text-sm text-[var(--text-muted)]">
             No hay invitaciones activas. Usa el botón{" "}
-            <strong>"Invitar Miembro"</strong> para generar un enlace.
+            <strong>“Invitar Miembro”</strong> para generar un enlace.
           </div>
         ) : (
           <table className="w-full">

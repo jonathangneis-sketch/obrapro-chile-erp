@@ -405,7 +405,7 @@ export default function PreviredMutualPage() {
                   <li>
                     Ingresa a <a href="https://www.previred.com" target="_blank" rel="noreferrer" className="text-[var(--primary)] hover:underline font-bold">previred.com</a>.
                   </li>
-                  <li>Sube el archivo en la opción "Software de Remuneraciones" (formato 105 columnas).</li>
+                  <li>Sube el archivo en la opción “Software de Remuneraciones” (formato 105 columnas).</li>
                 </ol>
                 <div className="flex items-start gap-3 bg-red-500/10 p-3 rounded-xl border border-red-500/20 text-red-600 text-[11px] font-bold mt-4">
                   <AlertCircle size={16} strokeWidth={2.5} className="flex-shrink-0 mt-0.5" />

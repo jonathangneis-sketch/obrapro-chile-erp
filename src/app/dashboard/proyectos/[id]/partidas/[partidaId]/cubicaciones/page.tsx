@@ -842,7 +842,7 @@ export default function CubicacionesPage() {
 
                 {watchTipo === "movimiento_tierra_perfiles" && (
                   <div className="text-sm p-4 bg-[var(--bg-surface)] border rounded">
-                    Esta función requiere secciones transversales. Por ahora, utiliza "VOLUMEN" o "excavacion_zanja".
+                    Esta función requiere secciones transversales. Por ahora, utiliza “VOLUMEN” o “excavacion_zanja”.
                   </div>
                 )}
 

@@ -234,7 +234,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                     )}
                     {form.trabajadorId && !tasaAFPInfo && (
                       <div className="text-[11px] font-bold text-rose-500 bg-rose-500/10 border border-rose-500/25 rounded-lg p-3">
-                        AFP "{form.afp || "(vacía)"}" no reconocida. Corrige en la ficha del trabajador.
+                        AFP “{form.afp || "(vacía)"}” no reconocida. Corrige en la ficha del trabajador.
                       </div>
                     )}
                   </div>

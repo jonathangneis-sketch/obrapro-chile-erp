@@ -115,8 +115,8 @@ export default function PrivacidadPage() {
             </p>
             <p className="mt-2">
               <strong>Derecho al Olvido:</strong> El Cliente puede ejercer su
-              derecho de eliminación de datos utilizando la opción "Eliminar
-              Cuenta y Datos" disponible en el panel de Configuración {"->"}{" "}
+              derecho de eliminación de datos utilizando la opción “Eliminar
+              Cuenta y Datos” disponible en el panel de Configuración {"->"}{" "}
               Perfil de Empresa de ObraPro. Esta acción destruirá
               irreversiblemente el acceso de autenticación y ofuscará
               permanentemente los datos sensibles.
