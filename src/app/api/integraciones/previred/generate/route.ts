@@ -43,10 +43,10 @@ export async function POST(req: NextRequest) {
         "Content-Disposition": `attachment; filename="previred_105_${periodo.replace("-", "")}.txt"`,
       },
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error generating Previred CSV:", error);
     return NextResponse.json(
-      { error: error.message || "Error interno del servidor" },
+      { error: error instanceof Error ? error.message : "Error interno del servidor" },
       { status: 500 },
     );
   }

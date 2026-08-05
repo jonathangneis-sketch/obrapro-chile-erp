@@ -97,8 +97,11 @@ export default function BandejaAprobacionesPage({
         { id: toastId },
       );
       setModalOpen(false);
-    } catch (error: any) {
-      toast.error(error.message || "Error al procesar la OC", { id: toastId });
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Error al procesar la OC",
+        { id: toastId },
+      );
     } finally {
       setMutando(false);
     }
