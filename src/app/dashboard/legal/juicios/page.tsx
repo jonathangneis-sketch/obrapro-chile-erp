@@ -82,8 +82,8 @@ function JuiciosModule() {
     }
     setLoading(true);
     try {
-      const docs = await legalRepository.listJuicios(organizationId);
-      setItems(docs as Juicio[]);
+      const docs = await legalRepository.listJuicios<Juicio>(organizationId);
+      setItems(docs);
     } catch (error) {
       console.error("Error cargando juicios:", error);
       toast.error("No se pudieron cargar las causas legales.");

@@ -200,12 +200,12 @@ export default function RecepcionesPage() {
     try {
       setLoading(true);
       const [data, proys] = await Promise.all([
-        legalRepository.listRecepcionesDOM(sesion.organizationId),
+        legalRepository.listRecepcionesDOM<RecepcionDOM>(sesion.organizationId),
         new ProjectRepository().listByOrganization(sesion.organizationId),
       ]);
       data.sort((a, b) => b.fechaSolicitud.localeCompare(a.fechaSolicitud));
       setItems(data);
-      setProyectos((proys as any[]).map((p) => ({ id: p.id, nombre: p.nombre })));
+      setProyectos(proys.map((p) => ({ id: p.id, nombre: p.nombre })));
     } catch {
       toast.error("Error al cargar recepciones");
     } finally {

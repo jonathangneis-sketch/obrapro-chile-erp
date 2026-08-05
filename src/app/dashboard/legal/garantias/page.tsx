@@ -86,8 +86,8 @@ function GarantiasModule() {
     }
     setLoading(true);
     try {
-      const docs = await legalRepository.listGarantias(organizationId);
-      setItems(docs as Garantia[]);
+      const docs = await legalRepository.listGarantias<Garantia>(organizationId);
+      setItems(docs);
     } catch (error) {
       console.error("Error cargando garantías:", error);
       toast.error("No se pudieron cargar las pólizas y garantías.");

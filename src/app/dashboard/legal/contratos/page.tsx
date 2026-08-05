@@ -85,8 +85,8 @@ function ContratosModule() {
     }
     setLoading(true);
     try {
-      const docs = await legalRepository.listContratos(organizationId);
-      setItems(docs as Contrato[]);
+      const docs = await legalRepository.listContratos<Contrato>(organizationId);
+      setItems(docs);
     } catch (error) {
       console.error("Error cargando contratos:", error);
       toast.error("No se pudieron cargar los contratos corporativos.");

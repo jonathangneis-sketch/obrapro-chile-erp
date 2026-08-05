@@ -73,8 +73,8 @@ function AuditoriaModule() {
     }
     setLoading(true);
     try {
-      const docs = await empresaRepository.listAuditoriasInternas(organizationId);
-      setItems((docs as AuditoriaInterna[]).sort((a, b) => (b.fecha || "").localeCompare(a.fecha || "")));
+      const docs = await empresaRepository.listAuditoriasInternas<AuditoriaInterna>(organizationId);
+      setItems(docs.sort((a, b) => (b.fecha || "").localeCompare(a.fecha || "")));
     } catch (error) {
       console.error("Error cargando auditorías internas:", error);
       toast.error("No se pudieron cargar las auditorías internas.");

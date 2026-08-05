@@ -67,8 +67,8 @@ function ContratosModule() {
 
     const fetchData = async () => {
       try {
-        const docs = await CRMRepository.getContratos(sesion.organizationId);
-        setItems(docs as Contrato[]);
+        const docs = await CRMRepository.getContratos<Contrato>(sesion.organizationId);
+        setItems(docs);
         if (oportunidadId) {
           setFormData({
             oportunidadId,

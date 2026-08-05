@@ -12,16 +12,16 @@ import { db } from "@/lib/firebase";
 
 export class LegalRepository {
   // --- Recepciones DOM ---
-  async listRecepcionesDOM(orgId: string): Promise<any[]> {
+  async listRecepcionesDOM<T = Record<string, unknown>>(orgId: string): Promise<(T & { id: string })[]> {
     const q = query(
       collection(db, "recepciones_dom"),
       where("organizationId", "==", orgId),
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T & { id: string });
   }
 
-  async saveRecepcionDOM(orgId: string, data: any) {
+  async saveRecepcionDOM(orgId: string, data: Record<string, unknown>) {
     await addDoc(collection(db, "recepciones_dom"), {
       ...data,
       organizationId: orgId,
@@ -30,16 +30,16 @@ export class LegalRepository {
   }
 
   // --- Permisos DOM ---
-  async listPermisosDOM(orgId: string): Promise<any[]> {
+  async listPermisosDOM<T = Record<string, unknown>>(orgId: string): Promise<(T & { id: string })[]> {
     const q = query(
       collection(db, "permisos_dom"),
       where("organizationId", "==", orgId),
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T & { id: string });
   }
 
-  async savePermisoDOM(orgId: string, data: any) {
+  async savePermisoDOM(orgId: string, data: Record<string, unknown>) {
     const ref = await addDoc(collection(db, "permisos_dom"), {
       ...data,
       organizationId: orgId,
@@ -48,7 +48,7 @@ export class LegalRepository {
     return { id: ref.id, ...data };
   }
 
-  async updatePermisoHitos(permisoId: string, hitos: any[]) {
+  async updatePermisoHitos(permisoId: string, hitos: unknown[]) {
     await updateDoc(doc(db, "permisos_dom", permisoId), { hitos });
   }
 
@@ -60,16 +60,16 @@ export class LegalRepository {
   }
 
   // --- Normativas ---
-  async listNormativas(orgId: string): Promise<any[]> {
+  async listNormativas<T = Record<string, unknown>>(orgId: string): Promise<(T & { id: string })[]> {
     const q = query(
       collection(db, "legal_normativas"),
       where("organizationId", "==", orgId),
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T & { id: string });
   }
 
-  async saveNormativa(orgId: string, data: any) {
+  async saveNormativa(orgId: string, data: Record<string, unknown>) {
     const docRef = await addDoc(collection(db, "legal_normativas"), {
       ...data,
       organizationId: orgId,
@@ -79,16 +79,16 @@ export class LegalRepository {
   }
 
   // --- Auditorias ---
-  async listAuditorias(orgId: string): Promise<any[]> {
+  async listAuditorias<T = Record<string, unknown>>(orgId: string): Promise<(T & { id: string })[]> {
     const q = query(
       collection(db, "legal_auditorias"),
       where("organizationId", "==", orgId),
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T & { id: string });
   }
 
-  async saveAuditoria(orgId: string, data: any) {
+  async saveAuditoria(orgId: string, data: Record<string, unknown>) {
     const docRef = await addDoc(collection(db, "legal_auditorias"), {
       ...data,
       organizationId: orgId,
@@ -102,16 +102,16 @@ export class LegalRepository {
   }
 
   // --- Informes ITO ---
-  async listInformesITO(orgId: string): Promise<any[]> {
+  async listInformesITO<T = Record<string, unknown>>(orgId: string): Promise<(T & { id: string })[]> {
     const q = query(
       collection(db, "ito_informes"),
       where("organizationId", "==", orgId),
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T & { id: string });
   }
 
-  async saveInformeITO(orgId: string, data: any) {
+  async saveInformeITO(orgId: string, data: Record<string, unknown>) {
     await addDoc(collection(db, "ito_informes"), {
       ...data,
       organizationId: orgId,
@@ -120,16 +120,16 @@ export class LegalRepository {
   }
 
   // --- Expediente Técnico ---
-  async listExpedienteDocs(orgId: string): Promise<any[]> {
+  async listExpedienteDocs<T = Record<string, unknown>>(orgId: string): Promise<(T & { id: string })[]> {
     const q = query(
       collection(db, "expediente_docs"),
       where("organizationId", "==", orgId),
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T & { id: string });
   }
 
-  async saveExpedienteDoc(orgId: string, data: any) {
+  async saveExpedienteDoc(orgId: string, data: Record<string, unknown>) {
     await addDoc(collection(db, "expediente_docs"), {
       ...data,
       organizationId: orgId,
@@ -138,16 +138,16 @@ export class LegalRepository {
   }
 
   // --- Contratos Corporativos ---
-  async listContratos(orgId: string): Promise<any[]> {
+  async listContratos<T = Record<string, unknown>>(orgId: string): Promise<(T & { id: string })[]> {
     const q = query(
       collection(db, "legal_contratos"),
       where("organizationId", "==", orgId),
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T & { id: string });
   }
 
-  async saveContrato(orgId: string, data: any) {
+  async saveContrato(orgId: string, data: Record<string, unknown>) {
     const docRef = await addDoc(collection(db, "legal_contratos"), {
       ...data,
       organizationId: orgId,
@@ -161,16 +161,16 @@ export class LegalRepository {
   }
 
   // --- Juicios y Demandas ---
-  async listJuicios(orgId: string): Promise<any[]> {
+  async listJuicios<T = Record<string, unknown>>(orgId: string): Promise<(T & { id: string })[]> {
     const q = query(
       collection(db, "legal_juicios"),
       where("organizationId", "==", orgId),
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T & { id: string });
   }
 
-  async saveJuicio(orgId: string, data: any) {
+  async saveJuicio(orgId: string, data: Record<string, unknown>) {
     const docRef = await addDoc(collection(db, "legal_juicios"), {
       ...data,
       organizationId: orgId,
@@ -184,16 +184,16 @@ export class LegalRepository {
   }
 
   // --- Pólizas y Garantías ---
-  async listGarantias(orgId: string): Promise<any[]> {
+  async listGarantias<T = Record<string, unknown>>(orgId: string): Promise<(T & { id: string })[]> {
     const q = query(
       collection(db, "legal_garantias"),
       where("organizationId", "==", orgId),
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T & { id: string });
   }
 
-  async saveGarantia(orgId: string, data: any) {
+  async saveGarantia(orgId: string, data: Record<string, unknown>) {
     const docRef = await addDoc(collection(db, "legal_garantias"), {
       ...data,
       organizationId: orgId,

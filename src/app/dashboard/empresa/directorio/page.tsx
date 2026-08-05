@@ -71,8 +71,8 @@ function DirectorioModule() {
     }
     setLoading(true);
     try {
-      const docs = await empresaRepository.listActas(organizationId);
-      setItems((docs as Acta[]).sort((a, b) => (b.fecha || "").localeCompare(a.fecha || "")));
+      const docs = await empresaRepository.listActas<Acta>(organizationId);
+      setItems(docs.sort((a, b) => (b.fecha || "").localeCompare(a.fecha || "")));
     } catch (error) {
       console.error("Error cargando actas:", error);
       toast.error("No se pudieron cargar las actas de directorio.");

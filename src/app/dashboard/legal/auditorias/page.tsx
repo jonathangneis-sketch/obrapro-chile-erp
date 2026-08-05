@@ -54,9 +54,9 @@ export default function AuditoriasPage() {
     const fetchData = async () => {
       try {
         const orgId = sesion.organizationId;
-        const docs = await legalRepository.listAuditorias(orgId);
-        docs.sort((a: any, b: any) => b.periodo.localeCompare(a.periodo));
-        setItems(docs as Auditoria[]);
+        const docs = await legalRepository.listAuditorias<Auditoria>(orgId);
+        docs.sort((a, b) => b.periodo.localeCompare(a.periodo));
+        setItems(docs);
       } catch (error) {
         console.error("Error fetching auditorias", error);
         toast.error("Ocurrió un error en la operación.");
