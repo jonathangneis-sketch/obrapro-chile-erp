@@ -2,7 +2,7 @@
  * OBRAPRO CHILE — DOMINIO OBRA · Defaults
  */
 
-import type { ParteDiario, EstadoDePago } from "./tipos";
+import type { ParteDiario, EstadoDePagoObraFase3 } from "./tipos";
 
 export function defaultParteDiario(
   proyectoId: string,
@@ -32,12 +32,12 @@ export function defaultParteDiario(
   };
 }
 
-export function defaultEstadoDePago(
+export function defaultEstadoDePagoObraFase3(
   proyectoId: string,
   organizationId: string,
   numero: number,
   creadoPor: string = "sistema",
-): EstadoDePago {
+): EstadoDePagoObraFase3 {
   const ahora = new Date().toISOString();
   return {
     id: `ep-${proyectoId}-${numero}`,

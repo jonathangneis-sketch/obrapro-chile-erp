@@ -54,10 +54,13 @@ Subcolecciones bajo `proyectos/{projectId}/...`:
   canónico: `presupuestoMaestroService.ts` (+ `itemizadoService.ts` para el
   detalle por ítem) — son los únicos con múltiples consumidores reales hoy
   (auditoría ago-2026: 6 y 3 importadores respectivamente, frente a 1-2 del
-  resto). `presupuestoService.ts`, `presupuestoMaestroBridge.ts`,
-  `apuItemizadoBridge.ts` y `APUService.ts` son capas de soporte/puente
-  explícitas, no alternativas — no crear features nuevas contra ellas sin
-  pasar por el canónico.
+  resto). `presupuestoMaestroBridge.ts` y `apuItemizadoBridge.ts` son
+  capas de puente explícitas hacia el canónico, `APUService.ts` es la capa
+  de dominio de APU — ninguna es una alternativa, no crear features nuevas
+  contra ellas sin pasar por el canónico. (`presupuestoService.ts` —
+  autodeclarado "legacy, por eliminar" en su propia cabecera, con la
+  colección `presupuestos` marcada igual — quedó sin ningún importador tras
+  el barrido de código muerto de ago-2026 y se eliminó, 05-ago-2026.)
 - `cronograma`, `plan_semanal`, `subcontratos`, `estados_de_pago`,
   `aprobaciones_pago`, `sso_*`, `bodega`, `asistencia`, `audit_logs`, …
 

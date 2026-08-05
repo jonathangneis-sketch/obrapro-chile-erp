@@ -174,11 +174,19 @@ export interface ParteDiario {
 // ---------------------------------------------------------------------------
 
 /**
- * Placeholder tipado de EstadoDePago. Su implementación completa
- * (cálculo, deuda solidaria Ley 20.123, retenciones) es Fase 3.
- * Se declara aquí para que los repositorios sean type-safe desde el inicio.
+ * Placeholder tipado de un futuro estado de pago de SUBCONTRATISTA (deuda
+ * solidaria Ley 20.123, retenciones) — Fase 3, sin implementación real ni
+ * consumidor hoy. Se declara aquí para que los repositorios sean type-safe
+ * desde el inicio.
+ *
+ * ⚠ Renombrado de `EstadoDePago` a `EstadoDePagoObraFase3` (05-ago-2026):
+ * chocaba de nombre con el tipo financiero CANÓNICO y activo
+ * `EstadoDePago` de `@/types/finanzas` (el que de verdad se factura y
+ * cobra al mandante, unificado en la auditoría ago-2026 tras un bug real
+ * de datos por dos tipos homónimos). Son conceptos de dominio distintos
+ * (pago A subcontratista vs. cobro AL mandante) — no fusionar sin diseño.
  */
-export interface EstadoDePago {
+export interface EstadoDePagoObraFase3 {
   id: string;
   proyectoId: string;
   organizationId: string;
