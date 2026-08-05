@@ -88,7 +88,7 @@ const MODULES: ModuleConfig[] = [
     title: "Catálogos Base",
     description:
       "Recursos, partidas y APU de referencia que comparten los proyectos. Base de cubicaciones y presupuestos.",
-    href: "/dashboard/configuracion/catalogos",
+    href: "/dashboard/catalogo",
     icon: Boxes,
     accent: "cyan",
     hint: "Recursos · Partidas · APU",

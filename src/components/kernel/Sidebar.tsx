@@ -38,6 +38,8 @@ import {
   Ruler,
   FileOutput,
   Settings,
+  Users2,
+  Tractor,
 } from "lucide-react";
 
 // ── Tipos ──────────────────────────────────────────────────────────────────
@@ -179,6 +181,22 @@ const MAIN_NAV: NavItem[] = [
     permission: "proyectos",
     href: "/dashboard/apus",
     badge: "core",
+  },
+  {
+    id: "crm",
+    name: "CRM Comercial",
+    icon: Users2,
+    permission: "crm",
+    href: "/dashboard/crm",
+    badge: "pro",
+  },
+  {
+    id: "activos",
+    name: "Activos y Flota",
+    icon: Tractor,
+    permission: "activos",
+    href: "/dashboard/activos",
+    badge: "pro",
   },
 
   {
