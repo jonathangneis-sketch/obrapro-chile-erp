@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { use, useEffect, useState, useCallback } from "react";
 import { expedienteService } from "@/lib/services/expedienteService";
 import type { ExpedienteDOM } from "@/lib/domain/permisos/tipos";
 import { useRouter } from "next/navigation";
@@ -25,11 +25,7 @@ export default function ExpedienteDOMPage({
   const [fechaIngreso, setFechaIngreso] = useState("");
   const [municipalidad, setMunicipalidad] = useState("");
 
-  useEffect(() => {
-    cargar();
-  }, [proyectoId]);
-
-  async function cargar() {
+  const cargar = useCallback(async () => {
     setCargando(true);
     try {
       const data = await expedienteService.cargar(proyectoId);
@@ -39,7 +35,11 @@ export default function ExpedienteDOMPage({
     } finally {
       setCargando(false);
     }
-  }
+  }, [proyectoId]);
+
+  useEffect(() => {
+    cargar();
+  }, [cargar]);
 
   const inicializar = async () => {
     // Identidad real de sesión — antes se hardcodeaba "org-temp"/"usuario-test",

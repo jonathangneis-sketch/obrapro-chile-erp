@@ -95,7 +95,7 @@ export default function DashboardReportesPage() {
     };
 
     fetchData();
-  }, [sesion?.organizationId]);
+  }, [sesion?.organizationId, isAnonymous]);
 
   if (loading) {
     return (

@@ -138,7 +138,7 @@ export default function ProyectoResumenPage() {
       }
     };
     void load();
-  }, [id, sesion, user]);
+  }, [id, sesion, user, isAnonymous]);
 
   if (loading) {
     return (

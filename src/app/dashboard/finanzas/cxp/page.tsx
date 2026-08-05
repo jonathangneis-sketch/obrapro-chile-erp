@@ -73,7 +73,7 @@ function CxpModule() {
         toast.error("No se pudieron cargar las cuentas por pagar.");
       })
       .finally(() => setLoading(false));
-  }, [organizationId]);
+  }, [organizationId, authLoading, isAnonymous]);
 
   const marcarPagada = async (f: FacturaRecibida) => {
     setPagando(f.id);

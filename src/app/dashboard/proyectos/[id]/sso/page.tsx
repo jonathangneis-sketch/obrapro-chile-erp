@@ -293,17 +293,17 @@ export default function SSOPage() {
       resuelto: false,
     });
     setShowFormAcc(false);
-  }, [newAcc]);
+  }, [newAcc, setAccidentes]);
 
   const resolverAccidente = useCallback((id: string) => {
     setAccidentes((prev) =>
       prev.map((a) => (a.id === id ? { ...a, resuelto: true } : a)),
     );
-  }, []);
+  }, [setAccidentes]);
 
   const eliminarAccidente = useCallback((id: string) => {
     setAccidentes((prev) => prev.filter((a) => a.id !== id));
-  }, []);
+  }, [setAccidentes]);
 
   const agregarIPER = useCallback(() => {
     if (!newIPER.tarea.trim()) return;
@@ -320,7 +320,7 @@ export default function SSOPage() {
       estado: "pendiente",
     });
     setShowFormIPER(false);
-  }, [newIPER]);
+  }, [newIPER, setIperItems]);
 
   const cambiarEstadoIPER = useCallback(
     (id: string, estado: IPERItem["estado"]) => {
@@ -328,12 +328,12 @@ export default function SSOPage() {
         prev.map((i) => (i.id === id ? { ...i, estado } : i)),
       );
     },
-    [],
+    [setIperItems],
   );
 
   const eliminarIPER = useCallback((id: string) => {
     setIperItems((prev) => prev.filter((i) => i.id !== id));
-  }, []);
+  }, [setIperItems]);
 
   // ── Colores IF ──────────────────────────────────────────────────────────────
   const colorIF: Record<ResultadoSUSESO["clasificacionIF"], string> = {

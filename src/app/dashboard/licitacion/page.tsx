@@ -8,7 +8,7 @@
  * - Bases y Contratos
  */
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import {
@@ -84,7 +84,7 @@ export default function LicitacionPage() {
   const [isLoading, setIsLoading] = useState(true);
 
   // 1. Cargar Proyectos Reales
-  const loadProjects = async () => {
+  const loadProjects = useCallback(async () => {
     if (!sesion?.organizationId) return;
     try {
       const projectRepo = new ProjectRepository();
@@ -114,7 +114,7 @@ export default function LicitacionPage() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [sesion?.organizationId]);
 
   useEffect(() => {
     if (user && sesion?.organizationId) {
@@ -122,7 +122,7 @@ export default function LicitacionPage() {
     } else {
       setIsLoading(false); // guest o no logueado
     }
-  }, [user, sesion]);
+  }, [user, sesion, loadProjects]);
 
   useEffect(() => {
     if (typeof window !== "undefined") {

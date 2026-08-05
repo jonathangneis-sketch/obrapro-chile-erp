@@ -1638,7 +1638,7 @@ export default function APUPage() {
       startTransition(() =>
         setPartidas((prev) => prev.map((x) => (x.id === p.id ? p : x))),
       ),
-    [],
+    [setPartidas],
   );
 
   // ── Export PDF (INTACTO) ──────────────────────────────────────────────────
