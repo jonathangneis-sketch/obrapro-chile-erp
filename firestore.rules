@@ -340,46 +340,82 @@ service cloud.firestore {
     //  fuera de este whitelist para que sus reglas dedicadas sean las únicas
     //  que apliquen (ver nota sobre el comportamiento OR de Firestore más
     //  arriba, junto al catch-all de organizaciones/{orgId}/**).
+    //
+    //  Segunda tanda sacada de esta lista (ago-2026, rollout RBAC fase 2 —
+    //  ver comentario de esColeccionSensibleConRol() más abajo): las 4 CRM,
+    //  las 9 legal/DOM/ITO, las 3 de empresa, las 4 de activos y las 2 de
+    //  configuración. El resto (proyectos, apus, asistencia_diaria,
+    //  contratos_trabajo, finiquitos, memoria_tecnica, no_conformidades,
+    //  ordenes_compra, partes_diarios, presupuestos, presupuestos_historial,
+    //  quality_checklists, rdis, resources, rrhh_tratos,
+    //  sence_capacitaciones, subcontratos, trabajadores, vacaciones,
+    //  audit_logs) queda con tenancy simple a propósito — son colecciones
+    //  operativas transversales (varios roles las tocan a diario) y acotar
+    //  su rol granular exige revisar caso a caso para no romper flujos
+    //  reales; se deja para una tercera pasada.
     function esColeccionPlanaConTenancy(collectionId) {
       return collectionId in [
-        'activos_inventario', 'activos_maquinaria', 'activos_traslados', 'apus',
-        'asistencia_diaria', 'audit_logs', 'configuracion_parametros',
-        'configuracion_usuarios', 'contratos_trabajo', 'crm_clientes',
-        'crm_contratos', 'crm_postventa', 'crm_propuestas',
-        'empresa_actas_directorio', 'empresa_auditorias_internas',
-        'empresa_objetivos', 'expediente_docs',
+        'apus', 'asistencia_diaria', 'audit_logs', 'contratos_trabajo',
         'finiquitos',
-        'ito_informes', 'legal_auditorias', 'legal_contratos', 'legal_garantias',
-        'legal_juicios', 'legal_normativas',
-        'mantenciones',
         'memoria_tecnica', 'no_conformidades', 'ordenes_compra',
-        'partes_diarios', 'permisos_dom', 'presupuestos',
+        'partes_diarios', 'presupuestos',
         'presupuestos_historial', 'proyectos', 'quality_checklists', 'rdis',
-        'recepciones_dom', 'resources', 'rrhh_tratos', 'sence_capacitaciones',
+        'resources', 'rrhh_tratos', 'sence_capacitaciones',
         'subcontratos', 'trabajadores', 'vacaciones'
       ];
     }
 
     /**
-     * Colecciones sensibles restringidas también por rolAplicacion — nómina
-     * y finanzas. Mismo modelo de tenancy que esColeccionPlanaConTenancy()
-     * (campo organizationId o empresaId, nunca ambos) pero exige además que
-     * el rol granular del usuario esté en la lista permitida para ese tipo
-     * de dato (ver PERMISSIONS en src/lib/domain/rbac/permissions.ts, del
-     * que esta lista es un espejo intencional — mantenerlas sincronizadas).
+     * Colecciones restringidas también por rolAplicacion (no solo tenancy
+     * owner/editor) — nómina, finanzas (ago-2026, hallazgo de gobernanza
+     * B2B original) y, desde la segunda pasada, CRM/Legal/Empresa/Activos/
+     * Configuración: el mapa PERMISSIONS (src/lib/domain/rbac/permissions.ts)
+     * declara qué RolObrasPro puede ver cada área, pero ese mapa SOLO se
+     * aplicaba en la UI (Sidebar, usePermissions().canAccess()) — un owner o
+     * editor de tenancy podía leer/escribir cualquiera de estas colecciones
+     * saltándose el rol granular con solo llamar a Firestore directo.
+     * `rolesPermitidos()` es un espejo intencional de PERMISSIONS —
+     * mantenerlos sincronizados si uno cambia.
      */
     function esColeccionSensibleConRol(collectionId) {
       return collectionId in [
         'liquidaciones_sueldo', 'finanzas_facturacion',
         'finanzas_cuentas_bancarias', 'finanzas_movimientos_bancarios',
-        'finanzas_presupuestos', 'cuentas_por_cobrar'
+        'finanzas_presupuestos', 'cuentas_por_cobrar',
+        'crm_clientes', 'crm_contratos', 'crm_postventa', 'crm_propuestas',
+        'legal_auditorias', 'legal_contratos', 'legal_garantias',
+        'legal_juicios', 'legal_normativas', 'expediente_docs',
+        'permisos_dom', 'recepciones_dom', 'ito_informes',
+        'empresa_actas_directorio', 'empresa_auditorias_internas',
+        'empresa_objetivos',
+        'activos_inventario', 'activos_maquinaria', 'activos_traslados',
+        'mantenciones',
+        'configuracion_parametros', 'configuracion_usuarios'
       ];
     }
 
     function rolesPermitidos(collectionId) {
       return collectionId == 'liquidaciones_sueldo'
         ? ['SUPER_ADMIN', 'ADMIN', 'RRHH', 'CONTADOR']
-        : ['SUPER_ADMIN', 'ADMIN', 'CONTADOR', 'GERENTE_PROYECTO'];
+        : collectionId in [
+            'finanzas_facturacion', 'finanzas_cuentas_bancarias',
+            'finanzas_movimientos_bancarios', 'finanzas_presupuestos',
+            'cuentas_por_cobrar'
+          ]
+        ? ['SUPER_ADMIN', 'ADMIN', 'CONTADOR', 'GERENTE_PROYECTO']
+        : collectionId in ['crm_clientes', 'crm_contratos', 'crm_postventa', 'crm_propuestas']
+        ? ['SUPER_ADMIN', 'ADMIN', 'GERENTE_PROYECTO']
+        : collectionId in [
+            'legal_auditorias', 'legal_contratos', 'legal_garantias',
+            'legal_juicios', 'legal_normativas', 'expediente_docs',
+            'permisos_dom', 'recepciones_dom', 'ito_informes'
+          ]
+        ? ['SUPER_ADMIN', 'ADMIN', 'GERENTE_PROYECTO', 'ITO']
+        : collectionId in ['empresa_actas_directorio', 'empresa_auditorias_internas', 'empresa_objetivos']
+        ? ['SUPER_ADMIN', 'ADMIN']
+        : collectionId in ['activos_inventario', 'activos_maquinaria', 'activos_traslados', 'mantenciones']
+        ? ['SUPER_ADMIN', 'ADMIN', 'JEFE_TERRENO']
+        : ['SUPER_ADMIN', 'ADMIN']; // configuracion_parametros, configuracion_usuarios
     }
 
     match /{collectionId}/{docId} {

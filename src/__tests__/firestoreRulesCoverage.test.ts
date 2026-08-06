@@ -58,6 +58,30 @@ const CON_REGLA_PROPIA = new Set([
   "finanzas_movimientos_bancarios",
   "finanzas_presupuestos",
   "cuentas_por_cobrar",
+  // Segunda pasada RBAC (ago-2026): CRM, Legal/DOM/ITO, Empresa, Activos y
+  // Configuración — mismo mecanismo, ver rolesPermitidos() en firestore.rules.
+  "crm_clientes",
+  "crm_contratos",
+  "crm_postventa",
+  "crm_propuestas",
+  "legal_auditorias",
+  "legal_contratos",
+  "legal_garantias",
+  "legal_juicios",
+  "legal_normativas",
+  "expediente_docs",
+  "permisos_dom",
+  "recepciones_dom",
+  "ito_informes",
+  "empresa_actas_directorio",
+  "empresa_auditorias_internas",
+  "empresa_objetivos",
+  "activos_inventario",
+  "activos_maquinaria",
+  "activos_traslados",
+  "mantenciones",
+  "configuracion_parametros",
+  "configuracion_usuarios",
 ]);
 
 function listarArchivosTs(dir: string): string[] {

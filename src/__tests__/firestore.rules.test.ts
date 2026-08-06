@@ -400,6 +400,142 @@ describe("ObraPro Firestore Security Rules", () => {
       });
     });
 
+    describe("CRM/Legal/Empresa/Activos/Configuración exigen rolAplicacion (segunda pasada RBAC, ago-2026)", () => {
+      const ctxGerenteProyectoA = () =>
+        testEnv
+          .authenticatedContext("user-gerente-proyecto-a", {
+            organizationId: ORG_A,
+            role: "editor",
+            rolAplicacion: "GERENTE_PROYECTO",
+          })
+          .firestore();
+      const ctxItoA = () =>
+        testEnv
+          .authenticatedContext("user-ito-a", {
+            organizationId: ORG_A,
+            role: "editor",
+            rolAplicacion: "ITO",
+          })
+          .firestore();
+      const ctxJefeTerrenoA = () =>
+        testEnv
+          .authenticatedContext("user-jefe-terreno-a2", {
+            organizationId: ORG_A,
+            role: "editor",
+            rolAplicacion: "JEFE_TERRENO",
+          })
+          .firestore();
+      const ctxBodegueroA = () =>
+        testEnv
+          .authenticatedContext("user-bodeguero-a", {
+            organizationId: ORG_A,
+            role: "editor",
+            rolAplicacion: "BODEGUERO",
+          })
+          .firestore();
+
+      it("PERMITE a GERENTE_PROYECTO leer crm_clientes, RECHAZA a JEFE_TERRENO (crm: SUPER_ADMIN/ADMIN/GERENTE_PROYECTO)", async () => {
+        await testEnv.withSecurityRulesDisabled(async (ctx) => {
+          await ctx
+            .firestore()
+            .collection("crm_clientes")
+            .doc("c1")
+            .set({ organizationId: ORG_A, nombre: "Cliente X" });
+        });
+        await assertSucceeds(
+          ctxGerenteProyectoA().collection("crm_clientes").doc("c1").get(),
+        );
+        await assertFails(
+          ctxJefeTerrenoA().collection("crm_clientes").doc("c1").get(),
+        );
+      });
+
+      it("PERMITE a ITO y GERENTE_PROYECTO leer legal_contratos, RECHAZA a BODEGUERO (legal: SUPER_ADMIN/ADMIN/GERENTE_PROYECTO/ITO)", async () => {
+        await testEnv.withSecurityRulesDisabled(async (ctx) => {
+          await ctx
+            .firestore()
+            .collection("legal_contratos")
+            .doc("lc1")
+            .set({ organizationId: ORG_A, titulo: "Contrato X" });
+        });
+        await assertSucceeds(
+          ctxItoA().collection("legal_contratos").doc("lc1").get(),
+        );
+        await assertSucceeds(
+          ctxGerenteProyectoA().collection("legal_contratos").doc("lc1").get(),
+        );
+        await assertFails(
+          ctxBodegueroA().collection("legal_contratos").doc("lc1").get(),
+        );
+      });
+
+      it("RECHAZA a GERENTE_PROYECTO y JEFE_TERRENO leer empresa_objetivos (empresa: solo SUPER_ADMIN/ADMIN)", async () => {
+        await testEnv.withSecurityRulesDisabled(async (ctx) => {
+          await ctx
+            .firestore()
+            .collection("empresa_objetivos")
+            .doc("o1")
+            .set({ organizationId: ORG_A, meta: "Crecer 20%" });
+        });
+        await assertFails(
+          ctxGerenteProyectoA().collection("empresa_objetivos").doc("o1").get(),
+        );
+        await assertFails(
+          ctxJefeTerrenoA().collection("empresa_objetivos").doc("o1").get(),
+        );
+        await assertSucceeds(
+          ctxOwnerA().collection("empresa_objetivos").doc("o1").get(),
+        );
+      });
+
+      it("RECHAZA a GERENTE_PROYECTO leer configuracion_usuarios (configuracion: solo SUPER_ADMIN/ADMIN)", async () => {
+        await testEnv.withSecurityRulesDisabled(async (ctx) => {
+          await ctx
+            .firestore()
+            .collection("configuracion_usuarios")
+            .doc("u1")
+            .set({ organizationId: ORG_A, nombre: "Config Usuario" });
+        });
+        await assertFails(
+          ctxGerenteProyectoA().collection("configuracion_usuarios").doc("u1").get(),
+        );
+        await assertSucceeds(
+          ctxEditorA().collection("configuracion_usuarios").doc("u1").get(), // editor = rolAplicacion ADMIN (fixture base)
+        );
+      });
+
+      it("PERMITE a JEFE_TERRENO leer activos_maquinaria, RECHAZA a GERENTE_PROYECTO (activos: SUPER_ADMIN/ADMIN/JEFE_TERRENO)", async () => {
+        await testEnv.withSecurityRulesDisabled(async (ctx) => {
+          await ctx
+            .firestore()
+            .collection("activos_maquinaria")
+            .doc("m1")
+            .set({ organizationId: ORG_A, nombre: "Excavadora" });
+        });
+        await assertSucceeds(
+          ctxJefeTerrenoA().collection("activos_maquinaria").doc("m1").get(),
+        );
+        await assertFails(
+          ctxGerenteProyectoA().collection("activos_maquinaria").doc("m1").get(),
+        );
+      });
+
+      it("un OWNER (rolAplicacion SUPER_ADMIN por fallback) sigue teniendo acceso a las 5 categorías", async () => {
+        await testEnv.withSecurityRulesDisabled(async (ctx) => {
+          await ctx.firestore().collection("crm_clientes").doc("c2").set({ organizationId: ORG_A });
+          await ctx.firestore().collection("legal_contratos").doc("lc2").set({ organizationId: ORG_A });
+          await ctx.firestore().collection("empresa_objetivos").doc("o2").set({ organizationId: ORG_A });
+          await ctx.firestore().collection("activos_maquinaria").doc("m2").set({ organizationId: ORG_A });
+          await ctx.firestore().collection("configuracion_usuarios").doc("u2").set({ organizationId: ORG_A });
+        });
+        await assertSucceeds(ctxOwnerA().collection("crm_clientes").doc("c2").get());
+        await assertSucceeds(ctxOwnerA().collection("legal_contratos").doc("lc2").get());
+        await assertSucceeds(ctxOwnerA().collection("empresa_objetivos").doc("o2").get());
+        await assertSucceeds(ctxOwnerA().collection("activos_maquinaria").doc("m2").get());
+        await assertSucceeds(ctxOwnerA().collection("configuracion_usuarios").doc("u2").get());
+      });
+    });
+
     it("permite leer partes_diarios de la propia organización (bug corregido 03-07-2026)", async () => {
       await testEnv.withSecurityRulesDisabled(async (ctx) => {
         await ctx
