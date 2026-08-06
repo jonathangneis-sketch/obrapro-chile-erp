@@ -306,8 +306,9 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                         className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
                       >
                         <option value="achs">ACHS</option>
+                        <option value="museg">Mutual de Seguridad CChC</option>
                         <option value="ist">IST</option>
-                        <option value="isl">ISL</option>
+                        <option value="isl">ISL (Instituto de Seguridad Laboral)</option>
                       </select>
                     </div>
                   </div>

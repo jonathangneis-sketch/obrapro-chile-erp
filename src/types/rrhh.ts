@@ -22,7 +22,15 @@ export interface Trabajador {
   sueldoBase: number;
   afp: string;
   prevision: "isapre" | "fonasa";
-  mutual: "achs" | "ist" | "isl";
+  /**
+   * Organismo administrador Ley 16.744 (seguro de accidentes del trabajo).
+   * "museg" = Mutual de Seguridad CChC — faltaba en el tipo hasta ago-2026
+   * pese a que PreviredService.mapMutual() ya tenía su código Previred
+   * ("03") desde antes: el backend estaba listo, el formulario no ofrecía
+   * la opción, así que ningún trabajador podía quedar asignado a la
+   * mutualidad más común en construcción.
+   */
+  mutual: "achs" | "ist" | "museg" | "isl";
   estado: EstadoTrabajador;
 
   // Prevención de Riesgos (Mantenido de la versión original)
