@@ -49,6 +49,15 @@ const CON_REGLA_PROPIA = new Set([
   "obras",
   "qr_tokens",
   "configuracion_economica",
+  // Colecciones sensibles (ago-2026): carveadas fuera de
+  // esColeccionPlanaConTenancy() a su propio bloque match que exige además
+  // tieneRolAplicacion() — ver esColeccionSensibleConRol() en firestore.rules.
+  "liquidaciones_sueldo",
+  "finanzas_facturacion",
+  "finanzas_cuentas_bancarias",
+  "finanzas_movimientos_bancarios",
+  "finanzas_presupuestos",
+  "cuentas_por_cobrar",
 ]);
 
 function listarArchivosTs(dir: string): string[] {

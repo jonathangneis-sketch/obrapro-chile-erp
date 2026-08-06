@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 import { sendEmailInvitacion } from "@/lib/services/email/invitacion";
+import { registrarAuditoria } from "@/lib/services/auditLogService";
+import { getClientIp } from "@/lib/infrastructure/rateLimiter";
 
 const ROLES_VALIDOS = new Set(["owner", "editor", "lector"]);
 // Roles granulares de aplicación (RolObrasPro) válidos para invitación
@@ -140,6 +142,18 @@ export async function POST(request: NextRequest) {
       organizacionNombre: (orgData.nombre as string) ?? "Organización",
       link,
       expiresAt,
+    });
+
+    await registrarAuditoria({
+      organizationId,
+      entidad: "invitacion",
+      entidadId: invRef.id,
+      accion: "creada",
+      realizadoPor: uid,
+      rolUsuario: rolSolicitante,
+      valorNuevo: { email: email.trim().toLowerCase(), rol, rolAplicacion },
+      motivo: `Invitación a ${email.trim().toLowerCase()} con rol ${rol}`,
+      ipCliente: getClientIp(request),
     });
 
     return NextResponse.json({

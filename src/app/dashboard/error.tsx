@@ -13,6 +13,18 @@ export default function DashboardError({
     console.error("[DashboardError]", error);
   }, [error]);
 
+  // No exponer el mensaje crudo del error a un usuario final en producción
+  // (puede filtrar detalles internos: nombres de colección de Firestore,
+  // rutas de API, mensajes de SDK) — mismo criterio ya aplicado en
+  // DebugErrorBoundary.tsx. El digest queda visible para poder correlacionar
+  // con los logs del servidor si el usuario reporta el problema.
+  const mensaje =
+    process.env.NODE_ENV !== "production"
+      ? error.message || "Error inesperado al cargar el módulo."
+      : "Ocurrió un problema al cargar este módulo. Intenta recargar la página; si persiste, contacta a soporte" +
+        (error.digest ? ` (código ${error.digest})` : "") +
+        ".";
+
   return (
     <div
       style={{
@@ -94,8 +106,7 @@ export default function DashboardError({
             lineHeight: 1.6,
           }}
         >
-          {error.message ||
-            "Error inesperado al cargar el módulo. Intenta recargar la página."}
+          {mensaje}
         </p>
 
         <button

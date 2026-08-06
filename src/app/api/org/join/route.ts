@@ -6,6 +6,7 @@ import {
   getClientIp,
   RATE_LIMIT_CONFIGS,
 } from "@/lib/infrastructure/rateLimiter";
+import { registrarAuditoria } from "@/lib/services/auditLogService";
 
 // Mensaje genérico para evitar enumeración de tokens.
 const ERR_INVALID = { error: "Invitación inválida o expirada" } as const;
@@ -135,6 +136,17 @@ export async function POST(request: NextRequest) {
       organizationId,
       role: rolTenancy,
       rolAplicacion,
+    });
+
+    await registrarAuditoria({
+      organizationId,
+      entidad: "membresia",
+      entidadId: uid,
+      accion: "union_aceptada",
+      realizadoPor: uid,
+      valorNuevo: { rolTenancy, rolAplicacion, invitacionId: invDoc.id },
+      motivo: `${emailUsuario ?? uid} se unió vía invitación`,
+      ipCliente: ip,
     });
 
     return NextResponse.json({
