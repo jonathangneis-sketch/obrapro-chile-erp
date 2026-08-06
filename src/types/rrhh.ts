@@ -33,6 +33,50 @@ export interface Trabajador {
   mutual: "achs" | "ist" | "museg" | "isl";
   estado: EstadoTrabajador;
 
+  /**
+   * Campos exigidos por el Art. 10 del Código del Trabajo (contenido mínimo
+   * del contrato de trabajo) y por Previred, agregados ago-2026 tras
+   * auditoría — faltaban por completo, así que un contrato generado desde
+   * la app no cumplía el mínimo legal. TODOS opcionales a propósito: no
+   * romper los ~13 archivos que ya construyen un Trabajador sin ellos
+   * (datos de trabajadores existentes, dados de alta antes de este cambio,
+   * también quedan válidos — se completan al editar la ficha).
+   */
+  nacionalidad?: string;
+  /** Necesaria para indemnización por años de servicio y edad de jubilación. */
+  fechaNacimiento?: Timestamp;
+  estadoCivil?: "soltero" | "casado" | "viudo" | "divorciado" | "conviviente_civil";
+  /** Jornada excepcional (Art. 38) es habitual en construcción/faenas por turnos. */
+  jornada?: "ordinaria" | "parcial" | "excepcional";
+  /** Para el pago de sueldo (Art. 10 N°5 — forma de pago). */
+  datosBancarios?: {
+    banco: string;
+    tipoCuenta: "corriente" | "vista" | "ahorro" | "rut";
+    numeroCuenta: string;
+  };
+  contactoEmergencia?: {
+    nombre: string;
+    telefono: string;
+    parentesco: string;
+  };
+  /**
+   * Asignación familiar (Ley 18.987) — tramo según renta imponible del
+   * trabajador (A/B/C = con derecho, montos decrecientes; D = renta sobre
+   * el tope, sin derecho).
+   *
+   * ⚠ Solo se captura el dato acá — ningún motor de liquidación/finiquito
+   * de este repo usa `asignacionFamiliar` todavía (verificado: cero
+   * referencias en src/lib). Los montos por tramo no están hardcodeados en
+   * ningún lado; hay que agregarlos a previredIndicadores.ts y cablear el
+   * cálculo antes de que este campo tenga efecto real en una liquidación.
+   */
+  asignacionFamiliar?: {
+    tramo: "A" | "B" | "C" | "D";
+    numeroCargas: number;
+  };
+  /** Ley 21.015 (inclusión laboral) — relevante para el cupo legal de la empresa. */
+  discapacidad?: boolean;
+
   // Prevención de Riesgos (Mantenido de la versión original)
   tieneODI?: boolean;
   fechaEntregaEPP?: Timestamp;
