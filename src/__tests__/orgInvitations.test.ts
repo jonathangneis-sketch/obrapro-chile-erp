@@ -92,6 +92,12 @@ const h = vi.hoisted(() => {
   const collection = (coll: string) => ({
     doc: (id?: string) => docRef(coll, id ?? `auto_${++auto}`),
     where: (f: string, _op: string, v: unknown) => makeQuery(coll, [{ f, v }]),
+    add: async (v: Doc) => {
+      const id = `auto_${++auto}`;
+      store[coll] ??= {};
+      store[coll][id] = v;
+      return docRef(coll, id);
+    },
   });
   const batch = () => {
     const ops: Array<() => Promise<void>> = [];
@@ -127,7 +133,10 @@ const h = vi.hoisted(() => {
       claimsSet[uid] = claims;
     },
   });
-  const FieldValue = { delete: () => ({ __delete__: true }) };
+  const FieldValue = {
+    delete: () => ({ __delete__: true }),
+    serverTimestamp: () => "SERVER_TIMESTAMP_MOCK",
+  };
 
   const reset = () => {
     for (const k of Object.keys(store)) store[k] = {};
@@ -242,6 +251,16 @@ describe("POST /api/org/invitations/revoke", () => {
     );
     expect(res.status).toBe(200);
     expect(h.store.invitaciones["inv_pend"].estado).toBe("cancelada");
+    const auditLog = Object.values(
+      h.store["organizaciones/org_A/audit_log"] ?? {},
+    );
+    expect(auditLog).toHaveLength(1);
+    expect(auditLog[0]).toMatchObject({
+      entidad: "invitacion",
+      entidadId: "inv_pend",
+      accion: "revocada",
+      realizadoPor: "uid_owner",
+    });
   });
 
   it("no se puede revocar una invitación de OTRA organización", async () => {
@@ -278,6 +297,16 @@ describe("POST /api/org/join", () => {
     expect(h.store.usuarios["uid_new"]).toMatchObject({
       organizationId: "org_A",
       rolAplicacion: "editor",
+    });
+    const auditLog = Object.values(
+      h.store["organizaciones/org_A/audit_log"] ?? {},
+    );
+    expect(auditLog).toHaveLength(1);
+    expect(auditLog[0]).toMatchObject({
+      entidad: "membresia",
+      entidadId: "uid_new",
+      accion: "union_aceptada",
+      realizadoPor: "uid_new",
     });
   });
 

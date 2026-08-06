@@ -1,9 +1,15 @@
 /**
  * OBRAPRO CHILE — API: Memoria Técnica SEC
- * Ruta: GET /api/memoria?orgId=<id>  → lista memorias de la org
- *       POST /api/memoria             → guarda una memoria
+ * Ruta: GET /api/memoria   → lista memorias de la organización del llamante
+ *       POST /api/memoria  → guarda una memoria en la organización del llamante
  *
  * ✅ Autenticación, Rate limiting, Sanitización
+ *
+ * organizationId SIEMPRE se resuelve del claim JWT verificado
+ * (verifyRequestAuth), nunca de query string ni body — antes ambos métodos
+ * confiaban en un orgId/organizationId enviado por el cliente, lo que
+ * permitía leer/escribir memoria_tecnica de OTRA organización (hallazgo P0,
+ * auditoría 06-ago-2026, corregido en el mismo commit que este comentario).
  */
 
 import { NextRequest, NextResponse } from "next/server";
@@ -19,7 +25,6 @@ import {
   sanitizeEmail,
   sanitizeNumber,
   sanitizeFirestoreValue,
-  sanitizeOrgId,
 } from "@/lib/security/sanitize";
 import {
   getClientIP,
@@ -39,8 +44,18 @@ export async function GET(req: NextRequest) {
   const rl = await checkRateLimitAsync(`memoria-get:${ip}`, API_RATE_LIMIT);
   if (!rl.allowed) return rateLimitedResponse(Math.ceil(rl.resetIn / 1000));
 
-  const orgId = sanitizeOrgId(req.nextUrl.searchParams.get("orgId") ?? "");
-  if (!orgId) return badRequestResponse("orgId requerido.");
+  // SEGURIDAD (auditoría 06-ago-2026): orgId se deriva del claim JWT
+  // verificado (authResult), NUNCA del query string. Antes se leía
+  // ?orgId=<id> directo del cliente — con Admin SDK (que ignora
+  // firestore.rules) cualquier cuenta autenticada de CUALQUIER organización
+  // podía leer la memoria_tecnica de otra con solo cambiar ese parámetro.
+  // Mismo criterio ya aplicado en copiloto/route.ts, apus/route.ts y
+  // resources/route.ts.
+  const orgId = authResult.organizationId;
+  if (!orgId)
+    return badRequestResponse(
+      "Tu cuenta no tiene una organización activa. Vuelve a iniciar sesión.",
+    );
 
   try {
     // Admin SDK — el SDK cliente corriendo server-side sin sesión Firebase
@@ -71,6 +86,17 @@ export async function POST(req: NextRequest) {
   const authResult = await verifyRequestAuth(req);
   if (authResult.error !== null) return authResult.error;
 
+  // SEGURIDAD (auditoría 06-ago-2026): mismo criterio que el GET de arriba —
+  // el organizationId de destino se resuelve del claim verificado, nunca del
+  // body. Antes se guardaba doc.organizationId = body.organizationId, así
+  // que cualquier cuenta autenticada podía escribir memoria_tecnica bajo el
+  // organizationId de OTRA organización con solo cambiar ese campo.
+  const orgId = authResult.organizationId;
+  if (!orgId)
+    return badRequestResponse(
+      "Tu cuenta no tiene una organización activa. Vuelve a iniciar sesión.",
+    );
+
   const ip = getClientIP(req);
   const rl = await checkRateLimitAsync(`memoria-post:${ip}`, API_RATE_LIMIT);
   if (!rl.allowed) return rateLimitedResponse(Math.ceil(rl.resetIn / 1000));
@@ -89,7 +115,7 @@ export async function POST(req: NextRequest) {
 
   // Sanitizar todos los campos antes de persistir
   const doc = {
-    organizationId: sanitizeOrgId(b.organizationId),
+    organizationId: orgId,
     propietario: {
       nombre: sanitizeString(b.propietario_nombre, 200),
       rut: sanitizeRUT(b.propietario_rut),
@@ -137,9 +163,6 @@ export async function POST(req: NextRequest) {
     creadoEn: FieldValue.serverTimestamp(),
     version: 1,
   };
-
-  if (!doc.organizationId)
-    return badRequestResponse("organizationId requerido.");
 
   try {
     const ref = await adminDb().collection("memoria_tecnica").add(doc);
