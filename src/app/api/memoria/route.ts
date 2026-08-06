@@ -31,7 +31,7 @@ import {
   rateLimitedResponse,
   badRequestResponse,
 } from "@/lib/security/apiAuth";
-import { verifyRequestAuth } from "@/lib/auth/apiAuth";
+import { verifyRequestAuth, denyIfReadOnly } from "@/lib/auth/apiAuth";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { FieldValue } from "firebase-admin/firestore";
 
@@ -85,6 +85,14 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const authResult = await verifyRequestAuth(req);
   if (authResult.error !== null) return authResult.error;
+
+  // SEGURIDAD (auditoría 06-ago-2026, H1): esta ruta escribe con Admin SDK,
+  // que ignora firestore.rules (que sí exigen esOwnerOEditor para escribir
+  // memoria_tecnica). Sin este chequeo, un miembro "lector" podía crear
+  // memorias técnicas pese a que la UI de Equipo anuncia "Lector: solo
+  // visualización" — mismo patrón ya usado en apus/route.ts.
+  const forbidden = denyIfReadOnly(authResult.role);
+  if (forbidden) return forbidden;
 
   // SEGURIDAD (auditoría 06-ago-2026): mismo criterio que el GET de arriba —
   // el organizationId de destino se resuelve del claim verificado, nunca del

@@ -51,8 +51,14 @@ const securityHeaders = [
       `script-src ${scriptSrc}`,
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com",
       "font-src 'self' https://fonts.gstatic.com",
-      // Firebase Storage + CDN images + OpenStreetMap tiles (Leaflet)
-      "img-src 'self' data: blob: https: https://firebasestorage.googleapis.com https://*.tile.openstreetmap.org https://*.tile.openstreetmap.de",
+      // Firebase Storage + avatares de Google OAuth (photoURL, dominio variable
+      // lh3.googleusercontent.com y similares) + tiles de OpenStreetMap (Leaflet).
+      // SEGURIDAD (auditoría 06-ago-2026, H2): antes tenía un wildcard `https:`
+      // que permitía CUALQUIER host https — hacía inútil la lista explícita de
+      // abajo. Verificado que photoURL de Google es el único uso real de host
+      // dinámico (src/app/dashboard/perfil/page.tsx, CommandCenter.tsx,
+      // ProfileSettingsModal.tsx) antes de acotar.
+      "img-src 'self' data: blob: https://firebasestorage.googleapis.com https://*.googleusercontent.com https://*.tile.openstreetmap.org https://*.tile.openstreetmap.de",
       // Flow (pasarela de pago) y Anthropic (copiloto) son llamadas server→server,
       // pero Sentry SDK sí reporta desde el browser, y se listan por defensa en profundidad.
       // Nominatim geocoding pasa por nuestro proxy /api/geocode → no necesita connect-src directo.

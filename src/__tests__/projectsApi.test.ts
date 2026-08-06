@@ -39,8 +39,8 @@ const h = vi.hoisted(() => {
   const adminAuth = () => ({
     verifyIdToken: async (t: string) => {
       if (!t || t === "bad") throw new Error("invalid");
-      const [uid, org] = t.split("|");
-      return { uid, organizationId: org || undefined };
+      const [uid, org, role] = t.split("|");
+      return { uid, organizationId: org || undefined, role: role || undefined };
     },
   });
   const getActivePlan = vi.fn();
@@ -129,5 +129,25 @@ describe("POST /api/projects — límite de plan", () => {
       req({ idToken: "u1|org_A", data: { nombre: "Primero de A" } }),
     );
     expect(res.status).toBe(201); // org_A tiene 0, el de org_B no cuenta
+  });
+
+  // H1 (auditoría 06-ago-2026): esta ruta escribe con Admin SDK sin chequear
+  // el rol — un "lector" podía crear proyectos pese a que la UI de Equipo
+  // anuncia "Lector: solo visualización". Corregido con denyIfReadOnly().
+  it("H1: un lector NO puede crear proyectos (403), aunque el plan lo permita", async () => {
+    h.getActivePlan.mockResolvedValueOnce("pro");
+    const res = await createProject(
+      req({ idToken: "u1|org_A|lector", data: { nombre: "Intento de lector" } }),
+    );
+    expect(res.status).toBe(403);
+    expect(Object.values(h.store.proyectos)).toHaveLength(0);
+  });
+
+  it("un editor sí puede crear proyectos", async () => {
+    h.getActivePlan.mockResolvedValueOnce("pro");
+    const res = await createProject(
+      req({ idToken: "u1|org_A|editor", data: { nombre: "Obra de editor" } }),
+    );
+    expect(res.status).toBe(201);
   });
 });

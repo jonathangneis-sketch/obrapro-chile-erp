@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 import { getActivePlan } from "@/lib/services/planService";
 import { planLimits } from "@/types/billing";
+import { denyIfReadOnly } from "@/lib/auth/apiAuth";
 
 /**
  * POST /api/projects
@@ -68,14 +69,23 @@ export async function POST(request: NextRequest) {
 
   let uid: string;
   let organizationId: string;
+  let role: string | undefined;
   try {
     const decoded = await adminAuth().verifyIdToken(idToken);
     uid = decoded.uid;
     organizationId =
       (decoded.organizationId as string | undefined) ?? `org_${decoded.uid}`;
+    role = decoded.role as string | undefined;
   } catch {
     return NextResponse.json({ error: "Token inválido" }, { status: 401 });
   }
+
+  // SEGURIDAD (auditoría 06-ago-2026, H1): esta ruta escribe con Admin SDK,
+  // que ignora firestore.rules (que niegan create directo de proyectos desde
+  // el cliente). Sin este chequeo, un miembro "lector" podía crear proyectos
+  // pese a que la UI de Equipo anuncia "Lector: solo visualización".
+  const forbidden = denyIfReadOnly(role);
+  if (forbidden) return forbidden;
 
   // Enforcement de límite por plan (solo si el plan es finito).
   const plan = await getActivePlan(organizationId);
