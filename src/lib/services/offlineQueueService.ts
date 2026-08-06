@@ -296,6 +296,64 @@ export async function getQueueLength(): Promise<number> {
   return keys.length;
 }
 
+/**
+ * Purga la cola de mutaciones offline (`localforage` / IndexedDB, store
+ * `sync_queue`) al cerrar sesión.
+ *
+ * Contexto de seguridad (auditoría 06-ago-2026, hallazgo P0-3): `signOut()`
+ * en `AuthContext.tsx` nunca vaciaba esta cola. En un dispositivo compartido
+ * (tablet de bodega, kiosko QR) el siguiente usuario que iniciaba sesión
+ * heredaba en el navegador acciones pendientes de la organización anterior
+ * — fuga de datos entre organizaciones vía almacenamiento local persistente.
+ *
+ * Debe invocarse ANTES de cerrar sesión, mientras `auth.currentUser` todavía
+ * existe — `processOfflineQueue()` lo necesita para resolver el
+ * `organizationId` de destino.
+ *
+ * Orden flush-primero, purge-después: si hay conexión, primero se intenta
+ * sincronizar lo pendiente y sólo después se purga lo que quede. Un
+ * trabajador pudo haber registrado avance de obra real estando offline —
+ * descartar esa cola sin intentar sincronizarla primero perdería trabajo de
+ * terreno real, un daño peor que el riesgo de fuga que esta función corrige.
+ * El intento de sincronización es best-effort: cualquier falla se atrapa y
+ * no bloquea el logout; lo que no se logre sincronizar se descarta igual,
+ * dejando constancia exacta vía `console.warn` para que no se pierda en
+ * silencio sin rastro.
+ */
+export async function clearOfflineQueue(): Promise<{
+  flushed: number;
+  discarded: number;
+}> {
+  const initialLength = await getQueueLength();
+  if (initialLength === 0) {
+    return { flushed: 0, discarded: 0 };
+  }
+
+  let flushed = 0;
+  if (typeof navigator !== "undefined" && navigator.onLine) {
+    try {
+      const { synced } = await processOfflineQueue();
+      flushed = synced;
+    } catch {
+      // Best-effort: la sincronización previa al logout nunca debe bloquearlo.
+    }
+  }
+
+  const discarded = await getQueueLength();
+  if (discarded > 0) {
+    console.warn(
+      `[offlineQueue] clearOfflineQueue: ${discarded} acción(es) sin sincronizar se descartarán del dispositivo al cerrar sesión.`,
+    );
+  }
+
+  // Sólo el store "sync_queue" configurado arriba — NO dropInstance(), que
+  // borra la base completa y puede quedar bloqueado si hay conexiones
+  // IndexedDB abiertas.
+  await localforage.clear();
+
+  return { flushed, discarded };
+}
+
 /** Retorna acciones que superaron MAX_RETRIES — para mostrar en UI de conflictos */
 export async function getAbandonedActions(): Promise<QueuedAction[]> {
   const keys = await localforage.keys();
