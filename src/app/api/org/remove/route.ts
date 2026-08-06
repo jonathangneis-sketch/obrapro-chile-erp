@@ -1,0 +1,154 @@
+import { NextRequest, NextResponse } from "next/server";
+import { FieldValue } from "firebase-admin/firestore";
+import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import {
+  checkRateLimitAsync,
+  rateLimitHeaders,
+  API_RATE_LIMIT,
+} from "@/lib/security/rateLimit";
+import {
+  getClientIP,
+  rateLimitedResponse,
+  badRequestResponse,
+} from "@/lib/security/apiAuth";
+import { verifyRequestAuth } from "@/lib/auth/apiAuth";
+import { registrarAuditoria } from "@/lib/services/auditLogService";
+
+/**
+ * POST /api/org/remove
+ *
+ * Expulsa a un miembro de la organización y revoca sus tokens JWT activos de forma inmediata.
+ * P0-2: Governance offboarding (Auditoría 06-ago-2026).
+ *
+ * Body: { targetUid: string }
+ */
+export async function POST(req: NextRequest) {
+  const authResult = await verifyRequestAuth(req);
+  if (authResult.error !== null) return authResult.error;
+
+  const ip = getClientIP(req);
+  const rl = await checkRateLimitAsync(`org-remove:${ip}`, API_RATE_LIMIT);
+  if (!rl.allowed) return rateLimitedResponse(Math.ceil(rl.resetIn / 1000));
+
+  // Solo dueños o administradores pueden remover miembros
+  const isAuthorized =
+    authResult.rolAplicacion === "SUPER_ADMIN" ||
+    authResult.rolAplicacion === "ADMIN" ||
+    authResult.role === "owner" ||
+    authResult.role === "editor";
+
+  if (!isAuthorized) {
+    return NextResponse.json(
+      { error: "No tienes permisos para remover miembros." },
+      { status: 403, headers: rateLimitHeaders(rl) }
+    );
+  }
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return badRequestResponse("Body JSON inválido.");
+  }
+
+  if (!body || typeof body !== "object") {
+    return badRequestResponse("Payload inválido.");
+  }
+
+  const { targetUid } = body as { targetUid?: string };
+  if (!targetUid) {
+    return badRequestResponse("targetUid es requerido.");
+  }
+
+  if (targetUid === authResult.uid) {
+    return badRequestResponse("No puedes removerte a ti mismo de esta forma.");
+  }
+
+  const organizationId = authResult.organizationId;
+  if (!organizationId) {
+    return badRequestResponse("El usuario no pertenece a ninguna organización.");
+  }
+
+  try {
+    // 1. Validar que el usuario sea miembro de la organización
+    const orgRef = adminDb().collection("organizaciones").doc(organizationId);
+    const orgSnap = await orgRef.get();
+    
+    if (!orgSnap.exists) {
+      return badRequestResponse("Organización no encontrada.");
+    }
+
+    const orgData = orgSnap.data();
+    const members = (orgData?.members ?? {}) as Record<string, string>;
+
+    if (!members[targetUid]) {
+      return badRequestResponse("El usuario no pertenece a esta organización.");
+    }
+
+    // Proteger al owner principal si aplica
+    if (members[targetUid] === "owner") {
+      // Si el que expulsa no es owner, no puede expulsar a otro owner
+      if (authResult.role !== "owner") {
+        return NextResponse.json(
+          { error: "No puedes expulsar a un propietario." },
+          { status: 403 }
+        );
+      }
+    }
+
+    const batch = adminDb().batch();
+
+    // 2. Eliminar del mapa members de la organización
+    batch.update(orgRef, {
+      [`members.${targetUid}`]: FieldValue.delete()
+    });
+
+    // 3. Limpiar los claims en el documento de usuario
+    // Se prefiere `usuarios` pero limpiamos ambos si existen
+    const userDocRef = adminDb().collection("usuarios").doc(targetUid);
+    
+    batch.update(userDocRef, {
+      organizationId: FieldValue.delete(),
+      rolAplicacion: FieldValue.delete(),
+      updatedAt: new Date().toISOString()
+    });
+    
+    // Fallback best-effort por si es legacy
+    const legacyUserDocRef = adminDb().collection("users").doc(targetUid);
+    batch.update(legacyUserDocRef, {
+      organizationId: FieldValue.delete(),
+      updatedAt: new Date().toISOString()
+    });
+
+    await batch.commit();
+
+    // 4. Revocar tokens JWT para invalidar sesiones activas de inmediato
+    await adminAuth().revokeRefreshTokens(targetUid);
+    
+    // Además borramos los custom claims para mayor seguridad
+    await adminAuth().setCustomUserClaims(targetUid, null).catch(() => {});
+
+    // 5. Log de auditoría
+    await registrarAuditoria({
+      organizationId,
+      entidad: "membresia",
+      entidadId: targetUid,
+      accion: "miembro_removido",
+      realizadoPor: authResult.uid,
+      valorAnterior: { rolTenancy: members[targetUid] },
+      motivo: `Usuario ${targetUid} expulsado de la organización`,
+      ipCliente: ip,
+    });
+
+    return NextResponse.json(
+      { ok: true, message: "Miembro removido exitosamente." },
+      { headers: rateLimitHeaders(rl) }
+    );
+  } catch (err) {
+    console.error("[/api/org/remove]", err);
+    return NextResponse.json(
+      { error: "Error interno al remover el miembro." },
+      { status: 500 }
+    );
+  }
+}

@@ -171,6 +171,7 @@ export default function EquipoPage() {
   const [pendientes, setPendientes] = useState<InvitacionPendiente[]>([]);
   const [loading, setLoading] = useState(true);
   const [revocando, setRevocando] = useState<string | null>(null);
+  const [removiendo, setRemoviendo] = useState<string | null>(null);
 
   // Invitación
   const [showModal, setShowModal] = useState(false);
@@ -254,6 +255,34 @@ export default function EquipoPage() {
       toast.error("No se pudo revocar la invitación.");
     } finally {
       setRevocando(null);
+    }
+  };
+
+  const removerMiembro = async (targetUid: string) => {
+    if (!user) return;
+    if (!confirm("¿Estás seguro de que quieres remover a este usuario? Perderá acceso inmediatamente.")) return;
+    setRemoviendo(targetUid);
+    try {
+      const idToken = await user.getIdToken();
+      const res = await fetch("/api/org/remove", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({ targetUid }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "No se pudo remover al usuario");
+      }
+      setMiembros((prev) => prev.filter((m) => m.uid !== targetUid));
+      toast.success("Usuario removido exitosamente");
+    } catch (error) {
+      console.error("Error removiendo miembro", error);
+      toast.error(error instanceof Error ? error.message : "No se pudo remover al miembro.");
+    } finally {
+      setRemoviendo(null);
     }
   };
 
@@ -366,6 +395,7 @@ export default function EquipoPage() {
               <th className="text-left px-5 py-3 text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
                 Rol
               </th>
+              <th className="px-5 py-3" />
             </tr>
           </thead>
           <tbody>
@@ -409,6 +439,18 @@ export default function EquipoPage() {
                       <Shield size={11} />
                       {ROL_LABEL[m.rol] ?? m.rol}
                     </span>
+                  </td>
+                  <td className="px-5 py-4 text-right">
+                    {esAdmin && !isMe && m.rol !== "owner" && (
+                      <button
+                        onClick={() => void removerMiembro(m.uid)}
+                        disabled={removiendo === m.uid}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-red-400 hover:text-red-300 border border-red-400/30 hover:border-red-400/60 px-3 py-1.5 rounded-lg transition-all disabled:opacity-50"
+                      >
+                        <X size={12} />
+                        {removiendo === m.uid ? "Removiendo…" : "Remover"}
+                      </button>
+                    )}
                   </td>
                 </tr>
               );
