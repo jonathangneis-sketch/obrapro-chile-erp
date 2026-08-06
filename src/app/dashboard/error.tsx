@@ -1,5 +1,6 @@
 "use client";
 
+import * as Sentry from "@sentry/nextjs";
 import { useEffect } from "react";
 
 export default function DashboardError({
@@ -11,6 +12,7 @@ export default function DashboardError({
 }) {
   useEffect(() => {
     console.error("[DashboardError]", error);
+    Sentry.captureException(error);
   }, [error]);
 
   // No exponer el mensaje crudo del error a un usuario final en producción
