@@ -11,7 +11,7 @@ import {
 } from "@/lib/domain/finanzas/edpToCxc";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { addDoc, Timestamp } from "firebase/firestore";
+import { Timestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import {
   Plus,
