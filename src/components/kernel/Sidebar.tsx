@@ -32,7 +32,6 @@ import {
   Receipt,
   PieChart,
   Hash,
-  FileCog,
   CreditCard,
   Gavel,
   Ruler,
@@ -275,6 +274,12 @@ const MAIN_NAV: NavItem[] = [
     name: "Perfil de Empresa",
     icon: Building2,
     href: "/dashboard/empresa/perfil",
+  },
+  {
+    id: "billing",
+    name: "Suscripción y Pagos",
+    icon: CreditCard,
+    href: "/dashboard/billing",
   },
 ];
 
@@ -562,21 +567,19 @@ function MainNav({ onClose }: { onClose?: () => void }) {
     return map;
   }, []);
 
-  // AJUSTES: Solo 2 ítems canónicos.
-  // — "Configuración" = hub con tarjetas (Equipo, Roles, Params, Integraciones).
-  //   Listar sus sub-páginas aquí sería redundante: ya se acceden desde el hub.
-  // — "Empresa" (Perfil, Docs, Sucursales) se movió al ítem "Empresa y Corporativo"
-  //   del menú principal, donde semánticamente pertenecen.
-  const AJUSTES_ITEMS = [
-    { name: "Configuración del Sistema", href: "/dashboard/configuracion", icon: FileCog },
-    { name: "Suscripción y Pagos", href: "/dashboard/billing", icon: CreditCard },
-  ];
+  // ⚠ FIX (06-ago-2026): existía un segundo bloque "Ajustes y Sistema"
+  // hardcodeado en el footer del nav, con sus propios ítems ("Configuración
+  // del Sistema", "Suscripción y Pagos") — duplicaba casi 1:1 la sección
+  // "Sistema" de MAIN_NAV (misma URL /dashboard/configuracion con otro
+  // nombre). Quedó de una reorganización parcial: "Sistema" se agregó a
+  // MAIN_NAV el 21-jul-2026 pero nadie retiró el bloque viejo. Se
+  // consolidó todo en la sección "Sistema" de MAIN_NAV (ver
+  // "Suscripción y Pagos" ahí arriba) y se eliminó este bloque duplicado.
 
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     sec_estudios_proyectos: true,
     sec_empresa: false,
     sec_recursos: false,
-    sec_ajustes: false,
   });
 
   // Si la ruta activa vive dentro de una sección cerrada, se abre sola.
@@ -586,11 +589,6 @@ function MainNav({ onClose }: { onClose?: () => void }) {
     );
     const sec = activo ? sectionOfItem[activo.id] : "";
     if (sec) setOpenSections((prev) => (prev[sec] ? prev : { ...prev, [sec]: true }));
-
-    const ajustesActivo = AJUSTES_ITEMS.some((it) => isActive(it.href));
-    if (ajustesActivo) {
-      setOpenSections((prev) => (prev.sec_ajustes ? prev : { ...prev, sec_ajustes: true }));
-    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
@@ -751,47 +749,6 @@ function MainNav({ onClose }: { onClose?: () => void }) {
             </div>
           );
         })}
-
-        <div
-          className="mt-6 pt-6"
-          style={{ borderTop: "1px solid var(--border-subtle)" }}
-        >
-          <button
-            onClick={() => toggleSection("sec_ajustes")}
-            aria-expanded={openSections.sec_ajustes ?? false}
-            className="w-full mb-3 px-4 group cursor-pointer"
-          >
-            <SectionHeaderContent
-              icon={FileCog}
-              accent="amber"
-              name="Ajustes y Sistema"
-              description="Cuenta, equipo y configuración"
-              abierta={openSections.sec_ajustes ?? false}
-            />
-          </button>
-
-          {(openSections.sec_ajustes ?? false) && (
-            <div className="space-y-1">
-              {AJUSTES_ITEMS.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={onClose}
-                  className="block group mb-1"
-                >
-                  <div className="flex items-center gap-3.5 px-4 py-2.5 rounded-[14px] text-[var(--text-secondary)] text-[12px] font-medium font-sora tracking-wide transition-all duration-300 hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] border border-transparent hover:border-[var(--border-subtle)]">
-                    <item.icon
-                      size={16}
-                      className="flex-shrink-0 text-[var(--text-muted)] group-hover:text-[var(--text-primary)]"
-                      strokeWidth={2}
-                    />
-                    <span>{item.name}</span>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
       </nav>
 
       {/* Footer: Workspace Switcher */}

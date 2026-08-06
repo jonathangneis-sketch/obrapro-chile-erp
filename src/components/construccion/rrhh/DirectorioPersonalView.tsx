@@ -255,7 +255,8 @@ interface FormData {
   sueldoBase: string;
   afp: string;
   prevision: "isapre" | "fonasa";
-  mutual: "achs" | "ist" | "isl";
+  /** Ver types/rrhh.ts — "museg" (Mutual de Seguridad CChC) agregado ago-2026. */
+  mutual: "achs" | "ist" | "museg" | "isl";
   fechaIngreso: string;
   tieneODI: boolean;
 }
@@ -697,8 +698,13 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                     style={sty.input}
                   >
                     <option value="achs">ACHS</option>
-                    <option value="isl">ISL (CChC)</option>
+                    <option value="museg">Mutual de Seguridad CChC</option>
                     <option value="ist">IST</option>
+                    {/* FIX (ago-2026): decía "ISL (CChC)" — error de hecho. ISL
+                        (Instituto de Seguridad Laboral) es el organismo
+                        ESTATAL, sin relación con la CChC — esa es la Mutual
+                        de Seguridad, ya agregada arriba como opción propia. */}
+                    <option value="isl">ISL (Instituto de Seguridad Laboral)</option>
                   </select>
                 </div>
                 <div>
