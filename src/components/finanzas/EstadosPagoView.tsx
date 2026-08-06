@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
 import { EstadoDePago } from "@/types/finanzas";
+import { aprobarEDP } from "@/lib/services/edpService";
 import {
   edpToCxc,
   EstadoDePago as EdpDomain,
@@ -348,10 +349,18 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
   const avanzarEstado = async (edp: EdpConFlujo) => {
     const flujoActual = edp.flujoEstado ?? "borrador";
     const siguiente = FLUJO_NEXT[flujoActual];
-    if (!siguiente || !sesion?.organizationId) return;
+    if (!siguiente || !sesion?.organizationId || !user?.uid) return;
     setAdvancingId(edp.id);
     try {
       if (siguiente === "aprobado_mandante") {
+        // aprobarEDP (no solo un update de flujoEstado) es indispensable
+        // acá: aplica el hard-block de Compliance F30-1 (Ley 20.123,
+        // Responsabilidad Solidaria) y sella `cantidadFacturada` en cada
+        // partida cobrada. Sin esto, este botón aprobaba el pago sin
+        // validar el F30-1 y las partidas nunca quedaban selladas — el
+        // próximo EDP generado desde el itemizado habría vuelto a cobrar
+        // la misma cantidad de avance.
+        await aprobarEDP(projectId, edp.id, user.uid);
         const edpDomain: EdpDomain = {
           id: edp.id,
           organizationId: edp.organizationId,
@@ -369,10 +378,11 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
           ...cxc,
           organizationId: sesion.organizationId,
         });
+      } else {
+        await repo.updateEstadoDePago(projectId, edp.id, {
+          flujoEstado: siguiente,
+        });
       }
-      await repo.updateEstadoDePago(projectId, edp.id, {
-        flujoEstado: siguiente,
-      });
       setEdps((p) =>
         p.map((e) => (e.id === edp.id ? { ...e, flujoEstado: siguiente } : e)),
       );
@@ -381,9 +391,14 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
       // Un fallo silencioso aquí hace que el usuario crea que aprobó el pago
       // cuando no ocurrió — se avisa siempre y NO se toca el estado local.
       console.error(err);
-      toast.error(
-        "No se pudo avanzar el estado de pago. La operación no se completó — vuelve a intentarlo.",
-      );
+      const msg = err instanceof Error ? err.message : "";
+      if (msg.includes("ComplianceError")) {
+        toast.error(msg.replace("ComplianceError: ", ""));
+      } else {
+        toast.error(
+          "No se pudo avanzar el estado de pago. La operación no se completó — vuelve a intentarlo.",
+        );
+      }
     } finally {
       setAdvancingId(null);
     }
