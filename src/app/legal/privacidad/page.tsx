@@ -6,7 +6,7 @@ export default function PrivacidadPage() {
   return (
     <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] selection:bg-[var(--accent)] selection:text-[var(--text-primary)]">
       {/* Header */}
-      <header className="border-b border-white/10 bg-[var(--bg-base)]/50 backdrop-blur-md sticky top-0 z-50">
+      <header className="border-b border-[var(--border-default)] bg-[var(--bg-base)]/50 backdrop-blur-md sticky top-0 z-50">
         <div className="max-w-4xl mx-auto px-6 h-16 flex items-center justify-between">
           <Link
             href="/"
@@ -33,12 +33,14 @@ export default function PrivacidadPage() {
             Política de Privacidad
           </h1>
           <p className="text-[var(--text-muted)] text-sm">
-            Cumplimiento: Ley N° 21.719 (Chile)
+            Cumplimiento: Ley N° 21.719 (Chile) — vigente a partir del 1 de
+            diciembre de 2026. ObraPro adecuó sus prácticas de tratamiento de
+            datos a esta ley de forma anticipada a su entrada en vigencia.
           </p>
         </div>
 
         <div className="space-y-8 text-[var(--text-muted)] text-sm leading-relaxed">
-          <div className="bg-[var(--bg-surface)]/5 border border-white/10 rounded-lg p-5 mb-8">
+          <div className="bg-[var(--bg-surface)]/5 border border-[var(--border-default)] rounded-lg p-5 mb-8">
             <p className="font-medium text-[var(--text-primary)] mb-2">
               Declaración de Responsabilidad
             </p>
@@ -68,11 +70,28 @@ export default function PrivacidadPage() {
                 Servicio.
               </li>
               <li>
-                <strong>Datos Operativos:</strong> RUTs de trabajadores,
-                nombres, sueldos base, contratos, asistencias y antecedentes
-                médicos mutuales, siempre y cuando el Responsable del
-                Tratamiento (la constructora) los ingrese para la gestión de su
-                personal.
+                <strong>Datos Operativos:</strong> RUTs, nombres y apellidos,
+                sueldo base, tipo de contrato y jornada, fecha de ingreso,
+                asistencia, organismo administrador de mutualidad (ACHS/IST/
+                Mutual de Seguridad CChC/ISL), AFP y sistema de salud
+                (Fonasa/Isapre) — siempre que el Responsable del Tratamiento
+                (la constructora) los ingrese para la gestión de su personal.
+              </li>
+              <li>
+                <strong>Datos Adicionales del Contrato (opcionales):</strong>{" "}
+                nacionalidad, fecha de nacimiento, estado civil, datos
+                bancarios para el pago de sueldo, contacto de emergencia,
+                tramo de asignación familiar y condición de discapacidad
+                (Ley 21.015) — el Cliente decide si los completa; no son
+                obligatorios para operar el sistema.
+              </li>
+              <li>
+                <strong>Datos de Prevención de Riesgos:</strong> firma de
+                Obligación de Informar (ODI), entrega de Elementos de
+                Protección Personal (EPP) y sus tallas. ObraPro{" "}
+                <strong>no almacena fichas ni historiales médicos</strong> de
+                los trabajadores — solo el organismo mutual al que están
+                afiliados.
               </li>
             </ul>
           </section>
@@ -117,9 +136,15 @@ export default function PrivacidadPage() {
               <strong>Derecho al Olvido:</strong> El Cliente puede ejercer su
               derecho de eliminación de datos utilizando la opción “Eliminar
               Cuenta y Datos” disponible en el panel de Configuración {"->"}{" "}
-              Perfil de Empresa de ObraPro. Esta acción destruirá
-              irreversiblemente el acceso de autenticación y ofuscará
-              permanentemente los datos sensibles.
+              Perfil de Empresa de ObraPro. Si el Cliente es el único miembro
+              de su organización, esta acción elimina de forma irreversible
+              todos los datos de la organización (proyectos, trabajadores,
+              liquidaciones, documentos) además de la cuenta de acceso. Si la
+              organización tiene otros miembros, se elimina únicamente la
+              cuenta y membresía de quien ejerce el derecho — los datos
+              compartidos con el resto del equipo no se destruyen, por
+              pertenecer también a otras personas responsables de esos
+              mismos datos.
             </p>
           </section>
 

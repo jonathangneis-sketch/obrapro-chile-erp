@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { X, UserPlus, Save, Briefcase, FileText, AlertCircle, Calendar, Hash, ShieldCheck } from "lucide-react";
+import { X, UserPlus, Save, Briefcase, FileText, AlertCircle, Calendar, Hash, ShieldCheck, Landmark, Phone, HeartHandshake } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Timestamp } from "firebase/firestore";
@@ -25,13 +25,28 @@ const ESTADO_INICIAL = {
   apellidos: "",
   rut: "",
   nacionalidad: "Chilena",
+  fechaNacimiento: "",
+  estadoCivil: "" as "" | NonNullable<Trabajador["estadoCivil"]>,
   cargo: "",
   tipoContrato: "indefinido" as Trabajador["tipoContrato"],
+  jornada: "ordinaria" as NonNullable<Trabajador["jornada"]>,
   sueldoBase: "",
   fechaIngreso: "",
   afp: AFPS[0],
   prevision: "fonasa" as Trabajador["prevision"],
   mutual: "achs" as Trabajador["mutual"],
+  // ── Art. 10 Código del Trabajo — datos bancarios, contacto de emergencia,
+  // asignación familiar. Todos opcionales: se completan al registrar o
+  // más tarde al editar la ficha, no bloquean un alta rápida.
+  banco: "",
+  tipoCuenta: "vista" as NonNullable<Trabajador["datosBancarios"]>["tipoCuenta"],
+  numeroCuenta: "",
+  contactoNombre: "",
+  contactoTelefono: "",
+  contactoParentesco: "",
+  asignacionTramo: "" as "" | NonNullable<Trabajador["asignacionFamiliar"]>["tramo"],
+  numeroCargas: "0",
+  discapacidad: false,
 };
 
 export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, onSaved }: TrabajadorFormDrawerProps) {
@@ -74,12 +89,42 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
         apellidos: sanitizeString(form.apellidos, 100),
         cargoId: sanitizeString(form.cargo, 100),
         tipoContrato: form.tipoContrato,
+        jornada: form.jornada,
         fechaIngreso: Timestamp.fromDate(new Date(`${form.fechaIngreso}T00:00:00`)),
         sueldoBase: sueldo,
         afp: form.afp,
         prevision: form.prevision,
         mutual: form.mutual,
         estado: "activo",
+        // ── Art. 10 Código del Trabajo — todos opcionales, solo se
+        // incluyen si el usuario cargó algo (evita guardar objetos
+        // anidados vacíos en Firestore).
+        ...(form.nacionalidad.trim() && { nacionalidad: sanitizeString(form.nacionalidad, 60) }),
+        ...(form.fechaNacimiento && {
+          fechaNacimiento: Timestamp.fromDate(new Date(`${form.fechaNacimiento}T00:00:00`)),
+        }),
+        ...(form.estadoCivil && { estadoCivil: form.estadoCivil }),
+        ...(form.numeroCuenta.trim() && {
+          datosBancarios: {
+            banco: sanitizeString(form.banco, 60),
+            tipoCuenta: form.tipoCuenta,
+            numeroCuenta: sanitizeString(form.numeroCuenta, 40),
+          },
+        }),
+        ...(form.contactoNombre.trim() && {
+          contactoEmergencia: {
+            nombre: sanitizeString(form.contactoNombre, 100),
+            telefono: sanitizeString(form.contactoTelefono, 30),
+            parentesco: sanitizeString(form.contactoParentesco, 40),
+          },
+        }),
+        ...(form.asignacionTramo && {
+          asignacionFamiliar: {
+            tramo: form.asignacionTramo,
+            numeroCargas: Math.max(0, Number(form.numeroCargas) || 0),
+          },
+        }),
+        ...(form.discapacidad && { discapacidad: true }),
       };
       await RRHHDocumentosRepository.crearTrabajador(organizationId, data);
       toast.success(`${data.nombres} ${data.apellidos} registrado correctamente.`);
@@ -192,6 +237,44 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                           />
                         </div>
                       </div>
+
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <label className="text-[12px] font-bold text-[var(--text-secondary)]">Nacionalidad</label>
+                          <input
+                            type="text"
+                            placeholder="Chilena"
+                            value={form.nacionalidad}
+                            onChange={(e) => set("nacionalidad", e.target.value)}
+                            className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-[12px] font-bold text-[var(--text-secondary)]">Fecha de Nacimiento</label>
+                          <input
+                            type="date"
+                            value={form.fechaNacimiento}
+                            onChange={(e) => set("fechaNacimiento", e.target.value)}
+                            className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <label className="text-[12px] font-bold text-[var(--text-secondary)]">Estado Civil</label>
+                        <select
+                          value={form.estadoCivil}
+                          onChange={(e) => set("estadoCivil", e.target.value as typeof form.estadoCivil)}
+                          className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                        >
+                          <option value="">Sin especificar</option>
+                          <option value="soltero">Soltero/a</option>
+                          <option value="casado">Casado/a</option>
+                          <option value="conviviente_civil">Conviviente Civil (AUC)</option>
+                          <option value="divorciado">Divorciado/a</option>
+                          <option value="viudo">Viudo/a</option>
+                        </select>
+                      </div>
                     </div>
                   </div>
 
@@ -259,6 +342,19 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                           </div>
                         </div>
                       </div>
+
+                      <div className="space-y-2">
+                        <label className="text-[12px] font-bold text-[var(--text-secondary)]">Jornada</label>
+                        <select
+                          value={form.jornada}
+                          onChange={(e) => set("jornada", e.target.value as typeof form.jornada)}
+                          className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                        >
+                          <option value="ordinaria">Ordinaria</option>
+                          <option value="parcial">Parcial</option>
+                          <option value="excepcional">Excepcional (Art. 38 — turnos/faena)</option>
+                        </select>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -311,6 +407,132 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                         <option value="isl">ISL (Instituto de Seguridad Laboral)</option>
                       </select>
                     </div>
+                  </div>
+                </section>
+
+                {/* FILA INFERIOR: DATOS BANCARIOS + CONTACTO DE EMERGENCIA + ASIGNACIÓN FAMILIAR (Art. 10) */}
+                <section className="space-y-6 pt-4 border-t border-[var(--border-subtle)]">
+                  <div className="flex items-center gap-3 border-b border-[var(--border-subtle)] pb-3">
+                    <Landmark size={16} className="text-[var(--primary)]" />
+                    <h3 className="text-[12px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-primary)]">
+                      Pago, Contacto de Emergencia y Asignación Familiar
+                    </h3>
+                    <span className="text-[10px] font-bold text-[var(--text-muted)] normal-case tracking-normal">
+                      (opcional — se puede completar después)
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <div className="space-y-2">
+                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">Banco</label>
+                      <input
+                        type="text"
+                        placeholder="Ej. BancoEstado"
+                        value={form.banco}
+                        onChange={(e) => set("banco", e.target.value)}
+                        className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">Tipo de Cuenta</label>
+                      <select
+                        value={form.tipoCuenta}
+                        onChange={(e) => set("tipoCuenta", e.target.value as typeof form.tipoCuenta)}
+                        className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                      >
+                        <option value="vista">Cuenta Vista</option>
+                        <option value="rut">CuentaRUT</option>
+                        <option value="corriente">Cuenta Corriente</option>
+                        <option value="ahorro">Cuenta de Ahorro</option>
+                      </select>
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">N° de Cuenta</label>
+                      <input
+                        type="text"
+                        placeholder="Ej. 00123456789"
+                        value={form.numeroCuenta}
+                        onChange={(e) => set("numeroCuenta", e.target.value)}
+                        className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-mono focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <div className="space-y-2">
+                      <label className="text-[12px] font-bold text-[var(--text-secondary)] flex items-center gap-1.5">
+                        <Phone size={12} /> Contacto de Emergencia
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Nombre completo"
+                        value={form.contactoNombre}
+                        onChange={(e) => set("contactoNombre", e.target.value)}
+                        className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">Teléfono</label>
+                      <input
+                        type="tel"
+                        placeholder="+56 9 1234 5678"
+                        value={form.contactoTelefono}
+                        onChange={(e) => set("contactoTelefono", e.target.value)}
+                        className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">Parentesco</label>
+                      <input
+                        type="text"
+                        placeholder="Ej. Cónyuge, Madre"
+                        value={form.contactoParentesco}
+                        onChange={(e) => set("contactoParentesco", e.target.value)}
+                        className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-end">
+                    <div className="space-y-2">
+                      <label className="text-[12px] font-bold text-[var(--text-secondary)] flex items-center gap-1.5">
+                        <HeartHandshake size={12} /> Asignación Familiar — Tramo
+                      </label>
+                      <select
+                        value={form.asignacionTramo}
+                        onChange={(e) => set("asignacionTramo", e.target.value as typeof form.asignacionTramo)}
+                        className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                      >
+                        <option value="">Sin asignación</option>
+                        <option value="A">Tramo A</option>
+                        <option value="B">Tramo B</option>
+                        <option value="C">Tramo C</option>
+                        <option value="D">Tramo D (sin derecho)</option>
+                      </select>
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">N° de Cargas</label>
+                      <input
+                        type="number"
+                        min={0}
+                        placeholder="0"
+                        disabled={!form.asignacionTramo}
+                        value={form.numeroCargas}
+                        onChange={(e) => set("numeroCargas", e.target.value)}
+                        className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-mono focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all disabled:opacity-40"
+                      />
+                    </div>
+                    <label className="flex items-center gap-2.5 pb-2.5 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={form.discapacidad}
+                        onChange={(e) => set("discapacidad", e.target.checked)}
+                        className="w-4 h-4 rounded accent-[var(--primary)]"
+                      />
+                      <span className="text-[12px] font-bold text-[var(--text-secondary)]">
+                        Trabajador con discapacidad (Ley 21.015)
+                      </span>
+                    </label>
                   </div>
                 </section>
 

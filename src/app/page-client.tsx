@@ -164,7 +164,7 @@ const MODULES = [
       "Parte diario de obra y asistencia.",
       "Gestión de subcontratos (F30-1).",
       "Control de bodega e inventario.",
-      "Documentación y libro de obras."
+      "Documentación técnica y legal del proyecto."
     ]
   },
   {
@@ -210,7 +210,7 @@ function ModulesSection() {
               transition={{ duration: 0.5, delay: i * 0.1 }}
               className="flex flex-col"
             >
-              <div className="pb-4 border-b border-gray-200 mb-4 flex items-center justify-between">
+              <div className="pb-4 border-b mb-4 flex items-center justify-between" style={{ borderColor: D.border }}>
                 <h3 className="text-[16px] font-bold uppercase tracking-wide" style={{ color: D.textPri }}>
                   {String(i + 1).padStart(2, "0")} — {mod.title}
                 </h3>

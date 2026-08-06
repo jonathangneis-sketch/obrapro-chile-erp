@@ -259,6 +259,21 @@ interface FormData {
   mutual: "achs" | "ist" | "museg" | "isl";
   fechaIngreso: string;
   tieneODI: boolean;
+  // ── Art. 10 Código del Trabajo (ago-2026) — mismos campos que
+  // TrabajadorFormDrawer.tsx, para que las dos fichas de trabajador de la
+  // app no diverjan. Todos opcionales.
+  fechaNacimiento: string;
+  estadoCivil: "" | NonNullable<Trabajador["estadoCivil"]>;
+  jornada: NonNullable<Trabajador["jornada"]>;
+  banco: string;
+  tipoCuenta: NonNullable<Trabajador["datosBancarios"]>["tipoCuenta"];
+  numeroCuenta: string;
+  contactoNombre: string;
+  contactoTelefono: string;
+  contactoParentesco: string;
+  asignacionTramo: "" | NonNullable<Trabajador["asignacionFamiliar"]>["tramo"];
+  numeroCargas: string;
+  discapacidad: boolean;
 }
 
 const emptyForm = (): FormData => ({
@@ -273,6 +288,18 @@ const emptyForm = (): FormData => ({
   mutual: "achs",
   fechaIngreso: new Date().toISOString().split("T")[0],
   tieneODI: false,
+  fechaNacimiento: "",
+  estadoCivil: "",
+  jornada: "ordinaria",
+  banco: "",
+  tipoCuenta: "vista",
+  numeroCuenta: "",
+  contactoNombre: "",
+  contactoTelefono: "",
+  contactoParentesco: "",
+  asignacionTramo: "",
+  numeroCargas: "0",
+  discapacidad: false,
 });
 
 const formatCLP = (n: number) =>
@@ -432,6 +459,7 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
         rut: form.rut,
         cargoId: form.cargoId,
         tipoContrato: form.tipoContrato,
+        jornada: form.jornada,
         sueldoBase: parseFloat(form.sueldoBase.replace(/\./g, "")) || 0,
         afp: form.afp,
         prevision: form.prevision,
@@ -439,6 +467,32 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
         fechaIngreso: ts,
         tieneODI: form.tieneODI,
         estado: "activo",
+        // ── Art. 10 Código del Trabajo — opcionales, solo si se cargaron.
+        ...(form.fechaNacimiento && {
+          fechaNacimiento: Timestamp.fromDate(new Date(`${form.fechaNacimiento}T12:00:00`)),
+        }),
+        ...(form.estadoCivil && { estadoCivil: form.estadoCivil }),
+        ...(form.numeroCuenta.trim() && {
+          datosBancarios: {
+            banco: form.banco,
+            tipoCuenta: form.tipoCuenta,
+            numeroCuenta: form.numeroCuenta,
+          },
+        }),
+        ...(form.contactoNombre.trim() && {
+          contactoEmergencia: {
+            nombre: form.contactoNombre,
+            telefono: form.contactoTelefono,
+            parentesco: form.contactoParentesco,
+          },
+        }),
+        ...(form.asignacionTramo && {
+          asignacionFamiliar: {
+            tramo: form.asignacionTramo,
+            numeroCargas: Math.max(0, Number(form.numeroCargas) || 0),
+          },
+        }),
+        ...(form.discapacidad && { discapacidad: true }),
       });
       setShowModal(false);
       setForm(emptyForm());
@@ -718,6 +772,130 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                     style={sty.input}
                   />
                 </div>
+                <div>
+                  <label style={sty.label}>Jornada</label>
+                  <select
+                    value={form.jornada}
+                    onChange={(e) =>
+                      setForm((f) => ({
+                        ...f,
+                        jornada: e.target.value as FormData["jornada"],
+                      }))
+                    }
+                    style={sty.input}
+                  >
+                    <option value="ordinaria">Ordinaria</option>
+                    <option value="parcial">Parcial</option>
+                    <option value="excepcional">Excepcional (Art. 38)</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={sty.label}>Fecha de Nacimiento</label>
+                  <input
+                    type="date"
+                    value={form.fechaNacimiento}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, fechaNacimiento: e.target.value }))
+                    }
+                    style={sty.input}
+                  />
+                </div>
+                <div>
+                  <label style={sty.label}>Estado Civil</label>
+                  <select
+                    value={form.estadoCivil}
+                    onChange={(e) =>
+                      setForm((f) => ({
+                        ...f,
+                        estadoCivil: e.target.value as FormData["estadoCivil"],
+                      }))
+                    }
+                    style={sty.input}
+                  >
+                    <option value="">Sin especificar</option>
+                    <option value="soltero">Soltero/a</option>
+                    <option value="casado">Casado/a</option>
+                    <option value="conviviente_civil">Conviviente Civil (AUC)</option>
+                    <option value="divorciado">Divorciado/a</option>
+                    <option value="viudo">Viudo/a</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={sty.label}>Banco</label>
+                  <input
+                    value={form.banco}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, banco: e.target.value }))
+                    }
+                    placeholder="BancoEstado"
+                    style={sty.input}
+                  />
+                </div>
+                <div>
+                  <label style={sty.label}>N° de Cuenta</label>
+                  <input
+                    value={form.numeroCuenta}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, numeroCuenta: e.target.value }))
+                    }
+                    placeholder="00123456789"
+                    style={sty.input}
+                  />
+                </div>
+                <div>
+                  <label style={sty.label}>Contacto de Emergencia</label>
+                  <input
+                    value={form.contactoNombre}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, contactoNombre: e.target.value }))
+                    }
+                    placeholder="Nombre completo"
+                    style={sty.input}
+                  />
+                </div>
+                <div>
+                  <label style={sty.label}>Teléfono de Emergencia</label>
+                  <input
+                    value={form.contactoTelefono}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, contactoTelefono: e.target.value }))
+                    }
+                    placeholder="+56 9 1234 5678"
+                    style={sty.input}
+                  />
+                </div>
+                <div>
+                  <label style={sty.label}>Asignación Familiar</label>
+                  <select
+                    value={form.asignacionTramo}
+                    onChange={(e) =>
+                      setForm((f) => ({
+                        ...f,
+                        asignacionTramo: e.target.value as FormData["asignacionTramo"],
+                      }))
+                    }
+                    style={sty.input}
+                  >
+                    <option value="">Sin asignación</option>
+                    <option value="A">Tramo A</option>
+                    <option value="B">Tramo B</option>
+                    <option value="C">Tramo C</option>
+                    <option value="D">Tramo D (sin derecho)</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={sty.label}>N° de Cargas</label>
+                  <input
+                    type="number"
+                    min={0}
+                    disabled={!form.asignacionTramo}
+                    value={form.numeroCargas}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, numeroCargas: e.target.value }))
+                    }
+                    style={{ ...sty.input, opacity: form.asignacionTramo ? 1 : 0.5 }}
+                  />
+                </div>
                 <div style={{ gridColumn: "span 2" }}>
                   <label style={sty.checkRow}>
                     <input
@@ -728,6 +906,18 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
                       }
                     />
                     Tiene ODI firmado (Obligación de Informar riesgos)
+                  </label>
+                </div>
+                <div style={{ gridColumn: "span 2" }}>
+                  <label style={sty.checkRow}>
+                    <input
+                      type="checkbox"
+                      checked={form.discapacidad}
+                      onChange={(e) =>
+                        setForm((f) => ({ ...f, discapacidad: e.target.checked }))
+                      }
+                    />
+                    Trabajador con discapacidad (Ley 21.015)
                   </label>
                 </div>
               </div>
