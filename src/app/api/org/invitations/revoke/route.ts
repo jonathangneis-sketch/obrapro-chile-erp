@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { registrarAuditoria } from "@/lib/services/auditLogService";
+import { getClientIp } from "@/lib/infrastructure/rateLimiter";
 
 const ROLES_QUE_GESTIONAN = new Set(["owner", "editor"]);
 
@@ -67,6 +69,18 @@ export async function POST(request: NextRequest) {
     estado: "cancelada",
     canceladaPor: uid,
     canceladaEn: new Date().toISOString(),
+  });
+
+  await registrarAuditoria({
+    organizationId,
+    entidad: "invitacion",
+    entidadId: invId,
+    accion: "revocada",
+    realizadoPor: uid,
+    rolUsuario: members[uid],
+    valorAnterior: { estado: invSnap.data()?.estado },
+    valorNuevo: { estado: "cancelada" },
+    ipCliente: getClientIp(request),
   });
 
   return NextResponse.json({ ok: true });

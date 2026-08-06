@@ -49,17 +49,36 @@ const EDITOR_A = "user-editor-a";
 const LECTOR_A = "user-lector-a";
 const OUTSIDER = "user-forastero";
 
+// rolAplicacion incluido en los 3 contextos base: en producción
+// /api/auth/claims SIEMPRE lo fija (con fallback owner→SUPER_ADMIN,
+// editor→ADMIN, lector→CLIENTE si no hay valor explícito en Firestore —
+// ver claims/route.ts), así que un contexto de test sin ese claim no
+// representa ninguna sesión real. Necesario desde que
+// esColeccionSensibleConRol() (nómina/finanzas, ago-2026) exige
+// tieneRolAplicacion() además de esOwnerOEditor().
 const ctxOwnerA = () =>
   testEnv
-    .authenticatedContext(OWNER_A, { organizationId: ORG_A, role: "owner" })
+    .authenticatedContext(OWNER_A, {
+      organizationId: ORG_A,
+      role: "owner",
+      rolAplicacion: "SUPER_ADMIN",
+    })
     .firestore();
 const ctxEditorA = () =>
   testEnv
-    .authenticatedContext(EDITOR_A, { organizationId: ORG_A, role: "editor" })
+    .authenticatedContext(EDITOR_A, {
+      organizationId: ORG_A,
+      role: "editor",
+      rolAplicacion: "ADMIN",
+    })
     .firestore();
 const ctxLectorA = () =>
   testEnv
-    .authenticatedContext(LECTOR_A, { organizationId: ORG_A, role: "lector" })
+    .authenticatedContext(LECTOR_A, {
+      organizationId: ORG_A,
+      role: "lector",
+      rolAplicacion: "CLIENTE",
+    })
     .firestore();
 const ctxOutsider = () => testEnv.authenticatedContext(OUTSIDER).firestore();
 const ctxNoClaim = () =>
@@ -262,6 +281,123 @@ describe("ObraPro Firestore Security Rules", () => {
           .doc("f1")
           .update({ monto: 200 }),
       );
+    });
+
+    describe("Colecciones sensibles (nómina/finanzas) exigen rolAplicacion además de owner/editor (ago-2026)", () => {
+      const ctxJefeTerrenoA = () =>
+        testEnv
+          .authenticatedContext("user-jefe-terreno-a", {
+            organizationId: ORG_A,
+            role: "editor", // tenancy plena — pero su rol granular NO es financiero
+            rolAplicacion: "JEFE_TERRENO",
+          })
+          .firestore();
+      const ctxContadorA = () =>
+        testEnv
+          .authenticatedContext("user-contador-a", {
+            organizationId: ORG_A,
+            role: "editor",
+            rolAplicacion: "CONTADOR",
+          })
+          .firestore();
+      const ctxRrhhA = () =>
+        testEnv
+          .authenticatedContext("user-rrhh-a", {
+            organizationId: ORG_A,
+            role: "editor",
+            rolAplicacion: "RRHH",
+          })
+          .firestore();
+
+      it("RECHAZA a un editor con rolAplicacion JEFE_TERRENO leer finanzas_facturacion — antes de este fix, cualquier editor podía", async () => {
+        await testEnv.withSecurityRulesDisabled(async (ctx) => {
+          await ctx
+            .firestore()
+            .collection("finanzas_facturacion")
+            .doc("f-priv")
+            .set({ organizationId: ORG_A, monto: 999 });
+        });
+        await assertFails(
+          ctxJefeTerrenoA().collection("finanzas_facturacion").doc("f-priv").get(),
+        );
+      });
+
+      it("RECHAZA a un editor con rolAplicacion JEFE_TERRENO leer liquidaciones_sueldo (nómina)", async () => {
+        await testEnv.withSecurityRulesDisabled(async (ctx) => {
+          await ctx
+            .firestore()
+            .collection("liquidaciones_sueldo")
+            .doc("l-priv")
+            .set({ organizationId: ORG_A, sueldoLiquido: 1500000 });
+        });
+        await assertFails(
+          ctxJefeTerrenoA().collection("liquidaciones_sueldo").doc("l-priv").get(),
+        );
+      });
+
+      it("PERMITE a CONTADOR leer finanzas_facturacion y liquidaciones_sueldo", async () => {
+        await testEnv.withSecurityRulesDisabled(async (ctx) => {
+          await ctx
+            .firestore()
+            .collection("finanzas_facturacion")
+            .doc("f-ok")
+            .set({ organizationId: ORG_A, monto: 100 });
+          await ctx
+            .firestore()
+            .collection("liquidaciones_sueldo")
+            .doc("l-ok")
+            .set({ organizationId: ORG_A, sueldoLiquido: 1000000 });
+        });
+        await assertSucceeds(
+          ctxContadorA().collection("finanzas_facturacion").doc("f-ok").get(),
+        );
+        await assertSucceeds(
+          ctxContadorA().collection("liquidaciones_sueldo").doc("l-ok").get(),
+        );
+      });
+
+      it("PERMITE a RRHH leer liquidaciones_sueldo pero RECHAZA leer finanzas_facturacion (RRHH no está en la lista financiera)", async () => {
+        await testEnv.withSecurityRulesDisabled(async (ctx) => {
+          await ctx
+            .firestore()
+            .collection("liquidaciones_sueldo")
+            .doc("l-ok2")
+            .set({ organizationId: ORG_A, sueldoLiquido: 1000000 });
+          await ctx
+            .firestore()
+            .collection("finanzas_facturacion")
+            .doc("f-ok2")
+            .set({ organizationId: ORG_A, monto: 100 });
+        });
+        await assertSucceeds(
+          ctxRrhhA().collection("liquidaciones_sueldo").doc("l-ok2").get(),
+        );
+        await assertFails(
+          ctxRrhhA().collection("finanzas_facturacion").doc("f-ok2").get(),
+        );
+      });
+
+      it("RECHAZA leer una colección sensible sin claim rolAplicacion en absoluto (sesión sin refrescar)", async () => {
+        await testEnv.withSecurityRulesDisabled(async (ctx) => {
+          await ctx
+            .firestore()
+            .collection("finanzas_facturacion")
+            .doc("f-sinclaim")
+            .set({ organizationId: ORG_A, monto: 100 });
+        });
+        const ctxOwnerSinRolAplicacion = testEnv
+          .authenticatedContext("user-owner-sin-rolaplicacion", {
+            organizationId: ORG_A,
+            role: "owner",
+          })
+          .firestore();
+        await assertFails(
+          ctxOwnerSinRolAplicacion
+            .collection("finanzas_facturacion")
+            .doc("f-sinclaim")
+            .get(),
+        );
+      });
     });
 
     it("permite leer partes_diarios de la propia organización (bug corregido 03-07-2026)", async () => {

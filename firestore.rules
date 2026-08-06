@@ -61,6 +61,36 @@ service cloud.firestore {
       return isMiembro(orgId) && request.auth.token.role in ['owner', 'editor'];
     }
 
+    /**
+     * ¿Tiene el usuario uno de los roles granulares (RolObrasPro) permitidos?
+     *
+     * ⚠ Hallazgo (ago-2026, revisión de gobernanza B2B): el mapa PERMISSIONS
+     * (src/lib/domain/rbac/permissions.ts) y usePermissions().canAccess()
+     * SOLO se usaban para ocultar tarjetas/links en la UI (Sidebar.tsx,
+     * ConfiguracionPage, etc.) — nunca se aplicaban aquí. Cualquier owner o
+     * editor de tenancy (que es lo único que estas reglas comprobaban) tenía
+     * acceso de lectura/escritura completo a TODAS las colecciones sensibles
+     * sin importar su rolAplicacion granular (JEFE_TERRENO, PRESUPUESTADOR,
+     * etc.), bypasseable con solo navegar a la URL o usar la consola del
+     * navegador — la ocultación en el Sidebar no era control de acceso real.
+     * Se cierra para las colecciones más sensibles (nómina y finanzas,
+     * los dos ejemplos concretos del reporte de gobernanza) — el resto de
+     * colecciones de esColeccionPlanaConTenancy() quedan pendientes de la
+     * misma revisión en una siguiente pasada.
+     *
+     * `rolAplicacion` se fija en CADA login (AuthContext.ensureOrgClaim vía
+     * /api/auth/claims) con fallback seguro (owner→SUPER_ADMIN,
+     * editor→ADMIN) — un token sin el claim aún no debería existir en la
+     * práctica, pero por defecto se DENIEGA si falta (fail-closed), no se
+     * permite: más seguro dejar a alguien pedir que refresque su sesión que
+     * exponer nómina/finanzas por un claim ausente.
+     */
+    function tieneRolAplicacion(roles) {
+      return isAuth()
+        && 'rolAplicacion' in request.auth.token
+        && request.auth.token.rolAplicacion in roles;
+    }
+
     /** ¿Es el propio documento del usuario? */
     function isSelf(uid) {
       return isAuth() && request.auth.uid == uid;
@@ -168,6 +198,21 @@ service cloud.firestore {
       }
 
       /**
+       * audit_log — trazabilidad general de acciones críticas de gobernanza
+       * (auditLogService.registrarAuditoria(), invitar/unirse/revocar acceso
+       * — ago-2026). Mismo criterio que audit_log_asistencia: append-only,
+       * exclusivamente Admin SDK. Debe excluirse explícitamente del
+       * catch-all `{path=**}` de abajo (ver su comentario — el catch-all usa
+       * OR, no "más específico gana": un `if false` aquí no basta solo).
+       */
+      match /audit_log/{auditId} {
+        allow read: if esOwnerOEditor(orgId);
+        allow create: if false; // Solo Admin SDK vía auditLogService
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      /**
        * resumen_jornada — calculado automáticamente al registrar marcajes.
        * Escrito exclusivamente por /api/asistencia/marcar (Admin SDK) desde
        * jul-2026 (antes: `allow write: if isAuth()`, cualquier sesión).
@@ -202,7 +247,7 @@ service cloud.firestore {
         allow write: if esOwnerOEditor(orgId)
           && !(path[0] in [
             'marcajes_asistencia', 'asistencia_tails',
-            'audit_log_asistencia', 'resumen_jornada'
+            'audit_log_asistencia', 'resumen_jornada', 'audit_log'
           ]);
       }
     }
@@ -286,25 +331,86 @@ service cloud.firestore {
     //  deprecada con 0 documentos. La canónica es 'liquidaciones_sueldo'
     //  vía HRRepository (ver DATA_MODEL.md).
     //
+    //  'liquidaciones_sueldo', 'finanzas_facturacion', 'finanzas_cuentas_bancarias',
+    //  'finanzas_movimientos_bancarios', 'finanzas_presupuestos' y
+    //  'cuentas_por_cobrar' se SACARON de esta lista (ago-2026, hallazgo de
+    //  gobernanza B2B): tienen su propio bloque match más abajo que exige
+    //  además tieneRolAplicacion() — nómina y datos financieros no deben
+    //  quedar accesibles a cualquier editor solo por serlo. Deben mantenerse
+    //  fuera de este whitelist para que sus reglas dedicadas sean las únicas
+    //  que apliquen (ver nota sobre el comportamiento OR de Firestore más
+    //  arriba, junto al catch-all de organizaciones/{orgId}/**).
     function esColeccionPlanaConTenancy(collectionId) {
       return collectionId in [
         'activos_inventario', 'activos_maquinaria', 'activos_traslados', 'apus',
         'asistencia_diaria', 'audit_logs', 'configuracion_parametros',
         'configuracion_usuarios', 'contratos_trabajo', 'crm_clientes',
-        'crm_contratos', 'crm_postventa', 'crm_propuestas', 'cuentas_por_cobrar',
+        'crm_contratos', 'crm_postventa', 'crm_propuestas',
         'empresa_actas_directorio', 'empresa_auditorias_internas',
         'empresa_objetivos', 'expediente_docs',
-        'finanzas_cuentas_bancarias', 'finanzas_facturacion',
-        'finanzas_movimientos_bancarios', 'finanzas_presupuestos', 'finiquitos',
+        'finiquitos',
         'ito_informes', 'legal_auditorias', 'legal_contratos', 'legal_garantias',
         'legal_juicios', 'legal_normativas',
-        'liquidaciones_sueldo', 'mantenciones',
+        'mantenciones',
         'memoria_tecnica', 'no_conformidades', 'ordenes_compra',
         'partes_diarios', 'permisos_dom', 'presupuestos',
         'presupuestos_historial', 'proyectos', 'quality_checklists', 'rdis',
         'recepciones_dom', 'resources', 'rrhh_tratos', 'sence_capacitaciones',
         'subcontratos', 'trabajadores', 'vacaciones'
       ];
+    }
+
+    /**
+     * Colecciones sensibles restringidas también por rolAplicacion — nómina
+     * y finanzas. Mismo modelo de tenancy que esColeccionPlanaConTenancy()
+     * (campo organizationId o empresaId, nunca ambos) pero exige además que
+     * el rol granular del usuario esté en la lista permitida para ese tipo
+     * de dato (ver PERMISSIONS en src/lib/domain/rbac/permissions.ts, del
+     * que esta lista es un espejo intencional — mantenerlas sincronizadas).
+     */
+    function esColeccionSensibleConRol(collectionId) {
+      return collectionId in [
+        'liquidaciones_sueldo', 'finanzas_facturacion',
+        'finanzas_cuentas_bancarias', 'finanzas_movimientos_bancarios',
+        'finanzas_presupuestos', 'cuentas_por_cobrar'
+      ];
+    }
+
+    function rolesPermitidos(collectionId) {
+      return collectionId == 'liquidaciones_sueldo'
+        ? ['SUPER_ADMIN', 'ADMIN', 'RRHH', 'CONTADOR']
+        : ['SUPER_ADMIN', 'ADMIN', 'CONTADOR', 'GERENTE_PROYECTO'];
+    }
+
+    match /{collectionId}/{docId} {
+      allow read: if esColeccionSensibleConRol(collectionId)
+        && tieneRolAplicacion(rolesPermitidos(collectionId))
+        && (
+          ('organizationId' in resource.data && !('empresaId' in resource.data) && isMiembro(resource.data.organizationId)) ||
+          ('empresaId' in resource.data && !('organizationId' in resource.data) && isMiembro(resource.data.empresaId))
+        );
+      allow create: if esColeccionSensibleConRol(collectionId)
+        && tieneRolAplicacion(rolesPermitidos(collectionId))
+        && (
+          ('organizationId' in request.resource.data && !('empresaId' in request.resource.data) && esOwnerOEditor(request.resource.data.organizationId)) ||
+          ('empresaId' in request.resource.data && !('organizationId' in request.resource.data) && esOwnerOEditor(request.resource.data.empresaId))
+        );
+      allow update: if esColeccionSensibleConRol(collectionId)
+        && tieneRolAplicacion(rolesPermitidos(collectionId))
+        && (
+          ('organizationId' in resource.data && !('empresaId' in resource.data) && esOwnerOEditor(resource.data.organizationId)) ||
+          ('empresaId' in resource.data && !('organizationId' in resource.data) && esOwnerOEditor(resource.data.empresaId))
+        )
+        && (
+          ('organizationId' in request.resource.data && !('empresaId' in request.resource.data) && request.resource.data.organizationId == resource.data.organizationId) ||
+          ('empresaId' in request.resource.data && !('organizationId' in request.resource.data) && request.resource.data.empresaId == resource.data.empresaId)
+        );
+      allow delete: if esColeccionSensibleConRol(collectionId)
+        && tieneRolAplicacion(rolesPermitidos(collectionId))
+        && (
+          ('organizationId' in resource.data && !('empresaId' in resource.data) && esOwnerOEditor(resource.data.organizationId)) ||
+          ('empresaId' in resource.data && !('organizationId' in resource.data) && esOwnerOEditor(resource.data.empresaId))
+        );
     }
 
     /**
