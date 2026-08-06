@@ -1,3 +1,12 @@
+/**
+ * Sentry — inicialización del cliente (browser).
+ *
+ * Migrado desde `sentry.client.config.ts` (06-ago-2026): esa convención está
+ * deprecada en @sentry/nextjs a favor de `instrumentation-client.ts`, y deja
+ * de funcionar del todo con Turbopack (advertencia explícita del propio SDK
+ * en build — este proyecto ya usa Turbopack, ver `next.config.ts`). Mismo
+ * contenido exacto, solo el archivo cambió de lugar/convención.
+ */
 import * as Sentry from "@sentry/nextjs";
 
 Sentry.init({
@@ -35,3 +44,7 @@ Sentry.init({
     return event;
   },
 });
+
+// Requerido por @sentry/nextjs para instrumentar navegaciones client-side
+// (el SDK lo pide explícitamente en consola si falta).
+export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;

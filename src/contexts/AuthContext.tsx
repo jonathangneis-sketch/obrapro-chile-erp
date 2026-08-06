@@ -14,6 +14,8 @@ import {
 } from "firebase/auth";
 import { auth, googleProvider, db } from "@/lib/firebase";
 import { organizacionService } from "@/lib/services/organizacionService";
+import { clearOfflineQueue } from "@/lib/services/offlineQueueService";
+import { clearActiveProject } from "@/lib/utils/storage";
 import { orgPersonalId } from "@/types/organizacion";
 import type { SesionActiva } from "@/types/organizacion";
 import type { RolObrasPro } from "@/types/core";
@@ -501,6 +503,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = async () => {
     try {
+      if (auth.currentUser) {
+        await clearOfflineQueue();
+      }
+      clearActiveProject();
       setUser(null);
       setSesion(null);
       document.cookie = "guest_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";

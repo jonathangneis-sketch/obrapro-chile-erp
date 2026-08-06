@@ -13,6 +13,24 @@ const withPWA = withPWAInit({
   },
 });
 
+// SEGURIDAD (auditoría 06-ago-2026, P1-3): 'unsafe-eval' se acota a desarrollo
+// — Turbopack/HMR y algunas herramientas de dev lo necesitan, producción no.
+// ⚠ Verificado con build (`npm run build`) pero NO con un navegador real
+// contra un servidor de producción (`npm run build && npm run start`) —
+// falta confirmar en consola que Leaflet (mapas) y html2canvas (export a
+// imagen) no lo necesiten en runtime antes de mergear esto con confianza.
+//
+// 'unsafe-inline' en script-src SIGUE en ambos entornos — quitarlo requiere
+// nonces dinámicos por request (src/proxy.ts ya genera un
+// crypto.randomUUID() para X-Request-ID; el mismo mecanismo podría
+// reusarse para inyectar un nonce en cada respuesta y en cada <script>
+// inline del árbol de Next.js). Fuera de alcance de este fix — documentado,
+// no resuelto.
+const isDev = process.env.NODE_ENV === "development";
+const scriptSrc = isDev
+  ? "'self' 'unsafe-eval' 'unsafe-inline' https://*.googleapis.com https://*.gstatic.com https://apis.google.com https://unpkg.com"
+  : "'self' 'unsafe-inline' https://*.googleapis.com https://*.gstatic.com https://apis.google.com https://unpkg.com";
+
 const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -30,7 +48,7 @@ const securityHeaders = [
     key: "Content-Security-Policy",
     value: [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://*.googleapis.com https://*.gstatic.com https://apis.google.com https://unpkg.com",
+      `script-src ${scriptSrc}`,
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com",
       "font-src 'self' https://fonts.gstatic.com",
       // Firebase Storage + CDN images + OpenStreetMap tiles (Leaflet)
