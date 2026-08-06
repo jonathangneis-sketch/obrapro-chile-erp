@@ -3,6 +3,7 @@ import { Inter, Outfit, JetBrains_Mono } from "next/font/google";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ThemeBootstrap } from "@/components/ui/ThemeBootstrap";
 import { DebugErrorBoundary } from "@/components/DebugErrorBoundary";
+import { CookieNotice } from "@/components/ui/CookieNotice";
 import "@/app/globals.css";
 import { cn } from "@/lib/utils";
 
@@ -185,6 +186,7 @@ export default function RootLayout({
             <DebugErrorBoundary>{children}</DebugErrorBoundary>
           </ThemeBootstrap>
         </AuthProvider>
+        <CookieNotice />
       </body>
     </html>
   );

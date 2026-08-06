@@ -117,31 +117,36 @@ export default function EmpresaPerfilPage() {
     try {
       if (!auth.currentUser) throw new Error("No hay usuario activo.");
 
-      // En un SaaS real (Soft-delete): Se cambiaría el estado del documento a 'eliminado'
-      // Por ahora, usamos auth.currentUser.delete() para borrar el login de Firebase Auth
-      await auth.currentUser.delete();
+      // Borrado real server-side (Admin SDK) — antes esto solo llamaba a
+      // auth.currentUser.delete() (borraba únicamente la credencial de
+      // login) y mostraba "Se ha ejercido el Derecho al Olvido" sin tocar
+      // ningún dato en Firestore. Ver api/auth/delete-account/route.ts.
+      const idToken = await auth.currentUser.getIdToken();
+      const res = await fetch("/api/auth/delete-account", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "No se pudo eliminar la cuenta.");
+      }
 
       toast.success(
-        "Cuenta eliminada exitosamente. Se ha ejercido el Derecho al Olvido.",
+        data.datosOrganizacionEliminados
+          ? "Cuenta y todos los datos de tu organización fueron eliminados. Se ha ejercido el Derecho al Olvido."
+          : "Tu cuenta fue eliminada. Como tu organización tiene otros miembros, sus datos compartidos se mantienen intactos.",
       );
       setTimeout(() => {
         window.location.href = "/";
       }, 1500);
     } catch (error) {
       console.error("Error al eliminar cuenta:", error);
-      const code =
-        error instanceof Error && "code" in error
-          ? (error as { code?: string }).code
-          : undefined;
-      if (code === "auth/requires-recent-login") {
-        toast.error(
-          "Por seguridad, debes cerrar sesión, volver a ingresar e intentarlo nuevamente.",
-        );
-      } else {
-        toast.error(
-          "Hubo un problema al eliminar la cuenta. Contáctanos para asistencia manual.",
-        );
-      }
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Hubo un problema al eliminar la cuenta. Contáctanos para asistencia manual.",
+      );
     } finally {
       setDeleting(false);
       setShowDeleteModal(false);
