@@ -89,6 +89,8 @@ function nuevoAlimentador(): AlimentadorSEC {
     longitudM: 0,
     fases: 1,
     tensionNominal: 220,
+    temperaturaAmbC: 25,
+    numCondDucto: 2,
     potenciaTotalW: 0,
     factorDemanda: 1,
     potenciaDemandadaW: 0,

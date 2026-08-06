@@ -28,6 +28,7 @@ import type {
   CircuitAuditResult,
   AlimentadorResult,
   RICType,
+  TipoEdificio,
 } from "@/lib/engines/electric";
 import type { SECLicenseType } from "./secLicenseTypes";
 
@@ -57,6 +58,13 @@ export interface PlanillaHeader {
 
   // ── Datos de la instalación ──────────────────────────────────────────────
   tipoPropiedad: "propia" | "arrendada" | "comodato";
+  /**
+   * Determina el factor de demanda RIC N°3 Tabla 3.1 aplicado por
+   * `ElectricalEngine.calculateFeeder` a cada alimentador — se quedó fuera
+   * de la Fase 1 por error (el schema del diseño original sí lo traía) y
+   * se corrige acá, en Fase 2, al conectar el motor unificado.
+   */
+  tipoEdificio: TipoEdificio;
   destinoInstalacion: string;
   numeroPisos: number;
   superficieM2: number;
@@ -154,6 +162,10 @@ export interface AlimentadorSEC {
   longitudM: number;
   fases: 1 | 3;
   tensionNominal: 220 | 380;
+  /** °C ambiente en el trayecto — afecta el factor de corrección f_t (RIC N°4 Tabla 4.2). */
+  temperaturaAmbC: number;
+  /** N° de conductores activos agrupados en el mismo ducto — afecta f_n (RIC N°4 Tabla 4.3). */
+  numCondDucto: number;
 
   // ── Resultado del cálculo (Fase 2) ─────────────────────────────────────
   potenciaTotalW: number;
@@ -288,6 +300,7 @@ export function crearHeaderVacio(): PlanillaHeader {
     emailInstalador: "",
     telefonoInstalador: "",
     tipoPropiedad: "propia",
+    tipoEdificio: "VIVIENDA",
     destinoInstalacion: "",
     numeroPisos: 1,
     superficieM2: 0,

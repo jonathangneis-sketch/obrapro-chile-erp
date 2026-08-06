@@ -1301,10 +1301,28 @@ Tests: `src/__tests__/secPlanillaElectrica.test.ts` (18 tests — catálogo de
 licencias + mutaciones puras del store). `npx tsc --noEmit` limpio, suite
 completa 389/389, `npm run lint` sin errores en los archivos nuevos.
 
-### Fase 2: Motor Unificado (2 días)
-- [ ] Crear `electricUnified.ts` (orquesta todos los motores existentes)
-- [ ] Implementar `tierra.ts` (cálculo PAT completo)
-- [ ] Tests unitarios con Vitest para cada motor
+### Fase 2: Motor Unificado (2 días) — ✅ Parcial 06-ago-2026 (tableros + alimentadores; tierra diferida)
+
+- [x] Crear `electricUnified.ts` (orquesta los motores existentes) —
+      `src/lib/domain/electric/electricUnified.ts`. `auditarTablero()` +
+      `auditarAlimentador()` + `auditarPlanillaCompleta()`. Corrección de
+      paso: `PlanillaHeader` se había quedado sin `tipoEdificio` en Fase 1
+      (el schema original sí lo traía) — necesario para el factor de
+      demanda RIC N°3 Tabla 3.1 de `calculateFeeder`. Se agregó también
+      `temperaturaAmbC`/`numCondDucto` a `AlimentadorSEC` (inputs que el
+      motor exige y el schema de Fase 1 no tenía).
+- [ ] Implementar `tierra.ts` (cálculo PAT completo) — **diferido**.
+      `ElectricalEngine` no tiene ningún método de resistencia de puesta a
+      tierra hoy (verificado: cero menciones de "tierra"/PAT en
+      `electric.ts` fuera del conductor de protección de circuitos). No es
+      "ampliar existente" como decía el plan — es escribir un motor nuevo
+      desde cero (fórmula de electrodo vertical, Dwight, etc.). Se deja
+      para su propia pasada en vez de improvisarlo dentro de esta.
+- [x] Tests unitarios con Vitest — `src/__tests__/electricUnified.test.ts`
+      (8 tests: mapeo circuito↔resultado sin cruces, ΔV, factor de demanda,
+      inmutabilidad). No revalidan límites normativos (ya cubiertos por
+      `electric.test.ts`) — solo la orquestación.
+- Cortocircuito/IRVE/Solar FV quedan en Fase 3 tal como estaba planeado.
 
 ### Fase 3: Motor de Cortocircuito + IRVE + Solar FV (2 días)
 - [ ] `cortocircuito.ts` — IEC 60909 (verificar статьи RIC aplicables)
