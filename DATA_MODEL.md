@@ -63,6 +63,14 @@ Subcolecciones bajo `proyectos/{projectId}/...`:
   el barrido de código muerto de ago-2026 y se eliminó, 05-ago-2026.)
 - `cronograma`, `plan_semanal`, `subcontratos`, `estados_de_pago`,
   `aprobaciones_pago`, `sso_*`, `bodega`, `asistencia`, `audit_logs`, …
+- `planillas_electricas` — Planilla Eléctrica SEC (esquema `PlanillaElectricaSEC`
+  de `@/lib/domain/electric/secPlanillaTypes`, vía `PlanillaElectricaRepository`,
+  ago-2026, Fase 1 de `docs/ARQUITECTURA_PLANILLA_ELECTRICA_SEC.md`). Cubierta
+  por el catch-all `match /proyectos/{proyectoId}/{path=**}` — sin reglas
+  propias. Documento por proyecto (TE1-TE5/TM/TC): tableros, alimentadores,
+  tierra, cargas especiales (IRVE/Solar FV). Fase 1 = solo tipos + CRUD +
+  store; el motor de cálculo y la migración de la UI existente
+  (`electrico/page.tsx`) quedan para Fase 2+ — ver el doc de arquitectura.
 
 **Excepción pragmática documentada:** `proyectos/{id}` vive en raíz (no bajo
 `organizaciones/`) con campo `organizationId`. Migrar sus ~27 puntos de uso no
