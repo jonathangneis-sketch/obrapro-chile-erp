@@ -96,31 +96,43 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const batch = adminDb().batch();
-
-    // 2. Eliminar del mapa members de la organización
-    batch.update(orgRef, {
-      [`members.${targetUid}`]: FieldValue.delete()
+    // 2. Eliminar del mapa members de la organización — operación crítica,
+    // se hace SOLA (no en el mismo batch que los docs de usuario de abajo).
+    await orgRef.update({
+      [`members.${targetUid}`]: FieldValue.delete(),
     });
 
-    // 3. Limpiar los claims en el documento de usuario
-    // Se prefiere `usuarios` pero limpiamos ambos si existen
-    const userDocRef = adminDb().collection("usuarios").doc(targetUid);
-    
-    batch.update(userDocRef, {
+    // 3. Limpiar los claims en el documento de usuario — best-effort REAL.
+    // BUGFIX (auditoría 06-ago-2026, P0-2): la versión original hacía esto
+    // con `batch.update()` sobre `usuarios/{uid}` y `users/{uid}` dentro del
+    // MISMO batch que el paso 2. `update()` rechaza si el doc no existe, y un
+    // batch es atómico — así que remover a un miembro sin perfil en una de
+    // esas dos colecciones (plausible: split-brain users/usuarios documentado
+    // en DATA_MODEL.md, o un invitado que nunca completó el perfil) tiraba
+    // TODO el batch, incluida la eliminación del mapa `members` de arriba: el
+    // miembro NO quedaba removido pese al 200/toast de éxito en la UI. Ahora
+    // cada doc se limpia con `set(..., {merge:true})` (crea si no existe, no
+    // rechaza) y por separado, envuelto en catch — un perfil ausente ya no
+    // bloquea la revocación de acceso, que es la parte que importa.
+    const cleanupData = {
       organizationId: FieldValue.delete(),
       rolAplicacion: FieldValue.delete(),
-      updatedAt: new Date().toISOString()
-    });
-    
-    // Fallback best-effort por si es legacy
-    const legacyUserDocRef = adminDb().collection("users").doc(targetUid);
-    batch.update(legacyUserDocRef, {
-      organizationId: FieldValue.delete(),
-      updatedAt: new Date().toISOString()
-    });
-
-    await batch.commit();
+      updatedAt: new Date().toISOString(),
+    };
+    await adminDb()
+      .collection("usuarios")
+      .doc(targetUid)
+      .set(cleanupData, { merge: true })
+      .catch((err) =>
+        console.error("[/api/org/remove] No se pudo limpiar usuarios/", err),
+      );
+    await adminDb()
+      .collection("users")
+      .doc(targetUid)
+      .set(cleanupData, { merge: true })
+      .catch((err) =>
+        console.error("[/api/org/remove] No se pudo limpiar users/", err),
+      );
 
     // 4. Revocar tokens JWT para invalidar sesiones activas de inmediato
     await adminAuth().revokeRefreshTokens(targetUid);

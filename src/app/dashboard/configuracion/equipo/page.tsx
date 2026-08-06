@@ -172,6 +172,7 @@ export default function EquipoPage() {
   const [loading, setLoading] = useState(true);
   const [revocando, setRevocando] = useState<string | null>(null);
   const [removiendo, setRemoviendo] = useState<string | null>(null);
+  const [confirmandoUid, setConfirmandoUid] = useState<string | null>(null);
 
   // Invitación
   const [showModal, setShowModal] = useState(false);
@@ -260,7 +261,17 @@ export default function EquipoPage() {
 
   const removerMiembro = async (targetUid: string) => {
     if (!user) return;
-    if (!confirm("¿Estás seguro de que quieres remover a este usuario? Perderá acceso inmediatamente.")) return;
+    // Confirmación en dos pasos dentro de la propia UI — sin confirm() nativo
+    // del navegador (bloquea el hilo de render, no se puede estilizar y
+    // rompe la automatización de la app). Primer click arma, segundo ejecuta.
+    if (confirmandoUid !== targetUid) {
+      setConfirmandoUid(targetUid);
+      setTimeout(() => {
+        setConfirmandoUid((cur) => (cur === targetUid ? null : cur));
+      }, 4000);
+      return;
+    }
+    setConfirmandoUid(null);
     setRemoviendo(targetUid);
     try {
       const idToken = await user.getIdToken();
@@ -445,10 +456,23 @@ export default function EquipoPage() {
                       <button
                         onClick={() => void removerMiembro(m.uid)}
                         disabled={removiendo === m.uid}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-red-400 hover:text-red-300 border border-red-400/30 hover:border-red-400/60 px-3 py-1.5 rounded-lg transition-all disabled:opacity-50"
+                        title={
+                          confirmandoUid === m.uid
+                            ? "Perderá acceso inmediatamente — click de nuevo para confirmar"
+                            : undefined
+                        }
+                        className={`inline-flex items-center gap-1 text-xs font-semibold border px-3 py-1.5 rounded-lg transition-all disabled:opacity-50 ${
+                          confirmandoUid === m.uid
+                            ? "text-white bg-red-500 border-red-500 hover:bg-red-600"
+                            : "text-red-400 hover:text-red-300 border-red-400/30 hover:border-red-400/60"
+                        }`}
                       >
                         <X size={12} />
-                        {removiendo === m.uid ? "Removiendo…" : "Remover"}
+                        {removiendo === m.uid
+                          ? "Removiendo…"
+                          : confirmandoUid === m.uid
+                            ? "¿Confirmar?"
+                            : "Remover"}
                       </button>
                     )}
                   </td>
