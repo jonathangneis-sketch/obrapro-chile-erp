@@ -2,6 +2,15 @@ import { describe, it, expect } from "vitest";
 import { HydraulicEngine, LIMITES_HIDRAULICOS } from "@/lib/engines/hydraulic";
 
 describe("Motor Hidráulico — RIDAA/NCh 691", () => {
+  // LIMITES_HIDRAULICOS se importaba pero ningún test lo verificaba — los
+  // límites de velocidad y presión que cita (NCh 2485 Art.5.1.1, RIDAA
+  // Art.3.3) no tenían ninguna protección contra un cambio accidental.
+  it("límites vigentes: V≤2.0 m/s interior, V≤2.5 m/s exterior, P≥7.0 mca (NCh 2485/RIDAA)", () => {
+    expect(LIMITES_HIDRAULICOS.velocidadMaxInteriorMs).toBe(2.0);
+    expect(LIMITES_HIDRAULICOS.velocidadMaxExteriorMs).toBe(2.5);
+    expect(LIMITES_HIDRAULICOS.presionResidualMinMca).toBe(7.0);
+  });
+
   it("calculateQMP: calcula Gasto Máximo Probable basado en unidadesConsumo", () => {
     // Para 10 unidades de consumo: 1.7391 * 10^0.6891
     const qmp = HydraulicEngine.calculateQMP(10);

@@ -48,6 +48,17 @@ describe("calcularDiasRestantes", () => {
 
 // ─── clasificarAlerta ─────────────────────────────────────────────────────────
 describe("clasificarAlerta", () => {
+  // UMBRALES_ALERTA se importaba pero nunca se usaba en este archivo: los
+  // tests de abajo ya usan los límites correctos como literales (7, 15, 30),
+  // pero sin este pin un cambio accidental en el umbral real no lo detectaría
+  // ningún test — solo se notaría si alguien también actualizara a mano cada
+  // literal de aquí abajo.
+  it("umbrales vigentes: crítico ≤7 días, urgente ≤15, próximo ≤30", () => {
+    expect(UMBRALES_ALERTA.CRITICO).toBe(7);
+    expect(UMBRALES_ALERTA.URGENTE).toBe(15);
+    expect(UMBRALES_ALERTA.PROXIMO).toBe(30);
+  });
+
   it("clasifica como critico cuando dias <= 7", () => {
     expect(clasificarAlerta(0)).toBe("critico");
     expect(clasificarAlerta(7)).toBe("critico");
