@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { verifyRequestAuth } from "@/lib/auth/apiAuth";
+import { verifyRequestAuth, denyIfReadOnly } from "@/lib/auth/apiAuth";
 import {
   checkRateLimit,
   getClientIp,
@@ -14,6 +14,12 @@ export async function POST(req: Request) {
   // ── Auth ─────────────────────────────────────────────────────────────────────
   const auth = await verifyRequestAuth(req);
   if (auth.error !== null) return auth.error;
+
+  // SEGURIDAD (07-ago-2026): la subida de archivos es una escritura. Un rol
+  // `lector` ("solo visualización" en la UI de Equipo) no debe poder ingestar
+  // documentos.
+  const forbidden = denyIfReadOnly(auth.role);
+  if (forbidden) return forbidden;
 
   // ── Rate Limiting ─────────────────────────────────────────────────────────────
   const ip = getClientIp(req);

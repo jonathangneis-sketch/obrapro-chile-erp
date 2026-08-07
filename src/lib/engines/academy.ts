@@ -1,4 +1,4 @@
-import { MALLA_OBRAPRO } from "@/data/mallaObraPro";
+import { MALLA_OBRAPRO } from "@/lib/data/mallaObraPro";
 
 export interface AcademicStats {
   totalCourses: number;

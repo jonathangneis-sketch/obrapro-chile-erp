@@ -135,6 +135,16 @@ export interface OrdenCompra {
   actualizadoEn: Date;
   tieneDesviacion?: boolean;
   mensajeDesviacion?: string;
+  /**
+   * true cuando la aprobación de esta OC ya comprometió su costo en las
+   * partidas del presupuesto (`procesarAprobacionCascade`). Actúa como
+   * guardia de idempotencia: si la OC vuelve a pasar por APROBADA, el
+   * compromiso no se aplica dos veces. Ausente en las OC anteriores al
+   * 07-ago-2026 (se trata como `false`).
+   */
+  compromisoAplicado?: boolean;
+  /** Monto efectivamente comprometido al aprobar (suma de ítems con partidaId). */
+  montoComprometido?: number;
 }
 
 export type OrdenCompraInput = Omit<

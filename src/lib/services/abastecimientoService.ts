@@ -112,24 +112,104 @@ export function formatearMonto(
 // ── Triggers de Cascada (Zero Double-Entry) ───────────────────────────────────
 
 /**
- * Cuando se APRUEBA una Orden de Compra, el sistema:
- * 1. Genera la recepción esperada en Bodega.
- * 2. Inyecta el costo comprometido en el Presupuesto Maestro.
+ * Aprobar una Orden de Compra COMPROMETE el dinero en el presupuesto.
+ *
+ * ── Por qué existe (implementación real, 07-ago-2026) ───────────────────────
+ * Esta función era un stub: su docstring prometía "genera la recepción en
+ * Bodega e inyecta el costo comprometido en el Presupuesto Maestro", pero el
+ * cuerpo solo hacía dos `console.log` y un comentario diciendo "en un entorno
+ * de producción real, aquí se llama a...". El circuito Compras → Presupuesto
+ * estaba abierto.
+ *
+ * El efecto práctico de tenerlo abierto: el presupuesto solo se enteraba del
+ * gasto cuando el material llegaba FÍSICAMENTE (vía
+ * `bodegaRepository.procesarRecepcionOC`, que sí es real). Si se aprobaban
+ * varias OC grandes seguidas, el presupuesto seguía viéndose sano hasta que
+ * llegaban todas juntas — justo el escenario que produce un sobregiro.
+ *
+ * ── Qué hace ────────────────────────────────────────────────────────────────
+ * Acumula `costoComprometido` en cada partida (`presupuesto_partidas`) según
+ * los ítems de la OC que declaran `partidaId`. Todo en un `writeBatch`: o se
+ * aplica la OC completa o no se aplica nada, nunca a medias.
+ *
+ * `costoComprometido` es intencionalmente un campo SEPARADO de
+ * `costoIncurridoTotal` (que escribe bodegaRepository al consumir material).
+ * Son dos momentos distintos del dinero y no deben sumarse en el mismo campo:
+ *   - comprometido = aprobado, aún no recibido  → deja de estar disponible
+ *   - incurrido    = consumido en la obra       → costo real ejecutado
+ * Mezclarlos haría contar el mismo peso dos veces.
+ *
+ * ⚠ Los ítems SIN `partidaId` no se imputan a ninguna partida (el campo es
+ * opcional en `ItemOC`). Se informan en el retorno para que la UI pueda
+ * advertirlo en vez de perder el dato en silencio.
+ *
+ * @returns Resumen de lo aplicado, para que el llamador informe al usuario.
  */
 export async function procesarAprobacionCascade(
   ocId: string,
   proyectoId: string,
   totales: TotalesOC,
   items: ItemOC[],
-): Promise<void> {
-  // Simulamos el impacto arquitectónico para el MVP:
-  console.log(
-    `[TRIGGER OMNIBAR] OC ${ocId} aprobada. Inyectando $${totales.total} al Presupuesto del Proyecto ${proyectoId}...`,
-  );
-  console.log(
-    `[TRIGGER OMNIBAR] Generando ${items.length} ítems en Bodega en estado 'ESPERANDO_RECEPCION'...`,
+): Promise<{
+  partidasAfectadas: number;
+  montoComprometido: number;
+  itemsSinPartida: number;
+}> {
+  const { db } = await import("@/lib/firebase");
+  const { doc, writeBatch, increment, serverTimestamp } = await import(
+    "firebase/firestore"
   );
 
-  // En un entorno de producción real, aquí se llama a bodegaRepository.crearRecepcionEsperada()
-  // y a presupuestoMaestroRepository.agregarCostoComprometido().
+  // Agrupar por partida: una OC puede traer varias líneas de la misma partida.
+  const porPartida = new Map<string, number>();
+  let itemsSinPartida = 0;
+
+  for (const item of items) {
+    if (!item.partidaId) {
+      itemsSinPartida++;
+      continue;
+    }
+    porPartida.set(
+      item.partidaId,
+      (porPartida.get(item.partidaId) ?? 0) + item.total,
+    );
+  }
+
+  if (porPartida.size === 0) {
+    return {
+      partidasAfectadas: 0,
+      montoComprometido: 0,
+      itemsSinPartida,
+    };
+  }
+
+  const batch = writeBatch(db);
+  let montoComprometido = 0;
+
+  for (const [partidaId, monto] of porPartida) {
+    batch.update(
+      doc(db, "proyectos", proyectoId, "presupuesto_partidas", partidaId),
+      {
+        costoComprometido: increment(monto),
+        actualizadoEn: serverTimestamp(),
+      },
+    );
+    montoComprometido += monto;
+  }
+
+  // Marca en la OC que su compromiso ya fue aplicado. Sirve de guardia de
+  // idempotencia para el llamador: reaprobar no debe comprometer dos veces.
+  batch.update(doc(db, "ordenes_compra", ocId), {
+    compromisoAplicado: true,
+    compromisoAplicadoEn: serverTimestamp(),
+    montoComprometido,
+  });
+
+  await batch.commit();
+
+  return {
+    partidasAfectadas: porPartida.size,
+    montoComprometido,
+    itemsSinPartida,
+  };
 }

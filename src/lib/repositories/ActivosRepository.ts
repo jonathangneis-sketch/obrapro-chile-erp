@@ -7,6 +7,7 @@ import {
   query,
   where,
   serverTimestamp,
+  increment,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
@@ -32,8 +33,28 @@ export class ActivosRepository {
     return { id: docRef.id, ...data, organizationId: orgId };
   }
 
-  async updateStock(id: string, stockActual: number) {
-    await updateDoc(doc(db, "activos_inventario", id), { stockActual });
+  /**
+   * Ajusta el stock por DELTA, no por valor absoluto.
+   *
+   * ⚠ BUG CORREGIDO (07-ago-2026): antes era
+   *     updateStock(id, stockActual) → updateDoc(..., { stockActual })
+   * es decir, sobreescribía el stock con un valor calculado en el cliente.
+   * Eso es una condición de carrera clásica ("lost update"): si dos personas
+   * leen stock=10 y una suma 5 y otra resta 3, ambas escriben un absoluto
+   * (15 y 7) y la última en llegar borra el efecto de la otra — el stock
+   * queda mal y sin rastro de por qué.
+   *
+   * `increment()` resuelve el delta en el SERVIDOR de forma atómica, así que
+   * las operaciones concurrentes se acumulan en vez de pisarse. Es el mismo
+   * criterio que ya usa `bodegaRepository` (ver su cabecera: "stockActual
+   * siempre se modifica con FieldValue.increment").
+   *
+   * @param delta Cantidad a sumar (positiva) o restar (negativa).
+   */
+  async ajustarStock(id: string, delta: number) {
+    await updateDoc(doc(db, "activos_inventario", id), {
+      stockActual: increment(delta),
+    });
   }
 
   // --- Maquinaria ---

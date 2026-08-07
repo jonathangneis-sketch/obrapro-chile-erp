@@ -10,6 +10,30 @@ import type { Timestamp } from "firebase/firestore";
 export interface ItemBodega {
   id: string;
   proyectoId: string;
+  /**
+   * Vínculo al maestro de recursos (`Resource.id` de `@/types/apu`, colección
+   * `organizaciones/{orgId}/recursos`).
+   *
+   * ── Por qué existe (07-ago-2026) ──────────────────────────────────────────
+   * Hasta ahora el único nexo entre el catálogo de precios (lo que el APU
+   * usa para presupuestar) y la bodega (lo que físicamente hay) era el campo
+   * `nombre`, texto libre. Es decir: "Cemento Portland 25kg" en el APU y
+   * "Cemento Portland 25 kg" en bodega (un espacio de diferencia) eran dos
+   * materiales distintos para el sistema, sin que nada lo advirtiera.
+   *
+   * Consecuencia: no se podía responder con certeza "¿cuánto del cemento
+   * presupuestado llevo consumido?", que es justamente la pregunta que
+   * justifica el circuito APU → Compra → Bodega → Costo.
+   *
+   * Opcional a propósito: los ítems creados antes de este cambio no lo
+   * tienen, y no todo lo que entra a bodega proviene del catálogo (compras
+   * puntuales, sobrantes de otra obra). Cuando está presente, es la clave
+   * canónica; `nombre` pasa a ser solo la etiqueta legible.
+   */
+  recursoId?: string;
+  /** Código del recurso (ej. MAT-0001), desnormalizado para listados y
+   *  auditoría — mismo criterio que `itemNombre`/`ocNumero` en MovimientoBodega. */
+  recursoCodigo?: string;
   nombre: string;
   descripcion?: string;
   unidad: string;
