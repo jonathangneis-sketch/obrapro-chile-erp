@@ -131,6 +131,14 @@ export {
   FACTOR_ESPONJAMIENTO,
   FACTOR_COMPACTACION,
   factorPendiente,
+  // Agregados 07-ago-2026: se importan de cubicacionNCh (línea 118-119) y se
+  // usan internamente (hormigón, techumbre) pero no se reexportaban, a
+  // diferencia del resto de constantes normativas de este archivo. Detectado
+  // al escribir cubicacionEngine.test.ts — sin esto, cualquier consumidor
+  // externo (incluidos tests) tiene que duplicar el literal en vez de
+  // importar la fuente única.
+  TRASLAPO_CUBIERTA,
+  MERMA_HORMIGON,
 };
 export type { DiametroAcero, TipoTerreno, TipoLadrillo, TipoBase };
 

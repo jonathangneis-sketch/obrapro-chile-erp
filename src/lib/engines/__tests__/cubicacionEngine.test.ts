@@ -32,6 +32,8 @@ import {
   KG_POR_ML_ACERO,
   LADRILLOS_POR_M2,
   UMBRAL_VANO_M2,
+  MERMA_HORMIGON,
+  TRASLAPO_CUBIERTA,
 } from "../cubicacionEngine";
 
 // ── Contrato normativo: pin de las constantes contra su valor citado ────────
@@ -52,6 +54,12 @@ describe("Contrato normativo (kernel/normativa/cubicacionNCh.ts)", () => {
   });
   it("NCh353:2000 — umbral de descuento de vano: 3.0 m²", () => {
     expect(UMBRAL_VANO_M2).toBe(3.0);
+  });
+  it("práctica CL — merma de colocación de hormigón: 5%", () => {
+    expect(MERMA_HORMIGON).toBe(0.05);
+  });
+  it("práctica CL — traslapo de compra en cubiertas: 10%", () => {
+    expect(TRASLAPO_CUBIERTA).toBe(0.1);
   });
 });
 
