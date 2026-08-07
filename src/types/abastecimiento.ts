@@ -105,6 +105,19 @@ export type MonedaOC = "CLP" | "USD" | "UF";
 export interface ItemOC {
   id: string;
   partidaId?: string; // Vinculación con el APU (opcional temporalmente si hay OC sin APU, pero requerido para escudo)
+  /**
+   * Recurso del catálogo maestro que se está comprando (`Resource.id` de
+   * `@/types/apu`). Cierra la cadena Catálogo → OC → Bodega → Costo.
+   *
+   * Sin este campo, al recibir la OC el material se emparejaba con la bodega
+   * comparando `descripcion` como texto exacto, así que una diferencia de un
+   * espacio creaba un ítem de stock duplicado y silencioso.
+   *
+   * Opcional: las OC anteriores al 07-ago-2026 no lo tienen, y existen
+   * compras puntuales fuera de catálogo.
+   */
+  recursoId?: string;
+  recursoCodigo?: string;
   descripcion: string;
   unidad: string;
   cantidad: number;

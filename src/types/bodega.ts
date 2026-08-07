@@ -91,6 +91,14 @@ export interface MovimientoBodega {
 
 export interface ItemRecepcion {
   itemOCId: string; // id del ItemOC en la OC
+  /**
+   * Recurso del catálogo maestro que se está recibiendo (`Resource.id`).
+   * Se propaga desde `ItemOC.recursoId` y es la clave con la que
+   * `procesarRecepcionOC` identifica el ítem de bodega — ver el comentario de
+   * esa función sobre por qué emparejar por nombre era frágil.
+   */
+  recursoId?: string;
+  recursoCodigo?: string;
   descripcion: string;
   unidad: string;
   cantidadPedida: number;

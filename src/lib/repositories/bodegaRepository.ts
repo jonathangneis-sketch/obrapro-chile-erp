@@ -372,12 +372,23 @@ export async function procesarRecepcionOC(
   for (const itemRec of items) {
     if (itemRec.cantidadRecibida <= 0) continue;
 
-    // Buscar si ya existe un ítem de bodega con ese nombre/descripción
-    // (por simplicidad buscamos por descripcion === nombre del ítem OC)
-    const q = query(
-      bodegaCol(proyectoId),
-      where("nombre", "==", itemRec.descripcion),
-    );
+    // ── Identificación del ítem de bodega ────────────────────────────────────
+    // FIX 07-ago-2026: antes esto era SIEMPRE
+    //     where("nombre", "==", itemRec.descripcion)
+    // es decir, emparejaba el material recibido con el stock existente
+    // comparando texto EXACTO. Una diferencia de un espacio o una tilde
+    // ("Cemento 25kg" vs "Cemento 25 kg") creaba un segundo ítem de bodega en
+    // silencio: el stock quedaba partido en dos fichas y la pregunta "¿cuánto
+    // cemento llevo consumido?" dejaba de tener una respuesta correcta.
+    //
+    // Ahora, cuando la línea de la OC trae `recursoId` (el id del catálogo
+    // maestro), se empareja por ESE id — que es estable y no depende de cómo
+    // alguien escribió la descripción. El emparejamiento por nombre queda
+    // solo como respaldo para las OC anteriores a este cambio y para compras
+    // fuera de catálogo.
+    const q = itemRec.recursoId
+      ? query(bodegaCol(proyectoId), where("recursoId", "==", itemRec.recursoId))
+      : query(bodegaCol(proyectoId), where("nombre", "==", itemRec.descripcion));
     const existing = await getDocs(q);
 
     let itemRef: ReturnType<typeof doc>;
@@ -392,6 +403,12 @@ export async function procesarRecepcionOC(
       itemRef = doc(bodegaCol(proyectoId));
       batch.set(itemRef, {
         proyectoId,
+        // Se estampa el vínculo al catálogo maestro en el momento de crear la
+        // ficha: es la única oportunidad de hacerlo sin intervención manual.
+        ...(itemRec.recursoId ? { recursoId: itemRec.recursoId } : {}),
+        ...(itemRec.recursoCodigo
+          ? { recursoCodigo: itemRec.recursoCodigo }
+          : {}),
         nombre: itemRec.descripcion,
         unidad: itemRec.unidad,
         stockActual: 0,
@@ -411,6 +428,15 @@ export async function procesarRecepcionOC(
       stockActual: increment(itemRec.cantidadRecibida),
       ocReferencia: ocId,
       actualizadoEn: serverTimestamp(),
+      // Backfill oportunista: si la ficha se encontró por nombre (es anterior
+      // a este cambio) pero la línea de la OC sí trae el recurso del catálogo,
+      // se estampa ahora. Así el inventario se va vinculando solo a medida que
+      // se reciben compras, sin necesidad de un script de migración ni de que
+      // alguien edite ficha por ficha.
+      ...(itemRec.recursoId ? { recursoId: itemRec.recursoId } : {}),
+      ...(itemRec.recursoCodigo
+        ? { recursoCodigo: itemRec.recursoCodigo }
+        : {}),
     });
 
     // Movimiento de auditoría
