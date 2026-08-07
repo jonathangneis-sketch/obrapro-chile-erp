@@ -30,7 +30,9 @@ import {
   Layers,
   Settings,
   ShieldAlert,
-  ChevronRight
+  ChevronRight,
+  Kanban,
+  ShoppingCart
 } from "lucide-react";
 
 interface ProyectoView {
@@ -345,6 +347,8 @@ export default function ProyectoResumenPage() {
               { label: "Ejecución", href: `/dashboard/proyectos/${id as string}/ejecucion`, icon: Activity },
               { label: "Calidad", href: `/dashboard/proyectos/${id as string}/calidad`, icon: ShieldAlert },
               { label: "Documentos", href: `/dashboard/proyectos/${id as string}/documentacion`, icon: FileText },
+              { label: "Plan Semanal", href: `/dashboard/proyectos/${id as string}/plan-semanal`, icon: Kanban },
+              { label: "Abastecimiento", href: `/dashboard/proyectos/${id as string}/abastecimiento/aprobaciones`, icon: ShoppingCart },
             ].map((item, i) => (
               <Link key={i} href={item.href} className="bg-[var(--bg-surface)] border border-[var(--border-default)] p-5 rounded-xl flex flex-col items-center justify-center text-center gap-3 hover:bg-[var(--bg-elevated)] hover:border-[var(--primary)] hover:text-[var(--primary)] transition-colors group shadow-sm">
                 <item.icon size={20} className="text-[var(--text-muted)] group-hover:text-blue-600 transition-colors" />
