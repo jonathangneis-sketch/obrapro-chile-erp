@@ -4,10 +4,17 @@
  * UN SOLO ARCHIVO controla los tokens de diseño de toda la aplicación.
  * Cambiar `colors.primary` aquí lo propaga a cada componente.
  *
- * Compatible con:
- *   - Nuevo sistema de layouts (AuthLayout, AppLayout, GlassCard, PageBackground)
- *   - Sistema existente (DashboardShell, Sidebar legacy en /components/kernel/)
- *   - Todos los módulos futuros
+ * Lo que de este archivo está VIVO: `colors` (295 usos), `theme` (84),
+ * `spacing` (25), `glass` (13), `typography`. Eso es el design system real.
+ *
+ * Lo que está MUERTO (secciones 6 y 7, verificado 07-ago-2026): el sistema de
+ * roles/permisos y el registro `NAV_MODULES`. Solo los consume
+ * `components/layouts/AppLayout.tsx`, que no usa ningún archivo de la app.
+ * Ver el detalle en la cabecera de cada sección.
+ *
+ * ⚠ Ojo con el import: coexisten `src/lib/theme.ts` (este archivo) y el
+ * directorio `src/lib/theme/`. El specifier `@/lib/theme` resuelve a ESTE
+ * archivo, no al directorio — ver la nota en `src/contexts/ThemeContext.tsx`.
  */
 
 // ─── 1. Colores ───────────────────────────────────────────────────────────────
@@ -94,7 +101,23 @@ export const breakpoints = {
 } as const;
 
 // ─── 6. Roles y Permisos ──────────────────────────────────────────────────────
-// Agregar un nuevo rol aquí basta; AppLayout lo gestiona automáticamente.
+//
+// ⚠ CÓDIGO MUERTO — NO USAR. VERIFICADO 07-ago-2026.
+//
+// `UserRole`, `Permission`, `ROLE_PERMISSIONS` y `hasPermission()` no tienen
+// ningún consumidor en la aplicación: su único uso está en
+// `components/layouts/AppLayout.tsx`, y ese layout no lo importa ningún
+// archivo (el dashboard se arma con `kernel/Sidebar.tsx` sobre
+// `DashboardShell`). El comentario que había aquí decía "Agregar un nuevo rol
+// aquí basta; AppLayout lo gestiona automáticamente" — falso: agregar un rol
+// aquí no tiene ningún efecto visible en la app.
+//
+// El RBAC REAL y vigente vive en `src/lib/domain/rbac/permissions.ts`
+// (mapa PERMISSIONS + `usePermissions().canAccess()`), y además se aplica
+// server-side en `firestore.rules` vía el claim `rolAplicacion`.
+//
+// Se conserva temporalmente para no romper `AppLayout.tsx` mientras se decide
+// si ese componente se elimina. No agregar usos nuevos.
 export type UserRole =
   | "admin"
   | "supervisor"
@@ -158,8 +181,25 @@ export function hasPermission(role: UserRole, permission: Permission): boolean {
   return ROLE_PERMISSIONS[role]?.includes(permission) ?? false;
 }
 
-// ─── 7. Módulos de Navegación (fuente de verdad única) ────────────────────────
-// Agregar un módulo aquí lo registra en Sidebar y AppLayout automáticamente.
+// ─── 7. Módulos de Navegación ─────────────────────────────────────────────────
+//
+// ⚠ CÓDIGO MUERTO Y COMENTARIO FALSO CORREGIDO — VERIFICADO 07-ago-2026.
+//
+// Este bloque decía ser la "fuente de verdad única" de la navegación y
+// afirmaba: "Agregar un módulo aquí lo registra en Sidebar y AppLayout
+// automáticamente". Las dos afirmaciones eran FALSAS y peligrosas: quien
+// agregara un módulo siguiendo esa instrucción no lo vería aparecer en ningún
+// lado, y sin ningún error que se lo advirtiera.
+//
+// La navegación REAL se declara en `src/components/kernel/Sidebar.tsx`:
+//   - `MAIN_NAV`        → menú global
+//   - `PROJECT_GROUPS`  → menú dentro de un proyecto
+//
+// `NAV_MODULES` (47 entradas) solo lo consume `components/layouts/AppLayout.tsx`,
+// que a su vez no lo usa ningún archivo de la aplicación.
+//
+// PARA AGREGAR UN MÓDULO AL MENÚ: editar `MAIN_NAV` o `PROJECT_GROUPS` en
+// `src/components/kernel/Sidebar.tsx`. No aquí.
 import {
   LayoutDashboard,
   Box,
