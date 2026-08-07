@@ -71,8 +71,13 @@ const INTEGRACIONES: IntegConfig[] = [
   {
     id: "sii-dte",
     nombre: "SII — DTE (Factura Electrónica)",
+    // TEXTO CORREGIDO 07-ago-2026: decía "Emisión y recepción de Documentos
+    // Tributarios Electrónicos", y hoy el sistema no hace ninguna de las dos.
+    // Falta CAF/folios, TED, firma digital, envío al SII y acuse — es decir,
+    // los 6 requisitos, no un ajuste. Prometerlo en la pantalla de
+    // integraciones lleva a un usuario a creer que puede facturar desde aquí.
     descripcion:
-      "Emisión y recepción de Documentos Tributarios Electrónicos. Requiere certificado digital y folios vigentes del SII.",
+      "Integración en desarrollo — todavía no emite ni recibe DTE. Requerirá certificado digital y folios vigentes del SII.",
     icon: FileText,
     color: "#2563eb",
     status: "not_configured",

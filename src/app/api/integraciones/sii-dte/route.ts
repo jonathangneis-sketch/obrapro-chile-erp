@@ -1,14 +1,36 @@
 /**
- * OBRAPRO CHILE — API: SII DTE Generator
+ * OBRAPRO CHILE — API: borrador de XML DTE (NO APTO PARA EMISIÓN)
  * POST /api/integraciones/sii-dte
  * Body: { tipo: 33|39|61, datos: DatosFactura }
  *
- * Genera el XML DTE según SII Chile (Resolución Ex. SII N°45 de 2003).
- * ✅ Auth + Rate limit + Sanitización
+ * ⚠ ESTO NO EMITE DOCUMENTOS TRIBUTARIOS. LEER ANTES DE USAR.
  *
- * NOTA: La firma digital requiere certificado .pfx del SII.
- * Esta implementación genera el XML base (SOII formato). La firma
- * se aplica con la librería node-libxmljs o sii-firma en producción.
+ * La cabecera anterior decía "Genera el XML DTE según SII Chile (Resolución
+ * Ex. SII N°45 de 2003)". Esa afirmación era falsa y se corrige aquí
+ * (07-ago-2026): un DTE conforme a esa resolución exige seis piezas, y de
+ * las seis hay CERO implementadas:
+ *
+ *   1. CAF (Código de Autorización de Folios)  → no existe
+ *   2. TED (Timbre Electrónico del Documento)  → no existe
+ *   3. Firma digital con certificado           → no existe
+ *   4. Envío al SII (maullin/palena)           → no existe
+ *   5. Acuse de recibo / estado del documento  → no existe
+ *   6. Registro de Compras y Ventas (RCV)      → no existe
+ *
+ * Lo que esta ruta produce es un XML **con la forma** de un DTE: encabezado,
+ * emisor, receptor, totales y detalle. Sirve como borrador o para desarrollo
+ * del formato. Un documento sin timbre ni firma no tiene ninguna validez
+ * tributaria y el SII lo rechaza.
+ *
+ * Además, ningún componente de la aplicación llama a esta ruta hoy
+ * (verificado por grep, ago-2026): existe, pero está desconectada.
+ *
+ * Para emitir de verdad hay dos caminos, y ambos son proyecto aparte:
+ *   a) integrar un proveedor DTE ya certificado, o
+ *   b) certificar ObraPro ante el SII (set de pruebas → simulación →
+ *      intercambio → muestras de impresión → registro como emisor).
+ *
+ * ✅ Lo que sí tiene: Auth + rate limit + sanitización de entradas.
  */
 
 import { NextRequest, NextResponse } from "next/server";

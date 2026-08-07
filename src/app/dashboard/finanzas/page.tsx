@@ -30,11 +30,16 @@ interface ModuleConfig {
 const MODULES: ModuleConfig[] = [
   {
     title: "Facturación",
-    description: "Centro de facturación electrónica e integración con SII.",
+    // TEXTO CORREGIDO 07-ago-2026: decía "Centro de facturación electrónica e
+    // integración con SII" con el rótulo "DTE · Res. SII". No existe
+    // integración con el SII: este módulo es un registro contable manual de
+    // facturas emitidas y recibidas. El rótulo normativo sugería validez
+    // tributaria que el sistema no tiene.
+    description: "Registro de facturas emitidas y recibidas (ingreso manual).",
     href: "/dashboard/finanzas/facturacion",
     icon: FileText,
     accent: "blue",
-    normativa: "DTE · Res. SII",
+    normativa: "Registro interno",
     group: "ingresos",
   },
   {

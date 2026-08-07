@@ -201,8 +201,15 @@ export default function FacturacionPage() {
               Facturación (DTEs)
             </h1>
           </div>
+          {/*
+            TEXTO CORREGIDO 07-ago-2026: decía "...emitidas (Por Cobrar) y
+            recibidas (Por Pagar) del SII". Ninguna factura proviene del SII:
+            todas se ingresan a mano en esta misma pantalla. No existe descarga
+            del Registro de Compras y Ventas ni conexión con el Servicio.
+          */}
           <p className="text-[14px] text-[var(--text-secondary)] font-medium max-w-xl mb-4 mt-0">
-            Control de facturas emitidas (Por Cobrar) y recibidas (Por Pagar) del SII.
+            Registro manual de facturas emitidas (Por Cobrar) y recibidas (Por Pagar).
+            Sin conexión con el SII — los documentos se ingresan a mano.
           </p>
 
           <div className="relative w-full sm:w-[320px]">

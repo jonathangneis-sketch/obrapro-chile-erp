@@ -36,14 +36,40 @@ export class PreviredService {
       throw new Error("No hay trabajadores registrados en la organización.");
     }
 
-    // UF del día para aplicar el tope imponible real (90 UF) — best-effort:
-    // si mindicador.cl no responde, se genera el archivo sin tope aplicado
-    // en vez de fallar la exportación completa.
-    let valorUF: number | null = null;
+    /**
+     * UF del día — necesaria para aplicar los topes imponibles legales
+     * (90 UF general, 135,2 UF cesantía).
+     *
+     * ⚠ CORREGIDO 07-ago-2026 — antes esto era "best-effort": si
+     * mindicador.cl no respondía se seguía adelante con `valorUF = null`, y
+     * más abajo el cálculo caía a `base` SIN TOPE. Es decir, se generaba y
+     * descargaba un archivo Previred donde a todo trabajador que gana más de
+     * 90 UF se le calculaban las cotizaciones sobre la remuneración completa
+     * en vez de sobre el tope legal — declaración previsional incorrecta,
+     * emitida en silencio, sin que el usuario tuviera forma de notarlo.
+     *
+     * Un archivo de nómina mal calculado es peor que no tener archivo: se
+     * paga de más (o el archivo se rechaza) y el error se descubre semanas
+     * después. Ahora falla ruidosamente y el usuario puede reintentar cuando
+     * el servicio de indicadores responda.
+     */
+    let valorUF: number;
     try {
       valorUF = (await obtenerIndicadoresChile()).uf;
     } catch (e) {
-      console.warn("[PreviredService] No se pudo obtener UF del día:", e);
+      console.error("[PreviredService] No se pudo obtener la UF del día:", e);
+      throw new Error(
+        "No se pudo obtener el valor de la UF, necesario para aplicar los topes " +
+          "imponibles legales (90 UF / 135,2 UF). No se genera el archivo: sin la UF " +
+          "las cotizaciones de las rentas altas quedarían mal calculadas. " +
+          "Reintenta en unos minutos.",
+      );
+    }
+    if (!valorUF || valorUF <= 0) {
+      throw new Error(
+        "El valor de la UF obtenido no es válido. No se genera el archivo Previred " +
+          "para no emitir cotizaciones mal calculadas.",
+      );
     }
 
     const trabajadoresSinAFPReconocida: string[] = [];
@@ -62,12 +88,18 @@ export class PreviredService {
         "indefinido") as TipoContratoCesantia;
       // AFP/Salud/Mutual comparten tope (90 UF); Cesantía tiene tope propio
       // (135,2 UF) — Superintendencia de Pensiones, vigente 2026.
-      const baseCotizable = valorUF
-        ? aplicarTopeImponible(base, TOPE_IMPONIBLE_UF, valorUF)
-        : base;
-      const baseCotizableCesantia = valorUF
-        ? aplicarTopeImponible(base, TOPE_IMPONIBLE_CESANTIA_UF, valorUF)
-        : base;
+      // `valorUF` ya está garantizado arriba (se lanza excepción si falta), así
+      // que el tope SIEMPRE se aplica — ya no hay rama sin tope.
+      const baseCotizable = aplicarTopeImponible(
+        base,
+        TOPE_IMPONIBLE_UF,
+        valorUF,
+      );
+      const baseCotizableCesantia = aplicarTopeImponible(
+        base,
+        TOPE_IMPONIBLE_CESANTIA_UF,
+        valorUF,
+      );
 
       // Cálculos previsionales — fuente única de tasas en
       // src/lib/domain/hr/previredIndicadores.ts (consolidado tras
@@ -113,20 +145,34 @@ export class PreviredService {
       col[72] = cesantiaEmp.toString(); // 73. Cesantia Emp
 
       if (!tasaAFPInfo) {
-        // No se pudo calcular la cotización real — se deja constancia en la
-        // fila para que quien revise el archivo antes de subirlo a Previred
-        // note el problema (col[16]/col[17] quedarán en 0 para esta persona).
+        // Se registra para el bloqueo de más abajo. Ya no basta con avisar:
+        // esta fila saldría con cotización AFP en $0 y el archivo no debe
+        // llegar a Previred así.
         console.warn(
-          `[PreviredService] AFP no reconocida para ${t.rut || t.id} ("${t.afp}") — cotización AFP generada en $0.`,
+          `[PreviredService] AFP no reconocida para ${t.rut || t.id} ("${t.afp}").`,
         );
       }
 
       return col.join(";");
     });
 
+    /**
+     * ⚠ CORREGIDO 07-ago-2026 — antes esto era sólo un `console.warn` y el
+     * archivo se descargaba igual, con la cotización de AFP en $0 para cada
+     * trabajador cuya AFP no se reconoció. Nadie veía ese warning: queda en
+     * la consola del servidor, no en la pantalla de quien descarga el archivo.
+     * El resultado era una declaración previsional con trabajadores sin
+     * cotización, emitida sin ninguna señal visible.
+     *
+     * Ahora se bloquea la generación y se devuelve la lista exacta de RUTs a
+     * corregir. Es un dato que el usuario puede arreglar en minutos; una
+     * cotización en $0 descubierta semanas después, no.
+     */
     if (trabajadoresSinAFPReconocida.length > 0) {
-      console.warn(
-        `[PreviredService] ${trabajadoresSinAFPReconocida.length} trabajador(es) con AFP no reconocida en el archivo generado para org ${orgId}, periodo ${periodo}: ${trabajadoresSinAFPReconocida.join(", ")}`,
+      throw new Error(
+        `No se genera el archivo Previred: ${trabajadoresSinAFPReconocida.length} ` +
+          `trabajador(es) tienen una AFP que el sistema no reconoce, y su cotización ` +
+          `saldría en $0. Corrige la AFP de: ${trabajadoresSinAFPReconocida.join(", ")}`,
       );
     }
 

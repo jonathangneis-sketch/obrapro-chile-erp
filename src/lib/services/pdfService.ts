@@ -132,15 +132,32 @@ export const PDFService = {
     // Tabla de Cálculos Determinísticos
     doc.setTextColor(0, 32, 96);
     doc.setFontSize(14);
-    doc.text("2. PARÁMETROS TÉCNICOS Y VALIDACIÓN RIC/OGUC", 20, y);
+    // Título corregido 07-ago-2026: decía "...Y VALIDACIÓN RIC/OGUC", pero
+    // esta tabla no valida contra RIC ni OGUC — sólo lista los parámetros
+    // ingresados. La validación normativa real la hacen los motores de
+    // especialidad, no este generador genérico.
+    doc.text("2. PARÁMETROS TÉCNICOS DEL CÁLCULO", 20, y);
     y += 8;
 
+    /**
+     * ⚠ CORREGIDO 07-ago-2026 — la última columna escribía el literal
+     * "NORMATIVA VIGENTE" en TODAS las filas, sin comprobar absolutamente
+     * nada. No era el resultado de una validación: era una constante de
+     * string, en un documento que lleva marca de agua "DOCUMENTO OFICIAL"
+     * y un código de auditoría, y que el proyectista presenta ante DOM o SEC.
+     *
+     * Un sello de conformidad fabricado en un documento oficial es
+     * exactamente el mismo riesgo que este archivo ya evita más abajo con el
+     * hash de integridad ("Nunca imprimir un hash inventado"). Aquí se aplica
+     * el mismo criterio: si no hay una validación real que respalde la celda,
+     * se declara que el dato no fue verificado por el sistema.
+     */
     const body = data.datosTecnicos
       ? Object.entries(data.datosTecnicos).map(([key, val]) => [
           key.toUpperCase(),
           val,
           "-",
-          "NORMATIVA VIGENTE",
+          "No verificado por el sistema",
         ])
       : data.parameters || [];
 

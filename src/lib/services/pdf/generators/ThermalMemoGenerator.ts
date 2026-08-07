@@ -551,8 +551,14 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
     this.header("5. VALIDACIÓN NORMATIVA");
 
     const color = res.isValid ? GREEN : RED;
+    // NORMATIVA CORREGIDA 07-ago-2026: citaba la Res. Exenta MINVU
+    // N°1636/2019, que fue REEMPLAZADA por el DS N°15/2024 MINVU (D.O.
+    // 27-may-2024, vigente desde el 28-nov-2025). El propio código lo
+    // documenta en lib/domain/thermal/validators.ts:36-53. Certificar
+    // cumplimiento de una resolución derogada en un documento que se presenta
+    // ante la DOM es peor que no certificar nada.
     const text = res.isValid
-      ? `CUMPLE — Todos los elementos y vidriados cumplen Res. Exenta MINVU N°1636/2019 (Zona ${res.zonaTermica}${res.isPDA ? " PDA" : ""})`
+      ? `CUMPLE en techo, muro y piso ventilado — DS N°15/2024 MINVU, Art. 4.1.10 OGUC (Zona ${res.zonaTermica}${res.isPDA ? " PDA" : ""})`
       : `NO CUMPLE — Existen observaciones técnicas en la envolvente (Zona ${res.zonaTermica}${res.isPDA ? " PDA" : ""})`;
 
     this.doc.setFontSize(12);
@@ -615,11 +621,21 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
       `Zona Térmica asignada: ${res.zonaTermica}${res.isPDA ? " (con Plan de Descontaminación Atmosférica)" : ""}  |  Comuna: ${res.comuna}`,
       `Elementos auditados: ${total}  |  Cumplen normativa: ${cumplientes}  |  Con observaciones: ${total - cumplientes}`,
       "",
+      // CONCLUSIÓN CORREGIDA 07-ago-2026: antes afirmaba que el proyecto
+      // "se encuentra en condiciones de ser presentado a la DOM para
+      // obtención del Permiso de Edificación". Dos problemas: citaba la
+      // Res.1636/2019 (derogada por el DS N°15/2024), y sobre todo, los
+      // parámetros de VENTANA de este motor siguen siendo la aproximación
+      // antigua — el DS N°15/2024 reemplazó el "U máximo único de ventana"
+      // por una matriz de % vidriado por orientación que aún no se
+      // implementa (ver lib/domain/thermal/validators.ts:47-53).
+      // Declarar un proyecto listo para permiso municipal sobre esa base
+      // traslada un riesgo real al profesional que firma.
       res.isValid
-        ? "Todos los complejos estructurales verifican U_calculado ≤ U_exigida según Res. 1636. El proyecto se encuentra en condiciones"
+        ? "Los complejos de techo, muro y piso ventilado verifican U_calculado ≤ U_exigida según DS N°15/2024 MINVU."
         : "Se deben corregir los elementos marcados como NO CUMPLE antes de la presentación a la DOM.",
       res.isValid
-        ? "de ser presentado a la Dirección de Obras Municipales (DOM) para obtención del Permiso de Edificación."
+        ? "PENDIENTE DE VERIFICACIÓN: los vidriados no fueron evaluados contra la matriz de % de superficie vidriada por orientación del DS N°15/2024. Revisar antes de presentar a la DOM."
         : "Se recomienda incrementar el espesor de aislación o mejorar las unidades de ventanas según corresponda.",
       "",
       "Se recomienda programar ensayo de hermeticidad (Blower Door Test a 50 Pa) para acreditación CEV y obtención",
