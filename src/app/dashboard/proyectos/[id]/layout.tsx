@@ -25,7 +25,28 @@ const SELF_MANAGED_SUFFIXES = [
   "/presupuesto/itemizado",
   "/resumen",
   "/sso",
+  // FIX 07-ago-2026: faltaban estos dos. Ambas páginas ya renderizan su propio
+  // "Volver al Resumen del Proyecto" (ejecucion/page.tsx:50,
+  // presupuesto/page.tsx:35), así que el layout añadía un SEGUNDO botón encima
+  // — dos "Volver" apilados en la misma pantalla.
+  "/ejecucion",
+  "/presupuesto",
 ];
+
+/**
+ * Rutas cuyo padre calculado (quitar el último segmento) NO tiene `page.tsx`,
+ * por lo que el "Volver" genérico llevaría a un 404.
+ *
+ * FIX 07-ago-2026: `/abastecimiento/aprobaciones` calculaba
+ * `/[id]/abastecimiento`, que es solo un directorio contenedor sin página
+ * propia. El botón "Volver" de Aprobaciones daba 404.
+ *
+ * Se resuelve con destino explícito en vez de intentar adivinar: el layout no
+ * puede comprobar en runtime si una ruta existe.
+ */
+const PARENT_OVERRIDES: Record<string, string> = {
+  "/abastecimiento/aprobaciones": "/resumen",
+};
 
 interface Props {
   children: React.ReactNode;
@@ -92,10 +113,18 @@ export default function ProjectLayout({ children, params }: Props) {
       backHref = "/dashboard/proyectos";
       backLabel = "Volver a Proyectos";
     } else {
-      const segs = pathname.split("/").filter(Boolean);
-      const parent = "/" + segs.slice(0, -1).join("/");
-      backHref = parent;
-      backLabel = parent === base ? "Volver al Proyecto" : "Volver";
+      const override = Object.entries(PARENT_OVERRIDES).find(([sufijo]) =>
+        pathname.endsWith(sufijo),
+      );
+      if (override) {
+        backHref = `${base}${override[1]}`;
+        backLabel = "Volver al Proyecto";
+      } else {
+        const segs = pathname.split("/").filter(Boolean);
+        const parent = "/" + segs.slice(0, -1).join("/");
+        backHref = parent;
+        backLabel = parent === base ? "Volver al Proyecto" : "Volver";
+      }
     }
   }
 

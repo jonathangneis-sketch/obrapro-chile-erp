@@ -105,6 +105,19 @@ export type MonedaOC = "CLP" | "USD" | "UF";
 export interface ItemOC {
   id: string;
   partidaId?: string; // Vinculación con el APU (opcional temporalmente si hay OC sin APU, pero requerido para escudo)
+  /**
+   * Recurso del catálogo maestro que se está comprando (`Resource.id` de
+   * `@/types/apu`). Cierra la cadena Catálogo → OC → Bodega → Costo.
+   *
+   * Sin este campo, al recibir la OC el material se emparejaba con la bodega
+   * comparando `descripcion` como texto exacto, así que una diferencia de un
+   * espacio creaba un ítem de stock duplicado y silencioso.
+   *
+   * Opcional: las OC anteriores al 07-ago-2026 no lo tienen, y existen
+   * compras puntuales fuera de catálogo.
+   */
+  recursoId?: string;
+  recursoCodigo?: string;
   descripcion: string;
   unidad: string;
   cantidad: number;
@@ -135,6 +148,16 @@ export interface OrdenCompra {
   actualizadoEn: Date;
   tieneDesviacion?: boolean;
   mensajeDesviacion?: string;
+  /**
+   * true cuando la aprobación de esta OC ya comprometió su costo en las
+   * partidas del presupuesto (`procesarAprobacionCascade`). Actúa como
+   * guardia de idempotencia: si la OC vuelve a pasar por APROBADA, el
+   * compromiso no se aplica dos veces. Ausente en las OC anteriores al
+   * 07-ago-2026 (se trata como `false`).
+   */
+  compromisoAplicado?: boolean;
+  /** Monto efectivamente comprometido al aprobar (suma de ítems con partidaId). */
+  montoComprometido?: number;
 }
 
 export type OrdenCompraInput = Omit<

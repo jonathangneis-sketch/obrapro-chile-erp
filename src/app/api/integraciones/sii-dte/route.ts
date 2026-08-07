@@ -27,7 +27,7 @@ import {
   rateLimitedResponse,
   badRequestResponse,
 } from "@/lib/security/apiAuth";
-import { verifyRequestAuth } from "@/lib/auth/apiAuth";
+import { verifyRequestAuth, denyIfReadOnly } from "@/lib/auth/apiAuth";
 
 function rutSinDV(rut: string): string {
   return rut.replace(/[^0-9kK]/g, "").slice(0, -1);
@@ -196,6 +196,13 @@ function generarXMLDTE(datos: DatosDTE): string {
 export async function POST(req: NextRequest) {
   const authResult = await verifyRequestAuth(req);
   if (authResult.error !== null) return authResult.error;
+
+  // SEGURIDAD (07-ago-2026): esta ruta genera un Documento Tributario
+  // Electrónico. Corre con privilegios de servidor y no pasa por
+  // firestore.rules, así que sin este control un miembro con rol `lector`
+  // ("solo visualización" según la UI de Equipo) podía emitir DTEs.
+  const forbidden = denyIfReadOnly(authResult.role);
+  if (forbidden) return forbidden;
 
   const ip = getClientIP(req);
   const rl = await checkRateLimitAsync(`dte:${ip}`, EXPORT_RATE_LIMIT);

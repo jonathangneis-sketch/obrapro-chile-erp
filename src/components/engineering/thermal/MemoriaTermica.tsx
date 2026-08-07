@@ -39,6 +39,7 @@ import type {
 import { zonasTermicas } from "@/lib/data/thermalData";
 import { conductividadMateriales } from "@/lib/data/thermalData";
 import { ThermalMemoGenerator } from "@/lib/services/pdf/generators/ThermalMemoGenerator";
+import VerificacionCondensacion from "./VerificacionCondensacion";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -754,13 +755,24 @@ function ElementoCard({
 
         {/* Capas homogéneas */}
         {el.solucion === "HOMOGENEA" && el.tipo !== "VENTANA" && (
-          <CapasTable
-            capas={el.capas ?? []}
-            onAdd={onAddCapa}
-            onRemove={onRemoveCapa}
-            onUpdate={onUpdateCapa}
-            onMove={onMoveCapa}
-          />
+          <>
+            <CapasTable
+              capas={el.capas ?? []}
+              onAdd={onAddCapa}
+              onRemove={onRemoveCapa}
+              onUpdate={onUpdateCapa}
+              onMove={onMoveCapa}
+            />
+            {/*
+              Verificación de condensación intersticial (07-ago-2026).
+              Exigencia incorporada por la actualización de la Reglamentación
+              Térmica (art. 4.1.10 OGUC), vigente desde el 28-nov-2025. El
+              motor `engines/condensation.ts` ya existía pero no lo usaba
+              ningún componente. Se calcula sobre las mismas capas que el
+              proyectista acaba de definir, sin pedirle que las reingrese.
+            */}
+            <VerificacionCondensacion capas={el.capas ?? []} tipo={el.tipo} />
+          </>
         )}
 
         {/* Secciones heterogéneas */}

@@ -28,7 +28,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import InfoTooltip from "@/components/ui/InfoTooltip";
 import DocumentRepository from "@/components/academia/DocumentRepository";
-import { MALLA_OBRAPRO } from "@/data/mallaObraPro";
+import { MALLA_OBRAPRO } from "@/lib/data/mallaObraPro";
 
 // ── TYPES & INTERFACES ────────────────────────────────────────────────────────
 interface Message {

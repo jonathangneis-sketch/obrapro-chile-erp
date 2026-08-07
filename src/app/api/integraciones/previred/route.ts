@@ -20,7 +20,7 @@ import {
   rateLimitedResponse,
   badRequestResponse,
 } from "@/lib/security/apiAuth";
-import { verifyRequestAuth } from "@/lib/auth/apiAuth";
+import { verifyRequestAuth, denyIfReadOnly } from "@/lib/auth/apiAuth";
 import { Trabajador as CoreTrabajador } from "@/types/rrhh";
 
 // Códigos de AFP vigentes en Chile (2024)
@@ -163,6 +163,12 @@ function generarLineaTrabajador(t: TrabajadorPayload, periodo: string): string {
 export async function POST(req: NextRequest) {
   const authResult = await verifyRequestAuth(req);
   if (authResult.error !== null) return authResult.error;
+
+  // SEGURIDAD (07-ago-2026): genera la declaración previsional de la nómina.
+  // Corre con privilegios de servidor (no pasa por firestore.rules), así que
+  // sin este control un rol `lector` podía emitirla.
+  const forbidden = denyIfReadOnly(authResult.role);
+  if (forbidden) return forbidden;
 
   const ip = getClientIP(req);
   const rl = await checkRateLimitAsync(`previred:${ip}`, EXPORT_RATE_LIMIT);

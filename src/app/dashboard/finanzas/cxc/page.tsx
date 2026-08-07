@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
 import type { CuentaPorCobrar } from "@/lib/repositories/FinanzasRepository";
 import { ArrowUpRight, Search, Wallet, Clock3, CheckCircle2, Loader2 } from "lucide-react";
+import { calcularResumenCobranza } from "@/lib/domain/finanzas/vencimientoCobranza";
 
 interface ErrorBoundaryProps { children: React.ReactNode; }
 interface ErrorBoundaryState { hasError: boolean; error: Error | null; }
@@ -142,10 +143,35 @@ function CxcModule() {
   });
 
   const kpis = useMemo(() => {
-    const pendientes = todas.filter((f) => !f.cobrado);
-    const totalPorCobrar = pendientes.reduce((sum, f) => sum + f.monto, 0);
-    const vencidas = pendientes.filter((f) => f.fecha && new Date(f.fecha) < new Date()).length;
-    return { totalPorCobrar, cantidadPendiente: pendientes.length, vencidas };
+    // FIX 07-ago-2026: antes era
+    //     pendientes.filter((f) => f.fecha && new Date(f.fecha) < new Date())
+    // que trataba `f.fecha` como vencimiento para TODAS las filas. Pero esa
+    // columna se llena distinto según el origen: para facturas es
+    // `fechaVencimiento` (correcto), y para las CxC de un Estado de Pago es
+    // `fechaEmisionCxC` — la fecha de EMISIÓN. Resultado: toda cuenta por
+    // cobrar originada en un EDP figuraba vencida al día siguiente de crearse.
+    // El KPI quedaba inflado y por tanto inservible, que es peor que no
+    // tenerlo: se deja de mirar justo el número que decide si la empresa
+    // puede seguir comprando material.
+    //
+    // Ahora el vencimiento se resuelve por origen y, cuando solo hay emisión,
+    // se le aplica el plazo legal de 30 días (Ley 21.131).
+    const r = calcularResumenCobranza(
+      todas.map((f) => ({
+        monto: f.monto,
+        cobrado: f.cobrado,
+        ...(f.origen === "Factura"
+          ? { fechaVencimiento: f.fecha || undefined }
+          : { fechaEmision: f.fecha || undefined }),
+      })),
+    );
+    return {
+      totalPorCobrar: r.totalPorCobrar,
+      cantidadPendiente: r.cantidadPendiente,
+      vencidas: r.cantidadVencida,
+      montoVencido: r.montoVencido,
+      diasMoraMaximo: r.diasMoraMaximo,
+    };
   }, [todas]);
 
   return (
@@ -179,8 +205,31 @@ function CxcModule() {
               <Clock3 size={24} />
             </div>
             <div>
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-rose-500/80">Vencidos</p>
-              <p className="text-3xl font-black text-rose-500 tracking-tight mt-1">{loading ? "—" : kpis.vencidas}</p>
+              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-rose-500/80">
+                Vencidos <span className="font-medium normal-case tracking-normal opacity-70">· plazo legal 30 días</span>
+              </p>
+              {/*
+                El CONTEO solo no basta: dos facturas vencidas pueden ser
+                $200.000 o $200 millones. El monto en mora es la cifra que
+                define si la empresa puede seguir operando, y los días de la
+                más atrasada indican qué tan grave es. La CChC identifica los
+                atrasos de pago a constructoras como uno de los principales
+                riesgos del sector — este es el número que hay que mirar.
+              */}
+              <p className="text-3xl font-black text-rose-500 tracking-tight mt-1">
+                {loading ? "—" : fmt(kpis.montoVencido)}
+              </p>
+              {!loading && kpis.vencidas > 0 && (
+                <p className="text-[11px] text-[var(--text-muted)] mt-1">
+                  {kpis.vencidas} {kpis.vencidas === 1 ? "documento" : "documentos"}
+                  {kpis.diasMoraMaximo > 0 && (
+                    <> · hasta <b className="text-rose-500">{kpis.diasMoraMaximo} días</b> de mora</>
+                  )}
+                </p>
+              )}
+              {!loading && kpis.vencidas === 0 && (
+                <p className="text-[11px] text-[var(--text-muted)] mt-1">Sin documentos en mora</p>
+              )}
             </div>
           </div>
         </div>

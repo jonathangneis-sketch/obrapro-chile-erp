@@ -96,7 +96,11 @@ const MODULES: ModuleConfig[] = [
     description: "Análisis sísmico NCh 433, vigas HA, losas, pilares y zapatas.",
     icon: FlaskConical,
     accent: "#64748b",
-    normativa: "NCh 433:2009 · NCh 430 · NCh 427",
+    // FIX 07-ago-2026 (auditoría de ingeniería): decía "NCh 433:2009", pero la
+    // página de Estructural usa engines/motor-nch433-2026.ts — la norma
+    // publicada este año, no la de 2009. La etiqueta llevaba meses sin
+    // reflejar el motor real.
+    normativa: "NCh 433:2026 · NCh 430 · NCh 427",
     isPro: true,
     group: "calculo",
   },
@@ -126,7 +130,14 @@ const MODULES: ModuleConfig[] = [
     disciplina: "topografia",
     title: "Topografía",
     subtitle: "Modelado",
-    description: "Polígonos, nubes de puntos, movimiento de tierras y replanteos.",
+    // FIX 07-ago-2026 (auditoría de ingeniería): la descripción prometía 4
+    // capacidades ("polígonos, nubes de puntos, movimiento de tierras y
+    // replanteos"), pero TopografiaEngine (engines/topografiaEngine.ts) solo
+    // implementa 2: calcularPoligono() y calcularMovimientoTierras(). Nubes
+    // de puntos y replanteos no existen todavía — se ajusta la descripción a
+    // lo real en vez de prometer de más. Reponer "nubes de puntos" y
+    // "replanteos" cuando el motor los incorpore.
+    description: "Polígonos y movimiento de tierras. Nubes de puntos y replanteo — próximamente.",
     icon: MapPin,
     accent: "#06b6d4",
     normativa: "Manual MOP Vol.5",

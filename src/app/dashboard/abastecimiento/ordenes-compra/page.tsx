@@ -34,6 +34,8 @@ import type {
   MonedaOC,
 } from "@/types/abastecimiento";
 import { ESTADO_OC_LABELS, ESTADO_OC_COLOR } from "@/types/abastecimiento";
+import { useAuth } from "@/contexts/AuthContext";
+import RecepcionOCModal from "@/components/finanzas/RecepcionOCModal";
 
 // ── Tipos del wizard ──────────────────────────────────────────────────────────
 
@@ -148,11 +150,13 @@ export default function OrdenesCompraPage() {
     calcularTotales,
     calcularItem,
     transicionesDisponibles,
+    recargar,
   } = useOrdenesCompra();
 
   const { proveedores } = useProveedores();
   const { getRole } = usePermissions();
   void getRole();
+  const { user, sesion } = useAuth();
 
   const [modalOpen, setModalOpen] = useState(false);
   const [step, setStep] = useState(1);
@@ -160,6 +164,11 @@ export default function OrdenesCompraPage() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  /**
+   * OC en proceso de recepción. Ver el comentario del handler de transiciones
+   * más abajo: recepcionar NO es un simple cambio de estado.
+   */
+  const [ocRecibiendo, setOcRecibiendo] = useState<OrdenCompra | null>(null);
 
   // ── KPIs ──────────────────────────────────────────────────────────────────
   const mesActual = new Date().getMonth();
@@ -528,7 +537,26 @@ export default function OrdenesCompraPage() {
                       .map((t) => (
                         <button
                           key={t}
-                          onClick={() => actualizarEstado(oc.id, t)}
+                          onClick={() => {
+                            // FIX 07-ago-2026 — recepcionar NO es cambiar un
+                            // estado. Antes este botón llamaba a
+                            // actualizarEstado(oc.id, "RECEPCIONADA"), que solo
+                            // reescribe el string del estado: la OC quedaba
+                            // marcada como recibida pero el material NUNCA
+                            // entraba a bodega ni se imputaba el costo. Stock y
+                            // contabilidad quedaban desincronizados en silencio,
+                            // y sin vuelta atrás (RECEPCIONADA es terminal).
+                            //
+                            // Ahora abre la recepción conforme, que registra
+                            // cantidades reales (admite parciales) y ejecuta
+                            // procesarRecepcionOC: stock + movimientos de
+                            // auditoría + cierre de la OC, todo en un writeBatch.
+                            if (t === "RECEPCIONADA") {
+                              setOcRecibiendo(oc);
+                              return;
+                            }
+                            void actualizarEstado(oc.id, t);
+                          }}
                           style={{
                             padding: "4px 8px",
                             borderRadius: 6,
@@ -1018,6 +1046,23 @@ export default function OrdenesCompraPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/*
+        Recepción conforme — cierra el circuito Compras → Bodega → Costo.
+        Se monta solo cuando hay una OC seleccionada; el modal ejecuta
+        procesarRecepcionOC (writeBatch atómico) y luego recarga la lista para
+        reflejar el nuevo estado RECEPCIONADA.
+      */}
+      <RecepcionOCModal
+        oc={ocRecibiendo}
+        organizationId={sesion?.organizationId ?? ""}
+        responsableUid={user?.uid ?? ""}
+        responsableNombre={
+          user?.displayName ?? user?.email ?? "Usuario sin nombre"
+        }
+        onClose={() => setOcRecibiendo(null)}
+        onRecibida={recargar}
+      />
 
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>

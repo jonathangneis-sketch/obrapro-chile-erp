@@ -26,6 +26,19 @@ export interface Partida {
   costoIncurridoManoObra?: number;
   costoIncurridoEquipos?: number;
   costoIncurridoTotal?: number;
+
+  /**
+   * Costo COMPROMETIDO: órdenes de compra ya aprobadas cuyo material aún no
+   * se recibe ni se consume. Lo escribe `procesarAprobacionCascade()`
+   * (abastecimientoService) al aprobar una OC, con `increment()` atómico.
+   *
+   * Es intencionalmente un campo SEPARADO de `costoIncurridoTotal`: son dos
+   * momentos distintos del dinero y sumarlos en el mismo campo contaría el
+   * mismo peso dos veces.
+   *   - comprometido → aprobado, aún no recibido. Ya no está disponible.
+   *   - incurrido    → consumido en obra. Costo real ejecutado.
+   */
+  costoComprometido?: number;
 }
 
 export interface EDPPartida {

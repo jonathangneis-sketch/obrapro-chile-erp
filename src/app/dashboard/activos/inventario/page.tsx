@@ -108,10 +108,21 @@ export default function InventarioPage() {
     if (!sesion?.organizationId) return;
     const item = items.find((it) => it.id === id);
     if (!item) return;
-    const newStock = Math.max(0, item.stockActual + delta);
+
+    // Se envía el DELTA, no el stock absoluto: el repositorio lo aplica con
+    // increment() en el servidor y así dos ajustes concurrentes se acumulan
+    // en vez de pisarse (ver ActivosRepository.ajustarStock).
+    // El delta se acota para no bajar de 0. Ese tope sigue siendo
+    // best-effort: se calcula sobre el stock que este cliente tiene en
+    // pantalla, así que bajo concurrencia alta el stock aún podría quedar
+    // negativo. Corregirlo del todo exige una transacción que lea y escriba
+    // en el servidor — fuera del alcance de este fix, que ataca la pérdida
+    // de actualizaciones (el problema grave).
+    const safeDelta = Math.max(delta, -item.stockActual);
+    const newStock = item.stockActual + safeDelta;
 
     try {
-      await activosRepository.updateStock(id, newStock);
+      await activosRepository.ajustarStock(id, safeDelta);
       setItems(
         items.map((it) =>
           it.id === id ? { ...it, stockActual: newStock } : it,

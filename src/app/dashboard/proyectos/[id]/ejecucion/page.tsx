@@ -30,7 +30,10 @@ export default function EjecucionHub() {
     {
       title: "Prevención de Riesgos",
       desc: "Charlas operativas, inspecciones ODI, y control de EPP.",
-      href: `/dashboard/proyectos/${id}/ejecucion/sso`,
+      // FIX 07-ago-2026: apuntaba a `/ejecucion/sso`, que no existe — la página
+      // real vive en `/[id]/sso`. La tarjeta daba 404 (y con ella, el único
+      // acceso navegable a Prevención de Riesgos dentro del proyecto).
+      href: `/dashboard/proyectos/${id}/sso`,
       icon: HardHat,
     },
     {

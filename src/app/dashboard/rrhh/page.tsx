@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import {
-  Users,
+  IdCard,
   FileText,
   DollarSign,
   ShieldCheck,
@@ -14,6 +14,7 @@ import {
   QrCode,
   Briefcase,
   Pickaxe,
+  Users,
 } from "lucide-react";
 
 // ── Configuración de módulos ────────────────────────────────────────────────
@@ -31,20 +32,11 @@ interface ModuleConfig {
 
 const MODULES: ModuleConfig[] = [
   {
-    title: "Trabajadores",
-    description: "Ficha personal, ausentismos, amonestaciones y gestión integral del colaborador.",
+    title: "Expediente y Contratos",
+    description: "Ficha personal, contratos automáticos, ausentismos, firmas y gestión integral del colaborador.",
     href: "/dashboard/rrhh/trabajadores",
-    icon: Users,
+    icon: IdCard,
     accent: "blue",
-    normativa: "Código del Trabajo",
-    group: "personal",
-  },
-  {
-    title: "Contratos",
-    description: "Generación automática, anexos, firmas electrónicas y vigencias.",
-    href: "/dashboard/rrhh/contratos",
-    icon: FileText,
-    accent: "emerald",
     normativa: "Código del Trabajo",
     group: "personal",
   },

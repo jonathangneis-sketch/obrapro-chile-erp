@@ -72,6 +72,114 @@ export function pvSaturacion(tempC: number): number {
 }
 
 /**
+ * Inversa de Magnus: temperatura a la que el vapor satura a la presión dada.
+ * Despejando T de Psat(T) = 610.5·exp(17.27·T/(237.3+T)):
+ *   T = 237.3·ln(P/610.5) / (17.27 − ln(P/610.5))
+ * Es el punto de rocío cuando se le pasa la presión de vapor real.
+ */
+export function temperaturaRocio(pvPa: number): number {
+  if (pvPa <= 0) return -60;
+  const ln = Math.log(pvPa / 610.5);
+  return (237.3 * ln) / (17.27 - ln);
+}
+
+// ── Condensación SUPERFICIAL (ISO 13788) ─────────────────────────────────────
+
+/**
+ * Umbral de humedad relativa en la superficie interior por encima del cual
+ * prolifera moho. ISO 13788 usa 80 % como criterio de diseño: no es que
+ * "gotee" agua (eso ocurre al 100 %), sino que a partir de 0,80 el material
+ * sostiene crecimiento fúngico. Por eso la exigencia de condensación
+ * superficial es, en la práctica, una exigencia contra el moho.
+ */
+export const HR_SUPERFICIAL_CRITICA = 0.8;
+
+export interface CondensacionSuperficialResult {
+  /** Factor de temperatura real del elemento: fRsi = 1 − U·Rsi. */
+  fRsi: number;
+  /** Factor mínimo exigido para no superar el 80 % de HR superficial. */
+  fRsiMin: number;
+  /** true cuando fRsi ≥ fRsiMin (el elemento cumple). */
+  cumple: boolean;
+  /** Temperatura de la superficie interior del elemento (°C). */
+  tSuperficial: number;
+  /** Temperatura superficial mínima admisible para no superar HR 80 % (°C). */
+  tSuperficialMin: number;
+  /** Punto de rocío del aire interior (°C) — condensación visible bajo este valor. */
+  tRocio: number;
+  /** Holgura del elemento respecto al mínimo (fRsi − fRsiMin). */
+  margen: number;
+}
+
+/**
+ * Verificación de condensación SUPERFICIAL por el método del factor de
+ * temperatura fRsi (ISO 13788), con parámetros de diseño de NCh 1019.
+ *
+ * ── Por qué existe (07-ago-2026) ────────────────────────────────────────────
+ * La Reglamentación Térmica vigente desde el 28-nov-2025 (art. 4.1.10 OGUC)
+ * exige verificar que no exista riesgo de condensación **superficial e
+ * intersticial** en muros perimetrales, techumbre y piso ventilado. Este motor
+ * sólo resolvía la intersticial (Glaser). La superficial es la que produce el
+ * moho visible en esquinas y encuentros, y es la patología que más reclamos
+ * genera en vivienda.
+ *
+ * ── Método ──────────────────────────────────────────────────────────────────
+ *   fRsi     = (θsi − θe) / (θi − θe) = 1 − U·Rsi   (elemento plano)
+ *   fRsi,min = (θsi,min − θe) / (θi − θe)
+ * donde θsi,min es la temperatura a la que el aire interior alcanzaría el 80 %
+ * de HR sobre la superficie. Se cumple cuando fRsi ≥ fRsi,min.
+ *
+ * ⚠ ALCANCE — leer antes de usar el resultado como cumplimiento normativo:
+ * esto verifica el elemento PLANO. La norma exige además incluir los puentes
+ * térmicos (encuentros muro-losa, pilares, antepechos), cuyo fRsi es SIEMPRE
+ * menor que el del paño plano y NO puede derivarse de U: requiere modelación
+ * numérica 2D/3D del detalle constructivo (ISO 10211). Esa parte no está
+ * implementada y no se estima con un factor inventado — un número sin base
+ * normativa daría una falsa sensación de cumplimiento. Por eso el resultado
+ * debe presentarse en la UI como "paño plano", no como verificación completa.
+ *
+ * @param uValue     Transmitancia del elemento (W/m²K)
+ * @param tipoElemento muro | techo | piso (fija el Rsi según NCh 853:2021)
+ * @param tInterior  Temperatura interior de diseño (°C)
+ * @param tExterior  Temperatura exterior de diseño (°C)
+ * @param hrInterior Humedad relativa interior (0–1)
+ */
+export function calcularCondensacionSuperficial(
+  uValue: number,
+  tipoElemento: "muro" | "techo" | "piso",
+  tInterior = 20,
+  tExterior = 5,
+  hrInterior = 0.65,
+): CondensacionSuperficialResult {
+  const rsi = RSI_DEFAULT[tipoElemento];
+  const deltaT = tInterior - tExterior;
+
+  // Factor real del elemento plano.
+  const fRsi = 1 - uValue * rsi;
+  const tSuperficial = tExterior + fRsi * deltaT;
+
+  // Presión de vapor del aire interior y temperatura a la que alcanzaría
+  // HR_SUPERFICIAL_CRITICA sobre la superficie.
+  const pvInterior = hrInterior * pvSaturacion(tInterior);
+  const pvSatMinima = pvInterior / HR_SUPERFICIAL_CRITICA;
+  const tSuperficialMin = temperaturaRocio(pvSatMinima);
+
+  // Si no hay salto térmico el factor no está definido; se considera cumplido
+  // (no hay gradiente que produzca condensación).
+  const fRsiMin = deltaT > 0 ? (tSuperficialMin - tExterior) / deltaT : 0;
+
+  return {
+    fRsi,
+    fRsiMin,
+    cumple: fRsi >= fRsiMin,
+    tSuperficial,
+    tSuperficialMin,
+    tRocio: temperaturaRocio(pvInterior),
+    margen: fRsi - fRsiMin,
+  };
+}
+
+/**
  * Temperatura en la interfaz de la capa k, interpolando linealmente
  * desde T_interior a T_exterior según la resistencia acumulada.
  */

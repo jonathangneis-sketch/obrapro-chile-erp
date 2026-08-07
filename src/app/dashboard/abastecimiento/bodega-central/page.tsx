@@ -249,7 +249,7 @@ export default function BodegaCentralPage() {
                 margin: 0,
               }}
             >
-              Bodega Central
+              Bodega de Obra
             </h1>
           </div>
           <p
@@ -260,8 +260,8 @@ export default function BodegaCentralPage() {
               margin: 0,
             }}
           >
-            Inventario en tiempo real, ingresos con Guía de Despacho y egresos
-            de consumo.
+            Inventario en tiempo real del proyecto activo: ingresos con Guía de
+            Despacho y egresos de consumo.
           </p>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
