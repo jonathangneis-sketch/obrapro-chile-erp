@@ -34,6 +34,7 @@ import { getOrdenesCompra } from "@/lib/repositories/abastecimientoRepository";
 import { configuracionEconomicaService } from "@/lib/services/configuracionEconomicaService";
 import { PDFService } from "@/lib/services/pdfService";
 import type { Presupuesto } from "@/types/presupuestos";
+import ResumenDisponibleObra from "@/components/finanzas/ResumenDisponibleObra";
 import {
   calcularCierreFinanciero,
   CONFIGURACION_ECONOMICA_DEFAULT,
@@ -200,6 +201,9 @@ function PartidasTab({
           <p className="text-2xl font-black text-emerald-400 font-mono">
             {formatCLP(cierre.totalPresupuesto)}
           </p>
+          <p className="text-[9.5px] text-[var(--text-muted)]">
+            total contractual · incluye GG, imprevistos, utilidad e IVA
+          </p>
         </div>
         <div className="flex gap-2">
           {partidas.length > 0 && (
@@ -262,6 +266,17 @@ function PartidasTab({
           </button>
         </div>
       </div>
+
+      {/*
+        Disponible real (07-ago-2026). Muestra el dinero que ya NO está
+        disponible aunque todavía no se haya gastado: las OC aprobadas
+        comprometen costo desde el momento de la aprobación
+        (procesarAprobacionCascade). Sin esta vista, aprobar varias OC seguidas
+        dejaba el presupuesto viéndose sano hasta que llegaban todas juntas.
+        Compara contra COSTO DIRECTO, no contra el total contractual de arriba
+        — ver la nota de criterio contable en el propio componente.
+      */}
+      <ResumenDisponibleObra partidas={partidas} />
 
       <div className="rounded-2xl border border-[var(--border-default)] overflow-hidden">
         {/* Header */}
