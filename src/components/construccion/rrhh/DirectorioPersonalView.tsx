@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
@@ -17,6 +18,7 @@ import {
   Loader2,
   X,
   User,
+  CalendarCheck,
 } from "lucide-react";
 
 const ESTADO_STYLES: Record<
@@ -188,6 +190,24 @@ const sty = {
     fontSize: "0.875rem",
     border: "none",
     cursor: "pointer",
+  },
+  secondaryBtn: {
+    display: "flex",
+    alignItems: "center",
+    gap: "0.5rem",
+    background: "var(--bg-base)",
+    color: "var(--text-primary)",
+    padding: "0.5rem 1rem",
+    borderRadius: "0.5rem",
+    fontWeight: 600,
+    fontSize: "0.875rem",
+    border: "1px solid var(--border-default)",
+    textDecoration: "none",
+  },
+  headerActions: {
+    display: "flex",
+    alignItems: "center",
+    gap: "0.75rem",
   },
   modal: {
     position: "fixed" as const,
@@ -527,9 +547,17 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
             Control de cuadrillas, cargos y prevención de riesgos en la obra.
           </p>
         </div>
-        <button onClick={() => setShowModal(true)} style={sty.primaryBtn}>
-          <Plus size={16} /> Fichar Trabajador
-        </button>
+        <div style={sty.headerActions}>
+          <Link
+            href={`/dashboard/proyectos/${projectId}/ejecucion/rrhh/asistencia`}
+            style={sty.secondaryBtn}
+          >
+            <CalendarCheck size={16} /> Ver Asistencia
+          </Link>
+          <button onClick={() => setShowModal(true)} style={sty.primaryBtn}>
+            <Plus size={16} /> Fichar Trabajador
+          </button>
+        </div>
       </div>
 
       {/* Búsqueda */}
