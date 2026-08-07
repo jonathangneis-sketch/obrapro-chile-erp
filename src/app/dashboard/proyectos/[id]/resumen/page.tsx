@@ -32,7 +32,10 @@ import {
   ShieldAlert,
   ChevronRight,
   Kanban,
-  ShoppingCart
+  ShoppingCart,
+  Wallet,
+  Package,
+  Sparkles
 } from "lucide-react";
 
 interface ProyectoView {
@@ -182,12 +185,14 @@ export default function ProyectoResumenPage() {
             <ChevronRight size={14} />
             <span className="text-[var(--text-primary)] font-medium truncate max-w-[200px]">{proyecto.nombre}</span>
           </div>
-          <Link
-            href={`/dashboard/proyectos/${id as string}`}
-            className="flex items-center gap-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] px-3 py-1.5 rounded-md hover:bg-[var(--bg-elevated)] transition-colors text-xs font-semibold"
-          >
-            <Settings size={14} /> Ajustes
-          </Link>
+          {/*
+            ELIMINADO 07-ago-2026 — botón "Ajustes" circular.
+            Apuntaba a `/dashboard/proyectos/${id}`, que es solo un
+            `redirect()` a `/resumen` (ver [id]/page.tsx) — es decir, devolvía
+            al usuario exactamente a la pantalla en la que ya estaba. No existe
+            ninguna pantalla de ajustes de proyecto.
+            Cuando exista, reponer el botón apuntando a ella.
+          */}
         </div>
       </div>
 
@@ -349,6 +354,12 @@ export default function ProyectoResumenPage() {
               { label: "Documentos", href: `/dashboard/proyectos/${id as string}/documentacion`, icon: FileText },
               { label: "Plan Semanal", href: `/dashboard/proyectos/${id as string}/plan-semanal`, icon: Kanban },
               { label: "Abastecimiento", href: `/dashboard/proyectos/${id as string}/abastecimiento/aprobaciones`, icon: ShoppingCart },
+              // Agregados 07-ago-2026: estos tres módulos solo eran alcanzables
+              // desde el Sidebar global. Con el sidebar colapsado (o en móvil)
+              // no había ninguna vía de acceso desde dentro del proyecto.
+              { label: "Finanzas", href: `/dashboard/proyectos/${id as string}/finanzas`, icon: Wallet },
+              { label: "Bodega", href: `/dashboard/proyectos/${id as string}/bodega`, icon: Package },
+              { label: "Copiloto IA", href: `/dashboard/proyectos/${id as string}/ia`, icon: Sparkles },
             ].map((item, i) => (
               <Link key={i} href={item.href} className="bg-[var(--bg-surface)] border border-[var(--border-default)] p-5 rounded-xl flex flex-col items-center justify-center text-center gap-3 hover:bg-[var(--bg-elevated)] hover:border-[var(--primary)] hover:text-[var(--primary)] transition-colors group shadow-sm">
                 <item.icon size={20} className="text-[var(--text-muted)] group-hover:text-blue-600 transition-colors" />
