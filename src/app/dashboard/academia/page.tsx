@@ -448,7 +448,7 @@ function MemoriasCard() {
             </div>
           </div>
           <a
-            href={`/dashboard/proyectos/${activeProject.id}/especialidades/electrico`}
+            href={`/dashboard/proyectos/${activeProject.id}/ingenieria/electrico`}
             className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl text-[12px] font-semibold"
             style={{ background: "#2D6BE4", color: "white" }}
           >
