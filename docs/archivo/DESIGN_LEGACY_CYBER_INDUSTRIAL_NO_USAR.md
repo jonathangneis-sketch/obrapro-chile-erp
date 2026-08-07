@@ -1,3 +1,5 @@
+> ⚠️ ARCHIVADO — este NO es el sistema de diseño vigente. Ver CLAUDE.md §1 y src/lib/design-system.ts. Se abandonó esta dirección visual; este archivo se dejó sin borrar por error y probablemente causó que un agente de IA reintrodujera esta estética oscura en la landing pública sin que nadie lo pidiera.
+
 ---
 name: Anti-Gravity Engineering Terminal
 colors:
