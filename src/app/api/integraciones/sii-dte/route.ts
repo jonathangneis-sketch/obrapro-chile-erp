@@ -102,7 +102,27 @@ function generarXMLDTE(datos: DatosDTE): string {
     referenciaTipo,
   } = datos;
 
-  const esExento = tipo === 39;
+  /**
+   * ⚠ BUG TRIBUTARIO CORREGIDO (07-ago-2026): antes esta línea era
+   *     const esExento = tipo === 39;
+   * y el tipo 39 es la BOLETA ELECTRÓNICA **AFECTA** — lleva IVA 19%. La
+   * boleta EXENTA es el tipo 41 (y la factura exenta, el 34); ninguno de los
+   * dos está soportado por esta ruta, que solo acepta 33/39/61.
+   *
+   * Consecuencia del bug: toda boleta emitida declaraba el monto completo en
+   * <MntExe> con <IVA>0</IVA>, es decir subdeclaraba el IVA de cada venta a
+   * consumidor final. Ninguno de los tres tipos soportados es exento, así que
+   * el flag queda en false hasta que se agregue soporte real para 34/41.
+   *
+   * ⚠ PENDIENTE — NO USAR ESTA RUTA EN PRODUCCIÓN SIN RESOLVER ESTO:
+   * en la boleta 39 el precio que ve el consumidor es BRUTO (IVA incluido),
+   * mientras que en la factura 33 el precio es NETO. Este generador trata
+   * `precioUnitario` como neto en ambos casos, así que para boletas suma un
+   * 19% sobre un precio que ya lo contenía. Corregirlo exige decidir la
+   * semántica de `precioUnitario` por tipo de documento y confirmarla con
+   * contador — no se resuelve adivinando aquí.
+   */
+  const esExento = false;
   const subtotal = detalle.reduce(
     (s, i) =>
       s + i.cantidad * i.precioUnitario * (1 - (i.descuento ?? 0) / 100),
