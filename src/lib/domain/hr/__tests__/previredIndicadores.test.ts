@@ -82,14 +82,26 @@ describe("cesantía (Ley 19.728)", () => {
 });
 
 describe("calcularGratificacionLegal (Art. 50 CT)", () => {
+  // Pin del IMM contra el monto legal vigente — verificado 07-ago-2026 contra
+  // fuente oficial: $553.553 rige desde el 1-may-2026 (reajuste con efecto
+  // retroactivo, alza neta de $14.553 sobre los $539.000 de enero-2026).
+  // Si esto falla, es porque cambió el sueldo mínimo por ley y el tope de
+  // gratificación de abajo (219.115) también debe recalcularse — no basta
+  // con corregir solo esta línea.
+  it("IMM vigente = $553.553 (desde 1-may-2026)", () => {
+    expect(IMM_VIGENTE).toBe(553_553);
+  });
+
   it("aplica 25% cuando está bajo el tope de 4.75 IMM/12", () => {
-    // 25% de 800.000 = 200.000; tope ≈ 219.115 → no capa.
+    // 25% de 800.000 = 200.000; tope 219.115 → no capa.
     expect(calcularGratificacionLegal(800_000, IMM_VIGENTE)).toBe(200_000);
   });
 
   it("capa en 4.75 IMM/12 cuando el 25% supera el tope", () => {
-    const topeEsperado = Math.round((IMM_VIGENTE * 4.75) / 12); // 219.115
-    expect(calcularGratificacionLegal(2_000_000, IMM_VIGENTE)).toBe(topeEsperado);
+    // Tope = round(553.553 × 4.75 / 12) = round(219.114,73) = 219.115.
+    // Literal, no derivado de IMM_VIGENTE: si el IMM cambia sin actualizar
+    // este número, el test debe fallar en vez de recalcular en silencio.
+    expect(calcularGratificacionLegal(2_000_000, IMM_VIGENTE)).toBe(219_115);
   });
 
   it("retorna 0 para haberes imponibles cero o negativos", () => {
