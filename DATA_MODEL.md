@@ -44,7 +44,7 @@ admin/Cloud Functions.
   ruta `legal_docs/{orgId}/{tipo}/{docId}.ext` (storage.rules v3, ago-2026).
 - Motor de alertas de vencimiento: `alertasVencimientoService.ts` (lógica pura,
   sin side effects). Umbrales: 7 días (crítico) · 15 días (urgente) · 30 días (próximo).
-  Canal de notificación (Resend) pendiente — ver MAPA_DEUDA_TECNICA.md §Ola 2.
+  Canal de notificación (Resend) pendiente — ver docs/archivo/MAPA_DEUDA_TECNICA_Y_BACKLOG.md §Ola 2.
 
 ### 3. Proyecto
 Subcolecciones bajo `proyectos/{projectId}/...`:

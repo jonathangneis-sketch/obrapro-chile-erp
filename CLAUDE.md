@@ -208,6 +208,15 @@ npm run status       # Reporte de estado del proyecto
 
 ---
 
+## Disciplina de documentación
+
+- **Un solo lugar para "cómo está construido"**: este archivo (`CLAUDE.md`).
+- **Un solo lugar para "cómo son los datos"**: `DATA_MODEL.md`.
+- **Nunca crear un nuevo documento de "estado del proyecto" / "auditoría final" / "plan maestro" en la raíz del repo o en `docs/`.** Actualizar `CLAUDE.md`/`DATA_MODEL.md` in situ. Si de verdad hace falta un documento nuevo (una auditoría puntual, un plan de un sprint), va directo a `docs/archivo/` desde el día 1 — nunca a la raíz.
+- Antes de escribir un `DESIGN.md`, `ARQUITECTURA_*.md`, `AUDITORIA_*.md` nuevo: revisar si ya existe uno vigente. Si existe pero está desactualizado, actualizarlo — no crear un segundo.
+
+---
+
 ## Lo que NO hacer
 
 - No usar `bg-white`, `text-black`, `bg-gray-*` ni ningún color estático de Tailwind
