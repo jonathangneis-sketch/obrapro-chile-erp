@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ChevronLeft, ClipboardList, Users, CheckSquare, HardHat } from "lucide-react";
+import { ChevronLeft, ClipboardList, Users, CheckSquare, HardHat, Building2 } from "lucide-react";
 
 export default function EjecucionHub() {
   const { id } = useParams();
@@ -17,9 +17,15 @@ export default function EjecucionHub() {
     },
     {
       title: "Recursos Humanos",
-      desc: "Dotación activa, subcontratos, liquidaciones y control F30-1.",
+      desc: "Dotación activa, liquidaciones y control F30-1.",
       href: `/dashboard/proyectos/${id}/ejecucion/rrhh`,
       icon: Users,
+    },
+    {
+      title: "Subcontratos",
+      desc: "Contratos, avance y control de subcontratistas en obra.",
+      href: `/dashboard/proyectos/${id}/ejecucion/subcontratos`,
+      icon: Building2,
     },
     {
       title: "Prevención de Riesgos",
