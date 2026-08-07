@@ -33,6 +33,7 @@ import { motion } from "framer-motion";
 import { Droplets, AlertTriangle, CheckCircle2, Info } from "lucide-react";
 import {
   calcularCondensacion,
+  calcularCondensacionSuperficial,
   MATERIALES_CONDENSA,
   type MaterialLayerC,
 } from "@/lib/engines/condensation";
@@ -95,14 +96,16 @@ export default function VerificacionCondensacion({
           ? "piso"
           : null;
 
-  const { resultado, sinResolver } = useMemo(() => {
-    if (!tipoMotor) return { resultado: null, sinResolver: [] as string[] };
+  const { resultado, superficial, sinResolver } = useMemo(() => {
+    const vacio = {
+      resultado: null,
+      superficial: null,
+      sinResolver: [] as string[],
+    };
+    if (!tipoMotor) return vacio;
 
-    const validas = capas.filter(
-      (c) => c.espesormM > 0 && c.lambdaWmK > 0,
-    );
-    if (validas.length === 0)
-      return { resultado: null, sinResolver: [] as string[] };
+    const validas = capas.filter((c) => c.espesormM > 0 && c.lambdaWmK > 0);
+    if (validas.length === 0) return vacio;
 
     const noResueltas: string[] = [];
     const layers: MaterialLayerC[] = validas.map((c) => {
@@ -117,14 +120,25 @@ export default function VerificacionCondensacion({
       };
     });
 
+    const intersticial = calcularCondensacion(
+      layers,
+      tipoMotor,
+      tInterior,
+      tExterior,
+      hrInterior / 100,
+      0.8,
+    );
+
     return {
-      resultado: calcularCondensacion(
-        layers,
+      resultado: intersticial,
+      // Condensación superficial (fRsi, ISO 13788): es la exigencia que
+      // previene el MOHO, y se calcula sobre el U que acaba de dar el Glaser.
+      superficial: calcularCondensacionSuperficial(
+        intersticial.uValue,
         tipoMotor,
         tInterior,
         tExterior,
         hrInterior / 100,
-        0.8,
       ),
       sinResolver: noResueltas,
     };
@@ -184,7 +198,7 @@ export default function VerificacionCondensacion({
             color: "var(--text-primary)",
           }}
         >
-          Condensación intersticial
+          Condensación superficial e intersticial
         </span>
         <span
           style={{
@@ -193,7 +207,7 @@ export default function VerificacionCondensacion({
             letterSpacing: "0.04em",
           }}
         >
-          NCh 1973 · Art. 4.1.10 OGUC
+          NCh 1973 · ISO 13788 · Art. 4.1.10 OGUC
         </span>
       </div>
 
@@ -296,6 +310,100 @@ export default function VerificacionCondensacion({
           )}
         </div>
       </div>
+
+      {/* Condensación SUPERFICIAL (fRsi) — la exigencia contra el moho */}
+      {superficial && (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "flex-start",
+            gap: 8,
+            padding: "10px 12px",
+            borderTop: "1px solid var(--border-subtle)",
+            background: superficial.cumple
+              ? "transparent"
+              : "color-mix(in srgb, var(--warning, #C77700) 8%, transparent)",
+          }}
+        >
+          {superficial.cumple ? (
+            <CheckCircle2
+              size={14}
+              style={{ color: "var(--success, #2E9E6B)", flexShrink: 0, marginTop: 1 }}
+            />
+          ) : (
+            <AlertTriangle
+              size={14}
+              style={{ color: "var(--warning, #C77700)", flexShrink: 0, marginTop: 1 }}
+            />
+          )}
+          <div style={{ flex: 1 }}>
+            <div
+              style={{
+                fontSize: 11,
+                fontWeight: 600,
+                color: "var(--text-primary)",
+              }}
+            >
+              {superficial.cumple
+                ? "Sin riesgo de moho superficial"
+                : "Riesgo de moho en superficie interior"}
+              <span
+                style={{
+                  fontSize: 9,
+                  fontWeight: 400,
+                  color: "var(--text-muted)",
+                  marginLeft: 6,
+                }}
+              >
+                paño plano · ISO 13788
+              </span>
+            </div>
+            <div
+              style={{
+                fontSize: 10,
+                color: "var(--text-secondary)",
+                marginTop: 3,
+                fontFamily: "var(--font-mono, monospace)",
+              }}
+            >
+              fRsi {superficial.fRsi.toFixed(3)} {superficial.cumple ? "≥" : "<"}{" "}
+              fRsi,mín {superficial.fRsiMin.toFixed(3)} · superficie{" "}
+              {superficial.tSuperficial.toFixed(1)} °C · rocío{" "}
+              {superficial.tRocio.toFixed(1)} °C
+            </div>
+            {!superficial.cumple && (
+              <div
+                style={{
+                  fontSize: 9.5,
+                  color: "var(--text-secondary)",
+                  marginTop: 3,
+                  lineHeight: 1.5,
+                }}
+              >
+                La superficie interior queda a{" "}
+                {superficial.tSuperficial.toFixed(1)} °C, bajo los{" "}
+                {superficial.tSuperficialMin.toFixed(1)} °C necesarios para no
+                superar el 80 % de humedad relativa sobre el paramento — umbral
+                a partir del cual prolifera moho. Aumentar aislación o reducir
+                la humedad interior.
+              </div>
+            )}
+            <div
+              style={{
+                fontSize: 9,
+                color: "var(--text-muted)",
+                marginTop: 4,
+                lineHeight: 1.5,
+              }}
+            >
+              Verificación del paño plano. La norma exige incluir además los
+              puentes térmicos (encuentros, pilares, losas), cuyo fRsi es menor
+              y requiere modelación 2D/3D del detalle (ISO 10211) — no incluida
+              en este cálculo.
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Advertencias del motor */}
       {resultado.warnings.length > 0 && (
