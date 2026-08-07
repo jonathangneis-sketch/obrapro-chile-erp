@@ -238,7 +238,16 @@ import {
   Library,
   BarChart4,
   Link as LinkIcon,
-  Headphones
+  Headphones,
+  // Agregados 07-ago-2026: NAV_MODULES pasó a usarlos al reemplazar los
+  // `icon: Target` repetidos, pero no se habían importado — el typecheck
+  // fallaba con "Cannot find name" en 6 iconos.
+  FolderKanban,
+  ScrollText,
+  Boxes,
+  Landmark,
+  BarChart3,
+  Sparkles
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -261,7 +270,7 @@ export const NAV_MODULES: NavModule[] = [
     label: "Portafolio de Proyectos",
     description: "Obras en curso, presupuestos y control",
     href: "/dashboard/proyectos",
-    icon: Target,
+    icon: FolderKanban,
     permission: "view_dashboard",
     group: "Centro de Operaciones",
     badge: "CORE",
@@ -272,7 +281,7 @@ export const NAV_MODULES: NavModule[] = [
     label: "Licitaciones y Estudios",
     description: "Buscador MercadoPúblico y propuestas",
     href: "/dashboard/licitacion",
-    icon: Target,
+    icon: ScrollText,
     permission: "view_dashboard",
     group: "Centro de Operaciones",
     badge: "PRO",
@@ -283,7 +292,7 @@ export const NAV_MODULES: NavModule[] = [
     label: "Bases de Datos APU",
     description: "Compositor y análisis de precios unitarios",
     href: "/dashboard/apus",
-    icon: Target,
+    icon: Boxes,
     permission: "view_dashboard",
     group: "Centro de Operaciones",
     badge: "CORE",
@@ -305,7 +314,7 @@ export const NAV_MODULES: NavModule[] = [
     label: "Finanzas y Tesorería",
     description: "Facturación, flujo de caja y pagos",
     href: "/dashboard/finanzas",
-    icon: DollarSign,
+    icon: Landmark,
     permission: "view_dashboard",
     group: "Centro de Operaciones",
     badge: "PRO",
@@ -327,7 +336,7 @@ export const NAV_MODULES: NavModule[] = [
     label: "Reportes y BI",
     description: "Dashboard ejecutivo y KPIs de obra",
     href: "/dashboard/reportes",
-    icon: Target,
+    icon: BarChart3,
     permission: "view_dashboard",
     group: "Centro de Operaciones",
     badge: "CORE",
@@ -338,7 +347,7 @@ export const NAV_MODULES: NavModule[] = [
     label: "Asistente IA y Biblioteca",
     description: "Biblioteca, BI y Asistente IA",
     href: "/dashboard/ia",
-    icon: Bot,
+    icon: Sparkles,
     permission: "view_dashboard",
     group: "Centro de Operaciones",
     badge: "CORE",
