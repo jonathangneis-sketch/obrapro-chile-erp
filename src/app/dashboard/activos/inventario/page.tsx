@@ -6,27 +6,25 @@ import { useAuth } from "@/contexts/AuthContext";
 import { activosRepository } from "@/lib/repositories/ActivosRepository";
 import { Plus, Search, Box, AlertTriangle, ArrowRight } from "lucide-react";
 
-interface Articulo {
-  id: string;
-  codigo: string;
-  descripcion: string;
-  bodega: string;
-  stockActual: number;
-  stockMinimo: number;
-  unidad: string;
-  organizationId: string;
-}
+// Tipos consolidados en @/types/activos (07-ago-2026). Antes cada página del
+// módulo declaraba los suyos en línea: `maquinaria` tenía su `Maquinaria`
+// completa y `traslados` una `MaquinariaLite` aparte, sin que una supiera de
+// la otra. Ahora hay un solo contrato.
+import type {
+  ArticuloInventario,
+  ArticuloInventarioInput,
+} from "@/types/activos";
 
 export default function InventarioPage() {
   const { user, sesion } = useAuth();
-  const [items, setItems] = useState<Articulo[]>([]);
+  const [items, setItems] = useState<ArticuloInventario[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
 
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const [formData, setFormData] = useState<Partial<Articulo>>({
+  const [formData, setFormData] = useState<ArticuloInventarioInput>({
     codigo: "",
     descripcion: "",
     bodega: "Bodega Central",
@@ -47,7 +45,7 @@ export default function InventarioPage() {
     const fetchData = async () => {
       try {
         const orgId = sesion.organizationId;
-        const docs = await activosRepository.listInventario<Articulo>(orgId);
+        const docs = await activosRepository.listInventario(orgId);
         docs.sort((a, b) =>
           a.descripcion.localeCompare(b.descripcion),
         );
@@ -83,7 +81,7 @@ export default function InventarioPage() {
         formData,
       );
       setItems(
-        [{ ...newDoc } as Articulo, ...items].sort((a, b) =>
+        [{ ...newDoc } as ArticuloInventario, ...items].sort((a, b) =>
           a.descripcion.localeCompare(b.descripcion),
         ),
       );

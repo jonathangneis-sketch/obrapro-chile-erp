@@ -13,16 +13,9 @@ import {
   CheckCircle2,
 } from "lucide-react";
 
-interface Maquinaria {
-  id: string;
-  patente: string;
-  marcaModelo: string;
-  tipo: "Vehículo Liviano" | "Maquinaria Pesada" | "Herramienta Mayor";
-  ultimaMantencion: string;
-  proximaMantencion: string;
-  estado: "Operativo" | "En Taller" | "Dado de Baja";
-  organizationId: string;
-}
+// Tipos consolidados en @/types/activos (07-ago-2026) — ver la nota en ese
+// archivo sobre por qué existía una definición distinta en `traslados`.
+import type { Maquinaria, MaquinariaInput } from "@/types/activos";
 
 export default function MaquinariaPage() {
   const { user, sesion } = useAuth();
@@ -33,7 +26,7 @@ export default function MaquinariaPage() {
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const [formData, setFormData] = useState<Partial<Maquinaria>>({
+  const [formData, setFormData] = useState<MaquinariaInput>({
     patente: "",
     marcaModelo: "",
     tipo: "Vehículo Liviano",
@@ -56,7 +49,7 @@ export default function MaquinariaPage() {
     const fetchData = async () => {
       try {
         const orgId = sesion.organizationId;
-        const docs = await activosRepository.listMaquinaria<Maquinaria>(orgId);
+        const docs = await activosRepository.listMaquinaria(orgId);
         docs.sort(
           (a, b) =>
             new Date(a.proximaMantencion).getTime() -

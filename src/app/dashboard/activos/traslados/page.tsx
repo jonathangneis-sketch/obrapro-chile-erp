@@ -32,22 +32,19 @@ class LocalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBounda
   }
 }
 
-interface MaquinariaLite { id: string; patente: string; marcaModelo: string; }
-interface ProyectoLite { id: string; nombre: string; }
-type EstadoTraslado = "En Tránsito" | "En Faena" | "Devuelto";
+// Tipos consolidados en @/types/activos (07-ago-2026). Esta página declaraba
+// su propia `MaquinariaLite` mientras `activos/maquinaria` declaraba una
+// `Maquinaria` completa: dos definiciones de la misma entidad que se podían
+// desincronizar en silencio. Ahora `MaquinariaLite` se deriva de `Maquinaria`
+// con Pick<>, así que renombrar un campo rompe aquí en vez de pasar inadvertido.
+import type {
+  MaquinariaLite,
+  Traslado,
+  TrasladoInput,
+  EstadoTraslado,
+} from "@/types/activos";
 
-interface Traslado {
-  id: string;
-  organizationId: string;
-  maquinariaId: string;
-  maquinariaLabel: string;
-  proyectoId: string;
-  proyectoNombre: string;
-  fechaTraslado: string;
-  responsable: string;
-  estado: EstadoTraslado;
-  observaciones: string;
-}
+interface ProyectoLite { id: string; nombre: string; }
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 
@@ -63,7 +60,16 @@ function TrasladosModule() {
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const [form, setForm] = useState<Partial<Traslado>>({
+  /**
+   * El formulario ya reunía todos los campos de un traslado salvo los dos
+   * desnormalizados (`maquinariaLabel`, `proyectoNombre`), que se resuelven al
+   * guardar. Se tipa como esa diferencia exacta en vez de `Partial<Traslado>`:
+   * con `Partial` el compilador aceptaba guardar un traslado sin máquina ni
+   * proyecto.
+   */
+  const [form, setForm] = useState<
+    Omit<TrasladoInput, "maquinariaLabel" | "proyectoNombre">
+  >({
     maquinariaId: "",
     proyectoId: "",
     fechaTraslado: hoy(),
@@ -80,8 +86,8 @@ function TrasladosModule() {
     setLoading(true);
     try {
       const [traslados, maq, proys] = await Promise.all([
-        activosRepository.listTraslados<Traslado>(organizationId),
-        activosRepository.listMaquinaria<MaquinariaLite>(organizationId),
+        activosRepository.listTraslados(organizationId),
+        activosRepository.listMaquinaria(organizationId),
         new ProjectRepository().listByOrganization(organizationId),
       ]);
       setItems(traslados);

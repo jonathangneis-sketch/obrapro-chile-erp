@@ -10,21 +10,42 @@ import {
   increment,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import type {
+  ArticuloInventario,
+  ArticuloInventarioInput,
+  Maquinaria,
+  MaquinariaInput,
+  Traslado,
+  TrasladoInput,
+  EstadoMaquinaria,
+  EstadoTraslado,
+} from "@/types/activos";
 
+/**
+ * ⚠ TIPADO 07-ago-2026 — antes cada método usaba genéricos abiertos
+ * (`<T extends object>`, `Record<string, unknown>`), de modo que
+ * `saveTraslado(orgId, {})` compilaba sin queja: un traslado sin máquina ni
+ * proyecto era un objeto válido para el compilador. Ahora los métodos hablan
+ * el contrato de `@/types/activos`, que consolida los tipos que las páginas
+ * declaraban por separado.
+ */
 export class ActivosRepository {
-  // --- Inventario / Bodega ---
-  async listInventario<T = Record<string, unknown>>(
-    orgId: string,
-  ): Promise<(T & { id: string })[]> {
+  // --- Inventario ---
+  async listInventario(orgId: string): Promise<ArticuloInventario[]> {
     const q = query(
       collection(db, "activos_inventario"),
       where("organizationId", "==", orgId),
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T & { id: string });
+    return snap.docs.map(
+      (d) => ({ id: d.id, ...d.data() }) as ArticuloInventario,
+    );
   }
 
-  async saveInventario<T extends object>(orgId: string, data: T) {
+  async saveInventario(
+    orgId: string,
+    data: ArticuloInventarioInput,
+  ): Promise<ArticuloInventario> {
     const docRef = await addDoc(collection(db, "activos_inventario"), {
       ...data,
       organizationId: orgId,
@@ -58,18 +79,19 @@ export class ActivosRepository {
   }
 
   // --- Maquinaria ---
-  async listMaquinaria<T = Record<string, unknown>>(
-    orgId: string,
-  ): Promise<(T & { id: string })[]> {
+  async listMaquinaria(orgId: string): Promise<Maquinaria[]> {
     const q = query(
       collection(db, "activos_maquinaria"),
       where("organizationId", "==", orgId),
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T & { id: string });
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Maquinaria);
   }
 
-  async saveMaquinaria<T extends object>(orgId: string, data: T) {
+  async saveMaquinaria(
+    orgId: string,
+    data: MaquinariaInput,
+  ): Promise<Maquinaria> {
     const docRef = await addDoc(collection(db, "activos_maquinaria"), {
       ...data,
       organizationId: orgId,
@@ -78,23 +100,22 @@ export class ActivosRepository {
     return { id: docRef.id, ...data, organizationId: orgId };
   }
 
-  async updateMaquinariaEstado(id: string, estado: string) {
+  /** `estado` acotado a la unión del dominio: antes era `string` libre. */
+  async updateMaquinariaEstado(id: string, estado: EstadoMaquinaria) {
     await updateDoc(doc(db, "activos_maquinaria", id), { estado });
   }
 
   // --- Traslados y Asignaciones ---
-  async listTraslados<T = Record<string, unknown>>(
-    orgId: string,
-  ): Promise<(T & { id: string })[]> {
+  async listTraslados(orgId: string): Promise<Traslado[]> {
     const q = query(
       collection(db, "activos_traslados"),
       where("organizationId", "==", orgId),
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T & { id: string });
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Traslado);
   }
 
-  async saveTraslado<T extends object>(orgId: string, data: T) {
+  async saveTraslado(orgId: string, data: TrasladoInput): Promise<Traslado> {
     const docRef = await addDoc(collection(db, "activos_traslados"), {
       ...data,
       organizationId: orgId,
@@ -103,7 +124,8 @@ export class ActivosRepository {
     return { id: docRef.id, ...data, organizationId: orgId };
   }
 
-  async updateTrasladoEstado(id: string, estado: string) {
+  /** `estado` acotado a la unión del dominio: antes era `string` libre. */
+  async updateTrasladoEstado(id: string, estado: EstadoTraslado) {
     await updateDoc(doc(db, "activos_traslados", id), { estado });
   }
 }
