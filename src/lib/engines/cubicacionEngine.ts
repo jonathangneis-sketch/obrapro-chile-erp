@@ -876,8 +876,8 @@ export function calcularLineaEspecializada(
       resultado = {
         cantidadNeta: volNeto,
         unidad: "m3",
-        mermaFactor: 1.0, // NCh353:2018 - Cantidad Geométrica Neta
-        cantidadConMerma: volNeto, 
+        mermaFactor: factor, // incluye esponjamiento como factor de información
+        cantidadConMerma: volSuelto,
         insumos: [
           {
             material: "Vol. suelto retiro (APU)",
@@ -892,7 +892,7 @@ export function calcularLineaEspecializada(
             nota: `${volSuelto} m³ ÷ 15`,
           },
         ],
-        nota: reqMoldaje 
+          nota: reqMoldaje 
           ? `+${SOBRE_ANCHO_EXCAVACION_M}m ancho (NCh353) | Esponj. ${Math.round((factor - 1) * 100)}%`
           : `Esponj. ${Math.round((factor - 1) * 100)}% — Manual MOP §3.7`,
       };
@@ -901,16 +901,27 @@ export function calcularLineaEspecializada(
 
     // ── Hormigón (NCh353:2018) ──────────────────────────────────────────
     case "hormigon": {
-      const despiece = Array.isArray(campos.despiece) ? campos.despiece : [];
-      let volNeto = 0;
-      let mermasHormigonInfo = 0;
+      // Acepta formato `despiece: []` o campos planos {largo, ancho, alto, vol_vano}
+      let despiece: any[] = Array.isArray(campos.despiece) ? campos.despiece : [];
+      if (despiece.length === 0 && (campos.largo || campos.ancho || campos.alto)) {
+        despiece = [
+          {
+            elemento: "1",
+            largo: campos.largo ?? 0,
+            ancho: campos.ancho ?? 0,
+            alto: campos.alto ?? 0,
+            vol_vano: campos.vol_vano ?? 0,
+          },
+        ];
+      }
 
+      let volNeto = 0;
       for (const fila of despiece) {
         const l = Number(fila.largo) || 0;
         const a = Number(fila.ancho) || 0;
         const h = Number(fila.alto) || 0;
         const vVano = Number(fila.vol_vano) || 0;
-        
+
         let volParcial = l * a * h;
         // NCh353:2018 - Descuento sólo si vano > 0.05 m3
         if (vVano > UMBRAL_VANO_HORMIGON_M3) {
@@ -918,22 +929,22 @@ export function calcularLineaEspecializada(
         }
         volNeto += volParcial;
       }
-      
+
       volNeto = r2(volNeto);
-      mermasHormigonInfo = r2(volNeto * 1.05); // Para información APU
+      const volConMermaInfo = r2(volNeto * (1 + MERMA_HORMIGON)); // info APU
 
       resultado = {
         cantidadNeta: volNeto,
-        unidad: "m3",
-        mermaFactor: 1.0, // NCh353:2018
-        cantidadConMerma: volNeto,
+          unidad: "m3",
+          mermaFactor: 1 + MERMA_HORMIGON,
+          cantidadConMerma: volConMermaInfo,
         insumos: [
           {
             material: "Hormigón de compra (APU)",
-            cantidad: mermasHormigonInfo,
+            cantidad: volConMermaInfo,
             unidad: "m3",
             nota: "+5% tolerancia obra",
-          }
+          },
         ],
         nota: `Cálculo por despiece (${despiece.length} líneas) — Regla vanos NCh353 aplicada`,
       };
@@ -970,16 +981,22 @@ export function calcularLineaEspecializada(
 
     // ── Moldajes (NCh353:2018) ──────────────────────────────────────────
     case "moldajes": {
-      const despiece = Array.isArray(campos.despiece) ? campos.despiece : [];
+      // Acepta `despiece: []` o campos planos {largo, alto, usos}
+      let despiece: any[] = Array.isArray(campos.despiece) ? campos.despiece : [];
       const usos = Math.max(1, n(campos, "usos") || 3);
-      let m2Neto = 0;
+      if (despiece.length === 0 && (campos.largo || campos.alto)) {
+        despiece = [
+          { tipo: "losa", largo: campos.largo ?? 0, alto: campos.alto ?? 0, caras: 1, area_vano: 0 },
+        ];
+      }
 
+      let m2Neto = 0;
       for (const fila of despiece) {
         const l = Number(fila.largo) || 0;
         const a = Number(fila.alto) || 0;
         const caras = Number(fila.caras) || 1;
         const aVano = Number(fila.area_vano) || 0;
-        
+
         let areaParcial = l * a * caras;
         // NCh353:2018 - Descuento sólo si vano > 3.0 m2
         if (aVano > UMBRAL_VANO_MOLDAJE_M2) {
@@ -987,7 +1004,7 @@ export function calcularLineaEspecializada(
         }
         m2Neto += areaParcial;
       }
-      
+
       m2Neto = r2(m2Neto);
       const m2uso = r2(m2Neto / usos);
 
@@ -995,7 +1012,8 @@ export function calcularLineaEspecializada(
         cantidadNeta: m2Neto,
         unidad: "m2",
         mermaFactor: 1.0, // NCh353:2018 geométrica
-        cantidadConMerma: m2Neto,
+        // Para moldajes la métrica de compra útil es m² por uso (m2uso)
+        cantidadConMerma: m2uso,
         insumos: [
           {
             material: "Tablero por uso (APU)",
@@ -1011,10 +1029,22 @@ export function calcularLineaEspecializada(
 
     // ── Enfierradura (NCh204:2006 y NCh353:2018) ─────────────────────────
     case "enfierradura": {
-      const despiece = Array.isArray(campos.despiece) ? campos.despiece : [];
+      // Acepta `despiece: []` o campos planos {diametro, largo, cantidad}
+      let despiece: any[] = Array.isArray(campos.despiece) ? campos.despiece : [];
+      if (despiece.length === 0 && (campos.diametro || campos.largo || campos.cantidad)) {
+        despiece = [
+          {
+            elemento: "1",
+            diametro: campos.diametro ?? 12,
+            longitud: campos.largo ?? 0,
+            ganchos: 0,
+            n_elementos: 1,
+            n_barras: campos.cantidad ?? 1,
+          },
+        ];
+      }
+
       let kgNeto = 0;
-      
-      // Mapeo para APU (insumos)
       const kgPorDiametro: Record<number, number> = {};
 
       for (const fila of despiece) {
@@ -1023,23 +1053,23 @@ export function calcularLineaEspecializada(
         const ganchos = Number(fila.ganchos) || 0;
         const nEle = Number(fila.n_elementos) || 1;
         const nBar = Number(fila.n_barras) || 1;
-        
+
         const kgml = KG_POR_ML_ACERO[diam] ?? 0.888;
         const longTotal = (L + ganchos) * nEle * nBar;
         const pesoParcial = longTotal * kgml;
-        
+
         kgNeto += pesoParcial;
         kgPorDiametro[diam] = (kgPorDiametro[diam] || 0) + pesoParcial;
       }
-      
+
       kgNeto = r2(kgNeto);
       const kgConMermaInfo = r2(kgNeto * (1 + MERMA_ENFIERRADURA));
 
       resultado = {
         cantidadNeta: kgNeto,
         unidad: "kg",
-        mermaFactor: 1.0, // NCh353:2018
-        cantidadConMerma: kgNeto,
+        mermaFactor: 1.0,
+        cantidadConMerma: kgConMermaInfo,
         insumos: Object.entries(kgPorDiametro).map(([diam, peso]) => ({
           material: `Acero A630 φ${diam}mm (APU)`,
           cantidad: r2(peso * (1 + MERMA_ENFIERRADURA)),
@@ -1053,7 +1083,20 @@ export function calcularLineaEspecializada(
 
     // ── Albañilería (NCh353:2018) ──────────────────────────────────────────
     case "albanileria": {
-      const despiece = Array.isArray(campos.despiece) ? campos.despiece : [];
+      // Acepta `despiece: []` o campos planos {largo, alto, area_vano, tipo_ladrillo}
+      let despiece: any[] = Array.isArray(campos.despiece) ? campos.despiece : [];
+      if (despiece.length === 0 && (campos.largo || campos.alto)) {
+        despiece = [
+          {
+            eje: "1",
+            tipo_ladrillo: campos.tipo_ladrillo ?? "princesa",
+            largo: campos.largo ?? 0,
+            alto: campos.alto ?? 0,
+            area_vano: campos.area_vano ?? 0,
+          },
+        ];
+      }
+
       let m2Neto = 0;
       let ladrillosTotales = 0;
 
@@ -1062,14 +1105,14 @@ export function calcularLineaEspecializada(
         const a = Number(fila.alto) || 0;
         const aVano = Number(fila.area_vano) || 0;
         const tipoLad = String(fila.tipo_ladrillo || "princesa") as TipoLadrillo;
-        
+
         let areaParcial = l * a;
         // Ley de vanos NCh353:2018: descuento sólo si vano > 3.0 m²
         if (aVano > UMBRAL_VANO_ALBANILERIA_M2) {
           areaParcial = Math.max(0, areaParcial - aVano);
         }
         m2Neto += areaParcial;
-        
+
         const unxm2 = LADRILLOS_POR_M2[tipoLad] ?? 32;
         ladrillosTotales += areaParcial * unxm2;
       }
