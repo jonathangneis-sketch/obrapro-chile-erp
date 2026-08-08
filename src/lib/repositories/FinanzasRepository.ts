@@ -388,7 +388,7 @@ export class FinanzasRepository {
    */
   static async getTrabajadoresActivos(
     orgId: string,
-  ): Promise<{ id: string; sueldoBase?: number }[]> {
+  ): Promise<{ id: string; sueldoBase?: number; proyectoId?: string }[]> {
     const q = query(
       collection(db, "trabajadores"),
       where("organizationId", "==", orgId),
@@ -398,6 +398,11 @@ export class FinanzasRepository {
     return snap.docs.map((d) => ({
       id: d.id,
       sueldoBase: d.data()?.sueldoBase as number | undefined,
+      // Se expone `proyectoId` (07-ago-2026) para que quien necesite la
+      // dotación de UN proyecto pueda filtrar. Esta query es a nivel de
+      // ORGANIZACIÓN a propósito — la usa la proyección de nómina del flujo
+      // de caja, que sí quiere a todos. El filtro por obra es del llamador.
+      proyectoId: d.data()?.proyectoId as string | undefined,
     }));
   }
 }

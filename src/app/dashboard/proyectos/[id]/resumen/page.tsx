@@ -130,10 +130,23 @@ export default function ProyectoResumenPage() {
           (n) => n.proyectoId === id && n.estado === "Abierta",
         );
 
+        // ⚠ BUG CORREGIDO (07-ago-2026): antes era `trabsData.length`, es
+        // decir TODOS los trabajadores activos de la ORGANIZACIÓN. Pero esta
+        // es la ficha de UN proyecto y el KPI se rotula "Fuerza Laboral":
+        // mostraba la dotación de la empresa completa como si fuera la de esta
+        // obra. Con un solo proyecto cargado el número parece correcto por
+        // casualidad; con dos obras, ambas muestran el mismo total.
+        // `getTrabajadoresActivos` es a nivel de organización a propósito (la
+        // usa la proyección de nómina del flujo de caja), así que el filtro
+        // por obra corresponde aquí.
+        const trabajadoresDeLaObra = trabsData.filter(
+          (t) => t.proyectoId === id,
+        );
+
         setStats({
           rdiAbiertas: rdiProyecto.length,
           ncrAbiertas: ncrProyecto.length,
-          trabajadores: trabsData.length,
+          trabajadores: trabajadoresDeLaObra.length,
         });
       } catch (err) {
         console.error(err);
