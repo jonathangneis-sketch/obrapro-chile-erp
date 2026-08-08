@@ -32,6 +32,71 @@ import {
   Box,
 } from "lucide-react";
 
+function GridEditor({ columnas, value = [], onChange }: { columnas: any[], value: any[], onChange: (v: any[]) => void }) {
+  const addRow = () => {
+    onChange([...value, {}]);
+  };
+  
+  const updateRow = (index: number, key: string, val: any) => {
+    const newVal = [...value];
+    newVal[index] = { ...newVal[index], [key]: val };
+    onChange(newVal);
+  };
+  
+  const removeRow = (index: number) => {
+    onChange(value.filter((_, i) => i !== index));
+  };
+  
+  return (
+    <div className="border rounded-xl overflow-hidden mt-1" style={{ borderColor: 'var(--border-default)', background: 'var(--bg-elevated)' }}>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-[11px]">
+          <thead className="bg-black/5 dark:bg-white/5 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+            <tr>
+              {columnas.map(col => <th key={col.key} className="px-2 py-2 font-semibold text-nowrap">{col.label} {col.unidad && `(${col.unidad})`}</th>)}
+              <th className="px-2 py-2 w-8"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {value.map((row, i) => (
+              <tr key={i} className="border-b last:border-0" style={{ borderColor: 'var(--border-subtle)' }}>
+                {columnas.map(col => (
+                  <td key={col.key} className="p-1">
+                    {col.tipo === 'enum' ? (
+                      <select 
+                        className="w-full bg-transparent border border-transparent hover:border-black/10 dark:hover:border-white/10 rounded px-1 py-1 outline-none focus:border-blue-500"
+                        value={row[col.key] || ''}
+                        onChange={e => updateRow(i, col.key, e.target.value)}
+                      >
+                        <option value=""></option>
+                        {col.opciones?.map((opt: any) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+                      </select>
+                    ) : (
+                      <input 
+                        type={col.tipo === 'numero' ? 'number' : 'text'}
+                        className="w-full bg-transparent border border-transparent hover:border-black/10 dark:hover:border-white/10 rounded px-1 py-1 outline-none focus:border-blue-500"
+                        value={row[col.key] || ''}
+                        onChange={e => updateRow(i, col.key, col.tipo === 'numero' ? Number(e.target.value) : e.target.value)}
+                        placeholder={col.defaultValue?.toString()}
+                      />
+                    )}
+                  </td>
+                ))}
+                <td className="p-1 text-center">
+                  <button onClick={() => removeRow(i)} className="text-red-500/70 hover:text-red-500 transition-colors p-1 rounded-md hover:bg-red-500/10">×</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <button onClick={addRow} className="w-full text-xs py-2 text-blue-500 hover:bg-blue-500/10 font-semibold transition-colors flex items-center justify-center gap-1">
+        <Plus size={12} /> Añadir Fila
+      </button>
+    </div>
+  );
+}
+
 export default function CubicacionPage() {
   const params = useParams();
   const router = useRouter();
@@ -49,7 +114,7 @@ export default function CubicacionPage() {
   const [especialidadSeleccionada, setEspecialidadSeleccionada] =
     useState<EspecialidadId>("excavacion");
   const [camposBorrador, setCamposBorrador] = useState<
-    Record<string, number | string>
+    Record<string, any>
   >(crearLineaVacia("excavacion").campos);
   const [descripcionBorrador, setDescripcionBorrador] = useState("");
 
@@ -83,7 +148,13 @@ export default function CubicacionPage() {
     setDescripcionBorrador("");
   };
 
-  const handleCampoChange = (key: string, value: string | number) => {
+  // El valor se deriva del contrato del motor: con la llegada del tipo de
+  // campo "grid" un campo puede contener un arreglo de filas, no solo un
+  // escalar, y esta firma quedó más estrecha que el estado que actualiza.
+  const handleCampoChange = (
+    key: string,
+    value: LineaCubicacion["campos"][string],
+  ) => {
     setCamposBorrador((prev) => ({ ...prev, [key]: value }));
   };
 
@@ -419,7 +490,13 @@ export default function CubicacionPage() {
                         {campo.unidad && <span>({campo.unidad})</span>}
                       </label>
 
-                      {campo.tipo === "enum" ? (
+                      {campo.tipo === "grid" ? (
+                        <GridEditor 
+                          columnas={campo.columnas || []} 
+                          value={(camposBorrador[campo.key] as any[]) || []}
+                          onChange={(val) => handleCampoChange(campo.key, val)}
+                        />
+                      ) : campo.tipo === "enum" ? (
                         <select
                           className="w-full border rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500/50 outline-none"
                           style={{

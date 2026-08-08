@@ -36,9 +36,20 @@ export type EspecialidadId =
   | "techumbre"
   | "pintura"
   | "pavimento_vial"
-  | "obras_hidraulicas";
+  | "obras_hidraulicas"
+  | "traslapes"
+  | "recubrimientos"
+  | "ceramica"
+  | "metalcon"
+  | "piso_flotante"
+  | "pastelones"
+  | "tabiqueria"
+  | "radier"
+  | "presupuesto"
+  | "verificador"
+  | "comparador";
 
-export type TipoCampo = "numero" | "enum" | "texto";
+export type TipoCampo = "numero" | "enum" | "texto" | "grid";
 
 export interface OpcionEnum {
   value: string;
@@ -51,11 +62,13 @@ export interface CampoPlantilla {
   tipo: TipoCampo;
   unidad?: string;
   opciones?: OpcionEnum[];
-  defaultValue?: number | string;
+  defaultValue?: number | string | any[];
   min?: number;
   paso?: number;
   /** Ancho sugerido para la columna en la tabla */
   ancho?: "xs" | "sm" | "md" | "lg";
+  /** Columnas para campos tipo grid (planillas anidadas) */
+  columnas?: CampoPlantilla[];
 }
 
 export interface PlantillaCubicacion {
@@ -87,9 +100,10 @@ export interface ResultadoLinea {
 
 export interface LineaCubicacion {
   id: string;
+  partidaId?: string; // Gancho para Gantt/Presupuesto Maestro
   especialidad: EspecialidadId;
   descripcion: string;
-  campos: Record<string, number | string>;
+  campos: Record<string, any>;
   resultado: ResultadoLinea;
 }
 
@@ -110,7 +124,10 @@ export interface TotalCubicacion {
 import {
   KG_POR_ML_ACERO,
   MERMA_ENFIERRADURA,
-  UMBRAL_VANO_M2,
+  UMBRAL_VANO_ALBANILERIA_M2,
+  UMBRAL_VANO_MOLDAJE_M2,
+  UMBRAL_VANO_HORMIGON_M3,
+  SOBRE_ANCHO_EXCAVACION_M,
   LADRILLOS_POR_M2,
   FACTOR_ESPONJAMIENTO,
   FACTOR_COMPACTACION,
@@ -126,7 +143,10 @@ import {
 export {
   KG_POR_ML_ACERO,
   MERMA_ENFIERRADURA,
-  UMBRAL_VANO_M2,
+  UMBRAL_VANO_ALBANILERIA_M2,
+  UMBRAL_VANO_MOLDAJE_M2,
+  UMBRAL_VANO_HORMIGON_M3,
+  SOBRE_ANCHO_EXCAVACION_M,
   LADRILLOS_POR_M2,
   FACTOR_ESPONJAMIENTO,
   FACTOR_COMPACTACION,
@@ -400,8 +420,19 @@ export const PLANTILLAS: Record<EspecialidadId, PlantillaCubicacion> = {
         label: "Terreno",
         tipo: "enum",
         opciones: OPC_TERRENO,
-        ancho: "lg",
+        ancho: "md",
       },
+      {
+        key: "requiere_moldaje",
+        label: "Moldaje/Entibación",
+        tipo: "enum",
+        opciones: [
+          { value: "no", label: "No" },
+          { value: "si", label: "Sí (sobre-ancho normativo NCh353)" }
+        ],
+        defaultValue: "no",
+        ancho: "sm",
+      }
     ],
   },
 
@@ -413,20 +444,19 @@ export const PLANTILLAS: Record<EspecialidadId, PlantillaCubicacion> = {
     descripcionResultado: "m³ neto colocado",
     campos: [
       {
-        key: "largo",
-        label: "Largo",
-        tipo: "numero",
-        unidad: "m",
-        ancho: "sm",
-      },
-      {
-        key: "ancho",
-        label: "Ancho/Espesor",
-        tipo: "numero",
-        unidad: "m",
-        ancho: "sm",
-      },
-      { key: "alto", label: "Alto", tipo: "numero", unidad: "m", ancho: "sm" },
+        key: "despiece",
+        label: "Planilla de Elementos (Despiece)",
+        tipo: "grid",
+        ancho: "lg",
+        columnas: [
+          { key: "elemento", label: "Elemento", tipo: "texto", ancho: "md" },
+          { key: "largo", label: "Largo (m)", tipo: "numero", unidad: "m", ancho: "sm" },
+          { key: "ancho", label: "Ancho (m)", tipo: "numero", unidad: "m", ancho: "sm" },
+          { key: "alto", label: "Alto (m)", tipo: "numero", unidad: "m", ancho: "sm" },
+          { key: "vol_vano", label: "Vano/Vacío (m³)", tipo: "numero", unidad: "m³", defaultValue: 0, ancho: "sm" },
+        ],
+        defaultValue: []
+      }
     ],
   },
 
@@ -462,27 +492,26 @@ export const PLANTILLAS: Record<EspecialidadId, PlantillaCubicacion> = {
     descripcionResultado: "m² colocado / m² por uso",
     campos: [
       {
-        key: "largo",
-        label: "Largo",
-        tipo: "numero",
-        unidad: "m",
-        ancho: "sm",
-      },
-      { key: "alto", label: "Alto", tipo: "numero", unidad: "m", ancho: "sm" },
-      {
-        key: "tipo",
-        label: "Elemento",
-        tipo: "enum",
-        opciones: OPC_MOLDAJE,
-        ancho: "md",
+        key: "despiece",
+        label: "Planilla de Moldajes",
+        tipo: "grid",
+        ancho: "lg",
+        columnas: [
+          { key: "tipo", label: "Elemento", tipo: "enum", opciones: OPC_MOLDAJE, ancho: "md" },
+          { key: "largo", label: "Largo (m)", tipo: "numero", unidad: "m", ancho: "sm" },
+          { key: "alto", label: "Alto (m)", tipo: "numero", unidad: "m", ancho: "sm" },
+          { key: "caras", label: "Caras", tipo: "numero", defaultValue: 1, min: 1, ancho: "xs" },
+          { key: "area_vano", label: "Vanos (m²)", tipo: "numero", unidad: "m²", defaultValue: 0, ancho: "sm" },
+        ],
+        defaultValue: []
       },
       {
         key: "usos",
-        label: "Usos",
+        label: "Usos previstos",
         tipo: "numero",
         defaultValue: 3,
-        ancho: "xs",
-      },
+        ancho: "sm",
+      }
     ],
   },
 
@@ -494,27 +523,20 @@ export const PLANTILLAS: Record<EspecialidadId, PlantillaCubicacion> = {
     descripcionResultado: "kg acero A630-420H + 12% merma (NCh204)",
     campos: [
       {
-        key: "diametro",
-        label: "Diámetro",
-        tipo: "enum",
-        opciones: OPC_DIAMETRO,
-        ancho: "md",
-      },
-      {
-        key: "largo",
-        label: "Largo/barra",
-        tipo: "numero",
-        unidad: "m",
-        ancho: "sm",
-      },
-      {
-        key: "cantidad",
-        label: "Cantidad",
-        tipo: "numero",
-        ancho: "xs",
-        min: 1,
-        paso: 1,
-      },
+        key: "despiece",
+        label: "Planilla de Fierro",
+        tipo: "grid",
+        ancho: "lg",
+        columnas: [
+          { key: "elemento", label: "Elemento/Posición", tipo: "texto", ancho: "md" },
+          { key: "diametro", label: "Diámetro (φ)", tipo: "enum", opciones: OPC_DIAMETRO, ancho: "sm" },
+          { key: "longitud", label: "L. Barra (m)", tipo: "numero", unidad: "m", ancho: "sm" },
+          { key: "ganchos", label: "Ganchos/Traslapes (m)", tipo: "numero", unidad: "m", defaultValue: 0, ancho: "sm" },
+          { key: "n_elementos", label: "N° Elementos", tipo: "numero", defaultValue: 1, min: 1, ancho: "xs" },
+          { key: "n_barras", label: "N° Barras", tipo: "numero", defaultValue: 1, min: 1, ancho: "xs" },
+        ],
+        defaultValue: []
+      }
     ],
   },
 
@@ -526,27 +548,19 @@ export const PLANTILLAS: Record<EspecialidadId, PlantillaCubicacion> = {
     descripcionResultado: "m² neto + unidades ladrillo (NCh353)",
     campos: [
       {
-        key: "largo",
-        label: "Largo",
-        tipo: "numero",
-        unidad: "m",
-        ancho: "sm",
-      },
-      { key: "alto", label: "Alto", tipo: "numero", unidad: "m", ancho: "sm" },
-      {
-        key: "tipo_ladrillo",
-        label: "Ladrillo",
-        tipo: "enum",
-        opciones: OPC_LADRILLO,
-        ancho: "md",
-      },
-      {
-        key: "area_vano",
-        label: "Vano (m²)",
-        tipo: "numero",
-        defaultValue: 0,
-        ancho: "xs",
-      },
+        key: "despiece",
+        label: "Planilla de Muros Albañilería",
+        tipo: "grid",
+        ancho: "lg",
+        columnas: [
+          { key: "eje", label: "Eje/Elemento", tipo: "texto", ancho: "md" },
+          { key: "tipo_ladrillo", label: "Ladrillo", tipo: "enum", opciones: OPC_LADRILLO, ancho: "md" },
+          { key: "largo", label: "Largo (m)", tipo: "numero", unidad: "m", ancho: "sm" },
+          { key: "alto", label: "Alto (m)", tipo: "numero", unidad: "m", ancho: "sm" },
+          { key: "area_vano", label: "Vano/Puerta (m²)", tipo: "numero", unidad: "m²", defaultValue: 0, ancho: "sm" },
+        ],
+        defaultValue: []
+      }
     ],
   },
 
@@ -651,6 +665,117 @@ export const PLANTILLAS: Record<EspecialidadId, PlantillaCubicacion> = {
     ],
   },
 
+  traslapes: {
+    id: "traslapes",
+    nombre: "Traslapes",
+    icono: "🔗",
+    unidadResultado: "ml",
+    descripcionResultado: "Longitud extra",
+    campos: [
+      {
+        key: "diametro",
+        label: "Diámetro",
+        tipo: "enum",
+        opciones: OPC_DIAMETRO,
+      },
+      { key: "cantidad", label: "Cant. Empalmes", tipo: "numero" },
+    ],
+  },
+  recubrimientos: {
+    id: "recubrimientos",
+    nombre: "Recubrimientos",
+    icono: "🛡",
+    unidadResultado: "m2",
+    descripcionResultado: "Área recubierta",
+    campos: [
+      { key: "area", label: "Área (m²)", tipo: "numero" },
+      { key: "espesor", label: "Espesor (cm)", tipo: "numero" },
+    ],
+  },
+  ceramica: {
+    id: "ceramica",
+    nombre: "Cerámica",
+    icono: "🔳",
+    unidadResultado: "m2",
+    descripcionResultado: "Área + 10% merma",
+    campos: [
+      { key: "largo", label: "Largo (m)", tipo: "numero" },
+      { key: "ancho", label: "Ancho (m)", tipo: "numero" },
+    ],
+  },
+  metalcon: {
+    id: "metalcon",
+    nombre: "Metalcon",
+    icono: "🏗",
+    unidadResultado: "ml",
+    descripcionResultado: "Perfilería",
+    campos: [{ key: "largo", label: "Largo Total (m)", tipo: "numero" }],
+  },
+  piso_flotante: {
+    id: "piso_flotante",
+    nombre: "Piso Flotante",
+    icono: "🪵",
+    unidadResultado: "m2",
+    descripcionResultado: "Piso",
+    campos: [{ key: "area", label: "Área (m²)", tipo: "numero" }],
+  },
+  pastelones: {
+    id: "pastelones",
+    nombre: "Pastelones",
+    icono: "🟫",
+    unidadResultado: "m2",
+    descripcionResultado: "Pavimento exterior",
+    campos: [{ key: "area", label: "Área (m²)", tipo: "numero" }],
+  },
+  tabiqueria: {
+    id: "tabiqueria",
+    nombre: "Tabiquería",
+    icono: "🧱",
+    unidadResultado: "m2",
+    descripcionResultado: "Muros livianos",
+    campos: [
+      { key: "largo", label: "Largo (m)", tipo: "numero" },
+      { key: "alto", label: "Alto (m)", tipo: "numero" },
+    ],
+  },
+  radier: {
+    id: "radier",
+    nombre: "Radier",
+    icono: "⬜",
+    unidadResultado: "m3",
+    descripcionResultado: "Hormigón radier",
+    campos: [
+      { key: "area", label: "Área (m²)", tipo: "numero" },
+      { key: "espesor", label: "Espesor (cm)", tipo: "numero" },
+    ],
+  },
+  presupuesto: {
+    id: "presupuesto",
+    nombre: "Presupuesto",
+    icono: "💰",
+    unidadResultado: "un",
+    descripcionResultado: "Presupuesto",
+    campos: [{ key: "monto", label: "Monto", tipo: "numero" }],
+  },
+  verificador: {
+    id: "verificador",
+    nombre: "Verificador",
+    icono: "✅",
+    unidadResultado: "un",
+    descripcionResultado: "Validación",
+    campos: [{ key: "monto", label: "Monto Neto", tipo: "numero" }],
+  },
+  comparador: {
+    id: "comparador",
+    nombre: "Comparador",
+    icono: "⚖",
+    unidadResultado: "un",
+    descripcionResultado: "Comparativa",
+    campos: [
+      { key: "montoA", label: "Monto A", tipo: "numero" },
+      { key: "montoB", label: "Monto B", tipo: "numero" },
+    ],
+  },
   obras_hidraulicas: {
     id: "obras_hidraulicas",
     nombre: "Obras Hidráulicas",
@@ -688,6 +813,17 @@ export const ESPECIALIDADES_ORDEN: EspecialidadId[] = [
   "pintura",
   "pavimento_vial",
   "obras_hidraulicas",
+  "traslapes",
+  "recubrimientos",
+  "ceramica",
+  "metalcon",
+  "piso_flotante",
+  "pastelones",
+  "tabiqueria",
+  "radier",
+  "presupuesto",
+  "verificador",
+  "comparador",
 ];
 
 // ── Helpers internos ──────────────────────────────────────────────────────────
@@ -719,16 +855,20 @@ export function calcularLineaEspecializada(
   let resultado: ResultadoLinea;
 
   switch (especialidad) {
-    // ── Excavación (MOP Manual de Carreteras §3.7) ─────────────────────────
+    // ── Excavación (MOP Manual de Carreteras §3.7 y NCh353) ─────────────────
     case "excavacion": {
       const largo = n(campos, "largo");
-      const ancho = n(campos, "ancho");
+      const anchoBase = n(campos, "ancho");
       const prof = n(campos, "profundidad");
       const talud = n(campos, "talud");
       const terreno = (s(campos, "terreno") || "tierra_comun") as TipoTerreno;
+      const reqMoldaje = s(campos, "requiere_moldaje") === "si";
+      
+      // NCh353:2018 - Sobre-ancho por espacio de trabajo
+      const ancho = reqMoldaje ? anchoBase + SOBRE_ANCHO_EXCAVACION_M : anchoBase;
       const factor = FACTOR_ESPONJAMIENTO[terreno] ?? 1.25;
 
-      // Volumen con talud: V = largo × (ancho + talud × prof) × prof
+      // Volumen geométrico neto (con talud): V = largo × (ancho + talud × prof) × prof
       const volNeto = r2(largo * (ancho + talud * prof) * prof);
       const volSuelto = r2(volNeto * factor);
       const camiones = Math.ceil(volSuelto / 15);
@@ -736,11 +876,11 @@ export function calcularLineaEspecializada(
       resultado = {
         cantidadNeta: volNeto,
         unidad: "m3",
-        mermaFactor: factor,
-        cantidadConMerma: volSuelto,
+        mermaFactor: 1.0, // NCh353:2018 - Cantidad Geométrica Neta
+        cantidadConMerma: volNeto, 
         insumos: [
           {
-            material: "Vol. suelto retiro",
+            material: "Vol. suelto retiro (APU)",
             cantidad: volSuelto,
             unidad: "m3",
             nota: `Factor ${factor}x (${terreno.replace("_", " ")})`,
@@ -752,23 +892,50 @@ export function calcularLineaEspecializada(
             nota: `${volSuelto} m³ ÷ 15`,
           },
         ],
-        nota: `Esponj. ${Math.round((factor - 1) * 100)}% — Manual MOP §3.7`,
+        nota: reqMoldaje 
+          ? `+${SOBRE_ANCHO_EXCAVACION_M}m ancho (NCh353) | Esponj. ${Math.round((factor - 1) * 100)}%`
+          : `Esponj. ${Math.round((factor - 1) * 100)}% — Manual MOP §3.7`,
       };
       break;
     }
 
-    // ── Hormigón ──────────────────────────────────────────────────────────
+    // ── Hormigón (NCh353:2018) ──────────────────────────────────────────
     case "hormigon": {
-      const volNeto = r2(
-        n(campos, "largo") * n(campos, "ancho") * n(campos, "alto"),
-      );
+      const despiece = Array.isArray(campos.despiece) ? campos.despiece : [];
+      let volNeto = 0;
+      let mermasHormigonInfo = 0;
+
+      for (const fila of despiece) {
+        const l = Number(fila.largo) || 0;
+        const a = Number(fila.ancho) || 0;
+        const h = Number(fila.alto) || 0;
+        const vVano = Number(fila.vol_vano) || 0;
+        
+        let volParcial = l * a * h;
+        // NCh353:2018 - Descuento sólo si vano > 0.05 m3
+        if (vVano > UMBRAL_VANO_HORMIGON_M3) {
+          volParcial = Math.max(0, volParcial - vVano);
+        }
+        volNeto += volParcial;
+      }
+      
+      volNeto = r2(volNeto);
+      mermasHormigonInfo = r2(volNeto * 1.05); // Para información APU
+
       resultado = {
         cantidadNeta: volNeto,
         unidad: "m3",
-        mermaFactor: 1 + MERMA_HORMIGON,
-        cantidadConMerma: r2(volNeto * (1 + MERMA_HORMIGON)),
-        insumos: [],
-        nota: "+5% merma colocación (práctica CL)",
+        mermaFactor: 1.0, // NCh353:2018
+        cantidadConMerma: volNeto,
+        insumos: [
+          {
+            material: "Hormigón de compra (APU)",
+            cantidad: mermasHormigonInfo,
+            unidad: "m3",
+            nota: "+5% tolerancia obra",
+          }
+        ],
+        nota: `Cálculo por despiece (${despiece.length} líneas) — Regla vanos NCh353 aplicada`,
       };
       break;
     }
@@ -801,94 +968,129 @@ export function calcularLineaEspecializada(
       break;
     }
 
-    // ── Moldajes ──────────────────────────────────────────────────────────
+    // ── Moldajes (NCh353:2018) ──────────────────────────────────────────
     case "moldajes": {
-      const m2 = r2(n(campos, "largo") * n(campos, "alto"));
+      const despiece = Array.isArray(campos.despiece) ? campos.despiece : [];
       const usos = Math.max(1, n(campos, "usos") || 3);
-      const m2uso = r2(m2 / usos);
+      let m2Neto = 0;
 
-      resultado = {
-        cantidadNeta: m2,
-        unidad: "m2",
-        mermaFactor: 1 / usos,
-        cantidadConMerma: m2uso,
-        insumos: [
-          {
-            material: "Tablero por uso",
-            cantidad: m2uso,
-            unidad: "m2",
-            nota: `${usos} usos`,
-          },
-        ],
-        nota: `${usos} usos — m² colocado: ${m2} — m²/uso: ${m2uso}`,
-      };
-      break;
-    }
-
-    // ── Enfierradura (NCh204:2006) ─────────────────────────────────────────
-    case "enfierradura": {
-      const diam = Number(s(campos, "diametro") || 12) as DiametroAcero;
-      const largo = n(campos, "largo");
-      const cantidad = n(campos, "cantidad");
-      const kgml = KG_POR_ML_ACERO[diam] ?? 0.888;
-      const longTotal = r2(largo * cantidad);
-      const kgNeto = r2(longTotal * kgml);
-      const kgTotal = r2(kgNeto * (1 + MERMA_ENFIERRADURA));
-
-      resultado = {
-        cantidadNeta: kgNeto,
-        unidad: "kg",
-        mermaFactor: 1 + MERMA_ENFIERRADURA,
-        cantidadConMerma: kgTotal,
-        insumos: [
-          {
-            material: `Acero A630 φ${diam}mm`,
-            cantidad: kgTotal,
-            unidad: "kg",
-            nota: `12% merma NCh204 — ${kgml} kg/ml × ${longTotal}ml`,
-          },
-        ],
-        nota: `φ${diam}mm = ${kgml} kg/ml | ${largo}m × ${cantidad}u = ${longTotal}ml → ${kgTotal} kg compra`,
-      };
-      break;
-    }
-
-    // ── Albañilería (NCh353:2000) ──────────────────────────────────────────
-    case "albanileria": {
-      const largo = n(campos, "largo");
-      const alto = n(campos, "alto");
-      const areaVano = n(campos, "area_vano");
-      const tipoLad = (s(campos, "tipo_ladrillo") ||
-        "princesa") as TipoLadrillo;
-      const unxm2 = LADRILLOS_POR_M2[tipoLad] ?? 32;
-
-      // Ley de vanos NCh353: descuento sólo si vano > 3.0 m²
-      const descVano = areaVano > UMBRAL_VANO_M2 ? areaVano : 0;
-      const m2Bruto = r2(largo * alto);
-      const m2Neto = r2(Math.max(0, m2Bruto - descVano));
-      const unidades = Math.ceil(m2Neto * unxm2 * 1.05); // +5% merma corte
-
-      const notaVano =
-        areaVano > 0
-          ? areaVano <= UMBRAL_VANO_M2
-            ? `Vano ${areaVano}m² ≤ 3m² → sin descuento (NCh353)`
-            : `Vano ${areaVano}m² > 3m² → descontado (NCh353)`
-          : "Sin vanos declarados";
+      for (const fila of despiece) {
+        const l = Number(fila.largo) || 0;
+        const a = Number(fila.alto) || 0;
+        const caras = Number(fila.caras) || 1;
+        const aVano = Number(fila.area_vano) || 0;
+        
+        let areaParcial = l * a * caras;
+        // NCh353:2018 - Descuento sólo si vano > 3.0 m2
+        if (aVano > UMBRAL_VANO_MOLDAJE_M2) {
+          areaParcial = Math.max(0, areaParcial - aVano);
+        }
+        m2Neto += areaParcial;
+      }
+      
+      m2Neto = r2(m2Neto);
+      const m2uso = r2(m2Neto / usos);
 
       resultado = {
         cantidadNeta: m2Neto,
         unidad: "m2",
-        mermaFactor: 1.05,
+        mermaFactor: 1.0, // NCh353:2018 geométrica
         cantidadConMerma: m2Neto,
         insumos: [
           {
-            material: `Ladrillo ${tipoLad}`,
-            cantidad: unidades,
-            unidad: "un",
-            nota: `${unxm2} un/m² + 5% merma`,
+            material: "Tablero por uso (APU)",
+            cantidad: m2uso,
+            unidad: "m2",
+            nota: `${usos} usos prorrateados`,
           },
         ],
-        nota: notaVano,
+        nota: `${despiece.length} líneas despiece | ${usos} usos | NCh353 vanos > 3m²`,
+      };
+      break;
+    }
+
+    // ── Enfierradura (NCh204:2006 y NCh353:2018) ─────────────────────────
+    case "enfierradura": {
+      const despiece = Array.isArray(campos.despiece) ? campos.despiece : [];
+      let kgNeto = 0;
+      
+      // Mapeo para APU (insumos)
+      const kgPorDiametro: Record<number, number> = {};
+
+      for (const fila of despiece) {
+        const diam = Number(fila.diametro || 12) as DiametroAcero;
+        const L = Number(fila.longitud) || 0;
+        const ganchos = Number(fila.ganchos) || 0;
+        const nEle = Number(fila.n_elementos) || 1;
+        const nBar = Number(fila.n_barras) || 1;
+        
+        const kgml = KG_POR_ML_ACERO[diam] ?? 0.888;
+        const longTotal = (L + ganchos) * nEle * nBar;
+        const pesoParcial = longTotal * kgml;
+        
+        kgNeto += pesoParcial;
+        kgPorDiametro[diam] = (kgPorDiametro[diam] || 0) + pesoParcial;
+      }
+      
+      kgNeto = r2(kgNeto);
+      const kgConMermaInfo = r2(kgNeto * (1 + MERMA_ENFIERRADURA));
+
+      resultado = {
+        cantidadNeta: kgNeto,
+        unidad: "kg",
+        mermaFactor: 1.0, // NCh353:2018
+        cantidadConMerma: kgNeto,
+        insumos: Object.entries(kgPorDiametro).map(([diam, peso]) => ({
+          material: `Acero A630 φ${diam}mm (APU)`,
+          cantidad: r2(peso * (1 + MERMA_ENFIERRADURA)),
+          unidad: "kg",
+          nota: `12% merma NCh204 inc. en APU`,
+        })),
+        nota: `Despiece de ${despiece.length} líneas — Total Nominal: ${kgNeto} kg`,
+      };
+      break;
+    }
+
+    // ── Albañilería (NCh353:2018) ──────────────────────────────────────────
+    case "albanileria": {
+      const despiece = Array.isArray(campos.despiece) ? campos.despiece : [];
+      let m2Neto = 0;
+      let ladrillosTotales = 0;
+
+      for (const fila of despiece) {
+        const l = Number(fila.largo) || 0;
+        const a = Number(fila.alto) || 0;
+        const aVano = Number(fila.area_vano) || 0;
+        const tipoLad = String(fila.tipo_ladrillo || "princesa") as TipoLadrillo;
+        
+        let areaParcial = l * a;
+        // Ley de vanos NCh353:2018: descuento sólo si vano > 3.0 m²
+        if (aVano > UMBRAL_VANO_ALBANILERIA_M2) {
+          areaParcial = Math.max(0, areaParcial - aVano);
+        }
+        m2Neto += areaParcial;
+        
+        const unxm2 = LADRILLOS_POR_M2[tipoLad] ?? 32;
+        ladrillosTotales += areaParcial * unxm2;
+      }
+
+      m2Neto = r2(m2Neto);
+      const ladrillosCompra = Math.ceil(ladrillosTotales * 1.05); // 5% despunte para APU
+
+      resultado = {
+        cantidadNeta: m2Neto,
+        unidad: "m2",
+        mermaFactor: 1.0, // NCh353:2018
+        cantidadConMerma: m2Neto,
+        insumos: [
+          {
+            material: `Ladrillos surtidos (APU)`,
+            cantidad: ladrillosCompra,
+            unidad: "un",
+            nota: `5% despunte incluido`,
+          },
+        ],
+        nota: `${despiece.length} muros | Ley de Vanos NCh353:2018 aplicada`,
       };
       break;
     }
@@ -991,6 +1193,147 @@ export function calcularLineaEspecializada(
       break;
     }
 
+    case "traslapes": {
+      const cant = n(campos, "cantidad");
+      const diam = s(campos, "diametro");
+      resultado = {
+        cantidadNeta: cant,
+        unidad: "un",
+        mermaFactor: 1,
+        cantidadConMerma: cant,
+        insumos: [],
+        nota: "Traslapes A/B/C",
+      };
+      break;
+    }
+    case "recubrimientos": {
+      const area = n(campos, "area");
+      resultado = {
+        cantidadNeta: area,
+        unidad: "m2",
+        mermaFactor: 1,
+        cantidadConMerma: area,
+        insumos: [],
+        nota: "Recubrimiento",
+      };
+      break;
+    }
+    case "ceramica": {
+      const area = n(campos, "largo") * n(campos, "ancho");
+      resultado = {
+        cantidadNeta: area,
+        unidad: "m2",
+        mermaFactor: 1.1,
+        cantidadConMerma: r2(area * 1.1),
+        insumos: [
+          { material: "Cerámica", cantidad: r2(area * 1.1), unidad: "m2" },
+          {
+            material: "Adhesivo Cerámico",
+            cantidad: Math.ceil((area * 4) / 25),
+            unidad: "saco",
+          },
+        ],
+        nota: "Muros/Pisos",
+      };
+      break;
+    }
+    case "metalcon": {
+      const largo = n(campos, "largo");
+      resultado = {
+        cantidadNeta: largo,
+        unidad: "ml",
+        mermaFactor: 1.05,
+        cantidadConMerma: r2(largo * 1.05),
+        insumos: [],
+        nota: "Metalcon",
+      };
+      break;
+    }
+    case "piso_flotante": {
+      const area = n(campos, "area");
+      resultado = {
+        cantidadNeta: area,
+        unidad: "m2",
+        mermaFactor: 1.1,
+        cantidadConMerma: r2(area * 1.1),
+        insumos: [],
+        nota: "Piso",
+      };
+      break;
+    }
+    case "pastelones": {
+      const area = n(campos, "area");
+      resultado = {
+        cantidadNeta: area,
+        unidad: "m2",
+        mermaFactor: 1.05,
+        cantidadConMerma: r2(area * 1.05),
+        insumos: [],
+        nota: "Pastelones",
+      };
+      break;
+    }
+    case "tabiqueria": {
+      const area = n(campos, "largo") * n(campos, "alto");
+      resultado = {
+        cantidadNeta: area,
+        unidad: "m2",
+        mermaFactor: 1.05,
+        cantidadConMerma: r2(area * 1.05),
+        insumos: [],
+        nota: "Tabiquería",
+      };
+      break;
+    }
+    case "radier": {
+      const vol = r2(n(campos, "area") * (n(campos, "espesor") / 100));
+      resultado = {
+        cantidadNeta: vol,
+        unidad: "m3",
+        mermaFactor: 1.05,
+        cantidadConMerma: r2(vol * 1.05),
+        insumos: [],
+        nota: "Radier",
+      };
+      break;
+    }
+    case "presupuesto": {
+      const monto = n(campos, "monto");
+      resultado = {
+        cantidadNeta: monto,
+        unidad: "un",
+        mermaFactor: 1,
+        cantidadConMerma: monto,
+        insumos: [],
+        nota: "Presupuesto",
+      };
+      break;
+    }
+    case "verificador": {
+      const monto = n(campos, "monto");
+      resultado = {
+        cantidadNeta: monto,
+        unidad: "un",
+        mermaFactor: 1,
+        cantidadConMerma: monto,
+        insumos: [],
+        nota: "Verificador",
+      };
+      break;
+    }
+    case "comparador": {
+      const monto = n(campos, "montoA");
+      resultado = {
+        cantidadNeta: monto,
+        unidad: "un",
+        mermaFactor: 1,
+        cantidadConMerma: monto,
+        insumos: [],
+        nota: "Comparador",
+      };
+      break;
+    }
+
     default: {
       resultado = {
         cantidadNeta: 0,
@@ -1064,7 +1407,12 @@ export function calcularTotalCubicacion(
  */
 export function crearLineaVacia(especialidad: EspecialidadId): LineaCubicacion {
   const plantilla = PLANTILLAS[especialidad];
-  const campos: Record<string, number | string> = {};
+  // Se deriva del tipo destino en vez de redeclararlo: al incorporarse el tipo
+  // de campo "grid" (cuyo defaultValue es un arreglo de filas), esta variable
+  // quedó más estrecha que `LineaCubicacion.campos` y el typecheck falló.
+  // Con `LineaCubicacion["campos"]` cualquier cambio futuro del contrato se
+  // propaga solo.
+  const campos: LineaCubicacion["campos"] = {};
 
   for (const campo of plantilla.campos) {
     campos[campo.key] =

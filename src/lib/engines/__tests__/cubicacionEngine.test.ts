@@ -31,7 +31,7 @@ import {
   FACTOR_COMPACTACION,
   KG_POR_ML_ACERO,
   LADRILLOS_POR_M2,
-  UMBRAL_VANO_M2,
+  UMBRAL_VANO_ALBANILERIA_M2,
   MERMA_HORMIGON,
   TRASLAPO_CUBIERTA,
 } from "../cubicacionEngine";
@@ -53,7 +53,7 @@ describe("Contrato normativo (kernel/normativa/cubicacionNCh.ts)", () => {
     expect(LADRILLOS_POR_M2.princesa).toBe(32);
   });
   it("NCh353:2000 — umbral de descuento de vano: 3.0 m²", () => {
-    expect(UMBRAL_VANO_M2).toBe(3.0);
+    expect(UMBRAL_VANO_ALBANILERIA_M2).toBe(3.0);
   });
   it("práctica CL — merma de colocación de hormigón: 5%", () => {
     expect(MERMA_HORMIGON).toBe(0.05);

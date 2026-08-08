@@ -15,7 +15,7 @@ import {
   KG_POR_ML_ACERO,
   LADRILLOS_POR_M2,
   FACTOR_ESPONJAMIENTO,
-  UMBRAL_VANO_M2,
+  UMBRAL_VANO_ALBANILERIA_M2,
   factorPendiente,
 } from "../cubicacionEngine";
 import {
@@ -68,7 +68,7 @@ describe("NCh353 — Ley de vanos (coherencia entre motores)", () => {
   });
 
   it("ambos motores comparten el umbral del kernel", () => {
-    expect(UMBRAL_VANO_M2).toBe(3.0);
+    expect(UMBRAL_VANO_ALBANILERIA_M2).toBe(3.0);
   });
 });
 

@@ -31,7 +31,7 @@ import {
   MERMA_HORMIGON,
   MERMA_LADRILLO,
   MERMA_MINIMA_NCH353,
-  UMBRAL_VANO_M2,
+  UMBRAL_VANO_ALBANILERIA_M2,
   anguloAPendientePct,
   factorPendiente,
   type TipoTerreno,
@@ -224,15 +224,15 @@ export class CubicacionEngine {
 
     const areaBruta = largo * alto;
     // Ley de vanos NCh353: se descuenta SOLO si el vano supera 3.0 m²
-    const descuentoVanos = areaVanos > UMBRAL_VANO_M2 ? areaVanos : 0;
+    const descuentoVanos = areaVanos > UMBRAL_VANO_ALBANILERIA_M2 ? areaVanos : 0;
     const areaNeta = Math.max(0, areaBruta - descuentoVanos);
     const ladrillosM2 =
       LADRILLOS_POR_ESPESOR[espesorCm] ?? LADRILLOS_POR_ESPESOR[12];
     const ladrillosTotal = areaNeta * ladrillosM2 * (1 + merma);
 
     const notaVano =
-      areaVanos > 0 && areaVanos <= UMBRAL_VANO_M2
-        ? ` (vano ${areaVanos}m² ≤ ${UMBRAL_VANO_M2}m² → sin descuento NCh353)`
+      areaVanos > 0 && areaVanos <= UMBRAL_VANO_ALBANILERIA_M2
+        ? ` (vano ${areaVanos}m² ≤ ${UMBRAL_VANO_ALBANILERIA_M2}m² → sin descuento NCh353)`
         : "";
 
     const desc = `Albañilería Ladrillo ${espesorCm}cm${notaVano}`;
