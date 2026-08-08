@@ -19,13 +19,39 @@ interface EngineeringSlideOverProps {
   proyectoId: string;
 }
 
+/**
+ * ⚠ COMPONENTE INALCANZABLE Y CON DATOS DE DEMOSTRACIÓN — leer antes de revivirlo.
+ *
+ * Estado verificado el 07-ago-2026:
+ *
+ * 1. NO SE PUEDE ABRIR. Se monta en `proyectos/[id]/ingenieria/page.tsx:559`,
+ *    pero el único punto que llamaría a `setSlideOverOpen(true)` está detrás
+ *    de `const isSlideOverReady = false` (línea 221 de esa página, valor
+ *    hardcodeado). Las tarjetas de especialidad renderizan un `<Link>` a la
+ *    página completa, no el botón que abre este panel.
+ *
+ * 2. TODOS LOS VALORES SON FIJOS. Los `useState` de abajo traen números de
+ *    demostración (250,5 kW, 450 UEH, USCS "GW", 1.200 m³ de corte…) que no
+ *    provienen de ningún proyecto ni de ningún motor de cálculo.
+ *
+ * 3. LOS VEREDICTOS DE CUMPLIMIENTO NO SON CÁLCULOS. `cumpleNormaRic` y
+ *    `cumpleNch2485` arrancan en `true` y se editan con una casilla que marca
+ *    el propio usuario. Antes del 07-ago-2026 la UI los presentaba como si
+ *    fueran una verificación del sistema ("Los parámetros ingresados cumplen
+ *    con la exigencia SEC"), cuando sólo reflejaban esa casilla.
+ *
+ * Si se decide revivir este panel: conectar los campos a
+ * `IngenieriaRepository` y derivar el cumplimiento de los motores reales
+ * (`lib/electrico/validators.ts` para RIC, `lib/domain/sanitary/validators.ts`
+ * para NCh 2485), nunca de una casilla.
+ */
 export function EngineeringSlideOver({
   isOpen,
   onClose,
   disciplina,
   proyectoId,
 }: EngineeringSlideOverProps) {
-  // Mock states based on the Seed provided
+  // Valores de demostración — ver punto 2 de la cabecera. No son datos reales.
   const [electrica, setElectrica] = useState<Partial<IngenieriaElectrica>>({
     potenciaTotalKw: 250.5,
     factorDemandaAplicado: 0.8,
@@ -80,9 +106,22 @@ export function EngineeringSlideOver({
             <div className={`p-4 border rounded-xl flex gap-3 ${electrica.cumpleNormaRic ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-600' : 'bg-red-500/10 border-red-500/20 text-red-600'}`}>
               {electrica.cumpleNormaRic ? <CheckCircle2 className="shrink-0" /> : <AlertTriangle className="shrink-0" />}
               <div>
-                <p className="text-sm font-bold">{electrica.cumpleNormaRic ? "Cumple Norma RIC" : "No Cumple Norma RIC"}</p>
+                {/*
+                  TEXTO CORREGIDO 07-ago-2026: decía "Cumple Norma RIC" y
+                  "Los parámetros ingresados cumplen con la exigencia SEC",
+                  como si el sistema hubiera verificado algo. El valor sale de
+                  la casilla que el propio usuario marca más abajo, y arranca
+                  en `true`. Ahora el texto dice de dónde viene el dato.
+                */}
+                <p className="text-sm font-bold">
+                  {electrica.cumpleNormaRic
+                    ? "Declarado como conforme a RIC"
+                    : "Declarado como no conforme a RIC"}
+                </p>
                 <p className="text-xs mt-1 opacity-80">
-                  {electrica.cumpleNormaRic ? "Los parámetros ingresados cumplen con la exigencia SEC." : "Los materiales o configuración no pasarán la certificación SEC. Se bloqueará la compra."}
+                  {electrica.cumpleNormaRic
+                    ? "Declaración manual del proyectista — el sistema no ha verificado estos parámetros contra los pliegos RIC."
+                    : "Marcado como no conforme por el proyectista. Revisar materiales y configuración antes de comprar."}
                 </p>
               </div>
             </div>

@@ -79,12 +79,36 @@ export default function NormativasPage() {
   return (
     <div className="space-y-10 pb-20">
       
-      {/* HUD Superior - Technical Regulatory Telemetry */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <TelemetryCard label="Base Regulatoria" value="5.2k Folios" icon={Library} color="navy" />
-        <TelemetryCard label="Sincronización" value="Local - Rev Q1 2025" icon={History} color="navy" />
-        <TelemetryCard label="Latencia RAG" value="42.5 ms" icon={Zap} color="navy" />
-        <TelemetryCard label="Integridad Legal" value="Verificada" icon={ShieldCheck} color="navy" />
+      {/*
+        HUD CORREGIDO 07-ago-2026 — las cuatro tarjetas mostraban valores
+        inventados, escritos como literales en el JSX:
+          "5.2k Folios"          → no existe ningún índice de folios
+          "Local - Rev Q1 2025"  → no hay proceso de sincronización
+          "Latencia RAG 42.5 ms" → el motor RAG está declarado NO implementado
+                                    en su propio código (lib/ai/rag-engine.ts)
+          "Integridad Legal: Verificada" → nadie verifica nada
+        Se reemplazan por el único dato que sí es cierto y verificable: la
+        cantidad de normas del catálogo, contada del propio array.
+      */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <TelemetryCard
+          label="Normas en catálogo"
+          value={`${NORMAS_REALES.length}`}
+          icon={Library}
+          color="navy"
+        />
+        <TelemetryCard
+          label="Vigentes"
+          value={`${NORMAS_REALES.filter((n) => n.status === "Vigente").length}`}
+          icon={ShieldCheck}
+          color="navy"
+        />
+        <TelemetryCard
+          label="En revisión"
+          value={`${NORMAS_REALES.filter((n) => n.status !== "Vigente").length}`}
+          icon={History}
+          color="navy"
+        />
       </div>
 
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-10">
@@ -157,16 +181,29 @@ export default function NormativasPage() {
                          </div>
                          
                          <div className="grid grid-cols-2 gap-6">
-                            <HUDFrame title="Puntaje Integridad">
+                            {/*
+                              CORREGIDO 07-ago-2026 — este bloque decía
+                              "Puntaje Integridad" y "Nivel Auditoría:
+                              Certificado". El literal "Certificado" se
+                              mostraba idéntico para las 31 normas, incluidas
+                              las que el propio catálogo marca "En Revisión":
+                              nadie certifica ni audita nada aquí.
+                              El campo `integrity` es en realidad un indicador
+                              editorial de qué tan vigente/confiable es la
+                              ficha, no una medición. Se renombra para que diga
+                              lo que es, y el estado pasa a mostrar el `status`
+                              real de la norma en vez de un sello fijo.
+                            */}
+                            <HUDFrame title="Confianza de la ficha">
                                <div className="flex items-center gap-3 py-2">
                                   <Binary size={16} className="text-engineering-navy" />
                                   <span className="text-[16px] font-black text-engineering-navy tracking-tighter">{norm.integrity}%</span>
                                 </div>
                             </HUDFrame>
-                            <HUDFrame title="Nivel Auditoría">
+                            <HUDFrame title="Estado de la norma">
                                <div className="flex items-center gap-3 py-2">
-                                  <ShieldCheck size={16} className="text-green-600" />
-                                  <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest">Certificado</span>
+                                  <ShieldCheck size={16} className={norm.status === "Vigente" ? "text-green-600" : "text-amber-600"} />
+                                  <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest">{norm.status}</span>
                                </div>
                             </HUDFrame>
                          </div>

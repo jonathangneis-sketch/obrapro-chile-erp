@@ -210,16 +210,37 @@ export class CalculationEngine {
       OGUC_TERMICO: "Memoria Técnica Térmica (OGUC)",
     };
 
+    /**
+     * ⚠ CORREGIDO 07-ago-2026 — este método devolvía como conclusión fija
+     * "Diseño cumple con normativa vigente." y como resumen "Validación
+     * normativa realizada por Motor de Cálculo ObraPro".
+     *
+     * Ninguna de las dos afirmaciones podía ser cierta: la función recibe
+     * `tipo`, `datos` y `_userId` — NO recibe ningún resultado de validación,
+     * ni llama a ningún motor de especialidad. Emitía un veredicto de
+     * cumplimiento sobre datos que nunca miró, y ese texto termina impreso en
+     * la memoria técnica que el proyectista presenta.
+     *
+     * El hash SHA-256 sí es real (se calcula arriba), pero prueba que el
+     * documento no fue alterado después de generarse — no que su contenido
+     * sea normativamente correcto. Son cosas distintas y la conclusión las
+     * mezclaba.
+     *
+     * Nota: no se encontró ningún llamador de este método en `src/`
+     * (verificado 07-ago-2026). Se corrige igual para que no se reactive con
+     * la afirmación falsa incorporada.
+     */
     return {
       id: crypto.randomUUID(),
       tipo,
       titulo: titles[tipo] || "Memoria Técnica",
       resumenEjecutivo:
-        "Validación normativa realizada por Motor de Cálculo ObraPro.",
+        "Documento generado por ObraPro con los datos técnicos ingresados. " +
+        "No incluye una verificación normativa automática.",
       datosTecnicos: datos,
       conclusiones: [
-        "Diseño cumple con normativa vigente.",
-        "Integridad validada por hash SHA-256.",
+        "Los datos técnicos de este documento requieren revisión y firma de un profesional habilitado antes de su presentación.",
+        "Hash SHA-256 incorporado: permite detectar alteraciones posteriores del documento (no acredita cumplimiento normativo).",
       ],
       generadoEn: timestamp,
       integrityHash: hash,
