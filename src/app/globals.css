@@ -889,3 +889,68 @@
     background: var(--text-muted);
   }
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   TEMA 9: OBRAPRO INDUSTRIAL (Identidad Oficial)
+   Inspiración: Dark Tech / Ingeniería de Precisión
+   ══════════════════════════════════════════════════════════════════ */
+[data-theme="obrapro-industrial"] {
+  /* Superficies OLED / Grafito */
+  --bg-base:        #050505;
+  --bg-surface:     #111111;
+  --bg-elevated:    #171717;
+  --bg-overlay:     rgba(17, 17, 17, 0.9);
+  --bg-subtle:      rgba(255, 255, 255, 0.03);
+
+  /* Bordes metálicos */
+  --border-subtle:  rgba(255, 255, 255, 0.06);
+  --border-default: rgba(255, 255, 255, 0.12);
+  --border-strong:  rgba(255, 255, 255, 0.20);
+  --border-focus:   rgba(255, 107, 0, 0.6);
+
+  /* Texto alto contraste */
+  --text-primary:   #f9fafb;
+  --text-secondary: #a1a1aa;
+  --text-muted:     #52525b;
+  --text-inverse:   #050505;
+
+  /* Acento primario (Acero / Charcoal) */
+  --primary:        #3f3f46;
+  --primary-hover:  #52525b;
+  --primary-muted:  rgba(63, 63, 70, 0.2);
+  --primary-glow:   rgba(63, 63, 70, 0.3);
+
+  /* Acento secundario (Safety Orange) */
+  --accent:         #FF4500;
+  --accent-hover:   #ff571a;
+  --accent-muted:   rgba(255, 69, 0, 0.12);
+
+  /* Sombras precisas */
+  --shadow-card:    0 0 0 1px rgba(255,255,255,0.08), 0 4px 16px rgba(0,0,0,0.6);
+  --shadow-lifted:  0 0 0 1px rgba(255,255,255,0.12), 0 8px 32px rgba(0,0,0,0.8);
+  --shadow-modal:   0 0 0 1px rgba(255,255,255,0.15), 0 24px 64px rgba(0,0,0,0.9);
+  --shadow-glow:    0 0 40px rgba(255,69,0,0.10);
+
+  /* Sidebar */
+  --sidebar-bg:          #09090b;
+  --sidebar-border:      rgba(255,255,255,0.08);
+  --sidebar-text:        #71717a;
+  --sidebar-active:      rgba(255, 69, 0, 0.1);
+  --sidebar-active-text: #FF4500;
+
+  /* Status */
+  --status-success: #10b981;
+  --status-warning: #f59e0b;
+  --status-error:   #ef4444;
+  --status-info:    #0ea5e9;
+
+  /* HUD */
+  --color-hud-bg:         #000000;
+  --color-hud-grid:       #18181b;
+  --color-hud-primary:    #FF4500;
+  --color-hud-text:       #e4e4e7;
+  --color-hud-text-muted: #52525b;
+  --color-hud-warning:    #f59e0b;
+  --color-hud-danger:     #ef4444;
+  --color-hud-accent:     #0ea5e9;
+}

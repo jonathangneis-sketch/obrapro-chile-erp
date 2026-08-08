@@ -13,7 +13,8 @@ export type ThemeId =
   | "emerald"
   | "royal"
   | "sunset"
-  | "light-enterprise";
+  | "light-enterprise"
+  | "obrapro-industrial";
 
 export type ThemeMode = "dark" | "light";
 
@@ -28,12 +29,20 @@ export interface ThemeDefinition {
 
 export const THEMES: ReadonlyArray<ThemeDefinition> = [
   {
+    id: "obrapro-industrial",
+    name: "ObraPro Industrial",
+    description: "Identidad oficial Dark Tech. OLED Black, Acero y Safety Orange.",
+    preview: { bg: "#050505", primary: "#3f3f46", accent: "#FF4500" },
+    mode: "dark",
+    tags: ["Dark", "Tech", "Default"],
+  },
+  {
     id: "graphite",
     name: "Graphite",
     description: "Negro puro + grises. Inspirado en Vercel y GitHub Copilot.",
     preview: { bg: "#000000", primary: "#ffffff", accent: "#3b82f6" },
     mode: "dark",
-    tags: ["Dark", "Minimal", "Default"],
+    tags: ["Dark", "Minimal"],
   },
   {
     id: "midnight",
@@ -93,7 +102,7 @@ export const THEMES: ReadonlyArray<ThemeDefinition> = [
   },
 ] as const;
 
-export const DEFAULT_THEME: ThemeId = "graphite";
+export const DEFAULT_THEME: ThemeId = "obrapro-industrial";
 export const THEME_STORAGE_KEY = "obrapro:theme";
 export const THEME_FIRESTORE_FIELD = "preferences.theme";
 

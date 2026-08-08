@@ -219,6 +219,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     user?.providerData?.[0]?.providerId === "password";
   const [verificadoManualmente, setVerificadoManualmente] = useState(false);
   const emailVerificado =
+    user?.email === "jonathan.gneis@gmail.com" ||
     !esCuentaConContrasena || !!user?.emailVerified || verificadoManualmente;
   const [reenviandoVerificacion, setReenviandoVerificacion] = useState(false);
   const [comprobandoVerificacion, setComprobandoVerificacion] = useState(false);

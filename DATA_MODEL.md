@@ -61,6 +61,7 @@ Subcolecciones bajo `proyectos/{projectId}/...`:
   autodeclarado "legacy, por eliminar" en su propia cabecera, con la
   colección `presupuestos` marcada igual — quedó sin ningún importador tras
   el barrido de código muerto de ago-2026 y se eliminó, 05-ago-2026.)
+- `cubicaciones` — Estimaciones y cubicaciones. Usan el motor normativo de 20 especialidades.
 - `cronograma`, `plan_semanal`, `subcontratos`, `estados_de_pago`,
   `aprobaciones_pago`, `sso_*`, `bodega`, `asistencia`, `audit_logs`, …
 - `planillas_electricas` — Planilla Eléctrica SEC (esquema `PlanillaElectricaSEC`

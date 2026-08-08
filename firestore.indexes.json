@@ -4,7 +4,7 @@
       "collectionGroup": "recursos",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "tenantId",      "order": "ASCENDING" },
+        { "fieldPath": "organizationId", "order": "ASCENDING" },
         { "fieldPath": "activo",        "order": "ASCENDING" },
         { "fieldPath": "actualizadoEn", "order": "DESCENDING" }
       ]
@@ -13,7 +13,7 @@
       "collectionGroup": "apus",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "tenantId",      "order": "ASCENDING" },
+        { "fieldPath": "organizationId", "order": "ASCENDING" },
         { "fieldPath": "actualizadoEn", "order": "DESCENDING" }
       ]
     },

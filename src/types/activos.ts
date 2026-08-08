@@ -120,4 +120,15 @@ export interface Traslado {
   observaciones: string;
 }
 
-export type TrasladoInput = Omit<Traslado, "id" | "organizationId">;
+/**
+ * Opciones adicionales: `horas`, `precioHora` y `partidaId` son opcionales y
+ * se usan cuando el traslado representa uso operativo que debe imputarse a
+ * una `partida` en el presupuesto del proyecto.
+ */
+export interface TrasladoUsoExtras {
+  horas?: number; // horas de operación registradas en el traslado
+  precioHora?: number; // precio por hora, si se entregó desde UI
+  partidaId?: string; // partida a imputar en `proyectos/{id}/presupuesto_partidas`
+}
+
+export type TrasladoInput = Omit<Traslado, "id" | "organizationId"> & TrasladoUsoExtras;

@@ -487,6 +487,11 @@ service cloud.firestore {
     //  herramientas (estado de herramientas de ingeniería),
     //  configuracion/economica, configuracion/economica/historial, etc.
     //  Heredan el organizationId del documento padre del proyecto.
+
+    match /proyectos/{proyectoId}/cubicaciones/{cubicacionId} {
+      allow read, write: if resource == null || (resource.data.organizationId == request.auth.token.organizationId && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'ITO', 'CAPATAZ', 'JEFE_TERRENO']));
+    }
+
     match /proyectos/{proyectoId}/{path=**} {
       allow read: if isMiembro(
         get(/databases/$(database)/documents/proyectos/$(proyectoId)).data.organizationId

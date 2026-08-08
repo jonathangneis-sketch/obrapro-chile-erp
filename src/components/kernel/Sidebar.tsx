@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProject } from "@/contexts/ProjectContext";
 import { cn } from "@/lib/utils";
+import { sidebarConfig } from "@/config/sidebarConfig";
 import { usePermissions } from "@/hooks/usePermissions";
 import WorkspaceSwitcher from "@/components/kernel/WorkspaceSwitcher";
 import ThemeSelector from "@/components/kernel/ThemeSelector";
@@ -28,17 +29,22 @@ import {
   GitMerge,
   Building2,
   Layers,
+  LayoutGrid,
+  Boxes,
+  Truck,
+  Briefcase,
+  Layers3,
+  Network,
+  SlidersHorizontal,
+  Hexagon,
+  WalletCards,
+  PieChart,
   LayoutDashboard,
   Receipt,
-  PieChart,
   Hash,
-  CreditCard,
   Gavel,
   Ruler,
   FileOutput,
-  Settings,
-  Users2,
-  Tractor,
 } from "lucide-react";
 
 // ── Tipos ──────────────────────────────────────────────────────────────────
@@ -160,7 +166,7 @@ const MAIN_NAV: NavItem[] = [
   {
     id: "proyectos",
     name: "Portafolio de Proyectos",
-    icon: FolderOpen,
+    icon: LayoutGrid,
     permission: "proyectos",
     href: "/dashboard/proyectos",
     badge: "core",
@@ -176,7 +182,7 @@ const MAIN_NAV: NavItem[] = [
   {
     id: "apus",
     name: "Bases de Datos APU",
-    icon: GitMerge,
+    icon: Boxes,
     permission: "proyectos",
     href: "/dashboard/apus",
     badge: "core",
@@ -184,7 +190,7 @@ const MAIN_NAV: NavItem[] = [
   {
     id: "crm",
     name: "CRM Comercial",
-    icon: Users2,
+    icon: Briefcase,
     permission: "crm",
     href: "/dashboard/crm",
     badge: "pro",
@@ -192,7 +198,7 @@ const MAIN_NAV: NavItem[] = [
   {
     id: "activos",
     name: "Activos y Flota",
-    icon: Tractor,
+    icon: Truck,
     permission: "activos",
     href: "/dashboard/activos",
     badge: "pro",
@@ -258,7 +264,7 @@ const MAIN_NAV: NavItem[] = [
   {
     id: "sec_config",
     name: "Sistema",
-    icon: Settings,
+    icon: SlidersHorizontal,
     isSection: true,
     description: "Configuración, equipo y cuenta",
     accent: "amber",
@@ -266,19 +272,19 @@ const MAIN_NAV: NavItem[] = [
   {
     id: "configuracion",
     name: "Configuración y Equipo",
-    icon: Settings,
+    icon: SlidersHorizontal,
     href: "/dashboard/configuracion",
   },
   {
     id: "empresa-perfil",
     name: "Perfil de Empresa",
-    icon: Building2,
+    icon: Hexagon,
     href: "/dashboard/empresa/perfil",
   },
   {
     id: "billing",
     name: "Suscripción y Pagos",
-    icon: CreditCard,
+    icon: WalletCards,
     href: "/dashboard/billing",
   },
 ];
@@ -431,42 +437,40 @@ function Badge({ tipo }: { tipo: "beta" | "pronto" | "pro" | "core" | "nuevo" | 
 function LogoObraPro({ onClose }: { onClose?: () => void }) {
   return (
     <div
-      className="flex items-center justify-between px-5 py-6"
+      className="flex items-center justify-between px-5 py-6 relative"
       style={{ borderBottom: "1px solid var(--border-subtle)" }}
     >
       <div className="flex items-center gap-3">
-        <div className="relative flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF6B00] to-[#E65100] shadow-[0_8px_16px_rgba(255,107,0,0.3)] flex-shrink-0">
-          <div className="absolute inset-0 rounded-xl ring-1 ring-white/30" />
+        {/* Isotipo premium con glassmorphism interior y sombra envolvente */}
+        <div className="relative flex items-center justify-center w-10 h-10 rounded-[12px] bg-gradient-to-br from-[var(--accent)] to-[#D84315] shadow-[0_8px_24px_rgba(255,107,0,0.4),inset_0_1px_2px_rgba(255,255,255,0.4)] flex-shrink-0 group overflow-hidden">
+          <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-30 mix-blend-overlay"></div>
+          <div className="absolute inset-0 rounded-[12px] ring-1 ring-white/20" />
           <svg
-            width="18"
-            height="18"
-            viewBox="0 0 48 48"
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
             fill="none"
-            className="text-white relative z-10"
+            className="text-white relative z-10 transition-transform duration-500 ease-out group-hover:scale-110 group-hover:-rotate-3 drop-shadow-md"
           >
-            <path d="M12 40V22L20 14V40H12Z" fill="currentColor" />
-            <path d="M22 40V10L30 18V40H22Z" fill="currentColor" />
-            <path d="M32 40V24L38 30V40H32Z" fill="currentColor" />
-            <path
-              d="M6 40H42"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-            />
+            <path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" fill="rgba(255,255,255,0.15)"/>
+            <path d="M12 22V12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M3 7l9 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M21 7l-9 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            <circle cx="12" cy="12" r="2" fill="currentColor" />
           </svg>
         </div>
         <div>
-          <div className="text-[15px] font-extrabold tracking-tight leading-none flex items-baseline">
+          <div className="text-[17px] font-extrabold tracking-tight leading-none flex items-baseline gap-[1px]">
             <span style={{ color: "var(--text-primary)" }}>OBRA</span>
-            <span className="text-[var(--accent)]">PRO</span>
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--accent)] to-[#FFA726]">PRO</span>
           </div>
-          <div className="text-[8px] font-bold text-[var(--accent)] tracking-[0.2em] uppercase mt-0.5 opacity-90">
-            Chile · ERP
+          <div className="text-[9px] font-bold text-[var(--text-muted)] tracking-[0.25em] uppercase mt-1 opacity-80">
+            Enterprise OS
           </div>
         </div>
       </div>
 
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1 relative z-20">
         {/* Toggle para ocultar sidebar (desktop) */}
         <button
           onClick={() => {
@@ -545,9 +549,10 @@ function MainNav({ onClose }: { onClose?: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
-  const visibleNav = MAIN_NAV.filter(
-    (item) => !item.permission || canAccess(item.permission),
-  );
+  const visibleNav = MAIN_NAV.filter((item) => {
+    if (sidebarConfig.hidden.includes(item.id)) return false;
+    return !item.permission || canAccess(item.permission);
+  });
 
   // ── Secciones colapsables ──────────────────────────────────────────────
   // El menú mostraba 16 módulos con el mismo peso visual y abrumaba: un
@@ -604,7 +609,7 @@ function MainNav({ onClose }: { onClose?: () => void }) {
       <LogoObraPro onClose={onClose} />
 
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-        {visibleNav.map((item) => {
+          {visibleNav.map((item) => {
           if (item.isSection) {
             const abierta = openSections[item.id] ?? true;
             return (
@@ -658,15 +663,18 @@ function MainNav({ onClose }: { onClose?: () => void }) {
                     className={cn(
                       "flex-shrink-0 transition-all duration-300 relative z-10",
                       active
-                        ? "text-[var(--primary)]"
-                        : "text-[var(--text-muted)] group-hover:text-[var(--primary)]",
+                        ? "text-[var(--primary)] drop-shadow-[0_0_8px_rgba(255,107,0,0.5)]"
+                        : "text-[var(--text-muted)] group-hover:text-[var(--primary)] group-hover:drop-shadow-[0_0_6px_rgba(255,107,0,0.3)]",
                     )}
                     strokeWidth={active ? 2.5 : 2}
                   />
                   <span className="flex-1 relative z-10 tracking-wide font-sora text-[12.5px]">
                     {item.name}
                   </span>
-                  {item.badge && <Badge tipo={item.badge} />}
+                  { /* show 'pronto' badge if configured */ }
+                  {(item.badge || sidebarConfig.pronto.includes(item.id)) && (
+                    <Badge tipo={item.badge ?? (sidebarConfig.pronto.includes(item.id) ? "pronto" : "")} />
+                  )}
                 </div>
               </Link>
             );
@@ -686,10 +694,10 @@ function MainNav({ onClose }: { onClose?: () => void }) {
                 <item.icon
                   size={18}
                   className={cn(
-                    "flex-shrink-0 transition-colors",
+                    "flex-shrink-0 transition-all duration-300",
                     groupActive
-                      ? "text-[var(--primary)]"
-                      : "text-[var(--text-muted)] group-hover:text-[var(--primary)]",
+                      ? "text-[var(--primary)] drop-shadow-[0_0_8px_rgba(255,107,0,0.5)]"
+                      : "text-[var(--text-muted)] group-hover:text-[var(--primary)] group-hover:drop-shadow-[0_0_6px_rgba(255,107,0,0.3)]",
                   )}
                   strokeWidth={groupActive ? 2.5 : 2}
                 />
@@ -709,7 +717,7 @@ function MainNav({ onClose }: { onClose?: () => void }) {
 
               {isExp && (
                 <div className="ml-[26px] pl-4 border-l-2 border-[var(--border-subtle)] mt-2 mb-3 space-y-1">
-                  {item.sub!.map((sub) => {
+                    {item.sub!.map((sub) => {
                     const sa = isSubActive(sub.href);
                     return (
                       <Link
@@ -729,9 +737,9 @@ function MainNav({ onClose }: { onClose?: () => void }) {
                           <sub.icon
                             size={15}
                             className={cn(
-                              "flex-shrink-0 transition-colors",
+                              "flex-shrink-0 transition-all duration-300",
                               sa
-                                ? "text-[var(--primary)]"
+                                ? "text-[var(--primary)] drop-shadow-[0_0_6px_rgba(255,107,0,0.4)]"
                                 : "text-[var(--text-muted)] group-hover:text-[var(--primary)]",
                             )}
                             strokeWidth={sa ? 2.5 : 2}
@@ -740,6 +748,7 @@ function MainNav({ onClose }: { onClose?: () => void }) {
                             {sub.name}
                           </span>
                           {sub.badge && <Badge tipo={sub.badge} />}
+                          {sidebarConfig.pronto.includes(sub.href as unknown as string) && <Badge tipo="pronto" />}
                         </div>
                       </Link>
                     );

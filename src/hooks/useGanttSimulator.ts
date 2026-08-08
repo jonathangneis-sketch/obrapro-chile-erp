@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import {
   calcularRutaCritica,
   simularEfectoDomino,
@@ -30,9 +30,9 @@ export const useGanttSimulator = (proyectoId: string) => {
     useState<ImpactoEstimado | null>(null);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (!proyectoId) {
-      setLoading(false);
+      // Evitar setState síncrono en efecto para no provocar renders encadenados
+      setTimeout(() => setLoading(false), 0);
       return;
     }
     void estadoHerramientaService
@@ -79,6 +79,81 @@ export const useGanttSimulator = (proyectoId: string) => {
     setCurvaS(nuevaCurvaS);
   };
 
+  // Debounced autosave: schedule a save after a short delay to avoid
+  // frequent writes during interactive edits. Call `scheduleGuardarTareas`
+  // for background saves and `flushGuardarTareas` to force immediate save.
+  const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const AUTOSAVE_MS = 800;
+
+  const scheduleGuardarTareas = (nuevasTareas: NodoGantt[], razon?: string) => {
+    // Update UI immediately
+    setTareas(nuevasTareas);
+    // Recompute curve S optimistically on schedule (best-effort)
+    try {
+      const tareasMotor: Tarea[] = nuevasTareas
+        .filter((n) => n.inicioEstimado)
+        .map((n) => ({
+          id: n.tareaId,
+          nombre: n.partidaId,
+          inicio: n.inicioEstimado!,
+          duracion: n.duracionDias,
+          dependencias: n.predecesoras,
+          avance: n.avanceReal,
+        }));
+      if (tareasMotor.length > 0) {
+        const calculadas = MotorGantt.calcularFechas(tareasMotor);
+        const nuevaCurvaS = MotorGantt.calcularCurvaS(calculadas, 7);
+        setCurvaS(nuevaCurvaS);
+      }
+    } catch {}
+
+    if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
+    autosaveTimer.current = setTimeout(() => {
+      void estadoHerramientaService
+        .guardar<EstadoProgramacion>(proyectoId, "programacion", {
+          tareas: nuevasTareas,
+          curvaS: curvaS,
+        }, razon ?? "Autosave programación")
+        .catch((err) => console.error("Autosave fallo:", err));
+      autosaveTimer.current = null;
+    }, AUTOSAVE_MS);
+  };
+
+  const flushGuardarTareas = async (nuevasTareas?: NodoGantt[], razon?: string) => {
+    if (autosaveTimer.current) {
+      clearTimeout(autosaveTimer.current);
+      autosaveTimer.current = null;
+    }
+    const toSave = nuevasTareas ?? tareas;
+    // Recompute curva S synchronously
+    let nuevaCurvaS: PuntoCurvaS[] = [];
+    try {
+      const tareasMotor: Tarea[] = toSave
+        .filter((n) => n.inicioEstimado)
+        .map((n) => ({
+          id: n.tareaId,
+          nombre: n.partidaId,
+          inicio: n.inicioEstimado!,
+          duracion: n.duracionDias,
+          dependencias: n.predecesoras,
+          avance: n.avanceReal,
+        }));
+      if (tareasMotor.length > 0) {
+        const calculadas = MotorGantt.calcularFechas(tareasMotor);
+        nuevaCurvaS = MotorGantt.calcularCurvaS(calculadas, 7);
+      }
+    } catch {}
+
+    await estadoHerramientaService.guardar<EstadoProgramacion>(
+      proyectoId,
+      "programacion",
+      { tareas: toSave, curvaS: nuevaCurvaS },
+      razon ?? "Flush guardado programación",
+    );
+    setTareas(toSave);
+    setCurvaS(nuevaCurvaS);
+  };
+
   const simularAtraso = (tareaId: string, dias: number) => {
     const resultado = simularEfectoDomino(tareas, tareaId, dias);
     setTareasSimuladas(resultado.tareasImpactadas);
@@ -117,6 +192,8 @@ export const useGanttSimulator = (proyectoId: string) => {
     curvaS,
     loading,
     guardarTareas,
+    scheduleGuardarTareas,
+    flushGuardarTareas,
     tareasSimuladas,
     modoSimulacion,
     rutaCritica,

@@ -7,7 +7,7 @@
  *
  * Normativa:
  *   NCh204:2006     → Acero para hormigón — masa lineal por diámetro
- *   NCh353:2000     → Cubicación de obras de edificación (ley de vanos)
+ *   NCh353:2018     → Cubicación de obras de edificación (cantidades netas, ley de vanos)
  *   NCh430/NCh1156  → Cuantías referenciales de armadura y estructura presupuesto
  *   Manual MOP Vol.3 §3.7 / §3.703 → Esponjamiento y compactación
  *   OGUC Art.5.7.5  → Corrección de pendiente en cubiertas
@@ -82,12 +82,27 @@ export const ARMADURA_KG_M3 = {
   zapata: 60, // zapata aislada
 } as const;
 
-// ── NCh353:2000 — Albañilería y ley de vanos ─────────────────────────────────
+// ── NCh353:2018 — Cantidades Geométricas Netas y Ley de Vanos ───────────────
 
-/** NCh353 — Umbral de vano bajo el cual NO se descuenta superficie de muro (m²). */
-export const UMBRAL_VANO_M2 = 3.0;
+/** 
+ * NCh353:2018 - Las cubicaciones son estrictamente "Cantidades Geométricas Netas".
+ * Las mermas NO se incluyen en la cubicación, se deben trasladar al Presupuesto (APU).
+ * Los valores de merma de este archivo se mantienen como constante de referencia para el APU.
+ */
 
-/** NCh353 Tabla 1 — Unidades de ladrillo por m² de muro (aparejo normal, junta 1 cm). */
+/** NCh353:2018 — Umbral de vano bajo el cual NO se descuenta superficie de albañilería (m²). */
+export const UMBRAL_VANO_ALBANILERIA_M2 = 3.0;
+
+/** NCh353:2018 — Umbral de vano bajo el cual NO se descuenta superficie de moldaje (m²). */
+export const UMBRAL_VANO_MOLDAJE_M2 = 3.0;
+
+/** NCh353:2018 — Umbral de vano/vacío bajo el cual NO se descuenta volumen de hormigón (m³). */
+export const UMBRAL_VANO_HORMIGON_M3 = 0.05;
+
+/** NCh353:2018 — Sobre-ancho mínimo recomendado para excavaciones con moldaje (metros). */
+export const SOBRE_ANCHO_EXCAVACION_M = 0.6;
+
+/** NCh353:2018 Tabla 1 — Unidades de ladrillo por m² de muro (aparejo normal, junta 1 cm). */
 export const LADRILLOS_POR_M2: Record<TipoLadrillo, number> = {
   princesa: 32,
   fiscal: 38,
@@ -108,7 +123,7 @@ export const LADRILLOS_POR_ESPESOR: Record<number, number> = {
   25: 20,
 };
 
-/** NCh353 — Merma mínima de cubicación general: 5% */
+/** NCh353:2018 — Merma referencial general (solo para uso en APU, NO en cubicación geométrica) */
 export const MERMA_MINIMA_NCH353 = 0.05;
 
 /** Merma de colocación de hormigón en obra (práctica CL, ≥ mínimo NCh353): 5% */

@@ -133,6 +133,7 @@ Los engines en `src/lib/engines/` implementan normativa chilena oficial:
 | `thermal.ts` | OGUC (Ordenanza General de Urbanismo y Construcción) |
 | `gas.ts` | RIDAA + Norma SEC |
 | `structural.ts` | NCh433:2009 mod. 2012, NCh430, NCh1537 |
+| `cubicacionEngine.ts` | NCh204, NCh353, Manual MOP Vol.3, OGUC Art.5.7.5 |
 
 **NUNCA modificar constantes normativas sin verificar contra la norma chilena vigente.**
 Los tests en `src/__tests__/` validan estos motores — deben pasar siempre.

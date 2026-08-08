@@ -47,39 +47,14 @@ export class APURepository {
     const q = query(
       collection(db, COLLECTION_NAME),
       where("organizationId", "==", organizationId),
+      orderBy("actualizadoEn", "desc"),
     );
     const snap = await getDocs(q);
     // Nota: listByOrganization devuelve APUs sin cargar todos los detalles de subcolecciones
     // por rendimiento de la lista general. Si necesitan detalles, usan getById.
-    const apus = snap.docs.map(
+    return snap.docs.map(
       (d) => ({ ...d.data(), detalles: [] }) as unknown as APU,
     );
-    // Ordenar en memoria para evitar errores de índice compuesto faltante en Firebase
-    return apus.sort((a, b) => {
-      // El tipo declarado de actualizadoEn es string, pero el dato real en
-      // Firestore puede seguir siendo un Timestamp (serverTimestamp()) —
-      // por eso la firma es unknown y se narrowea a mano en runtime.
-      const getMs = (val: unknown): number => {
-        if (!val) return 0;
-        if (typeof val === "string") return new Date(val).getTime();
-        if (typeof val === "object") {
-          if (
-            "toMillis" in val &&
-            typeof (val as { toMillis: unknown }).toMillis === "function"
-          ) {
-            return (val as { toMillis(): number }).toMillis();
-          }
-          if (
-            "seconds" in val &&
-            typeof (val as { seconds: unknown }).seconds === "number"
-          ) {
-            return (val as { seconds: number }).seconds * 1000;
-          }
-        }
-        return 0;
-      };
-      return getMs(b.actualizadoEn) - getMs(a.actualizadoEn);
-    });
   }
 
   /**
