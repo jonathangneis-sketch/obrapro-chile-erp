@@ -398,7 +398,7 @@ export function useElectricalState(externalProjectId?: string) {
     },
   );
 
-  const { rows, projectInfo } = estado;
+  const { rows = [], projectInfo = DEFAULT_PROJECT_INFO } = estado || {};
 
   // ── Row mutations ─────────────────────────────────────────────────────────
 

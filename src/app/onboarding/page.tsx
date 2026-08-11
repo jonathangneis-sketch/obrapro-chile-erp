@@ -4,11 +4,9 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
-import { useAuth } from "@/contexts/AuthContext";
 import { toast, Toaster } from "sonner";
-import { auth, db } from "@/lib/firebase";
-import { doc, setDoc } from "firebase/firestore";
-import { orgPersonalId } from "@/types/organizacion";
+import { useAuth } from "@/contexts/AuthContext";
+import { createWorkspaceAction } from "@/app/actions/onboardingActions";
 import {
   ArrowRight,
   ArrowLeft,
@@ -149,30 +147,18 @@ export default function OnboardingPage() {
     if (!nombreOrg.trim() || !user) return;
     try {
       setLoading(true);
-      const orgId = orgPersonalId(user.uid);
-      await setDoc(doc(db, "organizaciones", orgId), {
-        id: orgId,
-        nombre: nombreOrg,
-        members: { [user.uid]: "owner" },
-        creadoPor: user.uid,
-        creadoEn: new Date().toISOString(),
-        perfil: { actor, rol, volumen, planSugerido: planKey },
-      });
-      // Hogar canónico usuarios/ (auditoría ago-2026 — ver AuthRepository.ts)
-      await setDoc(
-        doc(db, "usuarios", user.uid),
-        {
-          organizationId: orgId,
-          role: "SUPER_ADMIN",
-          perfil: { actor, rol, volumen },
-        },
-        { merge: true },
-      );
       const idToken = await user.getIdToken();
+      await createWorkspaceAction(idToken, {
+        nombreOrg,
+        actor,
+        rol,
+        volumen,
+        planKey,
+      });
       const res = await fetch("/api/auth/claims", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idToken, organizationId: orgId }),
+        body: JSON.stringify({ idToken, organizationId: "org_" + user.uid }),
       });
       if (!res.ok) throw new Error("No se pudo activar la organización.");
       await user.getIdToken(true);

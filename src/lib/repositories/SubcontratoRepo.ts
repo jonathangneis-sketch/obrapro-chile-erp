@@ -18,6 +18,7 @@ import {
   AprobacionPago,
   EstadoAprobacion,
 } from "@/types/subcontratos";
+import { RrhhComplianceService } from "@/lib/services/RrhhComplianceService";
 
 /**
  * ID determinístico de un subcontrato.
@@ -212,5 +213,32 @@ export class SubcontratoRepository {
     }
 
     await updateDoc(ref, updatePayload);
+  }
+
+  /**
+   * Aprueba un estado de pago verificando antes cumplimiento normativo del subcontratista.
+   */
+  async approvePago(
+    projectId: string,
+    subcontratoId: string,
+    pagoData: Partial<AprobacionPago> & { id: string }
+  ): Promise<void> {
+    const subSnap = await getDoc(doc(db, "subcontratos", subcontratoId));
+    if (!subSnap.exists()) {
+      throw new Error("ComplianceError: Subcontratista no encontrado.");
+    }
+    
+    const subcontrato = subSnap.data() as Subcontrato;
+    
+    // Validación legal
+    RrhhComplianceService.checkSubcontractorCompliance(projectId, subcontrato as any);
+
+    // Guardado de la aprobación
+    const pagoRef = doc(db, "proyectos", projectId, "aprobaciones_pago", pagoData.id);
+    await updateDoc(pagoRef, {
+      ...pagoData,
+      estado: "aprobado",
+      fechaAprobacion: new Date().toISOString()
+    });
   }
 }

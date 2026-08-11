@@ -486,6 +486,12 @@ export function DirectorioPersonalView({ projectId }: { projectId: string }) {
         mutual: form.mutual,
         fechaIngreso: ts,
         tieneODI: form.tieneODI,
+        seguridad: {
+          tieneODI: form.tieneODI,
+          fechaODI: ts,
+          eppEntregado: false,
+          fechaEntregaEPP: ts,
+        },
         estado: "activo",
         // ── Art. 10 Código del Trabajo — opcionales, solo si se cargaron.
         ...(form.fechaNacimiento && {

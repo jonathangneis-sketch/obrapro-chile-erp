@@ -96,6 +96,12 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
         prevision: form.prevision,
         mutual: form.mutual,
         estado: "activo",
+        seguridad: {
+          tieneODI: false,
+          fechaODI: Timestamp.now(),
+          eppEntregado: false,
+          fechaEntregaEPP: Timestamp.now(),
+        },
         // ── Art. 10 Código del Trabajo — todos opcionales, solo se
         // incluyen si el usuario cargó algo (evita guardar objetos
         // anidados vacíos en Firestore).

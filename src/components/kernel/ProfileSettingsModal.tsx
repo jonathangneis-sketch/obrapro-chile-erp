@@ -11,9 +11,9 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Camera, Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
 import { storage, db } from "@/lib/firebase";
-import { ref, uploadBytesResumable, getDownloadURL } from "firebase/storage";
-import { updateProfile } from "firebase/auth";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { getDownloadURL, ref, uploadBytesResumable } from "firebase/storage";
+import { doc, getDoc } from "firebase/firestore";
+import { updateUserProfileAction } from "@/app/actions/profileActions";
 
 export default function ProfileSettingsModal({
   isOpen,
@@ -81,7 +81,8 @@ export default function ProfileSettingsModal({
         },
         async () => {
           const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-          await updateProfile(user, { photoURL: downloadURL });
+          const idToken = await user.getIdToken();
+          await updateUserProfileAction(idToken, { photoURL: downloadURL });
           toast.success("Foto de perfil actualizada exitosamente");
           setIsUploading(false);
           // Force a tiny re-render or reload user
@@ -98,16 +99,12 @@ export default function ProfileSettingsModal({
     if (!user) return;
     try {
       setIsSaving(true);
-      await updateProfile(user, { displayName });
-      // Hogar canónico usuarios/ (auditoría ago-2026 — ver AuthRepository.ts)
-      await setDoc(
-        doc(db, "usuarios", user.uid),
-        {
-          jobTitle,
-          biography,
-        },
-        { merge: true },
-      );
+      const idToken = await user.getIdToken();
+      await updateUserProfileAction(idToken, {
+        displayName,
+        jobTitle,
+        biography,
+      });
       toast.success("Perfil actualizado");
       setTimeout(() => {
         window.location.reload();

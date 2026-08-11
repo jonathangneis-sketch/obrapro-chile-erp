@@ -8,6 +8,14 @@
 import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import * as svc from "@/lib/services/bodegaService";
+import {
+  crearItemBodegaAction,
+  actualizarItemBodegaAction,
+  registrarEntradaAction,
+  registrarSalidaAction,
+  registrarAjusteAction,
+  procesarRecepcionOCAction
+} from "@/app/actions/bodegaActions";
 import type {
   ItemBodega,
   ItemBodegaInput,
@@ -93,34 +101,41 @@ export function useBodega(proyectoId: string): UseBodegaReturn {
   const crearItem = useCallback(
     async (input: ItemBodegaInput) => {
       try {
-        await svc.crearItemBodega(proyectoId, input);
+        const idToken = await user?.getIdToken();
+        if (!idToken) throw new Error("No autenticado");
+        await crearItemBodegaAction(idToken, proyectoId, input);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Error al crear ítem");
         throw e;
       }
     },
-    [proyectoId],
+    [proyectoId, user],
   );
 
   const editarItem = useCallback(
     async (
       itemId: string,
-      patch: Parameters<typeof svc.actualizarItemBodega>[2],
+      patch: any,
     ) => {
       try {
-        await svc.actualizarItemBodega(proyectoId, itemId, patch);
+        const idToken = await user?.getIdToken();
+        if (!idToken) throw new Error("No autenticado");
+        await actualizarItemBodegaAction(idToken, proyectoId, itemId, patch);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Error al actualizar ítem");
         throw e;
       }
     },
-    [proyectoId],
+    [proyectoId, user],
   );
 
   const entrar = useCallback(
     async (itemId: string, cantidad: number, obs?: string) => {
       try {
-        await svc.registrarEntrada(
+        const idToken = await user?.getIdToken();
+        if (!idToken) throw new Error("No autenticado");
+        await registrarEntradaAction(
+          idToken,
           proyectoId,
           itemId,
           cantidad,
@@ -133,7 +148,7 @@ export function useBodega(proyectoId: string): UseBodegaReturn {
         throw e;
       }
     },
-    [proyectoId, responsableUid, responsableNombre],
+    [proyectoId, responsableUid, responsableNombre, user],
   );
 
   const salir = useCallback(
@@ -145,7 +160,10 @@ export function useBodega(proyectoId: string): UseBodegaReturn {
       obs?: string,
     ) => {
       try {
-        await svc.registrarSalida(
+        const idToken = await user?.getIdToken();
+        if (!idToken) throw new Error("No autenticado");
+        await registrarSalidaAction(
+          idToken,
           proyectoId,
           itemId,
           cantidad,
@@ -160,13 +178,16 @@ export function useBodega(proyectoId: string): UseBodegaReturn {
         throw e;
       }
     },
-    [proyectoId, responsableUid, responsableNombre],
+    [proyectoId, responsableUid, responsableNombre, user],
   );
 
   const ajustar = useCallback(
     async (itemId: string, nuevoStock: number, obs?: string) => {
       try {
-        await svc.registrarAjuste(
+        const idToken = await user?.getIdToken();
+        if (!idToken) throw new Error("No autenticado");
+        await registrarAjusteAction(
+          idToken,
           proyectoId,
           itemId,
           nuevoStock,
@@ -179,20 +200,21 @@ export function useBodega(proyectoId: string): UseBodegaReturn {
         throw e;
       }
     },
-    [proyectoId, responsableUid, responsableNombre],
+    [proyectoId, responsableUid, responsableNombre, user],
   );
 
   const recibirOC = useCallback(
     async (recepcion: Omit<RecepcionOC, "fechaRecepcion">) => {
-      if (!sesion?.organizationId) throw new Error("Sin organización activa");
       try {
-        await svc.recibirOC(proyectoId, recepcion, sesion.organizationId);
+        const idToken = await user?.getIdToken();
+        if (!idToken) throw new Error("No autenticado");
+        await procesarRecepcionOCAction(idToken, proyectoId, recepcion);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Error al recepcionar OC");
         throw e;
       }
     },
-    [proyectoId, sesion?.organizationId],
+    [proyectoId, user],
   );
 
   return {

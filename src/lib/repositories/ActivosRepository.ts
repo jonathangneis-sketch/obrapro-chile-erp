@@ -129,36 +129,50 @@ export class ActivosRepository {
     // Si el traslado incluye horas y partidaId, imputar costo en la partida.
     // Derivamos `precioHora` desde la ficha `activos_maquinaria` si no fue provisto.
     try {
-      const d = data as unknown as { horas?: number; partidaId?: string; precioHora?: number; maquinariaId?: string; proyectoId?: string; responsable?: string };
-      const { horas, partidaId, precioHora, maquinariaId, proyectoId, responsable } = d;
+      const {
+        horas,
+        partidaId,
+        precioHora,
+        maquinariaId,
+        proyectoId,
+        responsable,
+      } = data;
+
       if (horas && partidaId && maquinariaId && proyectoId) {
-        // leer ficha de maquinaria para derivar precioHora si es necesario
         let finalPrecioHora = precioHora;
         if (!finalPrecioHora) {
           const maqRef = doc(db, "activos_maquinaria", maquinariaId);
           const maqSnap = await getDoc(maqRef);
           if (maqSnap.exists()) {
-              const maq = maqSnap.data() as unknown as Record<string, unknown>;
-              const maybePrecio = maq["precioHora"] as unknown;
-              const maybeCostoHora = maq["costoHoraHombreCLP"] as unknown;
-              finalPrecioHora =
-                (typeof maybePrecio === "number" ? maybePrecio : undefined) ??
-                (typeof maybeCostoHora === "number" ? maybeCostoHora : undefined) ??
-                0;
+            const maq = maqSnap.data() as unknown as Record<string, unknown>;
+            const maybePrecio = maq["precioHora"] as unknown;
+            const maybeCostoHora = maq["costoHoraHombreCLP"] as unknown;
+            finalPrecioHora =
+              (typeof maybePrecio === "number" ? maybePrecio : undefined) ??
+              (typeof maybeCostoHora === "number" ? maybeCostoHora : undefined) ??
+              0;
           } else {
             finalPrecioHora = 0;
           }
         }
 
-        if (horas > 0 && partidaId) {
-          await activosService.recordUsoEquipo(proyectoId, partidaId, maquinariaId, horas, finalPrecioHora, responsable);
-        }
+        const imputado = finalPrecioHora > 0;
+        await activosService.recordUsoEquipo(
+          proyectoId,
+          partidaId,
+          maquinariaId,
+          horas,
+          finalPrecioHora,
+          responsable,
+          {
+            imputado,
+            errorMessage: imputado
+              ? null
+              : "No se pudo derivar precioHora desde la ficha de maquinaria.",
+          },
+        );
       }
     } catch (e) {
-      // No queremos romper la creación del traslado por un fallo en la imputación
-      // Loguear en consola para diagnóstico (Sentry captura si está configurado).
-      // Usar console.error deliberadamente; si Sentry está activo lo capturará.
-       
       console.error("Error imputando costo desde saveTraslado:", e);
     }
 

@@ -15,6 +15,7 @@ import {
 import { guardarCubicacion } from "@/lib/repositories/cubicacionRepo";
 import { useAuth } from "@/contexts/AuthContext";
 import { motion, AnimatePresence } from "framer-motion";
+import { toast } from "sonner";
 import {
   Send,
   Save,
@@ -120,10 +121,10 @@ export default function CubicacionPage() {
         nombre: nombrePresupuesto,
         total,
       });
-      alert("Cubicación guardada exitosamente en Firestore.");
+      toast.success("Cubicación guardada exitosamente.");
     } catch (error) {
       console.error(error);
-      alert("Error al guardar.");
+      toast.error("Error al guardar la cubicación. Revisa la consola o contacta al soporte.");
     } finally {
       setIsSaving(false);
     }
@@ -150,15 +151,15 @@ export default function CubicacionPage() {
       });
 
       if (response.ok) {
-        alert(
+        toast.success(
           "Enviado a n8n exitosamente. Se desencadenó el flujo automatizado.",
         );
       } else {
-        alert("Error al enviar al webhook.");
+        toast.error("Error al enviar al webhook.");
       }
     } catch (error) {
       console.error(error);
-      alert("Error de red.");
+      toast.error("Error de red al enviar el webhook.");
     } finally {
       setIsSending(false);
     }

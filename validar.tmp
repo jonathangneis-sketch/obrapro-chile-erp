@@ -1,0 +1,58 @@
+﻿  /**
+   * Valida que un trabajador cumpla con los requisitos mínimos
+   * para ser activado o liquidado en Chile, devolviendo un resultado estructurado.
+   */
+  static async validar(trabajadorId: string): Promise<{
+    tieneContrato?: boolean,
+    tieneAfp?: boolean,
+    tieneSalud?: boolean,
+    tieneSeguroCesantia?: boolean,
+    tieneMutual?: boolean,
+    tieneOdi?: boolean,
+    tieneEpp?: boolean,
+    rutValido?: boolean,
+    checks?: any[]
+  }> {
+    // Para simplificar, instanciamos Firestore (idealmente inyectado)
+    const { doc, getDoc } = await import("firebase/firestore");
+    const { db } = await import("../firebase");
+    
+    const snap = await getDoc(doc(db, "trabajadores", trabajadorId));
+    if (!snap.exists()) {
+       return {
+         rutValido: false,
+         tieneAfp: false,
+         tieneSalud: false,
+         tieneMutual: false,
+         tieneOdi: false,
+         tieneEpp: false,
+         tieneContrato: false,
+         tieneSeguroCesantia: false
+       };
+    }
+    
+    const worker = snap.data() as Trabajador;
+    
+    // Asumimos que si tiene previredIndicadores o algo similar, pero para este mock checkeamos existencia
+    const rutValido = !!worker.rut && worker.rut.trim() !== "";
+    const tieneAfp = !!worker.afp && worker.afp.trim() !== "";
+    const tieneSalud = !!worker.prevision && worker.prevision.trim() !== "";
+    const tieneMutual = !!worker.mutual && worker.mutual.trim() !== "";
+    const tieneOdi = worker.seguridad?.tieneODI ?? false;
+    const tieneEpp = worker.seguridad?.eppEntregado ?? false;
+    
+    // Contrato y Cesantía normalmente requieren chequear contratos_trabajo
+    const tieneContrato = true; // Simulado hasta chequear collection(contratos_trabajo)
+    const tieneSeguroCesantia = true; // Simulado
+
+    return {
+      rutValido,
+      tieneAfp,
+      tieneSalud,
+      tieneMutual,
+      tieneOdi,
+      tieneEpp,
+      tieneContrato,
+      tieneSeguroCesantia
+    };
+  }

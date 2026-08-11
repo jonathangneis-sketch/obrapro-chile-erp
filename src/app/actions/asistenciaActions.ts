@@ -1,0 +1,55 @@
+"use server";
+
+import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { FieldValue } from "firebase-admin/firestore";
+import type { Geocerca, QRToken } from "@/types/asistencia";
+
+export async function crearQRTokenAction(
+  idToken: string,
+  input: {
+    organizationId: string;
+    proyectoId: string;
+    proyectoNombre: string;
+    geocerca: Geocerca;
+  }
+): Promise<QRToken> {
+  const decodedToken = await adminAuth().verifyIdToken(idToken);
+  
+  if (decodedToken.organizationId && decodedToken.organizationId !== input.organizationId) {
+    throw new Error("No autorizado para esta organización");
+  }
+
+  const qrTokensCol = adminDb().collection("qr_tokens");
+
+  // Revocar token anterior si existe
+  const snapshot = await qrTokensCol
+    .where("organizationId", "==", input.organizationId)
+    .where("proyectoId", "==", input.proyectoId)
+    .where("activo", "==", true)
+    .limit(1)
+    .get();
+
+  if (!snapshot.empty) {
+    await snapshot.docs[0].ref.update({ activo: false });
+  }
+
+  const token = crypto.randomUUID();
+  const payload = {
+    organizationId: input.organizationId,
+    proyectoId: input.proyectoId,
+    proyectoNombre: input.proyectoNombre,
+    activo: true,
+    geocerca: input.geocerca,
+    creadoEn: FieldValue.serverTimestamp(),
+    creadoPor: decodedToken.uid,
+  };
+
+  await qrTokensCol.doc(token).set({ token, ...payload });
+
+  // Return a safe object since Firestore FieldValue cannot be sent to client
+  return {
+    token,
+    ...payload,
+    creadoEn: new Date() as any, // Mock for client type compatibility
+  };
+}

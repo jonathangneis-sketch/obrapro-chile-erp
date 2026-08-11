@@ -49,6 +49,7 @@ import {
   Partida,
 } from "@/lib/services/presupuestoMaestroService";
 import { asistenciaRepository } from "@/lib/repositories/AsistenciaRepository";
+import { crearQRTokenAction } from "@/app/actions/asistenciaActions";
 import type { Trabajador } from "@/types/rrhh";
 import type { EstadoAsistencia } from "@/lib/domain/hr/remuneracionesTypes";
 import { GEOCERCA_RADIO_DEFAULT } from "@/types/asistencia";
@@ -188,12 +189,13 @@ export default function AsistenciaDiariaPage() {
     if (!proyectoId || !orgId || isAnonymous) return;
     setQrLoading(true);
     try {
-      const qr = await asistenciaRepository.crearQRToken({
+      const idToken = await user?.getIdToken();
+      if (!idToken) throw new Error("No autenticado");
+      const qr = await crearQRTokenAction(idToken, {
         organizationId: orgId,
         proyectoId,
         proyectoNombre: proyecto?.nombre ?? proyectoId,
-        geocerca: { lat: qrLat, lng: qrLng, radioMetros: qrRadio },
-        creadoPor: user?.uid ?? "admin",
+        geocerca: { lat: qrLat, lng: qrLng, radioMetros: qrRadio }
       });
       setQrToken(qr.token);
     } catch (e) {

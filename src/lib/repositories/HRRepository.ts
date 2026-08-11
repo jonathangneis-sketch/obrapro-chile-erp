@@ -18,6 +18,9 @@ import type {
   AsistenciaDiaria,
   LiquidacionSueldo,
 } from "@/lib/domain/hr/remuneracionesTypes";
+import { updateDoc } from "firebase/firestore";
+import type { Trabajador, ContratoTrabajo } from "@/types/rrhh";
+import { RrhhComplianceService } from "@/lib/services/RrhhComplianceService";
 
 const ASISTENCIA_COLLECTION = "asistencia_diaria";
 const LIQUIDACIONES_COLLECTION = "liquidaciones_sueldo";
@@ -343,5 +346,67 @@ export class HRRepository {
     );
     const snap = await getDocs(q);
     return snap.docs.map((d) => d.data() as LiquidacionSueldo);
+  }
+
+  /**
+   * Activa un trabajador validando que cumpla toda la normativa (contrato, ODI, etc.)
+   */
+  async activateWorker(
+    trabajadorId: string,
+    contratoId: string,
+    user: User,
+  ): Promise<void> {
+    const organizationId = await getOrganizationId(user);
+    const trabajadorRef = doc(db, "trabajadores", trabajadorId);
+    const contratoRef = doc(db, "contratos_trabajo", contratoId);
+
+    const [trabSnap, contratoSnap] = await Promise.all([
+      getDoc(trabajadorRef),
+      getDoc(contratoRef),
+    ]);
+
+    if (!trabSnap.exists() || !contratoSnap.exists()) {
+      throw new Error("ComplianceError: Trabajador o contrato no encontrado.");
+    }
+
+    const trabajador = trabSnap.data() as Trabajador;
+    const contrato = contratoSnap.data() as ContratoTrabajo;
+
+    if (trabajador.organizationId !== organizationId) {
+       throw new Error("ComplianceError: Permisos insuficientes para activar trabajador.");
+    }
+
+    RrhhComplianceService.validateWorkerBeforeActivation(trabajador, contrato);
+
+    await updateDoc(trabajadorRef, {
+      estado: "activo",
+      proyectoId: contrato.proyectoId,
+    });
+  }
+
+  /**
+   * Marca asistencia verificando previamente reglas de negocio.
+   */
+  async markAttendance(
+    registro: RegistroAsistenciaInput,
+    proyectoId: string,
+    user: User,
+    geocercaRequerida?: { lat: number; lng: number; radio: number }
+  ): Promise<AsistenciaDiaria> {
+    const trabajadorRef = doc(db, "trabajadores", registro.trabajadorId);
+    const trabajadorSnap = await getDoc(trabajadorRef);
+    if (!trabajadorSnap.exists()) {
+      throw new Error("ComplianceError: Trabajador no encontrado para marcar asistencia.");
+    }
+    
+    const trabajador = trabajadorSnap.data() as Trabajador;
+    
+    // Si viene desde móvil puede traer la lat/lng en el registro
+    const lat = (registro as any).geocerca?.lat;
+    const lng = (registro as any).geocerca?.lng;
+
+    RrhhComplianceService.validateAttendanceBeforeMark(trabajador, proyectoId, lat, lng, geocercaRequerida);
+
+    return await this.registrarAsistencia(registro, proyectoId, user);
   }
 }

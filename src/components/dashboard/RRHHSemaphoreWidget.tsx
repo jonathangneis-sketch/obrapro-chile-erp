@@ -1,0 +1,76 @@
+"use client";
+
+import { AlertTriangle, CheckCircle, ShieldAlert } from "lucide-react";
+import { motion } from "framer-motion";
+
+export function RRHHSemaphoreWidget() {
+  // En un entorno real, estos datos se obtendrían de RRHHRepository o AlertWorker results.
+  const metrics = {
+    visasPorVencer: 1,
+    f30PorVencer: 0,
+    contratosPorVencer: 3,
+  };
+
+  const totalAlertas = metrics.visasPorVencer + metrics.f30PorVencer + metrics.contratosPorVencer;
+  const status = totalAlertas > 3 ? "danger" : totalAlertas > 0 ? "warning" : "ok";
+
+  const getStatusColor = () => {
+    if (status === "danger") return "bg-rose-500 text-rose-500 shadow-rose-500/20";
+    if (status === "warning") return "bg-amber-500 text-amber-500 shadow-amber-500/20";
+    return "bg-emerald-500 text-emerald-500 shadow-emerald-500/20";
+  };
+
+  return (
+    <motion.div 
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.1 }}
+      className="bg-white/5 backdrop-blur-xl border border-white/10 dark:border-white/5 rounded-2xl shadow-xl p-5 flex flex-col justify-between h-full"
+    >
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-2">
+          <ShieldAlert className="text-amber-400" size={18} />
+          <h3 className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">
+            Semáforo Legal RRHH
+          </h3>
+        </div>
+        <div className={`w-3 h-3 rounded-full ${getStatusColor().split(' ')[0]} animate-pulse`} />
+      </div>
+
+      <div className="flex items-center gap-6">
+        <div className="flex-1 flex justify-center relative">
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className={`w-24 h-24 rounded-full border-4 opacity-20 ${getStatusColor().split(' ')[1].replace('text', 'border')}`}></div>
+          </div>
+          <div className="flex flex-col items-center justify-center z-10 py-4">
+            <span className={`text-4xl font-black ${getStatusColor().split(' ')[1]}`}>
+              {totalAlertas}
+            </span>
+            <span className="text-[10px] text-slate-500 font-bold uppercase mt-1">Alertas Activas</span>
+          </div>
+        </div>
+
+        <div className="flex-1 flex flex-col gap-3">
+          <div className="flex items-center justify-between bg-black/20 p-2 rounded-lg border border-white/5">
+            <span className="text-[11px] text-slate-300">Visas por vencer</span>
+            <span className={`text-[12px] font-bold ${metrics.visasPorVencer > 0 ? "text-rose-400" : "text-emerald-400"}`}>
+              {metrics.visasPorVencer}
+            </span>
+          </div>
+          <div className="flex items-center justify-between bg-black/20 p-2 rounded-lg border border-white/5">
+            <span className="text-[11px] text-slate-300">Subcontratos (F30-1)</span>
+            <span className={`text-[12px] font-bold ${metrics.f30PorVencer > 0 ? "text-amber-400" : "text-emerald-400"}`}>
+              {metrics.f30PorVencer}
+            </span>
+          </div>
+          <div className="flex items-center justify-between bg-black/20 p-2 rounded-lg border border-white/5">
+            <span className="text-[11px] text-slate-300">Contratos p/Vencer</span>
+            <span className={`text-[12px] font-bold ${metrics.contratosPorVencer > 0 ? "text-amber-400" : "text-emerald-400"}`}>
+              {metrics.contratosPorVencer}
+            </span>
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+}

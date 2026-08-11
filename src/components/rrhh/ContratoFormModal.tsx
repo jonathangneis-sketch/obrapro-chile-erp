@@ -8,27 +8,9 @@ import { toast } from "sonner";
 import { Timestamp } from "firebase/firestore";
 import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
-import type { Trabajador } from "@/types/rrhh";
+import type { Trabajador, ContratoTrabajo } from "@/types/rrhh";
 
 /** Contrato de trabajo — colección plana "contratos_trabajo" (ver RRHHDocumentosRepository). */
-export interface ContratoTrabajo {
-  id: string;
-  organizationId: string;
-  trabajadorId: string;
-  trabajadorNombre: string;
-  trabajadorRut: string;
-  cargo: string;
-  tipoContrato: Trabajador["tipoContrato"];
-  proyectoId?: string;
-  proyectoNombre?: string;
-  sueldoBase: number;
-  bonoColacion?: number;
-  bonoMovilizacion?: number;
-  clausulas?: string;
-  fechaInicio: Timestamp;
-  fechaTermino?: Timestamp;
-  firmado: boolean;
-}
 
 interface Props {
   isOpen: boolean;
@@ -61,6 +43,9 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
   const [sueldoBase, setSueldoBase] = useState("");
   const [bonoColacion, setBonoColacion] = useState("");
   const [bonoMovilizacion, setBonoMovilizacion] = useState("");
+  const [viaticos, setViaticos] = useState("");
+  const [codigoPrevired, setCodigoPrevired] = useState("");
+  const [estadoContrato, setEstadoContrato] = useState<ContratoTrabajo["estadoContrato"]>("borrador");
   const [clausulas, setClausulas] = useState("");
 
   useEffect(() => {
@@ -114,6 +99,9 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
         sueldoBase: sueldo,
         bonoColacion: bonoColacion ? Number(bonoColacion) : undefined,
         bonoMovilizacion: bonoMovilizacion ? Number(bonoMovilizacion) : undefined,
+        viaticos: viaticos ? Number(viaticos) : undefined,
+        codigoPrevired: codigoPrevired.trim(),
+        estadoContrato,
         clausulas: clausulas || undefined,
         fechaInicio: Timestamp.fromDate(new Date(`${fechaInicio}T00:00:00`)),
         fechaTermino: fechaTermino ? Timestamp.fromDate(new Date(`${fechaTermino}T00:00:00`)) : undefined,
@@ -128,6 +116,9 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
       setSueldoBase("");
       setBonoColacion("");
       setBonoMovilizacion("");
+      setViaticos("");
+      setCodigoPrevired("");
+      setEstadoContrato("borrador");
       setClausulas("");
       if (onSaved) onSaved();
       onClose();
@@ -325,6 +316,44 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
                             className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-mono focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
                           />
                         </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <label className="text-[12px] font-bold text-[var(--text-secondary)]">Viáticos ($)</label>
+                          <input
+                            type="number"
+                            placeholder="Ej. 20000"
+                            value={viaticos}
+                            onChange={(e) => setViaticos(e.target.value)}
+                            className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-mono focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-[12px] font-bold text-[var(--text-secondary)]">Código Previred</label>
+                          <input
+                            type="text"
+                            placeholder="Ej. 01"
+                            required
+                            value={codigoPrevired}
+                            onChange={(e) => setCodigoPrevired(e.target.value)}
+                            className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <label className="text-[12px] font-bold text-[var(--text-secondary)]">Estado del Contrato</label>
+                        <select
+                          value={estadoContrato}
+                          onChange={(e) => setEstadoContrato(e.target.value as ContratoTrabajo["estadoContrato"])}
+                          className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                        >
+                          <option value="borrador">Borrador</option>
+                          <option value="vigente">Vigente</option>
+                          <option value="terminado">Terminado</option>
+                          <option value="finiquitado">Finiquitado</option>
+                        </select>
                       </div>
 
                       <div className="space-y-2">

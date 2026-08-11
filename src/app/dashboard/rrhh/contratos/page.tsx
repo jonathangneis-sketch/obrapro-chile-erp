@@ -4,9 +4,10 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast, Toaster } from "sonner";
 import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
-import { FileSignature, AlertCircle, Clock, Search, Plus, Loader2 } from "lucide-react";
+import { FileSignature, AlertCircle, Clock, Search, Plus, Loader2, FileText } from "lucide-react";
 import { motion } from "framer-motion";
-import ContratoFormModal, { type ContratoTrabajo } from "@/components/rrhh/ContratoFormModal";
+import ContratoFormModal from "@/components/rrhh/ContratoFormModal";
+import type { ContratoTrabajo } from "@/types/rrhh";
 
 interface ErrorBoundaryProps { children: React.ReactNode; }
 interface ErrorBoundaryState { hasError: boolean; error: Error | null; }
@@ -72,7 +73,8 @@ function ContratosModule() {
       (c) => c.fechaTermino && c.fechaTermino.toMillis() >= Date.now() && c.fechaTermino.toMillis() <= en30dias,
     ).length;
     const sinFirma = contratos.filter((c) => !c.firmado).length;
-    return { vigentes, porVencer, sinFirma };
+    const sinPrevired = contratos.filter((c) => !c.codigoPrevired).length;
+    return { vigentes, porVencer, sinFirma, sinPrevired };
   }, [contratos]);
 
   const filtered = contratos.filter((c) => {
@@ -82,6 +84,15 @@ function ContratosModule() {
   });
 
   const estadoDe = (c: ContratoTrabajo): { label: string; cls: string } => {
+    if (c.estadoContrato === "borrador") {
+      return { label: "Borrador", cls: "bg-slate-500/10 text-slate-700 border-slate-500/20" };
+    }
+    if (c.estadoContrato === "finiquitado") {
+      return { label: "Finiquitado", cls: "bg-rose-500/10 text-rose-600 border-rose-500/20" };
+    }
+    if (c.estadoContrato === "terminado") {
+      return { label: "Terminado", cls: "bg-zinc-500/10 text-zinc-500 border-zinc-500/20" };
+    }
     if (c.fechaTermino && c.fechaTermino.toMillis() < Date.now()) {
       return { label: "Terminado", cls: "bg-zinc-500/10 text-zinc-500 border-zinc-500/20" };
     }
@@ -138,6 +149,20 @@ function ContratosModule() {
               </div>
             </div>
           </div>
+
+          <div className="bg-[var(--bg-surface)] p-6 rounded-[2rem] border border-[var(--border-subtle)] shadow-sm relative overflow-hidden group">
+            <div className="flex items-center gap-5 relative z-10">
+              <div className="w-14 h-14 rounded-2xl bg-[var(--bg-base)] text-[var(--text-secondary)] flex items-center justify-center border border-[var(--border-subtle)] shadow-inner">
+                <FileText size={26} strokeWidth={2} />
+              </div>
+              <div>
+                <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Falta Código Previred</p>
+                <div className="flex items-end gap-2 mt-1">
+                  <p className="text-4xl font-black font-sora text-[var(--text-primary)] tracking-tight">{loading ? "—" : kpis.sinPrevired}</p>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -170,7 +195,7 @@ function ContratosModule() {
             <table className="w-full text-left border-collapse">
               <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
                 <tr>
-                  {["Trabajador", "Condición Legal", "Inicio", "Fin", "Estado"].map((h) => (
+                  {["Trabajador", "Condición Legal", "Previred", "Inicio", "Fin", "Estado"].map((h) => (
                     <th key={h} className="px-8 py-5 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)] whitespace-nowrap">
                       {h}
                     </th>
@@ -180,7 +205,7 @@ function ContratosModule() {
               <tbody>
                 {loading && (
                   <tr>
-                    <td colSpan={5} className="px-8 py-10 text-center text-[var(--text-muted)]">
+                    <td colSpan={6} className="px-8 py-10 text-center text-[var(--text-muted)]">
                       <Loader2 size={18} className="animate-spin inline-block mr-2" />
                       Cargando contratos...
                     </td>
@@ -204,6 +229,9 @@ function ContratosModule() {
                       <td className="px-8 py-6">
                         <p className="text-[14px] font-bold text-[var(--text-primary)]">{c.cargo}</p>
                         <p className="text-[12px] font-medium text-[var(--text-secondary)] mt-0.5">{TIPO_LABEL[c.tipoContrato]}</p>
+                      </td>
+                      <td className="px-8 py-6 text-[13px] text-[var(--text-secondary)] font-mono">
+                        {c.codigoPrevired || "—"}
                       </td>
                       <td className="px-8 py-6 text-[13px] text-[var(--text-secondary)] font-mono">
                         {c.fechaInicio?.toDate().toLocaleDateString("es-CL")}

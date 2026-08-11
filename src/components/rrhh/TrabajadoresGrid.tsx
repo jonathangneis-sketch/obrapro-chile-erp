@@ -1,11 +1,12 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Search, Plus, Loader2 } from "lucide-react";
 import type { Trabajador } from "@/types/rrhh";
 import TrabajadorDetailDrawer from "./TrabajadorDetailDrawer";
-import TrabajadorFormDrawer from "./TrabajadorFormDrawer";
+import TrabajadorOnboardingWizard from "./TrabajadorOnboardingWizard";
+import SemaforoCompliance from "./SemaforoCompliance";
 
 const ESTADO_LABEL: Record<Trabajador["estado"], { label: string; cls: string }> = {
   activo: { label: "Activo", cls: "bg-emerald-500/10 text-emerald-500" },
@@ -102,6 +103,7 @@ export default function TrabajadoresGrid({ trabajadores, loading, organizationId
                 <th className="px-6 py-4 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Cargo</th>
                 <th className="px-6 py-4 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Tipo de Contrato</th>
                 <th className="px-6 py-4 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)] text-center">Estado</th>
+                <th className="px-6 py-4 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)] text-center">Compliance</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-subtle)]">
@@ -109,7 +111,7 @@ export default function TrabajadoresGrid({ trabajadores, loading, organizationId
                 <tr>
                   <td colSpan={4} className="px-6 py-10 text-center text-[var(--text-muted)]">
                     <Loader2 size={18} className="animate-spin inline-block mr-2" />
-                    Cargando dotación...
+                    Cargando dotaciÃƒÂ³n...
                   </td>
                 </tr>
               )}
@@ -137,12 +139,13 @@ export default function TrabajadoresGrid({ trabajadores, loading, organizationId
                         {TIPO_LABEL[t.tipoContrato]}
                       </span>
                     </td>
-                    <td className="px-6 py-4">
-                      <div className="flex justify-center">
-                        <span className={`px-3 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase ${ESTADO_LABEL[t.estado].cls}`}>
-                          {ESTADO_LABEL[t.estado].label}
-                        </span>
-                      </div>
+                    <td className="px-6 py-4 text-center">
+                      <span className={`inline-flex px-2 py-1 rounded-md text-[10px] font-black uppercase tracking-wider ${ESTADO_LABEL[t.estado].cls} bg-current/10 border border-current/20`}>
+                        {ESTADO_LABEL[t.estado].label}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 flex justify-center">
+                      <SemaforoCompliance trabajadorId={t.id} organizationId={organizationId!} />
                     </td>
                   </motion.tr>
                 ))}
@@ -152,7 +155,7 @@ export default function TrabajadoresGrid({ trabajadores, loading, organizationId
           {!loading && filtered.length === 0 && (
             <div className="p-8 text-center text-[var(--text-muted)] text-[13px]">
               {trabajadores.length === 0
-                ? "Todavía no hay trabajadores registrados. Usa \"Nuevo Trabajador\" para agregar el primero."
+                ? "TodavÃƒÂ­a no hay trabajadores registrados. Usa \"Nuevo Trabajador\" para agregar el primero."
                 : "No se encontraron trabajadores con esos filtros."}
             </div>
           )}
@@ -166,7 +169,7 @@ export default function TrabajadoresGrid({ trabajadores, loading, organizationId
       />
 
       {/* FORMULARIO DE REGISTRO */}
-      <TrabajadorFormDrawer
+      <TrabajadorOnboardingWizard
         isOpen={showForm}
         organizationId={organizationId}
         onClose={() => setShowForm(false)}
@@ -178,3 +181,5 @@ export default function TrabajadoresGrid({ trabajadores, loading, organizationId
     </div>
   );
 }
+
+

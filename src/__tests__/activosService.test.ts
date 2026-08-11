@@ -6,6 +6,13 @@ type Doc = Record<string, unknown>;
 const store: Record<string, Record<string, Doc>> = {};
 
 function docRef(...segments: string[]) {
+  if (segments.length === 1) {
+    const path = segments[0];
+    if (typeof path === "string" && path.includes("/")) {
+      const id = `gen-${Math.random().toString(36).slice(2, 9)}`;
+      return { __coll: path, __id: id };
+    }
+  }
   const [coll, id] = [segments.slice(0, -1).join("/"), segments[segments.length - 1]];
   return { __coll: coll, __id: id };
 }
@@ -17,8 +24,18 @@ vi.mock("firebase/firestore", async (importOriginal) => {
   const actual = await importOriginal<typeof import("firebase/firestore")>();
   return {
     ...actual,
-    collection: vi.fn((_db: unknown, ...segments: string[]) => segments.join("/")),
-    doc: vi.fn((_db: unknown, ...segments: string[]) => docRef(...segments)),
+    collection: vi.fn((_db: unknown, ...segments: string[]) => {
+      if (typeof _db === "string" && segments.length === 0) {
+        return _db;
+      }
+      return segments.join("/");
+    }),
+    doc: vi.fn((_db: unknown, ...segments: string[]) => {
+      if (typeof _db === "string" && segments.length === 0) {
+        return docRef(_db);
+      }
+      return docRef(...segments);
+    }),
     addDoc: vi.fn(async (_coll: string, data: Doc) => {
       const coll = _coll as string;
       const id = `gen-${Math.random().toString(36).slice(2, 9)}`;
@@ -52,6 +69,44 @@ vi.mock("firebase/firestore", async (importOriginal) => {
       }
       store[coll][id] = next;
     }),
+    writeBatch: vi.fn(() => {
+      const actions: Array<() => Promise<void>> = [];
+      return {
+        set: (_ref: { __coll: string; __id: string }, data: Doc) => {
+          actions.push(async () => {
+            const coll = _ref.__coll;
+            const id = _ref.__id;
+            store[coll] ??= {};
+            store[coll][id] = { ...(data || {}) };
+          });
+          return undefined;
+        },
+        update: (_ref: { __coll: string; __id: string }, data: Doc) => {
+          actions.push(async () => {
+            const coll = _ref.__coll;
+            const id = _ref.__id;
+            store[coll] ??= {};
+            const cur = store[coll][id] ?? {};
+            const next: Record<string, unknown> = { ...cur };
+            for (const [k, v] of Object.entries(data)) {
+              const inc = v as { __increment__?: number };
+              if (inc && typeof inc === "object" && "__increment__" in inc) {
+                const prev = (cur as any)[k] as number | undefined;
+                next[k] = ((typeof prev === "number" ? prev : 0) + (inc.__increment__ as number));
+              } else {
+                next[k] = v;
+              }
+            }
+            store[coll][id] = next;
+          });
+          return undefined;
+        },
+        commit: async () => {
+          await Promise.all(actions.map((a) => a()));
+        },
+      };
+    }),
+    serverTimestamp: vi.fn(() => "2026-08-08T00:00:00.000Z"),
     increment: vi.fn((n: number) => ({ __increment__: n })),
   };
 });
@@ -87,6 +142,11 @@ describe("activosService.recordUsoEquipo", () => {
     const p = store[PARTIDA_COLL]["part-1"] as any;
     expect(p.costoIncurridoEquipos).toBe(3 * 15000);
     expect(p.costoIncurridoTotal).toBe(3 * 15000);
+
+    expect(Object.values(store[USOS_COLL]).length).toBe(1);
+    const uso = Object.values(store[USOS_COLL])[0] as any;
+    expect(uso.imputado).toBe(true);
+    expect(uso.errorMessage).toBeNull();
   });
 });
 

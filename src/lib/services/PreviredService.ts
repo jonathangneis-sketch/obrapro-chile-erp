@@ -181,7 +181,7 @@ export class PreviredService {
     return filas.join("\r\n");
   }
 
-  private static splitRut(rutFormat: string) {
+  static splitRut(rutFormat: string) {
     const rutClean = (rutFormat || "").replace(/[^0-9Kk]/g, "");
     if (rutClean.length < 2) return { rutLimpio: "", dv: "" };
     const dv = rutClean.slice(-1).toUpperCase();
@@ -190,7 +190,7 @@ export class PreviredService {
   }
 
   // Códigos Previred AFP
-  private static mapAfp(afp: string): string {
+  static mapAfp(afp: string): string {
     const map: Record<string, string> = {
       cuprum: "03",
       habitat: "33",
@@ -204,7 +204,7 @@ export class PreviredService {
   }
 
   // Códigos Previred Isapre / Fonasa
-  private static mapIsapre(prevision: string): string {
+  static mapIsapre(prevision: string): string {
     if ((prevision || "").toLowerCase() === "fonasa") return "00";
     const map: Record<string, string> = {
       banmedica: "08",
@@ -218,7 +218,7 @@ export class PreviredService {
   }
 
   // Códigos Previred Mutualidades
-  private static mapMutual(mutual: string): string {
+  static mapMutual(mutual: string): string {
     const map: Record<string, string> = {
       achs: "01",
       ist: "02",
@@ -242,7 +242,7 @@ export class PreviredService {
   // ANTES DE UN ENVÍO REAL: validar contra el instructivo oficial de Previred
   // o con el contador de la empresa. Un código errado rechaza la planilla
   // previsional completa, de todos los trabajadores, todos los meses.
-  private static mapTipoContrato(tipo?: string): string {
+  static mapTipoContrato(tipo?: string): string {
     switch ((tipo || "").toLowerCase()) {
       case "plazo_fijo":
       case "subcontrato":

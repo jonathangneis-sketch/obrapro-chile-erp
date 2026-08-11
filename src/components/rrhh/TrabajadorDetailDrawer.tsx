@@ -5,6 +5,7 @@ import { X, Briefcase, Calendar, Wallet, ShieldCheck, Hash } from "lucide-react"
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Trabajador } from "@/types/rrhh";
+import SemaforoCompliance from "./SemaforoCompliance";
 
 const TIPO_LABEL: Record<Trabajador["tipoContrato"], string> = {
   indefinido: "Indefinido",
@@ -57,10 +58,10 @@ export default function TrabajadorDetailDrawer({ trabajador, onClose }: Props) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: "spring", damping: 30, stiffness: 400, mass: 0.8 }}
-            className="relative w-full max-w-2xl max-h-[90vh] bg-[var(--bg-surface)] rounded-[2rem] shadow-2xl border border-[var(--border-subtle)] flex flex-col overflow-hidden"
+            className="relative w-full max-w-2xl max-h-[90vh] bg-[var(--bg-surface)] rounded-[2rem] shadow-2xl border border-[var(--border-subtle)] flex flex-col overflow-hidden mx-2 sm:mx-0"
           >
             {/* HEADER */}
-            <div className="p-8 border-b border-[var(--border-subtle)] flex items-start justify-between bg-[var(--bg-elevated)] relative overflow-hidden">
+            <div className="p-5 sm:p-8 border-b border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-start justify-between gap-4 sm:gap-0 bg-[var(--bg-elevated)] relative overflow-hidden">
               {/* Halos decorativos de fondo en el header */}
               <div className="absolute -top-10 -right-10 w-40 h-40 bg-[var(--primary)] rounded-full blur-[80px] opacity-20 pointer-events-none" />
               
@@ -75,27 +76,27 @@ export default function TrabajadorDetailDrawer({ trabajador, onClose }: Props) {
                   <h2 className="text-2xl font-black font-sora text-[var(--text-primary)] tracking-tight">
                     {trabajador.nombres} {trabajador.apellidos}
                   </h2>
-                  <div className="flex items-center gap-3 mt-1.5">
+                  <div className="flex flex-wrap items-center gap-2 sm:gap-3 mt-1.5">
                     <p className="text-[13px] font-mono font-bold text-[var(--text-secondary)]">RUT: {trabajador.rut}</p>
                     <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md border ${ESTADO_LABEL[trabajador.estado].cls} ${ESTADO_LABEL[trabajador.estado].bg}`}>
                       {ESTADO_LABEL[trabajador.estado].label}
                     </span>
+                    <SemaforoCompliance trabajadorId={trabajador.id} organizationId={trabajador.organizationId} />
                   </div>
                 </div>
               </div>
               <button
                 onClick={onClose}
-                className="p-2.5 hover:bg-red-500/10 hover:text-red-500 rounded-xl text-[var(--text-muted)] transition-colors relative z-10"
+                className="w-10 h-10 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-secondary)] hover:text-rose-500 hover:border-rose-500 hover:bg-rose-50 transition-all shadow-sm absolute top-5 right-5 sm:relative sm:top-auto sm:right-auto shrink-0 z-50"
               >
                 <X size={20} />
               </button>
             </div>
 
             {/* CONTENT SCROLL */}
-            <div className="flex-1 overflow-y-auto p-8 space-y-8 bg-[var(--bg-surface)]">
-
-              {/* Relación Contractual */}
-              <div className="space-y-4">
+            <div className="p-5 sm:p-8 overflow-y-auto custom-scrollbar flex-1">
+              {/* Bloque: TIPO CONTRATO & INGRESO */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
                 <h3 className="text-[12px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-primary)] border-b border-[var(--border-subtle)] pb-3 flex items-center gap-2">
                   <Briefcase size={16} className="text-[var(--primary)]" /> 
                   Relación Contractual

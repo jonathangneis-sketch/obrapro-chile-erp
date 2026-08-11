@@ -1,5 +1,11 @@
 import { db } from "@/lib/firebase";
-import { doc, addDoc, collection, updateDoc, increment } from "firebase/firestore";
+import {
+  collection,
+  doc,
+  writeBatch,
+  increment,
+  serverTimestamp,
+} from "firebase/firestore";
 
 /**
  * Servicio ligero para conectar Activos (maquinaria) con el Presupuesto Maestro.
@@ -15,6 +21,7 @@ export const activosService = {
    * @param horas Número de horas operadas
    * @param precioHora Precio por hora (CLP)
    * @param quien Responsable / anotación breve
+   * @param options Opciones de auditoría.
    */
   async recordUsoEquipo(
     proyectoId: string,
@@ -23,26 +30,42 @@ export const activosService = {
     horas: number,
     precioHora: number,
     quien?: string,
+    options?: {
+      imputado?: boolean;
+      errorMessage?: string | null;
+    },
   ) {
     const monto = Math.round(horas * precioHora);
-
-    // 1) crear documento de uso para trazabilidad
-    await addDoc(collection(db, `proyectos/${proyectoId}/activos_usos`), {
+    const imputado = options?.imputado !== false && precioHora > 0;
+    const uso = {
       partidaId,
       maquinariaId,
       horas,
       precioHora,
-      monto,
+      monto: imputado ? monto : 0,
       quien: quien ?? null,
-      creadoEn: new Date().toISOString(),
-    });
+      imputado,
+      errorMessage: options?.errorMessage ?? null,
+      creadoEn: serverTimestamp(),
+    } as const;
 
-    // 2) incrementar costos en la partida (costoIncurridoEquipos + costoIncurridoTotal)
-    const partidaRef = doc(db, `proyectos/${proyectoId}/presupuesto_partidas`, partidaId);
-    await updateDoc(partidaRef, {
-      costoIncurridoEquipos: increment(monto),
-      costoIncurridoTotal: increment(monto),
-    });
+    const usoRef = doc(collection(db, `proyectos/${proyectoId}/activos_usos`));
+    const partidaRef = doc(
+      db,
+      `proyectos/${proyectoId}/presupuesto_partidas`,
+      partidaId,
+    );
+    const batch = writeBatch(db);
+    batch.set(usoRef, uso);
+
+    if (imputado) {
+      batch.update(partidaRef, {
+        costoIncurridoEquipos: increment(monto),
+        costoIncurridoTotal: increment(monto),
+      });
+    }
+
+    await batch.commit();
   },
 };
 

@@ -36,6 +36,8 @@ export interface TasaAFP {
   nombre: string;
   /** Tasa total de cargo del trabajador, decimal (0.1068 = 10.68%). */
   tasaTotal: number;
+  /** Código oficial para Previred / LRE */
+  codigo: string;
 }
 
 /**
@@ -44,13 +46,13 @@ export interface TasaAFP {
  * Reconfirmar mensualmente — la comisión de cada AFP puede cambiar.
  */
 export const TASAS_AFP_VIGENTES: TasaAFP[] = [
-  { clave: "capital", nombre: "Capital", tasaTotal: 0.1144 },
-  { clave: "cuprum", nombre: "Cuprum", tasaTotal: 0.1144 },
-  { clave: "habitat", nombre: "Habitat", tasaTotal: 0.1127 },
-  { clave: "modelo", nombre: "Modelo", tasaTotal: 0.1058 },
-  { clave: "planvital", nombre: "PlanVital", tasaTotal: 0.1116 },
-  { clave: "provida", nombre: "Provida", tasaTotal: 0.1145 },
-  { clave: "uno", nombre: "Uno", tasaTotal: 0.1046 },
+  { clave: "capital", nombre: "Capital", tasaTotal: 0.1144, codigo: "03" },
+  { clave: "cuprum", nombre: "Cuprum", tasaTotal: 0.1144, codigo: "05" },
+  { clave: "habitat", nombre: "Habitat", tasaTotal: 0.1127, codigo: "09" },
+  { clave: "modelo", nombre: "Modelo", tasaTotal: 0.1058, codigo: "34" },
+  { clave: "planvital", nombre: "PlanVital", tasaTotal: 0.1116, codigo: "29" },
+  { clave: "provida", nombre: "Provida", tasaTotal: 0.1145, codigo: "08" },
+  { clave: "uno", nombre: "Uno", tasaTotal: 0.1046, codigo: "33" },
 ];
 
 /**

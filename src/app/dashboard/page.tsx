@@ -14,6 +14,13 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 
+// Nuevos widgets Executive "WOW"
+import { HealthStatusWidget } from '@/components/dashboard/HealthStatusWidget';
+import { RRHHSemaphoreWidget } from '@/components/dashboard/RRHHSemaphoreWidget';
+import { EnterpriseExportWidget } from '@/components/dashboard/EnterpriseExportWidget';
+import { FinancialSnapshotWidget } from '@/components/dashboard/FinancialSnapshotWidget';
+import { ComplianceScoreWidget } from '@/components/dashboard/ComplianceScoreWidget';
+
 const fmt  = (n: number) =>
   new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(n);
 const fmtM = (n: number) => {
@@ -274,6 +281,19 @@ export default function DashboardPage() {
             <KPIBento label="Proyectos Activos" value={proyectosActivos} sub={`${proyectosEnEstudio} en estudio`} color="var(--primary)" icon={FolderKanban} />
             <KPIBento label="Avance Promedio" value={`${avancePromedio.toFixed(1)}%`} sub="Curva S global" color="#8b5cf6" icon={TrendingUp} />
           </div>
+
+          {/* ── Executive WOW Widgets (NUEVO BENTO GRID) ── */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <FinancialSnapshotWidget />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <HealthStatusWidget />
+            <ComplianceScoreWidget />
+            <RRHHSemaphoreWidget />
+            <EnterpriseExportWidget />
+          </div>
+          {/* ──────────────────────────────────────────────── */}
 
           {/* CxC + Riesgos Row */}
           <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '16px' }}>

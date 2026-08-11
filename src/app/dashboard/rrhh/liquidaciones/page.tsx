@@ -351,6 +351,7 @@ function LiquidacionesInner() {
           trabajadorId: formData.trabajadorId,
           trabajadorNombre: formData.trabajadorNombre,
           trabajadorRut: formData.rut,
+          tipoContrato: (formData as any).tipoContrato || "indefinido",
           periodo: formData.periodo,
           sueldoBase: formData.sueldoBase,
           horasExtrasMonto: formData.horasExtra,

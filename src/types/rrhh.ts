@@ -6,7 +6,28 @@ export type EstadoTrabajador =
   | "finiquitado"
   | "licencia"
   | "suspendido";
+
 export type CodigoAsistencia = "P" | "F" | "L" | "V" | "S"; // P: Presente, F: Falta, L: Licencia, V: Vacaciones, S: Suspendido
+
+export interface SeguridadTrabajador {
+  tieneODI: boolean;
+  fechaODI?: Timestamp;
+  eppEntregado: boolean;
+  fechaEntregaEPP?: Timestamp;
+  eppDetalle?: {
+    casco?: boolean;
+    botas?: boolean;
+    guantes?: boolean;
+    arnes?: boolean;
+    otros?: string[];
+  };
+  examenMedico?: {
+    tipo: string;
+    fecha: Timestamp;
+    resultado: string;
+    urlDocumento?: string;
+  }[];
+}
 
 export interface Trabajador {
   id: string; // RUT sin puntos y con guión
@@ -22,33 +43,15 @@ export interface Trabajador {
   sueldoBase: number;
   afp: string;
   prevision: "isapre" | "fonasa";
-  /**
-   * Organismo administrador Ley 16.744 (seguro de accidentes del trabajo).
-   * "museg" = Mutual de Seguridad CChC — faltaba en el tipo hasta ago-2026
-   * pese a que PreviredService.mapMutual() ya tenía su código Previred
-   * ("03") desde antes: el backend estaba listo, el formulario no ofrecía
-   * la opción, así que ningún trabajador podía quedar asignado a la
-   * mutualidad más común en construcción.
-   */
   mutual: "achs" | "ist" | "museg" | "isl";
   estado: EstadoTrabajador;
 
-  /**
-   * Campos exigidos por el Art. 10 del Código del Trabajo (contenido mínimo
-   * del contrato de trabajo) y por Previred, agregados ago-2026 tras
-   * auditoría — faltaban por completo, así que un contrato generado desde
-   * la app no cumplía el mínimo legal. TODOS opcionales a propósito: no
-   * romper los ~13 archivos que ya construyen un Trabajador sin ellos
-   * (datos de trabajadores existentes, dados de alta antes de este cambio,
-   * también quedan válidos — se completan al editar la ficha).
-   */
   nacionalidad?: string;
-  /** Necesaria para indemnización por años de servicio y edad de jubilación. */
   fechaNacimiento?: Timestamp;
   estadoCivil?: "soltero" | "casado" | "viudo" | "divorciado" | "conviviente_civil";
-  /** Jornada excepcional (Art. 38) es habitual en construcción/faenas por turnos. */
   jornada?: "ordinaria" | "parcial" | "excepcional";
-  /** Para el pago de sueldo (Art. 10 N°5 — forma de pago). */
+  tipoVisa?: "temporal" | "contrato" | "residencia";
+  vencimientoVisa?: Timestamp;
   datosBancarios?: {
     banco: string;
     tipoCuenta: "corriente" | "vista" | "ahorro" | "rut";
@@ -59,33 +62,140 @@ export interface Trabajador {
     telefono: string;
     parentesco: string;
   };
-  /**
-   * Asignación familiar (Ley 18.987) — tramo según renta imponible del
-   * trabajador (A/B/C = con derecho, montos decrecientes; D = renta sobre
-   * el tope, sin derecho).
-   *
-   * ⚠ Solo se captura el dato acá — ningún motor de liquidación/finiquito
-   * de este repo usa `asignacionFamiliar` todavía (verificado: cero
-   * referencias en src/lib). Los montos por tramo no están hardcodeados en
-   * ningún lado; hay que agregarlos a previredIndicadores.ts y cablear el
-   * cálculo antes de que este campo tenga efecto real en una liquidación.
-   */
   asignacionFamiliar?: {
     tramo: "A" | "B" | "C" | "D";
     numeroCargas: number;
   };
-  /** Ley 21.015 (inclusión laboral) — relevante para el cupo legal de la empresa. */
+
+  /**
+   * Indica si el cargo está calificado como Trabajo Pesado (DS 71),
+   * lo que implica una sobretasa de cotización.
+   */
+  trabajoPesado?: boolean;
+
+  /**
+   * Acreditaciones técnicas (SEC, SISS, Licencia D, etc.)
+   */
+  acreditaciones?: {
+    tipo: string;
+    numero: string;
+    vencimiento: Timestamp;
+  }[];
+
+  // Control interno
+  creadoEn?: Timestamp | string;
+
+  seguridad: SeguridadTrabajador;
   discapacidad?: boolean;
 
-  // Prevención de Riesgos (Mantenido de la versión original)
+  // Prevención de Riesgos (Legacy)
   tieneODI?: boolean;
   fechaEntregaEPP?: Timestamp;
   tallaRopa?: string;
   numeroCalzado?: string;
 
-  // Auditoría (Mantenido de la versión original)
+  // Auditoría
   urlContratoAdjunto?: string;
   creadoPor?: string;
+  _ts?: unknown;
+}
+
+export interface ContratoTrabajo {
+  id: string;
+  organizationId: string;
+  trabajadorId: string;
+  trabajadorNombre: string;
+  trabajadorRut: string;
+  cargo: string;
+  tipoContrato: Trabajador["tipoContrato"];
+  proyectoId?: string;
+  proyectoNombre?: string;
+  sueldoBase: number;
+  bonoColacion?: number;
+  bonoMovilizacion?: number;
+  viaticos?: number;
+  clausulas?: string;
+  fechaInicio: Timestamp;
+  fechaTermino?: Timestamp;
+  firmado: boolean;
+  codigoPrevired: string;
+  estadoContrato: "borrador" | "vigente" | "terminado" | "finiquitado";
+  anexosFaena?: {
+    id: string;
+    fecha: Timestamp;
+    obraId: string;
+    descripcion: string;
+    firmado: boolean;
+  }[];
+  documentoUrl?: string;
+  creadoEn?: Timestamp;
+}
+
+export interface AsistenciaDiaria {
+  id: string;
+  trabajadorId: string;
+  fecha: string; // YYYY-MM-DD
+  estado: "presente" | "ausente" | "licencia" | "vacaciones";
+  horasOrdinarias: number;
+  horasExtras: number;
+  atrasoMinutos: number;
+  organizationId: string;
+  partidaId?: string;
+  qrToken?: string;
+  geocerca?: {
+    lat: number;
+    lng: number;
+    radioMetros: number;
+  };
+  verificadoODI?: boolean;
+  verificadoEPP?: boolean;
+  actualizadoEn: string;
+}
+
+export interface LreExport {
+  id: string;
+  organizationId: string;
+  periodo: string; // YYYY-MM
+  formato: "CSV" | "TXT";
+  lineas: string[];
+  errores?: string[];
+  estado: "generado" | "error";
+  generadoEn: string;
+  generadoPor: string;
+  hash?: string;
+}
+
+export interface SeguridadRRHH {
+  id: string;
+  organizationId: string;
+  trabajadorId: string;
+  proyectoId?: string;
+  tieneODI: boolean;
+  fechaODI?: Timestamp;
+  eppEntregado: boolean;
+  fechaEntregaEPP?: Timestamp;
+  eppDetalle?: {
+    casco?: boolean;
+    botas?: boolean;
+    guantes?: boolean;
+    arnes?: boolean;
+    otros?: string[];
+  };
+  examenes?: {
+    tipo: string;
+    fecha: Timestamp;
+    resultado: string;
+    urlDocumento?: string;
+  }[];
+  accidentes?: {
+    fecha: Timestamp;
+    descripcion: string;
+    diasPerdidos: number;
+    tipoAccidente: string;
+    urlDiat?: string;
+    urlDiep?: string;
+  }[];
+  tasaSiniestralidad?: number;
   _ts?: unknown;
 }
 

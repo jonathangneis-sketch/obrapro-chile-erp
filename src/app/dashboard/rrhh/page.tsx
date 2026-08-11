@@ -17,6 +17,20 @@ import {
   Users,
 } from "lucide-react";
 
+const ACCENT_CLASSES: Record<
+  string,
+  { halo: string; iconBg: string; iconText: string; iconBorder: string }
+> = {
+  blue: { halo: "bg-blue-500/5", iconBg: "bg-blue-500/10", iconText: "text-blue-500", iconBorder: "border-blue-500/20" },
+  indigo: { halo: "bg-indigo-500/5", iconBg: "bg-indigo-500/10", iconText: "text-indigo-500", iconBorder: "border-indigo-500/20" },
+  amber: { halo: "bg-amber-500/5", iconBg: "bg-amber-500/10", iconText: "text-amber-500", iconBorder: "border-amber-500/20" },
+  rose: { halo: "bg-rose-500/5", iconBg: "bg-rose-500/10", iconText: "text-rose-500", iconBorder: "border-rose-500/20" },
+  purple: { halo: "bg-purple-500/5", iconBg: "bg-purple-500/10", iconText: "text-purple-500", iconBorder: "border-purple-500/20" },
+  green: { halo: "bg-emerald-500/5", iconBg: "bg-emerald-500/10", iconText: "text-emerald-500", iconBorder: "border-emerald-500/20" },
+  orange: { halo: "bg-orange-500/5", iconBg: "bg-orange-500/10", iconText: "text-orange-500", iconBorder: "border-orange-500/20" },
+  cyan: { halo: "bg-cyan-500/5", iconBg: "bg-cyan-500/10", iconText: "text-cyan-500", iconBorder: "border-cyan-500/20" },
+};
+
 // ── Configuración de módulos ────────────────────────────────────────────────
 
 interface ModuleConfig {
@@ -24,7 +38,7 @@ interface ModuleConfig {
   description: string;
   href: string;
   icon: React.ElementType;
-  accent: string;
+  accent: keyof typeof ACCENT_CLASSES;
   normativa: string;
   isNew?: boolean;
   group: "personal" | "remuneraciones" | "terreno" | "desarrollo";
@@ -129,17 +143,19 @@ const GROUPS = [
 function ModuleCard({ mod, index }: { mod: ModuleConfig; index: number }) {
   const Icon = mod.icon;
 
+  const accent = ACCENT_CLASSES[mod.accent];
+
   return (
     <Link
       href={mod.href}
-      className={`group relative flex flex-col justify-between p-7 rounded-3xl transition-all duration-500 bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:shadow-2xl overflow-hidden hover:-translate-y-1`}
+      className="group relative flex flex-col justify-between p-7 rounded-3xl transition-all duration-500 bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:shadow-2xl overflow-hidden hover:-translate-y-1"
     >
       {/* Fondo sutil (Halo) en hover según el acento */}
-      <div className={`absolute inset-0 bg-${mod.accent}-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500`} />
+      <div className={`absolute inset-0 ${accent.halo} opacity-0 group-hover:opacity-100 transition-opacity duration-500`} />
 
       {/* Cabecera de la Tarjeta */}
       <div className="relative z-10 flex items-start justify-between mb-8">
-        <div className={`w-14 h-14 rounded-2xl flex items-center justify-center border bg-${mod.accent}-500/10 text-${mod.accent}-500 border-${mod.accent}-500/20 group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 shadow-inner`}>
+        <div className={`w-14 h-14 rounded-2xl flex items-center justify-center border ${accent.iconBg} ${accent.iconText} ${accent.iconBorder} group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 shadow-inner`}>
           <Icon size={24} strokeWidth={1.5} />
         </div>
         
@@ -212,7 +228,7 @@ export default function RRHHHubPage() {
           <div className="hidden lg:flex items-center gap-4 bg-[var(--bg-surface)] p-5 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
             <div className="text-right">
               <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Módulos Activos</div>
-              <div className="text-2xl font-black text-[var(--text-primary)]">10<span className="text-sm font-medium text-[var(--text-muted)] ml-1">/10</span></div>
+              <div className="text-2xl font-black text-[var(--text-primary)]">{MODULES.length}<span className="text-sm font-medium text-[var(--text-muted)] ml-1">/{MODULES.length}</span></div>
             </div>
             <div className="w-px h-12 bg-[var(--border-subtle)]" />
             <div className="text-left">
@@ -235,7 +251,7 @@ export default function RRHHHubPage() {
           return (
             <div key={group.id} className="relative">
               {/* Línea conectora lateral (solo visual en desktop) */}
-              <div className="hidden lg:block absolute left-[31px] top-24 bottom-[-60px] w-px bg-gradient-to-b from-[var(--border-strong)] to-transparent opacity-20" />
+              <div className="hidden lg:block absolute left-[31px] top-24 bottom-[-60px] w-px bg-gradient-to-b from-[var(--border-default)] to-transparent opacity-20" />
               
               <div className="flex flex-col lg:flex-row gap-8 lg:gap-16">
                 

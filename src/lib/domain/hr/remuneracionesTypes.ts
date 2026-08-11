@@ -106,6 +106,8 @@ export interface LiquidacionSueldo {
    */
   trabajadorNombre: string;
   trabajadorRut: string;
+  /** Tipo de contrato al momento de la liquidación */
+  tipoContrato: import("./previredIndicadores").TipoContratoCesantia;
   /** Periodo de devengo, formato "YYYY-MM" (ej: "2026-06"). */
   periodo: string;
 

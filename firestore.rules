@@ -360,7 +360,7 @@ service cloud.firestore {
         'memoria_tecnica', 'no_conformidades', 'ordenes_compra',
         'partes_diarios', 'presupuestos',
         'presupuestos_historial', 'proyectos', 'quality_checklists', 'rdis',
-        'resources', 'rrhh_tratos', 'sence_capacitaciones',
+        'resources', 'rrhh_seguridad', 'rrhh_lre_exports', 'rrhh_tratos', 'sence_capacitaciones',
         'subcontratos', 'trabajadores', 'vacaciones'
       ];
     }
@@ -545,6 +545,21 @@ service cloud.firestore {
     match /configuracion_economica/{docId} {
       allow read: if isAuth();
       allow write: if false;
+    }
+
+    // ── Domain Events (Event Sourcing) ──────────────────────────────────────
+    match /domain_events/{eventId} {
+      allow read: if isAuth() && isMiembro(resource.data.context.tenantId);
+      allow create: if isAuth() && isMiembro(request.resource.data.context.tenantId);
+      allow update, delete: if false; // Inmutables
+    }
+
+    // ── Alertas Operativas ──────────────────────────────────────────────────
+    match /alertas_operativas/{alertaId} {
+      allow read: if isMiembro(resource.data.tenantId);
+      allow create: if isAuth() && isMiembro(request.resource.data.tenantId);
+      allow update: if esOwnerOEditor(resource.data.tenantId);
+      allow delete: if esOwnerOEditor(resource.data.tenantId);
     }
 
     // ── Fallback: denegar todo lo demás ──────────────────────────────────────

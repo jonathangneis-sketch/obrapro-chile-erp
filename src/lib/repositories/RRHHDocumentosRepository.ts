@@ -1,7 +1,9 @@
 import {
   collection,
   doc,
+  getDoc,
   getDocs,
+  setDoc,
   addDoc,
   updateDoc,
   query,
@@ -9,6 +11,7 @@ import {
   serverTimestamp,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { LreExport, SeguridadRRHH } from "@/types/rrhh";
 
 /**
  * RRHHDocumentosRepository — capa de acceso a datos para los documentos
@@ -30,6 +33,26 @@ import { db } from "@/lib/firebase";
 // ── Trabajadores (colección plana, solo lectura de activos desde acá) ────────
 
 import type { Trabajador, EstadoTrabajador } from "@/types/rrhh";
+
+// Validación de tamaño de PDF
+async function validatePdfSize(url: string, maxSizeMB = 10): Promise<void> {
+  try {
+    const response = await fetch(url);
+    const contentLength = response.headers.get('content-length');
+    if (!contentLength) {
+      throw new Error('No se pudo determinar el tamaño del PDF');
+    }
+    const sizeMB = parseInt(contentLength) / 1024 / 1024;
+    if (sizeMB > maxSizeMB) {
+      throw new Error(`PDF demasiado grande: ${sizeMB.toFixed(2)}MB > ${maxSizeMB}MB`);
+    }
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('demasiado grande')) {
+      throw error;
+    }
+    // Si no es error de tamaño, continuar (puede ser URL local)
+  }
+}
 
 export class RRHHDocumentosRepository {
   /** Lista trabajadores activos de la organización, para selects de formularios. */
@@ -93,6 +116,101 @@ export class RRHHDocumentosRepository {
     await updateDoc(doc(db, "trabajadores", trabajadorId), {
       estado: "inactivo",
     });
+  }
+
+  // ── Guardado de PDFs Legales y Exportaciones (Añadido para Enterprise) ─────
+  static async saveContractPDF(workerId: string, pdfUrl: string, hash: string): Promise<void> {
+    await validatePdfSize(pdfUrl);
+    
+    const docRef = doc(db, "trabajadores", workerId);
+    const docSnap = await getDoc(docRef);
+    const documentos = docSnap.exists() ? docSnap.data().documentos || {} : {};
+    
+    await updateDoc(docRef, {
+      documentos: {
+        ...documentos,
+        contratoUrl: pdfUrl,
+        contratoHash: hash,
+        contratoFecha: serverTimestamp(),
+      },
+    });
+  }
+
+  static async saveODIPDF(workerId: string, pdfUrl: string, hash: string): Promise<void> {
+    await validatePdfSize(pdfUrl);
+    
+    const docRef = doc(db, "trabajadores", workerId);
+    const docSnap = await getDoc(docRef);
+    const documentos = docSnap.exists() ? docSnap.data().documentos || {} : {};
+    
+    await updateDoc(docRef, {
+      documentos: {
+        ...documentos,
+        odiUrl: pdfUrl,
+        odiHash: hash,
+        odiFecha: serverTimestamp(),
+      },
+    });
+  }
+
+  static async saveEPPPDF(workerId: string, pdfUrl: string, hash: string): Promise<void> {
+    await validatePdfSize(pdfUrl);
+    
+    const docRef = doc(db, "trabajadores", workerId);
+    const docSnap = await getDoc(docRef);
+    const documentos = docSnap.exists() ? docSnap.data().documentos || {} : {};
+    
+    await updateDoc(docRef, {
+      documentos: {
+        ...documentos,
+        eppUrl: pdfUrl,
+        eppHash: hash,
+        eppFecha: serverTimestamp(),
+      },
+    });
+  }
+
+  static async saveFiniquitoPDF(workerId: string, pdfUrl: string, hash: string): Promise<void> {
+    await validatePdfSize(pdfUrl);
+    
+    const docRef = doc(db, "trabajadores", workerId);
+    const docSnap = await getDoc(docRef);
+    const documentos = docSnap.exists() ? docSnap.data().documentos || {} : {};
+    
+    await updateDoc(docRef, {
+      documentos: {
+        ...documentos,
+        finiquitoUrl: pdfUrl,
+        finiquitoHash: hash,
+        finiquitoFecha: serverTimestamp(),
+      },
+    });
+  }
+
+  static async savePreviredFile(periodo: string, fileUrl: string, hash: string): Promise<void> {
+    const docRef = doc(db, 'previred_exports', periodo);
+    await setDoc(docRef, {
+      fileUrl,
+      hash,
+      estado: 'exportado',
+      exportadoEn: serverTimestamp(),
+    }, { merge: true });
+  }
+
+  static async saveLREFile(periodo: string, fileUrl: string, hash: string): Promise<void> {
+    const docRef = doc(db, 'lre_exports', periodo);
+    await setDoc(docRef, {
+      fileUrl,
+      hash,
+      estado: 'exportado',
+      exportadoEn: serverTimestamp(),
+    }, { merge: true });
+  }
+
+  static async getDocumentosByTrabajador(workerId: string): Promise<any> {
+    const docRef = doc(db, "trabajadores", workerId);
+    const docSnap = await getDoc(docRef);
+    return docSnap.exists() ? docSnap.data().documentos || {} : {};
   }
 
   // ── SENCE (capacitaciones OTEC, franquicia tributaria 1% planilla) ─────────
@@ -231,5 +349,27 @@ export class RRHHDocumentosRepository {
     data: { avanceFisico?: number; estado?: string },
   ): Promise<void> {
     await updateDoc(doc(db, "rrhh_tratos", tratoId), data);
+  }
+
+  // ── Documentos Legales (LRE y Seguridad) ──────────────────────────────────
+
+  static async saveLreExport(exportData: LreExport): Promise<void> {
+    const docRef = doc(db, "rrhh_lre_exports", exportData.id);
+    await setDoc(docRef, exportData);
+  }
+
+  static async saveSeguridadRRHH(seguridadData: SeguridadRRHH): Promise<void> {
+    const docRef = doc(db, "rrhh_seguridad", seguridadData.id);
+    await setDoc(docRef, seguridadData);
+  }
+
+  static async getSeguridadByTrabajador(trabajadorId: string): Promise<SeguridadRRHH | null> {
+    const q = query(
+      collection(db, "rrhh_seguridad"),
+      where("trabajadorId", "==", trabajadorId)
+    );
+    const snap = await getDocs(q);
+    if (snap.empty) return null;
+    return snap.docs[0].data() as SeguridadRRHH;
   }
 }

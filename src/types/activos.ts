@@ -132,3 +132,15 @@ export interface TrasladoUsoExtras {
 }
 
 export type TrasladoInput = Omit<Traslado, "id" | "organizationId"> & TrasladoUsoExtras;
+export interface UsoEquipo {
+  id: string;
+  partidaId: string;
+  maquinariaId: string;
+  horas: number;
+  precioHora: number;
+  monto: number;
+  imputado: boolean;
+  errorMessage?: string | null;
+  quien?: string | null;
+  creadoEn: string;
+}
