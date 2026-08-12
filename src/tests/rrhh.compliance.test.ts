@@ -3,6 +3,7 @@ import { RrhhComplianceService } from "@/lib/services/RrhhComplianceService";
 import { Trabajador, ContratoTrabajo, AsistenciaDiaria } from "@/types/rrhh";
 import { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
 import { Subcontrato } from "@/types/rrhh/subcontratos";
+import { TOPE_IMPONIBLE_UF } from "@/lib/domain/hr/previredIndicadores";
 import { Timestamp } from "firebase/firestore";
 
 describe("RRHH Compliance Service", () => {
@@ -71,22 +72,39 @@ describe("RRHH Compliance Service", () => {
     }).toThrow("ComplianceError: La visa del trabajador está vencida.");
   });
 
-  test("Calcular liquidación con tope 90 UF (84.3 UF actuales) es correcto", () => {
+  /**
+   * ⚠ CORREGIDO 08-ago-2026 — este test se llamaba "tope 90 UF (84.3 UF
+   * actuales)" y verificaba 84,3. El propio nombre admitía la contradicción:
+   * sabía que el tope legal es 90 UF y aun así fijaba el valor del código.
+   *
+   * Es el antipatrón de escribir el test contra la implementación en vez de
+   * contra la norma: en vez de detectar que la constante estaba desactualizada,
+   * la blindaba. Mientras existió, cualquiera que corrigiera el tope a su valor
+   * legal veía fallar la suite y podía concluir que su corrección estaba mal.
+   *
+   * El esperado ahora sale de la fuente única (`previredIndicadores`), que a su
+   * vez está pineada contra el monto legal en `previredIndicadores.test.ts`.
+   */
+  test("el descuento AFP se calcula sobre el tope imponible legal vigente", () => {
     const worker = getMockWorker();
     const contrato = getMockContrato();
-    contrato.sueldoBase = 5000000; // 5 Millones (Supera tope imponible)
+    contrato.sueldoBase = 5000000; // Supera el tope imponible
     const valorUF = 38000;
-    
+
     const asistencia: AsistenciaDiaria[] = Array(30).fill({ estado: "presente" });
 
     const liquidacion = RrhhComplianceService.calculatePayroll(worker, contrato, asistencia, "2024-10", valorUF);
-    
-    // Tope AFP es 84.3 UF
-    const topeEsperado = 84.3 * valorUF;
-    // Total imponible sigue siendo alto (con gratificacion)
+
+    // Tope vigente: 90 UF (no 84,3). Ver previredIndicadores.TOPE_IMPONIBLE_UF.
+    const topeEsperado = TOPE_IMPONIBLE_UF * valorUF;
     expect(liquidacion.totalImponible).toBeGreaterThan(5000000);
-    // Pero el descuento AFP se calcula sobre el tope
     expect(liquidacion.descuentoAFP.monto).toBe(Math.round(topeEsperado * 0.10));
+  });
+
+  test("contrato normativo: el tope imponible general vigente es 90 UF", () => {
+    // Pin explícito. Si cambia por ley, este test debe actualizarse a
+    // conciencia — no recalcularse solo desde la constante.
+    expect(TOPE_IMPONIBLE_UF).toBe(90.0);
   });
 
   test("Calcular cesantía para plazo fijo es 0% trabajador", () => {

@@ -1,5 +1,12 @@
 ﻿import { Trabajador, ContratoTrabajo, AsistenciaDiaria, LreExport } from "@/types/rrhh";
 import { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
+// Fuente única de constantes previsionales vigentes. Ver la nota en
+// calculatePayroll() sobre por qué este servicio dejó de declarar las suyas.
+import {
+  TOPE_IMPONIBLE_UF,
+  TOPE_IMPONIBLE_CESANTIA_UF,
+  IMM_VIGENTE,
+} from "@/lib/domain/hr/previredIndicadores";
 import { Subcontrato } from "@/types/rrhh/subcontratos";
 import { validarRUT } from "@/lib/security/rut";
 
@@ -134,9 +141,30 @@ export class RrhhComplianceService {
     periodo: string, // YYYY-MM
     valorUF: number
   ): LiquidacionSueldo {
-    const TOPE_IMPONIBLE_AFP_SALUD_UF = 84.3; 
-    const TOPE_SEGURO_CESANTIA_UF = 126.6;
-    const IMM = 500000; // Ingreso mínimo 2024
+    /**
+     * ⚠ CORREGIDO 08-ago-2026 — este método declaraba sus PROPIAS constantes
+     * legales, todas desactualizadas, duplicando una fuente canónica que sí
+     * estaba correcta (`@/lib/domain/hr/previredIndicadores`):
+     *
+     *   TOPE_IMPONIBLE_AFP_SALUD_UF = 84.3   → vigente: 90.0 UF
+     *   TOPE_SEGURO_CESANTIA_UF     = 126.6  → vigente: 135.2 UF
+     *   IMM                         = 500.000 ("Ingreso mínimo 2024")
+     *                                        → vigente: $553.553 (1-may-2026)
+     *
+     * Efecto de los valores viejos: con topes MENORES a los legales, toda
+     * renta sobre 84,3 UF cotizaba menos de lo que corresponde — cotizaciones
+     * subdeclaradas. Y el IMM afecta el tope de gratificación (4,75 IMM/12),
+     * así que la gratificación también salía baja.
+     *
+     * Ahora se importan de la fuente única, que ya está cubierta por tests
+     * (`previredIndicadores.test.ts` pinea IMM_VIGENTE contra el monto legal).
+     * Mantener dos fuentes de verdad para constantes que cambian por ley es
+     * garantía de que una quede atrás en silencio — que es exactamente lo que
+     * ocurrió aquí.
+     */
+    const TOPE_IMPONIBLE_AFP_SALUD_UF = TOPE_IMPONIBLE_UF;
+    const TOPE_SEGURO_CESANTIA_UF = TOPE_IMPONIBLE_CESANTIA_UF;
+    const IMM = IMM_VIGENTE;
 
     const sueldoBase = contrato.sueldoBase;
     
