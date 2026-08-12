@@ -40,40 +40,23 @@
 // ASISTENCIA DIARIA
 // ---------------------------------------------------------------------------
 
-export type EstadoAsistencia =
-  | "presente"
-  | "ausente"
-  | "licencia"
-  | "vacaciones";
-
-export interface AsistenciaDiaria {
-  id: string;
-  trabajadorId: string;
-  /** Fecha del registro, ISO-8601 (YYYY-MM-DD). Único por trabajador+día. */
-  fecha: string;
-  /** Hora de entrada efectiva, ISO-8601 datetime. Vacío si estado !== "presente". */
-  horaEntrada?: string;
-  /** Hora de salida efectiva, ISO-8601 datetime. Vacío si la jornada sigue abierta. */
-  horaSalida?: string;
-  /**
-   * Horas ordinarias trabajadas el día (Art. 22 CT). La jornada ordinaria
-   * semanal máxima vigente es 42 horas (Ley 21.561, segunda reducción desde
-   * el 26-abr-2026) — la validación de tope semanal/mensual es
-   * responsabilidad de la capa de servicio, no de este tipo.
-   */
-  horasOrdinarias: number;
-  /** Horas trabajadas por sobre la jornada pactada (Art. 32 CT — recargo mínimo 50%). */
-  horasExtras: number;
-  /** Minutos de atraso respecto del horario pactado de entrada. */
-  atrasoMinutos: number;
-  estado: EstadoAsistencia;
-  /** Multi-tenancy — inyectado server-side por HRRepository, nunca por el cliente. */
-  organizationId: string;
-  /** Enlace a Centro de Costo / Partida de Presupuesto para trazar gasto real. */
-  partidaId?: string;
-  /** ISO-8601 — última escritura del registro. */
-  actualizadoEn: string;
-}
+/**
+ * ⚠ UNIFICADO 08-ago-2026 (gap G-02).
+ *
+ * Aquí vivía una SEGUNDA declaración de `AsistenciaDiaria` y `EstadoAsistencia`,
+ * distinta de la de `@/types/rrhh` pese a describir la misma colección de
+ * Firestore (`asistencia_diaria`). Consecuencia concreta: `HRRepository` y
+ * `rrhhApplicationService` importaban desde aquí, mientras
+ * `RrhhComplianceService` importaba desde `@/types/rrhh` — el mismo nombre
+ * significaba dos formas distintas según el archivo, sin que el compilador
+ * pudiera advertirlo, porque ninguna era "la" definición.
+ *
+ * La definición canónica ahora vive en `@/types/rrhh`, siguiendo la regla del
+ * proyecto ("Tipos globales en `src/types/`", CLAUDE.md) y porque contiene la
+ * unión de ambas. Se re-exporta desde aquí para no romper los imports
+ * existentes, que son varios.
+ */
+export type { EstadoAsistencia, AsistenciaDiaria } from "@/types/rrhh";
 
 // ---------------------------------------------------------------------------
 // LIQUIDACIÓN DE SUELDO

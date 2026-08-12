@@ -131,24 +131,82 @@ export interface ContratoTrabajo {
   creadoEn?: Timestamp;
 }
 
+/**
+ * Estado de la jornada de un trabajador en un día.
+ *
+ * Definición canónica. `@/lib/domain/hr/remuneracionesTypes` la re-exporta
+ * para no romper los imports existentes — ver la nota de `AsistenciaDiaria`.
+ */
+export type EstadoAsistencia =
+  | "presente"
+  | "ausente"
+  | "licencia"
+  | "vacaciones";
+
+/**
+ * Registro de asistencia de un trabajador en un día — colección
+ * `asistencia_diaria`, escrita por `HRRepository`.
+ *
+ * ── Unificación (08-ago-2026) ───────────────────────────────────────────────
+ * Existían DOS interfaces con este mismo nombre, en módulos distintos y con
+ * campos distintos, ambas describiendo la misma colección de Firestore:
+ *
+ *   - `@/types/rrhh` (ésta)                    → consumida por
+ *     `RrhhComplianceService` y sus tests. Tenía `qrToken`, `geocerca`,
+ *     `verificadoODI`, `verificadoEPP`, y el estado como unión en línea.
+ *   - `@/lib/domain/hr/remuneracionesTypes`    → consumida por
+ *     `HRRepository` y `rrhhApplicationService`. Tenía `horaEntrada` y
+ *     `horaSalida`, y el estado tipado como `EstadoAsistencia`.
+ *
+ * El riesgo no era teórico: dependiendo del import, `AsistenciaDiaria`
+ * significaba una cosa distinta, sin que el compilador pudiera advertirlo
+ * porque ninguna de las dos era "la" definición. Un campo agregado a una
+ * quedaba invisible para los consumidores de la otra.
+ *
+ * Ahora ésta es la única definición y contiene la unión de ambas. Se
+ * descartaron `verificadoODI` y `verificadoEPP`: verificado por grep, no
+ * tenían ningún uso fuera de la propia declaración.
+ *
+ * ⚠ No confundir con `MarcajeAsistencia` (`@/types/asistencia`), que es el
+ * marcaje individual por QR con cadena de hashes (Res. Ex. N°38 DT). Son dos
+ * cosas distintas: el marcaje es el evento legal inmutable; esto es el
+ * resumen diario que alimenta la liquidación. Que hoy no exista un puente
+ * entre ambos es el gap G-02.
+ */
 export interface AsistenciaDiaria {
   id: string;
   trabajadorId: string;
-  fecha: string; // YYYY-MM-DD
-  estado: "presente" | "ausente" | "licencia" | "vacaciones";
+  /** Fecha del registro, ISO-8601 (YYYY-MM-DD). Único por trabajador+día. */
+  fecha: string;
+  estado: EstadoAsistencia;
+  /** Hora de entrada efectiva, ISO-8601 datetime. Vacío si estado !== "presente". */
+  horaEntrada?: string;
+  /** Hora de salida efectiva, ISO-8601 datetime. Vacío si la jornada sigue abierta. */
+  horaSalida?: string;
+  /**
+   * Horas ordinarias trabajadas el día (Art. 22 CT). La jornada ordinaria
+   * semanal máxima vigente es 42 horas (Ley 21.561, segunda reducción desde
+   * el 26-abr-2026) — validar el tope semanal es responsabilidad de la capa
+   * de servicio, no de este tipo.
+   */
   horasOrdinarias: number;
+  /** Horas por sobre la jornada pactada (Art. 32 CT — recargo mínimo 50%). */
   horasExtras: number;
+  /** Minutos de atraso respecto del horario pactado de entrada. */
   atrasoMinutos: number;
+  /** Multi-tenancy — inyectado server-side por HRRepository, nunca por el cliente. */
   organizationId: string;
+  /** Enlace a la partida de presupuesto, para trazar el costo real de MO. */
   partidaId?: string;
+  /** Token del QR con que se registró, cuando el origen fue marcaje en terreno. */
   qrToken?: string;
+  /** Geocerca de la faena al momento del registro. */
   geocerca?: {
     lat: number;
     lng: number;
     radioMetros: number;
   };
-  verificadoODI?: boolean;
-  verificadoEPP?: boolean;
+  /** ISO-8601 — última escritura del registro. */
   actualizadoEn: string;
 }
 
