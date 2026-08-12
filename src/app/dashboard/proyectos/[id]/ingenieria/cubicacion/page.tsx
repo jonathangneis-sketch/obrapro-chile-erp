@@ -104,7 +104,8 @@ export default function CubicacionPage() {
   // `guardarCubicacion` exige organizationId para escopar la escritura por
   // organización. Sin él el documento quedaría fuera del aislamiento
   // multi-tenant (y el typecheck fallaba, TS2345).
-  const { sesion } = useAuth();
+  // `user` se necesita para el ID token del envío a n8n (ver handleN8nWebhook).
+  const { sesion, user } = useAuth();
 
   const [lineas, setLineas] = useState<LineaCubicacion[]>([]);
   const [nombrePresupuesto, setNombrePresupuesto] = useState(
@@ -214,9 +215,16 @@ export default function CubicacionPage() {
         timestamp: new Date().toISOString(),
       };
 
+      // El endpoint pasó a exigir JWT (08-ago-2026): antes aceptaba cualquier
+      // POST sin autenticar. Se envía el ID token igual que el resto de las
+      // rutas protegidas del proyecto.
+      const idToken = await user?.getIdToken();
       const response = await fetch("/api/webhooks/n8n", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
         body: JSON.stringify(payload),
       });
 
@@ -225,7 +233,15 @@ export default function CubicacionPage() {
           "Enviado a n8n exitosamente. Se desencadenó el flujo automatizado.",
         );
       } else {
-        alert("Error al enviar al webhook.");
+        // Antes cualquier fallo mostraba el mismo mensaje genérico. Ahora el
+        // servidor distingue "no configurado" (503) de "n8n caído" (502), y
+        // esa diferencia le importa al usuario: una la resuelve TI, la otra
+        // es esperar y reintentar.
+        const detalle = await response
+          .json()
+          .then((d: { message?: string; error?: string }) => d.message ?? d.error)
+          .catch(() => null);
+        alert(detalle ?? "Error al enviar al webhook.");
       }
     } catch (error) {
       console.error(error);
