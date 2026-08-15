@@ -1,5 +1,0 @@
-{
-  "extends": "./tsconfig.json",
-  "compilerOptions": { "noEmit": true },
-  "include": ["src/components/kernel/ProjectSidebar.tsx", "src/app/dashboard/proyectos/[id]/layout.tsx"]
-}

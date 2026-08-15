@@ -102,3 +102,10 @@ _verificacion*.txt
 
 .vercel
 .env*.local
+
+# Andamios de verificacion (temporales)
+tsconfig.pdf-check.json
+tsconfig.check-audit.json
+tsconfig.check-catalogo.json
+tsconfig.check-sidebar.json
+vitest.sandbox.config.ts
