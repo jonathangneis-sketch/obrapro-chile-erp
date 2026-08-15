@@ -127,6 +127,8 @@ export interface LiquidacionSueldo {
   descuentoSeguroCesantia: number;
   /** Otros descuentos pactados (anticipos, préstamos, etc.) — Art. 58 CT. */
   otrosDescuentos?: number;
+  /** Impuesto Único de Segunda Categoría (LIR), descontado a rentas superiores a 13.5 UTM. */
+  impuestoUnico?: number;
   /** Suma de descuentoAFP.monto + descuentoSalud.monto + descuentoSeguroCesantia (+ otros). */
   totalDescuentos: number;
 
@@ -135,6 +137,11 @@ export interface LiquidacionSueldo {
 
   /** Workflow de emisión. */
   estado: EstadoLiquidacion;
+  
+  /** Datos de firma electrónica simple */
+  firmadaEn?: string;
+  firmaIp?: string;
+  notificadaEn?: string;
 
   /** Multi-tenancy — inyectado server-side por HRRepository, nunca por el cliente. */
   organizationId: string;

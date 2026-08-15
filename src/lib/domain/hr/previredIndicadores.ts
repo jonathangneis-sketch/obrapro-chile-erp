@@ -1,23 +1,23 @@
 /**
- * OBRAPRO CHILE — Indicadores previsionales (Previred / Superintendencia de
- * Pensiones / Dirección del Trabajo / ISL)
+ * OBRAPRO CHILE â€” Indicadores previsionales (Previred / Superintendencia de
+ * Pensiones / DirecciÃ³n del Trabajo / ISL)
  *
- * FUENTE ÚNICA DE VERDAD para las tasas y topes previsionales usados en
+ * FUENTE ÃšNICA DE VERDAD para las tasas y topes previsionales usados en
  * liquidaciones de sueldo, el archivo formato 105 de Previred y la
- * estimación de costo previsional del empleador.
+ * estimaciÃ³n de costo previsional del empleador.
  *
- * Antes de este módulo existían 3 implementaciones independientes del mismo
- * cálculo con tasas distintas entre sí (src/app/dashboard/rrhh/liquidaciones,
- * previred-mutual y src/lib/services/PreviredService.ts) — auditoría
- * 2026-07-17. Se consolidan aquí.
+ * Antes de este mÃ³dulo existÃ­an 3 implementaciones independientes del mismo
+ * cÃ¡lculo con tasas distintas entre sÃ­ (src/app/dashboard/rrhh/liquidaciones,
+ * previred-mutual y src/lib/services/PreviredService.ts) â€” auditorÃ­a
+ * 2026-07-17. Se consolidan aquÃ­.
  *
- * ⚠️ VIGENCIA: valores verificados el 2026-07-17 contra fuentes oficiales.
- * La tasa de comisión de cada AFP la publica Previred MENSUALMENTE — no es
+ * âš ï¸ VIGENCIA: valores verificados el 2026-07-17 contra fuentes oficiales.
+ * La tasa de comisiÃ³n de cada AFP la publica Previred MENSUALMENTE â€” no es
  * una constante normativa fija como el 10% obligatorio (DL 3.500). El tope
  * imponible y el IMM se reajustan por ley (anual/semestral). Estos valores
- * DEBEN revisarse periódicamente contra el boletín de indicadores
+ * DEBEN revisarse periÃ³dicamente contra el boletÃ­n de indicadores
  * previsionales de Previred antes de procesar remuneraciones reales; este
- * módulo no sustituye la validación de un contador o asesor previsional.
+ * mÃ³dulo no sustituye la validaciÃ³n de un contador o asesor previsional.
  *
  * Fuentes (consultadas 2026-07-17):
  *  - Tope imponible 2026: https://www.spensiones.cl/portal/institucional/594/w3-article-16921.html
@@ -27,23 +27,23 @@
  */
 
 // ---------------------------------------------------------------------------
-// AFP — tasa total trabajador (10% obligatorio DL 3.500 + comisión AFP)
+// AFP â€” tasa total trabajador (10% obligatorio DL 3.500 + comisiÃ³n AFP)
 // ---------------------------------------------------------------------------
 
 export interface TasaAFP {
-  /** Nombre normalizado en minúsculas — mismas claves que PreviredService.mapAfp(). */
+  /** Nombre normalizado en minÃºsculas â€” mismas claves que PreviredService.mapAfp(). */
   clave: string;
   nombre: string;
   /** Tasa total de cargo del trabajador, decimal (0.1068 = 10.68%). */
   tasaTotal: number;
-  /** Código oficial para Previred / LRE */
+  /** CÃ³digo oficial para Previred / LRE */
   codigo: string;
 }
 
 /**
- * Tasas totales (10% + comisión) para cotizaciones a pagar julio 2026
- * (remuneraciones devengadas junio 2026). Fuente: boletín Previred.
- * Reconfirmar mensualmente — la comisión de cada AFP puede cambiar.
+ * Tasas totales (10% + comisiÃ³n) para cotizaciones a pagar julio 2026
+ * (remuneraciones devengadas junio 2026). Fuente: boletÃ­n Previred.
+ * Reconfirmar mensualmente â€” la comisiÃ³n de cada AFP puede cambiar.
  */
 export const TASAS_AFP_VIGENTES: TasaAFP[] = [
   { clave: "capital", nombre: "Capital", tasaTotal: 0.1144, codigo: "03" },
@@ -57,15 +57,15 @@ export const TASAS_AFP_VIGENTES: TasaAFP[] = [
 
 /**
  * Busca la tasa AFP por nombre (case-insensitive, tolera acentos/espacios
- * básicos). Retorna `null` si no coincide con ninguna AFP conocida — el
+ * bÃ¡sicos). Retorna `null` si no coincide con ninguna AFP conocida â€” el
  * llamador NUNCA debe adivinar una tasa por defecto en silencio: un
- * descuento previsional mal calculado es un problema legal, no cosmético.
+ * descuento previsional mal calculado es un problema legal, no cosmÃ©tico.
  */
 export function getTasaAFP(nombreAFP: string | undefined | null): TasaAFP | null {
   if (!nombreAFP) return null;
-  // Rango Unicode de marcas diacríticas combinantes (U+0300–U+036F),
+  // Rango Unicode de marcas diacrÃ­ticas combinantes (U+0300â€“U+036F),
   // construido con codePointAt para evitar caracteres invisibles ambiguos
-  // en el código fuente.
+  // en el cÃ³digo fuente.
   const inicioRango = String.fromCharCode(0x0300);
   const finRango = String.fromCharCode(0x036f);
   const RANGO_DIACRITICOS = new RegExp(`[${inicioRango}-${finRango}]`, "g");
@@ -81,16 +81,16 @@ export function getTasaAFP(nombreAFP: string | undefined | null): TasaAFP | null
 // Topes imponibles 2026 (Superintendencia de Pensiones)
 // ---------------------------------------------------------------------------
 
-/** Tope imponible AFP, salud y mutual (Ley 16.744) — 90,0 UF vigente 2026. */
+/** Tope imponible AFP, salud y mutual (Ley 16.744) â€” 90,0 UF vigente 2026. */
 export const TOPE_IMPONIBLE_UF = 90.0;
 
-/** Tope imponible seguro de cesantía (Ley 19.728) — 135,2 UF vigente 2026. */
+/** Tope imponible seguro de cesantÃ­a (Ley 19.728) â€” 135,2 UF vigente 2026. */
 export const TOPE_IMPONIBLE_CESANTIA_UF = 135.2;
 
 /**
  * Aplica el tope imponible a una renta en CLP. Por sobre el tope, la renta
- * excedente no paga cotización (DL 3.500 Art. 16 / Ley 16.744 / Ley 19.728).
- * `valorUF` debe ser el valor del día vigente — ver
+ * excedente no paga cotizaciÃ³n (DL 3.500 Art. 16 / Ley 16.744 / Ley 19.728).
+ * `valorUF` debe ser el valor del dÃ­a vigente â€” ver
  * src/lib/precios/indicadoresChile.ts (obtenerIndicadoresChile) para
  * obtenerlo en vivo desde mindicador.cl/Banco Central.
  */
@@ -108,11 +108,11 @@ export function aplicarTopeImponible(
 // Salud (Ley 18.469 Fonasa / Ley 18.933 Isapre)
 // ---------------------------------------------------------------------------
 
-/** Mínimo legal — en Isapre puede pactarse un plan con % mayor. */
+/** MÃ­nimo legal â€” en Isapre puede pactarse un plan con % mayor. */
 export const TASA_SALUD_LEGAL = 0.07;
 
 // ---------------------------------------------------------------------------
-// Seguro de Cesantía (Ley 19.728)
+// Seguro de CesantÃ­a (Ley 19.728)
 // ---------------------------------------------------------------------------
 
 export const TASA_CESANTIA_TRABAJADOR_INDEFINIDO = 0.006;
@@ -127,14 +127,14 @@ export type TipoContratoCesantia =
   | "por_faena"
   | "subcontrato";
 
-/** Tasa de cesantía del trabajador según tipo de contrato (Trabajador.tipoContrato). */
+/** Tasa de cesantÃ­a del trabajador segÃºn tipo de contrato (Trabajador.tipoContrato). */
 export function getTasaCesantiaTrabajador(tipo: TipoContratoCesantia): number {
   return tipo === "indefinido"
     ? TASA_CESANTIA_TRABAJADOR_INDEFINIDO
     : TASA_CESANTIA_TRABAJADOR_PLAZO_FIJO;
 }
 
-/** Tasa de cesantía del empleador según tipo de contrato. */
+/** Tasa de cesantÃ­a del empleador segÃºn tipo de contrato. */
 export function getTasaCesantiaEmpleador(tipo: TipoContratoCesantia): number {
   return tipo === "indefinido"
     ? TASA_CESANTIA_EMPLEADOR_INDEFINIDO
@@ -142,16 +142,16 @@ export function getTasaCesantiaEmpleador(tipo: TipoContratoCesantia): number {
 }
 
 // ---------------------------------------------------------------------------
-// Mutual (Ley 16.744) y SIS (DL 3.500) — ambos de cargo del EMPLEADOR
+// Mutual (Ley 16.744) y SIS (DL 3.500) â€” ambos de cargo del EMPLEADOR
 // ---------------------------------------------------------------------------
 
 /**
- * Tasa básica de cotización Ley 16.744, vigente 2026 (DS 110). Las mutuales
- * (ACHS/IST/ISL) además cobran una tasa adicional diferenciada (0%–3,4%,
- * DS 67) según siniestralidad — típicamente relevante y significativa en
- * construcción. Esa tasa adicional NO está incluida aquí porque es
- * específica de cada empresa/mutual y se conoce solo tras la evaluación
- * bienal — no hay un valor "vigente" único que aplique a todas.
+ * Tasa bÃ¡sica de cotizaciÃ³n Ley 16.744, vigente 2026 (DS 110). Las mutuales
+ * (ACHS/IST/ISL) ademÃ¡s cobran una tasa adicional diferenciada (0%â€“3,4%,
+ * DS 67) segÃºn siniestralidad â€” tÃ­picamente relevante y significativa en
+ * construcciÃ³n. Esa tasa adicional NO estÃ¡ incluida aquÃ­ porque es
+ * especÃ­fica de cada empresa/mutual y se conoce solo tras la evaluaciÃ³n
+ * bienal â€” no hay un valor "vigente" Ãºnico que aplique a todas.
  */
 export const TASA_MUTUAL_BASICA = 0.0093;
 
@@ -159,20 +159,20 @@ export const TASA_MUTUAL_BASICA = 0.0093;
 export const TASA_SIS_EMPLEADOR = 0.0162;
 
 // ---------------------------------------------------------------------------
-// Ingreso Mínimo Mensual y Gratificación Legal (Art. 50 Código del Trabajo)
+// Ingreso MÃ­nimo Mensual y GratificaciÃ³n Legal (Art. 50 CÃ³digo del Trabajo)
 // ---------------------------------------------------------------------------
 
-/** Vigente desde el 01-05-2026 (Ley 21.751), trabajadores 18–65 años. */
+/** Vigente desde el 01-05-2026 (Ley 21.751), trabajadores 18â€“65 aÃ±os. */
 export const IMM_VIGENTE = 553_553;
 
-/** Tope de la gratificación legal: 4,75 Ingresos Mínimos Mensuales al año. */
+/** Tope de la gratificaciÃ³n legal: 4,75 Ingresos MÃ­nimos Mensuales al aÃ±o. */
 export const GRATIFICACION_TOPE_IMM_MULTIPLICADOR = 4.75;
 
 /**
- * Gratificación legal (Art. 50 CT): 25% de lo devengado por remuneraciones
+ * GratificaciÃ³n legal (Art. 50 CT): 25% de lo devengado por remuneraciones
  * mensuales (haberes imponibles), con tope de 4,75 IMM repartidos en 12
- * meses. Este es el método legal supletorio — si la empresa optó por
- * repartir utilidades (Art. 47), esta función no aplica.
+ * meses. Este es el mÃ©todo legal supletorio â€” si la empresa optÃ³ por
+ * repartir utilidades (Art. 47), esta funciÃ³n no aplica.
  */
 export function calcularGratificacionLegal(
   totalHaberesImponibles: number,
@@ -183,3 +183,39 @@ export function calcularGratificacionLegal(
   const tope = (immMensual * GRATIFICACION_TOPE_IMM_MULTIPLICADOR) / 12;
   return Math.round(Math.min(veinticincoPorciento, tope));
 }
+
+// ---------------------------------------------------------------------------
+// Impuesto Único de Segunda Categoría (Art. 42 y 43 LIR) - Tabla Agosto 2026
+// ---------------------------------------------------------------------------
+
+/** Valor UTM referencial Agosto 2026 */
+export const UTM_VIGENTE = 66000; 
+
+/**
+ * Calcula el Impuesto Único de Segunda Categoría.
+ * La base tributable es: Total Imponible - Descuentos Previsionales (AFP, Salud, Cesantía).
+ * Los tramos están definidos en UTM mensuales (Art 43 LIR).
+ */
+export function calcularImpuestoUnico(baseTributable: number, valorUtm: number = UTM_VIGENTE): number {
+    if (baseTributable <= 0) return 0;
+    
+    // Tramos expresados en UTM según el SII
+    const tramosUtm = [
+        { hasta: 13.5, factor: 0.00, rebajaUtm: 0.00 },
+        { hasta: 30.0, factor: 0.04, rebajaUtm: 0.54 },
+        { hasta: 50.0, factor: 0.08, rebajaUtm: 1.74 },
+        { hasta: 70.0, factor: 0.135, rebajaUtm: 4.49 },
+        { hasta: 90.0, factor: 0.23, rebajaUtm: 11.14 },
+        { hasta: 120.0, factor: 0.304, rebajaUtm: 17.80 },
+        { hasta: 150.0, factor: 0.35, rebajaUtm: 23.32 },
+        { hasta: Infinity, factor: 0.40, rebajaUtm: 30.82 }
+    ];
+
+    const rentaUtm = baseTributable / valorUtm;
+    const tramo = tramosUtm.find(t => rentaUtm <= t.hasta);
+    if (!tramo || tramo.factor === 0) return 0;
+
+    const impuestoClp = (baseTributable * tramo.factor) - (tramo.rebajaUtm * valorUtm);
+    return Math.max(0, Math.round(impuestoClp));
+}
+// ---------------------------------------------------------------------------

@@ -22,6 +22,7 @@ import {
   FileText,
   Loader2,
 } from "lucide-react";
+import { IVA_TASA } from "@/lib/kernel/constants/tributario";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const fmt = (n: number) =>
@@ -230,7 +231,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
   const documentoSinIva =
     form.tipoDocumento === "factura_exenta" ||
     form.tipoDocumento === "boleta_honorarios";
-  const iva = documentoSinIva ? 0 : Math.round(form.montoNeto * 0.19);
+  const iva = documentoSinIva ? 0 : Math.round(form.montoNeto * IVA_TASA);
   const total = form.montoNeto + iva;
 
   const handleSave = async (e: React.FormEvent) => {

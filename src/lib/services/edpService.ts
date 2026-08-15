@@ -13,8 +13,7 @@ import { Partida } from "@/types/core";
 import { EstadoDePago } from "@/types/finanzas";
 import { LineaEDP } from "@/types/edp";
 
-// IVA Chile — mismo 19% ya usado en el formulario manual de EstadosPagoView.tsx.
-const TASA_IVA = 0.19;
+import { IVA_TASA } from "@/lib/kernel/constants/tributario";
 
 /**
  * Motor de Cobro: Lee el estado de las partidas y genera el borrador del EDP
@@ -84,7 +83,7 @@ export async function generarBorradorEDP(
   });
 
   // El "bruto" de las líneas del itemizado es el monto neto (pre-IVA).
-  const montoIvaCobrado = Math.round(montoTotalBruto * TASA_IVA);
+  const montoIvaCobrado = Math.round(montoTotalBruto * IVA_TASA);
   const montoTotalCobrado = montoTotalBruto + montoIvaCobrado;
   const montoRetencionGarantia = Math.round(
     montoTotalBruto * (porcentajeRetencion / 100),

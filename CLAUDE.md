@@ -18,21 +18,30 @@
 
 ## Arquitectura de carpetas
 
+> Verificado contra el filesystem real el 2026-08-13 (auditoría en
+> `docs/archivo/AUDITORIA_CRITICA_2026-08-13.md`). Antes de esta fecha esta
+> sección documentaba módulos que nunca existieron (`biblioteca`, `construccion`,
+> `estudio`, `herramientas`, `normativas`, `perfil`, `permisos`, `programacion`
+> como rutas de `dashboard/`) y omitía la mitad de los módulos reales.
+
 ```
 src/
 ├── app/                        # App Router — rutas y páginas
 │   ├── dashboard/              # Todas las vistas protegidas
+│   │   ├── abastecimiento/     # Órdenes de compra, proveedores, bodega
+│   │   ├── activos/            # Maquinaria y flota
 │   │   ├── apus/               # Análisis de Precios Unitarios
-│   │   ├── biblioteca/         # Biblioteca técnica
-│   │   ├── construccion/       # Módulo construcción
-│   │   ├── estudio/            # Estudios de ingeniería
-│   │   ├── herramientas/       # Herramientas de cálculo
+│   │   ├── billing/            # Suscripción y facturación (Flow)
+│   │   ├── configuracion/      # Equipo, roles, parámetros maestros
+│   │   ├── crm/                # Clientes, pipeline comercial
+│   │   ├── empresa/            # Legal y societario
+│   │   ├── finanzas/           # Cuentas por pagar/cobrar, flujo de caja
+│   │   ├── ia/                 # Asistente / agente IA
 │   │   ├── licitacion/         # Licitaciones
-│   │   ├── normativas/         # Normativa chilena
-│   │   ├── perfil/             # Perfil de usuario
-│   │   ├── permisos/           # Permisos y aprobaciones
-│   │   ├── programacion/       # Programación de obra (Gantt)
-│   │   └── proyectos/          # Gestión de proyectos
+│   │   ├── proyectos/          # Gestión de proyectos (incluye estudio,
+│   │   │                       #   cubicación, presupuesto, ingeniería por [id])
+│   │   ├── reportes/           # Reportería y BI
+│   │   └── rrhh/               # Trabajadores, liquidaciones, Previred
 │   └── api/                    # API Routes
 ├── components/
 │   ├── kernel/                 # Componentes base del sistema (usar siempre)
@@ -42,21 +51,28 @@ src/
 │   │   ├── CommandCenter.tsx   # Paleta de comandos
 │   │   └── ThemeSelector.tsx   # Selector de temas
 │   ├── ui/                     # Shadcn UI components
-│   ├── dashboard/              # Widgets del dashboard
-│   ├── engineering/            # Componentes de especialidades
-│   └── financial/              # Componentes económicos
+│   ├── dashboard/, academia/, apus/, catalogo/, construccion/, empresa/,
+│   │   engineering/, finanzas/, import/, layouts/, licitaciones/,
+│   │   programacion/, rrhh/   # Componentes por dominio/especialidad
 ├── lib/
 │   ├── engines/                # Motores de cálculo normativo (NO modificar constantes)
 │   │   ├── electric.ts         # Motor eléctrico (RIC)
 │   │   ├── sanitary.ts         # Motor sanitario (RIDAA)
 │   │   ├── thermal.ts          # Motor térmico (OGUC)
 │   │   ├── gas.ts              # Motor gas (RIDAA/SEC)
-│   │   ├── structural.ts       # Motor estructural (NCh433)
+│   │   ├── structural.ts, motor-nch433-2026.ts  # Motor estructural (NCh433)
+│   │   ├── cubicacionEngine.ts # Motor de cubicaciones (NCh204/353, MOP Vol.3)
 │   │   ├── apuEngine.ts        # Motor APU
-│   │   └── motor-gantt.ts      # Motor programación
+│   │   ├── motor-gantt.ts      # Motor programación
+│   │   └── (+ ~20 motores adicionales sin UI propia — ver DATA_MODEL.md)
 │   ├── services/               # Lógica de negocio (servicios stateless)
 │   ├── repositories/           # Acceso a Firestore (capa de datos)
 │   ├── domain/                 # Tipos y lógica de dominio pura
+│   ├── auth/                   # verifySession.ts y utilidades de sesión
+│   ├── security/, compliance/, core/, adapters/, ai/, data/, electrico/,
+│   │   events/, export/, finance/, import/, infrastructure/, pdf/, precios/,
+│   │   shared/, theme/, workers/   # Dominios de soporte (ver código, no
+│   │   duplicar esta lista aquí — cambia con frecuencia)
 │   ├── design-system.ts        # Tokens DS (colores, tipografía, radios)
 │   └── firebase.ts             # Configuración Firebase
 ├── types/                      # Tipos globales TypeScript
@@ -64,6 +80,12 @@ src/
 ├── hooks/                      # Custom hooks
 └── proxy.ts                    # Middleware de autenticación (NO modificar)
 ```
+
+Estado operativo vivo (tests pasando, conteo de motores, LOC): ver
+`docs/engineering/MASTER_STATE.md` — ese archivo, no uno de `docs/archivo/`,
+es la referencia de estado día a día. `docs/archivo/` es histórico y varios
+documentos ahí contradicen el código actual; no tratarlos como vigentes sin
+verificar.
 
 ---
 
@@ -132,8 +154,8 @@ Los engines en `src/lib/engines/` implementan normativa chilena oficial:
 | `sanitary.ts` | RIDAA (Reglamento de Instalaciones Domiciliarias de Agua) |
 | `thermal.ts` | OGUC (Ordenanza General de Urbanismo y Construcción) |
 | `gas.ts` | RIDAA + Norma SEC |
-| `structural.ts` | NCh433:2009 mod. 2012, NCh430, NCh1537 |
-| `cubicacionEngine.ts` | NCh204, NCh353, Manual MOP Vol.3, OGUC Art.5.7.5 |
+| `structural.ts`, `motor-nch433-2026.ts` | NCh433.Of1996 Mod.2009 (DS61/2011), NCh430, NCh1537. El sufijo "2026" en el nombre del archivo NO implementa la revisión NCh433:2026 del INN (aún sin oficializar por decreto MINVU a ago-2026) — ver advertencia en cabecera del archivo. |
+| `cubicacionEngine.ts` | NCh204:2020, NCh353:2018, Manual MOP Vol.3, OGUC Art.5.7.5 |
 
 **NUNCA modificar constantes normativas sin verificar contra la norma chilena vigente.**
 Los tests en `src/__tests__/` validan estos motores — deben pasar siempre.

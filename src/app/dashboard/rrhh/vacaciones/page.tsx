@@ -5,7 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast, Toaster } from "sonner";
 import { Palmtree, PlaneTakeoff, ShieldCheck, Search, Plus, CalendarDays, Check, X as XIcon, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
-import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
+import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import VacacionSolicitudModal, { type SolicitudVacaciones } from "@/components/rrhh/VacacionSolicitudModal";
 
 interface ErrorBoundaryProps { children: React.ReactNode; }
@@ -45,7 +45,7 @@ function VacacionesModule() {
     if (authLoading || !organizationId || isAnonymous) return;
     setLoading(true);
     try {
-      const data = await RRHHDocumentosRepository.listVacaciones<SolicitudVacaciones>(organizationId);
+      const data = await rrhhDocumentosApplicationService.listVacaciones<SolicitudVacaciones>(organizationId);
       data.sort((a, b) => b.fechaInicio.toMillis() - a.fechaInicio.toMillis());
       setSolicitudes(data);
     } catch (error) {
@@ -63,7 +63,7 @@ function VacacionesModule() {
   const handleDecidir = async (id: string, estado: "Aprobado" | "Rechazado") => {
     setActuando(id);
     try {
-      await RRHHDocumentosRepository.actualizarEstadoVacaciones(id, estado);
+      await rrhhDocumentosApplicationService.actualizarEstadoVacaciones(id, estado);
       toast.success(`Solicitud ${estado.toLowerCase()}.`);
       await cargar();
     } catch (error) {

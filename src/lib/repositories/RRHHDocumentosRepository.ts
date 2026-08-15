@@ -32,7 +32,11 @@ import { LreExport, SeguridadRRHH } from "@/types/rrhh";
 
 // ── Trabajadores (colección plana, solo lectura de activos desde acá) ────────
 
-import type { Trabajador, EstadoTrabajador } from "@/types/rrhh";
+import type {
+  Trabajador,
+  EstadoTrabajador,
+  DocumentosTrabajador,
+} from "@/types/rrhh";
 
 // Validación de tamaño de PDF
 async function validatePdfSize(url: string, maxSizeMB = 10): Promise<void> {
@@ -187,30 +191,37 @@ export class RRHHDocumentosRepository {
     });
   }
 
-  static async savePreviredFile(periodo: string, fileUrl: string, hash: string): Promise<void> {
-    const docRef = doc(db, 'previred_exports', periodo);
+  static async savePreviredFile(orgId: string, periodo: string, fileUrl: string, hash: string): Promise<void> {
+    const docRef = doc(db, 'previred_exports', `${orgId}_${periodo}`);
     await setDoc(docRef, {
       fileUrl,
       hash,
+      orgId, // ← aislamiento de tenant
       estado: 'exportado',
       exportadoEn: serverTimestamp(),
     }, { merge: true });
   }
 
-  static async saveLREFile(periodo: string, fileUrl: string, hash: string): Promise<void> {
-    const docRef = doc(db, 'lre_exports', periodo);
+  static async saveLREFile(orgId: string, periodo: string, fileUrl: string, hash: string): Promise<void> {
+    // ID determinístico = orgId_periodo para evitar colisiones entre organizaciones.
+    const docRef = doc(db, 'lre_exports', `${orgId}_${periodo}`);
     await setDoc(docRef, {
       fileUrl,
       hash,
+      orgId, // ← aislamiento de tenant
       estado: 'exportado',
       exportadoEn: serverTimestamp(),
     }, { merge: true });
   }
 
-  static async getDocumentosByTrabajador(workerId: string): Promise<any> {
+  static async getDocumentosByTrabajador(
+    workerId: string,
+  ): Promise<DocumentosTrabajador> {
     const docRef = doc(db, "trabajadores", workerId);
     const docSnap = await getDoc(docRef);
-    return docSnap.exists() ? docSnap.data().documentos || {} : {};
+    return docSnap.exists()
+      ? ((docSnap.data().documentos ?? {}) as DocumentosTrabajador)
+      : {};
   }
 
   // ── SENCE (capacitaciones OTEC, franquicia tributaria 1% planilla) ─────────
@@ -353,9 +364,10 @@ export class RRHHDocumentosRepository {
 
   // ── Documentos Legales (LRE y Seguridad) ──────────────────────────────────
 
-  static async saveLreExport(exportData: LreExport): Promise<void> {
-    const docRef = doc(db, "rrhh_lre_exports", exportData.id);
-    await setDoc(docRef, exportData);
+  static async saveLreExport(orgId: string, exportData: LreExport): Promise<void> {
+    // ID determinístico = orgId_exportData.id para aislamiento de tenant.
+    const docRef = doc(db, "rrhh_lre_exports", `${orgId}_${exportData.id}`);
+    await setDoc(docRef, { ...exportData, orgId });
   }
 
   static async saveSeguridadRRHH(seguridadData: SeguridadRRHH): Promise<void> {

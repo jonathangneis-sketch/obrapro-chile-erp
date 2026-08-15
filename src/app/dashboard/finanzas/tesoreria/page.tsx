@@ -4,6 +4,7 @@ import React, { useEffect, useState, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
+import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
 import type { FacturaFinanzas } from "@/lib/repositories/FinanzasRepository";
 import { motion } from "framer-motion";
 import {
@@ -464,7 +465,7 @@ function TesoreriaModule() {
     }
     const fetchData = async () => {
       try {
-        const docs = await FinanzasRepository.getFacturas(
+        const docs = await finanzasApplicationService.listarFacturas(
           sesion.organizationId,
         );
         setFacturas(docs);
@@ -549,28 +550,44 @@ function TesoreriaModule() {
 
     setLoading(true);
     try {
-      for (const m of matchesConciliacion) {
-        await FinanzasRepository.actualizarFactura(m.factura.id, {
-          estado: "Pagada",
-        });
-      }
+      // El service recorre el lote SIN abortar al primer fallo y devuelve el
+      // detalle. Antes esto era un `for` con `await` que cortaba en la primera
+      // excepción: parte de las facturas quedaba pagada y el mensaje de error
+      // afirmaba que NINGUNA se había marcado. El usuario reintentaba y volvía
+      // a conciliar lo ya conciliado. En una mutación de dinero, el resultado
+      // parcial real vale más que la ilusión de atomicidad.
+      const resultado = await finanzasApplicationService.marcarFacturasPagadas(
+        matchesConciliacion.map((m) => m.factura),
+      );
 
-      // Actualizar local state
-      const pagadasIds = new Set(matchesConciliacion.map((m) => m.factura.id));
+      const pagadasIds = new Set(resultado.exitosas);
       setFacturas((prev) =>
         prev.map((f) =>
           pagadasIds.has(f.id) ? { ...f, estado: "Pagada" } : f,
         ),
       );
 
-      setMatchesConciliacion(null);
-      toast.success("Conciliación guardada. Facturas marcadas como pagadas.");
+      if (resultado.fallidas.length === 0) {
+        setMatchesConciliacion(null);
+        toast.success("Conciliación guardada. Facturas marcadas como pagadas.");
+      } else if (resultado.exitosas.length === 0) {
+        toast.error(
+          `No se concilió ninguna factura. Motivo: ${resultado.fallidas[0].motivo}`,
+        );
+      } else {
+        // Se dejan los matches en pantalla para que el usuario vea cuáles
+        // quedaron fuera en vez de tener que volver a cargar la cartola.
+        toast.warning(
+          `Conciliación parcial: ${resultado.exitosas.length} facturas marcadas como pagadas, ` +
+            `${resultado.fallidas.length} no se pudieron actualizar. ` +
+            `Primer motivo: ${resultado.fallidas[0].motivo}`,
+        );
+      }
     } catch (error) {
-      // Mutación de dinero: marca facturas como Pagada. Un fallo silencioso
-      // dejaría al usuario creyendo que concilió cuando no ocurrió.
-      console.error("Error al guardar conciliación", error);
       toast.error(
-        "No se pudo guardar la conciliación. Las facturas NO se marcaron como pagadas — vuelve a intentarlo.",
+        error instanceof Error
+          ? error.message
+          : "No se pudo guardar la conciliación. Vuelve a intentarlo.",
       );
     } finally {
       setLoading(false);

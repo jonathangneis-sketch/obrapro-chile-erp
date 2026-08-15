@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import React, { useEffect, useState, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
+import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
 import type { FacturaFinanzas } from "@/lib/repositories/FinanzasRepository";
 import { motion } from "framer-motion";
 import {
@@ -149,7 +150,7 @@ function FlujoCajaModule() {
     const fetchData = async () => {
       try {
         const [docs, trabajadores] = await Promise.all([
-          FinanzasRepository.getFacturas(sesion.organizationId),
+          finanzasApplicationService.listarFacturas(sesion.organizationId),
           FinanzasRepository.getTrabajadoresActivos(sesion.organizationId),
         ]);
 

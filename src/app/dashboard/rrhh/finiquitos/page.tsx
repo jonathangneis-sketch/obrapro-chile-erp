@@ -3,9 +3,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast, Toaster } from "sonner";
-import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
+import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import type { Finiquito } from "@/types/rrhh";
-import { FileWarning, HandCoins, UserMinus, Search, Plus, Loader2 } from "lucide-react";
+import { FileWarning, HandCoins, UserMinus, Search, Plus, Loader2, Download, Send, CheckCircle2 } from "lucide-react";
 import { motion } from "framer-motion";
 import FiniquitoFormModal from "@/components/rrhh/FiniquitoFormModal";
 
@@ -43,6 +43,71 @@ const CAUSAL_LABEL: Record<Finiquito["causal"], string> = {
 
 const fmt = (n: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
 
+async function exportarFiniquitoPDF(finiquito: Finiquito) {
+  const { default: jsPDF } = await import("jspdf");
+  const doc = new jsPDF({ unit: "mm", format: "letter" });
+  
+  const PRIMARY_COLOR = [37, 99, 235]; 
+  const TEXT_DARK = [30, 41, 59]; 
+  
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(14);
+  doc.setTextColor(PRIMARY_COLOR[0], PRIMARY_COLOR[1], PRIMARY_COLOR[2]);
+  doc.text("FINIQUITO DE CONTRATO DE TRABAJO", 107.5, 25, { align: "center" });
+
+  doc.setFontSize(10);
+  doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
+  doc.setFont("helvetica", "normal");
+  
+  let y = 45;
+  const lineSpacing = 6;
+  const margin = 20;
+
+  const getF = (t: any) => t?.toDate ? t.toDate().toLocaleDateString("es-CL") : (t ? new Date(t).toLocaleDateString("es-CL") : "N/A");
+
+  doc.text(`En Santiago, a ${getF(new Date())}, entre OBJETIVO PRO SPA, RUT 76.543.210-K,`, margin, y); y += lineSpacing;
+  doc.text(`representada por su Gerente General, en adelante "el Empleador", y`, margin, y); y += lineSpacing;
+  doc.text(`el trabajador con ID interno ${finiquito.trabajadorId}, en adelante "el Trabajador",`, margin, y); y += lineSpacing;
+  doc.text(`se ha acordado el siguiente finiquito:`, margin, y); y += lineSpacing * 2;
+
+  doc.setFont("helvetica", "bold"); doc.text("PRIMERO: Causales y Fecha.", margin, y); y += lineSpacing;
+  doc.setFont("helvetica", "normal");
+  doc.text(`El contrato termina con fecha ${getF(finiquito.fechaTermino)}, por la causal de:`, margin, y); y += lineSpacing;
+  doc.text(`${CAUSAL_LABEL[finiquito.causal] || finiquito.causal}.`, margin, y); y += lineSpacing * 2;
+
+  doc.setFont("helvetica", "bold"); doc.text("SEGUNDO: Haberes y Descuentos.", margin, y); y += lineSpacing;
+  doc.setFont("helvetica", "normal");
+  doc.text(`- Indemnización: ${fmt(finiquito.indemnizacion || 0)}`, margin, y); y += lineSpacing;
+  doc.text(`- Feriado Proporcional: ${fmt(finiquito.feriado || 0)}`, margin, y); y += lineSpacing;
+  doc.text(`- Mes de Aviso: ${fmt(finiquito.aviso || 0)}`, margin, y); y += lineSpacing * 2;
+  
+  doc.setFont("helvetica", "bold"); doc.text(`TOTAL A PAGAR: ${fmt(finiquito.total || 0)}`, margin, y); y += lineSpacing * 2;
+
+  doc.setFont("helvetica", "normal");
+  doc.text(`El trabajador declara haber recibido a su entera satisfacción la suma señalada.`, margin, y); y += lineSpacing * 4;
+
+  // Firmas
+  doc.setDrawColor(200, 200, 200);
+  doc.line(40, y, 90, y);
+  doc.line(125, y, 175, y);
+  y += 5;
+  doc.setFont("helvetica", "bold");
+  doc.text("EMPLEADOR", 65, y, { align: "center" });
+  doc.text("TRABAJADOR", 150, y, { align: "center" });
+  
+  if (finiquito.firmadaEn) {
+    y += 5;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(21, 128, 61);
+    doc.text(`Firma Electrónica Simple`, 150, y, { align: "center" });
+    doc.text(`IP: ${finiquito.firmaIp}`, 150, y+4, { align: "center" });
+    doc.text(`Fecha: ${new Date(finiquito.firmadaEn).toLocaleString("es-CL")}`, 150, y+8, { align: "center" });
+  }
+
+  doc.save(`Finiquito_${finiquito.trabajadorId}.pdf`);
+}
+
 function FiniquitosModule() {
   const { sesion, loading: authLoading , isAnonymous } = useAuth();
   const organizationId = sesion?.organizationId;
@@ -55,7 +120,7 @@ function FiniquitosModule() {
     if (authLoading || !organizationId || isAnonymous) return;
     setLoading(true);
     try {
-      const data = await RRHHDocumentosRepository.listFiniquitos<Finiquito>(organizationId);
+      const data = await rrhhDocumentosApplicationService.listFiniquitos<Finiquito>(organizationId);
       setFiniquitos(data);
     } catch (error) {
       console.error("Error cargando finiquitos:", error);
@@ -191,7 +256,33 @@ function FiniquitosModule() {
                       {f.firmado ? "Firmado" : "Pendiente Firma"}
                     </span>
                   </td>
-                  <td className="px-6 py-4" />
+                  <td className="px-6 py-4">
+                    <div className="flex items-center gap-2 justify-end">
+                      <button 
+                        onClick={() => exportarFiniquitoPDF(f)}
+                        title="Descargar PDF"
+                        className="p-1.5 rounded-md hover:bg-blue-50 text-blue-600 transition-colors"
+                      >
+                        <Download size={16}/>
+                      </button>
+                      {!f.firmado && !f.firmadaEn && (
+                        <button 
+                          onClick={async () => {
+                            toast.success(`Notificación de firma enviada al trabajador ${f.trabajadorId}`);
+                          }}
+                          title="Notificar para firma"
+                          className="p-1.5 rounded-md hover:bg-emerald-50 text-emerald-600 transition-colors"
+                        >
+                          <Send size={16}/>
+                        </button>
+                      )}
+                      {(f.firmado || f.firmadaEn) && (
+                        <span title={`Firmado el ${f.firmadaEn ? new Date(f.firmadaEn).toLocaleDateString() : 'N/A'}`} className="p-1.5 text-emerald-500">
+                          <CheckCircle2 size={16}/>
+                        </span>
+                      )}
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>

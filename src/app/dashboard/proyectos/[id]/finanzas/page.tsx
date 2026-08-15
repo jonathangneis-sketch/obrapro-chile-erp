@@ -17,15 +17,6 @@ export default function FinanzasProyectoHubPage() {
 
   const MODULES = [
     {
-      title: "Control de Gastos",
-      description:
-        "Flujo de caja de la obra, facturas imputadas y rendiciones.",
-      href: `/dashboard/proyectos/${id}/finanzas/gastos`,
-      icon: Package,
-      color: "text-[var(--primary)]",
-      bgHover: "hover:bg-blue-500/5 hover:border-blue-500/30",
-    },
-    {
       title: "Estados de Pago",
       description: "Emisión de EDPs al mandante y control de retenciones.",
       href: `/dashboard/proyectos/${id}/finanzas/edp`,

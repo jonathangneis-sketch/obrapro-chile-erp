@@ -3,7 +3,7 @@
 import { toast } from "sonner";
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
+import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import {
   Download,
   ShieldAlert,
@@ -89,7 +89,7 @@ export default function PreviredMutualPage() {
         const orgId = sesion.organizationId;
 
         const activos =
-          await RRHHDocumentosRepository.listTrabajadoresActivos(orgId);
+          await rrhhDocumentosApplicationService.listTrabajadoresActivos(orgId);
 
         let tImponible = 0;
         let tAFP = 0;

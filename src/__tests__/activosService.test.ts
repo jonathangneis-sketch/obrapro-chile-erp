@@ -5,6 +5,19 @@ vi.mock("@/lib/firebase", () => ({ db: {} }));
 type Doc = Record<string, unknown>;
 const store: Record<string, Record<string, Doc>> = {};
 
+vi.mock("@/lib/finance/application/CostLedgerApplicationService", () => {
+  return {
+    CostLedgerApplicationService: vi.fn().mockImplementation(() => ({
+      recordActualCost: vi.fn().mockResolvedValue({ status: "CREATED", idempotencyKey: "test-key" })
+    }))
+  };
+});
+vi.mock("@/lib/finance/infrastructure/repositories/FirestoreCostLedgerRepository", () => {
+  return {
+    FirestoreCostLedgerRepository: vi.fn()
+  };
+});
+
 function docRef(...segments: string[]) {
   if (segments.length === 1) {
     const path = segments[0];
@@ -129,8 +142,15 @@ describe("activosService.recordUsoEquipo", () => {
     // preparar partida existente
     store[PARTIDA_COLL]["part-1"] = { costoIncurridoEquipos: 0, costoIncurridoTotal: 0 };
 
-    await activosService.recordUsoEquipo(PROY, "part-1", "maq-1", 3, 15000, "pepe");
-
+    await activosService.recordUsoEquipo({
+      orgId: "org-test",
+      proyectoId: PROY,
+      partidaId: "part-1",
+      maquinariaId: "maq-1",
+      horas: 3,
+      precioHora: 15000,
+      quien: "pepe"
+    });
     // debe existir un uso en la colección de usos
     const usos = store[USOS_COLL];
     const usoIds = Object.keys(usos);

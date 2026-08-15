@@ -223,6 +223,60 @@ service cloud.firestore {
         allow write: if false; // Solo Admin SDK vía /api/asistencia/marcar
       }
 
+      // ── Cost Ledger — Registro financiero inmutable de la obra ──────────────
+      //
+      // Colección: organizaciones/{orgId}/cost_ledger/{entryId}
+      //
+      // Las entradas del Ledger son INMUTABLES: cada movimiento financiero
+      // es un evento que no se borra ni modifica. Para corregir, se crea
+      // una entrada compensatoria (reversa, signo=-1).
+      //
+      // Excepción controlada: markAsReversed() solo actualiza los campos
+      // reversadoEn y reversadoPor en la entrada original — se permite
+      // únicamente esa actualización parcial.
+      //
+      // Roles financieros requeridos (mismo criterio que finanzas_facturacion):
+      //   SUPER_ADMIN, ADMIN, CONTADOR, GERENTE_PROYECTO
+      //
+      // Se excluye del catch-all de más abajo para que `if false` en delete
+      // sea efectivo (ver nota OR de Firestore).
+      match /cost_ledger/{entryId} {
+        allow read: if isMiembro(orgId)
+          && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'CONTADOR', 'GERENTE_PROYECTO']);
+
+        // CREATE: permite a owners/editors con rol financiero
+        allow create: if esOwnerOEditor(orgId)
+          && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'CONTADOR', 'GERENTE_PROYECTO'])
+          // Garantiza que orgId en el documento == orgId del path (tenant isolation)
+          && request.resource.data.orgId == orgId
+          // Campos obligatorios deben estar presentes
+          && request.resource.data.keys().hasAll([
+               'id', 'orgId', 'obraId', 'tipo', 'categoria',
+               'monto', 'signo', 'origenTipo', 'origenId',
+               'fecha', 'creadoPor', 'idempotencyKey'
+             ]);
+
+        // UPDATE: solo permite actualizar los campos de reversa (append del mark)
+        // No permite modificar el monto, tipo, categoria ni datos financieros.
+        allow update: if esOwnerOEditor(orgId)
+          && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'CONTADOR'])
+          && resource.data.orgId == orgId
+          // Solo permite los campos de reversa — nada más
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['reversadoEn', 'reversadoPor']);
+
+        // DELETE: PROHIBIDO — las entradas financieras son permanentes
+        allow delete: if false;
+      }
+
+      // ── Obra Forecast — Proyecciones de EAC por obra ─────────────────────
+      match /obra_forecast/{obraId} {
+        allow read: if isMiembro(orgId);
+        allow create, update: if esOwnerOEditor(orgId)
+          && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'GERENTE_PROYECTO']);
+        allow delete: if false;
+      }
+
       // ── Resto de subcollections de organización (cualquier profundidad) ────
       //  Ej: organizaciones/{orgId}/proyectos/{projectId}/programacion_tareas/{id},
       //  organizaciones/{orgId}/recursos/{id}.
@@ -234,20 +288,16 @@ service cloud.firestore {
       // de ellos la permite (OR, no "el más específico gana"). Este catch-all
       // (`{path=**}`) calza con CUALQUIER subcolección, incluidas
       // marcajes_asistencia/asistencia_tails/audit_log_asistencia/
-      // resumen_jornada — así que aunque esos 4 `match` de más arriba digan
-      // `allow write: if false`, este catch-all seguía dejando escribir a
-      // cualquier owner/editor de la organización, anulando en la práctica el
-      // "solo Admin SDK". Detectado por un test de reglas con emulador
-      // (`npm run test:rules`) que fallaba con "Expected request to fail, but
-      // it succeeded" — el mismo patrón de "un test puede blindar un bug" que
-      // ya había aparecido con qr_tokens. Se excluyen explícitamente esas 4
-      // colecciones aquí para que su `if false` sea real.
+      // resumen_jornada/cost_ledger/obra_forecast — así que aunque esos `match`
+      // de más arriba digan `allow delete: if false`, este catch-all seguía
+      // dejando borrar a cualquier owner/editor. Se excluyen explícitamente.
       match /{path=**} {
         allow read: if isMiembro(orgId);
         allow write: if esOwnerOEditor(orgId)
           && !(path[0] in [
             'marcajes_asistencia', 'asistencia_tails',
-            'audit_log_asistencia', 'resumen_jornada', 'audit_log'
+            'audit_log_asistencia', 'resumen_jornada', 'audit_log',
+            'cost_ledger', 'obra_forecast'
           ]);
       }
     }
@@ -422,30 +472,30 @@ service cloud.firestore {
       allow read: if esColeccionSensibleConRol(collectionId)
         && tieneRolAplicacion(rolesPermitidos(collectionId))
         && (
-          ('organizationId' in resource.data && !('empresaId' in resource.data) && isMiembro(resource.data.organizationId)) ||
-          ('empresaId' in resource.data && !('organizationId' in resource.data) && isMiembro(resource.data.empresaId))
+          ('organizationId' in resource.data && isMiembro(resource.data.organizationId)) ||
+          ('empresaId' in resource.data && isMiembro(resource.data.empresaId))
         );
       allow create: if esColeccionSensibleConRol(collectionId)
         && tieneRolAplicacion(rolesPermitidos(collectionId))
         && (
-          ('organizationId' in request.resource.data && !('empresaId' in request.resource.data) && esOwnerOEditor(request.resource.data.organizationId)) ||
-          ('empresaId' in request.resource.data && !('organizationId' in request.resource.data) && esOwnerOEditor(request.resource.data.empresaId))
+          ('organizationId' in request.resource.data && esOwnerOEditor(request.resource.data.organizationId)) ||
+          ('empresaId' in request.resource.data && esOwnerOEditor(request.resource.data.empresaId))
         );
       allow update: if esColeccionSensibleConRol(collectionId)
         && tieneRolAplicacion(rolesPermitidos(collectionId))
         && (
-          ('organizationId' in resource.data && !('empresaId' in resource.data) && esOwnerOEditor(resource.data.organizationId)) ||
-          ('empresaId' in resource.data && !('organizationId' in resource.data) && esOwnerOEditor(resource.data.empresaId))
+          ('organizationId' in resource.data && esOwnerOEditor(resource.data.organizationId)) ||
+          ('empresaId' in resource.data && esOwnerOEditor(resource.data.empresaId))
         )
         && (
-          ('organizationId' in request.resource.data && !('empresaId' in request.resource.data) && request.resource.data.organizationId == resource.data.organizationId) ||
-          ('empresaId' in request.resource.data && !('organizationId' in request.resource.data) && request.resource.data.empresaId == resource.data.empresaId)
+          ('organizationId' in request.resource.data && request.resource.data.organizationId == resource.data.organizationId) ||
+          ('empresaId' in request.resource.data && request.resource.data.empresaId == resource.data.empresaId)
         );
       allow delete: if esColeccionSensibleConRol(collectionId)
         && tieneRolAplicacion(rolesPermitidos(collectionId))
         && (
-          ('organizationId' in resource.data && !('empresaId' in resource.data) && esOwnerOEditor(resource.data.organizationId)) ||
-          ('empresaId' in resource.data && !('organizationId' in resource.data) && esOwnerOEditor(resource.data.empresaId))
+          ('organizationId' in resource.data && esOwnerOEditor(resource.data.organizationId)) ||
+          ('empresaId' in resource.data && esOwnerOEditor(resource.data.empresaId))
         );
     }
 
@@ -458,27 +508,27 @@ service cloud.firestore {
     match /{collectionId}/{docId} {
       allow read: if esColeccionPlanaConTenancy(collectionId)
         && (
-          ('organizationId' in resource.data && !('empresaId' in resource.data) && isMiembro(resource.data.organizationId)) ||
-          ('empresaId' in resource.data && !('organizationId' in resource.data) && isMiembro(resource.data.empresaId))
+          ('organizationId' in resource.data && isMiembro(resource.data.organizationId)) ||
+          ('empresaId' in resource.data && isMiembro(resource.data.empresaId))
         );
       allow create: if esColeccionPlanaConTenancy(collectionId)
         && (
-          ('organizationId' in request.resource.data && !('empresaId' in request.resource.data) && esOwnerOEditor(request.resource.data.organizationId)) ||
-          ('empresaId' in request.resource.data && !('organizationId' in request.resource.data) && esOwnerOEditor(request.resource.data.empresaId))
+          ('organizationId' in request.resource.data && esOwnerOEditor(request.resource.data.organizationId)) ||
+          ('empresaId' in request.resource.data && esOwnerOEditor(request.resource.data.empresaId))
         );
       allow update: if esColeccionPlanaConTenancy(collectionId)
         && (
-          ('organizationId' in resource.data && !('empresaId' in resource.data) && esOwnerOEditor(resource.data.organizationId)) ||
-          ('empresaId' in resource.data && !('organizationId' in resource.data) && esOwnerOEditor(resource.data.empresaId))
+          ('organizationId' in resource.data && esOwnerOEditor(resource.data.organizationId)) ||
+          ('empresaId' in resource.data && esOwnerOEditor(resource.data.empresaId))
         )
         && (
-          ('organizationId' in request.resource.data && !('empresaId' in request.resource.data) && request.resource.data.organizationId == resource.data.organizationId) ||
-          ('empresaId' in request.resource.data && !('organizationId' in request.resource.data) && request.resource.data.empresaId == resource.data.empresaId)
+          ('organizationId' in request.resource.data && request.resource.data.organizationId == resource.data.organizationId) ||
+          ('empresaId' in request.resource.data && request.resource.data.empresaId == resource.data.empresaId)
         );
       allow delete: if esColeccionPlanaConTenancy(collectionId)
         && (
-          ('organizationId' in resource.data && !('empresaId' in resource.data) && esOwnerOEditor(resource.data.organizationId)) ||
-          ('empresaId' in resource.data && !('organizationId' in resource.data) && esOwnerOEditor(resource.data.empresaId))
+          ('organizationId' in resource.data && esOwnerOEditor(resource.data.organizationId)) ||
+          ('empresaId' in resource.data && esOwnerOEditor(resource.data.empresaId))
         );
     }
 
@@ -489,7 +539,36 @@ service cloud.firestore {
     //  Heredan el organizationId del documento padre del proyecto.
 
     match /proyectos/{proyectoId}/cubicaciones/{cubicacionId} {
-      allow read, write: if resource == null || (resource.data.organizationId == request.auth.token.organizationId && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'ITO', 'CAPATAZ', 'JEFE_TERRENO']));
+      // Nota (2026-08-13): se retiró 'CAPATAZ' de este arreglo — no es un
+      // valor de RolObrasPro (src/types/core.ts), es una CategoriaPersonal
+      // (mano de obra), y ninguna UI lo asigna como rolAplicacion. Estaba
+      // muerto en la práctica; ver docs/archivo/AUDITORIA_CRITICA_2026-08-13.md.
+      //
+      // ⚠️ CORREGIDO 2026-08-13 — ESCRITURA NO AUTENTICADA (P0-4).
+      // La condición era: `if resource == null || (...)`.
+      // En un CREATE, `resource` es SIEMPRE null, por lo que el primer operando
+      // del OR bastaba y la regla se cumplía SIN evaluar `request.auth`. Un
+      // atacante sin cuenta podía crear documentos arbitrarios en
+      // `proyectos/<cualquiera>/cubicaciones/<cualquiera>` — Firestore no exige
+      // que el documento padre exista. Impacto: envenenamiento de datos de
+      // cubicación de cualquier obra e inflado ilimitado de la factura de
+      // Firestore. Los 53 tests de firestore.rules.test.ts no cubrían esta regla.
+      //
+      // Ahora create y update/delete se separan: el create valida el tenant
+      // contra el payload entrante (`request.resource`), y la modificación lo
+      // valida contra el documento existente (`resource`). Ambos exigen sesión
+      // con rol de aplicación habilitado.
+      allow read: if resource != null
+        && resource.data.organizationId == request.auth.token.organizationId
+        && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'ITO', 'JEFE_TERRENO']);
+
+      allow create: if request.resource.data.organizationId == request.auth.token.organizationId
+        && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'ITO', 'JEFE_TERRENO']);
+
+      allow update, delete: if resource != null
+        && resource.data.organizationId == request.auth.token.organizationId
+        && request.resource.data.organizationId == resource.data.organizationId
+        && tieneRolAplicacion(['SUPER_ADMIN', 'ADMIN', 'ITO', 'JEFE_TERRENO']);
     }
 
     match /proyectos/{proyectoId}/{path=**} {
@@ -560,6 +639,12 @@ service cloud.firestore {
       allow create: if isAuth() && isMiembro(request.resource.data.tenantId);
       allow update: if esOwnerOEditor(resource.data.tenantId);
       allow delete: if esOwnerOEditor(resource.data.tenantId);
+    }
+
+    // ── Logs ─────────────────────────────────────────────────────────────────
+    match /logs/{logId} {
+      allow read: if isAuth();
+      allow write: if false; // Solo Admin SDK escribe logs (usualmente)
     }
 
     // ── Fallback: denegar todo lo demás ──────────────────────────────────────

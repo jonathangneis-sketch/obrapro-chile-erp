@@ -1,0 +1,93 @@
+import { Timestamp } from "firebase/firestore";
+import type { Trabajador } from "@/types/rrhh";
+import {
+  CATEGORIA_PERSONAL_LABELS,
+  type CategoriaPersonal,
+} from "@/lib/domain/obra/tipos";
+
+/**
+ * Helpers de presentación para `Trabajador`.
+ *
+ * Existen porque el modelo canónico (`@/types/rrhh`) guarda las fechas como
+ * `Timestamp` de Firestore y los nombres separados en `nombres`/`apellidos`,
+ * mientras que la UI necesita `Date` y un nombre único. Antes cada página
+ * resolvía esto por su cuenta con `new Date(x as string)` — que sobre un
+ * `Timestamp` produce `Invalid Date` silenciosamente y deja la vista vacía
+ * sin ningún error visible (bug real detectado el 2026-08-13 en el módulo
+ * de Cumpleaños).
+ */
+
+/**
+ * Convierte a `Date` los tres formatos que conviven hoy en Firestore:
+ * `Timestamp` (canónico), `Date` (ya hidratado por algún repositorio) y
+ * `string` ISO (documentos legados anteriores a la migración a Timestamp).
+ * Devuelve `null` en vez de `Invalid Date` para que el llamador tenga que
+ * decidir explícitamente qué mostrar cuando no hay fecha.
+ */
+export function toDate(
+  value: Timestamp | Date | string | undefined | null,
+): Date | null {
+  if (!value) return null;
+  if (value instanceof Timestamp) return value.toDate();
+  if (value instanceof Date) return isNaN(value.getTime()) ? null : value;
+  const parsed = new Date(value);
+  return isNaN(parsed.getTime()) ? null : parsed;
+}
+
+/** Nombre para mostrar en listados: "Nombres Apellidos", sin espacios sobrantes. */
+export function nombreCompleto(t: Pick<Trabajador, "nombres" | "apellidos">): string {
+  return [t.nombres, t.apellidos].filter(Boolean).join(" ").trim() || "Sin nombre";
+}
+
+/** Inicial para los avatares circulares de los listados. */
+export function inicial(t: Pick<Trabajador, "nombres">): string {
+  return (t.nombres?.trim()[0] ?? "?").toUpperCase();
+}
+
+/**
+ * Etiqueta legible del cargo. `Trabajador.cargoId` guarda la clave
+ * (`"CAPATAZ"`), no el texto — mostrarla cruda deja la UI en mayúsculas
+ * y con guiones bajos.
+ */
+export function cargoLabel(cargoId: string | undefined): string {
+  if (!cargoId) return "Sin cargo";
+  return (
+    CATEGORIA_PERSONAL_LABELS[cargoId as CategoriaPersonal] ?? cargoId
+  );
+}
+
+/**
+ * Antigüedad laboral en texto, para certificados del Art. 67 del Código del
+ * Trabajo. Cuenta meses completos: no redondea hacia arriba, porque el
+ * certificado es un documento que el trabajador presenta ante terceros.
+ */
+export function antiguedadTexto(
+  fechaIngreso: Timestamp | Date | string | undefined,
+): string {
+  const inicio = toDate(fechaIngreso);
+  if (!inicio) return "—";
+
+  const hoy = new Date();
+  let meses =
+    (hoy.getFullYear() - inicio.getFullYear()) * 12 +
+    (hoy.getMonth() - inicio.getMonth());
+  // Si aún no se cumple el día del mes, ese mes no está completo.
+  if (hoy.getDate() < inicio.getDate()) meses--;
+  if (meses < 0) return "—";
+
+  if (meses < 12) return `${meses} ${meses === 1 ? "mes" : "meses"}`;
+  const años = Math.floor(meses / 12);
+  const resto = meses % 12;
+  const txtAños = `${años} ${años === 1 ? "año" : "años"}`;
+  return resto > 0
+    ? `${txtAños} y ${resto} ${resto === 1 ? "mes" : "meses"}`
+    : txtAños;
+}
+
+/** Fecha en formato chileno (dd-mm-aaaa) o "—" si no hay dato. */
+export function fechaCL(
+  value: Timestamp | Date | string | undefined | null,
+): string {
+  const d = toDate(value);
+  return d ? d.toLocaleDateString("es-CL") : "—";
+}

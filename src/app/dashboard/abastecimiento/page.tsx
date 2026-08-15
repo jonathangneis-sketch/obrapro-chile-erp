@@ -67,21 +67,21 @@ function ModuleCard({ mod, index }: { mod: ModuleConfig; index: number }) {
   return (
     <Link
       href={mod.href}
-      className={`group relative flex flex-col justify-between p-7 rounded-3xl transition-all duration-500 bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:shadow-2xl overflow-hidden hover:-translate-y-1`}
+      className={`group relative flex flex-col justify-between p-5 rounded-2xl transition-all duration-500 bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:shadow-xl overflow-hidden hover:-translate-y-1`}
     >
       <div className={`absolute inset-0 bg-${mod.accent}-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500`} />
 
-      <div className="relative z-10 flex items-start justify-between mb-8">
-        <div className={`w-14 h-14 rounded-2xl flex items-center justify-center border bg-${mod.accent}-500/10 text-${mod.accent}-500 border-${mod.accent}-500/20 group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 shadow-inner`}>
-          <Icon size={24} strokeWidth={1.5} />
+      <div className="relative z-10 flex items-start justify-between mb-6">
+        <div className={`w-10 h-10 rounded-xl flex items-center justify-center border bg-${mod.accent}-500/10 text-${mod.accent}-500 border-${mod.accent}-500/20 group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 shadow-inner`}>
+          <Icon size={18} strokeWidth={2} />
         </div>
         
-        <div className="flex flex-col items-end gap-2">
-          <span className="font-mono text-[11px] font-black tracking-[0.2em] text-[var(--text-muted)] opacity-60">
+        <div className="flex flex-col items-end gap-1.5">
+          <span className="font-mono text-[10px] font-black tracking-[0.2em] text-[var(--text-muted)] opacity-60">
             {String(index).padStart(2, "0")}
           </span>
           {mod.isNew && (
-            <span className="px-2.5 py-1 text-[9px] font-black uppercase tracking-wider bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 rounded-lg">
+            <span className="px-2 py-0.5 text-[8px] font-black uppercase tracking-wider bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 rounded-md">
               NUEVO
             </span>
           )}
@@ -89,20 +89,20 @@ function ModuleCard({ mod, index }: { mod: ModuleConfig; index: number }) {
       </div>
 
       <div className="relative z-10">
-        <h3 className="font-sora text-xl font-bold tracking-tight text-[var(--text-primary)] mb-2 group-hover:text-[var(--primary)] transition-colors">
+        <h3 className="font-sora text-base font-bold tracking-tight text-[var(--text-primary)] mb-1.5 group-hover:text-[var(--primary)] transition-colors">
           {mod.title}
         </h3>
-        <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed font-medium min-h-[60px]">
+        <p className="text-xs text-[var(--text-secondary)] leading-relaxed font-medium">
           {mod.description}
         </p>
         
-        <div className="mt-6 flex items-center justify-between border-t border-[var(--border-subtle)] pt-5">
-          <div className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider uppercase text-[var(--text-muted)]">
-            <BookOpen size={12} className="text-[var(--text-muted)]" />
+        <div className="mt-4 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3.5">
+          <div className="flex items-center gap-1.5 text-[9px] font-bold tracking-wider uppercase text-[var(--text-muted)]">
+            <BookOpen size={10} className="text-[var(--text-muted)]" />
             {mod.normativa}
           </div>
-          <div className="w-8 h-8 rounded-full bg-[var(--bg-elevated)] flex items-center justify-center border border-[var(--border-subtle)] group-hover:bg-[var(--primary)] group-hover:border-[var(--primary)] transition-colors">
-            <ArrowRight size={14} className="text-[var(--text-secondary)] group-hover:text-white transition-colors" />
+          <div className="w-7 h-7 rounded-full bg-[var(--bg-elevated)] flex items-center justify-center border border-[var(--border-subtle)] group-hover:bg-[var(--primary)] group-hover:border-[var(--primary)] transition-colors">
+            <ArrowRight size={12} className="text-[var(--text-secondary)] group-hover:text-white transition-colors" />
           </div>
         </div>
       </div>

@@ -157,20 +157,19 @@ export class ActivosRepository {
         }
 
         const imputado = finalPrecioHora > 0;
-        await activosService.recordUsoEquipo(
+        await activosService.recordUsoEquipo({
+          orgId,
           proyectoId,
           partidaId,
           maquinariaId,
           horas,
-          finalPrecioHora,
-          responsable,
-          {
-            imputado,
-            errorMessage: imputado
-              ? null
-              : "No se pudo derivar precioHora desde la ficha de maquinaria.",
-          },
-        );
+          precioHora: finalPrecioHora,
+          quien: responsable,
+          imputado,
+          errorMessage: imputado
+            ? null
+            : "No se pudo derivar precioHora desde la ficha de maquinaria.",
+        });
       }
     } catch (e) {
       console.error("Error imputando costo desde saveTraslado:", e);

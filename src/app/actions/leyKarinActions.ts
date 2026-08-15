@@ -7,55 +7,150 @@ import type { DenunciaKarin } from "@/types/rrhh/compliance";
 export async function createDenunciaAction(idToken: string | null, data: Partial<DenunciaKarin>): Promise<string> {
   // Las denuncias pueden ser anónimas sin estar logueado. Si hay idToken, lo validamos.
   let registradoPor = 'anonimo';
+  // OJO: el tipo `DenunciaKarin` usa `organizacionId` (en español, sin "z"),
+  // a diferencia del resto del sistema que usa `organizationId`. Es una
+  // inconsistencia de nomenclatura preexistente del contrato de datos; se
+  // respeta el nombre real del campo para no partir la colección en dos.
+  let organizacionId: string | undefined = data.organizacionId;
+
   if (idToken) {
     try {
       const decoded = await adminAuth().verifyIdToken(idToken);
       registradoPor = decoded.uid;
-    } catch (e) {
+      // El claim manda sobre lo que venga en el body: un denunciante autenticado
+      // solo puede denunciar dentro de SU organización.
+      organizacionId = (decoded.organizationId as string | undefined) ?? organizacionId;
+    } catch {
       // Si el token es inválido, asumimos anonimato o lanzamos error si no permite anónimo.
       if (!data.anonima) throw new Error("No autorizado");
     }
   }
 
+  // ⚠️ AÑADIDO 2026-08-13: la denuncia DEBE llevar organizationId.
+  // Antes nacía sin él, lo que la dejaba huérfana de tenant y hacía imposible
+  // cualquier control de pertenencia posterior (ver `updateEstadoDenunciaAction`).
+  // Para el canal anónimo público el id viaja en el formulario, que se accede
+  // desde un enlace propio de cada empresa.
+  if (!organizacionId) {
+    throw new Error(
+      "No se puede registrar la denuncia: falta la organización de destino.",
+    );
+  }
+
   const tokenSeguimiento = 'KARIN-' + new Date().getFullYear() + '-' + Math.random().toString(36).substring(2, 7).toUpperCase();
-  
+
   await adminDb().collection("denuncias_karin").add({
     ...data,
+    organizacionId,
     tokenSeguimiento,
     estadoPublico: 'recibida',
     estado: 'ingresada',
     fechaDenuncia: FieldValue.serverTimestamp(),
     registradoPor: data.anonima ? 'auto' : registradoPor
   });
-  
+
   return tokenSeguimiento;
 }
 
-export async function updateEstadoDenunciaAction(idToken: string, denunciaId: string, nuevoEstado: string, medidasResguardo?: string) {
-  if (!idToken) throw new Error("No autorizado: Falta token de autenticación.");
-  
-  // Verificación de administrador (simplificada)
-  const decodedToken = await adminAuth().verifyIdToken(idToken);
-  
-  let estadoPublico = 'recibida';
-  if (nuevoEstado === 'en_investigacion' || nuevoEstado === 'medidas_resguardo' || nuevoEstado === 'derivada_dt') {
-    estadoPublico = 'en_investigacion';
-  } else if (nuevoEstado === 'resuelta') {
-    estadoPublico = 'resuelta';
+/** Estados válidos del flujo de investigación (Ley N°21.643). */
+const ESTADOS_DENUNCIA_VALIDOS = [
+  "ingresada",
+  "medidas_resguardo",
+  "en_investigacion",
+  "derivada_dt",
+  "resuelta",
+] as const;
+type EstadoDenuncia = (typeof ESTADOS_DENUNCIA_VALIDOS)[number];
+
+/**
+ * Roles habilitados para instruir una denuncia de acoso.
+ *
+ * Es deliberadamente estrecho: la Ley 21.643 exige confidencialidad de las
+ * partes, así que ni siquiera un JEFE_TERRENO o un GERENTE_PROYECTO —que puede
+ * ser justamente el denunciado— debe poder alterar el expediente.
+ */
+const ROLES_INSTRUCTORES = ["SUPER_ADMIN", "ADMIN", "RRHH"] as const;
+
+export async function updateEstadoDenunciaAction(
+  idToken: string,
+  denunciaId: string,
+  nuevoEstado: string,
+  medidasResguardo?: string,
+) {
+  if (!idToken) throw new Error("No autorizado: falta token de autenticación.");
+
+  // ⚠️ CORREGIDO 2026-08-13 — VULNERABILIDAD CRÍTICA.
+  //
+  // Antes esta función tenía el comentario "Verificación de administrador
+  // (simplificada)" describiendo una verificación que NO EXISTÍA: se decodificaba
+  // el token y el resultado nunca se usaba. Cualquier usuario autenticado del
+  // SaaS —incluido un subcontratista invitado de otra empresa— podía cerrar como
+  // "resuelta" o alterar las medidas de resguardo de CUALQUIER denuncia de acoso
+  // laboral de CUALQUIER organización, pasando un denunciaId arbitrario.
+  //
+  // Es el dato más sensible del sistema y estaba completamente abierto.
+  const decoded = await adminAuth().verifyIdToken(idToken);
+  const organizationId = decoded.organizationId as string | undefined;
+  const rolAplicacion = decoded.rolAplicacion as string | undefined;
+
+  if (!organizationId) {
+    throw new Error("No autorizado: la sesión no tiene organización asociada.");
+  }
+  if (!rolAplicacion || !ROLES_INSTRUCTORES.includes(rolAplicacion as typeof ROLES_INSTRUCTORES[number])) {
+    throw new Error(
+      "No autorizado: solo Administración o RRHH pueden instruir una denuncia (Ley N°21.643).",
+    );
   }
 
-  const updates: any = {
+  if (!ESTADOS_DENUNCIA_VALIDOS.includes(nuevoEstado as EstadoDenuncia)) {
+    throw new Error(`Estado de denuncia inválido: "${nuevoEstado}".`);
+  }
+
+  // Verificación de pertenencia (anti-IDOR): la denuncia debe ser de la misma
+  // organización que el instructor. Sin esto, el chequeo de rol anterior sería
+  // inútil: bastaría ser ADMIN de la empresa A para tocar denuncias de la B.
+  const ref = adminDb().collection("denuncias_karin").doc(denunciaId);
+  const snap = await ref.get();
+  if (!snap.exists) {
+    throw new Error("Denuncia no encontrada.");
+  }
+  // El documento guarda `organizacionId` (en español) — ver nota en
+  // `createDenunciaAction`. Se acepta también `organizationId` para denuncias
+  // creadas antes de esta corrección, que pudieran tener la otra grafía.
+  const orgDenuncia =
+    (snap.data()?.organizacionId as string | undefined) ??
+    (snap.data()?.organizationId as string | undefined);
+  if (orgDenuncia !== organizationId) {
+    throw new Error("No autorizado: la denuncia pertenece a otra organización.");
+  }
+
+  let estadoPublico = "recibida";
+  if (
+    nuevoEstado === "en_investigacion" ||
+    nuevoEstado === "medidas_resguardo" ||
+    nuevoEstado === "derivada_dt"
+  ) {
+    estadoPublico = "en_investigacion";
+  } else if (nuevoEstado === "resuelta") {
+    estadoPublico = "resuelta";
+  }
+
+  const updates: Record<string, unknown> = {
     estado: nuevoEstado,
-    estadoPublico
+    estadoPublico,
+    // Trazabilidad mínima: quién instruyó y cuándo. Un expediente de acoso sin
+    // autor identificado no es defendible ante la Dirección del Trabajo.
+    actualizadoPor: decoded.uid,
+    actualizadoEn: FieldValue.serverTimestamp(),
   };
 
   if (medidasResguardo) {
     updates.medidasResguardo = medidasResguardo;
   }
 
-  if (nuevoEstado === 'resuelta') {
+  if (nuevoEstado === "resuelta") {
     updates.fechaResolucion = FieldValue.serverTimestamp();
   }
 
-  await adminDb().collection("denuncias_karin").doc(denunciaId).update(updates);
+  await ref.update(updates);
 }

@@ -11,6 +11,7 @@ import {
   aplicarTopeImponible,
   TOPE_IMPONIBLE_UF,
   calcularGratificacionLegal,
+  calcularImpuestoUnico,
   type TipoContratoCesantia,
   type TasaAFP,
 } from "@/lib/domain/hr/previredIndicadores";
@@ -92,7 +93,11 @@ function calcularLiquidacion(
   const descAFP = tasaAFP !== null ? Math.round(baseCotizable * tasaAFP) : 0;
   const descSalud = Math.round(baseCotizable * TASA_SALUD_LEGAL);
   const descCesantia = Math.round(baseCotizable * tasaCesantiaTrabajador);
-  const totalDescuentos = descAFP + descSalud + descCesantia + descOtros;
+  
+  const baseTributable = totalImponible - descAFP - descSalud - descCesantia;
+  const impuestoUnico = calcularImpuestoUnico(baseTributable);
+
+  const totalDescuentos = descAFP + descSalud + descCesantia + impuestoUnico + descOtros;
   const liquido = totalHaberes - totalDescuentos;
   return {
     totalImponible,
@@ -102,6 +107,7 @@ function calcularLiquidacion(
     descAFP,
     descSalud,
     descCesantia,
+    impuestoUnico,
     totalDescuentos,
     liquido,
   };
@@ -320,6 +326,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                         { label: tasaAFPInfo ? `AFP ${form.afp} ${(tasaAFPInfo.tasaTotal * 100).toFixed(2)}%` : "AFP (no reconocida)", value: `−${fmt(calc.descAFP)}`, color: "var(--status-error)" },
                         { label: `Salud ${(TASA_SALUD_LEGAL * 100).toFixed(0)}%`, value: `−${fmt(calc.descSalud)}`, color: "var(--status-error)" },
                         { label: `Seg. Cesantía ${(tasaCesantiaTrabajador * 100).toFixed(1)}%`, value: `−${fmt(calc.descCesantia)}`, color: "var(--status-error)" },
+                        { label: `Impuesto Único (2da Cat.)`, value: `−${fmt(calc.impuestoUnico)}`, color: "var(--status-error)" },
                       ].map(({ label, value, color, bold }) => (
                         <div key={label} className="flex justify-between items-center py-1">
                           <span className={`text-[13px] ${bold ? 'font-bold text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'}`}>{label}</span>

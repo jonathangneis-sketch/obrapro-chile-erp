@@ -136,30 +136,30 @@ function ModuleCard({ mod }: { mod: ModuleConfig }) {
   return (
     <Link
       href={mod.href}
-      className="group relative flex flex-col justify-between p-6 rounded-2xl transition-all duration-300 bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:shadow-xl hover:-translate-y-0.5 overflow-hidden"
+      className="group relative flex flex-col justify-between p-5 rounded-2xl transition-all duration-300 bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:shadow-xl hover:-translate-y-0.5 overflow-hidden"
     >
       <div className="relative z-10 flex items-start justify-between mb-6">
         <div
-          className="w-12 h-12 rounded-xl flex items-center justify-center border group-hover:scale-105 transition-transform duration-300"
+          className="w-10 h-10 rounded-xl flex items-center justify-center border group-hover:scale-105 transition-transform duration-300"
           style={{ background: c.bg, color: c.fg, borderColor: c.border }}
         >
-          <Icon size={22} strokeWidth={1.6} />
+          <Icon size={18} strokeWidth={2} />
         </div>
-        <div className="w-8 h-8 rounded-full bg-[var(--bg-elevated)] flex items-center justify-center border border-[var(--border-subtle)] group-hover:bg-[var(--primary)] group-hover:border-[var(--primary)] transition-colors">
+        <div className="w-7 h-7 rounded-full bg-[var(--bg-elevated)] flex items-center justify-center border border-[var(--border-subtle)] group-hover:bg-[var(--primary)] group-hover:border-[var(--primary)] transition-colors">
           <ArrowRight
-            size={14}
+            size={12}
             className="text-[var(--text-secondary)] group-hover:text-white transition-colors"
           />
         </div>
       </div>
       <div className="relative z-10">
-        <h3 className="font-sora text-lg font-bold tracking-tight text-[var(--text-primary)] mb-2 group-hover:text-[var(--primary)] transition-colors">
+        <h3 className="font-sora text-base font-bold tracking-tight text-[var(--text-primary)] mb-1.5 group-hover:text-[var(--primary)] transition-colors">
           {mod.title}
         </h3>
-        <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed font-medium min-h-[56px]">
+        <p className="text-xs text-[var(--text-secondary)] leading-relaxed font-medium">
           {mod.description}
         </p>
-        <div className="mt-4 flex items-center gap-1.5 text-[10px] font-bold tracking-wider uppercase text-[var(--text-muted)] border-t border-[var(--border-subtle)] pt-4">
+        <div className="mt-4 flex items-center gap-1.5 text-[9px] font-bold tracking-wider uppercase text-[var(--text-muted)] border-t border-[var(--border-subtle)] pt-3.5">
           {mod.hint}
         </div>
       </div>

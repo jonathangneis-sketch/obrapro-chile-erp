@@ -139,7 +139,7 @@ export default function DashboardPage() {
   const nombreUsuario = user?.displayName?.split(' ')[0] || 'Operador';
 
   return (
-    <div style={{ padding: '40px 48px', maxWidth: '1600px', margin: '0 auto', paddingBottom: '80px' }}>
+    <div className="px-4 py-8 md:px-12 md:py-10 pb-20 max-w-[1600px] mx-auto">
 
       {/* ── Header ──────────────────────────────────────────────────────── */}
       <motion.div initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
@@ -270,24 +270,24 @@ export default function DashboardPage() {
 
       {/* ── Grid Principal ───────────────────────────────────────────────── */}
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.15 }}
-        style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 380px', gap: '20px', alignItems: 'start' }}>
+        className="grid grid-cols-1 xl:grid-cols-4 gap-5 items-start">
 
         {/* ── Columna izquierda x3 ── */}
-        <div style={{ gridColumn: '1 / 4', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        <div className="xl:col-span-3 flex flex-col gap-5">
 
           {/* KPI Row */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <KPIBento label="Portafolio" value={fmtM(presupuestoTotal)} sub="Presupuesto activos" color="#059669" icon={DollarSign} />
             <KPIBento label="Proyectos Activos" value={proyectosActivos} sub={`${proyectosEnEstudio} en estudio`} color="var(--primary)" icon={FolderKanban} />
             <KPIBento label="Avance Promedio" value={`${avancePromedio.toFixed(1)}%`} sub="Curva S global" color="#8b5cf6" icon={TrendingUp} />
           </div>
 
           {/* ── Executive WOW Widgets (NUEVO BENTO GRID) ── */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div className="w-full">
             <FinancialSnapshotWidget />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <HealthStatusWidget />
             <ComplianceScoreWidget />
             <RRHHSemaphoreWidget />
@@ -296,10 +296,10 @@ export default function DashboardPage() {
           {/* ──────────────────────────────────────────────── */}
 
           {/* CxC + Riesgos Row */}
-          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '16px' }}>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
 
             {/* CxC */}
-            <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl p-6 relative overflow-hidden flex flex-col justify-between">
+            <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl p-6 relative overflow-hidden flex flex-col justify-between lg:col-span-2">
               <div className="flex justify-between items-start">
                 <div>
                   <div className="text-[10px] font-bold text-[var(--accent)] uppercase tracking-[0.14em] mb-2">

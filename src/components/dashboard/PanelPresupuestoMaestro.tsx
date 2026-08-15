@@ -31,6 +31,9 @@ import { APU } from "@/types/apu";
 import { useAuth } from "@/contexts/AuthContext";
 import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
 import { getOrdenesCompra } from "@/lib/repositories/abastecimientoRepository";
+import { calcularResumenCostos } from "@/components/finanzas/ResumenDisponibleObra";
+import type { Gasto } from "@/types/finanzas";
+import type { OrdenCompra } from "@/types/abastecimiento";
 import { configuracionEconomicaService } from "@/lib/services/configuracionEconomicaService";
 import { PDFService } from "@/lib/services/pdfService";
 import type { Presupuesto } from "@/types/presupuestos";
@@ -40,6 +43,7 @@ import {
   CONFIGURACION_ECONOMICA_DEFAULT,
   type ConfiguracionEconomica,
 } from "@/lib/domain/economia";
+import { IVA_TASA, IVA_DIVISOR_BRUTO } from "@/lib/kernel/constants/tributario";
 
 type ActiveTab = "partidas" | "gantt" | "edp";
 
@@ -658,8 +662,8 @@ function EDPTab({
       ...edp,
       partidas: newPartidas,
       montoNeto,
-      iva: montoNeto * 0.19,
-      montoTotal: montoNeto * 1.19,
+      iva: montoNeto * IVA_TASA,
+      montoTotal: montoNeto * IVA_DIVISOR_BRUTO,
     };
 
     await presupuestoMaestroService.saveEDP(proyectoId, updatedEDP);
@@ -1003,8 +1007,8 @@ export function PanelPresupuestoMaestro({
   const [edps, setEdps] = useState<EDP[]>([]);
   const [configEconomica, setConfigEconomica] =
     useState<ConfiguracionEconomica | null>(null);
-  const [gastadoFacturas, setGastadoFacturas] = useState(0);
-  const [comprometidoOC, setComprometidoOC] = useState(0);
+  const [gastosProyecto, setGastosProyecto] = useState<Gasto[]>([]);
+  const [ocsProyecto, setOcsProyecto] = useState<OrdenCompra[]>([]);
 
   useEffect(() => {
     if (!proyectoId) return;
@@ -1025,9 +1029,14 @@ export function PanelPresupuestoMaestro({
     };
   }, [proyectoId]);
 
-  // Costo real de facturas/boletas (Gastos) y compromiso de compra (OC) —
-  // ninguno de los dos vive en presupuesto_partidas, por eso se suman aparte
-  // para no inflar/duplicar costoIncurridoTotal (que solo cubre Bodega+RRHH).
+  // Carga gastos y OC crudos. El CÁLCULO ya no vive aquí.
+  //
+  // Antes este efecto derivaba sus propias métricas con criterio propio:
+  // `oc.total` (CON IVA) como comprometido, sin liberar lo ya recibido, y
+  // `gastos.montoNeto` sumado entero al incurrido — que contaba dos veces el
+  // material ya consumido por bodega. Eran cifras distintas de las que mostraba
+  // `ResumenDisponibleObra` para la misma obra. Ahora solo se cargan los datos
+  // y la aritmética la hace `calcularResumenCostos`, que es la fuente única.
   useEffect(() => {
     if (!proyectoId) return;
     let cancelado = false;
@@ -1035,19 +1044,13 @@ export function PanelPresupuestoMaestro({
     finRepo
       .listGastos(proyectoId)
       .then((gastos) => {
-        if (!cancelado) {
-          setGastadoFacturas(gastos.reduce((s, g) => s + (g.montoNeto || 0), 0));
-        }
+        if (!cancelado) setGastosProyecto(gastos);
       })
       .catch((e) => console.error("Error cargando gastos para rollup:", e));
     if (sesion?.organizationId) {
       getOrdenesCompra(sesion.organizationId, { proyectoId })
         .then((ocs) => {
-          if (cancelado) return;
-          const vigentes = ocs.filter(
-            (oc) => oc.estado !== "BORRADOR" && oc.estado !== "ANULADA",
-          );
-          setComprometidoOC(vigentes.reduce((s, oc) => s + (oc.total || 0), 0));
+          if (!cancelado) setOcsProyecto(ocs);
         })
         .catch((e) => console.error("Error cargando OC para rollup:", e));
     }
@@ -1068,9 +1071,23 @@ export function PanelPresupuestoMaestro({
   }, [proyectoId]);
 
   const total = partidas.reduce((s, p) => s + p.cantidad * p.precioUnitario, 0);
+  // ⚠️ NO cambiar a `flujoEstado` / `montoNetoCobrado`.
+  //
+  // Este panel NO usa `EstadoDePago` (@/types/finanzas). Usa el tipo `EDP` de
+  // `presupuestoMaestroService` (líneas 54-64), que es un modelo distinto con
+  // `estado: "borrador"|"enviado"|"aprobado"|"pagado"` y `montoNeto`. Sus
+  // documentos los escribe el propio panel vía `presupuestoMaestroService.saveEDP`,
+  // así que lectura y escritura son coherentes entre sí.
+  //
+  // Un intento de "corregir" esto a `flujoEstado`/`montoNetoCobrado` (2026-08-13)
+  // produjo 3 errores TS2339 y se revirtió: eran campos inexistentes en ESTE tipo.
+  // La confusión viene de que ObraPro tiene TRES modelos de EDP distintos:
+  //   1. `EstadoDePago`  (@/types/finanzas)              → estados_de_pago
+  //   2. `EdpDomain`     (@/lib/domain/edp)              → puente a CxC
+  //   3. `EDP`           (presupuestoMaestroService)     → éste
   const totalEDPs = edps
     .filter((e) => e.estado === "pagado" || e.estado === "aprobado")
-    .reduce((s, e) => s + e.montoNeto, 0);
+    .reduce((s, e) => s + (e.montoNeto || 0), 0);
   const avanceFinanciero =
     total > 0 ? Math.round((totalEDPs / total) * 100) : 0;
 
@@ -1079,11 +1096,10 @@ export function PanelPresupuestoMaestro({
   // + facturas/boletas registradas como Gasto del proyecto. El compromiso de
   // Órdenes de Compra se muestra aparte para no duplicar el gasto cuando esa
   // OC ya generó su factura correspondiente.
-  const incurridoPartidas = partidas.reduce(
-    (s, p) => s + (p.costoIncurridoTotal || 0),
-    0,
-  );
-  const incurridoTotal = incurridoPartidas + gastadoFacturas;
+  // Fuente ÚNICA de las métricas de costo — ver `calcularResumenCostos`.
+  const resumenCostos = calcularResumenCostos(partidas, ocsProyecto, gastosProyecto);
+  const incurridoTotal = resumenCostos.gastado;
+  const comprometidoOC = resumenCostos.comprometidoTotal;
   const desviacion = total - incurridoTotal;
 
   return (

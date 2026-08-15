@@ -29,6 +29,17 @@ export interface FacturaFinanzas {
   fechaEmision: string;
   fechaVencimiento: string;
   estado: "Pendiente" | "Pagada" | "Anulada";
+  /**
+   * Orden de Compra asociada. 
+   * Requerido para el 3-way match (Factura contra Recepción de Bodega y OC).
+   */
+  ocId?: string;
+  /**
+   * Fecha ISO (YYYY-MM-DD) en que se registró el pago efectivo. Se estampa al
+   * marcar la factura como "Pagada" (ver `FinanzasApplicationService`); ausente
+   * en facturas creadas antes del 2026-08-13 o que aún no se han pagado.
+   */
+  fechaPago?: string;
   /** Discriminador de colección origen (solo en CxC) */
   _fuente?: "finanzas_facturacion" | "cuentas_por_cobrar";
 }

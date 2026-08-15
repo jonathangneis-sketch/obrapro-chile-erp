@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { ModuleBackBar } from "@/components/kernel/ModuleBackBar";
-export const metadata: Metadata = { title: "Capital Humano" };
+
+export const metadata: Metadata = { title: "Recursos Humanos" };
+
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <ModuleBackBar root="/dashboard/rrhh" label="Capital Humano" />
+      <ModuleBackBar root="/dashboard/rrhh" label="Recursos Humanos" />
       {children}
     </>
   );

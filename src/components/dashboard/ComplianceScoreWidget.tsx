@@ -27,9 +27,9 @@ export function ComplianceScoreWidget({
   if (registroContratistas.estado === 'danger') complianceScore -= 10;
 
   const getScoreColor = () => {
-    if (complianceScore >= 90) return "text-emerald-400 stroke-emerald-500";
-    if (complianceScore >= 70) return "text-amber-400 stroke-amber-500";
-    return "text-rose-400 stroke-rose-500";
+    if (complianceScore >= 90) return "text-emerald-600 dark:text-emerald-400 stroke-emerald-500";
+    if (complianceScore >= 70) return "text-amber-600 dark:text-amber-400 stroke-amber-500";
+    return "text-rose-600 dark:text-rose-400 stroke-rose-500";
   };
 
   const getScoreBg = () => {
@@ -53,12 +53,12 @@ export function ComplianceScoreWidget({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.4 }}
-      className={`backdrop-blur-xl border rounded-2xl shadow-xl p-5 flex flex-col justify-between h-full ${getScoreBg()}`}
+      className={`border rounded-2xl p-5 flex flex-col justify-between h-full ${getScoreBg()}`}
     >
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
           <PieChart className={getScoreColor().split(' ')[0]} size={18} />
-          <h3 className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">
+          <h3 className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-[0.14em]">
             Score Legal & Compliance
           </h3>
         </div>
@@ -67,7 +67,7 @@ export function ComplianceScoreWidget({
       <div className="flex items-center gap-4 py-2">
         <div className="relative">
           <svg className="w-20 h-20 transform -rotate-90">
-            <circle cx="40" cy="40" r={radius} stroke="currentColor" strokeWidth="6" fill="transparent" className="text-white/5" />
+            <circle cx="40" cy="40" r={radius} stroke="currentColor" strokeWidth="6" fill="transparent" className="text-black/5 dark:text-white/10" />
             <motion.circle
               initial={{ strokeDashoffset: circumference }}
               animate={{ strokeDashoffset }}
@@ -82,31 +82,31 @@ export function ComplianceScoreWidget({
         </div>
 
         <div className="flex-1 flex flex-col gap-2">
-          <div className="flex items-center justify-between bg-black/20 p-1.5 rounded border border-white/5">
+          <div className="flex items-center justify-between bg-[var(--bg-elevated)] p-1.5 rounded border border-[var(--border-subtle)]">
             <div className="flex items-center gap-1.5">
-              <ShieldAlert size={12} className="text-slate-400" />
-              <span className="text-[10px] text-slate-300">Ley Karin</span>
+              <ShieldAlert size={12} className="text-[var(--text-muted)]" />
+              <span className="text-[10px] text-[var(--text-primary)] font-medium">Ley Karin</span>
             </div>
             {getStatusIcon(leyKarin.estado)}
           </div>
-          <div className="flex items-center justify-between bg-black/20 p-1.5 rounded border border-white/5">
+          <div className="flex items-center justify-between bg-[var(--bg-elevated)] p-1.5 rounded border border-[var(--border-subtle)]">
             <div className="flex items-center gap-1.5">
-              <Users size={12} className="text-slate-400" />
-              <span className="text-[10px] text-slate-300">CPHS</span>
+              <Users size={12} className="text-[var(--text-muted)]" />
+              <span className="text-[10px] text-[var(--text-primary)] font-medium">CPHS</span>
             </div>
             {getStatusIcon(cphs.estado)}
           </div>
-          <div className="flex items-center justify-between bg-black/20 p-1.5 rounded border border-white/5">
+          <div className="flex items-center justify-between bg-[var(--bg-elevated)] p-1.5 rounded border border-[var(--border-subtle)]">
             <div className="flex items-center gap-1.5">
-              <FileText size={12} className="text-slate-400" />
-              <span className="text-[10px] text-slate-300">Libro Auxiliar</span>
+              <FileText size={12} className="text-[var(--text-muted)]" />
+              <span className="text-[10px] text-[var(--text-primary)] font-medium">Libro Auxiliar</span>
             </div>
             {getStatusIcon(libroAuxiliar.estado)}
           </div>
-          <div className="flex items-center justify-between bg-black/20 p-1.5 rounded border border-white/5">
+          <div className="flex items-center justify-between bg-[var(--bg-elevated)] p-1.5 rounded border border-[var(--border-subtle)]">
             <div className="flex items-center gap-1.5">
-              <Building2 size={12} className="text-slate-400" />
-              <span className="text-[10px] text-slate-300">Contratistas</span>
+              <Building2 size={12} className="text-[var(--text-muted)]" />
+              <span className="text-[10px] text-[var(--text-primary)] font-medium">Contratistas</span>
             </div>
             {getStatusIcon(registroContratistas.estado)}
           </div>

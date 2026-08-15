@@ -2,6 +2,7 @@
  * ObraPro Chile — Servicio: Abastecimiento (stateless, puro)
  */
 
+import { IVA_TASA } from "@/lib/kernel/constants/tributario";
 import type {
   ItemOC,
   TotalesOC,
@@ -22,7 +23,7 @@ export function calcularItemOC(
 
 export function calcularTotalesOC(items: ItemOC[]): TotalesOC {
   const subtotal = items.reduce((sum, i) => sum + i.total, 0);
-  const iva = Math.round(subtotal * 0.19);
+  const iva = Math.round(subtotal * IVA_TASA);
   return { subtotal, iva, total: subtotal + iva };
 }
 
@@ -114,51 +115,55 @@ export function formatearMonto(
 /**
  * Aprobar una Orden de Compra COMPROMETE el dinero en el presupuesto.
  *
- * ── Por qué existe (implementación real, 07-ago-2026) ───────────────────────
- * Esta función era un stub: su docstring prometía "genera la recepción en
- * Bodega e inyecta el costo comprometido en el Presupuesto Maestro", pero el
- * cuerpo solo hacía dos `console.log` y un comentario diciendo "en un entorno
- * de producción real, aquí se llama a...". El circuito Compras → Presupuesto
- * estaba abierto.
+ * ── Dual-Write (FASE A de la migración Cost Ledger) ─────────────────────────
+ * Esta función ahora ejecuta dos escrituras coordinadas:
  *
- * El efecto práctico de tenerlo abierto: el presupuesto solo se enteraba del
- * gasto cuando el material llegaba FÍSICAMENTE (vía
- * `bodegaRepository.procesarRecepcionOC`, que sí es real). Si se aprobaban
- * varias OC grandes seguidas, el presupuesto seguía viéndose sano hasta que
- * llegaban todas juntas — justo el escenario que produce un sobregiro.
+ * 1. COST LEDGER — crea CostLedgerEntry{tipo:COMPROMETIDO} por cada partida
+ *    afectada. Operación idempotente: si ya existe la clave, no duplica.
+ *    Fuente de verdad financiera trazable.
  *
- * ── Qué hace ────────────────────────────────────────────────────────────────
- * Acumula `costoComprometido` en cada partida (`presupuesto_partidas`) según
- * los ítems de la OC que declaran `partidaId`. Todo en un `writeBatch`: o se
- * aplica la OC completa o no se aplica nada, nunca a medias.
+ * 2. ROLLUP LEGACY — actualiza costoComprometido en presupuesto_partidas.
+ *    Mantiene compatibilidad con las vistas actuales que leen ese campo.
+ *    Se eliminará en Fase D de la migración cuando las vistas lean el Ledger.
  *
- * `costoComprometido` es intencionalmente un campo SEPARADO de
- * `costoIncurridoTotal` (que escribe bodegaRepository al consumir material).
- * Son dos momentos distintos del dinero y no deben sumarse en el mismo campo:
- *   - comprometido = aprobado, aún no recibido  → deja de estar disponible
- *   - incurrido    = consumido en la obra       → costo real ejecutado
- * Mezclarlos haría contar el mismo peso dos veces.
+ * El batch de rollup solo se ejecuta si el Ledger se creó exitosamente (no
+ * si fue deduplicado). Esto garantiza que no haya actualizaciones legacy
+ * huérfanas sin su correspondiente entrada en el Ledger.
  *
- * ⚠ Los ítems SIN `partidaId` no se imputan a ninguna partida (el campo es
- * opcional en `ItemOC`). Se informan en el retorno para que la UI pueda
- * advertirlo en vez de perder el dato en silencio.
+ * ── Items sin partidaId ──────────────────────────────────────────────────────
+ * Los ítems SIN partidaId NO se comprometen en el Ledger ni en el rollup.
+ * Se informan en el retorno para que el llamador pueda advertir al usuario.
+ * No se usa ningún string mágico (NO "mo_general", NO "gastos_generales").
  *
- * @returns Resumen de lo aplicado, para que el llamador informe al usuario.
+ * @returns Resumen de lo aplicado.
  */
 export async function procesarAprobacionCascade(
   ocId: string,
+  ocNumero: string,
   proyectoId: string,
+  orgId: string,
   totales: TotalesOC,
   items: ItemOC[],
+  creadoPor: string,
 ): Promise<{
   partidasAfectadas: number;
   montoComprometido: number;
   itemsSinPartida: number;
+  ledgerResults: Array<{ status: string; partidaId: string; monto: number }>;
 }> {
+  const { CostLedgerApplicationService } = await import(
+    "@/lib/finance/application/CostLedgerApplicationService"
+  );
+  const { FirestoreCostLedgerRepository } = await import(
+    "@/lib/finance/infrastructure/repositories/FirestoreCostLedgerRepository"
+  );
   const { db } = await import("@/lib/firebase");
   const { doc, writeBatch, increment, serverTimestamp } = await import(
     "firebase/firestore"
   );
+
+  const repo = new FirestoreCostLedgerRepository();
+  const appService = new CostLedgerApplicationService(repo);
 
   // Agrupar por partida: una OC puede traer varias líneas de la misma partida.
   const porPartida = new Map<string, number>();
@@ -180,36 +185,146 @@ export async function procesarAprobacionCascade(
       partidasAfectadas: 0,
       montoComprometido: 0,
       itemsSinPartida,
+      ledgerResults: [],
     };
   }
 
+  const fechaHoy = new Date().toISOString().split("T")[0];
+  const imputaciones = Array.from(porPartida.entries()).map(([partidaId, monto]) => ({
+    partidaId,
+    monto,
+  }));
+
+  // ── PASO 1: Escribir al Cost Ledger (fuente de verdad) ────────────────────
+  const ledgerResults = await appService.recordCommittedCost({
+    orgId,
+    obraId: proyectoId,
+    ocId,
+    ocNumero,
+    monto: totales.subtotal, // monto neto sin IVA
+    imputaciones,
+    fecha: fechaHoy,
+    creadoPor,
+  });
+
+  // ── PASO 2: Dual-write legacy rollup (compatibilidad backward) ─────────────
+  // Solo actualizar partidas cuya entrada del Ledger fue CREATED (no deduplicada).
+  // Esto evita que el rollup se doble si la OC se aprueba dos veces.
   const batch = writeBatch(db);
   let montoComprometido = 0;
+  const partidasActualizadas = new Set<string>();
 
-  for (const [partidaId, monto] of porPartida) {
-    batch.update(
-      doc(db, "proyectos", proyectoId, "presupuesto_partidas", partidaId),
-      {
-        costoComprometido: increment(monto),
-        actualizadoEn: serverTimestamp(),
-      },
-    );
-    montoComprometido += monto;
+  for (let i = 0; i < ledgerResults.length; i++) {
+    const resultado = ledgerResults[i];
+    const imputacion = imputaciones[i];
+
+    if (resultado.status === "CREATED") {
+      batch.update(
+        doc(db, "proyectos", proyectoId, "presupuesto_partidas", imputacion.partidaId),
+        {
+          costoComprometido: increment(imputacion.monto),
+          actualizadoEn: serverTimestamp(),
+        },
+      );
+      montoComprometido += imputacion.monto;
+      partidasActualizadas.add(imputacion.partidaId);
+    }
   }
 
-  // Marca en la OC que su compromiso ya fue aplicado. Sirve de guardia de
-  // idempotencia para el llamador: reaprobar no debe comprometer dos veces.
-  batch.update(doc(db, "ordenes_compra", ocId), {
-    compromisoAplicado: true,
-    compromisoAplicadoEn: serverTimestamp(),
+  // Marca en la OC que su compromiso fue aplicado (guarda de idempotencia legacy).
+  if (montoComprometido > 0) {
+    batch.update(doc(db, "ordenes_compra", ocId), {
+      compromisoAplicado: true,
+      compromisoAplicadoEn: serverTimestamp(),
+      montoComprometido,
+    });
+    await batch.commit();
+  }
+
+  return {
+    partidasAfectadas: partidasActualizadas.size,
     montoComprometido,
-  });
+    itemsSinPartida,
+    ledgerResults: imputaciones.map((imp, i) => ({
+      status: ledgerResults[i]?.status ?? "UNKNOWN",
+      partidaId: imp.partidaId,
+      monto: imp.monto,
+    })),
+  };
+}
+
+/**
+ * Reversa el compromiso financiero de una OC anulada.
+ * Crea entradas negativas en el Ledger y restaura el rollup legacy.
+ */
+export async function reversarCompromiso(
+  ocId: string,
+  proyectoId: string,
+  orgId: string,
+  reversadoPor: string,
+): Promise<{ revertidas: number; montoReversado: number }> {
+  const { FirestoreCostLedgerRepository } = await import(
+    "@/lib/finance/infrastructure/repositories/FirestoreCostLedgerRepository"
+  );
+  const { CostLedgerApplicationService } = await import(
+    "@/lib/finance/application/CostLedgerApplicationService"
+  );
+  const { CostEntryType, CostEntryOriginType } = await import(
+    "@/lib/finance/domain/enums/CostLedgerTypes"
+  );
+  const { db } = await import("@/lib/firebase");
+  const { doc, writeBatch, increment, serverTimestamp, getDocs, query, collection, where } =
+    await import("firebase/firestore");
+
+  const repo = new FirestoreCostLedgerRepository();
+  const appService = new CostLedgerApplicationService(repo);
+
+  // Buscar entradas COMPROMETIDO de esta OC en el Ledger
+  const q = query(
+    collection(db, "organizaciones", orgId, "cost_ledger"),
+    where("origenId", "==", ocId),
+    where("origenTipo", "==", CostEntryOriginType.OC),
+    where("tipo", "==", CostEntryType.COMPROMETIDO),
+  );
+  const snap = await getDocs(q);
+
+  if (snap.empty) {
+    return { revertidas: 0, montoReversado: 0 };
+  }
+
+  const batch = writeBatch(db);
+  let montoReversado = 0;
+
+  for (const docSnap of snap.docs) {
+    const entryData = docSnap.data() as { id: string; partidaId?: string; monto: number };
+
+    // Crear reversa en el Ledger
+    await appService.reverseEntry({
+      orgId,
+      entryId: entryData.id,
+      reversadoPor,
+    });
+
+    // Rollup legacy: deshacer el increment
+    if (entryData.partidaId) {
+      batch.update(
+        doc(db, "proyectos", proyectoId, "presupuesto_partidas", entryData.partidaId),
+        {
+          costoComprometido: increment(-entryData.monto),
+          actualizadoEn: serverTimestamp(),
+        },
+      );
+      montoReversado += entryData.monto;
+    }
+  }
 
   await batch.commit();
 
   return {
-    partidasAfectadas: porPartida.size,
-    montoComprometido,
-    itemsSinPartida,
+    revertidas: snap.size,
+    montoReversado,
   };
 }
+
+
+

@@ -7,6 +7,14 @@
 > requieren verificación contra los PDFs oficiales de SEC antes de implementación.
 > Verificar especialmente: contenidos de RIC N°5 vs N°6, existencia de RIC N°15
 > y N°19, y la asignación de generación distribuida/NetBilling entre RIC N°13 y N°18.
+>
+> ⚠️ **SEGUNDA CORRECCIÓN (2026-08-13, ver `docs/archivo/AUDITORIA_CRITICA_2026-08-13.md`):**
+> La sección §0.5 de este documento ("RIC N°15 — NO existe como pliego
+> independiente") es incorrecta. SEC sí publica oficialmente el **Pliego
+> Técnico Normativo RIC N°15 — Infraestructura para la Recarga de Vehículos
+> Eléctricos** (con versión actualizada 2024, disponible en sec.cl). No
+> eliminar las citas a RIC N°15 del motor IRVE por este motivo; sí sigue
+> pendiente verificar el contenido exacto del pliego contra el PDF oficial.
 
 ---
 

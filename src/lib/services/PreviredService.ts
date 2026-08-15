@@ -189,18 +189,41 @@ export class PreviredService {
     return { rutLimpio, dv };
   }
 
-  // Códigos Previred AFP
+  /**
+   * Código Previred de la AFP (columna 15 del archivo mensual).
+   *
+   * ⚠️ CORREGIDO 2026-08-13 (P1-6) — HABÍA DOS TABLAS CONTRADICTORIAS.
+   *
+   * Esta función tenía su propio mapa hardcodeado, distinto del que ya vive en
+   * `previredIndicadores.TASAS_AFP_VIGENTES`. Ambos alimentaban la MISMA
+   * columna del mismo archivo, según qué camino de exportación se usara
+   * (`ExportService.generatePreviredFile` usaba uno, este servicio el otro):
+   *
+   *     AFP         previredIndicadores    este mapa (antiguo)
+   *     Capital           03                      09
+   *     Cuprum            05                      03
+   *     Habitat           09                      33
+   *     PlanVital         29                      05
+   *     Uno               33                      35
+   *     Modelo            34                      34   ✓ coincidían
+   *     Provida           08                      08   ✓ coincidían
+   *
+   * Al menos una de las dos estaba mal, y un código de AFP errado hace que
+   * Previred RECHACE la planilla previsional completa de todos los trabajadores.
+   * Ningún test cubría esto.
+   *
+   * Se elimina la duplicación delegando en `previredIndicadores`, que es el
+   * archivo canónico de dominio (tiene cabecera de vigencia, fuentes citadas y
+   * tests propios).
+   *
+   * ⚠️ IMPORTANTE — ESTO ELIMINA LA CONTRADICCIÓN, NO CERTIFICA LOS CÓDIGOS.
+   * No fue posible verificar la tabla contra la especificación oficial de
+   * Previred. ANTES DE USAR EN PRODUCCIÓN hay que contrastar los 7 códigos
+   * contra el instructivo vigente de Previred y fijarlos con un test. Mientras
+   * tanto, una planilla generada por este servicio debe revisarse a mano.
+   */
   static mapAfp(afp: string): string {
-    const map: Record<string, string> = {
-      cuprum: "03",
-      habitat: "33",
-      provida: "08",
-      modelo: "34",
-      capital: "09",
-      planvital: "05",
-      uno: "35",
-    };
-    return map[(afp || "").toLowerCase()] || "00";
+    return getTasaAFP(afp)?.codigo ?? "00";
   }
 
   // Códigos Previred Isapre / Fonasa

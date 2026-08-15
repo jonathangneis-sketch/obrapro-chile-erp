@@ -28,6 +28,7 @@ import {
   Calendar,
   Building,
 } from "lucide-react";
+import { IVA_TASA } from "@/lib/kernel/constants/tributario";
 
 // ─── Flujo de estados EDP ─────────────────────────────────────────────────────
 type FlujoEdp = "borrador" | "enviado" | "aprobado_mandante" | "facturado";
@@ -292,7 +293,7 @@ export function EstadosPagoView({ projectId }: { projectId: string }) {
     }));
   };
 
-  const iva = Math.round(form.montoNetoCobrado * 0.19);
+  const iva = Math.round(form.montoNetoCobrado * IVA_TASA);
   const montoTotal = form.montoNetoCobrado + iva;
   const retencion = Math.round(
     form.montoNetoCobrado * (form.porcentajeRetencionGarantia / 100),

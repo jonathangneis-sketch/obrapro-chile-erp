@@ -1,0 +1,220 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
+import { useRouter } from "next/navigation";
+import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
+import type { Trabajador } from "@/types/rrhh";
+import { 
+  ChevronLeft, User, Briefcase, CalendarDays, Loader2, FileText, 
+  CheckCircle2, XCircle, Mail, Phone, MapPin, Building, CreditCard, HeartPulse
+} from "lucide-react";
+import Link from "next/link";
+import { toast } from "sonner";
+
+const ESTADO_CFG = {
+  activo:      { label: "Activo",       icon: CheckCircle2, classes: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" },
+  inactivo:    { label: "Inactivo",     icon: XCircle,      classes: "bg-slate-500/10 text-slate-500 border-slate-500/20" },
+  finiquitado: { label: "Finiquitado",  icon: XCircle,      classes: "bg-red-500/10 text-red-600 border-red-500/20" },
+  licencia:    { label: "Con Licencia", icon: CheckCircle2, classes: "bg-amber-500/10 text-amber-600 border-amber-500/20" },
+} as const;
+
+export default function TrabajadorDetailPage({ params }: { params: { id: string } }) {
+  const { sesion } = useAuth();
+  const router = useRouter();
+  const [trabajador, setTrabajador] = useState<Trabajador | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!sesion?.organizationId || !params.id) return;
+    rrhhDocumentosApplicationService.listTrabajadores(sesion.organizationId)
+      .then(lista => {
+        const t = lista.find(x => x.id === params.id);
+        if (t) setTrabajador(t);
+        else toast.error("Trabajador no encontrado");
+      })
+      .catch(() => toast.error("Error al cargar perfil"))
+      .finally(() => setLoading(false));
+  }, [sesion, params.id]);
+
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh]">
+        <Loader2 size={32} className="animate-spin text-blue-500 mb-4" />
+        <p className="text-[var(--text-secondary)]">Cargando expediente...</p>
+      </div>
+    );
+  }
+
+  if (!trabajador) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh]">
+        <User size={48} className="text-[var(--text-muted)] mb-4" />
+        <h1 className="text-xl font-bold text-[var(--text-primary)]">Trabajador no encontrado</h1>
+        <Link href="/dashboard/rrhh/trabajadores" className="mt-4 text-blue-500 hover:underline">
+          Volver al directorio
+        </Link>
+      </div>
+    );
+  }
+
+  const estado = (trabajador.estado ?? "inactivo") as keyof typeof ESTADO_CFG;
+  const cfg = ESTADO_CFG[estado] ?? ESTADO_CFG.inactivo;
+  const EstIcon = cfg.icon;
+
+  const getFecha = (t: any) => {
+    if (!t) return "—";
+    if (t.toDate) return t.toDate().toLocaleDateString("es-CL");
+    try { return new Date(t).toLocaleDateString("es-CL"); } catch { return "—"; }
+  };
+
+  const getMesDia = (t: any) => {
+    if (!t) return "—";
+    const date = t.toDate ? t.toDate() : new Date(t);
+    return date.toLocaleDateString("es-CL", { day: 'numeric', month: 'long' });
+  };
+
+  return (
+    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] pb-24 font-sans">
+      <div className="border-b border-[var(--border-default)] bg-[var(--bg-surface)]/80 backdrop-blur-md sticky top-0 z-40">
+        <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
+          <div className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
+            <Link href="/dashboard/rrhh" className="hover:text-[var(--text-primary)] transition-colors">RRHH</Link>
+            <ChevronLeft size={14} className="mx-1" />
+            <Link href="/dashboard/rrhh/trabajadores" className="hover:text-[var(--text-primary)] transition-colors">Directorio</Link>
+            <ChevronLeft size={14} className="mx-1 rotate-180" />
+            <span className="text-[var(--text-primary)] font-semibold truncate max-w-[200px]">
+              Ficha del Empleado
+            </span>
+          </div>
+          <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border ${cfg.classes}`}>
+            <EstIcon size={14} />
+            {cfg.label}
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-6xl mx-auto px-6 pt-8 space-y-6">
+        
+        {/* Banner Superior - Perfil Corto */}
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl p-6 flex flex-col md:flex-row gap-6 items-start">
+          <div className="w-24 h-24 rounded-full bg-blue-500/10 text-blue-600 flex items-center justify-center text-4xl font-black shrink-0">
+            {trabajador.nombres?.[0]?.toUpperCase() ?? "?"}
+          </div>
+          <div className="flex-1 min-w-0">
+            <h1 className="text-3xl font-bold text-[var(--text-primary)] truncate uppercase">
+              {trabajador.nombres} {trabajador.apellidos}
+            </h1>
+            <p className="text-lg font-medium text-[var(--text-secondary)] mt-1">{trabajador.cargoId}</p>
+            <p className="text-sm text-[var(--text-muted)] mt-0.5">{trabajador.profesion || "Sin profesión"}</p>
+            <div className="flex flex-wrap items-center gap-4 mt-3 text-sm text-[var(--text-secondary)]">
+              <span className="flex items-center gap-1.5 bg-[var(--bg-base)] px-2.5 py-1 rounded-md border border-[var(--border-default)]">
+                <CalendarDays size={14} className="text-blue-500" /> Ingreso: {getFecha(trabajador.fechaIngreso)}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-3 min-w-[250px] bg-[var(--bg-base)] p-4 rounded-xl border border-[var(--border-default)]">
+            <div className="flex justify-between items-center text-sm">
+              <span className="text-[var(--text-muted)] flex items-center gap-2"><Phone size={14}/> Teléfono Empresa</span>
+              <span className="font-semibold">{trabajador.telefonoEmpresa || "—"}</span>
+            </div>
+            <div className="flex justify-between items-center text-sm">
+              <span className="text-[var(--text-muted)] flex items-center gap-2"><Mail size={14}/> Email Empresa</span>
+              <span className="font-semibold truncate max-w-[130px]" title={trabajador.emailEmpresa}>{trabajador.emailEmpresa || "—"}</span>
+            </div>
+            <div className="flex justify-between items-center text-sm">
+              <span className="text-[var(--text-muted)] flex items-center gap-2"><Building size={14}/> Anexo</span>
+              <span className="font-semibold">{trabajador.anexo || "—"}</span>
+            </div>
+            <div className="flex justify-between items-center text-sm">
+              <span className="text-[var(--text-muted)] flex items-center gap-2"><CalendarDays size={14}/> Cumpleaños</span>
+              <span className="font-semibold">{getMesDia(trabajador.fechaNacimiento)}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Layout de 2 columnas para toda la info */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          
+          {/* COLUMNA IZQUIERDA */}
+          <div className="space-y-6">
+            
+            <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
+              <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
+                <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">Información Básica</h3>
+              </div>
+              <div className="p-6 grid grid-cols-2 gap-x-4 gap-y-5">
+                <div><p className="text-xs text-[var(--text-muted)] mb-1">RUT</p><p className="font-semibold text-sm">{trabajador.rut}</p></div>
+                <div><p className="text-xs text-[var(--text-muted)] mb-1">Profesión</p><p className="font-semibold text-sm">{trabajador.profesion || "Sin profesión"}</p></div>
+                <div><p className="text-xs text-[var(--text-muted)] mb-1">Cargo</p><p className="font-semibold text-sm">{trabajador.cargoId}</p></div>
+                <div><p className="text-xs text-[var(--text-muted)] mb-1">Fecha de Nacimiento</p><p className="font-semibold text-sm">{getFecha(trabajador.fechaNacimiento)}</p></div>
+                <div><p className="text-xs text-[var(--text-muted)] mb-1">Nacionalidad</p><p className="font-semibold text-sm">{trabajador.nacionalidad || "Chilena"}</p></div>
+                <div><p className="text-xs text-[var(--text-muted)] mb-1">Estado Civil</p><p className="font-semibold text-sm capitalize">{trabajador.estadoCivil || "—"}</p></div>
+                <div><p className="text-xs text-[var(--text-muted)] mb-1">Sexo</p><p className="font-semibold text-sm capitalize">{trabajador.sexo || "—"}</p></div>
+                <div><p className="text-xs text-[var(--text-muted)] mb-1">Género</p><p className="font-semibold text-sm capitalize">{trabajador.genero || "—"}</p></div>
+              </div>
+            </div>
+
+            <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
+              <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
+                <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">Información de Contacto</h3>
+              </div>
+              <div className="p-6 grid grid-cols-2 gap-x-4 gap-y-5">
+                <div className="col-span-2"><p className="text-xs text-[var(--text-muted)] mb-1">Email</p><p className="font-semibold text-sm">{trabajador.emailPersonal || trabajador.emailEmpresa || "—"}</p></div>
+                <div><p className="text-xs text-[var(--text-muted)] mb-1">Teléfono</p><p className="font-semibold text-sm">{trabajador.telefonoPersonal || "—"}</p></div>
+                <div className="col-span-2"><p className="text-xs text-[var(--text-muted)] mb-1">Dirección</p><p className="font-semibold text-sm">{trabajador.direccion || "—"}</p></div>
+                <div><p className="text-xs text-[var(--text-muted)] mb-1">Comuna</p><p className="font-semibold text-sm">{trabajador.comuna || "—"}</p></div>
+                <div><p className="text-xs text-[var(--text-muted)] mb-1">Ciudad</p><p className="font-semibold text-sm">{trabajador.ciudad || "—"}</p></div>
+                <div><p className="text-xs text-[var(--text-muted)] mb-1">Teléfono Emergencia</p><p className="font-semibold text-sm text-rose-500">{trabajador.contactoEmergencia?.telefono || "—"}</p></div>
+                <div><p className="text-xs text-[var(--text-muted)] mb-1">Contacto Emergencia</p><p className="font-semibold text-sm">{trabajador.contactoEmergencia?.nombre || "—"}</p></div>
+              </div>
+            </div>
+
+          </div>
+
+          {/* COLUMNA DERECHA */}
+          <div className="space-y-6">
+
+            <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
+              <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
+                <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">Información Bancaria</h3>
+              </div>
+              <div className="p-6 grid grid-cols-2 gap-x-4 gap-y-5">
+                <div><p className="text-xs text-[var(--text-muted)] mb-1">Banco</p><p className="font-semibold text-sm">{trabajador.datosBancarios?.banco || "—"}</p></div>
+                <div><p className="text-xs text-[var(--text-muted)] mb-1">Tipo de Cuenta</p><p className="font-semibold text-sm capitalize">{trabajador.datosBancarios?.tipoCuenta?.replace('_', ' ') || "—"}</p></div>
+                <div className="col-span-2"><p className="text-xs text-[var(--text-muted)] mb-1">Número Cuenta</p><p className="font-semibold text-sm tracking-widest">{trabajador.datosBancarios?.numeroCuenta || "—"}</p></div>
+              </div>
+            </div>
+
+            <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
+              <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
+                <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">Información Previsional y Salud</h3>
+              </div>
+              <div className="p-6 grid grid-cols-2 gap-x-4 gap-y-5">
+                <div><p className="text-xs text-[var(--text-muted)] mb-1">Régimen Previsional</p><p className="font-semibold text-sm uppercase">AFP</p></div>
+                <div><p className="text-xs text-[var(--text-muted)] mb-1">Previsión</p><p className="font-semibold text-sm capitalize">{trabajador.afp || "—"}</p></div>
+                <div><p className="text-xs text-[var(--text-muted)] mb-1">Salud</p><p className="font-semibold text-sm capitalize">{trabajador.prevision || "—"}</p></div>
+                <div className="col-span-2"><p className="text-xs text-[var(--text-muted)] mb-1">Plan de Salud</p><p className="font-semibold text-sm">{trabajador.planSalud || "No tiene plan de salud"}</p></div>
+                <div><p className="text-xs text-[var(--text-muted)] mb-1">Valor plan</p><p className="font-semibold text-sm">{trabajador.valorPlanSalud ? trabajador.valorPlanSalud.toFixed(8) : "0.00000000"}</p></div>
+                <div><p className="text-xs text-[var(--text-muted)] mb-1">Cargas Familiares</p><p className="font-semibold text-sm">{trabajador.asignacionFamiliar?.numeroCargas || 0}</p></div>
+              </div>
+            </div>
+
+            <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
+              <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
+                <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">Información Adicional</h3>
+              </div>
+              <div className="p-6 space-y-5">
+                <div><p className="text-xs text-[var(--text-muted)] mb-1">Acerca del Empleado</p><p className="text-sm text-[var(--text-secondary)]">{trabajador.acercaDe || "Sin información adicional."}</p></div>
+                <div><p className="text-xs text-[var(--text-muted)] mb-1">Enfermedad o Alergias</p><p className="text-sm text-[var(--text-secondary)]">{trabajador.alergiasEnfermedades || "Ninguna registrada."}</p></div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+  );
+}

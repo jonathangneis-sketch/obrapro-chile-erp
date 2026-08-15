@@ -29,6 +29,32 @@ export interface SeguridadTrabajador {
   }[];
 }
 
+/**
+ * Mapa `documentos` que vive dentro del documento `trabajadores/{id}`.
+ *
+ * Lo escriben `RRHHDocumentosRepository.saveContractPDF` / `saveODIPDF` /
+ * `saveEPPPDF` / `saveFiniquitoPDF`, cada uno con su tripleta
+ * `<tipo>Url` / `<tipo>Hash` / `<tipo>Fecha`. Todas las claves son
+ * opcionales porque un trabajador recién creado no tiene ninguna.
+ *
+ * Tipado explícitamente el 2026-08-13: `getDocumentosByTrabajador` devolvía
+ * `Promise<any>`, lo que dejaba sin verificación a todos sus consumidores.
+ */
+export interface DocumentosTrabajador {
+  contratoUrl?: string;
+  contratoHash?: string;
+  contratoFecha?: Timestamp;
+  finiquitoUrl?: string;
+  finiquitoHash?: string;
+  finiquitoFecha?: Timestamp;
+  odiUrl?: string;
+  odiHash?: string;
+  odiFecha?: Timestamp;
+  eppUrl?: string;
+  eppHash?: string;
+  eppFecha?: Timestamp;
+}
+
 export interface Trabajador {
   id: string; // RUT sin puntos y con guión
   organizationId: string;
@@ -49,9 +75,23 @@ export interface Trabajador {
   nacionalidad?: string;
   fechaNacimiento?: Timestamp;
   estadoCivil?: "soltero" | "casado" | "viudo" | "divorciado" | "conviviente_civil";
+  sexo?: "masculino" | "femenino" | "otro";
+  genero?: string;
+  profesion?: string;
   jornada?: "ordinaria" | "parcial" | "excepcional";
   tipoVisa?: "temporal" | "contrato" | "residencia";
   vencimientoVisa?: Timestamp;
+
+  // Contacto y Ubicación
+  emailEmpresa?: string;
+  telefonoEmpresa?: string;
+  anexo?: string;
+  emailPersonal?: string;
+  telefonoPersonal?: string;
+  direccion?: string;
+  comuna?: string;
+  ciudad?: string;
+
   datosBancarios?: {
     banco: string;
     tipoCuenta: "corriente" | "vista" | "ahorro" | "rut";
@@ -63,9 +103,15 @@ export interface Trabajador {
     parentesco: string;
   };
   asignacionFamiliar?: {
-    tramo: "A" | "B" | "C" | "D";
+    tramo: "A" | "B" | "C" | "D" | "NO";
     numeroCargas: number;
   };
+  planSalud?: string;
+  valorPlanSalud?: number;
+  
+  // Información Adicional
+  alergiasEnfermedades?: string;
+  acercaDe?: string;
 
   /**
    * Indica si el cargo está calificado como Trabajo Pesado (DS 71),
@@ -129,6 +175,8 @@ export interface ContratoTrabajo {
   }[];
   documentoUrl?: string;
   creadoEn?: Timestamp;
+  firmadaEn?: string;
+  firmaIp?: string;
 }
 
 /**
@@ -284,6 +332,8 @@ export interface Finiquito {
   total: number;
   firmado: boolean;
   urlDocumento?: string;
+  firmadaEn?: string;
+  firmaIp?: string;
 }
 
 export interface RegistroAsistenciaMensual {

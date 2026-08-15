@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
+import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
 import type {
   FacturaFinanzas,
   FacturaInput,
@@ -62,7 +62,7 @@ export default function FacturacionPage() {
 
     const fetchData = async () => {
       try {
-        const docs = await FinanzasRepository.getFacturas(
+        const docs = await finanzasApplicationService.listarFacturas(
           sesion.organizationId,
         );
         docs.sort(
@@ -105,8 +105,7 @@ export default function FacturacionPage() {
 
     setSaving(true);
     try {
-      const nueva = await FinanzasRepository.crearFactura(
-        sesion.organizationId,
+      const nueva = await finanzasApplicationService.crearFacturaValidada(
         {
           numeroFactura: formData.numeroFactura!,
           entidad: formData.entidad!,
@@ -121,6 +120,7 @@ export default function FacturacionPage() {
               .slice(0, 10),
           estado: (formData.estado as FacturaFinanzas["estado"]) ?? "Pendiente",
         },
+        sesion.organizationId,
       );
       setItems((prev) => [nueva, ...prev]);
       setShowForm(false);
@@ -136,9 +136,13 @@ export default function FacturacionPage() {
         estado: "Pendiente",
       });
     } catch (error) {
-      console.error("Error guardando factura", error);
+      // El service valida número, monto > 0 y coherencia de fechas antes de
+      // escribir, así que su mensaje es accionable para el usuario — se muestra
+      // tal cual en vez de un texto genérico.
       toast.error(
-        "No se pudo guardar la factura. No se registró nada — revisa los datos e inténtalo de nuevo.",
+        error instanceof Error
+          ? error.message
+          : "No se pudo guardar la factura. No se registró nada — revisa los datos e inténtalo de nuevo.",
       );
     } finally {
       setSaving(false);
@@ -146,20 +150,26 @@ export default function FacturacionPage() {
   };
 
   const updateEstado = async (
-    id: string,
+    factura: FacturaFinanzas,
     nuevoEstado: "Pagada" | "Anulada",
   ) => {
     if (!sesion?.organizationId) return;
     try {
-      await FinanzasRepository.actualizarFactura(id, { estado: nuevoEstado });
+      await finanzasApplicationService.actualizarEstadoFactura(
+        factura,
+        nuevoEstado,
+      );
       setItems((prev) =>
-        prev.map((it) => (it.id === id ? { ...it, estado: nuevoEstado } : it)),
+        prev.map((it) =>
+          it.id === factura.id ? { ...it, estado: nuevoEstado } : it,
+        ),
       );
       toast.success(`Factura marcada como ${nuevoEstado}.`);
     } catch (error) {
-      console.error("Error actualizando", error);
       toast.error(
-        `No se pudo marcar la factura como ${nuevoEstado}. El estado no cambió — vuelve a intentarlo.`,
+        error instanceof Error
+          ? error.message
+          : `No se pudo marcar la factura como ${nuevoEstado}. El estado no cambió — vuelve a intentarlo.`,
       );
     }
   };
@@ -470,7 +480,7 @@ export default function FacturacionPage() {
                         <td className="px-6 py-4">
                           {item.estado === "Pendiente" ? (
                             <button
-                              onClick={() => updateEstado(item.id, "Pagada")}
+                              onClick={() => updateEstado(item, "Pagada")}
                               className="px-3 py-1.5 border-2 border-emerald-500 text-emerald-500 hover:bg-emerald-500 hover:text-white rounded-lg text-[11px] font-bold transition-colors"
                             >
                               Liquidar

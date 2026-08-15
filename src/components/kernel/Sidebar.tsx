@@ -45,6 +45,7 @@ import {
   Gavel,
   Ruler,
   FileOutput,
+  ShoppingCart,
 } from "lucide-react";
 
 // ── Tipos ──────────────────────────────────────────────────────────────────
@@ -195,21 +196,46 @@ const MAIN_NAV: NavItem[] = [
     href: "/dashboard/crm",
     badge: "pro",
   },
+
   {
-    id: "activos",
-    name: "Activos y Flota",
+    id: "sec_abastecimiento",
+    name: "Cadena de Suministro",
+    icon: Package,
+    isSection: true,
+    description: "Abastecimiento, contratos y activos",
+    accent: "amber",
+  },
+  {
+    id: "ordenes-compra",
+    name: "Órdenes de Compra",
+    icon: ShoppingCart,
+    permission: "abastecimiento",
+    href: "/dashboard/abastecimiento/ordenes-compra",
+    badge: "pro",
+  },
+  {
+    id: "proveedores",
+    name: "Red de Proveedores",
+    icon: Users,
+    permission: "abastecimiento",
+    href: "/dashboard/abastecimiento/proveedores",
+    badge: "core",
+  },
+  {
+    id: "bodega-central",
+    name: "Bodega y Activos",
     icon: Truck,
-    permission: "activos",
-    href: "/dashboard/activos",
+    permission: "abastecimiento",
+    href: "/dashboard/abastecimiento/bodega-central",
     badge: "pro",
   },
 
   {
     id: "sec_empresa",
-    name: "Administración Corporativa",
+    name: "Administración y Finanzas",
     icon: Building2,
     isSection: true,
-    description: "Personal, finanzas y cumplimiento legal",
+    description: "Personal y finanzas",
     accent: "emerald",
   },
   {
@@ -226,14 +252,6 @@ const MAIN_NAV: NavItem[] = [
     icon: DollarSign,
     permission: "finanzas",
     href: "/dashboard/finanzas",
-    badge: "pro",
-  },
-  {
-    id: "legal",
-    name: "Legal y Permisos DOM",
-    icon: ShieldCheck,
-    permission: "legal",
-    href: "/dashboard/legal",
     badge: "pro",
   },
 
@@ -356,6 +374,12 @@ const PROJECT_GROUPS: ProjectGroup[] = [
     href: (id) => `/dashboard/proyectos/${id}/ejecucion`,
   },
   {
+    id: "subcontratos",
+    name: "Gestión de Subcontratos",
+    icon: Users,
+    href: (id) => `/dashboard/proyectos/${id}/subcontratos`,
+  },
+  {
     id: "calidad",
     name: "Calidad y Prevención",
     icon: ShieldCheck,
@@ -383,8 +407,14 @@ const PROJECT_GROUPS: ProjectGroup[] = [
     href: (id) => `/dashboard/proyectos/${id}/finanzas`,
   },
   {
+    id: "estados-pago",
+    name: "Estados de Pago",
+    icon: DollarSign,
+    href: (id) => `/dashboard/proyectos/${id}/estados-pago`,
+  },
+  {
     id: "documentacion",
-    name: "Documentación Legal",
+    name: "Permisos DOM y Docs",
     icon: FolderOpen,
     href: (id) => `/dashboard/proyectos/${id}/documentacion`,
   },

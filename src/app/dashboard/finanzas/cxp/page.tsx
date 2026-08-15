@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast, Toaster } from "sonner";
 import { motion } from "framer-motion";
-import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
+import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
 import { ArrowDownLeft, Search, Wallet, Clock3, CheckCircle2, Loader2 } from "lucide-react";
 
 interface ErrorBoundaryProps { children: React.ReactNode; }
@@ -55,7 +55,8 @@ function CxpModule() {
       setLoading(false);
       return;
     }
-    FinanzasRepository.getFacturasRecibidas(organizationId)
+    finanzasApplicationService
+      .listarFacturasRecibidas(organizationId)
       .then((docs) => {
         setFacturas(
           docs.map((f) => ({
@@ -78,12 +79,15 @@ function CxpModule() {
   const marcarPagada = async (f: FacturaRecibida) => {
     setPagando(f.id);
     try {
-      await FinanzasRepository.actualizarFactura(f.id, { estado: "Pagada" });
+      await finanzasApplicationService.marcarFacturaPagada(f);
       setFacturas((prev) => prev.map((x) => (x.id === f.id ? { ...x, estado: "Pagada" } : x)));
       toast.success(`Factura ${f.numeroFactura} marcada como pagada.`);
     } catch (error) {
-      console.error("Error marcando como pagada:", error);
-      toast.error("No se pudo actualizar. El estado no cambió.");
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "No se pudo actualizar. El estado no cambió.",
+      );
     } finally {
       setPagando(null);
     }

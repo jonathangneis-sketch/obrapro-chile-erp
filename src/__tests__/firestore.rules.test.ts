@@ -993,4 +993,117 @@ describe("ObraPro Firestore Security Rules", () => {
       );
     });
   });
+
+  describe("Cost Ledger y Obra Forecast (G-03 Tenant Isolation)", () => {
+    it("PERMITE a un owner crear una entrada en cost_ledger si orgId coincide y tiene rol financiero", async () => {
+      await assertSucceeds(
+        ctxOwnerA()
+          .collection("organizaciones")
+          .doc(ORG_A)
+          .collection("cost_ledger")
+          .doc("entry1")
+          .set({
+            id: "entry1",
+            orgId: ORG_A,
+            obraId: "O-1",
+            tipo: "COMPROMETIDO",
+            categoria: "MATERIALES",
+            monto: { amount: 1000, currency: "CLP" },
+            signo: 1,
+            origenTipo: "OC",
+            origenId: "OC-1",
+            fecha: "2026-08-01",
+            creadoPor: OWNER_A,
+            idempotencyKey: "abc",
+          }),
+      );
+    });
+
+    it("RECHAZA a un owner crear una entrada en cost_ledger si intenta inyectar datos en otra orgId (Tenant Isolation)", async () => {
+      await assertFails(
+        ctxOwnerA()
+          .collection("organizaciones")
+          .doc(ORG_B)
+          .collection("cost_ledger")
+          .doc("entry1")
+          .set({
+            id: "entry1",
+            orgId: ORG_B,
+            obraId: "O-1",
+            tipo: "COMPROMETIDO",
+            categoria: "MATERIALES",
+            monto: { amount: 1000, currency: "CLP" },
+            signo: 1,
+            origenTipo: "OC",
+            origenId: "OC-1",
+            fecha: "2026-08-01",
+            creadoPor: OWNER_A,
+            idempotencyKey: "abc",
+          }),
+      );
+    });
+
+    it("RECHAZA borrar entradas de cost_ledger (inmutabilidad)", async () => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await ctx
+          .firestore()
+          .collection("organizaciones")
+          .doc(ORG_A)
+          .collection("cost_ledger")
+          .doc("entry2")
+          .set({ orgId: ORG_A, monto: 1000 });
+      });
+
+      await assertFails(
+        ctxOwnerA()
+          .collection("organizaciones")
+          .doc(ORG_A)
+          .collection("cost_ledger")
+          .doc("entry2")
+          .delete(),
+      );
+    });
+
+    it("PERMITE leer y actualizar obra_forecast a un editor con rol de GERENTE_PROYECTO", async () => {
+      // Necesitamos un contexto con GERENTE_PROYECTO
+      const ctxGerente = testEnv.authenticatedContext("user-gerente", {
+        organizationId: ORG_A,
+        role: "editor",
+        rolAplicacion: "GERENTE_PROYECTO",
+      }).firestore();
+
+      await assertSucceeds(
+        ctxGerente
+          .collection("organizaciones")
+          .doc(ORG_A)
+          .collection("obra_forecast")
+          .doc("O-1")
+          .set({
+            orgId: ORG_A,
+            bac: { amount: 1000, currency: "CLP" },
+          }),
+      );
+    });
+
+    it("RECHAZA a un usuario de ORG_A leer el cost_ledger de ORG_B", async () => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await ctx
+          .firestore()
+          .collection("organizaciones")
+          .doc(ORG_B)
+          .collection("cost_ledger")
+          .doc("secret-entry")
+          .set({ orgId: ORG_B, monto: 50000 });
+      });
+
+      await assertFails(
+        ctxOwnerA()
+          .collection("organizaciones")
+          .doc(ORG_B)
+          .collection("cost_ledger")
+          .doc("secret-entry")
+          .get(),
+      );
+    });
+  });
 });

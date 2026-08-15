@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { Shield, EyeOff, CheckCircle2, Lock, Search } from "lucide-react";
 import { LeyKarinRepo } from "@/lib/repositories/LeyKarinRepo";
@@ -9,7 +10,23 @@ import { auth } from "@/lib/firebase";
 import { toast } from "sonner";
 import { Timestamp } from "firebase/firestore";
 
-export default function DenunciaAnonymaPage() {
+function DenunciaAnonymaContent() {
+  /**
+   * Organización de destino de la denuncia.
+   *
+   * ⚠️ CORREGIDO 2026-08-13: estaba hardcodeado como `'org_1'`, de modo que
+   * TODAS las denuncias de TODAS las empresas se escribían en una organización
+   * ficticia. Ninguna empresa real podía ver ni instruir las denuncias de sus
+   * propios trabajadores — el canal de la Ley N°21.643 estaba efectivamente
+   * inoperativo en producción, aunque el formulario respondiera "recibida".
+   *
+   * Ahora se toma de la URL (`/denuncia-karin?org=<organizationId>`), que es el
+   * enlace que cada empresa publica en su Reglamento Interno y cartelera. Si
+   * falta, se rechaza en vez de escribir a una organización equivocada.
+   */
+  const searchParams = useSearchParams();
+  const organizacionId = searchParams.get("org");
+
   const [paso, setPaso] = useState<'opciones' | 'formulario' | 'seguimiento' | 'exito'>('opciones');
   const [tokenObtenido, setTokenObtenido] = useState("");
   
@@ -28,12 +45,18 @@ export default function DenunciaAnonymaPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!organizacionId) {
+      toast.error(
+        "Enlace incompleto: falta la empresa de destino. Usa el enlace publicado por tu empleador.",
+      );
+      return;
+    }
     setLoading(true);
     try {
       const user = auth.currentUser;
       const idToken = user ? await user.getIdToken() : null;
       const token = await createDenunciaAction(idToken, {
-        organizacionId: 'org_1', // En un entorno real se inyecta desde la URL o selección
+        organizacionId,
         tipo: formData.tipo,
         anonima: true,
         denunciadoNombre: formData.denunciadoNombre,
@@ -202,5 +225,13 @@ export default function DenunciaAnonymaPage() {
         </motion.div>
       </div>
     </div>
+  );
+}
+
+export default function DenunciaAnonymaPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center p-4">Cargando...</div>}>
+      <DenunciaAnonymaContent />
+    </Suspense>
   );
 }

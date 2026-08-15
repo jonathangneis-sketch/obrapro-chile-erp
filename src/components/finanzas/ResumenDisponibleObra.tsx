@@ -33,45 +33,184 @@ import { TrendingDown, AlertTriangle } from "lucide-react";
 export interface PartidaCostos {
   cantidad: number;
   precioUnitario: number;
+  /**
+   * @deprecated Como fuente de verdad. Se conserva solo como caché para el
+   * Cost Ledger y la trazabilidad — ver la nota "Fuente única" más abajo.
+   * El comprometido que muestra la UI se DERIVA de los ítems de OC.
+   */
   costoComprometido?: number;
   costoIncurridoTotal?: number;
+}
+
+/** Ítem de OC, en la forma mínima que necesita el cálculo. */
+export interface ItemOCCostos {
+  partidaId?: string;
+  cantidad: number;
+  precioUnitario: number;
+  /** Porcentaje 0-100. */
+  descuento?: number;
+  cantidadRecibidaAcumulada?: number;
+}
+
+/** OC en la forma mínima que necesita el cálculo. */
+export interface OrdenCompraCostos {
+  estado: string;
+  items: ItemOCCostos[];
+}
+
+/** Gasto (factura/boleta) en la forma mínima que necesita el cálculo. */
+export interface GastoCostos {
+  montoNeto: number;
+  /** OC de origen. Si existe, su costo YA entró por bodega: no se vuelve a sumar. */
+  ocId?: string;
 }
 
 export interface ResumenCostos {
   /** Costo directo presupuestado (Σ cantidad × precio unitario). */
   presupuestado: number;
-  /** Aprobado en OC y aún no recibido/consumido. */
+  /** Comprometido imputado a una partida del presupuesto. */
+  comprometidoImputado: number;
+  /** Comprometido de ítems de OC SIN partidaId — dinero real, sin imputar. */
+  comprometidoSinImputar: number;
+  /** Total comprometido. Alias histórico: `comprometido`. */
+  comprometidoTotal: number;
+  /** @deprecated Usar `comprometidoTotal`. Se mantiene por compatibilidad. */
   comprometido: number;
   /** Consumido realmente en obra. */
   gastado: number;
-  /** presupuestado − comprometido − gastado. Puede ser negativo. */
+  /** presupuestado − comprometidoTotal − gastado. Puede ser negativo. */
   disponible: number;
   /** Porcentaje del costo directo ya usado (comprometido + gastado). */
   consumidoPct: number;
 }
 
 /**
- * Calcula el resumen. Exportado aparte de la UI para poder testearlo sin
- * montar React.
+ * Estados de OC que comprometen presupuesto.
+ *
+ * OJO: NO incluye `PENDIENTE_APROBACION`. El compromiso nace con la aprobación
+ * (`procesarAprobacionCascade` corre al pasar a APROBADA); una OC que aún espera
+ * visto bueno no ha comprometido nada y contarla infla el consumido. El código
+ * anterior usaba `estado !== "BORRADOR" && estado !== "ANULADA"`, que sí la
+ * incluía.
+ *
+ * `RECEPCIONADA` sí está: no hace falta excluirla porque sus ítems tendrán
+ * `cantidadRecibidaAcumulada === cantidad` y aportarán 0 pendiente. Esa es la
+ * ventaja de derivar en vez de acumular — el número se corrige solo.
+ */
+const ESTADOS_QUE_COMPROMETEN = [
+  "APROBADA",
+  "ENVIADA",
+  "RECEPCIONADA_PARCIAL",
+  "RECEPCIONADA",
+];
+
+/** Valor neto de un ítem: cantidad × precio × (1 − descuento). Sin IVA. */
+function valorNeto(cantidad: number, precioUnitario: number, descuento = 0): number {
+  return cantidad * precioUnitario * (1 - descuento / 100);
+}
+
+/**
+ * Fuente ÚNICA de las métricas de costo de obra.
+ *
+ * ── Por qué esta función es la única implementación (2026-08-13) ─────────────
+ * Existían TRES cálculos distintos del mismo par comprometido/incurrido —aquí,
+ * en `finanzas/presupuestos/page.tsx` y en `PanelPresupuestoMaestro`— con
+ * criterios incompatibles entre sí:
+ *
+ *   · IVA: aquí neto, en las otras dos `oc.total` (con IVA) → 19% de diferencia
+ *     sistemática entre pantallas para la misma obra.
+ *   · Universo: aquí solo lo imputado a partida; en las otras la OC completa.
+ *   · Liberación: en las otras, una OC ya recepcionada y consumida seguía
+ *     contando como comprometida para siempre.
+ *   · Doble conteo: en las otras, `costoIncurridoTotal` (consumo de bodega)
+ *     + `gastos.montoNeto` (la factura de ESE MISMO material) se sumaban juntos.
+ *
+ * Reglas que aplica ahora, y por qué:
+ *
+ * 1. TODO EN NETO. El IVA es crédito fiscal recuperable, no costo de obra.
+ * 2. COMPROMETIDO = lo aprobado y AÚN NO RECIBIDO. Se deriva de los ítems de
+ *    OC (`cantidad − cantidadRecibidaAcumulada`), no del rollup persistido
+ *    `costoComprometido`. Un valor derivado no puede driftear: se recalcula del
+ *    dato origen cada vez. El rollup queda como caché para el Cost Ledger.
+ * 3. INCURRIDO = consumo imputado a partida
+ *              + facturas SIN `ocId` (servicios, subcontratos, fletes: no
+ *                entran por bodega, así que no están en `costoIncurridoTotal`)
+ *              + lo ya recibido de ítems de OC SIN `partidaId` (no pueden
+ *                imputarse a ninguna partida, y su factura queda filtrada por
+ *                tener `ocId` — sin esto se perderían).
+ *    Las facturas CON `ocId` no se suman: su costo ya entró por el consumo de
+ *    bodega. Sumarlas sería contar el mismo peso dos veces.
+ *
+ * Es una función pura: se testea sin React ni Firestore.
+ *
+ * @param ocs   Si se omite, el comprometido cae al rollup persistido (modo
+ *              degradado, para llamadores que aún no cargan OC).
+ * @param gastos Si se omite, no se suman facturas.
  */
 export function calcularResumenCostos(
   partidas: PartidaCostos[],
+  ocs?: OrdenCompraCostos[],
+  gastos?: GastoCostos[],
 ): ResumenCostos {
   let presupuestado = 0;
-  let comprometido = 0;
   let gastado = 0;
+  let comprometidoRollup = 0;
 
   for (const p of partidas) {
     presupuestado += p.cantidad * p.precioUnitario;
-    comprometido += p.costoComprometido ?? 0;
     gastado += p.costoIncurridoTotal ?? 0;
+    comprometidoRollup += p.costoComprometido ?? 0;
   }
 
-  const disponible = presupuestado - comprometido - gastado;
-  const consumidoPct =
-    presupuestado > 0 ? ((comprometido + gastado) / presupuestado) * 100 : 0;
+  let comprometidoImputado = 0;
+  let comprometidoSinImputar = 0;
 
-  return { presupuestado, comprometido, gastado, disponible, consumidoPct };
+  if (ocs) {
+    for (const oc of ocs) {
+      if (!ESTADOS_QUE_COMPROMETEN.includes(oc.estado)) continue;
+      for (const item of oc.items ?? []) {
+        const recibido = item.cantidadRecibidaAcumulada ?? 0;
+        const pendiente = Math.max(0, item.cantidad - recibido);
+        const compromiso = valorNeto(pendiente, item.precioUnitario, item.descuento);
+
+        if (item.partidaId) {
+          comprometidoImputado += compromiso;
+        } else {
+          comprometidoSinImputar += compromiso;
+          // Lo ya recibido de un ítem sin partida no llega a `costoIncurridoTotal`
+          // (no hay partida donde imputarlo) y su factura se filtra por tener
+          // `ocId`. Se suma aquí para que no desaparezca del costo real.
+          gastado += valorNeto(recibido, item.precioUnitario, item.descuento);
+        }
+      }
+    }
+  } else {
+    // Modo degradado: sin OC no se puede derivar, se usa la caché.
+    comprometidoImputado = comprometidoRollup;
+  }
+
+  if (gastos) {
+    for (const g of gastos) {
+      if (g.ocId) continue; // ya contabilizado vía consumo de bodega
+      gastado += g.montoNeto ?? 0;
+    }
+  }
+
+  const comprometidoTotal = comprometidoImputado + comprometidoSinImputar;
+  const disponible = presupuestado - comprometidoTotal - gastado;
+  const consumidoPct =
+    presupuestado > 0 ? ((comprometidoTotal + gastado) / presupuestado) * 100 : 0;
+
+  return {
+    presupuestado,
+    comprometidoImputado,
+    comprometidoSinImputar,
+    comprometidoTotal,
+    comprometido: comprometidoTotal,
+    gastado,
+    disponible,
+    consumidoPct,
+  };
 }
 
 function formatCLP(n: number): string {

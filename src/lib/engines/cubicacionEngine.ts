@@ -2,8 +2,11 @@
  * OBRAPRO CHILE — Motor de Cubicaciones
  *
  * Implementa reglas físicas y normativas vigentes:
- *   NCh204:2006      → Enfierradura (diámetros → kg/ml, merma por despuntes)
- *   NCh353:2000      → Albañilería (ley de vanos, unidades ladrillo por m²)
+ *   NCh204:2020      → Enfierradura (diámetros → kg/ml, merma por despuntes)
+ *                       [Reemplaza a NCh204:2006, derogada desde 30-mar-2022]
+ *   NCh353:2018      → Albañilería (ley de vanos, unidades ladrillo por m²)
+ *                       [Reemplaza a NCh353:2000; ver uso consistente en
+ *                       los comentarios inline de este mismo archivo]
  *   Manual MOP 3.7   → Excavaciones (esponjamiento) y Pavimentos (compactación)
  *   OGUC Art.5.7.5   → Techumbres (corrección trigonométrica de pendiente)
  *   Práctica obra CL → Mezclas en obra (explosión m³ → insumos de compra)

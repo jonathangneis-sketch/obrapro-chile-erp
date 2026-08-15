@@ -99,25 +99,25 @@ export default function ProyectosHubPage() {
           <Link
             key={idx}
             href={mod.href}
-            className={`group relative flex flex-col p-8 rounded-[2rem] bg-[var(--bg-surface)] dark:bg-[#0B0F17] border border-[var(--border-default)] /[0.05] shadow-xl shadow-slate-200/50 dark:shadow-none overflow-hidden transition-all duration-500 hover:-translate-y-1 ${mod.bgHover}`}
+            className={`group relative flex flex-col p-6 rounded-2xl bg-[var(--bg-surface)] dark:bg-[#0B0F17] border border-[var(--border-default)] /[0.05] shadow-xl shadow-slate-200/50 dark:shadow-none overflow-hidden transition-all duration-500 hover:-translate-y-1 ${mod.bgHover}`}
           >
-            <div className="flex items-start justify-between mb-16 relative z-10">
+            <div className="flex items-start justify-between mb-8 relative z-10">
               <div
-                className={`w-14 h-14 rounded-2xl flex items-center justify-center bg-[var(--bg-base)] /[0.03] border border-[var(--border-subtle)] /[0.05] group-hover:scale-110 transition-transform duration-500 ${mod.color}`}
+                className={`w-10 h-10 rounded-xl flex items-center justify-center bg-[var(--bg-base)] /[0.03] border border-[var(--border-subtle)] /[0.05] group-hover:scale-110 transition-transform duration-500 ${mod.color}`}
               >
-                <mod.icon size={26} strokeWidth={1.5} />
+                <mod.icon size={20} strokeWidth={1.5} />
               </div>
               <ArrowUpRight
-                size={24}
+                size={20}
                 className="text-[var(--text-muted)] group-hover:text-[var(--text-primary)] dark:group-hover:text-[var(--text-primary)] transition-colors duration-300"
               />
             </div>
 
             <div className="mt-auto relative z-10">
-              <h3 className="text-xl md:text-2xl font-bold tracking-tight text-[var(--text-primary)] mb-3">
+              <h3 className="text-lg font-bold tracking-tight text-[var(--text-primary)] mb-2">
                 {mod.title}
               </h3>
-              <p className="text-sm text-[var(--text-secondary)] font-medium leading-relaxed">
+              <p className="text-xs text-[var(--text-secondary)] font-medium leading-relaxed">
                 {mod.description}
               </p>
             </div>

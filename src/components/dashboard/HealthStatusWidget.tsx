@@ -30,16 +30,16 @@ export function HealthStatusWidget() {
     <motion.div 
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-white/5 backdrop-blur-xl border border-white/10 dark:border-white/5 rounded-2xl shadow-xl p-5 flex flex-col justify-between h-full relative overflow-hidden group"
+      className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl p-5 flex flex-col justify-between h-full relative overflow-hidden group"
     >
-      <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-        <ServerCog size={80} />
+      <div className="absolute top-0 right-0 p-4 opacity-[0.03] dark:opacity-10 group-hover:opacity-[0.06] dark:group-hover:opacity-20 transition-opacity">
+        <ServerCog size={80} className="text-emerald-500" />
       </div>
 
       <div>
         <div className="flex items-center gap-2 mb-4">
-          <Activity className="text-emerald-400" size={18} />
-          <h3 className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">
+          <Activity className="text-emerald-500" size={18} />
+          <h3 className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-[0.14em]">
             System Health
           </h3>
         </div>
@@ -55,7 +55,7 @@ export function HealthStatusWidget() {
             healthData.map((service) => (
               <div 
                 key={service.servicio} 
-                className="flex items-center justify-between p-2.5 bg-black/20 rounded-xl border border-white/5"
+                className="flex items-center justify-between p-2.5 bg-[var(--bg-elevated)] rounded-xl border border-[var(--border-subtle)]"
               >
                 <div className="flex items-center gap-3">
                   <div className="relative flex h-3 w-3">
@@ -72,8 +72,8 @@ export function HealthStatusWidget() {
                     )}
                   </div>
                   <div>
-                    <div className="text-[13px] font-bold text-slate-200">{service.servicio}</div>
-                    <div className="text-[10px] text-slate-500 font-mono">Last run: {service.ultimoEjecucion}</div>
+                    <div className="text-[13px] font-bold text-[var(--text-primary)]">{service.servicio}</div>
+                    <div className="text-[10px] text-[var(--text-muted)] font-mono">Last run: {service.ultimoEjecucion}</div>
                   </div>
                 </div>
                 <div>

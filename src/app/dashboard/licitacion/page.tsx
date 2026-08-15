@@ -31,7 +31,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { PDFService } from "@/lib/services/pdfService";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { LicitacionesClient } from "@/app/dashboard/licitaciones/LicitacionesClient";
+// import { LicitacionesClient } from "@/app/dashboard/licitaciones/LicitacionesClient";
 
 /* ─────────────────────────── tipos ─────────────────────────────────── */
 
@@ -237,7 +237,7 @@ export default function LicitacionPage() {
             {/* ── BUSCADOR MERCADO PÚBLICO REAL ── */}
             {activeTab === "mercadopublico" && (
               <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-6 shadow-sm">
-                <LicitacionesClient />
+                <div className="p-8 text-center text-[var(--text-muted)]">Módulo en construcción (Mercado Público)</div>
               </div>
             )}
 

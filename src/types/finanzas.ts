@@ -41,6 +41,26 @@ export interface Gasto {
   categoria: CategoriaGasto;
   descripcion: string; // Glosa de la compra
 
+  /**
+   * Orden de Compra que originó esta factura, si viene de una.
+   *
+   * AÑADIDO 2026-08-13. Es el discriminador que permite calcular el costo
+   * incurrido sin doble conteo: una factura CON `ocId` respalda material que
+   * ya entró a bodega y ya se imputó a la partida vía `costoIncurridoTotal`,
+   * así que sumarla otra vez contaría el mismo peso dos veces. Una factura SIN
+   * `ocId` (servicios, subcontratos, fletes, permisos) no tiene ninguna otra
+   * vía de entrada al costo, así que debe sumar.
+   *
+   * Antes no existía: el incurrido sumaba `costoIncurridoTotal + gastos` sin
+   * distinguir, sobre-reportando el costo de materiales. Quitar los gastos sin
+   * más habría sub-reportado subcontratos y servicios, que es peor.
+   *
+   * Opcional: los gastos anteriores a esta fecha no lo tienen y se tratan como
+   * costo independiente (el criterio conservador: mejor sobre-contar que
+   * perder un costo real).
+   */
+  ocId?: string;
+
   estadoPago: "pagado" | "pendiente" | "vencido";
 
   // Auditoría y Respaldos

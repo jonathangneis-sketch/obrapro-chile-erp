@@ -31,6 +31,7 @@ import type {
   EstadoProveedor,
   EspecialidadProveedor,
   EstadoOC,
+  TotalesOC,
 } from "@/types/abastecimiento";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -94,6 +95,27 @@ function ocFromDoc(id: string, data: Record<string, unknown>): OrdenCompra {
     creadoPor: data.creadoPor as string,
     creadoEn: toDate(data.creadoEn),
     actualizadoEn: toDate(data.actualizadoEn),
+
+    // ⚠️ AÑADIDO 2026-08-13 (P1-3) — estos dos campos NO se mapeaban.
+    //
+    // `procesarAprobacionCascade` los escribe en Firestore al aprobar
+    // (abastecimientoService.ts), y el tipo `OrdenCompra` los declara, pero
+    // `ocFromDoc` los omitía. Consecuencia: TODA orden de compra leída llegaba
+    // con `compromisoAplicado === undefined`, de modo que la guardia de
+    // `transicionarEstadoOC`
+    //
+    //     if (nuevoEstado === "ANULADA" && oc.compromisoAplicado)
+    //
+    // era SIEMPRE falsa y `reversarCompromiso()` nunca se ejecutaba: era código
+    // muerto. Anular una OC de $50M dejaba esos $50M comprometidos a perpetuidad
+    // en el presupuesto de la partida y en el Cost Ledger.
+    //
+    // Efecto secundario del mismo bug, en sentido contrario: como el flag
+    // tampoco se leía al APROBAR, una OC ya comprometida que volviera a pasar
+    // por APROBADA se comprometía DE NUEVO (la guardia de idempotencia
+    // dependía del mismo campo). Mapearlo cierra los dos lados.
+    compromisoAplicado: (data.compromisoAplicado as boolean | undefined) ?? false,
+    montoComprometido: (data.montoComprometido as number | undefined) ?? 0,
   };
 }
 
@@ -297,14 +319,27 @@ async function generarNumeroOC(orgId: string): Promise<string> {
   return `OC-${year}-${String(numero).padStart(4, "0")}`;
 }
 
+/**
+ * Crea una Orden de Compra en una sola escritura atómica.
+ *
+ * `OrdenCompraInput` omite a propósito `subtotal`/`iva`/`total` (nunca se
+ * aceptan calculados por el cliente) — por eso `totales` es un parámetro
+ * aparte: el llamador (típicamente `AbastecimientoApplicationService`) los
+ * calcula del lado del servidor con `calcularTotalesOC` y los pasa ya
+ * resueltos. Antes esto se hacía en dos escrituras (`createOrdenCompra` +
+ * `updateOrdenCompra`); si la app se caía entre ambas, el documento quedaba
+ * sin totales — corregido 2026-08-13.
+ */
 export async function createOrdenCompra(
   orgId: string,
   uid: string,
   data: OrdenCompraInput,
+  totales: TotalesOC,
 ): Promise<string> {
   const numero = await generarNumeroOC(orgId);
   const ref = await addDoc(collection(db, "ordenes_compra"), {
     ...data,
+    ...totales,
     organizationId: orgId,
     numero,
     aprobadoPor: null,

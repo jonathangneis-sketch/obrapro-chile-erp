@@ -9,6 +9,7 @@ import {
 } from "@/lib/repositories/ProjectRepository";
 import { ProjectProvider } from "@/contexts/ProjectContext";
 import { BackLink } from "@/components/kernel/BackLink";
+import ProjectSidebar from "@/components/kernel/ProjectSidebar";
 
 /**
  * Rutas de proyecto que gestionan su propio botón "volver" y por tanto NO
@@ -130,12 +131,20 @@ export default function ProjectLayout({ children, params }: Props) {
 
   return (
     <ProjectProvider proyectoActivo={proyecto as ProjectRecord}>
-      {backHref && (
-        <div className="w-full max-w-[1400px] mx-auto px-4 md:px-8 pt-6 pb-1">
-          <BackLink href={backHref} label={backLabel} />
+      {/* Riel de navegación contextual del proyecto + contenido.
+          `min-w-0` en la columna derecha evita que tablas anchas (cubicación,
+          presupuesto) empujen el riel fuera de la pantalla. */}
+      <div className="flex flex-1 min-h-0 w-full">
+        <ProjectSidebar proyectoId={resolvedParams.id} />
+        <div className="flex flex-col flex-1 min-w-0">
+          {backHref && (
+            <div className="w-full max-w-[1400px] mx-auto px-4 md:px-8 pt-6 pb-1">
+              <BackLink href={backHref} label={backLabel} />
+            </div>
+          )}
+          {children}
         </div>
-      )}
-      {children}
+      </div>
     </ProjectProvider>
   );
 }

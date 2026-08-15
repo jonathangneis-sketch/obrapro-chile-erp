@@ -5,6 +5,7 @@
  */
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
+import { IVA_TASA } from "@/lib/kernel/constants/tributario";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -417,7 +418,7 @@ export async function exportMemoriaPDF(cfg: MemoriaPDFConfig): Promise<void> {
     (s, c) => s + c.cantidad * c.precioUnitarioCLP,
     0,
   );
-  const iva = subtotal * 0.19;
+  const iva = subtotal * IVA_TASA;
   const total = subtotal + iva;
 
   autoTable(doc, {

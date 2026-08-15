@@ -10173,4 +10173,10 @@ export const LEYES_SOCIALES_PCT = 0.3; // 30% sobre costo MO bruto
 // Nota: El IVA en construcción aplica solo sobre GG + Utilidad (no sobre CD)
 // IVA 19% × (GG% + UTI%) / (1 + GG% + UTI%) ≈ 6.65% sobre el total
 export const IVA_CONSTRUCCION_EFECTIVO_PCT = 0.0665;
-export const IVA_ESTANDAR_PCT = 0.19;
+
+/**
+ * @deprecated Usar `IVA_TASA` de `@/lib/kernel/constants/tributario`.
+ * Mantenida solo por compatibilidad con importaciones existentes.
+ * Eliminación pendiente una vez que se migren todos los consumidores.
+ */
+export { IVA_TASA as IVA_ESTANDAR_PCT } from "@/lib/kernel/constants/tributario";

@@ -42,8 +42,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProyectoActivo } from "@/hooks/useProyectoActivo";
-import { RRHHRepository } from "@/lib/repositories/RRHHRepo";
-import { HRRepository } from "@/lib/repositories/HRRepository";
+import { rrhhApplicationService } from "@/lib/services/rrhhApplicationService";
 import {
   presupuestoMaestroService,
   Partida,
@@ -54,8 +53,7 @@ import type { Trabajador } from "@/types/rrhh";
 import type { EstadoAsistencia } from "@/lib/domain/hr/remuneracionesTypes";
 import { GEOCERCA_RADIO_DEFAULT } from "@/types/asistencia";
 
-const rrhhRepository = new RRHHRepository();
-const hrRepository = new HRRepository();
+// Repositorios abstraídos por Application Service
 
 // ─── Constantes de UI (no de dominio) ───────────────────────────────────────
 
@@ -228,18 +226,14 @@ export default function AsistenciaDiariaPage() {
 
     (async () => {
       try {
-        const lista = await rrhhRepository.listTrabajadores(
+        const { activos, existentes } = await rrhhApplicationService.getNominaConAsistencia(
           organizationId,
           proyectoId,
+          fecha
         );
-        const activos = lista.filter((t) => t.estado !== "finiquitado");
+        
         if (cancelado) return;
         setTrabajadores(activos);
-
-        const existentes = await Promise.all(
-          activos.map((t) => hrRepository.getAsistencia(t.id, fecha)),
-        );
-        if (cancelado) return;
 
         const nuevasFilas: Record<string, FilaAsistencia> = {};
         activos.forEach((t, i) => {
@@ -337,17 +331,7 @@ export default function AsistenciaDiariaPage() {
         };
       });
 
-      // Validación: Si es presente, DEBE tener partidaId asignado
-      const faltanPartidas = registros.filter(
-        (r) => r.estado === "presente" && !r.partidaId,
-      );
-      if (faltanPartidas.length > 0) {
-        throw new Error(
-          "Trabajadores 'Presentes' deben tener un Centro de Costo / Partida asignada.",
-        );
-      }
-
-      await hrRepository.registrarAsistenciaDiaMasivo(
+      await rrhhApplicationService.guardarAsistenciaDelDia(
         proyectoId,
         registros,
         user,

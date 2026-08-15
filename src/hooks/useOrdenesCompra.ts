@@ -16,16 +16,10 @@ import type {
 import { TRANSICIONES_OC } from "@/types/abastecimiento";
 import {
   getOrdenesCompra,
-  createOrdenCompra,
-  updateOrdenCompra,
   type FiltrosOC,
 } from "@/lib/repositories/abastecimientoRepository";
-import {
-  calcularTotalesOC,
-  calcularItemOC,
-  puedeAprobar,
-  procesarAprobacionCascade,
-} from "@/lib/services/abastecimientoService";
+import { calcularTotalesOC, calcularItemOC, puedeAprobar } from "@/lib/services/abastecimientoService";
+import { abastecimientoApplicationService } from "@/lib/services/abastecimientoApplicationService";
 
 interface UseOrdenesCompraReturn {
   ordenes: OrdenCompra[];
@@ -64,16 +58,23 @@ export function useOrdenesCompra(): UseOrdenesCompraReturn {
       .finally(() => setLoading(false));
   }, [orgId, filtros, rev]);
 
+  // ── Cierre del circuito Compras → Presupuesto (07-ago-2026, atómico 13-ago-2026) ──
+  // `crear` y `actualizarEstado` delegan en `abastecimientoApplicationService`
+  // en vez de reimplementar la validación de ítems, el cálculo de totales y la
+  // cascada de compromiso presupuestario acá. Antes esto vivía duplicado en
+  // este hook (con un cast `as OrdenCompraInput` para forzar los totales, y sin
+  // validar la máquina de estados antes de escribir `estado`), lo que ya había
+  // divergido de la implementación centralizada.
   const crear = useCallback(
     async (data: OrdenCompraInput): Promise<string> => {
       if (!orgId || !user) throw new Error("Sin sesión activa");
-      const totales = calcularTotalesOC(data.items);
-      const id = await createOrdenCompra(orgId, user.uid, {
-        ...data,
-        ...totales,
-      } as OrdenCompraInput);
+      const oc = await abastecimientoApplicationService.crearOCValidada(
+        data,
+        orgId,
+        user.uid,
+      );
       recargar();
-      return id;
+      return oc.id;
     },
     [orgId, user, recargar],
   );
@@ -84,36 +85,17 @@ export function useOrdenesCompra(): UseOrdenesCompraReturn {
       if (estado === "APROBADA" && !puedeAprobar(rol)) {
         throw new Error("Sin permisos para aprobar OC");
       }
-      const patch: Partial<OrdenCompra> = { estado };
-      if (estado === "APROBADA" && user) patch.aprobadoPor = user.uid;
-      await updateOrdenCompra(orgId, id, patch);
-
-      // ── Cierre del circuito Compras → Presupuesto (07-ago-2026) ────────────
-      // Aprobar una OC compromete el dinero en las partidas involucradas. Antes
-      // esto no ocurría: `procesarAprobacionCascade` existía pero era un stub
-      // con console.log y NADIE la llamaba, así que el presupuesto solo se
-      // enteraba del gasto cuando el material llegaba físicamente. Aprobar
-      // varias OC seguidas dejaba el presupuesto viéndose sano hasta que
-      // llegaban todas juntas.
-      //
-      // Se ejecuta DESPUÉS de persistir el estado y de forma no bloqueante
-      // para el cambio de estado en sí: si el compromiso fallara, la OC ya
-      // quedó aprobada (que es lo que el usuario pidió) y el error se
-      // propaga para que la UI lo muestre, en vez de dejar la OC a medias.
-      if (estado === "APROBADA") {
-        const oc = ordenes.find((o) => o.id === id);
-        // `compromisoAplicado` lo estampa la propia cascada: evita comprometer
-        // dos veces si la OC vuelve a pasar por APROBADA.
-        if (oc && !oc.compromisoAplicado) {
-          await procesarAprobacionCascade(
-            id,
-            oc.proyectoId,
-            calcularTotalesOC(oc.items),
-            oc.items,
-          );
-        }
+      const oc = ordenes.find((o) => o.id === id);
+      if (!oc) {
+        throw new Error(
+          "Orden de compra no encontrada en la lista cargada; recarga e intenta de nuevo.",
+        );
       }
-
+      await abastecimientoApplicationService.transicionarEstadoOC(
+        oc,
+        estado,
+        user?.uid || "sistema",
+      );
       recargar();
     },
     [orgId, rol, user, recargar, ordenes],

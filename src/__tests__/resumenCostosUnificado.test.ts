@@ -1,0 +1,201 @@
+import { describe, it, expect } from "vitest";
+import {
+  calcularResumenCostos,
+  type PartidaCostos,
+  type OrdenCompraCostos,
+  type GastoCostos,
+} from "@/components/finanzas/ResumenDisponibleObra";
+
+/**
+ * Fija las reglas de la fuente ÚNICA de métricas de costo de obra.
+ *
+ * Estas reglas existían antes en TRES implementaciones incompatibles
+ * (`ResumenDisponibleObra`, `finanzas/presupuestos/page.tsx` y
+ * `PanelPresupuestoMaestro`), que daban cifras distintas para la misma obra:
+ * 19% de diferencia por IVA, doble conteo de consumo contra factura, y compromiso
+ * que nunca se liberaba. Este archivo impide que vuelvan a divergir.
+ */
+
+const partida = (cantidad: number, precio: number, extra: Partial<PartidaCostos> = {}): PartidaCostos => ({
+  cantidad,
+  precioUnitario: precio,
+  ...extra,
+});
+
+describe("calcularResumenCostos — fuente única de costo de obra", () => {
+  describe("presupuestado", () => {
+    it("suma cantidad × precio de cada partida", () => {
+      const r = calcularResumenCostos([partida(100, 1000), partida(50, 2000)]);
+      expect(r.presupuestado).toBe(200_000);
+    });
+  });
+
+  describe("comprometido — se DERIVA de los ítems de OC, no del rollup", () => {
+    it("es lo aprobado y aún no recibido, en NETO (nunca con IVA)", () => {
+      const ocs: OrdenCompraCostos[] = [
+        { estado: "APROBADA", items: [{ partidaId: "p1", cantidad: 10, precioUnitario: 1000 }] },
+      ];
+      const r = calcularResumenCostos([partida(100, 1000)], ocs);
+      // 10 × 1000 = 10.000 neto. Con IVA habría dado 11.900.
+      expect(r.comprometidoTotal).toBe(10_000);
+    });
+
+    it("aplica el descuento del ítem", () => {
+      const ocs: OrdenCompraCostos[] = [
+        { estado: "APROBADA", items: [{ partidaId: "p1", cantidad: 10, precioUnitario: 1000, descuento: 20 }] },
+      ];
+      expect(calcularResumenCostos([], ocs).comprometidoTotal).toBe(8_000);
+    });
+
+    it("LIBERA lo ya recibido (el bug del compromiso que solo subía)", () => {
+      const ocs: OrdenCompraCostos[] = [
+        {
+          estado: "RECEPCIONADA_PARCIAL",
+          items: [{ partidaId: "p1", cantidad: 10, precioUnitario: 1000, cantidadRecibidaAcumulada: 6 }],
+        },
+      ];
+      // Quedan 4 pendientes → 4.000 comprometido, no 10.000.
+      expect(calcularResumenCostos([], ocs).comprometidoTotal).toBe(4_000);
+    });
+
+    it("una OC totalmente recibida deja 0 comprometido, sin necesidad de excluirla", () => {
+      const ocs: OrdenCompraCostos[] = [
+        {
+          estado: "RECEPCIONADA",
+          items: [{ partidaId: "p1", cantidad: 10, precioUnitario: 1000, cantidadRecibidaAcumulada: 10 }],
+        },
+      ];
+      expect(calcularResumenCostos([], ocs).comprometidoTotal).toBe(0);
+    });
+
+    it("nunca es negativo aunque se reciba de más", () => {
+      const ocs: OrdenCompraCostos[] = [
+        {
+          estado: "RECEPCIONADA",
+          items: [{ partidaId: "p1", cantidad: 10, precioUnitario: 1000, cantidadRecibidaAcumulada: 15 }],
+        },
+      ];
+      expect(calcularResumenCostos([], ocs).comprometidoTotal).toBe(0);
+    });
+
+    it("ignora BORRADOR, ANULADA y PENDIENTE_APROBACION", () => {
+      const items = [{ partidaId: "p1", cantidad: 10, precioUnitario: 1000 }];
+      const ocs: OrdenCompraCostos[] = [
+        { estado: "BORRADOR", items },
+        { estado: "ANULADA", items },
+        // Una OC sin aprobar NO ha comprometido nada: `procesarAprobacionCascade`
+        // corre al pasar a APROBADA. El código anterior sí la contaba.
+        { estado: "PENDIENTE_APROBACION", items },
+      ];
+      expect(calcularResumenCostos([], ocs).comprometidoTotal).toBe(0);
+    });
+
+    it("separa lo imputado de lo que no tiene partida", () => {
+      const ocs: OrdenCompraCostos[] = [
+        {
+          estado: "APROBADA",
+          items: [
+            { partidaId: "p1", cantidad: 10, precioUnitario: 1000 },
+            { cantidad: 5, precioUnitario: 2000 }, // sin partidaId
+          ],
+        },
+      ];
+      const r = calcularResumenCostos([], ocs);
+      expect(r.comprometidoImputado).toBe(10_000);
+      expect(r.comprometidoSinImputar).toBe(10_000);
+      expect(r.comprometidoTotal).toBe(20_000);
+    });
+  });
+
+  describe("incurrido — sin doble conteo ni sub-conteo", () => {
+    it("suma el consumo imputado a partidas", () => {
+      const r = calcularResumenCostos([partida(100, 1000, { costoIncurridoTotal: 25_000 })], []);
+      expect(r.gastado).toBe(25_000);
+    });
+
+    it("NO suma facturas con ocId (ya entraron por bodega)", () => {
+      const gastos: GastoCostos[] = [{ montoNeto: 25_000, ocId: "oc1" }];
+      const r = calcularResumenCostos(
+        [partida(100, 1000, { costoIncurridoTotal: 25_000 })],
+        [],
+        gastos,
+      );
+      // 25.000 una sola vez, no 50.000.
+      expect(r.gastado).toBe(25_000);
+    });
+
+    it("SÍ suma facturas sin ocId (servicios, subcontratos, fletes)", () => {
+      const gastos: GastoCostos[] = [{ montoNeto: 8_000 }];
+      const r = calcularResumenCostos(
+        [partida(100, 1000, { costoIncurridoTotal: 25_000 })],
+        [],
+        gastos,
+      );
+      expect(r.gastado).toBe(33_000);
+    });
+
+    it("suma lo recibido de ítems SIN partidaId (no tienen otra vía de entrada)", () => {
+      const ocs: OrdenCompraCostos[] = [
+        {
+          estado: "RECEPCIONADA",
+          items: [{ cantidad: 10, precioUnitario: 1000, cantidadRecibidaAcumulada: 10 }],
+        },
+      ];
+      // Sin esto el costo desaparecería: no hay partida donde imputarlo y su
+      // factura queda filtrada por tener ocId.
+      expect(calcularResumenCostos([], ocs).gastado).toBe(10_000);
+    });
+  });
+
+  describe("invariante clave: recepcionar no debe mover el disponible", () => {
+    it("lo que baja de comprometido sube en gastado", () => {
+      const partidas = [partida(100, 1000)]; // 100.000 presupuestado
+      const antes = calcularResumenCostos(partidas, [
+        { estado: "APROBADA", items: [{ partidaId: "p1", cantidad: 10, precioUnitario: 1000 }] },
+      ]);
+
+      // Se recibe todo y se consume: el rollup de la partida lo registra.
+      const despues = calcularResumenCostos(
+        [partida(100, 1000, { costoIncurridoTotal: 10_000 })],
+        [
+          {
+            estado: "RECEPCIONADA",
+            items: [{ partidaId: "p1", cantidad: 10, precioUnitario: 1000, cantidadRecibidaAcumulada: 10 }],
+          },
+        ],
+      );
+
+      expect(antes.disponible).toBe(90_000);
+      expect(despues.disponible).toBe(90_000); // estable, no salta
+      expect(antes.comprometidoTotal).toBe(10_000);
+      expect(despues.comprometidoTotal).toBe(0);
+      expect(despues.gastado).toBe(10_000);
+    });
+  });
+
+  describe("compatibilidad y bordes", () => {
+    it("sin OC cae al rollup persistido (modo degradado)", () => {
+      const r = calcularResumenCostos([partida(100, 1000, { costoComprometido: 7_000 })]);
+      expect(r.comprometidoTotal).toBe(7_000);
+    });
+
+    it("`comprometido` sigue siendo alias de `comprometidoTotal`", () => {
+      const r = calcularResumenCostos([partida(100, 1000, { costoComprometido: 7_000 })]);
+      expect(r.comprometido).toBe(r.comprometidoTotal);
+    });
+
+    it("proyecto vacío no divide por cero", () => {
+      const r = calcularResumenCostos([], [], []);
+      expect(r.consumidoPct).toBe(0);
+      expect(r.disponible).toBe(0);
+    });
+
+    it("el disponible puede ser negativo (sobregiro real, no se enmascara)", () => {
+      const r = calcularResumenCostos(
+        [partida(10, 1000, { costoIncurridoTotal: 15_000 })],
+        [],
+      );
+      expect(r.disponible).toBe(-5_000);
+    });
+  });
+});

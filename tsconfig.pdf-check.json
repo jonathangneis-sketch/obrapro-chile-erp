@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": true },
+  "include": [
+    "src/components/finanzas/ResumenDisponibleObra.tsx",
+    "src/__tests__/resumenCostosUnificado.test.ts",
+    "src/__tests__/resumenDisponibleObra.test.ts",
+    "src/types/finanzas.ts",
+    "src/app/dashboard/finanzas/presupuestos/page.tsx",
+    "src/components/dashboard/PanelPresupuestoMaestro.tsx"
+  ]
+}

@@ -1,6 +1,15 @@
 # INFORME DE AUDITORÍA DE CONFORMIDAD NORMATIVA CHILENA (2026)
 **Peritaje Técnico e Integridad de Motores de Cálculo**
 
+> ⚠️ **NO VIGENTE (marcado 2026-08-13, ver `docs/archivo/AUDITORIA_CRITICA_2026-08-13.md`).**
+> Este documento no representa el código actual de ObraPro Chile: cita
+> resistividad del cobre 0.0178 Ω·mm²/m (el código real en `electric.ts` usa
+> 0.021), coeficiente de Renouard = 232 (el código real en `gas.ts` usa
+> 20160), una fórmula de Hazen-Williams que no existe en `sanitary.ts`, y
+> zonas térmicas "1 a 7" cuando la norma vigente desde nov-2025 y el código
+> real usan 9 zonas (A-I). Consérvese solo como referencia histórica; no
+> citar sus cifras como estado actual del proyecto.
+
 ---
 
 ## 1. Executive Regulatory Summary

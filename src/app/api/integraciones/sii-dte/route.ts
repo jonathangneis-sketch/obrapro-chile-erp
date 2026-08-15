@@ -50,6 +50,7 @@ import {
   badRequestResponse,
 } from "@/lib/security/apiAuth";
 import { verifyRequestAuth, denyIfReadOnly } from "@/lib/auth/apiAuth";
+import { IVA_TASA } from "@/lib/kernel/constants/tributario";
 
 function rutSinDV(rut: string): string {
   return rut.replace(/[^0-9kK]/g, "").slice(0, -1);
@@ -152,7 +153,7 @@ function generarXMLDTE(datos: DatosDTE): string {
   );
   const descGlobal = subtotal * (descuentoGlobal / 100);
   const netoOAfecto = Math.round(subtotal - descGlobal);
-  const iva = esExento ? 0 : Math.round(netoOAfecto * 0.19);
+  const iva = esExento ? 0 : Math.round(netoOAfecto * IVA_TASA);
   const total = netoOAfecto + iva;
 
   const tipoNombre: Record<number, string> = {

@@ -1,18 +1,15 @@
 import { redirect } from "next/navigation";
 
 /**
- * Redirección a la Base de Recursos real.
+ * Redirección a la ruta canónica del Catálogo de Recursos.
  *
  * Esta página era una maqueta completa: un array `CATALOGOS` hardcodeado
- * con `items: 0` siempre, sin useAuth ni ningún repositorio — todos los
- * botones ("Nuevo Item", "+ Agregar") no tenían onClick funcional o solo
- * llamaban stopPropagation(). El panel de detalle mostraba "Catálogo
- * vacío" siempre porque nunca cargaba nada real. El enlace "Catálogos
- * Base" en Configuración apuntaba aquí describiendo exactamente lo que
- * SÍ hace /dashboard/catalogo (recursos/APU reales, con ResourceTable,
- * ResourceModal e importación) — se corrige para que apunte ahí
- * directamente; esta ruta queda solo como redirección para no romper
- * marcadores antiguos.
+ * con `items: 0` siempre, sin useAuth ni ningún repositorio.
+ *
+ * `/dashboard/catalogo` ya existe (creada 2026-08-13) y monta los componentes
+ * `ResourceTable` / `ResourceModal` sobre `/api/resources`. La tarjeta
+ * "Catálogos Base" de Configuración apunta directo a esa ruta; este archivo
+ * queda sólo como alias para enlaces y marcadores antiguos.
  */
 export default function Page() {
   redirect("/dashboard/catalogo");

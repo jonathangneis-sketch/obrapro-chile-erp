@@ -20,6 +20,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
+import { IVA_TASA, IVA_DIVISOR_BRUTO } from "@/lib/kernel/constants/tributario";
 
 const COLUMNAS: { id: EstadoAprobacion; title: string; accent: string }[] = [
   { id: "recibido", title: "Recibido", accent: "var(--text-muted)" },
@@ -330,8 +331,8 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
         projectId,
         subcontratoId: sub.id,
         montoNetoCobrado: neto,
-        montoIva: Math.round(neto * 0.19),
-        montoTotal: Math.round(neto * 1.19),
+        montoIva: Math.round(neto * IVA_TASA),
+        montoTotal: Math.round(neto * IVA_DIVISOR_BRUTO),
         retencionAplicada: Math.round(
           neto * (sub.porcentajeRetencionGarantia / 100),
         ),

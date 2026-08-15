@@ -1,4 +1,5 @@
 import { Gasto, EstadoDePago, F29Resumen } from "@/types/finanzas";
+import { getRetencionHonorariosTasa } from "@/lib/kernel/constants/tributario";
 
 export interface F29Params {
   tasaPPM: number;
@@ -34,18 +35,18 @@ export class F29Calculator {
     const totalIvaCredito = gastosMes.reduce((acc, g) => acc + g.montoIva, 0);
 
     // 3. Calcular Retenciones de Boletas de Honorarios
-    // Tasa legislada por Ley 21.133 (aumento gradual hacia 17% en 2028):
-    // 2023: 13.75% · 2024: 14.5% · 2025: 14.5% · 2026: 15.25% · 2027: 16% · 2028: 17%.
-    // Constante desactualizada corregida (jul-2026): estaba en 13.75% (tasa de
-    // 2023); la tasa vigente desde el 01-ene-2026 es 15.25%. Verificar cada
-    // enero contra sii.cl/destacados/boletas_honorarios/ antes de asumir vigencia.
-    const TASA_RETENCION_HONORARIOS_2026 = 0.1525;
+    // Tasa vigente para el mes de corte — resuelve por año automáticamente.
+    // Fuente: Ley 21.133. La función getRetencionHonorariosTasa() garantiza
+    // que si llegamos a 2027 sin actualizar la tabla, el test de constantes
+    // fallará antes que este código produzca un número incorrecto.
+    const mesDate = new Date(mesCorte + "-01");
+    const tasaRetencion = getRetencionHonorariosTasa(mesDate);
     const honorarios = gastosMes.filter(
       (g) => g.tipoDocumento === "boleta_honorarios",
     );
     // Asumimos que montoTotal es el bruto, y la retención es sobre el bruto.
     const totalRetencionesHonorarios = honorarios.reduce(
-      (acc, g) => acc + g.montoTotal * TASA_RETENCION_HONORARIOS_2026,
+      (acc, g) => acc + g.montoTotal * tasaRetencion,
       0,
     );
 

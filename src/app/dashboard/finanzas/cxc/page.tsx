@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast, Toaster } from "sonner";
 import { motion } from "framer-motion";
 import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
+import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
 import type { CuentaPorCobrar } from "@/lib/repositories/FinanzasRepository";
 import { ArrowUpRight, Search, Wallet, Clock3, CheckCircle2, Loader2 } from "lucide-react";
 import { calcularResumenCobranza } from "@/lib/domain/finanzas/vencimientoCobranza";
@@ -45,6 +46,16 @@ interface FilaCxC {
   monto: number;
   fecha: string;
   cobrado: boolean;
+  /**
+   * Estado real del documento de origen. Antes esta fila solo guardaba
+   * `cobrado: boolean`, lo que colapsaba "Pendiente" y "Anulada" en el mismo
+   * valor `false`: una factura ANULADA se mostraba como cobrable y el botón
+   * "Marcar cobrado" la resucitaba a Pagada. Se conserva el estado para que el
+   * service pueda aplicar su regla de estado terminal.
+   */
+  estadoFactura?: "Pendiente" | "Pagada" | "Anulada";
+  /** Número de factura sin el prefijo "F-", requerido por el service. */
+  numeroFactura?: string;
 }
 
 const fmt = (n: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
@@ -65,7 +76,8 @@ function CxcModule() {
     }
 
     let cancelado = false;
-    FinanzasRepository.getFacturas(organizationId)
+    finanzasApplicationService
+      .listarFacturas(organizationId)
       .then((docs) => {
         if (cancelado) return;
         const emitidas = docs
@@ -78,6 +90,8 @@ function CxcModule() {
             monto: f.monto,
             fecha: f.fechaVencimiento,
             cobrado: f.estado === "Pagada",
+            estadoFactura: f.estado,
+            numeroFactura: f.numeroFactura,
           }));
         setFacturas(emitidas);
       })
@@ -116,15 +130,29 @@ function CxcModule() {
     setMarcando(fila.id);
     try {
       if (fila.origen === "Factura") {
-        await FinanzasRepository.actualizarFactura(fila.id, { estado: "Pagada" });
-        setFacturas((prev) => prev.map((f) => (f.id === fila.id ? { ...f, cobrado: true } : f)));
+        await finanzasApplicationService.marcarFacturaPagada({
+          id: fila.id,
+          numeroFactura: fila.numeroFactura ?? fila.referencia,
+          estado: fila.estadoFactura ?? "Pendiente",
+        });
+        setFacturas((prev) =>
+          prev.map((f) =>
+            f.id === fila.id ? { ...f, cobrado: true, estadoFactura: "Pagada" as const } : f,
+          ),
+        );
       } else {
-        await FinanzasRepository.actualizarCuentaPorCobrar(fila.id, { estadoCobranza: "cobrado" });
+        await finanzasApplicationService.marcarCuentaPorCobrarCobrada({
+          id: fila.id,
+          estadoCobranza: fila.cobrado ? "cobrado" : "pendiente",
+        });
       }
       toast.success(`${fila.referencia} marcado como cobrado.`);
     } catch (error) {
-      console.error("Error marcando como cobrado:", error);
-      toast.error("No se pudo actualizar. El estado no cambió.");
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "No se pudo actualizar. El estado no cambió.",
+      );
     } finally {
       setMarcando(null);
     }

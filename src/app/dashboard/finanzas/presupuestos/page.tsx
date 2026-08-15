@@ -9,6 +9,7 @@ import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
 import { presupuestoMaestroService } from "@/lib/services/presupuestoMaestroService";
 import { getOrdenesCompra } from "@/lib/repositories/abastecimientoRepository";
+import { calcularResumenCostos } from "@/components/finanzas/ResumenDisponibleObra";
 import { PieChart, AlertTriangle, Loader2, ArrowRight, TrendingUp } from "lucide-react";
 
 interface ErrorBoundaryProps { children: React.ReactNode; }
@@ -41,6 +42,12 @@ interface FilaPresupuesto {
   presupuestado: number;
   incurrido: number;
   comprometido: number;
+  /**
+   * Parte del comprometido que NO está imputada a ninguna partida.
+   * Se muestra aparte: si se mezclara con el resto, nadie corregiría la
+   * imputación y el control por partida se degradaría en silencio.
+   */
+  comprometidoSinImputar: number;
 }
 
 const fmt = (n: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
@@ -71,18 +78,20 @@ function PresupuestosModule() {
               finRepo.listGastos(p.id),
               getOrdenesCompra(organizationId, { proyectoId: p.id }),
             ]);
-            const presupuestado = partidas.reduce((s, x) => s + x.cantidad * x.precioUnitario, 0);
-            const incurridoPartidas = partidas.reduce((s, x) => s + (x.costoIncurridoTotal || 0), 0);
-            const gastado = gastos.reduce((s, g) => s + (g.montoNeto || 0), 0);
-            const comprometido = ocs
-              .filter((oc) => oc.estado !== "BORRADOR" && oc.estado !== "ANULADA")
-              .reduce((s, oc) => s + (oc.total || 0), 0);
+            // Fuente ÚNICA (2026-08-13): antes esta vista recalculaba a mano con
+            // criterios propios — `oc.total` (CON IVA) como comprometido, sin
+            // liberar lo ya recibido, y sumando `costoIncurridoTotal + gastos`,
+            // que contaba dos veces el mismo material (consumo de bodega + su
+            // factura). Daba 19% de diferencia contra `ResumenDisponibleObra`
+            // para la misma obra. Ver `calcularResumenCostos`.
+            const resumen = calcularResumenCostos(partidas, ocs, gastos);
             return {
               proyectoId: p.id,
               proyecto: p.nombre,
-              presupuestado,
-              incurrido: incurridoPartidas + gastado,
-              comprometido,
+              presupuestado: resumen.presupuestado,
+              incurrido: resumen.gastado,
+              comprometido: resumen.comprometidoTotal,
+              comprometidoSinImputar: resumen.comprometidoSinImputar,
             };
           }),
         );
@@ -187,7 +196,16 @@ function PresupuestosModule() {
                     <td className="px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">{f.proyecto}</td>
                     <td className="px-6 py-4 text-[13px] font-mono text-[var(--text-secondary)]">{fmt(f.presupuestado)}</td>
                     <td className="px-6 py-4 text-[13px] font-mono font-bold text-[var(--text-primary)]">{fmt(f.incurrido)}</td>
-                    <td className="px-6 py-4 text-[13px] font-mono text-[var(--text-secondary)]">{fmt(f.comprometido)}</td>
+                    <td className="px-6 py-4">
+                      <div className="text-[13px] font-mono text-[var(--text-secondary)]">
+                        {fmt(f.comprometido)}
+                      </div>
+                      {f.comprometidoSinImputar > 0 && (
+                        <div className="mt-1 inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/10 text-amber-600 border border-amber-500/20 uppercase tracking-widest">
+                          {fmt(f.comprometidoSinImputar)} sin imputar
+                        </div>
+                      )}
+                    </td>
                     <td className={`px-6 py-4 text-[13px] font-mono font-bold ${sobrepasado ? "text-red-500" : "text-emerald-500"}`}>
                       {sobrepasado ? "−" : "+"}{fmt(Math.abs(desviacion))}
                     </td>

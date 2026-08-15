@@ -272,6 +272,9 @@ async function ejecutarMovimientoStock(
   await batch.commit();
 }
 
+/**
+ * @deprecated Utilizar `registrarEntradaAction` de `@/app/actions/bodegaActions` que incluye dual-write al Cost Ledger.
+ */
 export async function registrarEntrada(
   proyectoId: string,
   itemId: string,
@@ -296,6 +299,9 @@ export async function registrarEntrada(
   });
 }
 
+/**
+ * @deprecated Utilizar `registrarSalidaAction` de `@/app/actions/bodegaActions` que incluye dual-write al Cost Ledger.
+ */
 export async function registrarSalida(
   proyectoId: string,
   itemId: string,
@@ -325,6 +331,9 @@ export async function registrarSalida(
   });
 }
 
+/**
+ * @deprecated Utilizar `registrarAjusteAction` de `@/app/actions/bodegaActions` que incluye dual-write al Cost Ledger.
+ */
 export async function registrarAjuste(
   proyectoId: string,
   itemId: string,

@@ -91,51 +91,7 @@ export class HRRepository {
 
     batch.set(docRef, { ...payload, _syncedAt: serverTimestamp() });
 
-    // Impactar presupuesto si hubo cambio de costo o partida
-    if (registro.partidaId === oldPartida) {
-      if (registro.partidaId && newCost - oldCost !== 0) {
-        const pRef = doc(
-          db,
-          "proyectos",
-          proyectoId,
-          "presupuesto_partidas",
-          registro.partidaId,
-        );
-        batch.update(pRef, {
-          costoIncurridoManoObra: increment(newCost - oldCost),
-          costoIncurridoTotal: increment(newCost - oldCost),
-        });
-      }
-    } else {
-      // Revertir en partida vieja
-      if (oldPartida && oldCost > 0) {
-        const pRef = doc(
-          db,
-          "proyectos",
-          proyectoId,
-          "presupuesto_partidas",
-          oldPartida,
-        );
-        batch.update(pRef, {
-          costoIncurridoManoObra: increment(-oldCost),
-          costoIncurridoTotal: increment(-oldCost),
-        });
-      }
-      // Sumar en partida nueva
-      if (registro.partidaId && newCost > 0) {
-        const pRef = doc(
-          db,
-          "proyectos",
-          proyectoId,
-          "presupuesto_partidas",
-          registro.partidaId,
-        );
-        batch.update(pRef, {
-          costoIncurridoManoObra: increment(newCost),
-          costoIncurridoTotal: increment(newCost),
-        });
-      }
-    }
+
 
     await batch.commit();
 
@@ -181,63 +137,7 @@ export class HRRepository {
       const docRef = doc(db, ASISTENCIA_COLLECTION, id);
       batch.set(docRef, { ...payload, _syncedAt: serverTimestamp() });
 
-      // Impactar presupuesto
-      const snap = docs[idx];
-      let oldCost = 0;
-      let oldPartida = "";
-      if (snap.exists()) {
-        const oldData = snap.data() as AsistenciaDiaria;
-        oldPartida = oldData.partidaId || "";
-        if (oldData.estado === "presente") {
-          oldCost = (registro.sueldoBase || 0) / 30;
-        }
-      }
 
-      const newCost =
-        registro.estado === "presente" ? (registro.sueldoBase || 0) / 30 : 0;
-
-      if (registro.partidaId === oldPartida) {
-        if (registro.partidaId && newCost - oldCost !== 0) {
-          const pRef = doc(
-            db,
-            "proyectos",
-            proyectoId,
-            "presupuesto_partidas",
-            registro.partidaId,
-          );
-          batch.update(pRef, {
-            costoIncurridoManoObra: increment(newCost - oldCost),
-            costoIncurridoTotal: increment(newCost - oldCost),
-          });
-        }
-      } else {
-        if (oldPartida && oldCost > 0) {
-          const pRef = doc(
-            db,
-            "proyectos",
-            proyectoId,
-            "presupuesto_partidas",
-            oldPartida,
-          );
-          batch.update(pRef, {
-            costoIncurridoManoObra: increment(-oldCost),
-            costoIncurridoTotal: increment(-oldCost),
-          });
-        }
-        if (registro.partidaId && newCost > 0) {
-          const pRef = doc(
-            db,
-            "proyectos",
-            proyectoId,
-            "presupuesto_partidas",
-            registro.partidaId,
-          );
-          batch.update(pRef, {
-            costoIncurridoManoObra: increment(newCost),
-            costoIncurridoTotal: increment(newCost),
-          });
-        }
-      }
 
       return payload;
     });

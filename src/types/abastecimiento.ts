@@ -78,6 +78,16 @@ export type EstadoOC =
   | "PENDIENTE_APROBACION"
   | "APROBADA"
   | "ENVIADA"
+  /**
+   * Recibida en parte: al menos un ítem tiene cantidad pendiente.
+   *
+   * AÑADIDO 2026-08-13 (P1-4). Antes no existía: `procesarRecepcionOCAction`
+   * marcaba `RECEPCIONADA` —estado terminal— aunque se recibiera 1 de 100
+   * unidades, dejando el resto del pedido imposible de recibir desde la UI.
+   * El modal de recepción ya prometía recepción parcial que el backend no
+   * soportaba.
+   */
+  | "RECEPCIONADA_PARCIAL"
   | "RECEPCIONADA" // Equivale a recibida_total
   | "ANULADA";
 
@@ -86,6 +96,7 @@ export const ESTADO_OC_LABELS: Record<EstadoOC, string> = {
   PENDIENTE_APROBACION: "Pendiente Aprobación",
   APROBADA: "Aprobada",
   ENVIADA: "Enviada",
+  RECEPCIONADA_PARCIAL: "Recepción Parcial",
   RECEPCIONADA: "Recepcionada",
   ANULADA: "Anulada",
 };
@@ -96,6 +107,7 @@ export const ESTADO_OC_COLOR: Record<EstadoOC, string> = {
   PENDIENTE_APROBACION: "#d97706", // amber
   APROBADA: "var(--primary)",
   ENVIADA: "#0891b2", // cyan
+  RECEPCIONADA_PARCIAL: "#0d9488", // teal — recibida en parte, sigue abierta
   RECEPCIONADA: "#16a34a", // green
   ANULADA: "#dc2626", // red
 };
@@ -124,6 +136,19 @@ export interface ItemOC {
   precioUnitario: number;
   descuento: number; // porcentaje 0-100
   total: number; // calculado: cantidad × precioUnitario × (1 - descuento/100)
+  /**
+   * Cantidad efectivamente recibida en bodega, acumulada entre recepciones.
+   *
+   * AÑADIDO 2026-08-13 (P1-4). Es la pieza que permite el 3-way match del lado
+   * de la recepción: `procesarRecepcionOCAction` la usa para rechazar recibir
+   * más de lo pedido y para saber si la OC quedó completa o parcial. Antes no
+   * existía ningún registro de lo recibido, así que la misma OC podía
+   * recepcionarse indefinidamente (cada llamada hacía `increment` sobre el
+   * stock) y nadie podía detectarlo.
+   *
+   * Ausente en las OC anteriores a esta fecha: se trata como 0.
+   */
+  cantidadRecibidaAcumulada?: number;
 }
 
 export interface OrdenCompra {
@@ -185,8 +210,12 @@ export interface TotalesOC {
 export const TRANSICIONES_OC: Partial<Record<EstadoOC, EstadoOC[]>> = {
   BORRADOR: ["PENDIENTE_APROBACION", "ANULADA"],
   PENDIENTE_APROBACION: ["APROBADA", "BORRADOR", "ANULADA"],
-  APROBADA: ["ENVIADA", "ANULADA"],
-  ENVIADA: ["RECEPCIONADA", "ANULADA"],
+  // La recepción física puede ocurrir desde APROBADA (sin pasar por ENVIADA) y
+  // puede quedar parcial. RECEPCIONADA_PARCIAL sigue admitiendo más recepciones
+  // hasta completar, o anulación del saldo.
+  APROBADA: ["ENVIADA", "RECEPCIONADA_PARCIAL", "RECEPCIONADA", "ANULADA"],
+  ENVIADA: ["RECEPCIONADA_PARCIAL", "RECEPCIONADA", "ANULADA"],
+  RECEPCIONADA_PARCIAL: ["RECEPCIONADA", "ANULADA"],
   RECEPCIONADA: [],
   ANULADA: [],
 };

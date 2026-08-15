@@ -78,26 +78,75 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 3. Leer rolAplicacion de usuarios/{uid} (RBAC granular de UI).
-    //    Si no existe (usuario legacy), se deriva del rolTenancy.
-    //    Este claim es solo para la UI; Firestore Rules solo usa `role`.
-    let rolAplicacion: string;
+    // 3. Resolver rolAplicacion (RBAC granular).
+    //
+    // ⚠️ CORREGIDO 2026-08-13 — VULNERABILIDAD CRÍTICA DE ESCALADA DE PRIVILEGIOS.
+    //
+    // Antes este bloque leía `rolAplicacion` de `usuarios/{uid}` y lo estampaba
+    // como custom claim TAL CUAL, sin validarlo. Ese documento es escribible por
+    // el propio usuario (`firestore.rules`: `allow write: if isSelf(uid)`), así
+    // que cualquier invitado podía hacer, desde la consola del navegador:
+    //
+    //   setDoc(doc(db,'usuarios',uid), {rolAplicacion:'SUPER_ADMIN'}, {merge:true})
+    //   → POST /api/auth/claims  → getIdToken(true)
+    //
+    // y quedar con claim SUPER_ADMIN. El comentario anterior afirmaba que
+    // "Firestore Rules solo usa `role`", lo cual dejó de ser cierto: las reglas
+    // usan `tieneRolAplicacion()` para blindar liquidaciones_sueldo,
+    // finanzas_facturacion, cuentas bancarias, cost_ledger, crm_*, legal_* y
+    // permisos_dom. Es decir, el claim auto-asignable abría toda la nómina y las
+    // finanzas de la organización.
+    //
+    // Ahora el rol solicitado se valida contra el enum canónico Y se acota por
+    // el rol de tenancy, que sí es server-side (vive en `organizaciones/{id}.members`
+    // y solo lo escriben /api/org/invite y /api/org/join tras validar invitación).
+    // Un `lector` nunca puede obtener un rol de aplicación con permisos de
+    // escritura, aunque manipule su propio documento.
+
+    /** Roles válidos — debe coincidir con `RolObrasPro` en `src/types/core.ts`. */
+    const ROLES_APLICACION_VALIDOS = [
+      "SUPER_ADMIN", "ADMIN", "GERENTE_PROYECTO", "JEFE_TERRENO",
+      "PRESUPUESTADOR", "RRHH", "CONTADOR", "BODEGUERO", "ITO",
+      "CLIENTE", "SUBCONTRATISTA",
+    ] as const;
+
+    /**
+     * Techo de privilegio por rol de tenancy. El rol solicitado debe estar en
+     * esta lista para ser aceptado; si no, se degrada al default del tenancy.
+     * SUPER_ADMIN queda reservado a `owner` — no es auto-asignable.
+     */
+    const ROLES_PERMITIDOS_POR_TENANCY: Record<string, readonly string[]> = {
+      owner: ROLES_APLICACION_VALIDOS,
+      editor: [
+        "ADMIN", "GERENTE_PROYECTO", "JEFE_TERRENO", "PRESUPUESTADOR",
+        "RRHH", "CONTADOR", "BODEGUERO",
+      ],
+      lector: ["ITO", "CLIENTE", "SUBCONTRATISTA"],
+    };
+
+    const DEFAULT_POR_TENANCY: Record<string, string> = {
+      owner: "SUPER_ADMIN",
+      editor: "JEFE_TERRENO",
+      lector: "CLIENTE",
+    };
+
+    const permitidos =
+      ROLES_PERMITIDOS_POR_TENANCY[rolMiembro] ??
+      ROLES_PERMITIDOS_POR_TENANCY.lector;
+    const porDefecto = DEFAULT_POR_TENANCY[rolMiembro] ?? "CLIENTE";
+
+    let rolAplicacion: string = porDefecto;
     try {
       const userSnap = await adminDb().collection("usuarios").doc(uid).get();
-      const stored = userSnap.data()?.rolAplicacion as string | undefined;
-      if (stored) {
-        rolAplicacion = stored;
-      } else {
-        // Fallback para usuarios sin rolAplicacion en Firestore
-        if (rolMiembro === "owner") rolAplicacion = "SUPER_ADMIN";
-        else if (rolMiembro === "editor") rolAplicacion = "ADMIN";
-        else rolAplicacion = "CLIENTE";
+      const solicitado = userSnap.data()?.rolAplicacion as string | undefined;
+      // Solo se honra si es un rol real Y está dentro del techo del tenancy.
+      if (solicitado && permitidos.includes(solicitado)) {
+        rolAplicacion = solicitado;
       }
     } catch {
-      // No-fatal: si Firestore falla, derivamos del rol de tenancy
-      if (rolMiembro === "owner") rolAplicacion = "SUPER_ADMIN";
-      else if (rolMiembro === "editor") rolAplicacion = "ADMIN";
-      else rolAplicacion = "CLIENTE";
+      // No-fatal: si Firestore falla se usa el default del tenancy, que es el
+      // de MENOR privilegio compatible con la membresía.
+      rolAplicacion = porDefecto;
     }
 
     // 4. Setear claims: `role` para Firestore Rules, `rolAplicacion` para la UI.

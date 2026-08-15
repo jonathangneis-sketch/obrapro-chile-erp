@@ -11,7 +11,7 @@ import LiquidacionFormModal, {
   type CalcLiquidacion,
 } from "@/components/rrhh/LiquidacionFormModal";
 import { useProGate } from "@/hooks/useProGate";
-import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
+import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { HRRepository } from "@/lib/repositories/HRRepository";
 import type {
   LiquidacionSueldo,
@@ -70,91 +70,141 @@ const fmt = (n: number) =>
     maximumFractionDigits: 0,
   }).format(n);
 
-// ─── PDF Export via jsPDF ─────────────────────────────────────────────────────
+// ─── PDF Export via jsPDF (Formato Premium Contador Auditor) ────────────────
 async function exportarPDF(liq: LiquidacionSueldo) {
   const { default: jsPDF } = await import("jspdf");
   const doc = new jsPDF({ unit: "mm", format: "letter" });
-  const lm = 20,
-    rm = 190;
+  
+  // Constantes de diseño
+  const PRIMARY_COLOR = [37, 99, 235]; // Blue 600
+  const TEXT_DARK = [30, 41, 59]; // Slate 800
+  const TEXT_MUTED = [100, 116, 139]; // Slate 500
+  const LINE_COLOR = [226, 232, 240]; // Slate 200
 
-  doc.setFillColor(45, 107, 228);
-  doc.rect(0, 0, 216, 20, "F");
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(13);
-  doc.setFont("helvetica", "bold");
-  doc.text("LIQUIDACIÓN DE SUELDO", lm, 13);
-  doc.setFontSize(9);
-  doc.setFont("helvetica", "normal");
-  doc.text(`Período: ${liq.periodo}`, rm, 13, { align: "right" });
-
-  doc.setTextColor(30, 30, 30);
-  doc.setFontSize(10);
-  let y = 30;
-  const row = (label: string, value: string, bold = false) => {
-    doc.setFont("helvetica", bold ? "bold" : "normal");
-    doc.text(label, lm, y);
-    doc.text(value, rm, y, { align: "right" });
-    y += 7;
+  // Helpers
+  const addText = (text: string, x: number, y: number, size: number, color: number[], font = "helvetica", style = "normal", align: "left"|"center"|"right" = "left") => {
+    doc.setFont(font, style);
+    doc.setFontSize(size);
+    doc.setTextColor(color[0], color[1], color[2]);
+    doc.text(text, x, y, { align: align as any });
   };
-  const line = () => {
-    doc.line(lm, y, rm, y);
-    y += 5;
+  
+  const drawLine = (y: number) => {
+    doc.setDrawColor(LINE_COLOR[0], LINE_COLOR[1], LINE_COLOR[2]);
+    doc.line(15, y, 200, y);
   };
 
-  row("Trabajador", liq.trabajadorNombre);
-  row("RUT", liq.trabajadorRut);
-  row("Estado", ESTADO_LABELS[liq.estado]);
-  line();
-  doc.setFont("helvetica", "bold");
+  const drawBox = (x: number, y: number, w: number, h: number, fillColor: number[], strokeColor: number[]) => {
+    doc.setFillColor(fillColor[0], fillColor[1], fillColor[2]);
+    doc.setDrawColor(strokeColor[0], strokeColor[1], strokeColor[2]);
+    doc.rect(x, y, w, h, "FD");
+  };
+
+  // 1. Header (Logo y Título)
+  drawBox(15, 15, 185, 25, [248, 250, 252], LINE_COLOR);
+  addText("LIQUIDACIÓN DE SUELDO", 107.5, 25, 14, PRIMARY_COLOR, "helvetica", "bold", "center");
+  addText(`Período de Remuneración: ${liq.periodo.toUpperCase()}`, 107.5, 32, 10, TEXT_DARK, "helvetica", "normal", "center");
+
+  // 2. Datos del Empleador y Trabajador (2 columnas)
+  let y = 45;
+  addText("DATOS DEL TRABAJADOR", 15, y, 9, PRIMARY_COLOR, "helvetica", "bold");
+  y += 6;
+  
   doc.setFontSize(9);
-  doc.text("HABERES", lm, y);
+  doc.setFont("helvetica", "bold"); doc.setTextColor(TEXT_DARK[0], TEXT_DARK[1], TEXT_DARK[2]);
+  doc.text("Nombre:", 15, y); doc.setFont("helvetica", "normal"); doc.text(liq.trabajadorNombre, 40, y);
+  doc.setFont("helvetica", "bold"); doc.text("RUT:", 120, y); doc.setFont("helvetica", "normal"); doc.text(liq.trabajadorRut, 145, y);
   y += 5;
-  doc.setFontSize(10);
-  row("Sueldo Base", fmt(liq.sueldoBase));
-  row("Horas Extra (imponible)", fmt(liq.horasExtrasMonto));
-  if (liq.gratificacionLegal)
-    row("Gratificación Legal (Art. 50 CT)", fmt(liq.gratificacionLegal));
-  row("Asign. Movilización (N.I.)", fmt(liq.asignacionMovilizacion));
-  row("Viáticos (N.I.)", fmt(liq.viaticos ?? 0));
-  row("TOTAL HABERES", fmt(liq.totalHaberes), true);
-  line();
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(9);
-  doc.text(`DESCUENTOS (CT Arts. 58–68)`, lm, y);
+  doc.setFont("helvetica", "bold"); doc.text("AFP:", 15, y); doc.setFont("helvetica", "normal"); doc.text(liq.descuentoAFP.institucion || "N/A", 40, y);
+  doc.setFont("helvetica", "bold"); doc.text("Salud:", 120, y); doc.setFont("helvetica", "normal"); doc.text(liq.descuentoSalud.institucion || "N/A", 145, y);
   y += 5;
-  doc.setFontSize(10);
-  row(
-    `AFP ${liq.descuentoAFP.porcentaje.toFixed(2)}%${liq.descuentoAFP.institucion ? ` (${liq.descuentoAFP.institucion})` : ""}`,
-    `− ${fmt(liq.descuentoAFP.monto)}`,
-  );
-  row(
-    `Salud ${liq.descuentoSalud.porcentaje.toFixed(0)}%${liq.descuentoSalud.institucion ? ` (${liq.descuentoSalud.institucion})` : ""}`,
-    `− ${fmt(liq.descuentoSalud.monto)}`,
-  );
-  // El % de cesantía no se guarda como campo propio en LiquidacionSueldo
-  // (a diferencia de AFP/Salud, que sí tienen `.porcentaje`) — se deriva del
-  // monto ya calculado solo para mostrarlo en el PDF; varía entre 0% (plazo
-  // fijo) y 0.6% (indefinido), nunca es una constante global.
-  const pctCesantiaAprox =
-    liq.totalImponible > 0
-      ? (liq.descuentoSeguroCesantia / liq.totalImponible) * 100
-      : 0;
-  row(
-    `Seg. Cesantía ${pctCesantiaAprox.toFixed(1)}%`,
-    `− ${fmt(liq.descuentoSeguroCesantia)}`,
-  );
-  if (liq.otrosDescuentos)
-    row("Otros descuentos", `− ${fmt(liq.otrosDescuentos)}`);
-  row("TOTAL DESCUENTOS", `− ${fmt(liq.totalDescuentos)}`, true);
-  y += 4;
-  doc.setFillColor(45, 107, 228);
-  doc.rect(lm, y - 2, rm - lm, 11, "F");
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(12);
-  doc.setFont("helvetica", "bold");
-  doc.text("LÍQUIDO A PAGAR", lm + 3, y + 5);
-  doc.text(fmt(liq.alcanceLiquido), rm - 3, y + 5, { align: "right" });
-  doc.save(`Liq_${liq.trabajadorNombre.replace(/ /g, "_")}_${liq.periodo}.pdf`);
+  doc.setFont("helvetica", "bold"); doc.text("Días Trab:", 15, y); doc.setFont("helvetica", "normal"); doc.text("30", 40, y); 
+  
+  y += 10;
+  drawLine(y);
+  y += 8;
+
+  // 3. Haberes y Descuentos (Tabla a 2 columnas)
+  const col1X = 15;
+  const col1W = 85;
+  const col2X = 110;
+  const col2W = 90;
+
+  // Encabezados
+  drawBox(col1X, y, col1W, 7, PRIMARY_COLOR, PRIMARY_COLOR);
+  drawBox(col2X, y, col2W, 7, PRIMARY_COLOR, PRIMARY_COLOR);
+  addText("HABERES", col1X + col1W/2, y + 5, 9, [255,255,255], "helvetica", "bold", "center");
+  addText("DESCUENTOS", col2X + col2W/2, y + 5, 9, [255,255,255], "helvetica", "bold", "center");
+  
+  y += 12;
+  const startY = y;
+  
+  // Imprimir Haberes
+  let leftY = startY;
+  const addHaber = (label: string, amount: number) => {
+    if (amount > 0) {
+      addText(label, col1X + 2, leftY, 9, TEXT_DARK);
+      addText(fmt(amount), col1X + col1W - 2, leftY, 9, TEXT_DARK, "helvetica", "normal", "right");
+      leftY += 6;
+    }
+  };
+  addHaber("Sueldo Base", liq.sueldoBase);
+  addHaber("Horas Extras", liq.horasExtrasMonto);
+  addHaber("Grat. Legal (Art. 50)", liq.gratificacionLegal || 0);
+  addHaber("Asign. Movilización", liq.asignacionMovilizacion || 0);
+  addHaber("Viáticos", liq.viaticos || 0);
+
+  // Imprimir Descuentos
+  let rightY = startY;
+  const addDesc = (label: string, amount: number) => {
+    if (amount > 0) {
+      addText(label, col2X + 2, rightY, 9, TEXT_DARK);
+      addText(fmt(amount), col2X + col2W - 2, rightY, 9, TEXT_DARK, "helvetica", "normal", "right");
+      rightY += 6;
+    }
+  };
+  
+  const pctCesantia = liq.totalImponible > 0 ? ((liq.descuentoSeguroCesantia / liq.totalImponible) * 100).toFixed(1) : "0.0";
+  addDesc(`AFP (${liq.descuentoAFP.porcentaje.toFixed(2)}%)`, liq.descuentoAFP.monto);
+  addDesc(`Salud (${liq.descuentoSalud.porcentaje.toFixed(0)}%)`, liq.descuentoSalud.monto);
+  addDesc(`Seg. Cesantía (${pctCesantia}%)`, liq.descuentoSeguroCesantia);
+  
+  // Agregar IUSC si existe (necesitamos castearlo a any temporalmente o si está en el tipo)
+  const impuestoUnico = (liq as any).impuestoUnico || 0;
+  addDesc(`Impuesto Único (2da Cat.)`, impuestoUnico);
+
+  addDesc("Otros Descuentos", liq.otrosDescuentos || 0);
+
+  y = Math.max(leftY, rightY) + 5;
+  drawLine(y);
+  y += 8;
+
+  // 4. Resúmenes
+  addText("TOTAL IMPONIBLE:", col1X + 2, y, 9, TEXT_MUTED, "helvetica", "bold");
+  addText(fmt(liq.totalImponible), col1X + col1W - 2, y, 9, TEXT_DARK, "helvetica", "bold", "right");
+  
+  y += 6;
+  addText("TOTAL HABERES:", col1X + 2, y, 9, TEXT_MUTED, "helvetica", "bold");
+  addText(fmt(liq.totalHaberes), col1X + col1W - 2, y, 9, TEXT_DARK, "helvetica", "bold", "right");
+  
+  addText("TOTAL DESCUENTOS:", col2X + 2, y, 9, TEXT_MUTED, "helvetica", "bold");
+  addText(fmt(liq.totalDescuentos), col2X + col2W - 2, y, 9, TEXT_DARK, "helvetica", "bold", "right");
+
+  y += 12;
+  
+  // 5. Alcance Líquido (Caja Verde Destacada)
+  drawBox(110, y, 90, 15, [240, 253, 244], [34, 197, 94]); 
+  addText("ALCANCE LÍQUIDO A PAGAR", 115, y + 9.5, 9, [21, 128, 61], "helvetica", "bold");
+  addText(fmt(liq.alcanceLiquido), 195, y + 10, 14, [21, 128, 61], "helvetica", "bold", "right");
+
+  y += 40;
+
+  // 6. Firmas
+  drawLine(y);
+  addText("Firma del Trabajador", 107.5, y + 5, 9, TEXT_DARK, "helvetica", "normal", "center");
+  addText("Recibí conforme el alcance líquido indicado, sin tener cargos ni reparos que hacer.", 107.5, y + 10, 8, TEXT_MUTED, "helvetica", "normal", "center");
+
+  doc.save(`Liquidacion_${liq.trabajadorRut}_${liq.periodo.replace(/\s+/g, "")}.pdf`);
 }
 
 // ─── Sub-componentes ──────────────────────────────────────────────────────────
@@ -245,6 +295,8 @@ function LiquidacionesInner() {
   const [showModal, setShowModal] = useState(false);
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState<string | null>(null);
+  const [processingMassive, setProcessingMassive] = useState(false);
+  
   /** Valor UF del día (mindicador.cl/Banco Central) para aplicar el tope
    * imponible real. Null mientras carga o si la API no respondió — en ese
    * caso el cálculo degrada a "sin tope" (ver calcularLiquidacion). */
@@ -286,7 +338,7 @@ function LiquidacionesInner() {
       const orgId = sesion.organizationId;
       const [liqDocs, trabDocs] = await Promise.all([
         hrRepo.listLiquidaciones(orgId),
-        RRHHDocumentosRepository.listTrabajadores(orgId),
+        rrhhDocumentosApplicationService.listTrabajadores(orgId),
       ]);
       setItems(liqDocs.sort((a, b) => b.periodo.localeCompare(a.periodo)));
       const trabs = trabDocs.map((t) => ({
@@ -374,6 +426,7 @@ function LiquidacionesInner() {
           },
           descuentoSeguroCesantia: calcData.descCesantia,
           otrosDescuentos: formData.descOtros,
+          impuestoUnico: (calcData as any).impuestoUnico || 0,
           totalDescuentos: calcData.totalDescuentos,
           alcanceLiquido: calcData.liquido,
           estado: formData.estado,
@@ -391,6 +444,106 @@ function LiquidacionesInner() {
       );
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleProcesoMasivo = async () => {
+    if (!sesion?.organizationId || !user) return;
+    if (trabajadores.length === 0) {
+      toast.error("No hay trabajadores activos para procesar.");
+      return;
+    }
+    
+    // Check if there are workers without AFP (critical block)
+    const invalidWorkers = trabajadores.filter(t => !t.afp);
+    if (invalidWorkers.length > 0) {
+      toast.error(`Hay ${invalidWorkers.length} trabajador(es) sin AFP asignada. Completa sus fichas antes del cierre masivo.`);
+      return;
+    }
+
+    const confirm = window.confirm(`¿Estás seguro de ejecutar el cierre de mes masivo para ${trabajadores.length} trabajadores? Esto generará las liquidaciones en estado Borrador.`);
+    if (!confirm) return;
+
+    setProcessingMassive(true);
+    const toastId = toast.loading(`Procesando nómina de ${trabajadores.length} trabajadores...`);
+    
+    try {
+      // Necesitamos re-importar las funciones de cálculo
+      const {
+        calcularGratificacionLegal,
+        aplicarTopeImponible,
+        TOPE_IMPONIBLE_UF,
+        TASA_SALUD_LEGAL,
+        getTasaAFP,
+        getTasaCesantiaTrabajador,
+        calcularImpuestoUnico
+      } = await import("@/lib/domain/hr/previredIndicadores");
+
+      const periodoActual = new Date().toISOString().slice(0, 7);
+      let count = 0;
+
+      // Iteramos en serie para no saturar Firestore
+      for (const t of trabajadores) {
+        const tasaInfo = getTasaAFP(t.afp);
+        if (!tasaInfo) continue; // Skip si la AFP no es válida en la db oficial
+
+        const totalImponible = t.sueldoBase; // + horas extras si estuvieran en DB
+        const gratificacion = calcularGratificacionLegal(totalImponible);
+        const totalImponibleConGrati = totalImponible + gratificacion;
+
+        const baseCotizable = valorUF
+          ? aplicarTopeImponible(totalImponibleConGrati, TOPE_IMPONIBLE_UF, valorUF)
+          : totalImponibleConGrati;
+
+        const descAFP = Math.round(baseCotizable * tasaInfo.tasaTotal);
+        const descSalud = Math.round(baseCotizable * TASA_SALUD_LEGAL);
+        const cesantiaPct = getTasaCesantiaTrabajador(t.tipoContrato);
+        const descCesantia = Math.round(baseCotizable * cesantiaPct);
+        
+        const baseTributable = totalImponibleConGrati - descAFP - descSalud - descCesantia;
+        const impuestoUnico = calcularImpuestoUnico(baseTributable);
+
+        const totalDescuentos = descAFP + descSalud + descCesantia + impuestoUnico;
+        const liquido = totalImponibleConGrati - totalDescuentos; // Asumiendo 0 no imponibles masivos
+
+        await hrRepo.saveLiquidacion(
+          {
+            trabajadorId: t.id,
+            trabajadorNombre: t.nombre,
+            trabajadorRut: t.rut,
+            tipoContrato: t.tipoContrato,
+            periodo: periodoActual,
+            sueldoBase: t.sueldoBase,
+            horasExtrasMonto: 0,
+            gratificacionLegal: gratificacion,
+            totalImponible: totalImponibleConGrati,
+            asignacionMovilizacion: 0,
+            asignacionColacion: 0,
+            viaticos: 0,
+            totalNoImponible: 0,
+            totalHaberes: totalImponibleConGrati,
+            descuentoAFP: { porcentaje: tasaInfo.tasaTotal * 100, monto: descAFP, institucion: t.afp },
+            descuentoSalud: { porcentaje: TASA_SALUD_LEGAL * 100, monto: descSalud, institucion: t.isapre },
+            descuentoSeguroCesantia: descCesantia,
+            otrosDescuentos: 0,
+            impuestoUnico: impuestoUnico,
+            totalDescuentos: totalDescuentos,
+            alcanceLiquido: liquido,
+            estado: "borrador",
+          },
+          user,
+        );
+        count++;
+      }
+      
+      toast.success(`Se procesaron ${count} liquidaciones exitosamente.`, { id: toastId });
+      // Recargar tabla
+      void fetchData();
+    } catch (err) {
+      console.error("Error en proceso masivo:", err);
+      toast.error("Ocurrió un error al procesar masivamente.", { id: toastId });
+    } finally {
+      setProcessingMassive(false);
     }
   };
 
@@ -481,16 +634,26 @@ function LiquidacionesInner() {
             className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl pl-12 pr-4 py-3 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-4 focus:ring-[var(--primary)]/10 transition-all shadow-sm text-[var(--text-primary)]"
           />
         </div>
-        <button 
-          onClick={() => {
-            setShowModal(true);
-            setForm(emptyForm);
-          }}
-          className="shrink-0 flex items-center gap-2 bg-[var(--primary)] hover:bg-blue-600 text-white rounded-xl px-6 py-3 text-[13px] font-bold shadow-[0_4px_12px_rgba(37,99,235,0.3)] hover:shadow-[0_6px_16px_rgba(37,99,235,0.4)] transition-all"
-        >
-          <Plus size={18} strokeWidth={2.5} />
-          Emitir Liquidación
-        </button>
+        <div className="flex gap-2 shrink-0">
+          <button 
+            onClick={() => requirePro(handleProcesoMasivo, "pro")}
+            disabled={processingMassive}
+            className="flex items-center gap-2 bg-[var(--bg-elevated)] hover:bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-xl px-4 py-3 text-[13px] font-bold shadow-sm transition-all disabled:opacity-50"
+          >
+            {processingMassive ? <div className="w-4 h-4 border-2 border-[var(--text-primary)]/30 border-t-[var(--text-primary)] rounded-full animate-spin" /> : <TrendingUp size={18} strokeWidth={2.5} />}
+            Cierre Masivo Mensual
+          </button>
+          <button 
+            onClick={() => {
+              setShowModal(true);
+              setForm(emptyForm);
+            }}
+            className="flex items-center gap-2 bg-[var(--primary)] hover:bg-blue-600 text-white rounded-xl px-6 py-3 text-[13px] font-bold shadow-[0_4px_12px_rgba(37,99,235,0.3)] hover:shadow-[0_6px_16px_rgba(37,99,235,0.4)] transition-all"
+          >
+            <Plus size={18} strokeWidth={2.5} />
+            Emitir Liquidación
+          </button>
+        </div>
       </div>
 
       {/* Tabla */}

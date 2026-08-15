@@ -15,29 +15,38 @@ import {
 export const activosService = {
   /**
    * Registra el uso de una máquina en una partida del proyecto y actualiza costos.
-   * @param proyectoId Id del proyecto
-   * @param partidaId Id de la partida en `presupuesto_partidas`
-   * @param maquinariaId Id de la máquina en `activos_maquinaria`
-   * @param horas Número de horas operadas
-   * @param precioHora Precio por hora (CLP)
-   * @param quien Responsable / anotación breve
-   * @param options Opciones de auditoría.
    */
-  async recordUsoEquipo(
-    proyectoId: string,
-    partidaId: string,
-    maquinariaId: string,
-    horas: number,
-    precioHora: number,
-    quien?: string,
-    options?: {
-      imputado?: boolean;
-      errorMessage?: string | null;
-    },
-  ) {
+  async recordUsoEquipo(params: {
+    orgId: string;
+    proyectoId: string;
+    partidaId: string;
+    maquinariaId: string;
+    horas: number;
+    precioHora: number;
+    quien?: string;
+    imputado?: boolean;
+    errorMessage?: string | null;
+  }) {
+    const { orgId, proyectoId, partidaId, maquinariaId, horas, precioHora, quien } = params;
+    
+    const { CostLedgerApplicationService } = await import(
+      "@/lib/finance/application/CostLedgerApplicationService"
+    );
+    const { FirestoreCostLedgerRepository } = await import(
+      "@/lib/finance/infrastructure/repositories/FirestoreCostLedgerRepository"
+    );
+    const { CostEntryType, CostEntryCategory, CostEntryOriginType } = await import(
+      "@/lib/finance/domain/enums/CostLedgerTypes"
+    );
+
     const monto = Math.round(horas * precioHora);
-    const imputado = options?.imputado !== false && precioHora > 0;
+    const imputado = params.imputado !== false && precioHora > 0;
+    
+    const usoRef = doc(collection(db, `proyectos/${proyectoId}/activos_usos`));
+    const usoId = usoRef.id;
+
     const uso = {
+      id: usoId,
       partidaId,
       maquinariaId,
       horas,
@@ -45,24 +54,42 @@ export const activosService = {
       monto: imputado ? monto : 0,
       quien: quien ?? null,
       imputado,
-      errorMessage: options?.errorMessage ?? null,
+      errorMessage: params.errorMessage ?? null,
       creadoEn: serverTimestamp(),
     } as const;
 
-    const usoRef = doc(collection(db, `proyectos/${proyectoId}/activos_usos`));
-    const partidaRef = doc(
-      db,
-      `proyectos/${proyectoId}/presupuesto_partidas`,
-      partidaId,
-    );
     const batch = writeBatch(db);
     batch.set(usoRef, uso);
 
     if (imputado) {
-      batch.update(partidaRef, {
-        costoIncurridoEquipos: increment(monto),
-        costoIncurridoTotal: increment(monto),
+      const repo = new FirestoreCostLedgerRepository();
+      const appService = new CostLedgerApplicationService(repo);
+
+      // FASE A: Dual-write al Cost Ledger
+      const result = await appService.recordActualCost({
+        orgId,
+        obraId: proyectoId,
+        origenId: usoId,
+        origenTipo: CostEntryOriginType.USO_EQUIPO,
+        categoria: CostEntryCategory.EQUIPOS,
+        monto,
+        partidaId,
+        fecha: new Date().toISOString().split("T")[0],
+        creadoPor: quien || "sistema",
       });
+
+      if (result.status === "CREATED") {
+        // FASE A: Dual-write Rollup Legacy
+        const partidaRef = doc(
+          db,
+          `proyectos/${proyectoId}/presupuesto_partidas`,
+          partidaId,
+        );
+        batch.update(partidaRef, {
+          costoIncurridoEquipos: increment(monto),
+          costoIncurridoTotal: increment(monto),
+        });
+      }
     }
 
     await batch.commit();

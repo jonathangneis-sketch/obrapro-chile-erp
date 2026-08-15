@@ -1,76 +1,103 @@
 "use client";
 
 import { useState } from "react";
-import { DownloadCloud, FileText, Loader2 } from "lucide-react";
+import { DownloadCloud, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
-import { PdfGeneratorService } from "@/lib/services/PdfGeneratorService";
 import { ExportService } from "@/lib/services/ExportService";
+import { HRRepository } from "@/lib/repositories/HRRepository";
+import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
+import { useAuth } from "@/contexts/AuthContext";
 
 export function EnterpriseExportWidget() {
+  const { sesion } = useAuth();
   const [loading, setLoading] = useState<string | null>(null);
 
-  const handleGenerateContract = async () => {
-    setLoading("contract");
-    try {
-      const mockWorker = {
-        id: "1",
-        rut: '12.345.678-9',
-        nombres: 'Juan Carlos',
-        apellidos: 'Pérez Soto',
-        nacionalidad: 'Chilena',
-        organizationId: "org_1",
-        cargoId: "cargo_1",
-        tipoContrato: "indefinido" as const,
-        fechaIngreso: new Date() as any,
-        sueldoBase: 850000,
-        afp: "Habitat",
-        prevision: "isapre" as const,
-        mutual: "achs" as const,
-        estado: "activo" as const,
-        seguridad: { tieneODI: true, eppEntregado: true }
-      };
-      const mockContrato = {
-        id: "1",
-        organizationId: "org_1",
-        trabajadorId: "1",
-        trabajadorNombre: "Juan Carlos Pérez Soto",
-        trabajadorRut: "12.345.678-9",
-        cargo: 'Albañil',
-        tipoContrato: "indefinido" as const,
-        sueldoBase: 850000,
-        fechaInicio: new Date() as any,
-        firmado: false,
-        codigoPrevired: "001",
-        estadoContrato: "vigente" as const
-      };
+  /*
+   * RETIRADO 2026-08-13 — botón "Test PDF Contrato".
+   *
+   * Generaba un PDF de contrato laboral con datos ficticios HARDCODEADOS
+   * ("Juan Carlos Pérez Soto", RUT 12.345.678-9, sueldo 850.000, empresa
+   * "Constructora XYZ" RUT 76.000.000-1), ignorando por completo los datos
+   * reales de la organización. Estaba montado en el dashboard PRINCIPAL, es
+   * decir, en la primera pantalla que ve cualquier usuario en producción.
+   *
+   * Era una herramienta de desarrollo dejada en la aplicación. Un contrato de
+   * trabajo con datos inventados es un documento peligroso de tener a un clic:
+   * la emisión real vive en `/dashboard/rrhh/contratos`, con el trabajador y
+   * la empresa verdaderos. Se elimina en vez de "arreglarse" porque este widget
+   * es de exportaciones rápidas, no el lugar donde se emiten contratos.
+   */
 
-      const { pdfUrl, hash } = await PdfGeneratorService.generateContractPDF(mockWorker, mockContrato, {
-        nombre: 'Constructora XYZ',
-        rut: '76.000.000-1',
-      });
-      
-      toast.success("Contrato generado con éxito", {
-        description: `Hash auditoría: ${hash.substring(0, 10)}...`
-      });
-      
-    } catch (error: any) {
-      toast.error("Error al generar contrato", { description: error.message });
-    } finally {
-      setLoading(null);
-    }
-  };
-
+  /**
+   * Genera el Libro de Remuneraciones Electrónico del mes en curso.
+   *
+   * ⚠️ CORREGIDO 2026-08-13 (P1-1) — ANTES ESTO ERA UNA MENTIRA.
+   *
+   * El cuerpo completo de esta función era:
+   *
+   *     await new Promise(resolve => setTimeout(resolve, 1000));
+   *     toast.success("Archivo LRE Exportado correctamente",
+   *                   { description: "Se ha enviado al correo de RRHH." });
+   *
+   * No generaba archivo ni enviaba correo alguno. El LRE es una obligación
+   * mensual e ineludible ante la Dirección del Trabajo, así que el riesgo no
+   * era la ausencia de la función: era la CONFIRMACIÓN FALSA. Un usuario que
+   * ve "Exportado correctamente" deja de presentarlo, creyendo que ya cumplió.
+   *
+   * `ExportService.generateLREFile()` ya existía, completo y con validación de
+   * RUT, sin ningún consumidor. Aquí simplemente se enchufa.
+   */
   const handleExportLRE = async () => {
+    if (!sesion?.organizationId) {
+      toast.error("No hay una organización activa en la sesión.");
+      return;
+    }
     setLoading("lre");
     try {
-      // Simulate fetch and export
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      toast.success("Archivo LRE Exportado correctamente", {
-        description: "Se ha enviado al correo de RRHH."
+      const periodo = new Date().toISOString().slice(0, 7); // YYYY-MM
+
+      const [liquidaciones, perfil] = await Promise.all([
+        new HRRepository().listLiquidacionesPorPeriodo(sesion.organizationId, periodo),
+        organizacionRepository.getPerfil(sesion.organizationId),
+      ]);
+
+      if (liquidaciones.length === 0) {
+        // Se informa y se detiene: generar un LRE vacío y llamarlo éxito sería
+        // repetir el problema que esta corrección viene a eliminar.
+        toast.error(`Sin liquidaciones emitidas para el período ${periodo}`, {
+          description: "Cierra la nómina del mes antes de generar el LRE.",
+        });
+        return;
+      }
+
+      const empresaRut = (perfil as { rut?: string } | null)?.rut;
+      if (!empresaRut) {
+        toast.error("Falta el RUT de la empresa", {
+          description: "Complétalo en Mi Empresa → Perfil antes de generar el LRE.",
+        });
+        return;
+      }
+
+      const csv = ExportService.generateLREFile(liquidaciones, empresaRut);
+
+      // Descarga real en el navegador. No hay envío por correo — decirlo sería
+      // volver a prometer algo que el sistema no hace.
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `LRE_${periodo}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+
+      toast.success(`LRE ${periodo} generado`, {
+        description: `${liquidaciones.length} liquidaciones. Revísalo antes de presentarlo a la DT.`,
       });
-    } catch (error: any) {
-      toast.error("Error en exportación LRE");
+    } catch (error) {
+      toast.error("Error generando el LRE", {
+        description: error instanceof Error ? error.message : undefined,
+      });
     } finally {
       setLoading(null);
     }
@@ -81,36 +108,24 @@ export function EnterpriseExportWidget() {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.2 }}
-      className="bg-white/5 backdrop-blur-xl border border-white/10 dark:border-white/5 rounded-2xl shadow-xl p-5 flex flex-col justify-between h-full relative group"
+      className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl p-5 flex flex-col justify-between h-full relative group"
     >
       <div className="flex items-center gap-2 mb-4">
-        <DownloadCloud className="text-blue-400" size={18} />
-        <h3 className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">
+        <DownloadCloud className="text-blue-500" size={18} />
+        <h3 className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-[0.14em]">
           Exportaciones Rápidas
         </h3>
       </div>
 
       <div className="flex flex-col gap-3">
-        <button 
-          onClick={handleGenerateContract}
-          disabled={loading !== null}
-          className="flex items-center justify-between p-3 bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/20 rounded-xl transition-colors disabled:opacity-50"
-        >
-          <div className="flex items-center gap-3">
-            <FileText size={16} className="text-blue-400" />
-            <span className="text-[13px] font-bold text-blue-100">Test PDF Contrato</span>
-          </div>
-          {loading === "contract" && <Loader2 size={14} className="animate-spin text-blue-400" />}
-        </button>
-
-        <button 
+        <button
           onClick={handleExportLRE}
           disabled={loading !== null}
           className="flex items-center justify-between p-3 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 rounded-xl transition-colors disabled:opacity-50"
         >
           <div className="flex items-center gap-3">
-            <DownloadCloud size={16} className="text-indigo-400" />
-            <span className="text-[13px] font-bold text-indigo-100">Generar LRE Mensual</span>
+            <DownloadCloud size={16} className="text-indigo-500" />
+            <span className="text-[13px] font-bold text-indigo-800 dark:text-indigo-100">Generar LRE Mensual</span>
           </div>
           {loading === "lre" && <Loader2 size={14} className="animate-spin text-indigo-400" />}
         </button>

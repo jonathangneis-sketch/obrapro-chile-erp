@@ -10,9 +10,10 @@ export class CPHSRepo {
   // REGISTRO Y MIEMBROS
   // ==========================================
   
-  static async createCPHSRegistro(data: Partial<CPHSRegistro>): Promise<string> {
+  static async createCPHSRegistro(orgId: string, data: Partial<CPHSRegistro>): Promise<string> {
     const docRef = await addDoc(collection(db, this.REGISTROS_COL), {
       ...data,
+      organizacionId: orgId, // ← aislamiento de tenant obligatorio
       fechaConstitucion: serverTimestamp(),
       estado: 'vigente'
     });

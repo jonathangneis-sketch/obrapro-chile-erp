@@ -2,6 +2,15 @@
  * MOTOR NCh433 — Diseño Sísmico Chile
  * Referencia: NCh433.Of1996 Mod. 2009 (DS61/2011, texto refundido)
  *
+ * ADVERTENCIA DE NOMENCLATURA (2026-08-13): el sufijo "2026" en el nombre
+ * de este archivo/clase NO significa que implemente la revisión NCh433:2026
+ * publicada por el INN. Esa revisión (madera liviana/CLT, acero conformado
+ * en frío) aún no ha sido oficializada por decreto supremo MINVU ni tiene
+ * fecha de entrada en vigencia confirmada. Este motor implementa la norma
+ * VIGENTE HOY: NCh433.Of1996 Mod.2009 (DS61/2011). Verificar el estado de
+ * oficialización de NCh433:2026 antes de renombrar o de asumir que el
+ * cálculo ya incorpora esos parámetros.
+ *
  * Fórmula del coeficiente sísmico C — Ec. (6-2), Art. 6.2.3.1:
  *   C = (2,75 · Ao · S) / (g · R) · (T'/T*)^n
  *   Cmín = Ao·S / (6·g)                         — Art. 6.2.3.1.1

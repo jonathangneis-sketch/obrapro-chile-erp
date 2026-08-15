@@ -3,7 +3,7 @@
 import { toast } from "sonner";
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
+import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { Plus, BookOpen, DollarSign, Calendar, Target } from "lucide-react";
 
 interface CursoSence {
@@ -50,7 +50,7 @@ export default function SencePage() {
       try {
         const orgId = sesion.organizationId;
         const docs =
-          await RRHHDocumentosRepository.listCursosSence<CursoSence>(orgId);
+          await rrhhDocumentosApplicationService.listCursosSence<CursoSence>(orgId);
         docs.sort(
           (a, b) =>
             new Date(b.fechaEjecucion).getTime() -
@@ -87,7 +87,7 @@ export default function SencePage() {
 
     setSaving(true);
     try {
-      const id = await RRHHDocumentosRepository.crearCursoSence(
+      const id = await rrhhDocumentosApplicationService.crearCursoSence(
         sesion.organizationId,
         formData,
       );

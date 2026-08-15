@@ -1,0 +1,381 @@
+"use client";
+
+import React, { useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
+import { useRouter } from "next/navigation";
+import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
+import { ChevronLeft, Save, UserPlus, Briefcase, FileText, Loader2, Phone, CreditCard, HeartPulse } from "lucide-react";
+import Link from "next/link";
+import { toast } from "sonner";
+import { Timestamp } from "firebase/firestore";
+
+export default function NuevoTrabajadorPage() {
+  const { sesion } = useAuth();
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+
+  // Form State super completo
+  const [formData, setFormData] = useState({
+    // Identificación
+    rut: "", nombres: "", apellidos: "",
+    profesion: "", nacionalidad: "Chilena", estadoCivil: "soltero",
+    sexo: "masculino", genero: "Hombre", fechaNacimiento: "",
+    
+    // Contacto
+    emailEmpresa: "", telefonoEmpresa: "", anexo: "",
+    emailPersonal: "", telefonoPersonal: "", direccion: "",
+    comuna: "", ciudad: "", 
+    contactoEmergNombre: "", contactoEmergTelefono: "",
+
+    // Contrato
+    cargoId: "", tipoContrato: "indefinido" as any, sueldoBase: "",
+    fechaIngreso: new Date().toISOString().split("T")[0], estado: "activo" as any,
+    
+    // Previsión e Instituciones
+    afp: "habitat", prevision: "fonasa", mutual: "achs",
+    planSalud: "No tiene plan de salud", valorPlanSalud: "0.00000000",
+    numeroCargas: "0",
+    
+    // Bancario
+    banco: "", tipoCuenta: "vista", numeroCuenta: "",
+
+    // Adicional
+    acercaDe: "", alergiasEnfermedades: ""
+  });
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!sesion?.organizationId) return;
+
+    if (!formData.rut.trim() || !formData.nombres.trim() || !formData.apellidos.trim()) {
+      toast.error("Datos incompletos", { description: "Rut, Nombres y Apellidos son obligatorios." });
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const dataToSave = {
+        rut: formData.rut,
+        nombres: formData.nombres,
+        apellidos: formData.apellidos,
+        profesion: formData.profesion,
+        nacionalidad: formData.nacionalidad,
+        estadoCivil: formData.estadoCivil as any,
+        sexo: formData.sexo as any,
+        genero: formData.genero,
+        fechaNacimiento: formData.fechaNacimiento ? Timestamp.fromDate(new Date(`${formData.fechaNacimiento}T12:00:00Z`)) : null,
+        
+        emailEmpresa: formData.emailEmpresa,
+        telefonoEmpresa: formData.telefonoEmpresa,
+        anexo: formData.anexo,
+        emailPersonal: formData.emailPersonal,
+        telefonoPersonal: formData.telefonoPersonal,
+        direccion: formData.direccion,
+        comuna: formData.comuna,
+        ciudad: formData.ciudad,
+
+        contactoEmergencia: {
+          nombre: formData.contactoEmergNombre,
+          telefono: formData.contactoEmergTelefono,
+          parentesco: "Familiar"
+        },
+
+        cargoId: formData.cargoId,
+        tipoContrato: formData.tipoContrato,
+        sueldoBase: Number(formData.sueldoBase) || 0,
+        fechaIngreso: Timestamp.fromDate(new Date(`${formData.fechaIngreso}T12:00:00Z`)),
+        estado: formData.estado,
+
+        afp: formData.afp,
+        prevision: formData.prevision,
+        mutual: formData.mutual,
+        planSalud: formData.planSalud,
+        valorPlanSalud: Number(formData.valorPlanSalud) || 0,
+        asignacionFamiliar: { tramo: "NO", numeroCargas: Number(formData.numeroCargas) || 0 },
+
+        datosBancarios: {
+          banco: formData.banco,
+          tipoCuenta: formData.tipoCuenta as any,
+          numeroCuenta: formData.numeroCuenta
+        },
+
+        acercaDe: formData.acercaDe,
+        alergiasEnfermedades: formData.alergiasEnfermedades
+      };
+
+      await rrhhDocumentosApplicationService.crearTrabajador(sesion.organizationId, dataToSave as any);
+      toast.success("Trabajador registrado exitosamente");
+      router.push("/dashboard/rrhh/trabajadores");
+      router.refresh(); 
+    } catch (err: any) {
+      toast.error("Error al registrar trabajador", { description: err.message });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] pb-24 font-sans">
+      <div className="border-b border-[var(--border-default)] bg-[var(--bg-surface)]/80 backdrop-blur-md sticky top-0 z-40">
+        <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
+          <div className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
+            <Link href="/dashboard/rrhh" className="hover:text-[var(--text-primary)] transition-colors">RRHH</Link>
+            <ChevronLeft size={14} className="mx-1" />
+            <Link href="/dashboard/rrhh/trabajadores" className="hover:text-[var(--text-primary)] transition-colors">Directorio</Link>
+            <ChevronLeft size={14} className="mx-1 rotate-180" />
+            <span className="text-[var(--text-primary)] font-semibold">Nuevo Ficha Empleado</span>
+          </div>
+          <button
+            onClick={handleSubmit}
+            disabled={loading}
+            className="flex items-center gap-2 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg shadow-lg shadow-blue-500/20 transition-colors disabled:opacity-50"
+          >
+            {loading ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
+            Guardar Empleado
+          </button>
+        </div>
+      </div>
+
+      <div className="max-w-6xl mx-auto px-6 pt-8">
+        <div className="mb-8">
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] mb-1">Registrar Ficha de Empleado</h1>
+          <p className="text-sm text-[var(--text-secondary)]">
+            Completa todos los campos solicitados para dar de alta al colaborador con su ficha integral.
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-6">
+          
+          {/* IDENTIFICACIÓN */}
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
+            <div className="bg-[var(--bg-base)]/50 border-b border-[var(--border-subtle)] px-6 py-4 flex items-center gap-2">
+              <UserPlus size={16} className="text-blue-500" />
+              <h2 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">1. Información Básica</h2>
+            </div>
+            <div className="p-6 grid grid-cols-1 md:grid-cols-4 gap-6">
+              <div>
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">RUT (con guión)*</label>
+                <input type="text" name="rut" placeholder="12.345.678-9" value={formData.rut} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors" required />
+              </div>
+              <div className="md:col-span-2">
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Nombres*</label>
+                <input type="text" name="nombres" placeholder="Juan Antonio" value={formData.nombres} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors" required />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Apellidos*</label>
+                <input type="text" name="apellidos" placeholder="Pérez González" value={formData.apellidos} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors" required />
+              </div>
+              
+              <div>
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Fecha de Nacimiento</label>
+                <input type="date" name="fechaNacimiento" value={formData.fechaNacimiento} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Nacionalidad</label>
+                <input type="text" name="nacionalidad" value={formData.nacionalidad} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Estado Civil</label>
+                <select name="estadoCivil" value={formData.estadoCivil} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors appearance-none">
+                  <option value="soltero">Soltero(a)</option><option value="casado">Casado(a)</option>
+                  <option value="viudo">Viudo(a)</option><option value="divorciado">Divorciado(a)</option>
+                  <option value="conviviente_civil">Conviviente Civil</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Sexo / Género</label>
+                <div className="flex gap-2">
+                  <select name="sexo" value={formData.sexo} onChange={handleChange} className="w-1/2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-2 py-2 text-xs focus:border-blue-500 transition-colors appearance-none">
+                    <option value="masculino">Masculino</option><option value="femenino">Femenino</option><option value="otro">Otro</option>
+                  </select>
+                  <input type="text" name="genero" placeholder="Género" value={formData.genero} onChange={handleChange} className="w-1/2 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-2 py-2 text-xs focus:border-blue-500 transition-colors" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* CONTACTO */}
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
+            <div className="bg-[var(--bg-base)]/50 border-b border-[var(--border-subtle)] px-6 py-4 flex items-center gap-2">
+              <Phone size={16} className="text-blue-500" />
+              <h2 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">2. Información de Contacto</h2>
+            </div>
+            <div className="p-6 grid grid-cols-1 md:grid-cols-4 gap-6">
+              <div>
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Teléfono Empresa</label>
+                <input type="text" name="telefonoEmpresa" value={formData.telefonoEmpresa} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors" />
+              </div>
+              <div className="md:col-span-2">
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Email Empresa</label>
+                <input type="email" name="emailEmpresa" value={formData.emailEmpresa} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Anexo</label>
+                <input type="text" name="anexo" value={formData.anexo} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors" />
+              </div>
+              
+              <div>
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Teléfono Personal</label>
+                <input type="text" name="telefonoPersonal" value={formData.telefonoPersonal} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors" />
+              </div>
+              <div className="md:col-span-3">
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Dirección Completa</label>
+                <input type="text" name="direccion" placeholder="Calle, Número, Depto" value={formData.direccion} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors" />
+              </div>
+              
+              <div>
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Comuna</label>
+                <input type="text" name="comuna" value={formData.comuna} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Ciudad</label>
+                <input type="text" name="ciudad" value={formData.ciudad} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-rose-500 mb-2">Teléfono Emergencia</label>
+                <input type="text" name="contactoEmergTelefono" value={formData.contactoEmergTelefono} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Contacto Emergencia</label>
+                <input type="text" name="contactoEmergNombre" placeholder="Nombre completo" value={formData.contactoEmergNombre} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors" />
+              </div>
+            </div>
+          </div>
+
+          {/* DATOS CONTRACTUALES */}
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
+            <div className="bg-[var(--bg-base)]/50 border-b border-[var(--border-subtle)] px-6 py-4 flex items-center gap-2">
+              <Briefcase size={16} className="text-blue-500" />
+              <h2 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">3. Datos Contractuales</h2>
+            </div>
+            <div className="p-6 grid grid-cols-1 md:grid-cols-4 gap-6">
+              <div>
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Profesión</label>
+                <input type="text" name="profesion" placeholder="Sin profesión" value={formData.profesion} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Cargo</label>
+                <input type="text" name="cargoId" placeholder="Ej: Jefe de Obra, Técnico" value={formData.cargoId} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Fecha de Ingreso</label>
+                <input type="date" name="fechaIngreso" value={formData.fechaIngreso} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Tipo de Contrato</label>
+                <select name="tipoContrato" value={formData.tipoContrato} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors appearance-none">
+                  <option value="indefinido">Indefinido</option>
+                  <option value="plazo_fijo">Plazo Fijo</option>
+                  <option value="por_faena">Por Faena</option>
+                  <option value="subcontrato">Subcontrato</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {/* BANCARIO E INSTITUCIONES */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
+              <div className="bg-[var(--bg-base)]/50 border-b border-[var(--border-subtle)] px-6 py-4 flex items-center gap-2">
+                <CreditCard size={16} className="text-blue-500" />
+                <h2 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">4. Info Bancaria</h2>
+              </div>
+              <div className="p-6 space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Banco</label>
+                  <input type="text" name="banco" placeholder="Tenpo, BancoEstado..." value={formData.banco} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Tipo de Cuenta</label>
+                  <select name="tipoCuenta" value={formData.tipoCuenta} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors appearance-none">
+                    <option value="vista">Cuenta Vista</option>
+                    <option value="corriente">Cuenta Corriente</option>
+                    <option value="ahorro">Ahorro</option>
+                    <option value="rut">Cuenta RUT</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Número Cuenta</label>
+                  <input type="text" name="numeroCuenta" value={formData.numeroCuenta} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors" />
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
+              <div className="bg-[var(--bg-base)]/50 border-b border-[var(--border-subtle)] px-6 py-4 flex items-center gap-2">
+                <HeartPulse size={16} className="text-blue-500" />
+                <h2 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">5. Previsión y Salud</h2>
+              </div>
+              <div className="p-6 grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">AFP</label>
+                  <select name="afp" value={formData.afp} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors appearance-none">
+                    <option value="modelo">Modelo</option><option value="habitat">Habitat</option>
+                    <option value="provida">ProVida</option><option value="capital">Capital</option>
+                    <option value="cuprum">Cuprum</option><option value="uno">Uno</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Salud</label>
+                  <select name="prevision" value={formData.prevision} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors appearance-none">
+                    <option value="fonasa">Fonasa</option><option value="isapre">Isapre</option>
+                  </select>
+                </div>
+                <div className="col-span-2">
+                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Plan de Salud</label>
+                  <input type="text" name="planSalud" placeholder="No tiene plan de salud" value={formData.planSalud} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Valor plan</label>
+                  <input type="text" name="valorPlanSalud" placeholder="0.00000000" value={formData.valorPlanSalud} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Cargas Familiares</label>
+                  <input type="number" name="numeroCargas" value={formData.numeroCargas} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* ADICIONAL */}
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
+            <div className="bg-[var(--bg-base)]/50 border-b border-[var(--border-subtle)] px-6 py-4 flex items-center gap-2">
+              <FileText size={16} className="text-blue-500" />
+              <h2 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">6. Información Adicional</h2>
+            </div>
+            <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Acerca del Empleado</label>
+                <textarea name="acercaDe" rows={3} value={formData.acercaDe} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors resize-none" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Enfermedades o Alergias</label>
+                <textarea name="alergiasEnfermedades" rows={3} value={formData.alergiasEnfermedades} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors resize-none" />
+              </div>
+            </div>
+          </div>
+          
+          <div className="flex justify-end gap-3 pt-4">
+            <Link
+              href="/dashboard/rrhh/trabajadores"
+              className="px-6 py-2 rounded-lg text-sm font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] border border-transparent hover:border-[var(--border-default)] transition-all"
+            >
+              Cancelar
+            </Link>
+            <button
+              onClick={handleSubmit}
+              disabled={loading}
+              className="flex items-center gap-2 text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg shadow-lg shadow-blue-500/20 transition-colors disabled:opacity-50"
+            >
+              {loading ? <Loader2 size={16} className="animate-spin" /> : "Guardar Ficha"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
