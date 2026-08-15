@@ -148,6 +148,9 @@ async function construirCacheRutProveedores(
 }
 
 async function run() {
+  const db = adminDb();
+  console.log(`Proyecto Firebase: ${process.env.FIREBASE_PROJECT_ID}`);
+  
   console.log(
     APPLY
       ? "\n⚠️  MODO APLICAR — se escribirá `ocId` en los gastos con match único.\n"
@@ -155,7 +158,8 @@ async function run() {
   );
 
   // ── 1. Órdenes de compra ────────────────────────────────────────────────────
-  const ocSnap = await adminDb().collection("ordenes_compra").get();
+  const ocSnap = await db.collection("ordenes_compra").get();
+  console.log(`OC brutas en la colección: ${ocSnap.size}`);
   const ocsPorProyecto = new Map<string, OcCandidata[]>();
   const clavesProveedor = new Set<string>();
   const ocsCrudas: OcCandidata[] = [];

@@ -11,6 +11,9 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import TabContratos from "@/components/rrhh/TabContratos";
+import TabDocumentos from "@/components/rrhh/TabDocumentos";
 
 const ESTADO_CFG = {
   activo:      { label: "Activo",       icon: CheckCircle2, classes: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" },
@@ -134,85 +137,104 @@ export default function TrabajadorDetailPage({ params }: { params: { id: string 
           </div>
         </div>
 
-        {/* Layout de 2 columnas para toda la info */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          
-          {/* COLUMNA IZQUIERDA */}
-          <div className="space-y-6">
-            
-            <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
-              <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
-                <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">Información Básica</h3>
+        {/* Pestañas de la Ficha */}
+        <Tabs defaultValue="datos" className="w-full pb-10">
+          <TabsList className="mb-6 bg-[var(--bg-surface)] border border-[var(--border-default)] p-1 rounded-xl shadow-sm">
+            <TabsTrigger value="datos" className="rounded-lg px-6 py-2 text-sm font-semibold">Datos Personales</TabsTrigger>
+            <TabsTrigger value="contratos" className="rounded-lg px-6 py-2 text-sm font-semibold">Contratos y Anexos</TabsTrigger>
+            <TabsTrigger value="documentos" className="rounded-lg px-6 py-2 text-sm font-semibold">Carpeta Digital</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="datos" className="mt-0">
+            {/* Layout de 2 columnas para toda la info */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              
+              {/* COLUMNA IZQUIERDA */}
+              <div className="space-y-6">
+                
+                <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
+                  <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
+                    <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">Información Básica</h3>
+                  </div>
+                  <div className="p-6 grid grid-cols-2 gap-x-4 gap-y-5">
+                    <div><p className="text-xs text-[var(--text-muted)] mb-1">RUT</p><p className="font-semibold text-sm">{trabajador.rut}</p></div>
+                    <div><p className="text-xs text-[var(--text-muted)] mb-1">Profesión</p><p className="font-semibold text-sm">{trabajador.profesion || "Sin profesión"}</p></div>
+                    <div><p className="text-xs text-[var(--text-muted)] mb-1">Cargo</p><p className="font-semibold text-sm">{trabajador.cargoId}</p></div>
+                    <div><p className="text-xs text-[var(--text-muted)] mb-1">Fecha de Nacimiento</p><p className="font-semibold text-sm">{getFecha(trabajador.fechaNacimiento)}</p></div>
+                    <div><p className="text-xs text-[var(--text-muted)] mb-1">Nacionalidad</p><p className="font-semibold text-sm">{trabajador.nacionalidad || "Chilena"}</p></div>
+                    <div><p className="text-xs text-[var(--text-muted)] mb-1">Estado Civil</p><p className="font-semibold text-sm capitalize">{trabajador.estadoCivil || "—"}</p></div>
+                    <div><p className="text-xs text-[var(--text-muted)] mb-1">Sexo</p><p className="font-semibold text-sm capitalize">{trabajador.sexo || "—"}</p></div>
+                    <div><p className="text-xs text-[var(--text-muted)] mb-1">Género</p><p className="font-semibold text-sm capitalize">{trabajador.genero || "—"}</p></div>
+                  </div>
+                </div>
+
+                <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
+                  <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
+                    <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">Información de Contacto</h3>
+                  </div>
+                  <div className="p-6 grid grid-cols-2 gap-x-4 gap-y-5">
+                    <div className="col-span-2"><p className="text-xs text-[var(--text-muted)] mb-1">Email</p><p className="font-semibold text-sm">{trabajador.emailPersonal || trabajador.emailEmpresa || "—"}</p></div>
+                    <div><p className="text-xs text-[var(--text-muted)] mb-1">Teléfono</p><p className="font-semibold text-sm">{trabajador.telefonoPersonal || "—"}</p></div>
+                    <div className="col-span-2"><p className="text-xs text-[var(--text-muted)] mb-1">Dirección</p><p className="font-semibold text-sm">{trabajador.direccion || "—"}</p></div>
+                    <div><p className="text-xs text-[var(--text-muted)] mb-1">Comuna</p><p className="font-semibold text-sm">{trabajador.comuna || "—"}</p></div>
+                    <div><p className="text-xs text-[var(--text-muted)] mb-1">Ciudad</p><p className="font-semibold text-sm">{trabajador.ciudad || "—"}</p></div>
+                    <div><p className="text-xs text-[var(--text-muted)] mb-1">Teléfono Emergencia</p><p className="font-semibold text-sm text-rose-500">{trabajador.contactoEmergencia?.telefono || "—"}</p></div>
+                    <div><p className="text-xs text-[var(--text-muted)] mb-1">Contacto Emergencia</p><p className="font-semibold text-sm">{trabajador.contactoEmergencia?.nombre || "—"}</p></div>
+                  </div>
+                </div>
+
               </div>
-              <div className="p-6 grid grid-cols-2 gap-x-4 gap-y-5">
-                <div><p className="text-xs text-[var(--text-muted)] mb-1">RUT</p><p className="font-semibold text-sm">{trabajador.rut}</p></div>
-                <div><p className="text-xs text-[var(--text-muted)] mb-1">Profesión</p><p className="font-semibold text-sm">{trabajador.profesion || "Sin profesión"}</p></div>
-                <div><p className="text-xs text-[var(--text-muted)] mb-1">Cargo</p><p className="font-semibold text-sm">{trabajador.cargoId}</p></div>
-                <div><p className="text-xs text-[var(--text-muted)] mb-1">Fecha de Nacimiento</p><p className="font-semibold text-sm">{getFecha(trabajador.fechaNacimiento)}</p></div>
-                <div><p className="text-xs text-[var(--text-muted)] mb-1">Nacionalidad</p><p className="font-semibold text-sm">{trabajador.nacionalidad || "Chilena"}</p></div>
-                <div><p className="text-xs text-[var(--text-muted)] mb-1">Estado Civil</p><p className="font-semibold text-sm capitalize">{trabajador.estadoCivil || "—"}</p></div>
-                <div><p className="text-xs text-[var(--text-muted)] mb-1">Sexo</p><p className="font-semibold text-sm capitalize">{trabajador.sexo || "—"}</p></div>
-                <div><p className="text-xs text-[var(--text-muted)] mb-1">Género</p><p className="font-semibold text-sm capitalize">{trabajador.genero || "—"}</p></div>
+
+              {/* COLUMNA DERECHA */}
+              <div className="space-y-6">
+
+                <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
+                  <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
+                    <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">Información Bancaria</h3>
+                  </div>
+                  <div className="p-6 grid grid-cols-2 gap-x-4 gap-y-5">
+                    <div><p className="text-xs text-[var(--text-muted)] mb-1">Banco</p><p className="font-semibold text-sm">{trabajador.datosBancarios?.banco || "—"}</p></div>
+                    <div><p className="text-xs text-[var(--text-muted)] mb-1">Tipo de Cuenta</p><p className="font-semibold text-sm capitalize">{trabajador.datosBancarios?.tipoCuenta?.replace('_', ' ') || "—"}</p></div>
+                    <div className="col-span-2"><p className="text-xs text-[var(--text-muted)] mb-1">Número Cuenta</p><p className="font-semibold text-sm tracking-widest">{trabajador.datosBancarios?.numeroCuenta || "—"}</p></div>
+                  </div>
+                </div>
+
+                <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
+                  <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
+                    <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">Información Previsional y Salud</h3>
+                  </div>
+                  <div className="p-6 grid grid-cols-2 gap-x-4 gap-y-5">
+                    <div><p className="text-xs text-[var(--text-muted)] mb-1">Régimen Previsional</p><p className="font-semibold text-sm uppercase">AFP</p></div>
+                    <div><p className="text-xs text-[var(--text-muted)] mb-1">Previsión</p><p className="font-semibold text-sm capitalize">{trabajador.afp || "—"}</p></div>
+                    <div><p className="text-xs text-[var(--text-muted)] mb-1">Salud</p><p className="font-semibold text-sm capitalize">{trabajador.prevision || "—"}</p></div>
+                    <div className="col-span-2"><p className="text-xs text-[var(--text-muted)] mb-1">Plan de Salud</p><p className="font-semibold text-sm">{trabajador.planSalud || "No tiene plan de salud"}</p></div>
+                    <div><p className="text-xs text-[var(--text-muted)] mb-1">Valor plan</p><p className="font-semibold text-sm">{trabajador.valorPlanSalud ? trabajador.valorPlanSalud.toFixed(8) : "0.00000000"}</p></div>
+                    <div><p className="text-xs text-[var(--text-muted)] mb-1">Cargas Familiares</p><p className="font-semibold text-sm">{trabajador.asignacionFamiliar?.numeroCargas || 0}</p></div>
+                  </div>
+                </div>
+
+                <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
+                  <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
+                    <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">Información Adicional</h3>
+                  </div>
+                  <div className="p-6 space-y-5">
+                    <div><p className="text-xs text-[var(--text-muted)] mb-1">Acerca del Empleado</p><p className="text-sm text-[var(--text-secondary)]">{trabajador.acercaDe || "Sin información adicional."}</p></div>
+                    <div><p className="text-xs text-[var(--text-muted)] mb-1">Enfermedad o Alergias</p><p className="text-sm text-[var(--text-secondary)]">{trabajador.alergiasEnfermedades || "Ninguna registrada."}</p></div>
+                  </div>
+                </div>
+
               </div>
             </div>
+          </TabsContent>
 
-            <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
-              <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
-                <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">Información de Contacto</h3>
-              </div>
-              <div className="p-6 grid grid-cols-2 gap-x-4 gap-y-5">
-                <div className="col-span-2"><p className="text-xs text-[var(--text-muted)] mb-1">Email</p><p className="font-semibold text-sm">{trabajador.emailPersonal || trabajador.emailEmpresa || "—"}</p></div>
-                <div><p className="text-xs text-[var(--text-muted)] mb-1">Teléfono</p><p className="font-semibold text-sm">{trabajador.telefonoPersonal || "—"}</p></div>
-                <div className="col-span-2"><p className="text-xs text-[var(--text-muted)] mb-1">Dirección</p><p className="font-semibold text-sm">{trabajador.direccion || "—"}</p></div>
-                <div><p className="text-xs text-[var(--text-muted)] mb-1">Comuna</p><p className="font-semibold text-sm">{trabajador.comuna || "—"}</p></div>
-                <div><p className="text-xs text-[var(--text-muted)] mb-1">Ciudad</p><p className="font-semibold text-sm">{trabajador.ciudad || "—"}</p></div>
-                <div><p className="text-xs text-[var(--text-muted)] mb-1">Teléfono Emergencia</p><p className="font-semibold text-sm text-rose-500">{trabajador.contactoEmergencia?.telefono || "—"}</p></div>
-                <div><p className="text-xs text-[var(--text-muted)] mb-1">Contacto Emergencia</p><p className="font-semibold text-sm">{trabajador.contactoEmergencia?.nombre || "—"}</p></div>
-              </div>
-            </div>
+          <TabsContent value="contratos" className="mt-0">
+            <TabContratos trabajadorId={params.id} />
+          </TabsContent>
 
-          </div>
-
-          {/* COLUMNA DERECHA */}
-          <div className="space-y-6">
-
-            <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
-              <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
-                <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">Información Bancaria</h3>
-              </div>
-              <div className="p-6 grid grid-cols-2 gap-x-4 gap-y-5">
-                <div><p className="text-xs text-[var(--text-muted)] mb-1">Banco</p><p className="font-semibold text-sm">{trabajador.datosBancarios?.banco || "—"}</p></div>
-                <div><p className="text-xs text-[var(--text-muted)] mb-1">Tipo de Cuenta</p><p className="font-semibold text-sm capitalize">{trabajador.datosBancarios?.tipoCuenta?.replace('_', ' ') || "—"}</p></div>
-                <div className="col-span-2"><p className="text-xs text-[var(--text-muted)] mb-1">Número Cuenta</p><p className="font-semibold text-sm tracking-widest">{trabajador.datosBancarios?.numeroCuenta || "—"}</p></div>
-              </div>
-            </div>
-
-            <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
-              <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
-                <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">Información Previsional y Salud</h3>
-              </div>
-              <div className="p-6 grid grid-cols-2 gap-x-4 gap-y-5">
-                <div><p className="text-xs text-[var(--text-muted)] mb-1">Régimen Previsional</p><p className="font-semibold text-sm uppercase">AFP</p></div>
-                <div><p className="text-xs text-[var(--text-muted)] mb-1">Previsión</p><p className="font-semibold text-sm capitalize">{trabajador.afp || "—"}</p></div>
-                <div><p className="text-xs text-[var(--text-muted)] mb-1">Salud</p><p className="font-semibold text-sm capitalize">{trabajador.prevision || "—"}</p></div>
-                <div className="col-span-2"><p className="text-xs text-[var(--text-muted)] mb-1">Plan de Salud</p><p className="font-semibold text-sm">{trabajador.planSalud || "No tiene plan de salud"}</p></div>
-                <div><p className="text-xs text-[var(--text-muted)] mb-1">Valor plan</p><p className="font-semibold text-sm">{trabajador.valorPlanSalud ? trabajador.valorPlanSalud.toFixed(8) : "0.00000000"}</p></div>
-                <div><p className="text-xs text-[var(--text-muted)] mb-1">Cargas Familiares</p><p className="font-semibold text-sm">{trabajador.asignacionFamiliar?.numeroCargas || 0}</p></div>
-              </div>
-            </div>
-
-            <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
-              <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
-                <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">Información Adicional</h3>
-              </div>
-              <div className="p-6 space-y-5">
-                <div><p className="text-xs text-[var(--text-muted)] mb-1">Acerca del Empleado</p><p className="text-sm text-[var(--text-secondary)]">{trabajador.acercaDe || "Sin información adicional."}</p></div>
-                <div><p className="text-xs text-[var(--text-muted)] mb-1">Enfermedad o Alergias</p><p className="text-sm text-[var(--text-secondary)]">{trabajador.alergiasEnfermedades || "Ninguna registrada."}</p></div>
-              </div>
-            </div>
-
-          </div>
-        </div>
+          <TabsContent value="documentos" className="mt-0">
+            <TabDocumentos trabajadorId={params.id} />
+          </TabsContent>
+        </Tabs>
 
       </div>
     </div>
