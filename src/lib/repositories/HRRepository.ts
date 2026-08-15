@@ -21,6 +21,10 @@ import type {
 import { updateDoc } from "firebase/firestore";
 import type { Trabajador, ContratoTrabajo } from "@/types/rrhh";
 import { RrhhComplianceService } from "@/lib/services/RrhhComplianceService";
+import {
+  calcularCostoDia,
+  calcularDeltaImputacion,
+} from "@/lib/domain/hr/costoManoObra";
 
 const ASISTENCIA_COLLECTION = "asistencia_diaria";
 const LIQUIDACIONES_COLLECTION = "liquidaciones_sueldo";
@@ -126,6 +130,24 @@ export class HRRepository {
       }),
     );
 
+    // ── IMPUTACIÓN DE MANO DE OBRA A LA PARTIDA (2026-08-13) ──────────────────
+    //
+    // Estas lecturas YA se hacían —el comentario de arriba decía "para calcular
+    // el delta"— pero el resultado se descartaba: el método solo hacía
+    // `batch.set` del registro. Se pagaban N lecturas de Firestore por guardado
+    // y no se usaba ninguna, y la mano de obra NUNCA llegaba al costo de la
+    // partida. En una obra de construcción la MO es 30-40% del costo directo,
+    // así que el "costo real" que mostraba el sistema excluía casi la mitad.
+    //
+    // Ahora el delta se calcula de verdad. Es imprescindible que sea un DELTA y
+    // no una suma: la asistencia se corrige (presente → ausente, o cambio de
+    // partida), y sin delta cada corrección apilaría costo nuevo sobre el
+    // anterior, inflando la partida de forma irreversible.
+    //
+    // El cuánto cuesta un día lo decide `calcularCostoDia` (dominio, testeado),
+    // no este repositorio: acá solo se persiste.
+    const acumuladoPorPartida = new Map<string, number>();
+
     const payloads: AsistenciaDiaria[] = registros.map((registro, idx) => {
       const id = registro.id || `${registro.trabajadorId}_${registro.fecha}`;
       const payload: AsistenciaDiaria = {
@@ -134,13 +156,56 @@ export class HRRepository {
         organizationId,
         actualizadoEn: ahora,
       };
+
+      const costoNuevo = calcularCostoDia({
+        sueldoBase: registro.sueldoBase ?? 0,
+        estado: registro.estado,
+        horasExtras: registro.horasExtras,
+      }).total;
+
+      const previo = docs[idx];
+      const dataPrevia = previo.exists()
+        ? (previo.data() as AsistenciaDiaria & { costoImputado?: number })
+        : undefined;
+
+      for (const mov of calcularDeltaImputacion({
+        // Se usa el costo REALMENTE imputado la vez anterior, no uno
+        // recalculado: si las tasas o el sueldo cambiaron desde entonces, un
+        // recálculo dejaría un residuo permanente en la partida.
+        costoAnterior: dataPrevia?.costoImputado ?? 0,
+        partidaAnterior: dataPrevia?.partidaId,
+        costoNuevo,
+        partidaNueva: registro.partidaId,
+      })) {
+        acumuladoPorPartida.set(
+          mov.partidaId,
+          (acumuladoPorPartida.get(mov.partidaId) ?? 0) + mov.delta,
+        );
+      }
+
       const docRef = doc(db, ASISTENCIA_COLLECTION, id);
-      batch.set(docRef, { ...payload, _syncedAt: serverTimestamp() });
-
-
+      // `costoImputado` se persiste para que la próxima corrección sepa qué
+      // revertir. Sin él, el delta no sería reconstruible.
+      batch.set(docRef, {
+        ...payload,
+        costoImputado: costoNuevo,
+        _syncedAt: serverTimestamp(),
+      });
 
       return payload;
     });
+
+    // Los movimientos se agrupan por partida antes de escribir: una cuadrilla
+    // de 20 personas en la misma partida produce 1 escritura, no 20. Firestore
+    // limita el batch a 500 operaciones.
+    for (const [partidaId, delta] of acumuladoPorPartida) {
+      if (delta === 0) continue;
+      batch.update(doc(db, "proyectos", proyectoId, "presupuesto_partidas", partidaId), {
+        costoIncurridoManoObra: increment(delta),
+        costoIncurridoTotal: increment(delta),
+        actualizadoEn: serverTimestamp(),
+      });
+    }
 
     await batch.commit();
     return payloads;

@@ -23,6 +23,7 @@ import {
 } from "@/lib/security/apiAuth";
 import { verifyRequestAuth } from "@/lib/auth/apiAuth";
 import { Trabajador as CoreTrabajador } from "@/types/rrhh";
+import { JORNADA_SEMANAL_HORAS } from "@/lib/domain/hr/costoManoObra";
 
 interface ContratoData {
   tipo: "contrato" | "finiquito";
@@ -40,6 +41,17 @@ interface ContratoData {
   diasPreviso?: number;
   montoIndemnizacion?: number;
   jornada: "completa" | "parcial";
+  /**
+   * Horas ordinarias semanales pactadas.
+   *
+   * ⚠ CORREGIDO (ago-2026): el tope estaba hardcodeado en 45, el máximo legal
+   * derogado. La jornada ordinaria máxima es de 42 horas semanales desde el
+   * 26-abr-2026 (Ley 21.561, tránsito 45 → 44 → 42 → 40). Un contrato exportado
+   * al Portal DT con 45 horas declara una jornada superior a la legal.
+   *
+   * Se usa la constante canónica `JORNADA_SEMANAL_HORAS` en lugar de un número
+   * mágico para que la próxima reducción (a 40 h) se aplique en un solo lugar.
+   */
   horasSemanales?: number;
 }
 
@@ -62,7 +74,7 @@ function generarXMLContrato(d: ContratoData): string {
     ${d.fechaTermino ? `<FechaTermino>${d.fechaTermino}</FechaTermino>` : ""}
     <SueldoBase>${sanitizeNumber(d.sueldoBase, 0)}</SueldoBase>
     <Jornada>${d.jornada}</Jornada>
-    ${d.horasSemanales ? `<HorasSemanales>${sanitizeNumber(d.horasSemanales, 1, 45)}</HorasSemanales>` : ""}
+    ${d.horasSemanales ? `<HorasSemanales>${sanitizeNumber(d.horasSemanales, 1, JORNADA_SEMANAL_HORAS)}</HorasSemanales>` : ""}
   </Contrato>
   ${
     d.tipo === "finiquito"

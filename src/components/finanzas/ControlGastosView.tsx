@@ -21,8 +21,11 @@ import {
   X,
   FileText,
   Loader2,
+  Link2,
 } from "lucide-react";
 import { IVA_TASA } from "@/lib/kernel/constants/tributario";
+import { getOrdenesCompra } from "@/lib/repositories/abastecimientoRepository";
+import type { OrdenCompra, EstadoOC } from "@/types/abastecimiento";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const fmt = (n: number) =>
@@ -40,6 +43,21 @@ const CATEGORIAS: { value: CategoriaGasto; label: string }[] = [
   { value: "gastos_generales", label: "Gastos Generales" },
   { value: "impuestos", label: "Impuestos" },
   { value: "otro", label: "Otro" },
+];
+
+/**
+ * Estados de OC que pueden respaldar una factura ya emitida por el proveedor.
+ *
+ * Se excluyen BORRADOR y PENDIENTE_APROBACION (aún no son un compromiso: nadie
+ * despachó ni facturó contra ellas) y ANULADA (si la OC se anuló, cualquier
+ * material asociado nunca entró a bodega, así que la factura NO está
+ * contabilizada por esa vía y debe sumar al incurrido como gasto independiente).
+ */
+const ESTADOS_OC_FACTURABLES: readonly EstadoOC[] = [
+  "APROBADA",
+  "ENVIADA",
+  "RECEPCIONADA_PARCIAL",
+  "RECEPCIONADA",
 ];
 
 const TIPOS_DOC: { value: TipoDocumentoFinanciero; label: string }[] = [
@@ -168,6 +186,7 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
   const repo = new FinanzasRepository();
 
   const [gastos, setGastos] = useState<Gasto[]>([]);
+  const [ocs, setOcs] = useState<OrdenCompra[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [showModal, setShowModal] = useState(false);
@@ -182,6 +201,8 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
     montoNeto: 0,
     categoria: "materiales" as CategoriaGasto,
     descripcion: "",
+    /** "" = factura sin OC (servicio, subcontrato, flete). Ver `ocId` en `Gasto`. */
+    ocId: "",
   };
   const [form, setForm] = useState(emptyForm);
 
@@ -205,6 +226,26 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
     void loadGastos();
   }, [loadGastos]);
 
+  // Las OC del proyecto alimentan el selector del formulario. Un fallo acá NO
+  // bloquea el registro del gasto: se degrada a "sin OC disponible" y el usuario
+  // igual puede facturar (peor sería impedir registrar un costo real).
+  const orgId = sesion?.organizationId;
+  useEffect(() => {
+    if (!orgId) return;
+    let vigente = true;
+    getOrdenesCompra(orgId, { proyectoId: projectId })
+      .then((data) => {
+        if (!vigente) return;
+        setOcs(data.filter((oc) => ESTADOS_OC_FACTURABLES.includes(oc.estado)));
+      })
+      .catch(() => {
+        if (vigente) setOcs([]);
+      });
+    return () => {
+      vigente = false;
+    };
+  }, [orgId, projectId]);
+
   const handleChange = (
     e: React.ChangeEvent<
       HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
@@ -221,6 +262,25 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
           : value,
     }));
   };
+
+  /**
+   * Al elegir una OC se rellenan proveedor y neto SOLO si el usuario aún no
+   * escribió nada. Sobrescribir lo tipeado sería peor que no ayudar: la factura
+   * real puede diferir de la OC (entregas parciales, ajustes de precio) y el
+   * dato que manda es el del documento tributario, no el de la OC.
+   */
+  const handleOcChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const nuevoOcId = e.target.value;
+    const oc = ocs.find((o) => o.id === nuevoOcId);
+    setForm((p) => ({
+      ...p,
+      ocId: nuevoOcId,
+      razonSocial: !p.razonSocial && oc ? oc.proveedorNombre : p.razonSocial,
+      montoNeto: p.montoNeto === 0 && oc ? oc.subtotal : p.montoNeto,
+    }));
+  };
+
+  const ocSeleccionada = ocs.find((o) => o.id === form.ocId);
 
   // El IVA 19% solo aplica a documentos afectos (Factura Electrónica). Antes
   // se calculaba 19% de IVA para CUALQUIER tipo de documento, incluyendo
@@ -254,6 +314,11 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
         descripcion: form.descripcion,
         estadoPago: "pendiente",
         creadoPor: user?.uid || "",
+        // `ocId` se escribe solo si el usuario eligió una OC: Firestore rechaza
+        // `undefined`, y un string vacío sería un id falso que igual haría que
+        // el cálculo del incurrido descartara esta factura, borrando un costo
+        // real de la obra.
+        ...(form.ocId ? { ocId: form.ocId } : {}),
       };
       await repo.addGasto(projectId, payload);
       await loadGastos();
@@ -561,6 +626,26 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                       >
                         {g.tipoDocumento.replace(/_/g, " ")}
                       </div>
+                      {g.ocId && (
+                        <div
+                          style={{
+                            marginTop: 3,
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 3,
+                            fontSize: 9.5,
+                            fontWeight: 700,
+                            padding: "2px 6px",
+                            borderRadius: 4,
+                            background: "var(--bg-elevated)",
+                            color: "var(--accent)",
+                          }}
+                          title="Vinculada a una OC: su costo ya entró por bodega, no se suma otra vez al incurrido."
+                        >
+                          <Link2 size={9} />
+                          {ocs.find((o) => o.id === g.ocId)?.numero ?? "OC"}
+                        </div>
+                      )}
                     </td>
                     <td style={{ padding: "10px 14px" }}>
                       <div
@@ -740,6 +825,73 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
                     gap: 12,
                   }}
                 >
+                  <div style={{ gridColumn: "span 2" }}>
+                    <label style={st.label}>Orden de Compra de origen</label>
+                    <select
+                      name="ocId"
+                      value={form.ocId}
+                      onChange={handleOcChange}
+                      style={st.input}
+                    >
+                      <option value="">
+                        Sin orden de compra (servicio, subcontrato, flete)
+                      </option>
+                      {ocs.map((oc) => (
+                        <option key={oc.id} value={oc.id}>
+                          {oc.numero} · {oc.proveedorNombre} · {fmt(oc.total)}
+                        </option>
+                      ))}
+                    </select>
+                    <p
+                      style={{
+                        margin: "5px 0 0",
+                        fontSize: 10,
+                        lineHeight: 1.45,
+                        color: "var(--text-muted)",
+                        display: "flex",
+                        alignItems: "flex-start",
+                        gap: 5,
+                      }}
+                    >
+                      <Link2
+                        size={11}
+                        style={{ flexShrink: 0, marginTop: 1 }}
+                        color="var(--accent)"
+                      />
+                      <span>
+                        Si la factura viene de una OC, su costo ya entró a la
+                        obra por bodega: al vincularla no se vuelve a sumar al
+                        incurrido. Déjala sin OC solo si el gasto no pasa por
+                        bodega.
+                      </span>
+                    </p>
+                    {ocs.length === 0 && (
+                      <p
+                        style={{
+                          margin: "4px 0 0",
+                          fontSize: 10,
+                          color: "var(--text-muted)",
+                        }}
+                      >
+                        Este proyecto no tiene OC aprobadas, enviadas ni
+                        recepcionadas.
+                      </p>
+                    )}
+                    {ocSeleccionada && (
+                      <p
+                        style={{
+                          margin: "4px 0 0",
+                          fontSize: 10,
+                          fontFamily: "var(--font-mono)",
+                          color: "var(--text-secondary)",
+                        }}
+                      >
+                        Neto OC {fmt(ocSeleccionada.subtotal)} · total{" "}
+                        {fmt(ocSeleccionada.total)} ·{" "}
+                        {ocSeleccionada.items.length} ítems
+                      </p>
+                    )}
+                  </div>
                   <div>
                     <label style={st.label}>Tipo de Documento</label>
                     <select

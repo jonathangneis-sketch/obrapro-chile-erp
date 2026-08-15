@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import type { Trabajador } from "@/types/rrhh";
+import { exportarNominaCSV } from "@/lib/shared/trabajador";
 import {
   Search, Filter, Plus, MoreVertical, CheckCircle2, XCircle,
   Building2, Briefcase, CalendarDays, FileText, Loader2,
@@ -70,7 +71,16 @@ export default function DirectorioTrabajadoresPage() {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <button className="flex items-center gap-2 text-sm font-semibold text-[var(--text-secondary)] border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-2 rounded-lg hover:bg-[var(--bg-elevated)] transition-colors">
+          <button
+            onClick={() => exportarNominaCSV(filtered)}
+            disabled={loading || filtered.length === 0}
+            title={
+              filtered.length === 0
+                ? "No hay trabajadores que exportar con los filtros actuales."
+                : `Exporta ${filtered.length} trabajador(es) a CSV`
+            }
+            className="flex items-center gap-2 text-sm font-semibold text-[var(--text-secondary)] border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-2 rounded-lg hover:bg-[var(--bg-elevated)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          >
             <Download size={15} /> Exportar
           </button>
           <Link

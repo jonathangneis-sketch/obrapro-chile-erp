@@ -1,5 +1,35 @@
 "use client";
 
+/**
+ * Tratos y Producción — trabajo a trato (destajo), Art. 42 a) / 44 CT.
+ *
+ * ── Qué cambió (2026-08-15) ────────────────────────────────────────────────
+ * Esta pantalla era un CRUD de 3 campos: se digitaba a mano un porcentaje de
+ * "avance físico" y el sistema NUNCA calculaba cuánto se había ganado. Un
+ * porcentaje digitado no es un cálculo, y sin vínculo a una partida del
+ * presupuesto el trato no se podía cruzar con el avance real de la obra ni
+ * imputar como costo. Es decir: el diferenciador declarado del producto no
+ * calculaba nada.
+ *
+ * Ahora:
+ *   1. El trato se vincula OBLIGATORIAMENTE a una partida del Presupuesto
+ *      Maestro (`proyectos/{id}/presupuesto_partidas`) — el mismo hogar que
+ *      leen Gantt, EDP, BIM 5D y la imputación de asistencia.
+ *   2. El dato que se digita en terreno es la CANTIDAD EJECUTADA (m2, ml, un…),
+ *      no un porcentaje. El avance y el monto ganado se DERIVAN de ella en
+ *      `calcularProduccionTrato` (función pura con tests en
+ *      `src/lib/domain/hr/tratoProduccion.ts`), no en este componente.
+ *
+ * ── Lo que todavía NO existe (y por eso se declara en pantalla) ────────────
+ * No hay puente automático entre el monto ganado de un trato y la liquidación
+ * de sueldo, ni imputación automática al costo de la partida. Automatizar la
+ * imputación aquí produciría DOBLE CONTEO con el costo que ya imputa la
+ * asistencia diaria (`HRRepository` → `calcularDeltaImputacion`), porque el
+ * mismo trabajador se registra por ambos caminos. Mientras no se decida cuál
+ * de los dos es la fuente de verdad del costo de mano de obra, la pantalla lo
+ * dice explícitamente en vez de aparentar integración.
+ */
+
 import React, { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast, Toaster } from "sonner";
@@ -7,8 +37,25 @@ import { motion } from "framer-motion";
 import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import { SubcontratoRepository } from "@/lib/repositories/SubcontratoRepo";
+import { CubicacionRepository } from "@/lib/repositories/CubicacionRepository";
+import {
+  calcularProduccionTrato,
+  estadoSegunAvance,
+  tratoEsCalculable,
+} from "@/lib/domain/hr/tratoProduccion";
 import type { Subcontrato } from "@/types/subcontratos";
-import { Pickaxe, Search, Plus, X, Loader2, ShieldCheck, Clock } from "lucide-react";
+import type { Partida } from "@/types/core";
+import {
+  Pickaxe,
+  Search,
+  Plus,
+  X,
+  Loader2,
+  ShieldCheck,
+  Clock,
+  Info,
+  TrendingUp,
+} from "lucide-react";
 
 interface ErrorBoundaryProps { children: React.ReactNode; }
 interface ErrorBoundaryState { hasError: boolean; error: Error | null; }
@@ -24,7 +71,7 @@ class LocalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBounda
   render() {
     if (this.state.hasError) {
       return (
-        <div className="p-6 bg-red-50 text-red-700 rounded-md border border-red-200">
+        <div className="p-6 bg-red-500/10 text-red-500 rounded-md border border-red-500/20">
           <h2 className="font-bold text-lg">Error en el módulo</h2>
           <p className="text-sm">{this.state.error?.message}</p>
         </div>
@@ -36,6 +83,12 @@ class LocalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBounda
 
 type EstadoTrato = "En Ejecución" | "Finalizado" | "Suspendido";
 
+const ESTADOS_TRATO = {
+  enEjecucion: "En Ejecución",
+  finalizado: "Finalizado",
+  suspendido: "Suspendido",
+} as const;
+
 interface Trato {
   id: string;
   organizationId: string;
@@ -44,38 +97,86 @@ interface Trato {
   subcontratoId?: string;
   contratista: string;
   especialidad: string;
-  montoAsignado: number;
+  /** Partida del Presupuesto Maestro contra la que se ejecuta el trato. */
+  partidaId?: string;
+  partidaCodigo?: string;
+  partidaDescripcion?: string;
+  /** Unidad de la partida (m2, ml, un…). El trato se mide en ella, no en %. */
+  unidad?: string;
+  cantidadPactada?: number;
+  precioUnitarioPactado?: number;
+  /** Dato primario de terreno. Avance y monto ganado se derivan de este. */
+  cantidadEjecutada?: number;
+  montoGanado?: number;
+  /**
+   * Legado: monto digitado a mano por los tratos creados antes de la
+   * vinculación a partida (ago-2026). Se conserva solo para no perder el dato
+   * histórico; los tratos nuevos derivan el monto de precio × cantidad.
+   */
+  montoAsignado?: number;
   avanceFisico: number;
   estado: EstadoTrato;
   fechaInicio: string;
   observaciones: string;
 }
 
-const fmt = (n: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
+const fmt = (n: number) =>
+  new Intl.NumberFormat("es-CL", {
+    style: "currency",
+    currency: "CLP",
+    maximumFractionDigits: 0,
+  }).format(n);
+
+const fmtCant = (n: number) =>
+  new Intl.NumberFormat("es-CL", { maximumFractionDigits: 2 }).format(n);
+
 const hoy = () => new Date().toISOString().slice(0, 10);
 
+/**
+ * Monto de referencia de un trato: el pactado si es calculable, y si no el
+ * legado digitado a mano. Nunca inventa un número cuando no hay base.
+ */
+function montoPactadoDe(t: Trato): number {
+  if (tratoEsCalculable(t)) {
+    return calcularProduccionTrato({
+      precioUnitarioPactado: t.precioUnitarioPactado ?? 0,
+      cantidadPactada: t.cantidadPactada ?? 0,
+      cantidadEjecutada: t.cantidadEjecutada ?? 0,
+    }).montoPactado;
+  }
+  return t.montoAsignado ?? 0;
+}
+
 function TratosModule() {
-  const { sesion, loading: authLoading , isAnonymous } = useAuth();
+  const { sesion, loading: authLoading, isAnonymous } = useAuth();
   const organizationId = sesion?.organizationId;
 
   const [items, setItems] = useState<Trato[]>([]);
   const [proyectos, setProyectos] = useState<{ id: string; nombre: string }[]>([]);
   const [subcontratos, setSubcontratos] = useState<Subcontrato[]>([]);
+  const [partidas, setPartidas] = useState<Partida[]>([]);
+  const [cargandoPartidas, setCargandoPartidas] = useState(false);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState<Partial<Trato>>({
+  const [guardandoAvance, setGuardandoAvance] = useState<string | null>(null);
+
+  const formInicial: Partial<Trato> = {
     proyectoId: "",
     subcontratoId: "",
     contratista: "",
     especialidad: "",
-    montoAsignado: undefined,
+    partidaId: "",
+    cantidadPactada: undefined,
+    precioUnitarioPactado: undefined,
+    cantidadEjecutada: 0,
     avanceFisico: 0,
     estado: "En Ejecución",
     fechaInicio: hoy(),
     observaciones: "",
-  });
+  };
+  const [form, setForm] = useState<Partial<Trato>>(formInicial);
 
   const cargar = async () => {
     if (authLoading || !organizationId || isAnonymous) {
@@ -105,29 +206,99 @@ function TratosModule() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [organizationId]);
 
+  /**
+   * Las partidas se cargan por proyecto y bajo demanda: son el catálogo del
+   * Presupuesto Maestro de ESE proyecto, no de la organización.
+   */
+  const seleccionarProyecto = async (proyectoId: string) => {
+    const p = proyectos.find((x) => x.id === proyectoId);
+    setForm((f) => ({
+      ...f,
+      proyectoId,
+      proyectoNombre: p?.nombre ?? "",
+      // Cambiar de proyecto invalida la partida elegida: pertenecía al anterior.
+      partidaId: "",
+      partidaCodigo: "",
+      partidaDescripcion: "",
+      unidad: "",
+      cantidadPactada: undefined,
+      precioUnitarioPactado: undefined,
+    }));
+    setPartidas([]);
+    if (!proyectoId) return;
+    setCargandoPartidas(true);
+    try {
+      setPartidas(await CubicacionRepository.getPartidas(proyectoId));
+    } catch (error) {
+      console.error("Error cargando partidas:", error);
+      toast.error("No se pudieron cargar las partidas del proyecto.");
+    } finally {
+      setCargandoPartidas(false);
+    }
+  };
+
+  /**
+   * Al elegir la partida se PRE-CARGAN precio y cantidad desde el presupuesto,
+   * pero quedan editables: un trato puede pactarse por una fracción de la
+   * partida o a un precio negociado distinto del presupuestado.
+   */
+  const seleccionarPartida = (partidaId: string) => {
+    const p = partidas.find((x) => x.id === partidaId);
+    setForm((f) => ({
+      ...f,
+      partidaId,
+      partidaCodigo: p?.codigo ?? "",
+      partidaDescripcion: p?.descripcion ?? "",
+      unidad: p?.unidad?.codigo ?? "",
+      cantidadPactada: p?.cantidad ?? f.cantidadPactada,
+      precioUnitarioPactado: p?.precioUnitario ?? f.precioUnitarioPactado,
+    }));
+  };
+
+  const previewForm = calcularProduccionTrato({
+    precioUnitarioPactado: form.precioUnitarioPactado ?? 0,
+    cantidadPactada: form.cantidadPactada ?? 0,
+    cantidadEjecutada: form.cantidadEjecutada ?? 0,
+  });
+
   const handleGuardar = async (e: React.FormEvent) => {
     e.preventDefault();
     if (authLoading || !organizationId || isAnonymous) return;
-    if (!form.proyectoId || !form.contratista || !form.montoAsignado) {
-      toast.error("Completa proyecto, contratista y monto antes de guardar.");
+    if (!form.proyectoId || !form.contratista) {
+      toast.error("Completa proyecto y contratista antes de guardar.");
+      return;
+    }
+    if (!form.partidaId) {
+      toast.error(
+        "Vincula el trato a una partida del presupuesto: sin ella no se puede calcular el monto ganado.",
+      );
+      return;
+    }
+    if (!tratoEsCalculable(form)) {
+      toast.error("El precio unitario y la cantidad pactada deben ser mayores a cero.");
       return;
     }
     setSaving(true);
     try {
-      await RRHHDocumentosRepository.crearTrato(organizationId, form);
+      const produccion = calcularProduccionTrato({
+        precioUnitarioPactado: form.precioUnitarioPactado ?? 0,
+        cantidadPactada: form.cantidadPactada ?? 0,
+        cantidadEjecutada: form.cantidadEjecutada ?? 0,
+      });
+      await RRHHDocumentosRepository.crearTrato(organizationId, {
+        ...form,
+        avanceFisico: produccion.avanceFisico,
+        montoGanado: produccion.montoGanado,
+        estado: estadoSegunAvance(
+          form.estado ?? "En Ejecución",
+          produccion.avanceFisico,
+          ESTADOS_TRATO,
+        ),
+      });
       toast.success("Trato registrado.");
       setShowForm(false);
-      setForm({
-        proyectoId: "",
-        subcontratoId: "",
-        contratista: "",
-        especialidad: "",
-        montoAsignado: undefined,
-        avanceFisico: 0,
-        estado: "En Ejecución",
-        fechaInicio: hoy(),
-        observaciones: "",
-      });
+      setForm(formInicial);
+      setPartidas([]);
       cargar();
     } catch (error) {
       console.error("Error guardando trato:", error);
@@ -137,36 +308,83 @@ function TratosModule() {
     }
   };
 
-  const actualizarAvance = async (t: Trato, avanceFisico: number) => {
-    const estado: EstadoTrato = avanceFisico >= 100 ? "Finalizado" : t.estado === "Suspendido" ? "Suspendido" : "En Ejecución";
+  /**
+   * Registra producción: se digita CANTIDAD ejecutada; avance y monto ganado
+   * son derivados por el dominio y se persisten juntos para que Firestore y la
+   * pantalla nunca queden contando cosas distintas.
+   */
+  const registrarProduccion = async (t: Trato, cantidadEjecutada: number) => {
+    const produccion = calcularProduccionTrato({
+      precioUnitarioPactado: t.precioUnitarioPactado ?? 0,
+      cantidadPactada: t.cantidadPactada ?? 0,
+      cantidadEjecutada,
+    });
+    const estado = estadoSegunAvance(t.estado, produccion.avanceFisico, ESTADOS_TRATO);
+    setGuardandoAvance(t.id);
     try {
-      await RRHHDocumentosRepository.actualizarTrato(t.id, { avanceFisico, estado });
-      setItems((prev) => prev.map((x) => (x.id === t.id ? { ...x, avanceFisico, estado } : x)));
+      await RRHHDocumentosRepository.actualizarTrato(t.id, {
+        cantidadEjecutada: produccion.cantidadPagable + produccion.cantidadExcedente,
+        avanceFisico: produccion.avanceFisico,
+        montoGanado: produccion.montoGanado,
+        estado,
+      });
+      setItems((prev) =>
+        prev.map((x) =>
+          x.id === t.id
+            ? {
+                ...x,
+                cantidadEjecutada:
+                  produccion.cantidadPagable + produccion.cantidadExcedente,
+                avanceFisico: produccion.avanceFisico,
+                montoGanado: produccion.montoGanado,
+                estado,
+              }
+            : x,
+        ),
+      );
+      if (produccion.cantidadExcedente > 0) {
+        toast.warning(
+          `Ejecutado ${fmtCant(produccion.cantidadExcedente)} ${t.unidad ?? ""} por sobre lo pactado: el excedente requiere anexo para pagarse.`,
+        );
+      }
     } catch (error) {
-      console.error("Error actualizando avance:", error);
-      toast.error("No se pudo actualizar el avance.");
+      console.error("Error registrando producción:", error);
+      toast.error("No se pudo registrar la producción.");
+    } finally {
+      setGuardandoAvance(null);
     }
   };
 
   const filtered = items.filter((t) => {
     if (!search) return true;
     const q = search.toLowerCase();
-    return t.contratista?.toLowerCase().includes(q) || t.especialidad?.toLowerCase().includes(q) || t.proyectoNombre?.toLowerCase().includes(q);
+    return (
+      t.contratista?.toLowerCase().includes(q) ||
+      t.especialidad?.toLowerCase().includes(q) ||
+      t.proyectoNombre?.toLowerCase().includes(q) ||
+      t.partidaCodigo?.toLowerCase().includes(q) ||
+      t.partidaDescripcion?.toLowerCase().includes(q)
+    );
   });
 
   const kpis = useMemo(() => {
     const enEjecucion = items.filter((t) => t.estado === "En Ejecución");
-    const montoEjecucion = enEjecucion.reduce((sum, t) => sum + t.montoAsignado, 0);
+    const montoEjecucion = enEjecucion.reduce((sum, t) => sum + montoPactadoDe(t), 0);
+    // El ganado se suma sobre TODOS los tratos (incluidos los finalizados):
+    // es producción real del periodo, no cartera abierta.
+    const montoGanado = items.reduce((sum, t) => sum + (t.montoGanado ?? 0), 0);
     const sinF30 = enEjecucion.filter((t) => {
       const sub = subcontratos.find((s) => s.id === t.subcontratoId);
       return sub && sub.tieneF30_1AlDia === false;
     }).length;
-    return { activos: enEjecucion.length, montoEjecucion, sinF30 };
+    return { activos: enEjecucion.length, montoEjecucion, montoGanado, sinF30 };
   }, [items, subcontratos]);
+
+  const sinPartidas = !cargandoPartidas && !!form.proyectoId && partidas.length === 0;
 
   return (
     <div className="space-y-8 text-[var(--text-primary)] animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 rounded-xl bg-orange-500/10 text-orange-500 flex items-center justify-center">
@@ -184,8 +402,19 @@ function TratosModule() {
               <ShieldCheck size={24} />
             </div>
             <div>
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Monto en Ejecución</p>
+              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Monto Pactado</p>
               <p className="text-2xl font-black tracking-tight mt-1">{loading ? "—" : fmt(kpis.montoEjecucion)}</p>
+            </div>
+          </div>
+        </div>
+        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center">
+              <TrendingUp size={24} />
+            </div>
+            <div>
+              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Monto Ganado</p>
+              <p className="text-2xl font-black tracking-tight mt-1">{loading ? "—" : fmt(kpis.montoGanado)}</p>
             </div>
           </div>
         </div>
@@ -202,12 +431,24 @@ function TratosModule() {
         </div>
       </div>
 
+      {/* Declaración honesta del alcance: qué calcula y qué NO traspasa solo. */}
+      <div className="flex gap-3 items-start bg-[var(--bg-surface)] border border-[var(--border-subtle)] border-l-[3px] border-l-[var(--primary)] rounded-xl px-4 py-3">
+        <Info size={15} className="text-[var(--primary)] mt-0.5 shrink-0" />
+        <p className="text-[12px] leading-relaxed text-[var(--text-secondary)]">
+          El <strong className="text-[var(--text-primary)]">monto ganado</strong> se calcula como
+          precio unitario pactado × cantidad ejecutada, contra la partida del Presupuesto Maestro.
+          No se traspasa automáticamente a la liquidación de sueldo ni al costo de la partida:
+          ese puente todavía no existe, y automatizarlo hoy duplicaría el costo que ya imputa
+          la asistencia diaria. Usa esta cifra como base para el ítem &quot;trato&quot; al liquidar.
+        </p>
+      </div>
+
       <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
         <div className="relative w-full sm:w-96">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
           <input
             type="text"
-            placeholder="Buscar por contratista, especialidad o proyecto…"
+            placeholder="Buscar por contratista, partida o proyecto…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[13px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all shadow-inner text-[var(--text-primary)]"
@@ -233,10 +474,7 @@ function TratosModule() {
             <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Proyecto</label>
             <select
               value={form.proyectoId}
-              onChange={(e) => {
-                const p = proyectos.find((x) => x.id === e.target.value);
-                setForm((f) => ({ ...f, proyectoId: e.target.value, proyectoNombre: p?.nombre ?? "" }));
-              }}
+              onChange={(e) => void seleccionarProyecto(e.target.value)}
               className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-orange-500"
               required
             >
@@ -246,6 +484,39 @@ function TratosModule() {
               ))}
             </select>
           </div>
+
+          <div className="md:col-span-2">
+            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
+              Partida del presupuesto
+            </label>
+            <select
+              value={form.partidaId}
+              onChange={(e) => seleccionarPartida(e.target.value)}
+              disabled={!form.proyectoId || cargandoPartidas || sinPartidas}
+              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-orange-500 disabled:opacity-50"
+              required
+            >
+              <option value="">
+                {cargandoPartidas
+                  ? "Cargando partidas…"
+                  : !form.proyectoId
+                    ? "Selecciona primero un proyecto"
+                    : "Selecciona la partida…"}
+              </option>
+              {partidas.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.codigo} — {p.descripcion}
+                </option>
+              ))}
+            </select>
+            {sinPartidas && (
+              <p className="mt-1.5 text-[11px] text-amber-500">
+                Este proyecto no tiene partidas en el Presupuesto Maestro. Cárgalo primero
+                (Proyectos → Presupuesto) para poder pactar tratos contra él.
+              </p>
+            )}
+          </div>
+
           <div>
             <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Subcontratista (opcional)</label>
             <select
@@ -267,7 +538,7 @@ function TratosModule() {
             </select>
           </div>
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Contratista</label>
+            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Contratista / Cuadrilla</label>
             <input
               type="text"
               value={form.contratista}
@@ -286,16 +557,44 @@ function TratosModule() {
               className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-orange-500"
             />
           </div>
+
           <div>
-            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Monto Asignado</label>
+            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
+              Cantidad pactada {form.unidad ? `(${form.unidad})` : ""}
+            </label>
             <input
               type="number"
-              value={form.montoAsignado ?? ""}
-              onChange={(e) => setForm((f) => ({ ...f, montoAsignado: Number(e.target.value) }))}
+              min={0}
+              step="any"
+              value={form.cantidadPactada ?? ""}
+              onChange={(e) => setForm((f) => ({ ...f, cantidadPactada: Number(e.target.value) }))}
               className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] font-mono text-[var(--text-primary)] focus:outline-none focus:border-orange-500"
               required
             />
           </div>
+          <div>
+            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
+              Precio unitario pactado
+            </label>
+            <input
+              type="number"
+              min={0}
+              step="any"
+              value={form.precioUnitarioPactado ?? ""}
+              onChange={(e) => setForm((f) => ({ ...f, precioUnitarioPactado: Number(e.target.value) }))}
+              className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] font-mono text-[var(--text-primary)] focus:outline-none focus:border-orange-500"
+              required
+            />
+          </div>
+          <div>
+            <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
+              Monto pactado (calculado)
+            </label>
+            <div className="w-full px-4 py-2.5 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl text-[13px] font-mono font-bold text-[var(--text-primary)]">
+              {fmt(previewForm.montoPactado)}
+            </div>
+          </div>
+
           <div>
             <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Fecha de Inicio</label>
             <input
@@ -305,7 +604,7 @@ function TratosModule() {
               className="w-full px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-xl text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-orange-500"
             />
           </div>
-          <div className="md:col-span-3">
+          <div className="md:col-span-2">
             <label className="block mb-1.5 text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider">Observaciones</label>
             <textarea
               value={form.observaciones}
@@ -317,7 +616,7 @@ function TratosModule() {
           <div className="md:col-span-3">
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || sinPartidas}
               className="flex items-center justify-center gap-2 px-6 py-3 bg-orange-500 text-white rounded-xl font-bold text-[13px] disabled:opacity-50"
             >
               {saving ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
@@ -336,8 +635,8 @@ function TratosModule() {
           <table className="w-full text-left">
             <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
               <tr>
-                {["Proyecto / Contratista", "Especialidad", "Monto", "Avance Físico", "Estado"].map((h) => (
-                  <th key={h} className="px-6 py-4 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
+                {["Proyecto / Contratista", "Partida", "Pactado", "Ejecutado", "Monto Ganado", "Avance", "Estado"].map((h) => (
+                  <th key={h} className="px-5 py-4 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
                     {h}
                   </th>
                 ))}
@@ -346,55 +645,126 @@ function TratosModule() {
             <tbody>
               {loading && (
                 <tr>
-                  <td colSpan={5} className="px-6 py-10 text-center text-[var(--text-muted)]">
+                  <td colSpan={7} className="px-5 py-10 text-center text-[var(--text-muted)]">
                     <Loader2 size={18} className="animate-spin inline-block mr-2" />
                     Cargando tratos...
                   </td>
                 </tr>
               )}
-              {!loading && filtered.map((t) => (
-                <tr key={t.id} className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
-                  <td className="px-6 py-4">
-                    <p className="text-[13px] font-bold text-[var(--text-primary)]">{t.proyectoNombre}</p>
-                    <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">{t.contratista}</p>
-                  </td>
-                  <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)]">{t.especialidad || "—"}</td>
-                  <td className="px-6 py-4 text-[13px] font-bold text-[var(--text-primary)] font-mono">{fmt(t.montoAsignado)}</td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="flex-1 h-2 bg-[var(--bg-elevated)] rounded-full overflow-hidden border border-[var(--border-subtle)] min-w-[80px]">
-                        <div
-                          className={`h-full rounded-full transition-all duration-1000 ${t.avanceFisico >= 100 ? "bg-emerald-500" : "bg-orange-500"}`}
-                          style={{ width: `${t.avanceFisico}%` }}
-                        />
+              {!loading && filtered.map((t) => {
+                const calculable = tratoEsCalculable(t);
+                const produccion = calcularProduccionTrato({
+                  precioUnitarioPactado: t.precioUnitarioPactado ?? 0,
+                  cantidadPactada: t.cantidadPactada ?? 0,
+                  cantidadEjecutada: t.cantidadEjecutada ?? 0,
+                });
+                return (
+                  <tr key={t.id} className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
+                    <td className="px-5 py-4">
+                      <p className="text-[13px] font-bold text-[var(--text-primary)]">{t.proyectoNombre}</p>
+                      <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                        {t.contratista}
+                        {t.especialidad ? ` · ${t.especialidad}` : ""}
+                      </p>
+                    </td>
+                    <td className="px-5 py-4">
+                      {t.partidaId ? (
+                        <>
+                          <p className="text-[12px] font-mono font-bold text-[var(--text-primary)]">{t.partidaCodigo}</p>
+                          <p className="text-[11px] text-[var(--text-secondary)] max-w-[200px] truncate" title={t.partidaDescripcion}>
+                            {t.partidaDescripcion}
+                          </p>
+                        </>
+                      ) : (
+                        <span
+                          className="text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-md bg-amber-500/10 text-amber-500 border border-amber-500/20"
+                          title="Trato registrado antes de la vinculación a partida (ago-2026): no tiene base de cálculo. Vuelve a registrarlo contra una partida para calcular el monto ganado."
+                        >
+                          Sin partida
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-5 py-4 whitespace-nowrap">
+                      <p className="text-[13px] font-bold text-[var(--text-primary)] font-mono">
+                        {fmt(montoPactadoDe(t))}
+                      </p>
+                      {calculable && (
+                        <p className="text-[10.5px] text-[var(--text-muted)] font-mono mt-0.5">
+                          {fmtCant(t.cantidadPactada ?? 0)} {t.unidad} × {fmt(t.precioUnitarioPactado ?? 0)}
+                        </p>
+                      )}
+                    </td>
+                    <td className="px-5 py-4">
+                      {calculable ? (
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="number"
+                            min={0}
+                            step="any"
+                            defaultValue={t.cantidadEjecutada ?? 0}
+                            disabled={guardandoAvance === t.id}
+                            onBlur={(e) => {
+                              const val = Math.max(0, Number(e.target.value));
+                              if (val !== (t.cantidadEjecutada ?? 0)) void registrarProduccion(t, val);
+                            }}
+                            className="w-24 px-2 py-1 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg text-[12px] font-mono text-[var(--text-primary)] focus:outline-none focus:border-orange-500 disabled:opacity-50"
+                          />
+                          <span className="text-[11px] text-[var(--text-muted)]">{t.unidad}</span>
+                          {guardandoAvance === t.id && <Loader2 size={12} className="animate-spin text-[var(--text-muted)]" />}
+                        </div>
+                      ) : (
+                        <span className="text-[12px] text-[var(--text-muted)]">—</span>
+                      )}
+                      {calculable && produccion.cantidadExcedente > 0 && (
+                        <p className="text-[10.5px] text-amber-500 mt-1 font-mono">
+                          +{fmtCant(produccion.cantidadExcedente)} sobre lo pactado
+                        </p>
+                      )}
+                    </td>
+                    <td className="px-5 py-4 whitespace-nowrap">
+                      {calculable ? (
+                        <>
+                          <p className="text-[13px] font-bold text-emerald-500 font-mono">{fmt(produccion.montoGanado)}</p>
+                          <p className="text-[10.5px] text-[var(--text-muted)] font-mono mt-0.5">
+                            saldo {fmt(produccion.saldoPorGanar)}
+                          </p>
+                        </>
+                      ) : (
+                        <span
+                          className="text-[12px] text-[var(--text-muted)]"
+                          title="Sin precio unitario ni cantidad pactada no hay monto ganado que calcular."
+                        >
+                          —
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-2 min-w-[120px]">
+                        <div className="flex-1 h-2 bg-[var(--bg-elevated)] rounded-full overflow-hidden border border-[var(--border-subtle)] min-w-[70px]">
+                          <div
+                            className={`h-full rounded-full transition-all duration-1000 ${t.avanceFisico >= 100 ? "bg-emerald-500" : "bg-orange-500"}`}
+                            style={{ width: `${Math.min(100, Math.max(0, t.avanceFisico ?? 0))}%` }}
+                          />
+                        </div>
+                        <span className="text-[11px] font-mono text-[var(--text-secondary)]">
+                          {fmtCant(t.avanceFisico ?? 0)}%
+                        </span>
                       </div>
-                      <input
-                        type="number"
-                        min={0}
-                        max={100}
-                        defaultValue={t.avanceFisico}
-                        onBlur={(e) => {
-                          const val = Math.min(100, Math.max(0, Number(e.target.value)));
-                          if (val !== t.avanceFisico) actualizarAvance(t, val);
-                        }}
-                        className="w-14 px-2 py-1 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg text-[12px] font-mono text-[var(--text-primary)] focus:outline-none focus:border-orange-500"
-                      />
-                      <span className="text-[11px] text-[var(--text-muted)]">%</span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className={`px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded-md border ${
-                      t.estado === "Finalizado"
-                        ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
-                        : t.estado === "Suspendido"
-                        ? "bg-zinc-500/10 text-zinc-500 border-zinc-500/20"
-                        : "bg-orange-500/10 text-orange-500 border-orange-500/20"
-                    }`}>
-                      {t.estado}
-                    </span>
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                    <td className="px-5 py-4">
+                      <span className={`px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded-md border ${
+                        t.estado === "Finalizado"
+                          ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
+                          : t.estado === "Suspendido"
+                          ? "bg-zinc-500/10 text-zinc-500 border-zinc-500/20"
+                          : "bg-orange-500/10 text-orange-500 border-orange-500/20"
+                      }`}>
+                        {t.estado}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
           {!loading && filtered.length === 0 && (
@@ -417,7 +787,9 @@ export default function Page() {
       <div className="p-6 md:p-8 max-w-7xl mx-auto">
         <div className="mb-8">
           <h1 className="text-3xl font-black font-sora text-[var(--text-primary)] tracking-tight">Tratos y Producción</h1>
-          <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">Gestión de anexos por obra, estados de pago y avances físicos validados.</p>
+          <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">
+            Trabajo a trato por partida (Art. 42 a) y 44 CT): cantidad ejecutada, monto ganado y saldo.
+          </p>
         </div>
         <TratosModule />
       </div>

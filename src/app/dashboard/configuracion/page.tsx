@@ -67,11 +67,11 @@ const MODULES: ModuleConfig[] = [
   {
     title: "Roles y Accesos (RBAC)",
     description:
-      "Matriz de permisos por módulo. Define qué puede ver y editar cada rol (owner, editor, lector y roles de aplicación).",
+      "Referencia: qué módulos ve cada rol y cómo se invita. No asigna roles — eso se hace en Equipo.",
     href: "/dashboard/configuracion/roles-rbac",
     icon: ShieldCheck,
     accent: "emerald",
-    hint: "Permisos por módulo",
+    hint: "Matriz de referencia",
     group: "acceso",
   },
   {

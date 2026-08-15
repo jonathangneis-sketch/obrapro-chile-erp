@@ -13,6 +13,11 @@ import { DenunciaKarin } from "@/types/rrhh/compliance";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import Link from "next/link";
+import {
+  calcularPlazoLeyKarin,
+  describirPlazo,
+  type SeveridadPlazo,
+} from "@/lib/domain/hr/plazosLeyKarin";
 
 // ── Config de estados ──────────────────────────────────────────────────────────
 
@@ -62,11 +67,34 @@ const NORMATIVA = [
   { icon: Users, text: "Confidencialidad obligatoria de las partes (Art. 211-D CT)" },
 ];
 
+// ── Semaforización de plazos ───────────────────────────────────────────────────
+
+/**
+ * Estilos por severidad del plazo legal.
+ *
+ * Las clases se declaran como strings literales completos: interpolar el nombre
+ * de la clase (`bg-${x}-500/10`) haría que el JIT de Tailwind no la detecte y la
+ * elimine del bundle.
+ */
+const SEVERIDAD_CFG: Record<SeveridadPlazo, { classes: string; icon: React.ElementType }> = {
+  ok:         { classes: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20", icon: Clock },
+  por_vencer: { classes: "bg-amber-500/10 text-amber-600 border-amber-500/20",       icon: AlertTriangle },
+  vencido:    { classes: "bg-red-500/10 text-red-600 border-red-500/20",             icon: AlertCircle },
+};
+
 export default function LeyKarinDashboard() {
   const { user, sesion } = useAuth();
   const [denuncias, setDenuncias] = useState<DenunciaKarin[]>([]);
   const [loading, setLoading] = useState(true);
   const [accionando, setAccionando] = useState<string | null>(null);
+
+  /**
+   * Fecha de referencia del cómputo de plazos, fijada una sola vez al montar.
+   * Se mantiene en estado (y no se llama `new Date()` en cada render) para que
+   * todas las filas se computen contra el mismo instante y no haya desajuste
+   * entre el render del servidor y el del cliente.
+   */
+  const [hoy] = useState<Date>(() => new Date());
 
   useEffect(() => {
     if (!sesion?.organizationId) return;
@@ -122,9 +150,30 @@ export default function LeyKarinDashboard() {
               Confidencial
             </span>
           </div>
-          <button className="flex items-center gap-2 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-md transition-colors shadow-lg shadow-rose-500/20">
-            <Plus size={13} /> Nueva Denuncia
-          </button>
+          {/* Antes era un <button> sin onClick: no abría ningún formulario. El canal
+              de denuncia SÍ existe y funciona — es la página pública
+              `/denuncia-karin?org=<organizationId>`, la misma que la empresa publica
+              en su Reglamento Interno (Ley N°21.643). En vez de duplicar aquí un
+              formulario, el control ahora lleva al canal real. Sin organización
+              activa no se puede componer el enlace, así que se deshabilita. */}
+          {sesion?.organizationId ? (
+            <Link
+              href={`/denuncia-karin?org=${encodeURIComponent(sesion.organizationId)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-2 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-md transition-colors shadow-lg shadow-rose-500/20"
+              title="Abre el canal de denuncia (Ley N°21.643). Es el mismo enlace que se publica en el Reglamento Interno."
+            >
+              <Plus size={13} /> Ingresar denuncia
+            </Link>
+          ) : (
+            <span
+              className="flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-md border border-[var(--border-default)] text-[var(--text-muted)] opacity-60"
+              title="Sin organización activa no se puede abrir el canal de denuncia."
+            >
+              <Plus size={13} /> Ingresar denuncia
+            </span>
+          )}
         </div>
       </div>
 
@@ -203,7 +252,7 @@ export default function LeyKarinDashboard() {
               <table className="w-full text-left">
                 <thead>
                   <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/60">
-                    {["Fecha", "Tipo", "Denunciado", "Estado", "Acciones"].map((h) => (
+                    {["Fecha", "Tipo", "Denunciado", "Estado", "Plazo legal", "Acciones"].map((h) => (
                       <th key={h} className="px-5 py-3 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">{h}</th>
                     ))}
                   </tr>
@@ -212,6 +261,17 @@ export default function LeyKarinDashboard() {
                   {denuncias.map((d) => {
                     const cfg = ESTADO_CFG[d.estado] ?? ESTADO_CFG.ingresada;
                     const EstIcon = cfg.icon;
+
+                    // Cómputo del plazo legal vigente (Art. 211-B / 211-C CT).
+                    // Sin fecha de denuncia no hay plazo que computar: se muestra
+                    // "—" en vez de inventar un punto de partida.
+                    const fechaDenuncia = d.fechaDenuncia?.toDate ? d.fechaDenuncia.toDate() : null;
+                    const plazo = fechaDenuncia
+                      ? calcularPlazoLeyKarin(fechaDenuncia, d.estado, hoy)
+                      : null;
+                    const sevCfg = plazo ? SEVERIDAD_CFG[plazo.severidad] : null;
+                    const SevIcon = sevCfg?.icon;
+
                     return (
                       <tr key={d.id} className="hover:bg-[var(--bg-elevated)] transition-colors">
                         <td className="px-5 py-4 text-sm text-[var(--text-secondary)]">
@@ -235,8 +295,32 @@ export default function LeyKarinDashboard() {
                           </span>
                         </td>
                         <td className="px-5 py-4">
+                          {plazo && sevCfg && SevIcon ? (
+                            <div className="flex flex-col gap-1" title={plazo.fundamento}>
+                              <span className={`inline-flex w-fit items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-bold border ${sevCfg.classes}`}>
+                                <SevIcon size={10} />
+                                {describirPlazo(plazo)}
+                              </span>
+                              <span className="text-[10px] text-[var(--text-muted)]">
+                                {plazo.descripcion}
+                                {plazo.diasHabilesPlazo !== null
+                                  ? ` · ${plazo.diasHabilesTranscurridos}/${plazo.diasHabilesPlazo} días hábiles`
+                                  : ""}
+                              </span>
+                            </div>
+                          ) : (
+                            <span className="text-xs text-[var(--text-muted)]">—</span>
+                          )}
+                        </td>
+                        <td className="px-5 py-4">
                           <div className="flex items-center gap-2">
-                            <button className="p-1.5 rounded-lg text-blue-500 bg-blue-500/10 hover:bg-blue-500/20 transition-colors">
+                            {/* Sin onClick: no existe vista de detalle de la denuncia.
+                                Se deshabilita en vez de simular que se puede abrir. */}
+                            <button
+                              disabled
+                              title="La ficha de detalle de la denuncia aún no existe. La descripción íntegra y la evidencia se consultan fuera del sistema."
+                              className="p-1.5 rounded-lg text-[var(--text-muted)] opacity-40 cursor-not-allowed"
+                            >
                               <Eye size={14} />
                             </button>
                             {d.estado === "ingresada" && (
@@ -251,7 +335,16 @@ export default function LeyKarinDashboard() {
                                 Aplicar Resguardo
                               </button>
                             )}
-                            <button className="flex items-center gap-1.5 px-3 py-1.5 text-[var(--text-secondary)] border border-[var(--border-default)] text-[10px] font-bold rounded-lg hover:bg-[var(--bg-elevated)] transition-colors">
+                            {/* Sin onClick: la remisión a la Dirección del Trabajo
+                                (Art. 211-C CT) no está integrada — ni cambia el estado a
+                                "derivada_dt" ni envía nada. Un botón "DT" que no hace
+                                nada en un plazo legal de 3 días es exactamente el tipo de
+                                falso completado que cuesta una multa. */}
+                            <button
+                              disabled
+                              title="La remisión a la Dirección del Trabajo (Art. 211-C CT) no está integrada: debe hacerse por los canales oficiales de la DT dentro del plazo legal."
+                              className="flex items-center gap-1.5 px-3 py-1.5 text-[var(--text-muted)] border border-[var(--border-default)] text-[10px] font-bold rounded-lg opacity-40 cursor-not-allowed"
+                            >
                               <PhoneCall size={11} /> DT
                             </button>
                           </div>
@@ -266,6 +359,10 @@ export default function LeyKarinDashboard() {
         </div>
 
         {/* Footer legal */}
+        <p className="text-[10px] text-[var(--text-muted)] text-center pb-1">
+          Los plazos se computan en días hábiles de lunes a viernes desde la fecha de la denuncia y <strong>no descuentan feriados legales</strong>,
+          por lo que el cómputo es conservador y puede adelantar el vencimiento. Es una ayuda de gestión y no sustituye el cómputo legal formal del caso.
+        </p>
         <p className="text-[10px] text-[var(--text-muted)] text-center pb-4">
           Este módulo opera conforme a la Ley N°21.643 (Ley Karín), el Art. 211-A al 211-F del Código del Trabajo y la Circular N°3671 de la Dirección del Trabajo.
           Los datos aquí contenidos son estrictamente confidenciales.

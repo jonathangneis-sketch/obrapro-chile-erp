@@ -126,7 +126,15 @@ export class RRHHDocumentosApplicationService {
     return await RRHHDocumentosRepository.crearTrato<T>(orgId, data);
   }
 
-  async actualizarTrato(tratoId: string, data: { avanceFisico?: number; estado?: string }): Promise<void> {
+  async actualizarTrato(
+    tratoId: string,
+    data: {
+      avanceFisico?: number;
+      estado?: string;
+      cantidadEjecutada?: number;
+      montoGanado?: number;
+    },
+  ): Promise<void> {
     await RRHHDocumentosRepository.actualizarTrato(tratoId, data);
   }
 

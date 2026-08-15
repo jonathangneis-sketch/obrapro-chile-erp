@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  getDocs,
   runTransaction,
   serverTimestamp,
   onSnapshot,
@@ -50,6 +51,24 @@ export class CubicacionRepository {
       );
       callback(data);
     });
+  }
+
+  /**
+   * Lectura puntual (one-shot) de las partidas del Presupuesto Maestro.
+   *
+   * `subscribePartidas` mantiene un listener abierto, que es lo correcto para
+   * una vista de obra en vivo pero un costo innecesario en formularios que solo
+   * necesitan poblar un selector una vez (p. ej. vincular un trato a su
+   * partida). Comparte exactamente la misma colección canónica, así que no
+   * introduce un segundo hogar de datos.
+   */
+  static async getPartidas(proyectoId: string): Promise<Partida[]> {
+    const snap = await getDocs(
+      collection(db, "proyectos", proyectoId, "presupuesto_partidas"),
+    );
+    return snap.docs.map(
+      (docSnap) => ({ id: docSnap.id, ...docSnap.data() }) as Partida,
+    );
   }
 
   static subscribePartida(

@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": true },
+  "include": [
+    "src/lib/domain/hr/plazosLeyKarin.ts",
+    "src/__tests__/plazosLeyKarin.test.ts",
+    "src/app/dashboard/rrhh/ley-karin/page.tsx",
+    "src/lib/repositories/SubcontratoRepo.ts"
+  ]
+}

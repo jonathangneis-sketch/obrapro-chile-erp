@@ -355,11 +355,27 @@ export class RRHHDocumentosRepository {
     return docRef.id;
   }
 
+  /**
+   * Campos actualizables de un trato desde la vista de producción.
+   *
+   * `cantidadEjecutada` es el dato PRIMARIO que se digita en terreno;
+   * `avanceFisico` y `montoGanado` son derivados de él por
+   * `calcularProduccionTrato` (dominio, testeado) y se persisten para poder
+   * filtrar/ordenar en Firestore sin recalcular toda la colección en memoria.
+   */
   static async actualizarTrato(
     tratoId: string,
-    data: { avanceFisico?: number; estado?: string },
+    data: {
+      avanceFisico?: number;
+      estado?: string;
+      cantidadEjecutada?: number;
+      montoGanado?: number;
+    },
   ): Promise<void> {
-    await updateDoc(doc(db, "rrhh_tratos", tratoId), data);
+    await updateDoc(doc(db, "rrhh_tratos", tratoId), {
+      ...data,
+      actualizadoEn: serverTimestamp(),
+    });
   }
 
   // ── Documentos Legales (LRE y Seguridad) ──────────────────────────────────

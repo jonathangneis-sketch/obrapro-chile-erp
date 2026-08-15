@@ -6,7 +6,7 @@ import { toast, Toaster } from "sonner";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import {
   Plus, Loader2, FileText,
-  Download, MoreVertical, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Paperclip, CheckCircle2, Send,
+  Download, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Paperclip, CheckCircle2, Send,
   // Faltaban en el import aunque el JSX ya los usaba: el build fallaba con
   // "Cannot find name". Turbopack en dev no lo detecta, `tsc` sí.
   FileSignature, Clock, AlertCircle, Search
@@ -45,8 +45,18 @@ const TIPO_LABEL: Record<ContratoTrabajo["tipoContrato"], string> = {
   subcontrato: "Subcontrato",
 };
 
-// Simulador UF (en prod esto viene de una API diaria o de base de datos)
-const VALOR_UF_ACTUAL = 37500; 
+/**
+ * Valor UF de referencia, FIJO.
+ *
+ * No hay feed de indicadores conectado (no existe repositorio de `indicadores/*`
+ * en el código), así que la columna "Base UF" es una conversión aproximada, no
+ * el valor del día. Se declara acá y se rotula en la cabecera de la tabla
+ * ("Base UF ref.") para que nadie use esa cifra como dato oficial en un
+ * contrato o ante la Dirección del Trabajo.
+ *
+ * PENDIENTE: reemplazar por el valor UF diario cuando exista la fuente.
+ */
+const VALOR_UF_ACTUAL = 37500;
 
 async function exportarContratoPDF(contrato: ContratoTrabajo) {
   const { default: jsPDF } = await import("jspdf");
@@ -306,7 +316,7 @@ function ContratosModule() {
             <table className="w-full text-left border-collapse min-w-[1200px]">
               <thead className="bg-[var(--bg-base)]/50 border-b border-[var(--border-subtle)]">
                 <tr>
-                  {["Núm.", "Documento (RUT)", "Cargo", "Contrato", "Fec. Inicio", "Fec. Fin", "Formato", "Sueldo Base", "Base UF", "Colación", "Movilización", "Adj.", "Opción"].map((h) => (
+                  {["Núm.", "Documento (RUT)", "Cargo", "Contrato", "Fec. Inicio", "Fec. Fin", "Formato", "Sueldo Base", "Base UF ref.", "Colación", "Movilización", "Adj.", "Opción"].map((h) => (
                     <th key={h} className="px-4 py-3 text-[10px] font-extrabold uppercase tracking-wider text-[var(--text-muted)] whitespace-nowrap">
                       {h}
                     </th>
@@ -349,12 +359,16 @@ function ContratosModule() {
                             <Download size={16}/>
                           </button>
                           {!c.firmado && !c.firmadaEn && (
-                            <button 
-                              onClick={async () => {
-                                toast.success(`Notificación de firma enviada a ${c.trabajadorNombre}`);
-                              }}
-                              title="Notificar para firma"
-                              className="p-1.5 rounded-md hover:bg-emerald-50 text-emerald-600 transition-colors"
+                            // Este botón decía "Notificación de firma enviada" y NO enviaba
+                            // nada: era un toast.success sin persistencia ni correo. No hay
+                            // integración de firma electrónica ni de envío de documentos
+                            // laborales todavía, así que se deja deshabilitado y declarado
+                            // en vez de simular un envío que el usuario podría dar por hecho
+                            // ante la Dirección del Trabajo.
+                            <button
+                              disabled
+                              title="Envío para firma no disponible: aún no hay integración de firma electrónica. Descarga el PDF y gestiona la firma fuera del sistema."
+                              className="p-1.5 rounded-md text-[var(--text-muted)] opacity-40 cursor-not-allowed"
                             >
                               <Send size={16}/>
                             </button>
@@ -398,7 +412,7 @@ function ContratosModule() {
             <table className="w-full text-left border-collapse min-w-[1200px]">
               <thead className="bg-[var(--bg-base)]/50 border-b border-[var(--border-subtle)]">
                 <tr>
-                  {["Núm.", "Documento (RUT)", "Detalle Anexo", "Cargo Base", "Contrato Base", "Fec. Anexo", "Formato", "Sueldo Base", "Base UF", "Colación", "Movilización", "Adj.", "Opción"].map((h) => (
+                  {["Núm.", "Documento (RUT)", "Detalle Anexo", "Cargo Base", "Contrato Base", "Fec. Anexo", "Formato", "Sueldo Base", "Base UF ref.", "Colación", "Movilización", "Adj.", "Opción"].map((h) => (
                     <th key={h} className="px-4 py-3 text-[10px] font-extrabold uppercase tracking-wider text-[var(--text-muted)] whitespace-nowrap">
                       {h}
                     </th>
@@ -432,7 +446,10 @@ function ContratosModule() {
                          <span className="text-[var(--text-muted)]"><Paperclip size={16} className="opacity-30"/></span>
                       </td>
                       <td className="px-4 py-3">
-                        <button className="p-1.5 rounded-md hover:bg-[var(--bg-base)] text-[var(--text-secondary)]"><MoreVertical size={16}/></button>
+                        {/* Antes había aquí un botón "⋮" sin onClick: abría un menú
+                            inexistente. Un control que no hace nada al pulsarlo se lee
+                            como una función rota, no como una función ausente. */}
+                        <span className="text-[var(--text-muted)] text-xs">—</span>
                       </td>
                     </tr>
                   )

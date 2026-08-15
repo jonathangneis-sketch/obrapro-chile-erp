@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": true },
+  "include": [
+    "src/lib/domain/hr/tratoProduccion.ts",
+    "src/lib/domain/hr/__tests__/tratoProduccion.test.ts",
+    "src/lib/shared/trabajador.ts",
+    "src/lib/repositories/CubicacionRepository.ts",
+    "src/lib/repositories/RRHHDocumentosRepository.ts",
+    "src/lib/services/rrhhDocumentosApplicationService.ts",
+    "src/app/dashboard/configuracion/roles-rbac/page.tsx",
+    "src/app/dashboard/configuracion/page.tsx",
+    "src/app/dashboard/rrhh/tratos/page.tsx",
+    "src/app/dashboard/rrhh/contratos/page.tsx",
+    "src/app/dashboard/rrhh/finiquitos/page.tsx",
+    "src/app/dashboard/rrhh/cphs/page.tsx",
+    "src/app/dashboard/rrhh/ley-karin/page.tsx",
+    "src/app/dashboard/rrhh/lista/page.tsx",
+    "src/app/dashboard/rrhh/trabajadores/page.tsx"
+  ]
+}

@@ -91,3 +91,56 @@ export function fechaCL(
   const d = toDate(value);
   return d ? d.toLocaleDateString("es-CL") : "—";
 }
+
+/**
+ * Exporta una nómina de trabajadores a CSV y dispara la descarga.
+ *
+ * Vive aquí y no en cada página porque el botón "Exportar" existe DUPLICADO en
+ * `rrhh/lista` y `rrhh/trabajadores` (dos directorios de empleados que conviven);
+ * ambos lo tenían sin `onClick`, es decir, visible y muerto. Una sola función
+ * evita que las dos exportaciones diverjan en columnas o formato.
+ *
+ * Separador `;` y BOM UTF-8 porque es lo que Excel con configuración regional
+ * chilena abre directo, sin asistente de importación y sin romper las tildes.
+ * Las fechas pasan por `fechaCL`, que sabe leer `Timestamp` de Firestore — un
+ * `new Date(timestamp)` produciría "Invalid Date" en toda la columna.
+ */
+export function exportarNominaCSV(
+  trabajadores: Trabajador[],
+  nombreArchivo = `nomina_${new Date().toISOString().slice(0, 10)}.csv`,
+): void {
+  const filas = trabajadores.map((t) => ({
+    RUT: t.rut ?? "",
+    Nombre: nombreCompleto(t),
+    Cargo: cargoLabel(t.cargoId),
+    Obra: t.proyectoId ?? "",
+    Estado: t.estado ?? "",
+    "Fecha ingreso": fechaCL(t.fechaIngreso),
+  }));
+
+  const encabezados = [
+    "RUT",
+    "Nombre",
+    "Cargo",
+    "Obra",
+    "Estado",
+    "Fecha ingreso",
+  ] as const;
+
+  const csv = [
+    encabezados.join(";"),
+    ...filas.map((f) =>
+      encabezados
+        .map((h) => `"${String(f[h] ?? "").replace(/"/g, '""')}"`)
+        .join(";"),
+    ),
+  ].join("\n");
+
+  const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const enlace = document.createElement("a");
+  enlace.href = url;
+  enlace.download = nombreArchivo;
+  enlace.click();
+  URL.revokeObjectURL(url);
+}

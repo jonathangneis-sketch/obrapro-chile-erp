@@ -266,12 +266,14 @@ function FiniquitosModule() {
                         <Download size={16}/>
                       </button>
                       {!f.firmado && !f.firmadaEn && (
-                        <button 
-                          onClick={async () => {
-                            toast.success(`Notificación de firma enviada al trabajador ${f.trabajadorId}`);
-                          }}
-                          title="Notificar para firma"
-                          className="p-1.5 rounded-md hover:bg-emerald-50 text-emerald-600 transition-colors"
+                        // Igual que en Contratos: este botón respondía "Notificación de
+                        // firma enviada" sin enviar nada. En un finiquito el engaño es más
+                        // caro — la ratificación ante ministro de fe (Art. 177 CT) es un
+                        // trámite con plazos. Se deshabilita y se explica.
+                        <button
+                          disabled
+                          title="Envío para firma no disponible: aún no hay integración de firma electrónica. Descarga el PDF y ratifícalo ante ministro de fe (Art. 177 CT)."
+                          className="p-1.5 rounded-md text-[var(--text-muted)] opacity-40 cursor-not-allowed"
                         >
                           <Send size={16}/>
                         </button>

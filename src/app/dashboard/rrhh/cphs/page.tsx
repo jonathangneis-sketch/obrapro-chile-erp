@@ -5,26 +5,41 @@ import { motion } from "framer-motion";
 import { Users, FileSignature, AlertTriangle, FileText, CheckCircle } from "lucide-react";
 import { CPHSRepo } from "@/lib/repositories/CPHSRepo";
 import { CPHSRegistro } from "@/types/rrhh/compliance";
+import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { Timestamp } from "firebase/firestore";
 
 export default function CPHSDashboard() {
+  const { sesion } = useAuth();
   const [comites, setComites] = useState<CPHSRegistro[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // ⚠️ CORREGIDO 2026-08-13: la organización estaba HARDCODEADA como "org_1".
+    //
+    // El módulo consultaba siempre los comités de una organización ficticia, así
+    // que para cualquier empresa real aparecía vacío — el Comité Paritario es
+    // obligatorio por Ley 16.744 sobre 25 trabajadores, y el módulo simplemente
+    // no funcionaba para ningún cliente. Además, si algún día existiera una
+    // organización llamada "org_1", esto habría filtrado sus datos a todos.
+    if (!sesion?.organizationId) {
+      setLoading(false);
+      return;
+    }
+    const orgId = sesion.organizationId;
+
     async function loadComites() {
       try {
-        const data = await CPHSRepo.getCPHSActivos("org_1");
+        const data = await CPHSRepo.getCPHSActivos(orgId);
         setComites(data);
-      } catch (error) {
+      } catch {
         toast.error("Error al cargar Comités Paritarios");
       } finally {
         setLoading(false);
       }
     }
     loadComites();
-  }, []);
+  }, [sesion?.organizationId]);
 
   const calculateDaysRemaining = (fechaCurso?: Timestamp) => {
     if (!fechaCurso) return 0;
@@ -39,7 +54,14 @@ export default function CPHSDashboard() {
           <h1 className="text-3xl font-black text-slate-900 dark:text-white">Comité Paritario (CPHS)</h1>
           <p className="text-sm text-slate-500 mt-1">Gestión de integrantes, cursos y actas mensuales</p>
         </div>
-        <button className="flex items-center gap-2 px-4 py-2 bg-emerald-500 text-white rounded-xl font-bold hover:bg-emerald-600 transition-colors shadow-lg shadow-emerald-500/20">
+        {/* Sin onClick: nunca generó un acta. El acta mensual del CPHS (Ley 16.744,
+            DS 54) es un documento que se firma y se envía a la mutual — un botón
+            que parece generarlo y no lo hace es peor que su ausencia. */}
+        <button
+          disabled
+          title="Generación de actas no disponible todavía: el acta mensual del CPHS debe redactarse y firmarse fuera del sistema."
+          className="flex items-center gap-2 px-4 py-2 rounded-xl font-bold border border-[var(--border-default)] text-[var(--text-muted)] opacity-50 cursor-not-allowed"
+        >
           <FileSignature size={18} />
           Generar Acta del Mes
         </button>
@@ -54,7 +76,13 @@ export default function CPHSDashboard() {
           <Users size={48} className="text-slate-300 dark:text-slate-700 mx-auto mb-4" />
           <h3 className="text-lg font-bold text-slate-700 dark:text-slate-300">No hay comités activos</h3>
           <p className="text-sm text-slate-500 mb-4">Las empresas con más de 25 trabajadores deben tener un CPHS.</p>
-          <button className="px-4 py-2 bg-slate-800 dark:bg-white text-white dark:text-slate-900 rounded-lg font-bold text-sm">
+          {/* Sin onClick: no existe flujo de constitución del comité (elección de
+              representantes, acta de constitución, registro en la mutual). */}
+          <button
+            disabled
+            title="La constitución del comité aún no se gestiona desde el sistema. Realiza la elección y el acta de constitución fuera de ObraPro y registra aquí a los integrantes cuando el módulo lo permita."
+            className="px-4 py-2 rounded-lg font-bold text-sm border border-[var(--border-default)] text-[var(--text-muted)] opacity-50 cursor-not-allowed"
+          >
             Constituir CPHS
           </button>
         </div>
@@ -125,9 +153,11 @@ export default function CPHSDashboard() {
                     <AlertTriangle size={32} className="text-amber-500 mb-2" />
                     <p className="text-sm font-bold text-slate-700 dark:text-slate-300">Acta de {new Date().toLocaleString('es-CL', { month: 'long' })} pendiente</p>
                     <p className="text-xs text-slate-500 mb-4">El documento debe ser firmado y enviado a la mutual.</p>
-                    <button className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline">
-                      Ver historial de actas
-                    </button>
+                    {/* Sin onClick y sin historial que mostrar: no hay colección de
+                        actas. Se declara en vez de fingir un enlace. */}
+                    <span className="text-xs font-bold text-[var(--text-muted)]">
+                      Historial de actas no disponible
+                    </span>
                   </div>
                 </div>
               </div>

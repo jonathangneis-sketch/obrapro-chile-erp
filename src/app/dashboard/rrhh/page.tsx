@@ -22,7 +22,9 @@ import {
   LogOut,
   GraduationCap,
   ShieldCheck,
-  CalendarClock
+  CalendarClock,
+  ScanLine,
+  LayoutGrid
 } from "lucide-react";
 
 // ── Configuración de módulos ────────────────────────────────────────────────
@@ -39,30 +41,26 @@ interface ModuleConfig {
 }
 
 /**
- * Taxonomía por CICLO DE VIDA del trabajador, no por afinidad temática.
- *
- * Reemplaza a los grupos anteriores ("Datos Empleado" / "Vacaciones" /
- * "Empresa"), que mezclaban naturalezas: Remuneraciones —el módulo de mayor
- * valor— quedaba suelto dentro de "Datos Empleado", y no existía ningún grupo
- * de Egreso pese a que Finiquitos está construido.
+ * Taxonomía por PILARES OPERATIVOS del trabajador.
+ * Consolidación de 19 rutas en 4 grandes grupos para evitar redundancias
+ * y enfocar en flujos de trabajo (agosto 2026).
  */
 type GroupId =
-  | "ingreso"
-  | "operacion"
+  | "nomina"
+  | "asistencia"
   | "remuneraciones"
-  | "egreso"
   | "cumplimiento";
 
 const MODULES: ModuleConfig[] = [
-  // ── Datos Empleado
+  // ── Nómina y Expedientes
   {
-    title: "Ficha de Empleado",
-    description: "Información personal, perfiles y datos de contacto de los trabajadores.",
-    href: "/dashboard/rrhh/trabajadores",
+    title: "Directorio de Trabajadores",
+    description: "Nómina completa, perfiles y datos de contacto del equipo activo e inactivo.",
+    href: "/dashboard/rrhh/trabajadores", // Absorbe /lista mediante redirect
     icon: Users,
     accent: "blue",
     normativa: "Registro Base",
-    group: "ingreso",
+    group: "nomina",
   },
   {
     title: "Contratos",
@@ -71,16 +69,7 @@ const MODULES: ModuleConfig[] = [
     icon: FileText,
     accent: "emerald",
     normativa: "Código del Trabajo",
-    group: "ingreso",
-  },
-  {
-    title: "Remuneraciones",
-    description: "Liquidaciones de sueldo, anticipos y haberes imponibles.",
-    href: "/dashboard/rrhh/liquidaciones",
-    icon: DollarSign,
-    accent: "amber",
-    normativa: "Dirección del Trabajo",
-    group: "remuneraciones",
+    group: "nomina",
   },
   {
     title: "Documentos Empleado",
@@ -89,31 +78,7 @@ const MODULES: ModuleConfig[] = [
     icon: FolderOpen,
     accent: "indigo",
     normativa: "Carpeta Personal",
-    group: "ingreso",
-  },
-  {
-    // Antes se llamaba "Solicitudes" y decía "Peticiones administrativas y
-    // aprobaciones pendientes", pero apunta al control de asistencia diaria:
-    // etiqueta y destino no coincidían. Se renombra a lo que realmente hace.
-    // El buzón de solicitudes/permisos como tal no existe todavía.
-    title: "Asistencia Diaria",
-    description: "Registro diario de asistencia por obra, con imputación a partida de costo.",
-    href: "/dashboard/rrhh/asistencia",
-    icon: Send,
-    accent: "purple",
-    normativa: "Art. 33 Código del Trabajo",
-    group: "operacion",
-  },
-
-  // ── Vacaciones
-  {
-    title: "Vacaciones",
-    description: "Feriado legal, progresivo y comprobantes de feriado anual.",
-    href: "/dashboard/rrhh/vacaciones",
-    icon: CalendarDays,
-    accent: "teal",
-    normativa: "Art. 67 Código del Trabajo",
-    group: "operacion",
+    group: "nomina",
   },
   {
     title: "Certificados de Antigüedad",
@@ -122,17 +87,95 @@ const MODULES: ModuleConfig[] = [
     icon: Award,
     accent: "rose",
     normativa: "Acreditación Laboral",
-    group: "egreso",
+    group: "nomina",
   },
 
-  // ── Empresa
+  // ── Asistencia y Tiempo
   {
-    title: "Lista de Empleados",
-    description: "Directorio completo de colaboradores activos e inactivos.",
-    href: "/dashboard/rrhh/lista",
-    icon: List,
-    accent: "slate",
-    normativa: "Directorio",
+    title: "Asistencia Diaria",
+    description: "Carga de asistencia diaria por obra (Capataz/Supervisor).",
+    href: "/dashboard/rrhh/asistencia",
+    icon: Send,
+    accent: "purple",
+    normativa: "Art. 33 Código del Trabajo",
+    group: "asistencia",
+  },
+  {
+    title: "Control de Asistencia Global",
+    description: "Reporte consolidado de asistencia por cuadrillas (Oficina Técnica).",
+    href: "/dashboard/rrhh/asistencia-global",
+    icon: LayoutGrid,
+    accent: "blue",
+    normativa: "Art. 33 Código del Trabajo",
+    group: "asistencia",
+  },
+  {
+    title: "Conciliación de Jornada",
+    description: "Marcaje legal QR vs registro manual. Cálculo de brechas y horas extras.",
+    href: "/dashboard/rrhh/conciliacion",
+    icon: ScanLine,
+    accent: "indigo",
+    normativa: "Res. Ex. N°38 DT",
+    isNew: true,
+    group: "asistencia",
+  },
+  {
+    title: "Vacaciones",
+    description: "Feriado legal, progresivo y comprobantes de feriado anual.",
+    href: "/dashboard/rrhh/vacaciones",
+    icon: CalendarDays,
+    accent: "teal",
+    normativa: "Art. 67 Código del Trabajo",
+    group: "asistencia",
+  },
+
+  // ── Remuneraciones y Pagos
+  {
+    title: "Liquidaciones",
+    description: "Liquidaciones de sueldo, anticipos y haberes imponibles.",
+    href: "/dashboard/rrhh/liquidaciones",
+    icon: DollarSign,
+    accent: "amber",
+    normativa: "Dirección del Trabajo",
+    group: "remuneraciones",
+  },
+  {
+    title: "Trabajo a Trato",
+    description: "Pago por avance físico de partidas, con cierre y liquidación por cuadrilla.",
+    href: "/dashboard/rrhh/tratos",
+    icon: Hammer,
+    accent: "orange",
+    normativa: "Art. 44 Código del Trabajo",
+    group: "remuneraciones",
+  },
+  {
+    title: "Previred y Mutual",
+    description: "Declaración mensual de cotizaciones previsionales, AFP, salud y mutualidad.",
+    href: "/dashboard/rrhh/previred-mutual",
+    icon: Landmark,
+    accent: "blue",
+    normativa: "DL 3.500 · Ley N°16.744",
+    group: "remuneraciones",
+  },
+  {
+    title: "Finiquitos",
+    description: "Término de relación laboral, cálculo de indemnizaciones y ratificación.",
+    href: "/dashboard/rrhh/finiquitos",
+    icon: LogOut,
+    accent: "red",
+    normativa: "Art. 177 Código del Trabajo",
+    group: "remuneraciones",
+  },
+
+  // ── Empresa y Cumplimiento Normativo
+  {
+    title: "Vencimientos y Cumplimiento",
+    description: "Alertas de contratos a plazo fijo, visas, acreditaciones, exámenes ocupacionales y EPP.",
+    href: "/dashboard/rrhh/vencimientos",
+    icon: CalendarClock,
+    accent: "rose",
+    normativa: "Art. 159 N°4 CT",
+    isNew: true,
     group: "cumplimiento",
   },
   {
@@ -140,8 +183,36 @@ const MODULES: ModuleConfig[] = [
     description: "Reglamento interno, políticas corporativas y anexos generales.",
     href: "/dashboard/rrhh/documentos-empresa",
     icon: Building2,
-    accent: "blue",
+    accent: "slate",
     normativa: "Políticas Internas",
+    group: "cumplimiento",
+  },
+  {
+    title: "Ley Karín",
+    description: "Protocolos de prevención, canal de denuncia y plazos de investigación por acoso laboral.",
+    href: "/dashboard/rrhh/ley-karin",
+    icon: ShieldAlert,
+    accent: "purple",
+    normativa: "Ley N°21.643",
+    isNew: true,
+    group: "cumplimiento",
+  },
+  {
+    title: "Comité Paritario (CPHS)",
+    description: "Constitución, actas y acuerdos del Comité Paritario de Higiene y Seguridad.",
+    href: "/dashboard/rrhh/cphs",
+    icon: ShieldCheck,
+    accent: "emerald",
+    normativa: "Ley N°16.744 · DS N°54",
+    group: "cumplimiento",
+  },
+  {
+    title: "Capacitación SENCE",
+    description: "Cursos OTEC y uso de la franquicia tributaria del 1% de la planilla.",
+    href: "/dashboard/rrhh/sence",
+    icon: GraduationCap,
+    accent: "indigo",
+    normativa: "Ley N°19.518",
     group: "cumplimiento",
   },
   {
@@ -153,92 +224,29 @@ const MODULES: ModuleConfig[] = [
     normativa: "Clima Laboral",
     group: "cumplimiento",
   },
-  {
-    title: "Ley Karín",
-    description: "Protocolos de prevención, canal de denuncia y plazos de investigación por acoso laboral.",
-    href: "/dashboard/rrhh/ley-karin",
-    icon: ShieldAlert,
-    accent: "rose",
-    normativa: "Ley N°21.643",
-    isNew: true,
-    group: "cumplimiento",
-  },
-
-  // ── Módulos que existían construidos pero NO estaban publicados en el hub
-  //    (auditoría 2026-08-13: 17 módulos en el filesystem, 11 enlazados).
-  //    Eran ~147 KB de producto inalcanzable desde la navegación.
-  {
-    title: "Control de Asistencia",
-    description: "Marcaje diario, horas extras y atrasos por obra y cuadrilla.",
-    href: "/dashboard/rrhh/asistencia-global",
-    icon: ClipboardCheck,
-    accent: "cyan",
-    normativa: "Art. 33 Código del Trabajo",
-    group: "operacion",
-  },
-  {
-    title: "Trabajo a Trato",
-    description: "Pago por avance físico de partidas, con cierre y liquidación por cuadrilla.",
-    href: "/dashboard/rrhh/tratos",
-    icon: Hammer,
-    accent: "amber",
-    normativa: "Art. 44 Código del Trabajo",
-    group: "remuneraciones",
-  },
-  {
-    title: "Previred y Mutual",
-    description: "Declaración mensual de cotizaciones previsionales, AFP, salud y mutualidad.",
-    href: "/dashboard/rrhh/previred-mutual",
-    icon: Landmark,
-    accent: "indigo",
-    normativa: "DL 3.500 · Ley N°16.744",
-    group: "remuneraciones",
-  },
-  {
-    title: "Finiquitos",
-    description: "Término de relación laboral, cálculo de indemnizaciones y ratificación.",
-    href: "/dashboard/rrhh/finiquitos",
-    icon: LogOut,
-    accent: "red",
-    normativa: "Art. 177 Código del Trabajo",
-    group: "egreso",
-  },
-  {
-    title: "Capacitación SENCE",
-    description: "Cursos OTEC y uso de la franquicia tributaria del 1% de la planilla.",
-    href: "/dashboard/rrhh/sence",
-    icon: GraduationCap,
-    accent: "violet",
-    normativa: "Ley N°19.518",
-    group: "operacion",
-  },
-  {
-    title: "Comité Paritario (CPHS)",
-    description: "Constitución, actas y acuerdos del Comité Paritario de Higiene y Seguridad.",
-    href: "/dashboard/rrhh/cphs",
-    icon: ShieldCheck,
-    accent: "teal",
-    normativa: "Ley N°16.744 · DS N°54",
-    group: "cumplimiento",
-  },
-  {
-    title: "Vencimientos y Cumplimiento",
-    description: "Alertas de contratos a plazo fijo, visas, acreditaciones, exámenes ocupacionales, ODI y EPP.",
-    href: "/dashboard/rrhh/vencimientos",
-    icon: CalendarClock,
-    accent: "amber",
-    normativa: "Art. 159 N°4 CT · Ley N°16.744",
-    isNew: true,
-    group: "cumplimiento",
-  },
 ];
 
 const GROUPS = [
-  { id: "ingreso", label: "Ingreso", description: "Alta del trabajador, contrato y carpeta personal" },
-  { id: "operacion", label: "Operación", description: "Asistencia, permisos, feriado legal y capacitación" },
-  { id: "remuneraciones", label: "Remuneraciones", description: "Liquidaciones, trato y obligaciones previsionales" },
-  { id: "egreso", label: "Egreso", description: "Término de relación laboral y acreditaciones" },
-  { id: "cumplimiento", label: "Cumplimiento y Empresa", description: "Normativa obligatoria, directorio y clima laboral" },
+  {
+    id: "nomina",
+    label: "Nómina y Expedientes",
+    description: "Directorio del personal, perfiles, contratos y administración de documentos.",
+  },
+  {
+    id: "asistencia",
+    label: "Asistencia y Jornada",
+    description: "Registro diario por obra, consolidación técnica, vacaciones y control de brechas.",
+  },
+  {
+    id: "remuneraciones",
+    label: "Remuneraciones y Pagos",
+    description: "Liquidaciones de sueldo, obligaciones previsionales, trato y cálculo de finiquitos.",
+  },
+  {
+    id: "cumplimiento",
+    label: "Empresa y Cumplimiento",
+    description: "Prevención de riesgos, actas, reglamentos internos y obligaciones de seguridad.",
+  },
 ] as const;
 
 /**

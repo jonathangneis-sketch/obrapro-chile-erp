@@ -102,6 +102,13 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // NOTA (2026-08-15): la redirección de `/dashboard/rrhh/lista` vivía aquí y se
+  // movió a `src/app/dashboard/rrhh/lista/page.tsx`, que es la convención ya
+  // establecida en el repo (`configuracion/usuarios`, `activos/mantenimiento`,
+  // `configuracion/catalogos`). Tener las dos vías obligaba a buscar
+  // redirecciones en dos lugares y dejaba vivo un `page.tsx` de ~180 líneas que
+  // ninguna ruta alcanzaba — el mismo patrón de código huérfano que la
+  // auditoría del 2026-08-13 documentó como problema crónico.
 };
 
 const configWithPWA = withPWA(nextConfig);
