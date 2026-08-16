@@ -95,7 +95,7 @@ export function DemoModal({ isOpen, onClose }: DemoModalProps) {
                       {...register("email")}
                       type="email"
                       id="email"
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:ring-blue-500"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-white/50 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:ring-blue-500"
                       placeholder="nombre@empresa.com"
                     />
                     {errors.email && (
@@ -111,7 +111,7 @@ export function DemoModal({ isOpen, onClose }: DemoModalProps) {
                       {...register("company")}
                       type="text"
                       id="company"
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:ring-blue-500"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-white/50 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:ring-blue-500"
                       placeholder="Constructora ABC"
                     />
                     {errors.company && (
@@ -122,7 +122,7 @@ export function DemoModal({ isOpen, onClose }: DemoModalProps) {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="flex w-full items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2 disabled:opacity-50 dark:bg-blue-500 dark:hover:bg-blue-600"
+                    className="flex w-full items-center justify-center rounded-lg bg-white text-black px-4 py-2.5 text-sm font-medium text-white hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-white/50 focus:ring-offset-2 disabled:opacity-50 dark:bg-white dark:text-black dark:hover:bg-white text-black"
                   >
                     {isSubmitting ? (
                       <>
@@ -133,6 +133,9 @@ export function DemoModal({ isOpen, onClose }: DemoModalProps) {
                       "Solicitar Demo"
                     )}
                   </button>
+                                  <p className="text-[11px] text-slate-500 text-center mt-4">
+                    Tus datos se usan solo para contactarte. Ver <a href="/legal/privacidad" className="underline hover:text-slate-300">Política de Privacidad</a>.
+                  </p>
                 </form>
               </div>
             ) : (
@@ -160,3 +163,4 @@ export function DemoModal({ isOpen, onClose }: DemoModalProps) {
     </AnimatePresence>
   )
 }
+

@@ -46,6 +46,10 @@ export function Hero() {
       style={{ background: D.bg }}
     >
       <BlueprintGrid opacity={0.06} />
+      {/* Background contextual photo */}
+      <div className="absolute inset-0 z-0 opacity-[0.06] pointer-events-none mix-blend-luminosity">
+        <Image src="https://images.unsplash.com/photo-1541888081600-0196238382d5?q=80&w=2000&auto=format&fit=crop" alt="Construcción" fill className="object-cover" />
+      </div>
       
       {/* Dynamic Ambient Glows */}
       <motion.div
@@ -221,3 +225,4 @@ export function Hero() {
     </section>
   )
 }
+
