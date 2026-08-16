@@ -58,7 +58,7 @@ const securityHeaders = [
       // abajo. Verificado que photoURL de Google es el único uso real de host
       // dinámico (src/app/dashboard/perfil/page.tsx, CommandCenter.tsx,
       // ProfileSettingsModal.tsx) antes de acotar.
-      "img-src 'self' data: blob: https://firebasestorage.googleapis.com https://*.googleusercontent.com https://*.tile.openstreetmap.org https://*.tile.openstreetmap.de",
+      "img-src 'self' data: blob: https://firebasestorage.googleapis.com https://*.googleusercontent.com https://images.unsplash.com https://*.tile.openstreetmap.org https://*.tile.openstreetmap.de",
       // Flow (pasarela de pago) y Anthropic (copiloto) son llamadas server→server,
       // pero Sentry SDK sí reporta desde el browser, y se listan por defensa en profundidad.
       // Nominatim geocoding pasa por nuestro proxy /api/geocode → no necesita connect-src directo.
@@ -77,6 +77,14 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "images.unsplash.com",
+      },
+    ],
+  },
   turbopack: {
     root: process.cwd(),
   },
@@ -125,3 +133,4 @@ export default withSentryConfig(configWithPWA, {
     deleteSourcemapsAfterUpload: true,
   },
 });
+
