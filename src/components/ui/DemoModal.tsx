@@ -1,0 +1,162 @@
+"use client"
+
+import { useState } from "react"
+import { motion, AnimatePresence } from "framer-motion"
+import { X, CheckCircle2, Loader2 } from "lucide-react"
+import { z } from "zod"
+import { useForm } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+
+const formSchema = z.object({
+  email: z.string().email({ message: "Ingresa un email corporativo válido." }),
+  company: z.string().min(2, { message: "El nombre de la empresa es muy corto." }),
+})
+
+type FormData = z.infer<typeof formSchema>
+
+interface DemoModalProps {
+  isOpen: boolean
+  onClose: () => void
+}
+
+export function DemoModal({ isOpen, onClose }: DemoModalProps) {
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isSuccess, setIsSuccess] = useState(false)
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<FormData>({
+    resolver: zodResolver(formSchema),
+  })
+
+  const onSubmit = async (data: FormData) => {
+    setIsSubmitting(true)
+    // Simulating API call
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+    console.log("Lead captured:", data)
+    // Analytics event
+    if (typeof window !== "undefined" && (window as any).dataLayer) {
+      ;(window as any).dataLayer.push({
+        event: "demo_requested",
+        company: data.company,
+      })
+    }
+    setIsSubmitting(false)
+    setIsSuccess(true)
+    setTimeout(() => {
+      onClose()
+      setIsSuccess(false)
+    }, 3000)
+  }
+
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <>
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm"
+            onClick={onClose}
+          />
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 20 }}
+            className="fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
+          >
+            <button
+              onClick={onClose}
+              className="absolute right-4 top-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            {!isSuccess ? (
+              <div className="space-y-6">
+                <div>
+                  <h3 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
+                    Solicita una Demo
+                  </h3>
+                  <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+                    Déjanos tus datos y un especialista en construcción pesada se pondrá en contacto contigo en menos de 48 horas.
+                  </p>
+                </div>
+
+                <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+                  <div className="space-y-2">
+                    <label htmlFor="email" className="text-sm font-medium text-slate-900 dark:text-white">
+                      Email Corporativo
+                    </label>
+                    <input
+                      {...register("email")}
+                      type="email"
+                      id="email"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:ring-blue-500"
+                      placeholder="nombre@empresa.com"
+                    />
+                    {errors.email && (
+                      <p className="text-xs text-red-500">{errors.email.message}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <label htmlFor="company" className="text-sm font-medium text-slate-900 dark:text-white">
+                      Empresa
+                    </label>
+                    <input
+                      {...register("company")}
+                      type="text"
+                      id="company"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:ring-blue-500"
+                      placeholder="Constructora ABC"
+                    />
+                    {errors.company && (
+                      <p className="text-xs text-red-500">{errors.company.message}</p>
+                    )}
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="flex w-full items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2 disabled:opacity-50 dark:bg-blue-500 dark:hover:bg-blue-600"
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Enviando...
+                      </>
+                    ) : (
+                      "Solicitar Demo"
+                    )}
+                  </button>
+                </form>
+              </div>
+            ) : (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="flex flex-col items-center justify-center space-y-4 py-8 text-center"
+              >
+                <div className="rounded-full bg-green-100 p-3 dark:bg-green-900/30">
+                  <CheckCircle2 className="h-8 w-8 text-green-600 dark:text-green-400" />
+                </div>
+                <div>
+                  <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
+                    ¡Solicitud recibida!
+                  </h3>
+                  <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+                    Nos pondremos en contacto contigo pronto.
+                  </p>
+                </div>
+              </motion.div>
+            )}
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
+  )
+}

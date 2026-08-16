@@ -3,6 +3,8 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import Link from "next/link";
+import { Hero } from "@/components/ui/Hero";
+import { SocialProof } from "@/components/ui/SocialProof";
 import {
   ArrowRight,
   Menu,
@@ -419,9 +421,11 @@ export default function EditorialLanding() {
       style={{ background: D.bg }}
     >
       <TopNav />
-      <HeroSection />
+      <Hero />
+      <SocialProof />
       <BentoSection />
       <Footer />
     </div>
   );
 }
+
