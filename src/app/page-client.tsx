@@ -424,8 +424,10 @@ export default function EditorialLanding() {
       <Hero />
       <SocialProof />
       <BentoSection />
+      <Pricing />
       <Footer />
     </div>
   );
 }
+
 
