@@ -1,4 +1,5 @@
 "use client";
+import { Pricing } from "@/components/ui/Pricing";
 
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
@@ -429,5 +430,7 @@ export default function EditorialLanding() {
     </div>
   );
 }
+
+
 
 
