@@ -4,8 +4,10 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { ThemeBootstrap } from "@/components/ui/ThemeBootstrap";
 import { DebugErrorBoundary } from "@/components/DebugErrorBoundary";
 import { CookieNotice } from "@/components/ui/CookieNotice";
+import { Toaster } from "sonner";
 import "@/app/globals.css";
 import { cn } from "@/lib/utils";
+import Script from "next/script";
 
 const outfit = Outfit({
   subsets: ["latin"],
@@ -157,10 +159,8 @@ export default function RootLayout({
     >
       <head>
         {/* CRITICO: primer elemento — bloquea el render hasta resolver el tema */}
-        <script dangerouslySetInnerHTML={{ __html: antiFlashScript }} suppressHydrationWarning />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        <Script id="anti-flash" dangerouslySetInnerHTML={{ __html: antiFlashScript }} suppressHydrationWarning />
+        <Script id="json-ld" type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
           suppressHydrationWarning
         />
       </head>
@@ -187,7 +187,9 @@ export default function RootLayout({
           </ThemeBootstrap>
         </AuthProvider>
         <CookieNotice />
+        <Toaster position="bottom-right" richColors />
       </body>
     </html>
   );
 }
+

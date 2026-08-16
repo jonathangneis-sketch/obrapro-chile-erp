@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 import HighEndLanding from "./page-client";
+import Script from "next/script";
 
 export const metadata: Metadata = {
   title: "ObraPro Chile | ERP de Construcción — Cubicación, Presupuesto NCh 1156 y Gantt",
@@ -75,12 +76,11 @@ const faqSchema = {
 export default function Page() {
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+      <Script id="faq-schema" type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
         suppressHydrationWarning
       />
       <HighEndLanding />
     </>
   );
 }
+
