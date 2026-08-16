@@ -1,4 +1,9 @@
 "use client";
+import { Integrations } from "@/components/ui/Integrations";
+import { Security } from "@/components/ui/Security";
+import { FAQ } from "@/components/ui/FAQ";
+import { FinalCTA } from "@/components/ui/FinalCTA";
+import { Footer } from "@/components/ui/Footer";
 import { Pricing } from "@/components/ui/Pricing";
 
 import React, { useState, useEffect } from "react";
@@ -378,42 +383,7 @@ function BentoSection() {
   );
 }
 
-function Footer() {
-  return (
-    <footer className="py-14 px-6 border-t" style={{ background: D.surface, borderColor: D.border }}>
-      <div className="mx-auto max-w-7xl flex flex-col md:flex-row items-center justify-between gap-6">
-        <div className="flex items-center gap-3">
-          <div
-            className="w-7 h-7 flex items-center justify-center rounded-full"
-            style={{ background: D.accent }}
-          >
-            <span className="text-[11px] font-bold text-white">OP</span>
-          </div>
-          <span className="font-bold text-[13px]" style={{ color: D.textPri }}>
-            ObraPro Chile © {new Date().getFullYear()}
-          </span>
-        </div>
 
-        <div className="flex items-center gap-6">
-          <Link
-            href="/legal/terminos"
-            className="text-[12px] font-medium hover:opacity-70 transition-opacity"
-            style={{ color: D.textMut }}
-          >
-            Términos Legales
-          </Link>
-          <Link
-            href="/legal/privacidad"
-            className="text-[12px] font-medium hover:opacity-70 transition-opacity"
-            style={{ color: D.textMut }}
-          >
-            Privacidad
-          </Link>
-        </div>
-      </div>
-    </footer>
-  );
-}
 
 export default function EditorialLanding() {
   return (
@@ -424,12 +394,17 @@ export default function EditorialLanding() {
       <TopNav />
       <Hero />
       <SocialProof />
-      <BentoSection />
+            <BentoSection />
       <Pricing />
+      <Integrations />
+      <Security />
+      <FAQ />
+      <FinalCTA />
       <Footer />
     </div>
   );
 }
+
 
 
 
