@@ -87,8 +87,32 @@ export function nombreArchivoLRE(rutEmpleadorLimpio: string, periodo: string): s
 }
 
 /** dd/mm/aaaa a partir de un Timestamp-like o una fecha ISO — formato de fecha exigido por el instructivo. */
+/** Fecha de calendario sin hora: "2024-01-15". */
+const SOLO_FECHA = /^(\d{4})-(\d{2})-(\d{2})$/;
+
 export function formatearFechaDT(fecha: { toDate: () => Date } | string | undefined | null): string {
   if (!fecha) return "";
+
+  // Una fecha de calendario se formatea leyendo sus dígitos, sin pasar por
+  // `Date`.
+  //
+  // Antes todo iba por `new Date(fecha)`, y ahí `"2024-01-15"` se interpreta
+  // como MEDIANOCHE UTC (lo exige la especificación para el formato de solo
+  // fecha). Al leerla después con `getDate()` —que devuelve el día en la zona
+  // LOCAL— en Chile (UTC−3/−4) esa medianoche cae a las 21:00 del día
+  // anterior, y el LRE salía con TODAS las fechas de contrato corridas un día.
+  //
+  // El bug era invisible desde un servidor en UTC y solo aparecía en la
+  // máquina del usuario, que es donde se genera el archivo que va a la DT.
+  const soloFecha = typeof fecha === "string" ? SOLO_FECHA.exec(fecha) : null;
+  if (soloFecha) {
+    const [, anio, mes, dia] = soloFecha;
+    return `${dia}/${mes}/${anio}`;
+  }
+
+  // Un Timestamp de Firestore (o una fecha con hora) sí representa un instante:
+  // ahí los getters locales son los correctos, porque la fecha se guardó desde
+  // la zona horaria de quien la registró.
   const d = typeof fecha === "string" ? new Date(fecha) : fecha.toDate();
   if (Number.isNaN(d.getTime())) return "";
   const dd = String(d.getDate()).padStart(2, "0");

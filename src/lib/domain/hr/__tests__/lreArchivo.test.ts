@@ -101,6 +101,27 @@ describe("formatearFechaDT", () => {
     expect(formatearFechaDT(null)).toBe("");
     expect(formatearFechaDT("no-es-una-fecha")).toBe("");
   });
+
+  it("no corre la fecha un día en zonas horarias detrás de UTC", () => {
+    // El bug real: `new Date("2024-01-15")` se interpreta como medianoche UTC,
+    // y `getDate()` la lee en la zona local. En Chile (UTC−3/−4) eso daba el
+    // día 14, y el LRE que va a la DT salía con todas las fechas de contrato
+    // corridas un día.
+    //
+    // Era invisible desde un servidor en UTC: solo fallaba en la máquina donde
+    // de verdad se genera el archivo. Por eso el test fija la zona en vez de
+    // confiar en la del entorno.
+    const tzOriginal = process.env.TZ;
+    try {
+      for (const tz of ["America/Santiago", "Pacific/Kiritimati", "UTC"]) {
+        process.env.TZ = tz;
+        expect(formatearFechaDT("2024-01-15"), `zona ${tz}`).toBe("15/01/2024");
+        expect(formatearFechaDT("2026-12-31"), `zona ${tz}`).toBe("31/12/2026");
+      }
+    } finally {
+      process.env.TZ = tzOriginal;
+    }
+  });
 });
 
 describe("codificarLatin1", () => {
