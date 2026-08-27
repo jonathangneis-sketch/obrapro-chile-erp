@@ -6,8 +6,13 @@ import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { ExportService } from "@/lib/services/ExportService";
 import { HRRepository } from "@/lib/repositories/HRRepository";
+import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
+import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
+import { codificarLatin1 } from "@/lib/domain/hr/lreArchivo";
+import { resolverContratoVigentePorPeriodo } from "@/lib/domain/hr/contratoVigente";
 import { useAuth } from "@/contexts/AuthContext";
+import type { Finiquito, ContratoTrabajo } from "@/types/rrhh";
 
 export function EnterpriseExportWidget() {
   const { sesion } = useAuth();
@@ -56,10 +61,14 @@ export function EnterpriseExportWidget() {
     setLoading("lre");
     try {
       const periodo = new Date().toISOString().slice(0, 7); // YYYY-MM
+      const orgId = sesion.organizationId;
 
-      const [liquidaciones, perfil] = await Promise.all([
-        new HRRepository().listLiquidacionesPorPeriodo(sesion.organizationId, periodo),
-        organizacionRepository.getPerfil(sesion.organizationId),
+      const [liquidaciones, perfil, finiquitos, contratos, proyectos] = await Promise.all([
+        new HRRepository().listLiquidacionesPorPeriodo(orgId, periodo),
+        organizacionRepository.getPerfil(orgId),
+        RRHHDocumentosRepository.listFiniquitos<Finiquito>(orgId),
+        RRHHDocumentosRepository.listContratos<ContratoTrabajo>(orgId),
+        new ProjectRepository().listByOrganization(orgId),
       ]);
 
       if (liquidaciones.length === 0) {
@@ -79,20 +88,79 @@ export function EnterpriseExportWidget() {
         return;
       }
 
-      const csv = ExportService.generateLREFile(liquidaciones, empresaRut);
+      // Causal de término (columna 1104, ver `lreArchivo.ts`): solo interesa
+      // el finiquito cuyo término cae DENTRO del período que se exporta —
+      // un finiquito de un mes anterior no debe aparecer como causal de un
+      // trabajador que este mes sigue vigente en la liquidación.
+      const finiquitosPorTrabajador: Record<string, Pick<Finiquito, "causal" | "fechaTermino">> = {};
+      for (const f of finiquitos) {
+        const fechaTermino = f.fechaTermino?.toDate?.();
+        if (!fechaTermino) continue;
+        if (fechaTermino.toISOString().slice(0, 7) !== periodo) continue;
+        finiquitosPorTrabajador[f.trabajadorId] = { causal: f.causal, fechaTermino: f.fechaTermino };
+      }
 
-      // Descarga real en el navegador. No hay envío por correo — decirlo sería
-      // volver a prometer algo que el sistema no hace.
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      // Contrato vigente EN EL PERÍODO exportado (no "el primero que
+      // aparezca" ni "el vigente hoy") — mismo criterio que `PreviredService`
+      // (`resolverContratoVigentePorPeriodo`), para que las fechas de
+      // inicio/término de contrato del LRE correspondan al contrato real de
+      // ese mes cuando el trabajador tiene renovaciones históricas.
+      const contratosDelTrabajador = new Map<string, ContratoTrabajo[]>();
+      for (const c of contratos) {
+        const lista = contratosDelTrabajador.get(c.trabajadorId);
+        if (lista) lista.push(c);
+        else contratosDelTrabajador.set(c.trabajadorId, [c]);
+      }
+      const contratosPorTrabajador: Record<string, Pick<ContratoTrabajo, "fechaInicio" | "fechaTermino">> = {};
+      for (const [trabajadorId, lista] of contratosDelTrabajador) {
+        const elegido = resolverContratoVigentePorPeriodo(
+          lista.map((c) => ({
+            ...c,
+            fechaInicioMs: c.fechaInicio?.toMillis?.() ?? 0,
+            fechaTerminoMs: c.fechaTermino?.toMillis?.(),
+          })),
+          periodo,
+        );
+        if (elegido) {
+          contratosPorTrabajador[trabajadorId] = {
+            fechaInicio: elegido.fechaInicio,
+            fechaTermino: elegido.fechaTermino,
+          };
+        }
+      }
+
+      const rutObraPorProyecto: Record<string, string> = {};
+      for (const p of proyectos) {
+        if (typeof p.rutObra === "string" && p.rutObra) rutObraPorProyecto[p.id] = p.rutObra;
+      }
+
+      const csv = ExportService.generateLREFile(liquidaciones, empresaRut, {
+        finiquitosPorTrabajador,
+        contratosPorTrabajador,
+        rutObraPorProyecto,
+      });
+
+      // Descarga real en el navegador, codificada en Latin-1/ANSI — el
+      // instructivo de carga LRE exige esa codificación (ver
+      // `codificarLatin1` en `lreArchivo.ts`); un CSV en UTF-8 con tildes
+      // podría mostrarse corrupto en el sistema de la DT.
+      const nombreArchivo = `${ExportService.nombreArchivoLRE(empresaRut, periodo)}.csv`;
+      // `as BufferSource` — TS 5.7+ distingue ArrayBuffer de ArrayBufferLike
+      // en el tipo de Blob, pero un Uint8Array recién creado (como el que
+      // devuelve `codificarLatin1`) siempre está respaldado por un
+      // ArrayBuffer real, nunca por un SharedArrayBuffer.
+      const blob = new Blob([codificarLatin1(csv) as unknown as BufferSource], {
+        type: "text/csv;charset=iso-8859-1;",
+      });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `LRE_${periodo}.csv`;
+      a.download = nombreArchivo;
       a.click();
       URL.revokeObjectURL(url);
 
       toast.success(`LRE ${periodo} generado`, {
-        description: `${liquidaciones.length} liquidaciones. Revísalo antes de presentarlo a la DT.`,
+        description: `${liquidaciones.length} liquidaciones. Revísalo antes de presentarlo a la DT — formato acercado al oficial, no certificado byte a byte (ver detalle en el código).`,
       });
     } catch (error) {
       toast.error("Error generando el LRE", {

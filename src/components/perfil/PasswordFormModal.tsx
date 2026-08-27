@@ -1,0 +1,135 @@
+"use client";
+
+import React, { useState } from "react";
+import { X, CheckCircle2, ShieldAlert } from "lucide-react";
+import { toast } from "sonner";
+
+interface PasswordFormModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  userId?: string;
+}
+
+export function PasswordFormModal({ isOpen, onClose, userId }: PasswordFormModalProps) {
+  const [current, setCurrent] = useState("");
+  const [newPass, setNewPass] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+
+  if (!isOpen) return null;
+
+  // Validador de fuerza simple
+  const hasLength = newPass.length >= 12;
+  const hasUpper = /[A-Z]/.test(newPass);
+  const hasLower = /[a-z]/.test(newPass);
+  const hasNum = /[0-9]/.test(newPass);
+  const hasSymbol = /[^A-Za-z0-9]/.test(newPass);
+  
+  const score = [hasLength, hasUpper, hasLower, hasNum, hasSymbol].filter(Boolean).length;
+  const strengthColor = score < 3 ? "bg-red-500" : score < 5 ? "bg-yellow-500" : "bg-green-500";
+  const isValid = score === 5 && newPass === confirm && current.length > 0;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isValid) return;
+
+    setIsLoading(true);
+    // Simular llamada API POST /api/v1/users/{id}/change-password
+    setTimeout(() => {
+      setIsLoading(false);
+      toast.success("Contraseña actualizada exitosamente.");
+      toast.info("Se ha enviado un correo de confirmación de seguridad.");
+      onClose();
+    }, 1500);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" data-testid="password-modal">
+      <div className="bg-white dark:bg-[#050505] rounded-2xl shadow-xl w-full max-w-md overflow-hidden border border-gray-200 dark:border-gray-800">
+        <div className="flex justify-between items-center p-6 border-b border-gray-100 dark:border-gray-800">
+          <h2 className="text-xl font-bold text-gray-900 dark:text-white">Cambiar Contraseña</h2>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+            <X size={20} />
+          </button>
+        </div>
+        
+        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          <div>
+            <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Contraseña Actual</label>
+            <input 
+              type="password" 
+              data-testid="current-password"
+              value={current}
+              onChange={(e) => setCurrent(e.target.value)}
+              className="w-full bg-gray-50 dark:bg-[#0a0a0a] border border-gray-200 dark:border-gray-700 rounded-lg px-4 py-2 text-gray-900 dark:text-white outline-none focus:border-blue-500 transition-colors"
+              placeholder="••••••••"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Nueva Contraseña</label>
+            <input 
+              type="password" 
+              data-testid="new-password"
+              value={newPass}
+              onChange={(e) => setNewPass(e.target.value)}
+              className="w-full bg-gray-50 dark:bg-[#0a0a0a] border border-gray-200 dark:border-gray-700 rounded-lg px-4 py-2 text-gray-900 dark:text-white outline-none focus:border-blue-500 transition-colors"
+              placeholder="••••••••••••"
+            />
+            {newPass.length > 0 && (
+              <div className="mt-3" data-testid="password-strength">
+                <div className="h-1.5 w-full bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden flex gap-1">
+                  <div className={`h-full flex-1 ${score >= 1 ? strengthColor : "bg-transparent"}`} />
+                  <div className={`h-full flex-1 ${score >= 2 ? strengthColor : "bg-transparent"}`} />
+                  <div className={`h-full flex-1 ${score >= 3 ? strengthColor : "bg-transparent"}`} />
+                  <div className={`h-full flex-1 ${score >= 4 ? strengthColor : "bg-transparent"}`} />
+                  <div className={`h-full flex-1 ${score >= 5 ? strengthColor : "bg-transparent"}`} />
+                </div>
+                <div className="mt-2 grid grid-cols-2 gap-1 text-xs font-medium">
+                  <span className={hasLength ? "text-green-600 dark:text-green-400" : "text-gray-500"}>✓ Mín. 12 caracteres</span>
+                  <span className={hasUpper ? "text-green-600 dark:text-green-400" : "text-gray-500"}>✓ Mayúscula</span>
+                  <span className={hasLower ? "text-green-600 dark:text-green-400" : "text-gray-500"}>✓ Minúscula</span>
+                  <span className={hasNum ? "text-green-600 dark:text-green-400" : "text-gray-500"}>✓ Número</span>
+                  <span className={hasSymbol ? "text-green-600 dark:text-green-400" : "text-gray-500"}>✓ Símbolo</span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Confirmar Nueva Contraseña</label>
+            <input 
+              type="password" 
+              data-testid="confirm-password"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              className={`w-full bg-gray-50 dark:bg-[#0a0a0a] border ${confirm && newPass !== confirm ? 'border-red-500' : 'border-gray-200 dark:border-gray-700'} rounded-lg px-4 py-2 text-gray-900 dark:text-white outline-none focus:border-blue-500 transition-colors`}
+              placeholder="••••••••••••"
+            />
+            {confirm && newPass !== confirm && (
+              <p className="text-red-500 text-xs mt-1 font-medium">Las contraseñas no coinciden.</p>
+            )}
+          </div>
+
+          <div className="pt-4 flex gap-3">
+            <button 
+              type="button" 
+              onClick={onClose}
+              className="flex-1 py-2 px-4 rounded-lg font-bold text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+            >
+              Cancelar
+            </button>
+            <button 
+              type="submit" 
+              data-testid="password-save"
+              disabled={!isValid || isLoading}
+              className="flex-1 py-2 px-4 rounded-lg font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+              {isLoading ? "Guardando..." : "Guardar Cambios"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

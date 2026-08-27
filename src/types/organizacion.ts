@@ -39,6 +39,17 @@ export interface Organizacion {
   giro?: string; // Ej: "Construcción de edificios"
   logo?: string; // URL de imagen
 
+  /**
+   * Código de actividad económica del SII a nivel de organización — default
+   * para todas las obras que no informan su propio
+   * `Proyecto.codigoActividadSII` (ver `@/lib/domain/proyectos/models`). Lo
+   * usa `PreviredService` para declarar la actividad económica de cada fila
+   * del archivo Previred. Agregado 2026-08-21: antes no existía ningún
+   * campo de actividad económica SII en el sistema (solo `giro`, texto libre
+   * sin el código numérico que exige la declaración previsional).
+   */
+  codigoActividadSII?: string;
+
   /** Marca de organizaciones efímeras de sesiones invitadas. */
   esInvitado?: boolean;
 }

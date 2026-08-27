@@ -11,6 +11,7 @@
 import { getApps, initializeApp, cert, type App } from "firebase-admin/app";
 import { getAuth as adminGetAuth } from "firebase-admin/auth";
 import { getFirestore as adminGetFirestore } from "firebase-admin/firestore";
+import { getStorage as adminGetStorage } from "firebase-admin/storage";
 
 const SENTINEL = "PENDIENTE";
 
@@ -69,4 +70,15 @@ export function adminAuth() {
 
 export function adminDb() {
   return adminGetFirestore(ensureAdminApp());
+}
+
+/**
+ * Bucket de Firebase Storage (server-only, Admin SDK).
+ * Usa NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET (mismo bucket que el cliente,
+ * ver src/lib/firebase.ts) — así un PDF subido por Admin SDK y uno subido
+ * por el cliente conviven en el mismo bucket con las mismas storage.rules.
+ */
+export function adminStorage() {
+  const bucketName = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
+  return adminGetStorage(ensureAdminApp()).bucket(bucketName);
 }

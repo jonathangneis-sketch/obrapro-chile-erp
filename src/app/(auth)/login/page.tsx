@@ -299,9 +299,9 @@ export default function LoginPage() {
             {" "}
             {/* Outline layer for structural tech feel */}{" "}
             <div
-              className="font-sora font-black text-[22vw] leading-none tracking-tighter text-[var(--text-primary)]/5 /5"
+              className="font-sora font-black text-[22vw] leading-none tracking-tighter text-[var(--text-primary)]/5"
               style={{
-                WebkitTextStroke: "1px rgba(150,150,150,0.1)",
+                WebkitTextStroke: "1px rgba(150,150,150,0.05)",
                 color: "transparent",
               }}
             >
@@ -309,7 +309,7 @@ export default function LoginPage() {
               OBRAPRO{" "}
             </div>{" "}
             {/* Solid overlay with metallic gradient fade */}{" "}
-            <div className="absolute inset-0 flex justify-center font-sora font-black text-[22vw] leading-none tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-black/20 via-black/5 to-transparent dark:from-white/20 dark:via-white/5 dark:to-transparent">
+            <div className="absolute inset-0 flex justify-center font-sora font-black text-[22vw] leading-none tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-black/10 via-black/5 to-transparent dark:from-white/5 dark:via-white/2 dark:to-transparent">
               {" "}
               OBRAPRO{" "}
             </div>{" "}
@@ -364,10 +364,10 @@ export default function LoginPage() {
             <div className="animate-in fade-in zoom-in-95 duration-300 relative z-10">
               {" "}
               <h2 className="text-[var(--text-primary)] font-sora text-[22px] font-bold tracking-tight mb-1">
-                ¡Bienvenido de vuelta!
+                Ingresar a ObraPro
               </h2>{" "}
-              <p className="text-[var(--text-secondary)] dark:text-[var(--text-muted)] text-[13px] font-medium mb-6">
-                Ingresa tus credenciales para continuar
+              <p className="text-[var(--text-secondary)] dark:text-[var(--text-muted)] text-[14px] mb-6 leading-relaxed">
+                Accede a tu sistema de control de obras e ingeniería
               </p>{" "}
               <form onSubmit={handleLogin} className="flex flex-col gap-4">
                 {" "}
@@ -388,7 +388,7 @@ export default function LoginPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="ejemplo@correo.com"
-                      className="w-full h-[48px] bg-[var(--bg-base)]/50 dark:bg-[var(--bg-base)]/5 border border-[var(--border-default)] rounded-xl pl-11 pr-4 text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-[14px] font-medium"
+                      className="w-full h-[48px] bg-[var(--bg-base)]/50 dark:bg-[var(--bg-base)]/5 border border-[var(--border-default)] rounded-xl pl-11 pr-4 text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--text-primary)] focus:ring-1 focus:ring-[var(--text-primary)] transition-all text-[14px]"
                     />{" "}
                   </div>{" "}
                 </div>{" "}
@@ -409,7 +409,7 @@ export default function LoginPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full h-[48px] bg-[var(--bg-base)]/50 dark:bg-[var(--bg-base)]/5 border border-[var(--border-default)] rounded-xl pl-11 pr-11 text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-[14px] font-medium"
+                      className="w-full h-[48px] bg-[var(--bg-base)]/50 dark:bg-[var(--bg-base)]/5 border border-[var(--border-default)] rounded-xl pl-11 pr-11 text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--text-primary)] focus:ring-1 focus:ring-[var(--text-primary)] transition-all text-[14px]"
                     />{" "}
                     <button
                       type="button"
@@ -440,7 +440,7 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={loading || segundosBloqueo > 0}
-                  className="w-full h-[48px] mt-2 bg-[var(--accent)] hover:brightness-[0.93] active:scale-[0.98] text-white font-sora font-bold uppercase rounded-xl transition-all flex items-center justify-center gap-2 disabled:opacity-70 disabled:pointer-events-none tracking-widest text-[12px] shadow-[0_0_20px_rgba(255,107,0,0.2)]"
+                  className="w-full h-[48px] mt-2 bg-[var(--text-primary)] dark:bg-white hover:opacity-90 active:scale-[0.98] text-[var(--bg-base)] dark:text-black font-semibold rounded-xl transition-all flex items-center justify-center gap-2 disabled:opacity-70 disabled:pointer-events-none text-[15px]"
                 >
                   {" "}
                   {loading ? (
@@ -448,7 +448,7 @@ export default function LoginPage() {
                   ) : segundosBloqueo > 0 ? (
                     `ESPERA ${segundosBloqueo}s`
                   ) : (
-                    "INGRESAR"
+                    "Ingresar"
                   )}{" "}
                 </button>{" "}
                 {segundosBloqueo > 0 && (
@@ -460,8 +460,8 @@ export default function LoginPage() {
               <div className="flex items-center gap-4 my-6">
                 {" "}
                 <div className="flex-1 h-[1px] bg-[var(--bg-muted)] dark:bg-[var(--bg-base)]/10" />{" "}
-                <span className="text-[var(--text-muted)] dark:text-[var(--text-secondary)] text-[10px] font-bold uppercase tracking-widest">
-                  O continúa con
+                <span className="text-[var(--text-muted)] dark:text-[var(--text-secondary)] text-[12px] font-medium">
+                  o continúa con
                 </span>{" "}
                 <div className="flex-1 h-[1px] bg-[var(--bg-muted)] dark:bg-[var(--bg-base)]/10" />{" "}
               </div>{" "}
@@ -471,7 +471,7 @@ export default function LoginPage() {
                   type="button"
                   onClick={handleGoogleLogin}
                   disabled={loading}
-                  className="w-full h-[48px] flex items-center justify-center gap-3 bg-[var(--bg-base)] dark:bg-[var(--bg-base)]/5 border border-[var(--border-default)] hover:bg-[var(--bg-base)] dark:hover:bg-[var(--bg-base)]/10 text-[var(--text-primary)] font-sora text-[11px] font-bold uppercase tracking-widest rounded-xl transition-all active:scale-[0.98] disabled:opacity-50 shadow-sm"
+                  className="w-full h-[48px] flex items-center justify-center gap-3 bg-[var(--bg-base)] dark:bg-[var(--bg-base)]/5 border border-[var(--border-default)] hover:bg-[var(--bg-base)] dark:hover:bg-[var(--bg-base)]/10 text-[var(--text-primary)] text-[14px] font-medium rounded-xl transition-all active:scale-[0.98] disabled:opacity-50"
                 >
                   {" "}
                   <svg
@@ -510,10 +510,10 @@ export default function LoginPage() {
             <div className="animate-in fade-in zoom-in-95 duration-300 relative z-10">
               {" "}
               <h2 className="text-[var(--text-primary)] font-sora text-[22px] font-bold tracking-tight mb-1">
-                Crea tu cuenta
+                Crear cuenta
               </h2>{" "}
-              <p className="text-[var(--text-secondary)] dark:text-[var(--text-muted)] text-[13px] font-medium mb-5">
-                Comienza a gestionar tus obras como un profesional
+              <p className="text-[var(--text-secondary)] dark:text-[var(--text-muted)] text-[14px] mb-5 leading-relaxed">
+                Registra tu constructora y comienza a centralizar el control de tus obras.
               </p>{" "}
               {/* Account Type Selector */}{" "}
               <div
@@ -576,7 +576,7 @@ export default function LoginPage() {
                     <div className="flex flex-col gap-1.5 flex-1">
                       {" "}
                       <label className="text-[var(--text-secondary)] dark:text-[var(--text-muted)] text-[11px] font-bold tracking-wide ml-1">
-                        Nombre Empresa
+                        Nombre de la empresa
                       </label>{" "}
                       <div className="relative group">
                         {" "}
@@ -590,14 +590,14 @@ export default function LoginPage() {
                           value={empresa}
                           onChange={(e) => setEmpresa(e.target.value)}
                           placeholder="Constructora SPA"
-                          className="w-full h-[48px] bg-[var(--bg-base)]/50 dark:bg-[var(--bg-base)]/5 border border-[var(--border-default)] rounded-xl pl-11 pr-4 text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-[14px] font-medium"
+                          className="w-full h-[48px] bg-[var(--bg-base)]/50 dark:bg-[var(--bg-base)]/5 border border-[var(--border-default)] rounded-xl pl-11 pr-4 text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--text-primary)] focus:ring-1 focus:ring-[var(--text-primary)] transition-all text-[14px]"
                         />{" "}
                       </div>{" "}
                     </div>{" "}
                     <div className="flex flex-col gap-1.5 flex-1">
                       {" "}
                       <label className="text-[var(--text-secondary)] dark:text-[var(--text-muted)] text-[11px] font-bold tracking-wide ml-1">
-                        RUT Empresa
+                        RUT de la empresa
                       </label>{" "}
                       <input
                         type="text"
@@ -605,7 +605,7 @@ export default function LoginPage() {
                         value={rut}
                         onChange={(e) => setRut(e.target.value)}
                         placeholder="76.123.456-7"
-                        className="w-full h-[48px] bg-[var(--bg-base)]/50 dark:bg-[var(--bg-base)]/5 border border-[var(--border-default)] rounded-xl px-4 text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-[14px] font-medium"
+                        className="w-full h-[48px] bg-[var(--bg-base)]/50 dark:bg-[var(--bg-base)]/5 border border-[var(--border-default)] rounded-xl px-4 text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--text-primary)] focus:ring-1 focus:ring-[var(--text-primary)] transition-all text-[14px]"
                       />{" "}
                     </div>{" "}
                   </div>
@@ -613,7 +613,7 @@ export default function LoginPage() {
                 <div className="flex flex-col gap-1.5">
                   {" "}
                   <label className="text-[var(--text-secondary)] dark:text-[var(--text-muted)] text-[11px] font-bold tracking-wide ml-1">
-                    Correo administrador
+                    Correo del administrador
                   </label>{" "}
                   <div className="relative group">
                     {" "}
@@ -634,7 +634,7 @@ export default function LoginPage() {
                 <div className="flex flex-col gap-1.5">
                   {" "}
                   <label className="text-[var(--text-secondary)] dark:text-[var(--text-muted)] text-[11px] font-bold tracking-wide ml-1">
-                    Contraseña segura
+                    Contraseña
                   </label>{" "}
                   <div className="relative group">
                     {" "}
@@ -664,8 +664,8 @@ export default function LoginPage() {
                       )}{" "}
                     </button>{" "}
                   </div>{" "}
-                  <p className="text-[10.5px] text-[var(--text-muted)] ml-1 mt-1">
-                    Mínimo {PASSWORD_MIN_LENGTH} caracteres, una mayúscula y un número.
+                  <p className="text-[12px] text-[var(--text-muted)] ml-1 mt-1">
+                    Mínimo 8 caracteres, una mayúscula y un número.
                   </p>{" "}
                 </div>{" "}
                 <div className="flex flex-col gap-1.5">
@@ -719,7 +719,7 @@ export default function LoginPage() {
                     <Link
                       href="/legal/terminos"
                       target="_blank"
-                      className="text-[var(--text-primary)] font-semibold underline decoration-[var(--border-default)] underline-offset-2 hover:decoration-[var(--accent)] dark:hover:decoration-[var(--accent)] transition-colors"
+                      className="text-[var(--text-primary)] font-semibold underline decoration-[var(--border-default)] underline-offset-2 hover:decoration-[var(--text-primary)] transition-colors"
                       onClick={(e) => e.stopPropagation()}
                     >
                       Términos de Servicio
@@ -728,7 +728,7 @@ export default function LoginPage() {
                     <Link
                       href="/legal/privacidad"
                       target="_blank"
-                      className="text-[var(--text-primary)] font-semibold underline decoration-[var(--border-default)] underline-offset-2 hover:decoration-[var(--accent)] dark:hover:decoration-[var(--accent)] transition-colors"
+                      className="text-[var(--text-primary)] font-semibold underline decoration-[var(--border-default)] underline-offset-2 hover:decoration-[var(--text-primary)] transition-colors"
                       onClick={(e) => e.stopPropagation()}
                     >
                       Política de Privacidad
@@ -739,13 +739,13 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full h-[48px] mt-2 bg-[var(--accent)] hover:brightness-[0.93] active:scale-[0.98] text-white font-sora font-bold uppercase rounded-xl transition-all flex items-center justify-center gap-2 disabled:opacity-70 disabled:pointer-events-none tracking-widest text-[12px] shadow-[0_0_20px_rgba(255,107,0,0.2)]"
+                  className="w-full h-[48px] mt-2 bg-[var(--text-primary)] dark:bg-white hover:opacity-90 active:scale-[0.98] text-[var(--bg-base)] dark:text-black font-semibold rounded-xl transition-all flex items-center justify-center gap-2 disabled:opacity-70 disabled:pointer-events-none text-[15px]"
                 >
                   {" "}
                   {loading ? (
                     <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                   ) : (
-                    "CREAR CUENTA AHORA"
+                    "Crear cuenta"
                   )}{" "}
                 </button>{" "}
               </form>{" "}
@@ -766,29 +766,23 @@ export default function LoginPage() {
               disabled={loading}
               className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors disabled:opacity-50"
             >
-              <Zap size={12} />
-              Acceso para invitados (modo demo)
+              <Zap size={14} className="opacity-60" />
+              Acceso de demostración
             </button>
           </div>
 
           <div className="mt-5 pt-4 flex flex-col items-center justify-center gap-2 border-t border-[var(--border-default)]/60 relative z-10">
             {" "}
-            <div className="flex items-center gap-2">
-              {" "}
+            <div className="flex flex-col items-center gap-1.5 opacity-60">
               <Shield
                 size={16}
-                className="text-[var(--text-muted)]"
-                strokeWidth={2}
-              />{" "}
-              <p className="text-[var(--text-secondary)] dark:text-[var(--text-muted)] text-[12px] text-center font-bold tracking-wide">
-                {" "}
-                Tus datos están protegidos con seguridad avanzada{" "}
-              </p>{" "}
-            </div>{" "}
-            <p className="text-[var(--text-muted)] dark:text-[var(--text-secondary)] text-[11px] font-bold text-center uppercase tracking-widest">
-              {" "}
-              Protegido bajo Ley N° 21.719{" "}
-            </p>{" "}
+                className="text-[var(--text-primary)]"
+                strokeWidth={1.5}
+              />
+              <p className="text-[var(--text-primary)] text-[12px] text-center font-medium tracking-wide">
+                Tus datos están protegidos bajo la Ley N° 21.719
+              </p>
+            </div>
           </div>{" "}
         </div>{" "}
       </div>{" "}

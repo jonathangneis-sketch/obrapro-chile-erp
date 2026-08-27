@@ -36,28 +36,23 @@ export default function DashboardLayout({
       <WorkspaceProvider>
         <ProjectProvider>
           {/* El contenedor principal exterior, fondo blanco/claro absoluto */}
-          <div className="flex h-screen w-full overflow-hidden bg-[var(--bg-base)] text-[var(--text-primary)] transition-colors duration-300">
-            {/* Sidebar flotante a la izquierda (blanco) */}
-            <div
-              className="flex-shrink-0 h-screen overflow-y-auto"
-              style={{ scrollbarWidth: "none" }}
-            >
-              <Sidebar />
-            </div>
+          <div className="flex flex-col lg:flex-row h-screen w-full overflow-hidden bg-[var(--bg-base)] text-[var(--text-primary)] transition-colors duration-300">
+            {/* Sidebar: se auto-gestiona (bottom nav en mobile, sidebar en desktop) */}
+            <Sidebar />
 
-            {/* Main Wrapper */}
-            <main className="flex-1 min-w-0 h-screen flex flex-col overflow-hidden relative">
+            {/* Main Wrapper — pb-[72px] en mobile para no quedar detrás del bottom nav */}
+            <main className="flex-1 min-w-0 h-full flex flex-col overflow-hidden relative pb-[72px] lg:pb-0">
               <CommandCenter />
 
               {/* El contenedor central (Dinámico: Blanco en Light Mode, Oscuro Profundo en Dark Mode) */}
               <div className="flex-1 overflow-hidden p-2 sm:p-4 pt-0">
-                <div className="w-full h-full bg-[var(--bg-surface)] rounded-[2.5rem] overflow-y-auto relative shadow-[0_12px_48px_rgba(0,0,0,0.05)] dark:shadow-2xl border border-[var(--border-subtle)] /10 flex flex-col transition-colors duration-300">
+                <div className="w-full h-full bg-white dark:bg-[#0A0A0A] rounded-[2.5rem] overflow-y-auto relative shadow-[0_8px_40px_-12px_rgba(0,0,0,0.1)] dark:shadow-[0_8px_40px_-12px_rgba(0,0,0,0.5)] border border-black/5 dark:border-white/[0.05] flex flex-col transition-colors duration-500">
                   {/* Fondo: Malla de colores sutil (Mesh Gradient) */}
                   <div
-                    className="absolute inset-0 z-0 opacity-[0.15] dark:opacity-[0.25] mix-blend-multiply dark:mix-blend-screen pointer-events-none"
+                    className="absolute inset-0 z-0 opacity-[0.4] dark:opacity-[0.15] mix-blend-multiply dark:mix-blend-screen pointer-events-none"
                     style={{
                       background:
-                        "radial-gradient(circle at 40% 0%, rgba(255,107,0,0.12), transparent 50%), radial-gradient(circle at 80% 80%, rgba(139,92,246,0.1), transparent 50%)",
+                        "radial-gradient(circle at 40% 0%, rgba(59,130,246,0.08), transparent 50%), radial-gradient(circle at 80% 80%, rgba(139,92,246,0.08), transparent 50%)",
                     }}
                   />
 

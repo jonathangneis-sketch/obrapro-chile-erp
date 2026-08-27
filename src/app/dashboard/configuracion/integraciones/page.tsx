@@ -40,7 +40,7 @@ import {
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 
-type IntegStatus = "connected" | "not_configured" | "error" | "coming_soon";
+type IntegStatus = "connected" | "not_configured" | "error" | "coming_soon" | "manual_export";
 
 interface IntegConfig {
   id: string;
@@ -172,11 +172,17 @@ const INTEGRACIONES: IntegConfig[] = [
   {
     id: "dt",
     nombre: "Dirección del Trabajo — Portal DT",
+    // TEXTO CORREGIDO (fase de cierre de gaps, ago-2026): no existe una API
+    // pública de carga automática al Portal DT — el trámite oficial sigue
+    // siendo manual en portal.dt.gob.cl. Lo que ObraPro sí tiene es la
+    // exportación manual: genera el XML formato Portal DT (contrato o
+    // finiquito) para descargar y subir a mano. Ver
+    // `/dashboard/rrhh/fiscalizacion-dt`.
     descripcion:
-      "Carga de contratos y finiquitos al portal oficial de la DT. Cumplimiento Ley 20.123 subcontratación.",
+      "Sin conexión en vivo con la DT — no existe API pública para carga automática. ObraPro genera el XML formato Portal DT (contratos y finiquitos, Ley 20.123) para descargar y subir tú mismo en portal.dt.gob.cl.",
     icon: Building2,
     color: "#7c3aed",
-    status: "not_configured",
+    status: "manual_export",
     categoria: "Cumplimiento Chile",
     docs: "https://portal.dt.gob.cl",
     configFields: [
@@ -358,13 +364,58 @@ const INTEGRACIONES: IntegConfig[] = [
   // Licitaciones
   {
     id: "mercado-publico",
-    nombre: "Mercado Público — Licitaciones",
+    nombre: "Mercado Público (ChileCompra) — API Licitaciones",
     descripcion:
-      "Importación automática de bases y planos desde mercadopublico.cl para licitaciones públicas (SNCP).",
+      "Sincronización automática de licitaciones públicas desde la API oficial de ChileCompra. Cada empresa activa su propio ticket gratuito en mercadopublico.cl.",
     icon: FileText,
     color: "#2563eb",
-    status: "coming_soon",
+    status: "not_configured",
     categoria: "Licitaciones",
+    docs: "https://www.mercadopublico.cl/Portal/Modules/Sites/MPIntranet/BuscarOportunidadPublica.aspx",
+    configFields: [
+      {
+        key: "ticket",
+        label: "API Ticket de Mercado Público",
+        type: "password",
+        placeholder: "FCA384CE2A1B4F...",
+        required: true,
+        help: "Obtén tu ticket gratis: mercadopublico.cl → Mi Cuenta → Perfil → Integraciones → Solicitar Token de API. Es gratuito y se activa inmediatamente.",
+      },
+      {
+        key: "rubros",
+        label: "Rubros de interés (palabras clave)",
+        type: "text",
+        placeholder: "construcción, pavimentación, obras civiles",
+        help: "Separa con comas. Se usará para filtrar y priorizar oportunidades relevantes para tu empresa.",
+      },
+      {
+        key: "regiones",
+        label: "Regiones de operación",
+        type: "select",
+        options: [
+          { value: "todas", label: "Todas las regiones" },
+          { value: "Metropolitana", label: "Región Metropolitana" },
+          { value: "Valparaíso", label: "Valparaíso" },
+          { value: "Biobío", label: "Biobío" },
+          { value: "Araucanía", label: "Araucanía" },
+          { value: "O'Higgins", label: "O'Higgins" },
+          { value: "Maule", label: "Maule" },
+          { value: "Los Lagos", label: "Los Lagos" },
+          { value: "Antofagasta", label: "Antofagasta" },
+        ],
+      },
+      {
+        key: "sincronizacionAutomatica",
+        label: "Sincronización automática",
+        type: "select",
+        options: [
+          { value: "manual", label: "Solo manual (desde el módulo)" },
+          { value: "diaria", label: "Diaria (6:00 AM)" },
+          { value: "cada4h", label: "Cada 4 horas" },
+        ],
+        help: "Con qué frecuencia ObraPro consultará la API de ChileCompra automáticamente.",
+      },
+    ],
   },
 ];
 
@@ -385,6 +436,7 @@ function StatusBadge({ status }: { status: IntegStatus }) {
     },
     error: { label: "Error", color: "#ef4444", icon: AlertCircle },
     coming_soon: { label: "Próximamente", color: "#6b7280", icon: Zap },
+    manual_export: { label: "Exportación manual disponible", color: "#3b82f6", icon: FileText },
   };
   const { label, color, icon: Icon } = map[status];
   return (
@@ -805,7 +857,7 @@ function IntegCard({
         >
           {integ.descripcion}
         </p>
-        {integ.status !== "connected" && integ.status !== "coming_soon" && (
+        {integ.status !== "connected" && integ.status !== "coming_soon" && integ.status !== "manual_export" && (
           <button
             onClick={() => onConfigure(integ)}
             style={{
@@ -824,6 +876,29 @@ function IntegCard({
           >
             <Settings size={11} /> Configurar
           </button>
+        )}
+        {integ.status === "manual_export" && (
+          <div style={{ marginTop: 8 }}>
+            <a
+              href="/dashboard/rrhh/fiscalizacion-dt"
+              style={{
+                background: "var(--primary)",
+                color: "#fff",
+                border: "none",
+                borderRadius: 6,
+                padding: "5px 14px",
+                cursor: "pointer",
+                fontSize: 11,
+                fontWeight: 600,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 5,
+                textDecoration: "none",
+              }}
+            >
+              <FileText size={11} /> Ir a Portal de Fiscalización
+            </a>
+          </div>
         )}
         {integ.status === "connected" && (
           <span

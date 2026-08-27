@@ -36,7 +36,7 @@ import {
   PopoverTrigger,
   PopoverContent,
 } from "@/components/ui/popover";
-import ProfileSettingsModal from "./ProfileSettingsModal";
+import Link from "next/link";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -113,7 +113,7 @@ const STATIC_ITEMS: SearchItem[] = [
   {
     label: "Licitaciones",
     sublabel: "Mercado Público API",
-    href: "/dashboard/licitacion",
+    href: "/dashboard/licitaciones-estudios",
     icon: Gavel,
     group: "Módulos",
   },
@@ -138,8 +138,8 @@ export default function CommandCenter() {
   const router = useRouter();
   const [time, setTime] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [hasUnread, setHasUnread] = useState(true);
+  const [scrolled, setScrolled] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [results, setResults] = useState<SearchItem[]>(
     STATIC_ITEMS.slice(0, 7)
@@ -260,7 +260,7 @@ export default function CommandCenter() {
         {/* Search Bar - Look Vercel/Linear */}
         <button
           onClick={() => setSearchOpen(true)}
-          className="flex-1 max-w-[420px] flex items-center gap-3 px-4 py-2.5 rounded-full text-left transition-all duration-300 group shadow-sm hover:shadow-md"
+          className="w-10 h-10 md:w-auto md:h-auto md:flex-1 max-w-[420px] flex items-center justify-center md:justify-start gap-0 md:gap-3 p-0 md:px-4 md:py-2.5 rounded-full text-left transition-all duration-300 group shadow-sm hover:shadow-md"
           style={{
             background: "var(--bg-surface)",
             border: "1px solid var(--border-default)",
@@ -272,12 +272,12 @@ export default function CommandCenter() {
             className="flex-shrink-0 group-hover:text-[var(--primary)] transition-colors"
           />
           <span
-            className="text-[13px] flex-1 font-medium tracking-tight"
+            className="hidden md:block text-[13px] flex-1 font-medium tracking-tight"
             style={{ color: "var(--text-secondary)" }}
           >
             Busca un proyecto, acción o comando...
           </span>
-          <div className="hidden sm:flex items-center gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
+          <div className="hidden lg:flex items-center gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
             <kbd
               className="px-1.5 py-0.5 rounded-[4px] text-[10px] font-bold shadow-sm"
               style={{
@@ -537,8 +537,8 @@ export default function CommandCenter() {
                 <p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>{user?.email || "operaciones@obrapro.cl"}</p>
               </div>
               <div className="flex flex-col gap-0.5">
-                <button
-                  onClick={() => setSettingsOpen(true)}
+                <Link
+                  href="/dashboard/perfil"
                   className="w-full flex items-center justify-between px-3 py-2.5 text-[13px] font-medium rounded-xl transition-colors hover:bg-[var(--bg-elevated)]"
                   style={{ color: "var(--text-primary)" }}
                 >
@@ -546,8 +546,9 @@ export default function CommandCenter() {
                     <Settings size={15} style={{ color: "var(--text-muted)" }} />
                     Ajustes de cuenta
                   </div>
-                </button>
-                <button
+                </Link>
+                <Link
+                  href="/dashboard/empresa"
                   className="w-full flex items-center justify-between px-3 py-2.5 text-[13px] font-medium rounded-xl transition-colors hover:bg-[var(--bg-elevated)]"
                   style={{ color: "var(--text-primary)" }}
                 >
@@ -555,7 +556,7 @@ export default function CommandCenter() {
                     <Briefcase size={15} style={{ color: "var(--text-muted)" }} />
                     Mi Organización
                   </div>
-                </button>
+                </Link>
                 <div className="h-px my-1 mx-2" style={{ background: "var(--border-subtle)" }} />
                 <button
                   onClick={signOut}
@@ -571,11 +572,6 @@ export default function CommandCenter() {
           </Popover>
         </div>
       </header>
-
-      <ProfileSettingsModal
-        isOpen={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-      />
 
       {/* Command Palette Modal (Framer Motion) */}
       <AnimatePresence>

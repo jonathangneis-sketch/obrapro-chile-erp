@@ -1,241 +1,138 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
-import {
-  Target,
-  FileSignature,
-  ShieldAlert,
-  Building2,
-  FileText,
-  MapPin,
-  ArrowRight,
+import { 
+  Building2, 
+  FileText, 
+  MapPin, 
+  Target, 
+  FileSignature, 
+  ShieldAlert, 
+  CheckCircle2,
+  Activity
 } from "lucide-react";
-
-// ── Paletas de acento — clases LITERALES (Tailwind JIT no genera clases
-// armadas por template string tipo `bg-${accent}-500/10`; deben existir tal
-// cual en el código fuente para que el compilador las incluya en el build). ──
-const ACCENT_CLASSES: Record<
-  string,
-  { halo: string; iconBg: string; iconText: string; iconBorder: string }
-> = {
-  blue: { halo: "bg-blue-500/5", iconBg: "bg-blue-500/10", iconText: "text-blue-500", iconBorder: "border-blue-500/20" },
-  indigo: { halo: "bg-indigo-500/5", iconBg: "bg-indigo-500/10", iconText: "text-indigo-500", iconBorder: "border-indigo-500/20" },
-  rose: { halo: "bg-rose-500/5", iconBg: "bg-rose-500/10", iconText: "text-rose-500", iconBorder: "border-rose-500/20" },
-  slate: { halo: "bg-slate-500/5", iconBg: "bg-slate-500/10", iconText: "text-slate-500", iconBorder: "border-slate-500/20" },
-  cyan: { halo: "bg-cyan-500/5", iconBg: "bg-cyan-500/10", iconText: "text-cyan-500", iconBorder: "border-cyan-500/20" },
-  emerald: { halo: "bg-emerald-500/5", iconBg: "bg-emerald-500/10", iconText: "text-emerald-500", iconBorder: "border-emerald-500/20" },
-};
-
-interface ModuleConfig {
-  title: string;
-  description: string;
-  href: string;
-  icon: React.ElementType;
-  accent: keyof typeof ACCENT_CLASSES;
-  normativa: string;
-  group: "datos" | "estrategia" | "directorio" | "auditoria";
-}
-
-const MODULES: ModuleConfig[] = [
-  {
-    title: "Perfil de la Empresa",
-    description: "Razón social, RUT, giro, representante legal y datos de contacto.",
-    href: "/dashboard/empresa/perfil",
-    icon: Building2,
-    accent: "slate",
-    normativa: "Datos Maestros",
-    group: "datos",
-  },
-  {
-    title: "Documentos de Empresa",
-    description: "Escrituras, certificados, poderes y documentación corporativa vigente.",
-    href: "/dashboard/empresa/documentos",
-    icon: FileText,
-    accent: "cyan",
-    normativa: "Repositorio Legal",
-    group: "datos",
-  },
-  {
-    title: "Sucursales",
-    description: "Oficinas, casas matrices y direcciones operativas de la empresa.",
-    href: "/dashboard/empresa/sucursales",
-    icon: MapPin,
-    accent: "emerald",
-    normativa: "Presencia Territorial",
-    group: "datos",
-  },
-  {
-    title: "Estrategia y Metas",
-    description: "OKRs, KPIs de la compañía y planificación estratégica.",
-    href: "/dashboard/empresa/estrategia",
-    icon: Target,
-    accent: "blue",
-    normativa: "KPIs Corporativos",
-    group: "estrategia",
-  },
-  {
-    title: "Directorio y Actas",
-    description: "Gestión de reuniones, acuerdos y firmas de directorio.",
-    href: "/dashboard/empresa/directorio",
-    icon: FileSignature,
-    accent: "indigo",
-    normativa: "Gobernanza",
-    group: "directorio",
-  },
-  {
-    title: "Auditoría Interna",
-    description: "Reportes de control de calidad y cumplimiento normativo.",
-    href: "/dashboard/empresa/auditoria",
-    icon: ShieldAlert,
-    accent: "rose",
-    normativa: "ISO 9001 / Compliance",
-    group: "auditoria",
-  },
-];
-
-const GROUPS = [
-  { id: "datos", label: "Datos de la Empresa", description: "Identidad, documentación y sucursales" },
-  { id: "estrategia", label: "Visión y Objetivos", description: "Metas corporativas y estrategia" },
-  { id: "directorio", label: "Gobierno Corporativo", description: "Directorio, firmas y actas" },
-  { id: "auditoria", label: "Control y Auditoría", description: "Gestión de calidad y normativas" },
-] as const;
-
-// ── Componente Tarjeta de Módulo ──────────────────────────────────────────────
-
-function ModuleCard({ mod, index }: { mod: ModuleConfig; index: number }) {
-  const Icon = mod.icon;
-  const accent = ACCENT_CLASSES[mod.accent];
-
-  return (
-    <Link
-      href={mod.href}
-      className="group relative flex flex-col justify-between p-5 rounded-2xl transition-all duration-500 bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:shadow-xl overflow-hidden hover:-translate-y-1"
-    >
-      <div className={`absolute inset-0 ${accent.halo} opacity-0 group-hover:opacity-100 transition-opacity duration-500`} />
-
-      <div className="relative z-10 flex items-start justify-between mb-6">
-        <div className={`w-10 h-10 rounded-xl flex items-center justify-center border ${accent.iconBg} ${accent.iconText} ${accent.iconBorder} group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 shadow-inner`}>
-          <Icon size={18} strokeWidth={2} />
-        </div>
-        <span className="font-mono text-[10px] font-black tracking-[0.2em] text-[var(--text-muted)] opacity-60">
-          {String(index).padStart(2, "0")}
-        </span>
-      </div>
-
-      <div className="relative z-10">
-        <h3 className="font-sora text-base font-bold tracking-tight text-[var(--text-primary)] mb-1.5 group-hover:text-[var(--primary)] transition-colors">
-          {mod.title}
-        </h3>
-        <p className="text-xs text-[var(--text-secondary)] leading-relaxed font-medium">
-          {mod.description}
-        </p>
-
-        <div className="mt-4 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3.5">
-          <div className="flex items-center gap-1.5 text-[9px] font-bold tracking-wider uppercase text-[var(--text-muted)]">
-            <Target size={10} className="text-[var(--text-muted)]" />
-            {mod.normativa}
-          </div>
-          <div className="w-7 h-7 rounded-full bg-[var(--bg-elevated)] flex items-center justify-center border border-[var(--border-subtle)] group-hover:bg-[var(--primary)] group-hover:border-[var(--primary)] transition-colors">
-            <ArrowRight size={12} className="text-[var(--text-secondary)] group-hover:text-white transition-colors" />
-          </div>
-        </div>
-      </div>
-    </Link>
-  );
-}
-
-// ── Componente principal ──────────────────────────────────────────────────────
+import { PremiumModuleCard } from "@/components/ui/PremiumModuleCard";
+import { EmpresaCompliancePanel } from "@/components/empresa/EmpresaCompliancePanel";
 
 export default function EmpresaHubPage() {
   return (
-    <div className="min-h-screen max-w-[1400px] mx-auto px-6 md:px-12 pb-24 pt-12">
-      <div className="mb-16 md:mb-20">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="relative flex items-center justify-center w-8 h-8 rounded-xl bg-blue-500/10 border border-blue-500/20">
-            <div className="absolute inset-0 bg-blue-500 rounded-xl blur-md opacity-20" />
-            <Target size={16} className="text-blue-500 relative z-10" />
-          </div>
-          <span className="text-[11px] font-black uppercase tracking-[0.25em] text-[var(--text-muted)]">
-            Centro de Operaciones / Módulo Principal
-          </span>
-        </div>
+    <div className="flex flex-col gap-8 p-6 md:p-12 min-h-[100dvh] relative overflow-hidden bg-zinc-50 dark:bg-[#050505]">
+      
+      {/* Ethereal Background glow */}
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-[1000px] h-[500px] opacity-20 pointer-events-none">
+        <div className="absolute inset-0 bg-gradient-to-b from-slate-500/20 via-transparent to-transparent blur-3xl rounded-full" />
+      </div>
 
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
-          <div className="max-w-3xl">
-            <h1 className="text-5xl md:text-6xl lg:text-7xl font-black tracking-tighter leading-[1.1] text-[var(--text-primary)] mb-6 font-sora">
-              Gestión{" "}
-              <span className="italic font-serif font-normal text-blue-500 relative">
-                Corporativa
-                <div className="absolute -bottom-2 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-transparent rounded-full" />
-              </span>
+      <div className="max-w-[1400px] mx-auto w-full relative z-10 space-y-12">
+        {/* Header */}
+        <div className="flex flex-col gap-6">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/[0.03] dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.05] mb-6">
+              <span className="w-1.5 h-1.5 rounded-full bg-slate-500 animate-pulse" />
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-500 dark:text-zinc-400">
+                Centro de Operaciones / Módulo Principal
+              </p>
+            </div>
+            
+            <h1 className="text-5xl md:text-6xl font-black text-zinc-900 dark:text-white m-0 tracking-tighter">
+              Gestión <span className="italic font-serif font-normal text-slate-600 dark:text-slate-400">Corporativa</span>
             </h1>
-            <p className="text-base md:text-lg text-[var(--text-secondary)] leading-relaxed font-medium">
+            <p className="text-base text-zinc-500 dark:text-zinc-400 mt-4 max-w-2xl leading-relaxed font-medium">
               Control general de la empresa. Planificación estratégica, gestión de directorio, auditoría interna y cumplimiento de normativas de calidad.
             </p>
           </div>
 
-          <div className="hidden lg:flex items-center gap-4 bg-[var(--bg-surface)] p-5 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
-            <div className="text-right">
-              <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Módulos Activos</div>
-              <div className="text-2xl font-black text-[var(--text-primary)]">{MODULES.length}<span className="text-sm font-medium text-[var(--text-muted)] ml-1">/{MODULES.length}</span></div>
+          {/* Top KPI Cards row - Premium Nested Architecture */}
+          <div className="flex flex-wrap gap-4 items-stretch mt-4">
+            
+            {/* Módulos Activos & Estado - Double Bezel */}
+            <div className="p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-[1.5rem]">
+              <div className="bg-white dark:bg-zinc-900/50 rounded-[calc(1.5rem-0.375rem)] shadow-sm border border-black/[0.03] dark:border-white/[0.02] p-5 flex gap-8 items-center h-full">
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest flex items-center gap-1.5">
+                    <Building2 size={12} /> Módulos Activos
+                  </span>
+                  <div className="text-2xl font-black text-zinc-800 dark:text-zinc-100">6<span className="text-sm font-medium text-zinc-400">/6</span></div>
+                </div>
+                <div className="w-[1px] h-12 bg-black/[0.05] dark:bg-white/[0.05]" />
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest flex items-center gap-1.5">
+                    <Activity size={12} /> Estado del Sistema
+                  </span>
+                  <div className="flex items-center gap-2 text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-md border border-emerald-500/20">
+                    <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
+                    Operación Normal
+                  </div>
+                </div>
+              </div>
             </div>
-            <div className="w-px h-12 bg-[var(--border-subtle)]" />
-            <div className="text-left">
-              <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Estado del Sistema</div>
-              <div className="flex items-center gap-2 text-sm font-bold text-emerald-500 bg-emerald-500/10 px-3 py-1 rounded-lg">
-                <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
-                Operación Normal
+
+            {/* Compliance Alert */}
+            <div className="p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-[1.5rem]">
+              <div className="bg-white dark:bg-zinc-900/50 rounded-[calc(1.5rem-0.375rem)] shadow-sm border border-black/[0.03] dark:border-white/[0.02] p-5 flex flex-col justify-center gap-1.5 h-full">
+                <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Auditoría & Cumplimiento</span>
+                <div className="flex items-center gap-2 text-xs font-bold text-green-600 dark:text-green-400 bg-green-500/10 px-2.5 py-1 rounded-md border border-green-500/20">
+                  <CheckCircle2 size={14} /> Certificado ISO
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <div className="space-y-16 md:space-y-24">
-        {GROUPS.map((group, gIdx) => {
-          const groupModules = MODULES.filter((m) => m.group === group.id);
-          const groupNumber = String(gIdx + 1).padStart(2, "0");
+        {/* Bento Grid */}
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+          {/* Left Column: 4 Cards (2x2) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 xl:col-span-2">
+            
+            <PremiumModuleCard
+              title="Datos de la Empresa"
+              icon={<Building2 size={22} />}
+              themeColor="gray"
+              links={[
+                { label: "Perfil de la Empresa", href: "/dashboard/empresa/perfil", icon: <Building2 size={18} />, badge: "Datos Maestros" },
+                { label: "Documentos de Empresa", href: "/dashboard/empresa/documentos", icon: <FileText size={18} />, badge: "Repositorio Legal" },
+                { label: "Sucursales", href: "/dashboard/empresa/sucursales", icon: <MapPin size={18} />, badge: "Presencia Territorial" },
+              ]}
+            />
 
-          return (
-            <div key={group.id} className="relative">
-              <div className="hidden lg:block absolute left-[31px] top-24 bottom-[-60px] w-px bg-gradient-to-b from-[var(--border-strong)] to-transparent opacity-20" />
+            <PremiumModuleCard
+              title="Visión y Objetivos"
+              icon={<Target size={22} />}
+              themeColor="blue"
+              links={[
+                { label: "Estrategia y Metas", href: "/dashboard/empresa/estrategia", icon: <Target size={18} />, badge: "KPIs Corporativos" },
+              ]}
+            />
 
-              <div className="flex flex-col lg:flex-row gap-8 lg:gap-16">
+            <PremiumModuleCard
+              title="Gobierno Corporativo"
+              icon={<FileSignature size={22} />}
+              themeColor="indigo"
+              links={[
+                { label: "Directorio y Actas", href: "/dashboard/empresa/directorio", icon: <FileSignature size={18} />, badge: "Gobernanza" },
+              ]}
+            />
 
-                <div className="lg:w-1/4 shrink-0 relative z-10">
-                  <div className="sticky top-24">
-                    <div className="flex items-center gap-4 mb-4">
-                      <div className="w-16 h-16 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center shadow-inner font-mono text-xl font-black text-blue-500">
-                        {groupNumber}
-                      </div>
-                      <div className="h-px flex-1 bg-[var(--border-subtle)] lg:hidden" />
-                    </div>
-                    <h2 className="font-sora text-2xl font-black tracking-tight text-[var(--text-primary)] mb-3 leading-tight">
-                      {group.label}
-                    </h2>
-                    <p className="text-sm text-[var(--text-secondary)] leading-relaxed font-medium">
-                      {group.description}
-                    </p>
-                  </div>
-                </div>
+            <PremiumModuleCard
+              title="Control y Auditoría"
+              icon={<ShieldAlert size={22} />}
+              themeColor="rose"
+              links={[
+                { label: "Auditoría Interna", href: "/dashboard/empresa/auditoria", icon: <ShieldAlert size={18} />, badge: "ISO 9001 / Compliance" },
+              ]}
+            />
 
-                <div className="lg:w-3/4">
-                  <div className="grid gap-6 grid-cols-1 md:grid-cols-2">
-                    {groupModules.map((mod) => (
-                      <ModuleCard
-                        key={mod.href}
-                        mod={mod}
-                        index={MODULES.indexOf(mod) + 1}
-                      />
-                    ))}
-                  </div>
-                </div>
+          </div>
 
+          {/* Right Column: Panel de Compliance y Estado */}
+          <div className="flex flex-col gap-6 xl:col-span-1">
+            <div className="p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-[2rem] min-h-[500px]">
+              <div className="bg-white dark:bg-zinc-900 rounded-[calc(2rem-0.375rem)] shadow-sm border border-black/[0.03] dark:border-white/[0.02] h-full overflow-hidden">
+                <EmpresaCompliancePanel />
               </div>
             </div>
-          );
-        })}
+          </div>
+        </div>
       </div>
     </div>
   );

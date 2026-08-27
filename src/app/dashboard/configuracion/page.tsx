@@ -1,20 +1,6 @@
 "use client";
 
-/**
- * /dashboard/configuracion — Hub de Configuración del Sistema.
- *
- * Antes era una maqueta estática: 6 tarjetas <div> sin navegación (0 href /
- * onClick), colores fuera del design system y textos falsos ("Stripe", cuando
- * el pago real es Flow). Las páginas reales (equipo, roles-rbac, parámetros,
- * integraciones, catálogos) existían pero quedaban huérfanas porque este hub
- * no enlazaba a ninguna.
- *
- * Ahora cada tarjeta navega a su módulo real y usa los tokens del design
- * system (var(--…)), igual que los hubs de RRHH / Finanzas / Legal.
- */
-
 import React from "react";
-import Link from "next/link";
 import {
   Settings,
   Users,
@@ -23,199 +9,108 @@ import {
   Plug,
   Boxes,
   CreditCard,
-  ArrowRight,
 } from "lucide-react";
-
-type Accent = "blue" | "emerald" | "purple" | "cyan" | "orange" | "amber";
-
-interface ModuleConfig {
-  title: string;
-  description: string;
-  href: string;
-  icon: React.ElementType;
-  accent: Accent;
-  hint: string;
-  group: "acceso" | "operacion" | "cuenta";
-}
-
-/**
- * Mapa de acentos con valores explícitos. NO usamos clases dinámicas de Tailwind
- * (`bg-${accent}-500/10`): en Tailwind v4 el escáner no lee template literals, así
- * que esas utilidades con opacidad nunca se generan y el tinte saldría transparente.
- * Con estilos inline garantizamos el color en cualquier build.
- */
-const ACCENT: Record<Accent, { fg: string; bg: string; border: string }> = {
-  blue: { fg: "#3b82f6", bg: "rgba(59,130,246,0.10)", border: "rgba(59,130,246,0.20)" },
-  emerald: { fg: "#10b981", bg: "rgba(16,185,129,0.10)", border: "rgba(16,185,129,0.20)" },
-  purple: { fg: "#a855f7", bg: "rgba(168,85,247,0.10)", border: "rgba(168,85,247,0.20)" },
-  cyan: { fg: "#06b6d4", bg: "rgba(6,182,212,0.10)", border: "rgba(6,182,212,0.20)" },
-  orange: { fg: "#f97316", bg: "rgba(249,115,22,0.10)", border: "rgba(249,115,22,0.20)" },
-  amber: { fg: "#f59e0b", bg: "rgba(245,158,11,0.10)", border: "rgba(245,158,11,0.20)" },
-};
-
-const MODULES: ModuleConfig[] = [
-  {
-    title: "Equipo y Usuarios",
-    description:
-      "Miembros de la organización, invitaciones y restablecimiento de contraseñas. Fuente única de membresía y roles.",
-    href: "/dashboard/configuracion/equipo",
-    icon: Users,
-    accent: "blue",
-    hint: "Miembros e invitaciones",
-    group: "acceso",
-  },
-  {
-    title: "Roles y Accesos (RBAC)",
-    description:
-      "Referencia: qué módulos ve cada rol y cómo se invita. No asigna roles — eso se hace en Equipo.",
-    href: "/dashboard/configuracion/roles-rbac",
-    icon: ShieldCheck,
-    accent: "emerald",
-    hint: "Matriz de referencia",
-    group: "acceso",
-  },
-  {
-    title: "Parámetros Maestros",
-    description:
-      "Leyes sociales, topes imponibles, UF/UTM/IPC y valores por defecto que alimentan liquidaciones y presupuestos.",
-    href: "/dashboard/configuracion/parametros",
-    icon: SlidersHorizontal,
-    accent: "purple",
-    hint: "Leyes sociales · UF/UTM",
-    group: "operacion",
-  },
-  {
-    title: "Catálogos Base",
-    description:
-      "Recursos, partidas y APU de referencia que comparten los proyectos. Base de cubicaciones y presupuestos.",
-    href: "/dashboard/catalogo",
-    icon: Boxes,
-    accent: "cyan",
-    hint: "Recursos · Partidas · APU",
-    group: "operacion",
-  },
-  {
-    title: "Integraciones API",
-    description:
-      "Conexiones con servicios externos (Previred, ERP, webhooks) y credenciales de la organización.",
-    href: "/dashboard/configuracion/integraciones",
-    icon: Plug,
-    accent: "orange",
-    hint: "Previred · ERP · Webhooks",
-    group: "operacion",
-  },
-  {
-    title: "Suscripción y Pagos",
-    description:
-      "Plan contratado, uso de licencias, facturas y método de pago (Flow). Estado de la suscripción de la organización.",
-    href: "/dashboard/billing",
-    icon: CreditCard,
-    accent: "amber",
-    hint: "Plan · Facturas · Flow",
-    group: "cuenta",
-  },
-];
-
-const GROUPS = [
-  {
-    id: "acceso",
-    label: "Acceso y Seguridad",
-    description: "Quién entra y qué puede hacer",
-  },
-  {
-    id: "operacion",
-    label: "Operación y Datos Maestros",
-    description: "Valores base que alimentan toda la plataforma",
-  },
-  { id: "cuenta", label: "Cuenta", description: "Suscripción y facturación" },
-] as const;
-
-function ModuleCard({ mod }: { mod: ModuleConfig }) {
-  const Icon = mod.icon;
-  const c = ACCENT[mod.accent];
-  return (
-    <Link
-      href={mod.href}
-      className="group relative flex flex-col justify-between p-5 rounded-2xl transition-all duration-300 bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:shadow-xl hover:-translate-y-0.5 overflow-hidden"
-    >
-      <div className="relative z-10 flex items-start justify-between mb-6">
-        <div
-          className="w-10 h-10 rounded-xl flex items-center justify-center border group-hover:scale-105 transition-transform duration-300"
-          style={{ background: c.bg, color: c.fg, borderColor: c.border }}
-        >
-          <Icon size={18} strokeWidth={2} />
-        </div>
-        <div className="w-7 h-7 rounded-full bg-[var(--bg-elevated)] flex items-center justify-center border border-[var(--border-subtle)] group-hover:bg-[var(--primary)] group-hover:border-[var(--primary)] transition-colors">
-          <ArrowRight
-            size={12}
-            className="text-[var(--text-secondary)] group-hover:text-white transition-colors"
-          />
-        </div>
-      </div>
-      <div className="relative z-10">
-        <h3 className="font-sora text-base font-bold tracking-tight text-[var(--text-primary)] mb-1.5 group-hover:text-[var(--primary)] transition-colors">
-          {mod.title}
-        </h3>
-        <p className="text-xs text-[var(--text-secondary)] leading-relaxed font-medium">
-          {mod.description}
-        </p>
-        <div className="mt-4 flex items-center gap-1.5 text-[9px] font-bold tracking-wider uppercase text-[var(--text-muted)] border-t border-[var(--border-subtle)] pt-3.5">
-          {mod.hint}
-        </div>
-      </div>
-    </Link>
-  );
-}
+import { BentoGrid, BentoGridItem } from "@/components/ui/BentoGrid";
+import { PremiumModuleCard } from "@/components/ui/PremiumModuleCard";
 
 export default function ConfiguracionHubPage() {
   return (
-    <div className="min-h-screen max-w-[1400px] mx-auto px-6 md:px-12 pb-24 pt-12">
-      <div className="mb-14">
-        <div className="flex items-center gap-3 mb-6">
-          <div
-            className="relative flex items-center justify-center w-8 h-8 rounded-xl border"
-            style={{ background: ACCENT.amber.bg, borderColor: ACCENT.amber.border }}
-          >
-            <Settings size={16} className="relative z-10" style={{ color: ACCENT.amber.fg }} />
+    <div className="min-h-screen bg-zinc-50 dark:bg-[#050505] pb-24 pt-12">
+      <div className="max-w-[1400px] mx-auto px-6 md:px-12">
+        {/* Header Ethereal */}
+        <div className="relative mb-14">
+          <div className="absolute -top-20 -left-20 w-64 h-64 bg-amber-500/10 blur-[100px] pointer-events-none rounded-full" />
+          
+          <div className="flex items-center gap-3 mb-6 relative z-10">
+            <div className="relative flex items-center justify-center w-8 h-8 rounded-xl border bg-amber-500/10 border-amber-500/20">
+              <Settings size={16} className="text-amber-500 relative z-10" />
+            </div>
+            <span className="text-[11px] font-black uppercase tracking-[0.25em] text-[var(--text-muted)]">
+              Sistema / Configuración
+            </span>
           </div>
-          <span className="text-[11px] font-black uppercase tracking-[0.25em] text-[var(--text-muted)]">
-            Sistema / Configuración
-          </span>
+          <h1 className="text-4xl md:text-5xl font-black tracking-tighter leading-[1.1] text-[var(--text-primary)] mb-4 font-sora relative z-10">
+            Configuración del{" "}
+            <span className="italic font-serif font-normal text-amber-500">
+              Sistema
+            </span>
+          </h1>
+          <p className="text-base text-[var(--text-secondary)] leading-relaxed font-medium max-w-3xl relative z-10">
+            Parámetros globales, acceso del equipo, datos maestros e integraciones
+            de la organización.
+          </p>
         </div>
-        <h1 className="text-4xl md:text-5xl font-black tracking-tighter leading-[1.1] text-[var(--text-primary)] mb-4 font-sora">
-          Configuración del{" "}
-          <span className="italic font-serif font-normal text-[var(--primary)]">
-            Sistema
-          </span>
-        </h1>
-        <p className="text-base text-[var(--text-secondary)] leading-relaxed font-medium max-w-3xl">
-          Parámetros globales, acceso del equipo, datos maestros e integraciones
-          de la organización.
-        </p>
-      </div>
 
-      <div className="space-y-12">
-        {GROUPS.map((grp) => {
-          const mods = MODULES.filter((m) => m.group === grp.id);
-          if (mods.length === 0) return null;
-          return (
-            <section key={grp.id}>
-              <div className="mb-5">
-                <h2 className="font-sora text-sm font-bold uppercase tracking-wider text-[var(--text-primary)]">
-                  {grp.label}
-                </h2>
-                <p className="text-[12px] text-[var(--text-muted)] font-medium">
-                  {grp.description}
-                </p>
-              </div>
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                {mods.map((mod) => (
-                  <ModuleCard key={mod.href} mod={mod} />
-                ))}
-              </div>
-            </section>
-          );
-        })}
+        {/* Bento Grid */}
+        <BentoGrid className="grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+          
+          {/* Acceso y Seguridad */}
+          <BentoGridItem className="lg:col-span-1">
+            <PremiumModuleCard
+              title="Acceso y Seguridad"
+              icon={<ShieldCheck size={24} />}
+              themeColor="blue"
+              links={[
+                {
+                  label: "Equipo y Usuarios",
+                  icon: <Users size={16} />,
+                  href: "/dashboard/configuracion/equipo",
+                  badge: "Activo"
+                },
+                {
+                  label: "Roles y Accesos (RBAC)",
+                  icon: <ShieldCheck size={16} />,
+                  href: "/dashboard/configuracion/roles-rbac",
+                }
+              ]}
+            />
+          </BentoGridItem>
+
+          {/* Operación y Datos Maestros */}
+          <BentoGridItem className="lg:col-span-1">
+            <PremiumModuleCard
+              title="Datos Maestros"
+              icon={<Boxes size={24} />}
+              themeColor="blue"
+              links={[
+                {
+                  label: "Parámetros Maestros",
+                  icon: <SlidersHorizontal size={16} />,
+                  href: "/dashboard/configuracion/parametros",
+                  badge: "Global"
+                },
+                {
+                  label: "Catálogos Base",
+                  icon: <Boxes size={16} />,
+                  href: "/dashboard/catalogo",
+                },
+                {
+                  label: "Integraciones API",
+                  icon: <Plug size={16} />,
+                  href: "/dashboard/configuracion/integraciones",
+                }
+              ]}
+            />
+          </BentoGridItem>
+
+          {/* Cuenta */}
+          <BentoGridItem className="lg:col-span-1">
+            <PremiumModuleCard
+              title="Cuenta Corporativa"
+              icon={<CreditCard size={24} />}
+              themeColor="amber"
+              links={[
+                {
+                  label: "Suscripción y Pagos",
+                  icon: <CreditCard size={16} />,
+                  href: "/dashboard/billing",
+                  badge: "Pro"
+                }
+              ]}
+            />
+          </BentoGridItem>
+
+        </BentoGrid>
       </div>
     </div>
   );

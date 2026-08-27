@@ -18,6 +18,7 @@ import {
   Edit3,
   Save,
   X,
+  RefreshCw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -26,6 +27,8 @@ import {
   EDP,
   EDPPartida,
 } from "@/lib/services/presupuestoMaestroService";
+import { obtenerCubicacionesProyecto } from "@/lib/repositories/cubicacionRepo";
+import { LineaCubicacion } from "@/lib/engines/cubicacionEngine";
 import { APURepository } from "@/lib/repositories/APURepository";
 import { APU } from "@/types/apu";
 import { useAuth } from "@/contexts/AuthContext";
@@ -114,6 +117,56 @@ function PartidasTab({
   const { sesion } = useAuth();
   const [editId, setEditId] = useState<string | null>(null);
   const [editData, setEditData] = useState<Partial<Partida>>({});
+
+  const [isSyncingCubicaciones, setIsSyncingCubicaciones] = useState(false);
+
+  const syncCubicaciones = async () => {
+    if (!proyectoId) return;
+    setIsSyncingCubicaciones(true);
+    try {
+      const cubicaciones = await obtenerCubicacionesProyecto(proyectoId);
+      if (!cubicaciones || cubicaciones.length === 0) {
+        alert("No hay cubicaciones guardadas para este proyecto.");
+        setIsSyncingCubicaciones(false);
+        return;
+      }
+      
+      const ultimaCubicacion = cubicaciones[0];
+      const lineas: LineaCubicacion[] = ultimaCubicacion.lineas || [];
+
+      if (lineas.length === 0) {
+        alert("La cubicación más reciente está vacía.");
+        setIsSyncingCubicaciones(false);
+        return;
+      }
+
+      let count = 0;
+      for (const linea of lineas) {
+        if (partidas.find(p => p.descripcion === linea.partidaId)) continue;
+
+        const nueva: Partida = {
+          id: crypto.randomUUID(),
+          codigo: `CUB-${(partidas.length + count + 1).toString().padStart(3, "0")}`,
+          descripcion: linea.partidaId,
+          unidad: linea.resultadoNeto.unidadNormativa,
+          cantidad: linea.resultadoNeto.cantidadCompra || 0,
+          precioUnitario: 0,
+          subtotal: 0,
+          itemId: "",
+          avancePct: 0,
+        };
+        await presupuestoMaestroService.savePartida(proyectoId, nueva);
+        count++;
+      }
+
+      alert(`Se sincronizaron ${count} partidas desde Cubicaciones exitosamente. Recuerda asignarles un Precio Unitario (APU).`);
+    } catch (error) {
+      console.error(error);
+      alert("Error al sincronizar cubicaciones.");
+    } finally {
+      setIsSyncingCubicaciones(false);
+    }
+  };
 
   // Modal Importar APU
   const [showImportApu, setShowImportApu] = useState(false);
@@ -253,6 +306,22 @@ function PartidasTab({
               <FileText size={14} /> Exportar Propuesta PDF
             </button>
           )}
+          <button
+            onClick={() => {
+              window.location.href = `/dashboard/proyectos/${proyectoId}/presupuesto/importar`;
+            }}
+            className="flex items-center gap-2 px-5 py-2.5 bg-[var(--bg-surface)] text-blue-500 border border-blue-500/30 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-blue-500/10 transition-all"
+          >
+            <FileText size={14} /> Importar CSV
+          </button>
+          <button
+            onClick={syncCubicaciones}
+            disabled={isSyncingCubicaciones}
+            className="flex items-center gap-2 px-5 py-2.5 bg-[var(--bg-surface)] text-purple-500 border border-purple-500/30 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-purple-500/10 transition-all disabled:opacity-50"
+          >
+            {isSyncingCubicaciones ? <span className="animate-spin">⌛</span> : <RefreshCw size={14} />}
+            Sincronizar Cubicación
+          </button>
           <button
             onClick={() => {
               setShowImportApu(true);

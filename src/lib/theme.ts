@@ -280,7 +280,7 @@ export const NAV_MODULES: NavModule[] = [
     id: "licitacion",
     label: "Licitaciones y Estudios",
     description: "Buscador MercadoPúblico y propuestas",
-    href: "/dashboard/licitacion",
+    href: "/dashboard/licitaciones-estudios",
     icon: ScrollText,
     permission: "view_dashboard",
     group: "Centro de Operaciones",

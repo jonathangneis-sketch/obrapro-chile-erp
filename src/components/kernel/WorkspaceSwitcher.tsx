@@ -281,20 +281,6 @@ export default function WorkspaceSwitcher() {
                 <span>Crear workspace de empresa</span>
               </button>
 
-              {/* Mi cuenta — perfil personal (tema, seguridad, datos de la
-                  cuenta). Antes esta página no tenía ningún link desde la
-                  UI: solo era alcanzable escribiendo la URL a mano. */}
-              <Link
-                href="/dashboard/perfil"
-                onClick={() => setAbierto(false)}
-                className="block group"
-              >
-                <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-[9px] text-[var(--text-muted)] text-[11.5px] font-medium cursor-pointer transition-all duration-200 hover:bg-[var(--bg-surface)]/5 hover:text-[var(--text-secondary)]">
-                  <User size={13} />
-                  <span>Mi cuenta</span>
-                </div>
-              </Link>
-
               {/* Configuración del workspace activo */}
               {workspaceActivo?.tipo === "empresa" && (
                 <Link
@@ -308,22 +294,6 @@ export default function WorkspaceSwitcher() {
                   </div>
                 </Link>
               )}
-
-              {/* Divider */}
-              <div className="border-t border-white/5 my-1" />
-
-              {/* Cerrar sesión */}
-              <button
-                id="btn-cerrar-sesion"
-                onClick={() => {
-                  setAbierto(false);
-                  void signOut();
-                }}
-                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[9px] border-none bg-transparent text-[var(--text-muted)] text-[11.5px] font-medium transition-all duration-200 hover:bg-red-500/10 hover:text-red-400"
-              >
-                <LogOut size={13} />
-                <span>Cerrar sesión</span>
-              </button>
             </div>
           </div>
         )}

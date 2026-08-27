@@ -19,6 +19,7 @@ import { clearActiveProject } from "@/lib/utils/storage";
 import { orgPersonalId } from "@/types/organizacion";
 import type { SesionActiva } from "@/types/organizacion";
 import type { RolObrasPro } from "@/types/core";
+import { esRolValido } from "@/lib/domain/rbac/permissions";
 
 /**
  * ObraPro Chile — AuthContext
@@ -236,7 +237,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                   firestoreRol: string | undefined,
                   rolTenancy: "owner" | "editor" | "lector",
                 ): RolObrasPro => {
-                  if (firestoreRol) return firestoreRol as RolObrasPro;
+                  // `firestoreRol as RolObrasPro` no validaba nada: `RolObrasPro`
+                  // es un tipo y desaparece al compilar. Si el documento traía un
+                  // valor que no está en la lista —un rol legacy, minúsculas, un
+                  // typo— se adoptaba tal cual, `PERMISSIONS[x].includes(rol)`
+                  // fallaba para TODOS los módulos, y el dueño de la organización
+                  // se quedaba con el menú vacío sin ninguna pista del porqué.
+                  // Ahora un valor inválido cae al rol derivado de la tenencia,
+                  // igual que un usuario sin el campo.
+                  if (esRolValido(firestoreRol)) return firestoreRol;
+                  if (firestoreRol) {
+                    console.warn(
+                      `[AuthContext] rolAplicacion "${firestoreRol}" no es un rol válido; ` +
+                        `se usa el derivado de la tenencia ("${rolTenancy}").`,
+                    );
+                  }
                   // Fallback para usuarios sin rolAplicacion en Firestore
                   if (rolTenancy === "owner") return "SUPER_ADMIN";
                   if (rolTenancy === "editor") return "ADMIN";

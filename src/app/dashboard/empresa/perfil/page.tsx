@@ -21,6 +21,8 @@ interface EmpresaPerfil {
   razonSocial: string;
   rut: string;
   giro: string;
+  /** Código de actividad económica del SII — usado por el archivo Previred (ver PreviredService). */
+  codigoActividadSII: string;
   direccion: string;
   comuna: string;
   region: string;
@@ -36,6 +38,7 @@ const defaultPerfil: EmpresaPerfil = {
   razonSocial: "",
   rut: "",
   giro: "",
+  codigoActividadSII: "",
   direccion: "",
   comuna: "",
   region: "",
@@ -327,6 +330,20 @@ export default function EmpresaPerfilPage() {
                 onChange={handleChange}
                 style={inputStyle}
               />
+            </div>
+            <div>
+              <label style={labelStyle}>Código Actividad Económica (SII)</label>
+              <input
+                type="text"
+                name="codigoActividadSII"
+                value={data.codigoActividadSII}
+                onChange={handleChange}
+                style={inputStyle}
+                placeholder="ej. 410000"
+              />
+              <p style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>
+                Default para todas las obras. Cada obra puede tener el suyo propio en su ficha de proyecto.
+              </p>
             </div>
           </div>
         </div>

@@ -5,9 +5,15 @@ import {
   initializeFirestore,
   persistentLocalCache,
   persistentMultipleTabManager,
+  setLogLevel,
 } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
+
+// Silenciar warnings inocuos de lease/multi-tab en modo desarrollo
+if (process.env.NODE_ENV !== "production") {
+  setLogLevel("error");
+}
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
