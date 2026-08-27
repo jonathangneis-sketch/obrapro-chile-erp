@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { Timestamp } from "firebase/firestore";
 import { toast } from "sonner";
 import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
+import { useAuth } from "@/contexts/AuthContext";
 import type { Trabajador } from "@/types/rrhh";
 import { validarRUT } from "@/lib/security/rut";
 import { sanitizeRUT, sanitizeString } from "@/lib/security/sanitize";
@@ -18,6 +19,12 @@ interface TrabajadorFormDrawerProps {
   organizationId: string | undefined;
   onClose: () => void;
   onSaved: () => void;
+  /**
+   * Presente = modo edición. El formulario se prellena con su ficha y el
+   * guardado va por PATCH /api/rrhh/trabajadores/{id} (servidor, con
+   * auditoría) en vez de crear un trabajador nuevo.
+   */
+  trabajador?: Trabajador | null;
 }
 
 const ESTADO_INICIAL = {
@@ -49,12 +56,60 @@ const ESTADO_INICIAL = {
   discapacidad: false,
 };
 
-export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, onSaved }: TrabajadorFormDrawerProps) {
+/** Formatea una fecha (Timestamp de Firestore o Date) al `yyyy-MM-dd` que espera un `<input type="date">`. */
+function fechaInput(t: unknown): string {
+  if (!t) return "";
+  const d = (t as { toDate?: () => Date }).toDate ? (t as { toDate: () => Date }).toDate() : new Date(t as string);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toISOString().slice(0, 10);
+}
+
+/** Reconstruye el estado del formulario a partir de una ficha existente, para el modo edición. */
+function formDesdeTrabajador(t: Trabajador): typeof ESTADO_INICIAL {
+  return {
+    ...ESTADO_INICIAL,
+    nombres: t.nombres ?? "",
+    apellidos: t.apellidos ?? "",
+    rut: t.rut ?? "",
+    nacionalidad: t.nacionalidad ?? "Chilena",
+    fechaNacimiento: fechaInput(t.fechaNacimiento),
+    estadoCivil: t.estadoCivil ?? "",
+    cargo: t.cargoId ?? "",
+    tipoContrato: t.tipoContrato ?? "indefinido",
+    jornada: t.jornada ?? "ordinaria",
+    sueldoBase: t.sueldoBase != null ? String(t.sueldoBase) : "",
+    fechaIngreso: fechaInput(t.fechaIngreso),
+    afp: t.afp ?? AFPS[0],
+    prevision: t.prevision ?? "fonasa",
+    mutual: t.mutual ?? "achs",
+    banco: t.datosBancarios?.banco ?? "",
+    tipoCuenta: t.datosBancarios?.tipoCuenta ?? "vista",
+    numeroCuenta: t.datosBancarios?.numeroCuenta ?? "",
+    contactoNombre: t.contactoEmergencia?.nombre ?? "",
+    contactoTelefono: t.contactoEmergencia?.telefono ?? "",
+    contactoParentesco: t.contactoEmergencia?.parentesco ?? "",
+    asignacionTramo: t.asignacionFamiliar?.tramo ?? "",
+    numeroCargas: t.asignacionFamiliar?.numeroCargas != null ? String(t.asignacionFamiliar.numeroCargas) : "0",
+    discapacidad: t.discapacidad ?? false,
+  };
+}
+
+export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, onSaved, trabajador = null }: TrabajadorFormDrawerProps) {
+  const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState(ESTADO_INICIAL);
   const [mounted, setMounted] = useState(false);
-  
+  const modoEdicion = trabajador != null;
+
   useEffect(() => setMounted(true), []);
+
+  // Se prellena (o se limpia) cada vez que el drawer se abre, no en cada
+  // render: si se hiciera en cada render, un cambio del usuario en un campo
+  // se pisaría solo con lo que trae `trabajador`.
+  useEffect(() => {
+    if (!isOpen) return;
+    setForm(trabajador ? formDesdeTrabajador(trabajador) : ESTADO_INICIAL);
+  }, [isOpen, trabajador]);
 
   const set = <K extends keyof typeof ESTADO_INICIAL>(key: K, value: (typeof ESTADO_INICIAL)[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
@@ -80,6 +135,63 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
     }
 
     const rutId = sanitizeRUT(form.rut).toUpperCase();
+
+    if (modoEdicion && trabajador) {
+      if (!user) {
+        toast.error("Tu sesión expiró. Vuelve a iniciar sesión.");
+        return;
+      }
+      setLoading(true);
+      try {
+        // Solo los campos que el endpoint PATCH acepta
+        // (`CAMPOS_EDITABLES_TRABAJADOR`). `jornada` y `discapacidad` no están
+        // en esa lista todavía — se completan solo al registrar, por eso esos
+        // dos inputs quedan deshabilitados en modo edición.
+        const cambios: Record<string, unknown> = {
+          rut: rutId,
+          nombres: sanitizeString(form.nombres, 100),
+          apellidos: sanitizeString(form.apellidos, 100),
+          cargoId: sanitizeString(form.cargo, 100),
+          tipoContrato: form.tipoContrato,
+          fechaIngreso: `${form.fechaIngreso}T00:00:00`,
+          sueldoBase: sueldo,
+          afp: form.afp,
+          prevision: form.prevision,
+          mutual: form.mutual,
+          nacionalidad: form.nacionalidad.trim() ? sanitizeString(form.nacionalidad, 60) : null,
+          fechaNacimiento: form.fechaNacimiento ? `${form.fechaNacimiento}T00:00:00` : null,
+          estadoCivil: form.estadoCivil || null,
+          datosBancarios: form.numeroCuenta.trim()
+            ? { banco: sanitizeString(form.banco, 60), tipoCuenta: form.tipoCuenta, numeroCuenta: sanitizeString(form.numeroCuenta, 40) }
+            : null,
+          contactoEmergencia: form.contactoNombre.trim()
+            ? { nombre: sanitizeString(form.contactoNombre, 100), telefono: sanitizeString(form.contactoTelefono, 30), parentesco: sanitizeString(form.contactoParentesco, 40) }
+            : null,
+          asignacionFamiliar: form.asignacionTramo
+            ? { tramo: form.asignacionTramo, numeroCargas: Math.max(0, Number(form.numeroCargas) || 0) }
+            : null,
+        };
+        const idToken = await user.getIdToken();
+        const res = await fetch(`/api/rrhh/trabajadores/${trabajador.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
+          body: JSON.stringify(cambios),
+        });
+        const data: { ok?: boolean; error?: string } = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          toast.error(data.error || "No se pudo guardar el cambio.");
+          return;
+        }
+        toast.success(`${form.nombres} ${form.apellidos} actualizado correctamente.`);
+        onSaved();
+      } catch (error) {
+        console.error("Error actualizando trabajador:", error);
+        toast.error("No se pudo guardar el cambio. Inténtalo de nuevo.");
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
 
     setLoading(true);
     try {
@@ -175,8 +287,12 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                   <UserPlus size={22} strokeWidth={2.5} />
                 </div>
                 <div>
-                  <h2 className="text-xl font-black font-sora tracking-tight text-[var(--text-primary)]">Registrar Trabajador</h2>
-                  <p className="text-[13px] font-medium text-[var(--text-secondary)] mt-0.5">Ingresa los datos para la ficha de Capital Humano</p>
+                  <h2 className="text-xl font-black font-sora tracking-tight text-[var(--text-primary)]">
+                    {modoEdicion ? "Editar Trabajador" : "Registrar Trabajador"}
+                  </h2>
+                  <p className="text-[13px] font-medium text-[var(--text-secondary)] mt-0.5">
+                    {modoEdicion ? "Corrige los datos de la ficha de Capital Humano" : "Ingresa los datos para la ficha de Capital Humano"}
+                  </p>
                 </div>
               </div>
               <button
@@ -350,11 +466,14 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                       </div>
 
                       <div className="space-y-2">
-                        <label className="text-[12px] font-bold text-[var(--text-secondary)]">Jornada</label>
+                        <label className="text-[12px] font-bold text-[var(--text-secondary)]">
+                          Jornada {modoEdicion && <span className="font-normal normal-case text-[var(--text-muted)]">(no editable aún desde aquí)</span>}
+                        </label>
                         <select
                           value={form.jornada}
+                          disabled={modoEdicion}
                           onChange={(e) => set("jornada", e.target.value as typeof form.jornada)}
-                          className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                          className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all disabled:opacity-50"
                         >
                           <option value="ordinaria">Ordinaria</option>
                           <option value="parcial">Parcial</option>
@@ -532,11 +651,12 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                       <input
                         type="checkbox"
                         checked={form.discapacidad}
+                        disabled={modoEdicion}
                         onChange={(e) => set("discapacidad", e.target.checked)}
-                        className="w-4 h-4 rounded accent-[var(--primary)]"
+                        className="w-4 h-4 rounded accent-[var(--primary)] disabled:opacity-50"
                       />
                       <span className="text-[12px] font-bold text-[var(--text-secondary)]">
-                        Trabajador con discapacidad (Ley 21.015)
+                        Trabajador con discapacidad (Ley 21.015) {modoEdicion && <span className="font-normal text-[var(--text-muted)]">— no editable aún</span>}
                       </span>
                     </label>
                   </div>
@@ -576,7 +696,7 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                   ) : (
                     <Save size={16} />
                   )}
-                  {loading ? "Registrando..." : "Confirmar Registro"}
+                  {loading ? (modoEdicion ? "Guardando..." : "Registrando...") : (modoEdicion ? "Guardar Cambios" : "Confirmar Registro")}
                 </button>
               </div>
             </form>

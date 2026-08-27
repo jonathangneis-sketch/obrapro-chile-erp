@@ -17,6 +17,7 @@ import TabDocumentos from "@/components/rrhh/TabDocumentos";
 import TabRemuneraciones from "@/components/rrhh/TabRemuneraciones";
 import TabEPP from "@/components/rrhh/TabEPP";
 import PortalAccesoCard from "@/components/rrhh/PortalAccesoCard";
+import TrabajadorFormDrawer from "@/components/rrhh/TrabajadorFormDrawer";
 import { BackLink } from "@/components/kernel/BackLink";
 
 const ESTADO_CFG = {
@@ -32,6 +33,7 @@ export default function TrabajadorDetailPage() {
   const router = useRouter();
   const [trabajador, setTrabajador] = useState<Trabajador | null>(null);
   const [loading, setLoading] = useState(true);
+  const [editando, setEditando] = useState(false);
 
   /**
    * Se extrae de `useEffect` para poder volver a pedir la ficha tras una acción
@@ -101,12 +103,32 @@ export default function TrabajadorDetailPage() {
           <div className="flex items-center gap-2">
             <BackLink href="/dashboard/rrhh/trabajadores" label="Volver al Directorio" />
           </div>
-          <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border ${cfg.classes}`}>
-            <EstIcon size={14} />
-            {cfg.label}
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setEditando(true)}
+              className="px-3 py-1.5 rounded-lg text-xs font-bold border border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-base)] transition-colors"
+            >
+              Editar datos
+            </button>
+            <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border ${cfg.classes}`}>
+              <EstIcon size={14} />
+              {cfg.label}
+            </div>
           </div>
         </div>
       </div>
+
+      <TrabajadorFormDrawer
+        isOpen={editando}
+        organizationId={sesion?.organizationId}
+        trabajador={trabajador}
+        onClose={() => setEditando(false)}
+        onSaved={() => {
+          setEditando(false);
+          void recargar();
+        }}
+      />
 
       <div className="max-w-6xl mx-auto px-6 pt-8 space-y-6">
         
