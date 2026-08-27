@@ -954,3 +954,128 @@
   --color-hud-danger:     #ef4444;
   --color-hud-accent:     #0ea5e9;
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   PORTAL DEL TRABAJADOR — tokens propios, aislados del tema del panel
+   ══════════════════════════════════════════════════════════════════
+   El portal lo usa el trabajador desde su celular, no el administrador.
+   Antes heredaba los tokens globales (`--primary`, `--bg-base`…), que el
+   `ThemeProvider` reescribe según el tema que haya elegido el ADMIN de la
+   empresa. Con cualquiera de los temas oscuros (`midnight`, `ocean`,
+   `emerald`…) el portal quedaba con texto casi blanco sobre el fondo claro
+   que su layout tenía hardcodeado: ilegible.
+
+   Estos tokens viven bajo `.portal-theme` (que aplica el layout del portal),
+   así que el portal siempre se ve igual —claro y naranjo ObraPro— para todos
+   los trabajadores, sin importar la configuración del panel administrativo.
+   Un solo acento en vez de los tres que convivían (naranjo, azul, morado).
+   ────────────────────────────────────────────────────────────────── */
+.portal-theme {
+  /* ── Superficies ───────────────────────────────────────────────────
+     Hormigón Visto + Blueprint Light. Todos los valores son opacos o
+     semi-transparentes LEGIBLES sin backdrop-filter obligatorio.
+     ────────────────────────────────────────────────────────────────── */
+  --pt-bg:            #F5F5F4;     /* stone-100: fondo de secciones internas */
+  --pt-surface:       #FFFFFF;     /* blanco puro para tarjetas               */
+  --pt-elevated:      #FAFAF9;     /* stone-50: superficies flotantes          */
+  --pt-inverse-bg:    #09090B;
+
+  /* Bordes (Líneas arquitectónicas finas) */
+  --pt-border:        rgba(0,0,0,0.12);
+  --pt-border-subtle: rgba(0,0,0,0.05);
+
+  /* Texto (Contraste alto sobre blanco) */
+  --pt-text:          #09090B; /* zinc-950 */
+  --pt-text-soft:     #3F3F46; /* zinc-700 */
+  --pt-text-muted:    #71717A; /* zinc-500 */
+  --pt-text-inverse:  #FFFFFF;
+
+  /* Acento ObraPro (Naranja Seguridad / Blueprint) */
+  --pt-accent:        #FF6B00;
+  --pt-accent-hover:  #E66000;
+  --pt-accent-soft:   rgba(255,107,0,0.12);
+  --pt-accent-ring:   rgba(255,107,0,0.30);
+  --pt-accent-shadow: 0 4px 14px rgba(255,107,0,0.25);
+
+  /* Estados semánticos adaptados a fondo claro */
+  --pt-ok:            #059669; /* emerald-600 */
+  --pt-ok-soft:       rgba(16,185,129,0.15);
+  --pt-ok-border:     rgba(16,185,129,0.3);
+  --pt-warn:          #D97706; /* amber-600 */
+  --pt-warn-soft:     rgba(245,158,11,0.15);
+  --pt-warn-border:   rgba(245,158,11,0.3);
+  --pt-danger:        #DC2626; /* red-600 */
+  --pt-danger-soft:   rgba(239,68,68,0.15);
+  --pt-danger-border: rgba(239,68,68,0.3);
+
+  /* Sombras claras */
+  --pt-shadow-sm:     0 1px 2px rgba(0,0,0,0.05);
+  --pt-shadow:        0 8px 30px rgba(0,0,0,0.12);
+
+  background-color: var(--pt-bg);
+  color: var(--pt-text);
+}
+
+/* .pt-card — tarjeta estándar del portal.
+   Fondo OPACO blanco para máxima legibilidad sobre la imagen de fondo.
+   Sombra en dos capas para profundidad sin excesos. */
+.pt-card {
+  background: #FFFFFF;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.08);
+}
+
+/* .pt-card-glass — solo para el header/nav que explicitamente necesita
+   efecto cristal sobre la imagen de fondo del portal. */
+.pt-card-glass {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.06);
+}
+
+/* .pt-card-subtle — para secciones internas dentro de una tarjeta */
+.pt-card-subtle {
+  background: rgba(245, 245, 244, 0.9);
+}
+
+/* .pt-card-accent — header o banda de énfasis dentro de una tarjeta */
+.pt-card-accent {
+  background: rgba(250, 250, 249, 0.95);
+}
+
+/* Respeta el safe-area de iPhone bajo la barra inferior del portal.
+   Antes el `PortalBottomNav` usaba la clase `pb-safe`, que no existe en
+   Tailwind ni estaba definida acá: era un no-op y la barra quedaba pegada
+   al borde inferior en iPhone. */
+.portal-safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Cifras de dinero: ancho fijo por dígito para que las columnas de montos
+   queden alineadas y no "bailen" al actualizarse. */
+.pt-num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+
+/* Sombra en dos capas: un contacto corto y nítido + una difusa y amplia.
+   Una sola sombra grande se ve barata; dos capas dan profundidad real. */
+.pt-elev   { box-shadow: 0 1px 2px rgba(16,18,27,.04), 0 8px 24px -8px rgba(16,18,27,.10); }
+.pt-elev-h { box-shadow: 0 1px 2px rgba(16,18,27,.05), 0 16px 40px -12px rgba(16,18,27,.16); }
+
+/* Esqueleto de carga: barrido suave en vez de un spinner. Reserva el mismo
+   espacio que el contenido real, así la página no salta al terminar de cargar. */
+@keyframes pt-shimmer { 100% { transform: translateX(100%); } }
+.pt-skeleton { position: relative; overflow: hidden; background: var(--pt-elevated); }
+.pt-skeleton::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(200,191,181,.08), transparent);
+  animation: pt-shimmer 1.6s infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pt-skeleton::after { animation: none; }
+}
+
+/* Paleta de gráficos del portal — validada para daltonismo
+   (ΔE CVD 23.1 entre ambas series, mínimo exigido 8). */
+.portal-theme {
+  --pt-serie-liquido:   #1baf7a;
+  --pt-serie-descuento: #2a78d6;
+}

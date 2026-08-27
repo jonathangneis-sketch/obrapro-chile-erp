@@ -2,82 +2,157 @@
 
 import { useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
-import { Plus, Minus } from "lucide-react"
+import { ChevronDown } from "lucide-react"
 
-const D = {
-  bg: "var(--bg-base)",
-  surface: "var(--bg-surface)",
-  border: "var(--border-default)",
-  textPri: "var(--text-primary)",
-  textSec: "var(--text-secondary)",
-  textMut: "var(--text-muted)",
-}
-
-const FAQS = [
+const FAQS_COL1 = [
   {
-    q: "¿Cuánto tiempo toma la implementación?",
-    a: "Para el Plan Piloto, la configuración inicial toma menos de 24 horas. Para los planes Profesional y Corporativo, ofrecemos un proceso guiado de onboarding que suele dejar el sistema 100% operativo en terreno en un plazo de 2 a 3 semanas, muy por debajo de los promedios de la industria."
+    q: "¿Qué diferencia a ObraPro de un ERP administrativo?",
+    a: "Los ERP administrativos (SAP, Softland, Defontana) parten en la factura. ObraPro parte en la obra: cubica, calcula el presupuesto con NCh 1156, programa el Gantt y genera la propuesta. La ingeniería y el dinero viven en el mismo sistema.",
   },
   {
-    q: "¿El software cumple con la normativa chilena (RIC, NCh)?",
-    a: "Sí. Este es nuestro principal diferencial. ObraPro incorpora motores de cálculo nativos alineados con los pliegos RIC de la SEC, NCh 1156 para presupuestos, NCh 853 para térmica y NCh 433 para estructuras."
+    q: "¿Cumple con la normativa chilena (RIC, NCh, Ley Karin)?",
+    a: "Absolutamente. Este es nuestro diferencial principal. ObraPro incluye motores de cálculo nativos para RIC (SEC), NCh 853, RIDAA y DS 66. El módulo de RRHH tiene portal nativo para Ley Karin (Ley 21.643).",
   },
   {
-    q: "¿Necesito instalar servidores locales?",
-    a: "No. ObraPro es 100% cloud-native (SaaS). Se accede desde cualquier navegador moderno y la aplicación móvil funciona en terreno, sincronizando los datos tan pronto se detecta conexión a internet."
+    q: "¿Los Estados de Pago se conectan con el avance real?",
+    a: "Sí. El avance físico reportado desde terreno se encadena a los APUs para generar el EDP del período, con retenciones y respaldo documental automático. Nada se actualiza manualmente.",
   },
-  {
-    q: "¿Qué integraciones tienen disponibles hoy?",
-    a: "Ofrecemos exportación compatible con Excel y Project nativamente. En los planes Enterprise, disponibilizamos nuestra API para integraciones bidireccionales con SAP, Softland y plataformas de Business Intelligence."
-  }
 ]
 
-export function FAQ() {
-  const [openIndex, setOpenIndex] = useState<number | null>(0)
+const FAQS_COL2 = [
+  {
+    q: "¿Puedo controlar licitaciones de Mercado Público?",
+    a: "Sí. El auditor de bases analiza los requisitos de la licitación — capital mínimo, anexos F30, equipo técnico — para reducir el riesgo de que tu oferta quede inadmisible.",
+  },
+  {
+    q: "¿Se integra con Previred o factura electrónica?",
+    a: "El módulo de RRHH genera los archivos listos para Previred y la Mutual. La integración directa con SII está en roadmap. Hoy el sistema cubre desde la cubicación hasta el EDP con respaldo documental completo.",
+  },
+  {
+    q: "¿Cuánto tiempo toma la implementación?",
+    a: "Al ser 100% cloud-native (SaaS), no hay instalación de servidores. Constructoras pequeñas operan en menos de 24 horas. Para empresas medianas ofrecemos onboarding guiado de 2 a 3 semanas.",
+  },
+]
+
+function AccordionItem({
+  faq,
+  index,
+  openKey,
+  onToggle,
+}: {
+  faq: { q: string; a: string }
+  index: string
+  openKey: string | null
+  onToggle: (k: string) => void
+}) {
+  const isOpen = openKey === index
 
   return (
-    <section className="py-24 border-t" style={{ background: D.bg, borderColor: D.border }}>
-      <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+    <div
+      className="rounded-none overflow-hidden mb-3 transition-all duration-300"
+      style={{
+        background: isOpen ? "#E8E2DA" : "transparent",
+        border: isOpen ? "1px solid rgba(196,120,58,0.3)" : "1px solid rgba(26,24,21,0.1)",
+      }}
+    >
+      <button
+        className="w-full px-6 py-5 flex items-center justify-between text-left focus:outline-none"
+        onClick={() => onToggle(index)}
+      >
+        <span
+          className="text-[15px] font-semibold pr-4 leading-snug"
+          style={{ color: isOpen ? "#C4783A" : "#1A1815" }}
+        >
+          {faq.q}
+        </span>
+        <motion.div
+          animate={{ rotate: isOpen ? 180 : 0 }}
+          transition={{ duration: 0.25 }}
+          className="shrink-0 w-7 h-7 rounded-none flex items-center justify-center"
+          style={{
+            background: isOpen ? "#C4783A" : "rgba(26,24,21,0.05)",
+            color: isOpen ? "#1A1815" : "#1A1815",
+          }}
+        >
+          <ChevronDown size={14} strokeWidth={2.5} />
+        </motion.div>
+      </button>
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.28 }}
+            className="overflow-hidden"
+          >
+            <p
+              className="px-6 pb-6 text-[14.5px] leading-relaxed"
+              style={{ color: "rgba(26,24,21,0.7)" }}
+            >
+              {faq.a}
+            </p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+export function FAQ() {
+  const [openKey, setOpenKey] = useState<string | null>("col1-0")
+
+  const toggle = (k: string) => setOpenKey(openKey === k ? null : k)
+
+  return (
+    <section className="py-28 px-4" style={{ background: "#C8BFB5" }}>
+      <div className="mx-auto max-w-6xl">
+
+        {/* Header */}
         <div className="text-center mb-16">
-          <h2 className="text-3xl md:text-4xl font-bold tracking-tight mb-4" style={{ color: D.textPri }}>Respuestas Rápidas</h2>
-          <p className="text-[15px]" style={{ color: D.textMut }}>Todo lo que el equipo de TI y Finanzas necesita saber.</p>
+          <p
+            className="text-[11.5px] font-bold tracking-[0.2em] uppercase mb-4"
+            style={{ color: "#C4783A" }}
+          >
+            Preguntas frecuentes
+          </p>
+          <h2
+            className="text-3xl md:text-5xl font-black tracking-tight mb-5 leading-none"
+            style={{ color: "#1A1815" }}
+          >
+            Respuestas directas
+          </h2>
+          <p className="text-[16px] max-w-xl mx-auto" style={{ color: "rgba(26,24,21,0.7)" }}>
+            Todo lo que el equipo de TI, Finanzas e Ingeniería necesita saber antes de implementar.
+          </p>
         </div>
 
-        <div className="space-y-4">
-          {FAQS.map((faq, i) => {
-            const isOpen = openIndex === i
-            return (
-              <div key={i} className="border-b" style={{ borderColor: D.border }}>
-                <button 
-                  className="w-full py-6 flex items-center justify-between text-left focus:outline-none"
-                  onClick={() => setOpenIndex(isOpen ? null : i)}
-                >
-                  <span className="text-[16px] font-semibold pr-8" style={{ color: isOpen ? D.textPri : D.textSec }}>
-                    {faq.q}
-                  </span>
-                  <span className="shrink-0" style={{ color: D.textMut }}>
-                    {isOpen ? <Minus size={18} /> : <Plus size={18} />}
-                  </span>
-                </button>
-                <AnimatePresence>
-                  {isOpen && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.3 }}
-                      className="overflow-hidden"
-                    >
-                      <p className="pb-6 text-[15px] leading-relaxed" style={{ color: D.textMut }}>
-                        {faq.a}
-                      </p>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            )
-          })}
+        {/* Two-column accordion grid (like Vambe) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8">
+          <div>
+            {FAQS_COL1.map((faq, i) => (
+              <AccordionItem
+                key={faq.q}
+                faq={faq}
+                index={`col1-${i}`}
+                openKey={openKey}
+                onToggle={toggle}
+              />
+            ))}
+          </div>
+          <div>
+            {FAQS_COL2.map((faq, i) => (
+              <AccordionItem
+                key={faq.q}
+                faq={faq}
+                index={`col2-${i}`}
+                openKey={openKey}
+                onToggle={toggle}
+              />
+            ))}
+          </div>
         </div>
+
       </div>
     </section>
   )

@@ -4,11 +4,11 @@ import { motion, useReducedMotion } from "framer-motion"
 import { ShieldCheck, Server, Lock, DatabaseBackup } from "lucide-react"
 
 const D = {
-  bg: "var(--bg-base)",
-  surface: "var(--bg-surface)",
-  border: "var(--border-default)",
-  textPri: "var(--text-primary)",
-  textMut: "var(--text-muted)",
+  bg: "#1A1815",
+  surface: "#2D2926",
+  border: "rgba(200,191,181,0.1)",
+  textPri: "#C8BFB5",
+  textMut: "#8B7A65",
 }
 
 const METRICS = [

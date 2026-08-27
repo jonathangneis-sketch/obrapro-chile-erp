@@ -1,16 +1,23 @@
 import Link from "next/link"
+import Image from "next/image"
 import { MapPin, Mail, Phone } from "lucide-react"
+import { toast } from "sonner"
 
 const D = {
-  bg: "var(--bg-base)",
-  surface: "var(--bg-surface)",
-  border: "var(--border-default)",
-  textPri: "var(--text-primary)",
-  textMut: "var(--text-muted)",
-  accent: "var(--accent)",
+  bg: "#1A1815",
+  surface: "#2D2926",
+  border: "rgba(200,191,181,0.1)",
+  textPri: "#C8BFB5",
+  textMut: "#8B7A65",
+  accent: "#C4783A",
 }
 
 export function Footer() {
+  const handleComingSoon = (e: React.MouseEvent) => {
+    e.preventDefault();
+    toast.info("Esta sección estará disponible próximamente. ¡Pide tu demo mientras tanto!");
+  };
+
   return (
     <footer className="pt-24 pb-12 border-t" style={{ background: D.bg, borderColor: D.border }}>
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -31,21 +38,21 @@ export function Footer() {
           <div>
             <h4 className="text-[13px] font-bold uppercase tracking-widest mb-6" style={{ color: D.textPri }}>Producto</h4>
             <ul className="space-y-4 text-[14px]" style={{ color: D.textMut }}>
-              <li><Link href="#" className="hover:opacity-70 transition-opacity">Estudio y Propuesta</Link></li>
-              <li><Link href="#" className="hover:opacity-70 transition-opacity">Control de Terreno</Link></li>
-              <li><Link href="#" className="hover:opacity-70 transition-opacity">Ingeniería y Normativa</Link></li>
-              <li><Link href="#" className="hover:opacity-70 transition-opacity">Integraciones API</Link></li>
-              <li><Link href="#" className="hover:opacity-70 transition-opacity">Precios</Link></li>
+              <li><Link href="#architecture" className="hover:opacity-70 transition-opacity">Estudio y Propuesta</Link></li>
+              <li><Link href="#architecture" className="hover:opacity-70 transition-opacity">Control de Terreno</Link></li>
+              <li><Link href="#architecture" className="hover:opacity-70 transition-opacity">Ingeniería y Normativa</Link></li>
+              <li><Link href="#integrations" className="hover:opacity-70 transition-opacity">Integraciones API</Link></li>
+              <li><Link href="#pricing" className="hover:opacity-70 transition-opacity">Precios</Link></li>
             </ul>
           </div>
 
           <div>
             <h4 className="text-[13px] font-bold uppercase tracking-widest mb-6" style={{ color: D.textPri }}>Compañía</h4>
             <ul className="space-y-4 text-[14px]" style={{ color: D.textMut }}>
-              <li><Link href="#" className="hover:opacity-70 transition-opacity">Quiénes Somos</Link></li>
-              <li><Link href="#" className="hover:opacity-70 transition-opacity">Casos de Éxito</Link></li>
-              <li><Link href="#" className="hover:opacity-70 transition-opacity">Blog Técnico</Link></li>
-              <li><Link href="#" className="hover:opacity-70 transition-opacity">Soporte y Ayuda</Link></li>
+              <li><a href="#" onClick={handleComingSoon} className="hover:opacity-70 transition-opacity">Quiénes Somos</a></li>
+              <li><a href="#" onClick={handleComingSoon} className="hover:opacity-70 transition-opacity">Casos de Éxito</a></li>
+              <li><a href="#" onClick={handleComingSoon} className="hover:opacity-70 transition-opacity">Blog Técnico</a></li>
+              <li><a href="#" onClick={handleComingSoon} className="hover:opacity-70 transition-opacity">Soporte y Ayuda</a></li>
             </ul>
           </div>
 

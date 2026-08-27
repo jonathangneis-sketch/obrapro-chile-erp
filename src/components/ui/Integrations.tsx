@@ -3,12 +3,12 @@
 import { motion, useReducedMotion } from "framer-motion"
 
 const D = {
-  bg: "var(--bg-base)",
-  surface: "var(--bg-surface)",
-  border: "var(--border-default)",
-  textPri: "var(--text-primary)",
-  textMut: "var(--text-muted)",
-  accent: "var(--accent)",
+  bg: "#1A1815",
+  surface: "#2D2926",
+  border: "rgba(200,191,181,0.1)",
+  textPri: "#C8BFB5",
+  textMut: "#8B7A65",
+  accent: "#C4783A",
 }
 
 const INTEGRATIONS = [
@@ -24,7 +24,7 @@ export function Integrations() {
   const reduce = useReducedMotion()
 
   return (
-    <section className="py-24 md:py-32 relative border-t" style={{ background: D.bg, borderColor: D.border }}>
+    <section id="integrations" className="py-24 md:py-32 relative border-t" style={{ background: D.bg, borderColor: D.border }}>
       {/* High-end architectural grid background, not a glowing AI orb */}
       <div 
         className="absolute inset-0 pointer-events-none opacity-[0.03]" 

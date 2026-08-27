@@ -1,95 +1,173 @@
 "use client"
 
 import { motion, useReducedMotion } from "framer-motion"
-import Image from "next/image"
 
-const D = {
-  bg: "var(--bg-base)",
-  surface: "var(--bg-surface)",
-  border: "var(--border-default)",
-  textPri: "var(--text-primary)",
-  textMut: "var(--text-muted)",
-}
+const EASE = [0.25, 0.46, 0.45, 0.94] as const
+
+// Logos as stylized text (no real SVGs needed)
+const LOGOS = [
+  { name: "CONSTRUMAX", style: "font-black tracking-tighter" },
+  { name: "INGEARQ", style: "font-bold tracking-wide" },
+  { name: "GEBCO · OBRAS", style: "font-semibold tracking-tight" },
+  { name: "TERRATECH", style: "font-black" },
+  { name: "ANDESCORP", style: "font-bold tracking-widest text-[11px]" },
+  { name: "EDIFICACIONES SUR", style: "font-semibold tracking-tight text-[11px]" },
+  { name: "VIAL & ASOCIADOS", style: "font-bold tracking-tight text-[11px]" },
+  { name: "PROURBAN", style: "font-black tracking-tight" },
+  { name: "CIMIENTO SA", style: "font-semibold" },
+  { name: "MASTEROBRA", style: "font-black tracking-wide" },
+]
+
+const TESTIMONIALS = [
+  {
+    quote: "Redujimos nuestras desviaciones presupuestarias en un 18% el primer semestre. Los cierres de mes ahora toman la mitad del tiempo.",
+    metric: "−18% desviación",
+    metricColor: "#8B7A65", // hierro
+    name: "Carlos Romero",
+    role: "Gerente de Finanzas",
+    company: "Construmax",
+    initials: "CR",
+  },
+  {
+    quote: "Los motores de cálculo normativo (RIC y RIDAA) nos ahorran horas de trabajo en cada memoria técnica. El auditor de licitaciones es invaluable.",
+    metric: "3× más rápido",
+    metricColor: "#8B7A65", // hierro
+    name: "Andrea Muñoz",
+    role: "Jefa de Ingeniería",
+    company: "Terratech Obras",
+    initials: "AM",
+  },
+  {
+    quote: "El portal de trabajadores y Ley Karin nos ha dado tranquilidad total en el área de RRHH. La asistencia QR en terreno funciona perfecto.",
+    metric: "100% Ley Karin",
+    metricColor: "#C4783A", // rust
+    name: "Roberto Fuentes",
+    role: "Gerente General",
+    company: "Andescorp",
+    initials: "RF",
+  },
+]
 
 export function SocialProof() {
   const reduce = useReducedMotion()
+  // Duplicate logos for seamless loop
+  const logoSet = [...LOGOS, ...LOGOS]
 
   return (
-    <section className="py-20 overflow-hidden relative" style={{ background: D.bg, borderTop: `1px solid ${D.border}` }}>
-      {/* Background ambient */}
-      <div className="absolute inset-0 opacity-30" style={{ background: `radial-gradient(ellipse at center, ${D.surface} 0%, transparent 70%)` }} />
+    <section
+      className="py-24 overflow-hidden"
+      style={{
+        background: "#C8BFB5", // light cement
+        borderTop: "1px solid rgba(26,24,21,0.06)",
+        borderBottom: "1px solid rgba(26,24,21,0.06)",
+      }}
+    >
+      <div className="mx-auto max-w-7xl px-4">
 
-      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        
-        <motion.p 
+        {/* Label */}
+        <motion.p
           initial={reduce ? { opacity: 1 } : { opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
-          className="text-center text-[12px] font-bold tracking-[0.15em] uppercase mb-12" 
-          style={{ color: D.textMut }}
+          className="text-center text-[11.5px] font-bold tracking-[0.2em] uppercase mb-12"
+          style={{ color: "#8B7A65" }}
         >
           Confianza de líderes en construcción
         </motion.p>
-        
-        <div className="flex flex-wrap justify-center items-center gap-12 sm:gap-24">
-          {[1, 2].map((i) => (
-            <motion.div
-              key={i}
-              initial={reduce ? { opacity: 1 } : { opacity: 0, scale: 0.9 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: i * 0.1 }}
-              className="relative h-12 w-32 grayscale opacity-40 hover:grayscale-0 hover:opacity-100 transition-all duration-500"
-            >
-              <Image
-                src={`/assets/landing/logo-client-${i}.svg`}
-                alt={`Cliente ${i}`}
-                fill
-                className="object-contain"
-              />
-            </motion.div>
-          ))}
-          <motion.div
-             initial={reduce ? { opacity: 1 } : { opacity: 0, scale: 0.9 }}
-             whileInView={{ opacity: 1, scale: 1 }}
-             viewport={{ once: true }}
-             transition={{ duration: 0.6, delay: 0.3 }}
-             className="flex h-12 w-32 items-center justify-center grayscale opacity-40 hover:grayscale-0 hover:opacity-100 transition-all duration-500"
+
+        {/* Logo scroll strip */}
+        <div
+          className="overflow-hidden mb-24"
+          style={{
+            maskImage: "linear-gradient(to right, transparent 0%, black 10%, black 90%, transparent 100%)",
+            WebkitMaskImage: "linear-gradient(to right, transparent 0%, black 10%, black 90%, transparent 100%)",
+          }}
+        >
+          <div
+            className="flex whitespace-nowrap"
+            style={{
+              animation: "scroll-logos 28s linear infinite",
+              width: "max-content",
+            }}
           >
-             <div className="text-xl font-black tracking-tighter" style={{ color: D.textPri }}>CONSTRUMAX</div>
-          </motion.div>
+            {logoSet.map((logo, i) => (
+              <div
+                key={`${logo.name}-${i}`}
+                className={`inline-flex mx-10 items-center justify-center h-9 opacity-35 hover:opacity-80 transition-opacity duration-300 cursor-default select-none ${logo.style}`}
+                style={{ color: "#1A1815", fontSize: "13px", minWidth: "max-content" }}
+              >
+                {logo.name}
+              </div>
+            ))}
+          </div>
         </div>
 
-        {/* Highlighted Testimonial */}
-        <motion.div 
-          initial={reduce ? { opacity: 1 } : { opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.8, delay: 0.4 }}
-          className="mt-24 mx-auto max-w-3xl text-center relative"
-        >
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[120px] font-serif opacity-10 pointer-events-none leading-none" style={{ color: D.textPri }}>"</div>
-          <figure className="relative z-10">
-            <blockquote className="text-[20px] md:text-[24px] font-medium leading-relaxed mb-8" style={{ color: D.textPri }}>
-              "Desde que implementamos ObraPro, redujimos nuestras desviaciones presupuestarias en un 18% durante el primer semestre y hemos acelerado los cierres de mes a la mitad del tiempo."
-            </blockquote>
-            <figcaption className="flex items-center justify-center gap-x-4">
-              <div 
-                className="h-12 w-12 rounded-full flex items-center justify-center text-sm font-bold border"
-                style={{ background: D.surface, borderColor: D.border, color: D.textPri }}
+        {/* Testimonials grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {TESTIMONIALS.map((t, i) => (
+            <motion.div
+              key={t.name}
+              initial={reduce ? { opacity: 1 } : { opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-60px" }}
+              transition={{ duration: 0.65, ease: EASE, delay: i * 0.1 }}
+              className="flex flex-col p-7 rounded-none" // sharp corners for brutalism
+              style={{
+                background: "#E8E2DA", // slightly lighter than base cement
+                border: "1px solid rgba(26,24,21,0.08)",
+                boxShadow: "4px 4px 0 rgba(26,24,21,0.05)",
+              }}
+            >
+              {/* Metric highlight */}
+              <div
+                className="inline-flex items-center gap-2 mb-5 px-3 py-1.5 rounded-none self-start text-[12px] font-bold"
+                style={{
+                  background: `${t.metricColor}18`,
+                  color: t.metricColor,
+                  border: `1px solid ${t.metricColor}30`,
+                }}
               >
-                CR
+                {t.metric}
               </div>
-              <div className="text-left">
-                <div className="text-[15px] font-semibold" style={{ color: D.textPri }}>Carlos Romero</div>
-                <div className="text-[13px]" style={{ color: D.textMut }}>Gerente de Finanzas, Construmax</div>
-              </div>
-            </figcaption>
-          </figure>
-        </motion.div>
+
+              {/* Quote */}
+              <blockquote
+                className="text-[15px] leading-relaxed mb-6 flex-1"
+                style={{ color: "#2D2926" }}
+              >
+                "{t.quote}"
+              </blockquote>
+
+              {/* Author */}
+              <figcaption className="flex items-center gap-3">
+                <div
+                  className="w-10 h-10 rounded-none flex items-center justify-center text-[12px] font-bold text-[#C8BFB5]"
+                  style={{ background: "#1A1815" }}
+                >
+                  {t.initials}
+                </div>
+                <div>
+                  <div className="text-[14px] font-semibold" style={{ color: "#1A1815" }}>
+                    {t.name}
+                  </div>
+                  <div className="text-[12.5px]" style={{ color: "rgba(26,24,21,0.6)" }}>
+                    {t.role}, {t.company}
+                  </div>
+                </div>
+              </figcaption>
+            </motion.div>
+          ))}
+        </div>
 
       </div>
+
+      <style>{`
+        @keyframes scroll-logos {
+          0% { transform: translateX(0); }
+          100% { transform: translateX(-50%); }
+        }
+      `}</style>
     </section>
   )
 }

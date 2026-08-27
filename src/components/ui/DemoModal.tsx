@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { X, CheckCircle2, Loader2 } from "lucide-react"
 import { z } from "zod"
@@ -17,19 +17,28 @@ type FormData = z.infer<typeof formSchema>
 interface DemoModalProps {
   isOpen: boolean
   onClose: () => void
+  initialEmail?: string
 }
 
-export function DemoModal({ isOpen, onClose }: DemoModalProps) {
+export function DemoModal({ isOpen, onClose, initialEmail = "" }: DemoModalProps) {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSuccess, setIsSuccess] = useState(false)
 
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors },
   } = useForm<FormData>({
     resolver: zodResolver(formSchema),
+    defaultValues: { email: initialEmail, company: "" }
   })
+
+  useEffect(() => {
+    if (initialEmail) {
+      setValue("email", initialEmail)
+    }
+  }, [initialEmail, setValue])
 
   const onSubmit = async (data: FormData) => {
     setIsSubmitting(true)
@@ -153,7 +162,7 @@ export function DemoModal({ isOpen, onClose }: DemoModalProps) {
                     ¡Solicitud recibida!
                   </h3>
                   <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-                    Nos pondremos en contacto contigo pronto.
+                    Nos pondremás en contacto contigo pronto.
                   </p>
                 </div>
               </motion.div>

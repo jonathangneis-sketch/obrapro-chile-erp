@@ -1,175 +1,194 @@
 "use client"
 
-import { motion, useReducedMotion } from "framer-motion"
-import { CheckCircle2, Zap, ShieldAlert, Users, Building2 } from "lucide-react"
+import { useState } from "react"
+import { motion, useReducedMotion, AnimatePresence } from "framer-motion"
+import { Check, Info } from "lucide-react"
 
 const D = {
-  bg: "var(--bg-base)",
-  surface: "var(--bg-surface)",
-  border: "var(--border-default)",
-  borderStrong: "var(--border-strong)",
-  textPri: "var(--text-primary)",
-  textSec: "var(--text-secondary)",
-  textMut: "var(--text-muted)",
-  primary: "var(--primary)",
-  accent: "var(--accent)",
+  bg: "#1A1815",
+  surface: "#2D2926",
+  border: "rgba(200,191,181,0.1)",
+  textPri: "#C8BFB5",
+  textMut: "#8B7A65",
+  accent: "#C4783A",
+  primary: "#C8BFB5",
 }
 
-const PLANS = [
+const PRICING_PLANS = [
   {
-    name: "Plan Piloto",
-    badge: "Arranque",
-    description: "Estandariza tu primera obra y olvídate de los Excel desactualizados.",
-    price: "Cotizar",
+    name: "Piloto",
+    monthlyPrice: "2.5",
+    annualPrice: "2",
+    desc: "Para obras pequeñas buscando orden inicial.",
     features: [
-      "Hasta 3 usuarios administradores",
-      "5 usuarios de terreno (App móvil)",
-      "1 a 3 obras simultáneas",
-      "Estudio y Propuesta (Cubicación y APU)",
-      "Ingeniería y Normativa básica (RIC, NCh)",
-      "Configuración en menos de 24 hrs",
-    ],
-    icon: <Zap size={24} style={{ color: D.textPri }} />,
-    highlighted: false,
-    buttonText: "Comenzar piloto",
+      { text: "1 Proyecto activo", tooltip: "Puedes archivar proyectos pasados sin costo." },
+      { text: "Hasta 3 usuarios", tooltip: "Administrador, Jefe de Obra y Finanzas." },
+      { text: "Control de APU básico", tooltip: "Creación y seguimiento de Análisis de Precios Unitarios." },
+      { text: "Soporte por email", tooltip: "Respuesta en 24-48 horas hábiles." }
+    ]
   },
   {
-    name: "Plan Profesional",
-    badge: "Más Elegido",
-    description: "Conecta la oficina con la obra. Cierres a tiempo y control de subcontratos.",
-    price: "Cotizar",
+    name: "Profesional",
+    monthlyPrice: "4.5",
+    annualPrice: "3.5",
+    desc: "Para constructoras en crecimiento con múltiples frentes.",
+    isPopular: true,
     features: [
-      "Hasta 10 usuarios administradores",
-      "Usuarios de terreno ilimitados",
-      "Obras activas ilimitadas",
-      "Control de Ejecución completo",
-      "Administración y Finanzas (EDP, Flujo)",
-      "Alertas tempranas de desviación",
-    ],
-    icon: <Building2 size={24} style={{ color: D.accent }} />,
-    highlighted: true,
-    buttonText: "Solicitar demo pro",
+      { text: "Proyectos ilimitados", tooltip: "Sin límite de obras activas simultáneas." },
+      { text: "Hasta 15 usuarios", tooltip: "Control granular de permisos por rol." },
+      { text: "Estados de Pago automáticos", tooltip: "Generación de EDP en un clic con firmás digitales." },
+      { text: "Sincronización SII (Facturas)", tooltip: "Descarga automática de DTEs de compras." },
+      { text: "Soporte prioritario", tooltip: "Soporte por chat en app. Respuesta < 2 horas." }
+    ]
   },
   {
     name: "Corporativo",
-    badge: "Enterprise",
-    description: "Máxima escalabilidad, cumplimiento normativo automatizado y seguridad.",
-    price: "A medida",
+    monthlyPrice: "12",
+    annualPrice: "9.5",
+    desc: "Plataforma completa para control gerencial y conectividad.",
     features: [
-      "Usuarios ilimitados",
-      "Obras activas ilimitadas",
-      "Bases de datos aisladas y dedicadas",
-      "Integración API (SAP, Softland, SII)",
-      "SLA garantizado y ejecutivo de cuenta",
-      "Onboarding presencial de equipos",
-    ],
-    icon: <ShieldAlert size={24} style={{ color: D.primary }} />,
-    highlighted: false,
-    buttonText: "Contactar ventas",
-  },
+      { text: "Usuarios ilimitados", tooltip: "Sin restricciones de licencias." },
+      { text: "Integración API (SAP, Softland)", tooltip: "Conecta ObraPro con tu ecosistema actual." },
+      { text: "Cumplimiento normativo avanzado", tooltip: "Motores de cálculo para NCh y RIC integrados." },
+      { text: "Business Intelligence", tooltip: "Dashboards gerenciales multiplataforma y reportes a medida." },
+      { text: "Customer Success Manager", tooltip: "Un ingeniero dedicado a tu éxito operativo." }
+    ]
+  }
 ]
 
 export function Pricing() {
+  const [isAnnual, setIsAnnual] = useState(true)
+  const [activeTooltip, setActiveTooltip] = useState<string | null>(null)
   const reduce = useReducedMotion()
 
   return (
-    <section className="relative py-32 px-4 overflow-hidden" style={{ background: D.bg }}>
-      {/* Background ambient */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-px" style={{ background: `linear-gradient(90deg, transparent, ${D.border}, transparent)` }} />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] rounded-full opacity-20 pointer-events-none blur-[120px]" style={{ background: D.primary }} />
-
-      <div className="relative z-10 mx-auto max-w-7xl">
-        <motion.div
-          initial={reduce ? { opacity: 1 } : { opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-100px" }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-20 max-w-3xl mx-auto"
-        >
-          <h2 className="text-3xl md:text-5xl font-bold tracking-tight mb-6" style={{ color: D.textPri }}>
-            Inversión escalable. <br className="hidden md:block" />
-            <span style={{ color: D.textSec }}>ROI desde el primer Estado de Pago.</span>
-          </h2>
-          <p className="text-[17px] leading-relaxed" style={{ color: D.textMut }}>
-            Olvídate de implementaciones de 6 meses y cobros ocultos. Diseñamos un modelo SaaS que crece junto con la complejidad de tus proyectos constructivos.
-          </p>
-        </motion.div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {PLANS.map((plan, i) => (
-            <motion.div
-              key={plan.name}
-              initial={reduce ? { opacity: 1 } : { opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-50px" }}
-              transition={{ duration: 0.6, delay: i * 0.15 }}
-              className={`relative flex flex-col p-[1px] rounded-[2rem] overflow-hidden transition-transform duration-500 hover:-translate-y-2 ${plan.highlighted ? 'z-10' : 'z-0 mt-0 md:mt-8'}`}
-              style={{
-                background: plan.highlighted 
-                  ? `linear-gradient(135deg, ${D.accent}, ${D.primary})` 
-                  : `linear-gradient(180deg, ${D.borderStrong}, transparent)`,
-                boxShadow: plan.highlighted ? "0 32px 64px rgba(0,0,0,0.5)" : "0 12px 32px rgba(0,0,0,0.2)"
+    <section id="pricing" className="py-24 md:py-32 relative border-t" style={{ background: D.surface, borderColor: D.border }}>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        
+        <div className="text-center max-w-3xl mx-auto mb-16">
+          <h2 className="text-3xl md:text-5xl font-bold tracking-tight mb-6" style={{ color: D.textPri }}>Inversión transparente</h2>
+          <p className="text-[17px] mb-10" style={{ color: D.textMut }}>Sin costos ocultos de implementación. Recupera la inversión en el primer cierre de mes.</p>
+          
+          {/* Billing Toggle */}
+          <div className="flex items-center justify-center gap-4 text-[14px] font-medium" style={{ color: D.textPri }}>
+            <span className={!isAnnual ? "opacity-100" : "opacity-50"}>Mensual</span>
+            <button
+              onClick={() => setIsAnnual(!isAnnual)}
+              className="relative w-14 h-8 rounded-full border transition-colors duration-300"
+              style={{ 
+                background: isAnnual ? D.accent : "transparent",
+                borderColor: isAnnual ? D.accent : D.border
               }}
             >
               <div 
-                className="relative h-full flex flex-col p-8 md:p-10 rounded-[calc(2rem-1px)]"
+                className="absolute top-1 left-1 w-6 h-6 rounded-full bg-white transition-transform duration-300 shadow-sm"
+                style={{ transform: isAnnual ? "translateX(24px)" : "translateX(0)" }}
+              />
+            </button>
+            <span className={isAnnual ? "opacity-100" : "opacity-50"}>Anual</span>
+            
+            {/* Discount Badge */}
+            <motion.div 
+              initial={false}
+              animate={{ scale: isAnnual ? 1 : 0.9, opacity: isAnnual ? 1 : 0 }}
+              className="ml-2 px-2 py-0.5 rounded-full text-[11px] font-bold"
+              style={{ background: "color-mix(in srgb, var(--accent) 20%, transparent)", color: D.accent }}
+            >
+              Ahorra 20%
+            </motion.div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          {PRICING_PLANS.map((plan, i) => (
+            <motion.div
+              key={plan.name}
+              initial={reduce ? { opacity: 1 } : { opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-100px" }}
+              transition={{ duration: 0.6, delay: i * 0.1 }}
+              className="relative flex flex-col p-8 rounded-2xl border bg-transparent overflow-visible"
+              style={{ 
+                borderColor: plan.isPopular ? D.accent : D.border,
+                boxShadow: plan.isPopular ? `0 0 40px -10px color-mix(in srgb, ${D.accent} 20%, transparent)` : "none"
+              }}
+            >
+              {plan.isPopular && (
+                <div className="absolute -top-4 left-0 right-0 flex justify-center z-10">
+                  <div className="px-4 py-1 text-[12px] font-bold uppercase tracking-wider rounded-full" style={{ background: D.accent, color: "white" }}>
+                    Más Recomendado
+                  </div>
+                </div>
+              )}
+
+              <h3 className="text-xl font-bold tracking-tight mb-2" style={{ color: D.textPri }}>{plan.name}</h3>
+              <p className="text-[14px] min-h-[40px] mb-6" style={{ color: D.textMut }}>{plan.desc}</p>
+              
+              <div className="mb-8">
+                <span className="text-4xl font-extrabold tracking-tight" style={{ color: D.textPri }}>
+                  {isAnnual ? plan.annualPrice : plan.monthlyPrice}
+                </span>
+                <span className="text-[14px] ml-2" style={{ color: D.textMut }}>UF / mes</span>
+                {isAnnual && (
+                  <div className="text-[12px] mt-1 line-through opacity-50" style={{ color: D.textMut }}>
+                    Facturado {plan.monthlyPrice} UF mensual
+                  </div>
+                )}
+              </div>
+
+              <ul className="flex-1 space-y-4 mb-8">
+                {plan.features.map((f, fi) => (
+                  <li key={fi} className="flex items-start gap-3">
+                    <Check size={16} className="mt-0.5 shrink-0" style={{ color: D.primary }} />
+                    <span className="text-[14px] font-medium relative group flex items-center gap-1.5" style={{ color: D.textPri }}>
+                      {f.text}
+                      
+                      {/* Tooltip trigger */}
+                      <button 
+                        onMouseEnter={() => setActiveTooltip(`${plan.name}-${fi}`)}
+                        onMouseLeave={() => setActiveTooltip(null)}
+                        className="opacity-50 hover:opacity-100 transition-opacity"
+                        style={{ color: D.textMut }}
+                      >
+                        <Info size={14} />
+                      </button>
+                      
+                      {/* Tooltip bubble */}
+                      <AnimatePresence>
+                        {activeTooltip === `${plan.name}-${fi}` && (
+                          <motion.div 
+                            initial={{ opacity: 0, y: 5 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: 5 }}
+                            className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-48 p-2 rounded text-[12px] text-center z-20 pointer-events-none"
+                            style={{ background: D.textPri, color: D.bg }}
+                          >
+                            {f.tooltip}
+                            <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent" style={{ borderTopColor: D.textPri }} />
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+
+                    </span>
+                  </li>
+                ))}
+              </ul>
+
+              <button
+                onClick={(e) => { e.preventDefault(); window.dispatchEvent(new Event('openDemoModal')); }}
+                className="w-full py-3 rounded-lg text-[14px] font-bold transition-all duration-300 hover:scale-[1.02] flex items-center justify-center"
                 style={{ 
-                  background: plan.highlighted ? "var(--bg-base)" : "var(--bg-surface)",
-                  backdropFilter: "blur(20px)"
+                  background: plan.isPopular ? D.textPri : "transparent",
+                  color: plan.isPopular ? D.bg : D.textPri,
+                  border: plan.isPopular ? "none" : `1px solid ${D.border}`
                 }}
               >
-                {/* Glow behind highlighted */}
-                {plan.highlighted && (
-                  <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ background: `radial-gradient(circle at top right, ${D.accent}, transparent 70%)` }} />
-                )}
-
-                <div className="flex items-center justify-between mb-6">
-                  <div className="w-12 h-12 rounded-xl flex items-center justify-center border" style={{ background: "color-mix(in srgb, var(--bg-surface) 50%, transparent)", borderColor: D.border }}>
-                    {plan.icon}
-                  </div>
-                  <span 
-                    className="text-[11px] font-bold uppercase tracking-widest px-3 py-1 rounded-full border"
-                    style={{ 
-                      color: plan.highlighted ? D.accent : D.textPri, 
-                      borderColor: plan.highlighted ? "color-mix(in srgb, var(--accent) 30%, transparent)" : D.border,
-                      background: plan.highlighted ? "color-mix(in srgb, var(--accent) 10%, transparent)" : "transparent"
-                    }}
-                  >
-                    {plan.badge}
-                  </span>
-                </div>
-
-                <h3 className="text-2xl font-bold mb-2" style={{ color: D.textPri }}>{plan.name}</h3>
-                <p className="text-[14px] leading-relaxed min-h-[60px] mb-8" style={{ color: D.textMut }}>{plan.description}</p>
-                
-                <div className="mb-8">
-                  <span className="text-4xl font-extrabold tracking-tight" style={{ color: D.textPri }}>{plan.price}</span>
-                  {plan.price !== "A medida" && <span className="text-[15px] font-medium ml-2" style={{ color: D.textMut }}>/ mensual</span>}
-                </div>
-
-                <button
-                  className="w-full py-3.5 rounded-full text-[14px] font-bold transition-all duration-300 active:scale-[0.98] mb-10 border"
-                  style={{ 
-                    background: plan.highlighted ? D.textPri : "transparent",
-                    color: plan.highlighted ? D.bg : D.textPri,
-                    borderColor: plan.highlighted ? D.textPri : D.border,
-                  }}
-                >
-                  {plan.buttonText}
-                </button>
-
-                <ul className="space-y-4 mt-auto">
-                  {plan.features.map((feature, j) => (
-                    <li key={j} className="flex items-start gap-3">
-                      <CheckCircle2 size={18} className="shrink-0 mt-0.5" style={{ color: plan.highlighted ? D.accent : D.primary }} />
-                      <span className="text-[14px] leading-snug" style={{ color: D.textSec }}>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                Comenzar con {plan.name}
+              </button>
             </motion.div>
           ))}
         </div>
+
       </div>
     </section>
   )

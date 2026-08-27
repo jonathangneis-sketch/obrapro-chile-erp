@@ -13,16 +13,25 @@ const outfit = Outfit({
   subsets: ["latin"],
   variable: "--font-sora",
   weight: ["300", "400", "500", "600", "700", "800"],
+  display: "swap",
+  fallback: ["Inter", "ui-sans-serif", "system-ui"],
+  preload: true,
 });
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
   weight: ["300", "400", "500", "600", "700"],
+  display: "swap",
+  fallback: ["ui-sans-serif", "system-ui", "-apple-system"],
+  preload: true,
 });
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-jetbrains",
   weight: ["400", "500", "600"],
+  display: "swap",
+  fallback: ["Fira Code", "Consolas", "ui-monospace"],
+  preload: false,
 });
 
 export const viewport: Viewport = {
