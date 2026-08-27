@@ -1,6 +1,8 @@
 import { signInvoiceXmlAdvanced } from '../signInvoice.advanced';
 import forge from 'node-forge';
 import { SignedXml } from 'xml-crypto';
+import { DOMParser } from '@xmldom/xmldom';
+import * as xpath from 'xpath';
 
 // Utilidad para crear un par de claves y certificado P12 de prueba en memoria
 function generateMockP12(password: string): { p12Buffer: Buffer; certPem: string } {
@@ -27,6 +29,16 @@ function generateMockP12(password: string): { p12Buffer: Buffer; certPem: string
   const certPem = forge.pki.certificateToPem(cert);
   
   return { p12Buffer, certPem };
+}
+
+/** Extrae el nodo <Signature> del XML firmado, que es lo que espera `loadSignature` desde xml-crypto v3. */
+function extraerNodoFirma(xml: string): Node {
+  const doc = new DOMParser().parseFromString(xml, 'text/xml');
+  const nodos = xpath.select("//*[local-name(.)='Signature']", doc as unknown as Node);
+  if (!Array.isArray(nodos) || nodos.length === 0) {
+    throw new Error('El XML no contiene un nodo Signature');
+  }
+  return nodos[0] as Node;
 }
 
 describe('signInvoiceXmlAdvanced', () => {
@@ -57,23 +69,44 @@ describe('signInvoiceXmlAdvanced', () => {
     expect(signedXml).toContain('<SignatureValue>');
     expect(signedXml).toContain('<KeyInfo>');
     
-    // 3) Verificar matemáticamente la firma usando xml-crypto y el certificado público
-    const sig = new SignedXml();
-    /* @ts-ignore */
-sig.keyInfoProvider = {
-      getKeyInfo: () => '',
-      getKey: () => certPem // Validar usando la clave pública extraída del PEM
-    };
-    
-    sig.loadSignature(signedXml);
+    // 3) Verificar matemáticamente la firma con xml-crypto y el certificado público.
+    //
+    //    Esta parte también estaba escrita contra la API v2: `keyInfoProvider`
+    //    desapareció, y `loadSignature` ya no acepta el documento completo —
+    //    hay que darle el nodo <Signature>. Sigue siendo una verificación real:
+    //    recalcula el digest de la referencia y comprueba la firma contra la
+    //    clave pública del certificado.
+    const nodoFirma = extraerNodoFirma(signedXml);
+    expect(nodoFirma).toBeTruthy();
+
+    const sig = new SignedXml({ publicCert: certPem });
+    sig.loadSignature(nodoFirma);
     const isValid = sig.checkSignature(signedXml);
-    
+
+    if (!isValid) console.error('Errores de validación:', sig.getSignedReferences());
     expect(isValid).toBe(true);
-    
-    // Si queremos verificar los errores de validación de reference (por si fallara el digest):
-    if (!isValid) {
-      console.error(/* @ts-ignore */
-sig.validationErrors);
-    }
+  });
+
+  it('rechaza un XML manipulado después de firmado', async () => {
+    // Prueba de cordura del test anterior: si la verificación fuera vacua,
+    // aceptaría cualquier cosa. Acá se altera el contenido firmado y la
+    // comprobación debe fallar.
+    const password = 'testpassword';
+    const { p12Buffer, certPem } = generateMockP12(password);
+    const firmado = await signInvoiceXmlAdvanced(
+      { invoiceId: '999', tipo_dte: 33, folio: 7, fecha_emision: '2023-10-01',
+        emisor_rut: '76.543.210-K', emisor_razon: 'Empresa Test SpA',
+        receptor_rut: '12.345.678-9', receptor_razon: 'Cliente Test SA',
+        monto_neto: 100000, iva: 19000, monto_total: 119000 },
+      p12Buffer, password,
+    );
+
+    const manipulado = firmado.replace('119000', '999999');
+    expect(manipulado).not.toBe(firmado);
+
+    const sig = new SignedXml({ publicCert: certPem });
+    sig.loadSignature(extraerNodoFirma(manipulado));
+
+    expect(sig.checkSignature(manipulado)).toBe(false);
   });
 });
