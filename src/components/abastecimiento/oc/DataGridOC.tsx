@@ -1,0 +1,97 @@
+"use client";
+
+import React from "react";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
+import { Eye, Clock } from "lucide-react";
+import { OCStatusBadge } from "./OCStatusBadge";
+import type { OrdenCompra } from "@/types/abastecimiento";
+
+interface Props {
+  ordenes: OrdenCompra[];
+  loading: boolean;
+  onSelectOC: (oc: OrdenCompra) => void;
+}
+
+export function DataGridOC({ ordenes, loading, onSelectOC }: Props) {
+  if (loading) {
+    return (
+      <div className="space-y-3">
+        {[1, 2, 3, 4, 5].map((i) => (
+          <div key={i} className="h-12 bg-[var(--bg-subtle)] rounded-lg animate-pulse" />
+        ))}
+      </div>
+    );
+  }
+
+  if (!ordenes || ordenes.length === 0) {
+    return (
+      <div className="py-16 text-center border-2 border-dashed border-[var(--border-default)] rounded-xl bg-[var(--bg-surface)]">
+        <div className="w-16 h-16 mx-auto mb-4 bg-[var(--primary-muted)] text-[var(--primary)] rounded-full flex items-center justify-center">
+          <Clock size={32} />
+        </div>
+        <h3 className="text-lg font-bold text-[var(--text-primary)]">No hay órdenes de compra</h3>
+        <p className="text-[var(--text-secondary)] mt-1 max-w-sm mx-auto">
+          No encontramos órdenes que coincidan con los filtros seleccionados.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="overflow-x-auto rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)]">
+      <table className="w-full text-left border-collapse">
+        <thead>
+          <tr className="bg-[var(--bg-subtle)] border-b border-[var(--border-default)]">
+            <th className="p-3 text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider">Correlativo</th>
+            <th className="p-3 text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider">Estado</th>
+            <th className="p-3 text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider hidden md:table-cell">Proyecto</th>
+            <th className="p-3 text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider hidden lg:table-cell">Proveedor</th>
+            <th className="p-3 text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider">Fecha</th>
+            <th className="p-3 text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider text-right">Monto</th>
+            <th className="p-3 text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider text-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-[var(--border-subtle)]">
+          {ordenes.map((oc) => (
+            <tr
+              key={oc.id}
+              className="hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer group"
+              onClick={() => onSelectOC(oc)}
+            >
+              <td className="p-3 text-sm font-medium text-[var(--text-primary)]">
+                {oc.numero || "Borrador"}
+              </td>
+              <td className="p-3">
+                <OCStatusBadge estado={oc.estado} />
+              </td>
+              <td className="p-3 text-sm text-[var(--text-secondary)] hidden md:table-cell truncate max-w-[150px]">
+                {oc.proyectoId} {/* Aquí iría el nombre resuelto */}
+              </td>
+              <td className="p-3 text-sm text-[var(--text-secondary)] hidden lg:table-cell truncate max-w-[200px]">
+                {oc.proveedorId} {/* Aquí iría el nombre resuelto */}
+              </td>
+              <td className="p-3 text-sm text-[var(--text-secondary)]">
+                {oc.creadoEn ? format(new Date(oc.creadoEn), "dd MMM yyyy", { locale: es }) : "N/A"}
+              </td>
+              <td className="p-3 text-sm font-bold text-[var(--text-primary)] text-right">
+                ${oc.total?.toLocaleString("es-CL")}
+              </td>
+              <td className="p-3 text-right">
+                <button
+                  className="p-1.5 text-[var(--text-muted)] hover:text-[var(--primary)] hover:bg-[var(--primary-muted)] rounded-md transition-colors opacity-0 group-hover:opacity-100"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSelectOC(oc);
+                  }}
+                >
+                  <Eye size={16} />
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

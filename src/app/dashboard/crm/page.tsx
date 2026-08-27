@@ -1,229 +1,161 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  Users2,
-  TrendingUp,
-  FileSignature,
-  FileSpreadsheet,
-  HeadphonesIcon,
-  ArrowRight,
-} from "lucide-react";
+import { Users, Briefcase, CheckCircle2, Plus, Target, FileText, ArrowRight } from "lucide-react";
+import { CRMRepository } from "@/lib/repositories/CRMRepo";
+import { PropuestaComercial } from "@/lib/domain/crm/models";
 
-// ── Paletas de acento — clases LITERALES (Tailwind JIT no genera clases
-// armadas por template string tipo `bg-${accent}-500/10`; deben existir tal
-// cual en el código fuente para que el compilador las incluya en el build). ──
-const ACCENT_CLASSES: Record<
-  string,
-  { halo: string; iconBg: string; iconText: string; iconBorder: string }
-> = {
-  blue: { halo: "bg-blue-500/5", iconBg: "bg-blue-500/10", iconText: "text-blue-500", iconBorder: "border-blue-500/20" },
-  purple: { halo: "bg-purple-500/5", iconBg: "bg-purple-500/10", iconText: "text-purple-500", iconBorder: "border-purple-500/20" },
-  amber: { halo: "bg-amber-500/5", iconBg: "bg-amber-500/10", iconText: "text-amber-500", iconBorder: "border-amber-500/20" },
-  emerald: { halo: "bg-emerald-500/5", iconBg: "bg-emerald-500/10", iconText: "text-emerald-500", iconBorder: "border-emerald-500/20" },
-  rose: { halo: "bg-rose-500/5", iconBg: "bg-rose-500/10", iconText: "text-rose-500", iconBorder: "border-rose-500/20" },
-};
+export default function ComercialHubPage() {
+  const [propuestas, setPropuestas] = useState<PropuestaComercial[]>([]);
 
-interface ModuleConfig {
-  title: string;
-  description: string;
-  href: string;
-  icon: React.ElementType;
-  accent: keyof typeof ACCENT_CLASSES;
-  normativa: string;
-  group: "comercial" | "cierre" | "postventa";
-}
+  useEffect(() => {
+    CRMRepository.getAllPropuestas().then(setPropuestas).catch(console.error);
+  }, []);
 
-const MODULES: ModuleConfig[] = [
-  {
-    title: "Clientes y Prospectos",
-    description: "Base de datos de clientes, prospectos y su información de contacto.",
-    href: "/dashboard/crm/clientes",
-    icon: Users2,
-    accent: "blue",
-    normativa: "Gestión de Cartera",
-    group: "comercial",
-  },
-  {
-    title: "Embudo de Ventas",
-    description: "Pipeline visual de oportunidades: lead, contacto, negociación y cierre.",
-    href: "/dashboard/crm/pipeline",
-    icon: TrendingUp,
-    accent: "purple",
-    normativa: "Pipeline Comercial",
-    group: "comercial",
-  },
-  {
-    title: "Cotizaciones y Propuestas",
-    description: "Generador de propuestas comerciales y seguimiento de aceptación.",
-    href: "/dashboard/crm/propuestas",
-    icon: FileSpreadsheet,
-    accent: "amber",
-    normativa: "Propuestas Comerciales",
-    group: "cierre",
-  },
-  {
-    title: "Contratos de Venta",
-    description: "Contratos firmados con clientes: montos, vigencia y estado de liquidación.",
-    href: "/dashboard/crm/contratos",
-    icon: FileSignature,
-    accent: "emerald",
-    normativa: "Gestión Contractual",
-    group: "cierre",
-  },
-  {
-    title: "Postventa",
-    description: "Tickets, reclamos y garantías de construcción por unidad entregada.",
-    href: "/dashboard/crm/postventa",
-    icon: HeadphonesIcon,
-    accent: "rose",
-    normativa: "Art. 18 LGUC",
-    group: "postventa",
-  },
-];
+  const aprobadas = propuestas.filter(p => p.estado === "APROBADA");
+  const enviadas = propuestas.filter(p => p.estado === "ENVIADA");
+  
+  const dineroAprobado = aprobadas.reduce((acc, p) => acc + (p.precioVenta || 0), 0);
+  const dineroPipeline = enviadas.reduce((acc, p) => acc + (p.precioVenta || 0), 0);
 
-const GROUPS = [
-  { id: "comercial", label: "Gestión Comercial", description: "Cartera de clientes y embudo de ventas" },
-  { id: "cierre", label: "Cierre de Venta", description: "Propuestas y contratos firmados" },
-  { id: "postventa", label: "Servicio al Cliente", description: "Garantías y tickets de postventa" },
-] as const;
+  const formatMoney = (amount: number) => 
+    new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(amount);
 
-// ── Componente Tarjeta de Módulo ──────────────────────────────────────────────
+  const formatearFecha = (iso: string) => {
+    return new Date(iso).toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric' });
+  };
 
-function ModuleCard({ mod, index }: { mod: ModuleConfig; index: number }) {
-  const Icon = mod.icon;
-  const accent = ACCENT_CLASSES[mod.accent];
+  const getEstadoBadge = (estado: string) => {
+    switch(estado) {
+      case "APROBADA": return <span className="px-2.5 py-1 text-[10px] font-bold rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">APROBADA</span>;
+      case "ENVIADA": return <span className="px-2.5 py-1 text-[10px] font-bold rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">ENVIADA (PENDIENTE)</span>;
+      case "RECHAZADA": return <span className="px-2.5 py-1 text-[10px] font-bold rounded-full bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20">RECHAZADA</span>;
+      default: return <span className="px-2.5 py-1 text-[10px] font-bold rounded-full bg-zinc-500/10 text-zinc-600 dark:text-zinc-400 border border-zinc-500/20">EN BORRADOR</span>;
+    }
+  };
 
   return (
-    <Link
-      href={mod.href}
-      className="group relative flex flex-col justify-between p-5 rounded-2xl transition-all duration-500 bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:shadow-xl overflow-hidden hover:-translate-y-1"
-    >
-      <div className={`absolute inset-0 ${accent.halo} opacity-0 group-hover:opacity-100 transition-opacity duration-500`} />
-
-      <div className="relative z-10 flex items-start justify-between mb-6">
-        <div className={`w-10 h-10 rounded-xl flex items-center justify-center border ${accent.iconBg} ${accent.iconText} ${accent.iconBorder} group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 shadow-inner`}>
-          <Icon size={18} strokeWidth={2} />
-        </div>
-        <span className="font-mono text-[10px] font-black tracking-[0.2em] text-[var(--text-muted)] opacity-60">
-          {String(index).padStart(2, "0")}
-        </span>
+    <div className="flex flex-col gap-8 p-6 md:p-12 min-h-[100dvh] relative overflow-hidden bg-zinc-50 dark:bg-[#050505]">
+      
+      {/* Background glow */}
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-[1000px] h-[500px] opacity-20 pointer-events-none">
+        <div className="absolute inset-0 bg-gradient-to-b from-purple-500/20 via-transparent to-transparent blur-3xl rounded-full" />
       </div>
 
-      <div className="relative z-10">
-        <h3 className="font-sora text-base font-bold tracking-tight text-[var(--text-primary)] mb-1.5 group-hover:text-[var(--primary)] transition-colors">
-          {mod.title}
-        </h3>
-        <p className="text-xs text-[var(--text-secondary)] leading-relaxed font-medium">
-          {mod.description}
-        </p>
-
-        <div className="mt-4 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3.5">
-          <div className="flex items-center gap-1.5 text-[9px] font-bold tracking-wider uppercase text-[var(--text-muted)]">
-            <Users2 size={10} className="text-[var(--text-muted)]" />
-            {mod.normativa}
-          </div>
-          <div className="w-7 h-7 rounded-full bg-[var(--bg-elevated)] flex items-center justify-center border border-[var(--border-subtle)] group-hover:bg-[var(--primary)] group-hover:border-[var(--primary)] transition-colors">
-            <ArrowRight size={12} className="text-[var(--text-secondary)] group-hover:text-white transition-colors" />
-          </div>
-        </div>
-      </div>
-    </Link>
-  );
-}
-
-// ── Componente principal ──────────────────────────────────────────────────────
-
-export default function CrmHubPage() {
-  return (
-    <div className="min-h-screen max-w-[1400px] mx-auto px-6 md:px-12 pb-24 pt-12">
-      <div className="mb-16 md:mb-20">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="relative flex items-center justify-center w-8 h-8 rounded-xl bg-purple-500/10 border border-purple-500/20">
-            <div className="absolute inset-0 bg-purple-500 rounded-xl blur-md opacity-20" />
-            <Users2 size={16} className="text-purple-500 relative z-10" />
-          </div>
-          <span className="text-[11px] font-black uppercase tracking-[0.25em] text-[var(--text-muted)]">
-            Centro de Operaciones / Módulo Principal
-          </span>
-        </div>
-
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
-          <div className="max-w-3xl">
-            <h1 className="text-5xl md:text-6xl lg:text-7xl font-black tracking-tighter leading-[1.1] text-[var(--text-primary)] mb-6 font-sora">
-              Comercial{" "}
-              <span className="italic font-serif font-normal text-purple-500 relative">
-                (CRM)
-                <div className="absolute -bottom-2 left-0 right-0 h-1 bg-gradient-to-r from-purple-500 to-transparent rounded-full" />
-              </span>
+      <div className="max-w-[1400px] mx-auto w-full relative z-10 space-y-12">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/[0.03] dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.05] mb-6">
+              <span className="w-1.5 h-1.5 rounded-full bg-purple-500 animate-pulse" />
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-500 dark:text-zinc-400">
+                Centro de Operaciones
+              </p>
+            </div>
+            
+            <h1 className="text-4xl md:text-5xl font-black text-zinc-900 dark:text-white m-0 tracking-tighter">
+              Cotizador <span className="text-purple-500 font-serif italic font-normal">Inteligente</span>
             </h1>
-            <p className="text-base md:text-lg text-[var(--text-secondary)] leading-relaxed font-medium">
-              Ventas y atención a clientes. Cartera de prospectos, embudo de ventas, propuestas comerciales, contratos firmados y gestión de postventa.
+            <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-4 max-w-xl leading-relaxed font-medium">
+              Motor de propuestas comerciales para clientes privados. Crea cotizaciones en minutos utilizando APUs e Inteligencia Artificial.
             </p>
           </div>
 
-          <div className="hidden lg:flex items-center gap-4 bg-[var(--bg-surface)] p-5 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
-            <div className="text-right">
-              <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Módulos Activos</div>
-              <div className="text-2xl font-black text-[var(--text-primary)]">{MODULES.length}<span className="text-sm font-medium text-[var(--text-muted)] ml-1">/{MODULES.length}</span></div>
+          <Link 
+            href="/dashboard/crm/nueva"
+            className="flex items-center justify-center gap-2 bg-purple-600 hover:bg-purple-700 text-white font-bold px-6 py-3.5 rounded-xl transition-all shadow-lg shadow-purple-500/20 whitespace-nowrap"
+          >
+            <Plus size={18} />
+            NUEVA COTIZACIÓN CON IA
+          </Link>
+        </div>
+
+        {/* KPIs Reales */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="bg-white dark:bg-zinc-900/50 p-6 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-sm">
+            <h3 className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-2">Total Propuestas</h3>
+            <p className="text-3xl font-black text-zinc-900 dark:text-white">{propuestas.length}</p>
+          </div>
+          
+          <div className="bg-white dark:bg-zinc-900/50 p-6 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-sm">
+            <h3 className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-2 flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-blue-500"></span> Pipeline Activo
+            </h3>
+            <p className="text-3xl font-black text-zinc-900 dark:text-white">{formatMoney(dineroPipeline)}</p>
+            <p className="text-xs text-zinc-500 mt-1">{enviadas.length} en negociación</p>
+          </div>
+
+          <div className="bg-emerald-50 dark:bg-emerald-950/20 p-6 rounded-2xl border border-emerald-200 dark:border-emerald-900/30 shadow-sm relative overflow-hidden">
+            <div className="absolute right-0 top-0 opacity-10 translate-x-4 -translate-y-4">
+              <CheckCircle2 size={100} />
             </div>
-            <div className="w-px h-12 bg-[var(--border-subtle)]" />
-            <div className="text-left">
-              <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Estado del Sistema</div>
-              <div className="flex items-center gap-2 text-sm font-bold text-emerald-500 bg-emerald-500/10 px-3 py-1 rounded-lg">
-                <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
-                Ventas Activas
-              </div>
-            </div>
+            <h3 className="text-[11px] font-bold text-emerald-600 dark:text-emerald-500 uppercase tracking-wider mb-2">Negocios Ganados</h3>
+            <p className="text-3xl font-black text-emerald-700 dark:text-emerald-400">{formatMoney(dineroAprobado)}</p>
+            <p className="text-xs text-emerald-600/70 dark:text-emerald-500/70 mt-1">{aprobadas.length} obras aprobadas</p>
           </div>
         </div>
-      </div>
 
-      <div className="space-y-16 md:space-y-24">
-        {GROUPS.map((group, gIdx) => {
-          const groupModules = MODULES.filter((m) => m.group === group.id);
-          const groupNumber = String(gIdx + 1).padStart(2, "0");
-
-          return (
-            <div key={group.id} className="relative">
-              <div className="hidden lg:block absolute left-[31px] top-24 bottom-[-60px] w-px bg-gradient-to-b from-[var(--border-strong)] to-transparent opacity-20" />
-
-              <div className="flex flex-col lg:flex-row gap-8 lg:gap-16">
-
-                <div className="lg:w-1/4 shrink-0 relative z-10">
-                  <div className="sticky top-24">
-                    <div className="flex items-center gap-4 mb-4">
-                      <div className="w-16 h-16 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center shadow-inner font-mono text-xl font-black text-purple-500">
-                        {groupNumber}
-                      </div>
-                      <div className="h-px flex-1 bg-[var(--border-subtle)] lg:hidden" />
-                    </div>
-                    <h2 className="font-sora text-2xl font-black tracking-tight text-[var(--text-primary)] mb-3 leading-tight">
-                      {group.label}
-                    </h2>
-                    <p className="text-sm text-[var(--text-secondary)] leading-relaxed font-medium">
-                      {group.description}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="lg:w-3/4">
-                  <div className="grid gap-6 grid-cols-1 md:grid-cols-2">
-                    {groupModules.map((mod) => (
-                      <ModuleCard
-                        key={mod.href}
-                        mod={mod}
-                        index={MODULES.indexOf(mod) + 1}
-                      />
-                    ))}
-                  </div>
-                </div>
-
-              </div>
+        {/* Historial de Propuestas */}
+        <div className="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-sm overflow-hidden">
+          <div className="p-5 border-b border-zinc-100 dark:border-zinc-800 flex justify-between items-center">
+            <h2 className="text-sm font-bold flex items-center gap-2">
+              <FileText size={16} className="text-zinc-400" /> Historial de Cotizaciones
+            </h2>
+          </div>
+          
+          {propuestas.length === 0 ? (
+            <div className="p-12 text-center flex flex-col items-center">
+              <Target size={48} className="text-zinc-200 dark:text-zinc-800 mb-4" />
+              <p className="text-zinc-500 font-medium mb-2">Aún no hay propuestas comerciales</p>
+              <p className="text-xs text-zinc-400 mb-6">Empieza a enviar cotizaciones a tus clientes privados de forma inteligente.</p>
+              <Link href="/dashboard/crm/nueva" className="text-xs font-bold text-purple-500 hover:text-purple-600 underline underline-offset-4">Crear mi primera cotización</Link>
             </div>
-          );
-        })}
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm text-left">
+                <thead className="text-xs text-zinc-500 bg-zinc-50 dark:bg-zinc-950/50">
+                  <tr>
+                    <th className="px-6 py-4 font-medium">Cliente</th>
+                    <th className="px-6 py-4 font-medium">Descripción</th>
+                    <th className="px-6 py-4 font-medium text-right">Monto Venta</th>
+                    <th className="px-6 py-4 font-medium text-center">Estado</th>
+                    <th className="px-6 py-4 font-medium">Fecha</th>
+                    <th className="px-6 py-4 font-medium"></th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                  {propuestas.map(p => (
+                    <tr key={p.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors group">
+                      <td className="px-6 py-4">
+                        <p className="font-bold text-zinc-900 dark:text-zinc-100">{p.cliente.nombre}</p>
+                        <p className="text-xs text-zinc-500">{p.cliente.contacto}</p>
+                      </td>
+                      <td className="px-6 py-4">
+                        <p className="line-clamp-2 max-w-xs text-xs text-zinc-600 dark:text-zinc-400">{p.descripcion}</p>
+                      </td>
+                      <td className="px-6 py-4 text-right font-mono font-medium">
+                        {formatMoney(p.precioVenta)}
+                      </td>
+                      <td className="px-6 py-4 text-center">
+                        {getEstadoBadge(p.estado)}
+                      </td>
+                      <td className="px-6 py-4 text-xs text-zinc-500">
+                        {formatearFecha(p.creadoEn)}
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <button className="text-purple-500 opacity-0 group-hover:opacity-100 transition-opacity p-2 hover:bg-purple-50 dark:hover:bg-purple-900/20 rounded-lg">
+                          <ArrowRight size={16} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
       </div>
     </div>
   );

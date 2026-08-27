@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ShoppingCart,
@@ -26,16 +26,19 @@ import { useOrdenesCompra } from "@/hooks/useOrdenesCompra";
 import { useProveedores } from "@/hooks/useProveedores";
 import { usePermissions } from "@/hooks/usePermissions";
 import { formatearMonto } from "@/lib/services/abastecimientoService";
-import { printOC } from "@/lib/utils/ocPrint";
-import type {
+import {
   OrdenCompra,
   EstadoOC,
   ItemOC,
   MonedaOC,
 } from "@/types/abastecimiento";
-import { ESTADO_OC_LABELS, ESTADO_OC_COLOR } from "@/types/abastecimiento";
+import { ESTADO_OC_LABELS } from "@/types/abastecimiento";
 import { useAuth } from "@/contexts/AuthContext";
 import RecepcionOCModal from "@/components/finanzas/RecepcionOCModal";
+import { DataGridOC } from "@/components/abastecimiento/oc/DataGridOC";
+import { OCSlideOver } from "@/components/abastecimiento/oc/OCSlideOver";
+import { QuickFiltersBar } from "@/components/abastecimiento/oc/QuickFiltersBar";
+import { BackLink } from "@/components/kernel/BackLink";
 
 // ── Tipos del wizard ──────────────────────────────────────────────────────────
 
@@ -138,9 +141,12 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-// ── Página principal ──────────────────────────────────────────────────────────
+import { useSearchParams } from "next/navigation";
 
 export default function OrdenesCompraPage() {
+  const searchParams = useSearchParams();
+  const currentTab = searchParams.get("tab") || "todas";
+
   const {
     ordenes,
     loading,
@@ -170,6 +176,9 @@ export default function OrdenesCompraPage() {
    */
   const [ocRecibiendo, setOcRecibiendo] = useState<OrdenCompra | null>(null);
 
+  // Drawer OC State
+  const [selectedOC, setSelectedOC] = useState<OrdenCompra | null>(null);
+
   // ── KPIs ──────────────────────────────────────────────────────────────────
   const mesActual = new Date().getMonth();
   const ocMes = ordenes.filter(
@@ -184,12 +193,21 @@ export default function OrdenesCompraPage() {
   const recibidas = ordenes.filter((o) => o.estado === "RECEPCIONADA").length;
 
   // ── Filtro ────────────────────────────────────────────────────────────────
-  const filtradas = ordenes.filter(
-    (o) =>
+  const filtradas = ordenes.filter((o) => {
+    // 1. Filtrar por búsqueda
+    const matchesSearch =
       !search ||
-      o.numero.toLowerCase().includes(search.toLowerCase()) ||
-      o.proveedorNombre.toLowerCase().includes(search.toLowerCase()),
-  );
+      o.numero?.toLowerCase().includes(search.toLowerCase()) ||
+      o.proveedorNombre?.toLowerCase().includes(search.toLowerCase());
+
+    // 2. Filtrar por tab
+    let matchesTab = true;
+    if (currentTab === "pendientes") matchesTab = o.estado === "PENDIENTE_APROBACION";
+    if (currentTab === "aprobadas") matchesTab = o.estado === "APROBADA";
+    if (currentTab === "rechazadas") matchesTab = o.estado === "ANULADA";
+
+    return matchesSearch && matchesTab;
+  });
 
   // ── Wizard helpers ────────────────────────────────────────────────────────
   const addItem = () =>
@@ -278,14 +296,14 @@ export default function OrdenesCompraPage() {
   };
 
   return (
-    <div style={{ padding: 24, minHeight: "100vh", background: "transparent" }}>
+    <div style={{ padding: 24, minHeight: "100vh", background: "transparent", display: "flex", flexDirection: "column", gap: "24px" }}>
+      <BackLink href="/dashboard/abastecimiento" label="Volver a Abastecimiento" />
       {/* Header */}
       <div
         style={{
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          marginBottom: 24,
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -423,177 +441,40 @@ export default function OrdenesCompraPage() {
       )}
 
       {/* Lista de OC */}
-      {loading ? (
-        <div style={{ display: "flex", justifyContent: "center", padding: 60 }}>
-          <Loader2
-            size={24}
-            style={{
-              color: "var(--primary)",
-              animation: "spin 1s linear infinite",
-            }}
-          />
-        </div>
-      ) : filtradas.length === 0 ? (
-        <div style={{ textAlign: "center", padding: "60px 20px" }}>
-          <FileText
-            size={40}
-            style={{
-              color: "var(--text-muted)",
-              margin: "0 auto 12px",
-              display: "block",
-            }}
-          />
-          <p style={{ color: "var(--text-muted)", fontSize: 14, margin: 0 }}>
-            No hay órdenes de compra
-          </p>
-        </div>
-      ) : (
-        <AnimatePresence>
-          {filtradas.map((oc, i) => (
-            <motion.div
-              key={oc.id}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.15, delay: i * 0.02 }}
-              style={{ marginBottom: 8 }}
-            >
-              <div
-                style={{
-                  background: "var(--bg-card, #ffffff)",
-                  border: "1px solid var(--border-default)",
-                  borderRadius: 16,
-                  padding: "12px 18px",
-                  boxShadow: "0 1px 4px rgba(27,54,93,0.06)",
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  {/* Número OC */}
-                  <div
-                    style={{
-                      fontFamily: "var(--font-mono)",
-                      fontSize: 12,
-                      fontWeight: 700,
-                      color: "var(--primary)",
-                      flexShrink: 0,
-                      minWidth: 110,
-                    }}
-                  >
-                    {oc.numero}
-                  </div>
+      <div className="mb-4">
+        {/* FIX: useSearchParams() dentro de QuickFiltersBar requiere un boundary
+            de Suspense — de lo contrario `next build` falla al prerenderizar
+            esta página ("useSearchParams() should be wrapped in a suspense
+            boundary"). */}
+        <Suspense fallback={null}>
+          <QuickFiltersBar />
+        </Suspense>
+      </div>
+      
+      <DataGridOC 
+        ordenes={filtradas} 
+        loading={loading} 
+        onSelectOC={(oc) => setSelectedOC(oc)} 
+      />
 
-                  {/* Proveedor + fecha */}
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div
-                      style={{
-                        fontSize: 13,
-                        fontWeight: 600,
-                        color: "var(--text-primary)",
-                        whiteSpace: "nowrap",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                      }}
-                    >
-                      {oc.proveedorNombre}
-                    </div>
-                    <div style={{ fontSize: 11, color: "var(--text-muted)" }}>
-                      {new Date(oc.creadoEn).toLocaleDateString("es-CL")}
-                    </div>
-                  </div>
-
-                  {/* Total */}
-                  <div
-                    style={{
-                      fontFamily: "var(--font-mono)",
-                      fontSize: 13,
-                      fontWeight: 700,
-                      color: "var(--text-primary)",
-                      flexShrink: 0,
-                    }}
-                  >
-                    {formatearMonto(oc.total, oc.moneda)}
-                  </div>
-
-                  {/* Estado */}
-                  <span
-                    style={{
-                      fontSize: 11,
-                      fontWeight: 600,
-                      padding: "3px 8px",
-                      borderRadius: 99,
-                      flexShrink: 0,
-                      background: ESTADO_OC_COLOR[oc.estado] + "18",
-                      color: ESTADO_OC_COLOR[oc.estado],
-                      border: "1px solid " + ESTADO_OC_COLOR[oc.estado] + "30",
-                    }}
-                  >
-                    {ESTADO_OC_LABELS[oc.estado]}
-                  </span>
-
-                  {/* Acciones */}
-                  <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-                    {transicionesDisponibles(oc)
-                      .slice(0, 2)
-                      .map((t) => (
-                        <button
-                          key={t}
-                          onClick={() => {
-                            // FIX 07-ago-2026 — recepcionar NO es cambiar un
-                            // estado. Antes este botón llamaba a
-                            // actualizarEstado(oc.id, "RECEPCIONADA"), que solo
-                            // reescribe el string del estado: la OC quedaba
-                            // marcada como recibida pero el material NUNCA
-                            // entraba a bodega ni se imputaba el costo. Stock y
-                            // contabilidad quedaban desincronizados en silencio,
-                            // y sin vuelta atrás (RECEPCIONADA es terminal).
-                            //
-                            // Ahora abre la recepción conforme, que registra
-                            // cantidades reales (admite parciales) y ejecuta
-                            // procesarRecepcionOC: stock + movimientos de
-                            // auditoría + cierre de la OC, todo en un writeBatch.
-                            if (t === "RECEPCIONADA") {
-                              setOcRecibiendo(oc);
-                              return;
-                            }
-                            void actualizarEstado(oc.id, t);
-                          }}
-                          style={{
-                            padding: "4px 8px",
-                            borderRadius: 6,
-                            fontSize: 10,
-                            cursor: "pointer",
-                            border: "1px solid var(--border-default)",
-                            background: "var(--bg-elevated)",
-                            color: "var(--text-secondary)",
-                            fontWeight: 600,
-                          }}
-                        >
-                          {ESTADO_OC_LABELS[t]}
-                        </button>
-                      ))}
-                    <button
-                      onClick={() => printOC(oc)}
-                      title="Imprimir OC"
-                      style={{
-                        padding: "4px 7px",
-                        borderRadius: 6,
-                        border: "1px solid var(--border-default)",
-                        background: "var(--bg-elevated)",
-                        color: "var(--text-muted)",
-                        cursor: "pointer",
-                        display: "flex",
-                        alignItems: "center",
-                      }}
-                    >
-                      <Printer size={12} />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          ))}
-        </AnimatePresence>
-      )}
+      {/* Drawer de Detalle */}
+      <OCSlideOver 
+        oc={selectedOC} 
+        isOpen={!!selectedOC} 
+        onClose={() => setSelectedOC(null)} 
+        onAprobar={(id) => {
+          actualizarEstado(id, "APROBADA");
+          setSelectedOC(null);
+        }}
+        onRechazar={(id) => {
+          actualizarEstado(id, "ANULADA");
+          setSelectedOC(null);
+        }}
+        onRecepcionar={(oc) => {
+          setOcRecibiendo(oc);
+          setSelectedOC(null);
+        }}
+      />
 
       {/* ── Modal wizard ── */}
       <Dialog open={modalOpen} onOpenChange={(open) => !open && closeModal()}>

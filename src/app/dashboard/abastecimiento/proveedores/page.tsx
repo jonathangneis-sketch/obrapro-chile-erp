@@ -31,13 +31,11 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useProveedores } from "@/hooks/useProveedores";
+import { useScorecardProveedores } from "@/hooks/useScorecardProveedores";
 import { validarRUT, formatearRUT } from "@/lib/services/abastecimientoService";
-import type {
-  Proveedor,
-  EspecialidadProveedor,
-  EstadoProveedor,
-} from "@/types/abastecimiento";
-import { ESPECIALIDAD_LABELS } from "@/types/abastecimiento";
+import { Proveedor, EspecialidadProveedor, EstadoProveedor, ESPECIALIDAD_LABELS } from "@/types/abastecimiento";
+import { BackLink } from "@/components/kernel/BackLink";
+import { ScorecardChip, ScorecardDetalle } from "@/components/abastecimiento/proveedores/ScorecardResumen";
 
 // ── Schema Zod ────────────────────────────────────────────────────────────────
 
@@ -227,9 +225,18 @@ export default function ProveedoresPage() {
     filtros,
     setFiltros,
     crear,
+    actualizar,
     evaluar,
     eliminar,
   } = useProveedores();
+
+  // Score medido a partir de recepciones de OC reales, junto a la
+  // calificación manual de estrellas — no la reemplaza (ver cabecera de
+  // `scorecardProveedor.ts`). Se calcula sobre el proyecto activo: no existe
+  // hoy una forma de leer movimientos de bodega de todos los proyectos de la
+  // organización de una sola vez (ver comentario en el hook).
+  const { scorecards, proyectoId: proyectoScorecard } =
+    useScorecardProveedores(proveedores);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [detalle, setDetalle] = useState<Proveedor | null>(null);
@@ -237,6 +244,32 @@ export default function ProveedoresPage() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [form, setForm] = useState<FormData>(emptyForm());
   const [errors, setErrors] = useState<FormErrors>({});
+  // Antes solo existía alta: el repositorio y el hook ya soportaban
+  // `actualizar()`, pero ningún botón de esta página lo invocaba, así que un
+  // proveedor mal cargado (RUT, contacto) no se podía corregir (hallazgo de
+  // auditoría 2026-08-19). `editandoId` !== null reusa el mismo modal/form
+  // en modo edición en vez de duplicar el formulario.
+  const [editandoId, setEditandoId] = useState<string | null>(null);
+
+  const formFromProveedor = (p: Proveedor): FormData => ({
+    razonSocial: p.razonSocial,
+    rut: p.rut,
+    giro: p.giro,
+    especialidades: p.especialidades,
+    condicionesPago: p.condicionesPago,
+    contactoNombre: p.contacto.nombre,
+    contactoEmail: p.contacto.email,
+    contactoTelefono: p.contacto.telefono,
+    direccionComuna: p.direccion.comuna,
+  });
+
+  const abrirEdicion = (p: Proveedor) => {
+    setForm(formFromProveedor(p));
+    setErrors({});
+    setSaveError(null);
+    setEditandoId(p.id);
+    setModalOpen(true);
+  };
 
   const set = (field: keyof FormData, value: unknown) =>
     setForm((f) => ({ ...f, [field]: value }));
@@ -262,27 +295,33 @@ export default function ProveedoresPage() {
     setSaving(true);
     setSaveError(null);
     try {
-      await crear({
+      const datosBase = {
         razonSocial: form.razonSocial,
         rut: formatearRUT(form.rut),
         giro: form.giro,
         especialidades: form.especialidades as EspecialidadProveedor[],
         condicionesPago: form.condicionesPago,
-        estado: "activo",
         contacto: {
           nombre: form.contactoNombre,
           email: form.contactoEmail,
           telefono: form.contactoTelefono ?? "",
         },
         direccion: {
-          calle: "",
+          calle: editandoId ? (detalle?.direccion.calle ?? "") : "",
           comuna: form.direccionComuna ?? "",
-          region: "",
+          region: editandoId ? (detalle?.direccion.region ?? "") : "",
         },
-      });
+      };
+      if (editandoId) {
+        await actualizar(editandoId, datosBase);
+        setDetalle((p) => (p && p.id === editandoId ? { ...p, ...datosBase } : p));
+      } else {
+        await crear({ ...datosBase, estado: "activo" });
+      }
       setModalOpen(false);
       setForm(emptyForm());
       setErrors({});
+      setEditandoId(null);
     } catch (e) {
       setSaveError((e as Error).message);
     } finally {
@@ -294,17 +333,18 @@ export default function ProveedoresPage() {
     setModalOpen(false);
     setForm(emptyForm());
     setErrors({});
+    setEditandoId(null);
   };
 
   return (
-    <div style={{ padding: 24, minHeight: "100vh", background: "transparent" }}>
+    <div style={{ padding: 24, minHeight: "100vh", background: "transparent", display: "flex", flexDirection: "column", gap: "24px" }}>
+      <BackLink href="/dashboard/abastecimiento" label="Volver a Abastecimiento" />
       {/* Header */}
       <div
         style={{
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          marginBottom: 24,
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -565,6 +605,11 @@ export default function ProveedoresPage() {
                     </div>
                   </div>
 
+                  {/* Score medido (cumplimiento de plazo + completitud) */}
+                  <div style={{ flexShrink: 0 }}>
+                    <ScorecardChip scorecard={scorecards[prov.id]} />
+                  </div>
+
                   {/* Estado */}
                   <span
                     style={{
@@ -599,7 +644,7 @@ export default function ProveedoresPage() {
         >
           <DialogHeader>
             <DialogTitle style={{ color: "var(--text-primary)" }}>
-              Nuevo Proveedor
+              {editandoId ? "Editar Proveedor" : "Nuevo Proveedor"}
             </DialogTitle>
           </DialogHeader>
           <form
@@ -777,7 +822,7 @@ export default function ProveedoresPage() {
                 ) : (
                   <Plus size={14} />
                 )}
-                {saving ? "Guardando…" : "Crear Proveedor"}
+                {saving ? "Guardando…" : editandoId ? "Guardar Cambios" : "Crear Proveedor"}
               </button>
             </DialogFooter>
           </form>
@@ -845,6 +890,31 @@ export default function ProveedoresPage() {
                   value={detalle.condicionesPago}
                 />
 
+                {/* Score medido (cumplimiento de plazo, completitud) */}
+                <div
+                  style={{
+                    paddingTop: 14,
+                    borderTop: "1px solid var(--border-subtle)",
+                  }}
+                >
+                  <p style={labelSt}>Desempeño medido</p>
+                  <div style={{ marginTop: 8 }}>
+                    <ScorecardDetalle scorecard={scorecards[detalle.id]} />
+                  </div>
+                  {!proyectoScorecard && (
+                    <p
+                      style={{
+                        fontSize: 11,
+                        color: "var(--text-muted)",
+                        marginTop: 6,
+                      }}
+                    >
+                      Elige un proyecto para calcular el desempeño medido a
+                      partir de sus recepciones de OC.
+                    </p>
+                  )}
+                </div>
+
                 {/* Evaluación */}
                 <div
                   style={{
@@ -890,24 +960,39 @@ export default function ProveedoresPage() {
                   </div>
                 </div>
 
-                <button
-                  onClick={async () => {
-                    await eliminar(detalle.id);
-                    setDetalle(null);
-                  }}
-                  style={{
-                    marginTop: 20,
-                    padding: "8px 14px",
-                    borderRadius: 8,
-                    border: "1px solid #dc2626",
-                    background: "transparent",
-                    color: "#dc2626",
-                    fontSize: 12,
-                    cursor: "pointer",
-                  }}
-                >
-                  Bloquear proveedor
-                </button>
+                <div style={{ display: "flex", gap: 10, marginTop: 20 }}>
+                  <button
+                    onClick={() => abrirEdicion(detalle)}
+                    style={{
+                      padding: "8px 14px",
+                      borderRadius: 8,
+                      border: "1px solid var(--border-default)",
+                      background: "transparent",
+                      color: "var(--text-primary)",
+                      fontSize: 12,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Editar
+                  </button>
+                  <button
+                    onClick={async () => {
+                      await eliminar(detalle.id);
+                      setDetalle(null);
+                    }}
+                    style={{
+                      padding: "8px 14px",
+                      borderRadius: 8,
+                      border: "1px solid #dc2626",
+                      background: "transparent",
+                      color: "#dc2626",
+                      fontSize: 12,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Bloquear proveedor
+                  </button>
+                </div>
               </div>
             </>
           )}

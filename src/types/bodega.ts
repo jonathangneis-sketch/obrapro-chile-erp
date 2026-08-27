@@ -40,6 +40,25 @@ export interface ItemBodega {
   stockActual: number;
   stockCritico: number; // alerta cuando stockActual <= stockCritico
   precioUnitarioRef: number; // precio de referencia (última OC)
+  /**
+   * Costo promedio ponderado móvil (PPM) del stock existente.
+   *
+   * ── Por qué no basta `precioUnitarioRef` (ago-2026) ─────────────────────
+   * `precioUnitarioRef` es el precio de la ÚLTIMA compra, y usarlo para
+   * valorizar el inventario produce un error que crece justo cuando más
+   * importa: comprar 10 sacos caros de urgencia revalorizaba los 1.000 sacos
+   * baratos que ya estaban en bodega, inflando el inventario y el costo
+   * imputado a las partidas sin que hubiera entrado un peso de valor.
+   *
+   * `costoPromedio` lo recalcula `recalcularCostoPromedio()` en cada
+   * recepción (ver `src/lib/domain/abastecimiento/costeoInventario.ts`) y es
+   * la base correcta para valorizar y para imputar costo a las partidas.
+   *
+   * Opcional: los ítems anteriores a esta fecha no lo tienen. La vista de
+   * Inventario Valorizado cae a `precioUnitarioRef` para esos y los marca
+   * explícitamente como "costo estimado" en vez de mezclarlos en silencio.
+   */
+  costoPromedio?: number;
   ocReferencia?: string; // última OC que abasteció este ítem
   partidasVinculadas: string[]; // IDs de partidas APU que consumen este material
   categoria?: string; // "hormigón", "acero", "eléctrico", etc.

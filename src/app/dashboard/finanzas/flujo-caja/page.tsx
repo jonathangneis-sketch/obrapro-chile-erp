@@ -207,7 +207,7 @@ function FlujoCajaModule() {
       }
     };
     void fetchData();
-  }, [user, sesion]);
+  }, [user?.uid, sesion?.organizationId]);
 
   // ── Pendientes ordenadas por vencimiento ───────────────────────────────────
   const pendientesOrdenadas = useMemo(() => {

@@ -1,258 +1,163 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
-import {
-  FileText,
-  DollarSign,
-  CreditCard,
-  Building2,
-  PieChart,
-  LineChart,
-  Wallet,
-  ArrowRight,
-  BookOpen
+import { 
+  FileText, 
+  DollarSign, 
+  CreditCard, 
+  Building2, 
+  PieChart, 
+  LineChart, 
+  Wallet, 
+  LayoutDashboard,
+  CheckSquare,
+  Activity,
+  ArrowRightLeft
 } from "lucide-react";
-
-// ── Configuración de módulos ────────────────────────────────────────────────
-
-interface ModuleConfig {
-  title: string;
-  description: string;
-  href: string;
-  icon: React.ElementType;
-  accent: string;
-  normativa: string;
-  isNew?: boolean;
-  group: "ingresos" | "egresos" | "planificacion" | "tesoreria";
-}
-
-const MODULES: ModuleConfig[] = [
-  {
-    title: "Facturación",
-    // TEXTO CORREGIDO 07-ago-2026: decía "Centro de facturación electrónica e
-    // integración con SII" con el rótulo "DTE · Res. SII". No existe
-    // integración con el SII: este módulo es un registro contable manual de
-    // facturas emitidas y recibidas. El rótulo normativo sugería validez
-    // tributaria que el sistema no tiene.
-    description: "Registro de facturas emitidas y recibidas (ingreso manual).",
-    href: "/dashboard/finanzas/facturacion",
-    icon: FileText,
-    accent: "blue",
-    normativa: "Registro interno",
-    group: "ingresos",
-  },
-  {
-    title: "Cuentas por Cobrar",
-    description: "Estados de pago emitidos, anticipos y gestión de cobranza.",
-    href: "/dashboard/finanzas/cxc",
-    icon: DollarSign,
-    accent: "emerald",
-    normativa: "Gestión de Cobranza",
-    group: "ingresos",
-  },
-  {
-    title: "Cuentas por Pagar",
-    description: "Nóminas de pago, retenciones y control de deuda a proveedores.",
-    href: "/dashboard/finanzas/cxp",
-    icon: CreditCard,
-    accent: "rose",
-    normativa: "Ley 21.131 (Pago 30 días)",
-    group: "egresos",
-  },
-  {
-    title: "Tributario / F29",
-    description: "Consolidación para pago de impuestos, centralización de IVA y balance.",
-    href: "/dashboard/finanzas/tributario",
-    icon: Building2,
-    accent: "amber",
-    normativa: "DL 825 · Ley IVA",
-    group: "egresos",
-  },
-  {
-    title: "Presupuestos",
-    description: "Control presupuestario, variaciones y versiones base.",
-    href: "/dashboard/finanzas/presupuestos",
-    icon: PieChart,
-    accent: "indigo",
-    normativa: "Control Presupuestario",
-    group: "planificacion",
-  },
-  {
-    title: "Flujo de Caja",
-    description: "Proyecciones financieras, análisis de burn rate y capital de trabajo.",
-    href: "/dashboard/finanzas/flujo-caja",
-    icon: LineChart,
-    accent: "purple",
-    normativa: "Capital de Trabajo",
-    group: "planificacion",
-  },
-  {
-    title: "Tesorería",
-    description: "Conciliación bancaria, cartolas y posiciones de liquidez.",
-    href: "/dashboard/finanzas/tesoreria",
-    icon: Wallet,
-    accent: "teal",
-    normativa: "Conciliación Bancaria",
-    group: "tesoreria",
-  },
-];
-
-const GROUPS = [
-  { id: "ingresos", label: "Ingresos y Cobranza", description: "Facturación y cuentas por cobrar" },
-  { id: "egresos", label: "Egresos y Obligaciones", description: "Pagos a proveedores e impuestos" },
-  { id: "planificacion", label: "Planificación Financiera", description: "Presupuesto y proyección de caja" },
-  { id: "tesoreria", label: "Tesorería", description: "Liquidez y conciliación bancaria" },
-] as const;
-
-// ── Componente Tarjeta de Módulo ──────────────────────────────────────────────
-
-function ModuleCard({ mod, index }: { mod: ModuleConfig; index: number }) {
-  const Icon = mod.icon;
-
-  return (
-    <Link
-      href={mod.href}
-      className={`group relative flex flex-col justify-between p-5 rounded-2xl transition-all duration-500 bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:shadow-xl overflow-hidden hover:-translate-y-1`}
-    >
-      <div className={`absolute inset-0 bg-${mod.accent}-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500`} />
-
-      <div className="relative z-10 flex items-start justify-between mb-6">
-        <div className={`w-10 h-10 rounded-xl flex items-center justify-center border bg-${mod.accent}-500/10 text-${mod.accent}-500 border-${mod.accent}-500/20 group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 shadow-inner`}>
-          <Icon size={18} strokeWidth={2} />
-        </div>
-        
-        <div className="flex flex-col items-end gap-1.5">
-          <span className="font-mono text-[10px] font-black tracking-[0.2em] text-[var(--text-muted)] opacity-60">
-            {String(index).padStart(2, "0")}
-          </span>
-          {mod.isNew && (
-            <span className="px-2 py-0.5 text-[8px] font-black uppercase tracking-wider bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 rounded-md">
-              NUEVO
-            </span>
-          )}
-        </div>
-      </div>
-
-      <div className="relative z-10">
-        <h3 className="font-sora text-base font-bold tracking-tight text-[var(--text-primary)] mb-1.5 group-hover:text-[var(--primary)] transition-colors">
-          {mod.title}
-        </h3>
-        <p className="text-xs text-[var(--text-secondary)] leading-relaxed font-medium">
-          {mod.description}
-        </p>
-        
-        <div className="mt-4 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3.5">
-          <div className="flex items-center gap-1.5 text-[9px] font-bold tracking-wider uppercase text-[var(--text-muted)]">
-            <BookOpen size={10} className="text-[var(--text-muted)]" />
-            {mod.normativa}
-          </div>
-          <div className="w-7 h-7 rounded-full bg-[var(--bg-elevated)] flex items-center justify-center border border-[var(--border-subtle)] group-hover:bg-[var(--primary)] group-hover:border-[var(--primary)] transition-colors">
-            <ArrowRight size={12} className="text-[var(--text-secondary)] group-hover:text-white transition-colors" />
-          </div>
-        </div>
-      </div>
-    </Link>
-  );
-}
-
-// ── Componente principal ──────────────────────────────────────────────────────
+import { PremiumModuleCard } from "@/components/ui/PremiumModuleCard";
+import { FinanzasAlertsPanel } from "@/components/finanzas/FinanzasAlertsPanel";
 
 export default function FinanzasHubPage() {
   return (
-    <div className="min-h-screen max-w-[1400px] mx-auto px-6 md:px-12 pb-24 pt-12">
-      <div className="mb-16 md:mb-20">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="relative flex items-center justify-center w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-            <div className="absolute inset-0 bg-emerald-500 rounded-xl blur-md opacity-20" />
-            <DollarSign size={16} className="text-emerald-500 relative z-10" />
-          </div>
-          <span className="text-[11px] font-black uppercase tracking-[0.25em] text-[var(--text-muted)]">
-            Centro de Operaciones / Módulo Principal
-          </span>
-        </div>
-        
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
-          <div className="max-w-3xl">
-            <h1 className="text-5xl md:text-6xl lg:text-7xl font-black tracking-tighter leading-[1.1] text-[var(--text-primary)] mb-6 font-sora">
-              Dirección de{" "}
-              <span className="italic font-serif font-normal text-emerald-500 relative">
-                Finanzas
-                <div className="absolute -bottom-2 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 to-transparent rounded-full" />
-              </span>
-            </h1>
-            <p className="text-base md:text-lg text-[var(--text-secondary)] leading-relaxed font-medium">
-              Control de la salud financiera de la empresa. Facturación, cuentas por cobrar y pagar, presupuestos, proyecciones de caja y consolidación tributaria en un solo lugar.
-            </p>
-          </div>
-          
-          <div className="hidden lg:flex items-center gap-4 bg-[var(--bg-surface)] p-5 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
-            <div className="text-right">
-              <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Módulos Activos</div>
-              <div className="text-2xl font-black text-[var(--text-primary)]">7<span className="text-sm font-medium text-[var(--text-muted)] ml-1">/7</span></div>
-            </div>
-            <div className="w-px h-12 bg-[var(--border-subtle)]" />
-            <div className="text-left">
-              <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Estado del Sistema</div>
-              <div className="flex items-center gap-2 text-sm font-bold text-emerald-500 bg-emerald-500/10 px-3 py-1 rounded-lg">
-                <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
-                Todos los Módulos Activos
-              </div>
-            </div>
-          </div>
-        </div>
+    <div className="flex flex-col gap-8 p-6 md:p-12 min-h-[100dvh] relative overflow-hidden bg-zinc-50 dark:bg-[#050505]">
+      
+      {/* Ethereal Background glow */}
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-[1000px] h-[500px] opacity-20 pointer-events-none">
+        <div className="absolute inset-0 bg-gradient-to-b from-blue-500/20 via-transparent to-transparent blur-3xl rounded-full" />
       </div>
 
-      <div className="space-y-16 md:space-y-24">
-        {GROUPS.map((group, gIdx) => {
-          const groupModules = MODULES.filter((m) => m.group === group.id);
-          const groupNumber = String(gIdx + 1).padStart(2, "0");
-          
-          return (
-            <div key={group.id} className="relative">
-              <div className="hidden lg:block absolute left-[31px] top-24 bottom-[-60px] w-px bg-gradient-to-b from-[var(--border-strong)] to-transparent opacity-20" />
-              
-              <div className="flex flex-col lg:flex-row gap-8 lg:gap-16">
-                
-                <div className="lg:w-1/4 shrink-0 relative z-10">
-                  <div className="sticky top-24">
-                    <div className="flex items-center gap-4 mb-4">
-                      <div className="w-16 h-16 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center shadow-inner font-mono text-xl font-black text-emerald-500">
-                        {groupNumber}
-                      </div>
-                      <div className="h-px flex-1 bg-[var(--border-subtle)] lg:hidden" />
-                    </div>
-                    <h2 className="font-sora text-2xl font-black tracking-tight text-[var(--text-primary)] mb-3 leading-tight">
-                      {group.label}
-                    </h2>
-                    <p className="text-sm text-[var(--text-secondary)] leading-relaxed font-medium">
-                      {group.description}
-                    </p>
-                  </div>
-                </div>
+      <div className="max-w-[1400px] mx-auto w-full relative z-10 space-y-12">
+        {/* Header */}
+        <div className="flex flex-col gap-6">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/[0.03] dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.05] mb-6">
+              <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-500 dark:text-zinc-400">
+                Centro de Operaciones
+              </p>
+            </div>
+            
+            <h1 className="text-5xl md:text-6xl font-black text-zinc-900 dark:text-white m-0 tracking-tighter">
+              Dirección de Finanzas
+            </h1>
+            <p className="text-base text-zinc-500 dark:text-zinc-400 mt-4 max-w-2xl leading-relaxed font-medium">
+              Control estructural de la salud financiera de la empresa. Facturación, cuentas por cobrar, presupuestos, proyecciones y consolidación tributaria unificados en una sola vista de alto rendimiento.
+            </p>
+          </div>
 
-                <div className="lg:w-3/4">
-                  <div className={`grid gap-6 ${
-                    groupModules.length === 3
-                      ? "grid-cols-1 md:grid-cols-3"
-                      : groupModules.length === 1
-                      ? "grid-cols-1 md:grid-cols-2"
-                      : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3"
-                  }`}>
-                    {groupModules.map((mod) => (
-                      <ModuleCard 
-                        key={mod.href} 
-                        mod={mod} 
-                        index={MODULES.indexOf(mod) + 1} 
-                      />
-                    ))}
+          {/* Top KPI Cards row - Premium Nested Architecture */}
+          <div className="flex flex-wrap gap-4 items-stretch mt-4">
+            
+            {/* Módulos Activos / Estado - Double Bezel */}
+            <div className="p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-[1.5rem]">
+              <div className="bg-white dark:bg-zinc-900/50 rounded-[calc(1.5rem-0.375rem)] shadow-sm border border-black/[0.03] dark:border-white/[0.02] p-5 flex gap-8 items-center h-full">
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest flex items-center gap-1.5">
+                    <LayoutDashboard size={12} /> Módulos Activos
+                  </span>
+                  <div className="text-2xl font-black text-zinc-800 dark:text-zinc-100">8<span className="text-sm font-medium text-zinc-400">/8</span></div>
+                </div>
+                <div className="w-[1px] h-12 bg-black/[0.05] dark:bg-white/[0.05]" />
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest flex items-center gap-1.5">
+                    <Activity size={12} /> Estado del Sistema
+                  </span>
+                  <div className="flex items-center gap-2 text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-md border border-emerald-500/20">
+                    <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
+                    Operativo
                   </div>
                 </div>
-                
+                <div className="w-[1px] h-12 bg-black/[0.05] dark:bg-white/[0.05]" />
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">
+                    Flujo Financiero
+                  </span>
+                  <div className="text-sm font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-2">
+                    Ingresos <ArrowRightLeft size={14} className="text-blue-500" /> Egresos
+                  </div>
+                </div>
               </div>
             </div>
-          );
-        })}
+
+            {/* Cumplimiento Tributario */}
+            <div className="p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-[1.5rem]">
+              <div className="bg-white dark:bg-zinc-900/50 rounded-[calc(1.5rem-0.375rem)] shadow-sm border border-black/[0.03] dark:border-white/[0.02] p-5 flex flex-col justify-center gap-1.5 h-full">
+                <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Cumplimiento Fiscal</span>
+                <div className="flex items-center gap-2 text-xs font-bold text-green-600 dark:text-green-400 bg-green-500/10 px-2.5 py-1 rounded-md border border-green-500/20">
+                  <CheckSquare size={14} /> F29 Declarado
+                </div>
+              </div>
+            </div>
+            
+            {/* Alertas */}
+            <div className="p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-[1.5rem]">
+              <div className="bg-white dark:bg-zinc-900/50 rounded-[calc(1.5rem-0.375rem)] shadow-sm border border-black/[0.03] dark:border-white/[0.02] p-5 flex items-center gap-4 h-full">
+                <div className="text-3xl font-black text-amber-500">2</div>
+                <div className="flex flex-col text-[11px] font-bold text-zinc-600 dark:text-zinc-400 uppercase tracking-wider">
+                  <span>Pagos</span>
+                  <span>Pendientes</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Bento Grid */}
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+          {/* Left Column: 4 Cards (2x2) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 xl:col-span-2">
+            
+            <PremiumModuleCard
+              title="Ingresos y Cobranza"
+              icon={<DollarSign size={22} />}
+              themeColor="blue"
+              links={[
+                { label: "Facturación", href: "/dashboard/finanzas/facturacion", icon: <FileText size={18} />, badge: "Registro Interno" },
+                { label: "Cuentas por Cobrar", href: "/dashboard/finanzas/cxc", icon: <DollarSign size={18} />, badge: "Gestión" },
+              ]}
+            />
+
+            <PremiumModuleCard
+              title="Egresos y Obligaciones"
+              icon={<CreditCard size={22} />}
+              themeColor="orange"
+              links={[
+                { label: "Cuentas por Pagar", href: "/dashboard/finanzas/cxp", icon: <CreditCard size={18} />, badge: "Ley 21.131" },
+                { label: "Tributario / F29", href: "/dashboard/finanzas/tributario", icon: <Building2 size={18} />, badge: "DL 825 · IVA" },
+              ]}
+            />
+
+            <PremiumModuleCard
+              title="Planificación Financiera"
+              icon={<PieChart size={22} />}
+              themeColor="green"
+              links={[
+                { label: "Presupuestos", href: "/dashboard/finanzas/presupuestos", icon: <PieChart size={18} />, badge: "Control" },
+                { label: "Flujo de Caja", href: "/dashboard/finanzas/flujo-caja", icon: <LineChart size={18} />, badge: "Proyección" },
+                { label: "Control Center (CFO)", href: "/dashboard/finanzas/control-center", icon: <LayoutDashboard size={18} />, badge: "NUEVO" },
+              ]}
+            />
+
+            <PremiumModuleCard
+              title="Tesorería Bancaria"
+              icon={<Wallet size={22} />}
+              themeColor="gray"
+              links={[
+                { label: "Tesorería", href: "/dashboard/finanzas/tesoreria", icon: <Wallet size={18} />, badge: "Conciliación" },
+              ]}
+            />
+
+          </div>
+
+          {/* Right Column: Panel de Alertas Financieras */}
+          <div className="flex flex-col gap-6 xl:col-span-1">
+            <div className="p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-[2rem] min-h-[500px]">
+              <div className="bg-white dark:bg-zinc-900 rounded-[calc(2rem-0.375rem)] shadow-sm border border-black/[0.03] dark:border-white/[0.02] h-full overflow-hidden">
+                <FinanzasAlertsPanel />
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

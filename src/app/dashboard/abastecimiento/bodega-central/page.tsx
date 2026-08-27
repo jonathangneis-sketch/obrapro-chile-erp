@@ -31,6 +31,8 @@ import {
 import { motion } from "framer-motion";
 
 
+import { BackLink } from "@/components/kernel/BackLink";
+
 const TAB_STYLE = {
   active: {
     borderBottom: "2px solid var(--accent)",
@@ -148,6 +150,50 @@ export default function BodegaCentralPage() {
     return { label: "Stock Óptimo", variant: "green" as const };
   };
 
+  // Kardex = el historial completo de movimientos de la bodega (antes el
+  // botón "Kardex" no tenía onClick). Exporta ENTRADA y SALIDA a CSV con
+  // separador ";" y BOM UTF-8 (mismo formato que usa RRHH en
+  // exportarNominaCSV) para que Excel en configuración regional chilena lo
+  // abra directo, sin asistente de importación y sin romper las tildes.
+  const handleExportarKardex = () => {
+    if (movimientos.length === 0) {
+      toast.info("No hay movimientos registrados todavía en este proyecto.");
+      return;
+    }
+    const encabezados = [
+      "Fecha", "Ítem", "Tipo", "Cantidad", "Stock Anterior", "Stock Resultante",
+      "OC", "Partida", "Responsable", "Observación",
+    ];
+    const filas = [...movimientos]
+      .sort((a, b) => {
+        const fa = (a.fecha as { toMillis?: () => number })?.toMillis?.() ?? 0;
+        const fb = (b.fecha as { toMillis?: () => number })?.toMillis?.() ?? 0;
+        return fb - fa;
+      })
+      .map((m) => [
+        fmtFecha(m.fecha),
+        m.itemNombre,
+        m.tipo === "ENTRADA" ? "Ingreso" : "Salida",
+        String(m.cantidad),
+        String(m.stockAnterior),
+        String(m.stockResultante),
+        m.ocNumero ?? "",
+        m.partidaCodigo ?? "",
+        m.responsableNombre ?? "",
+        m.observacion ?? "",
+      ]);
+    const csv = [encabezados, ...filas]
+      .map((fila) => fila.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";"))
+      .join("\r\n");
+    const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `kardex_${proyectoId}_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   // ⚠ Auditoría 4-ago-2026: este handler cerraba el modal y limpiaba el
   // formulario sin llamar nunca a entrar()/salir() del hook — el material
   // "registrado" nunca se guardaba en ningún lado. Ahora sí muta stock real.
@@ -207,6 +253,7 @@ export default function BodegaCentralPage() {
         gap: "32px",
       }}
     >
+      <BackLink href="/dashboard/abastecimiento" label="Volver a Abastecimiento" />
       {/* Header */}
       <div
         style={{
@@ -266,6 +313,8 @@ export default function BodegaCentralPage() {
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
           <button
+            onClick={handleExportarKardex}
+            disabled={sinProyecto}
             style={{
               display: "flex",
               alignItems: "center",
@@ -277,7 +326,8 @@ export default function BodegaCentralPage() {
               fontSize: "13px",
               fontWeight: 700,
               borderRadius: "12px",
-              cursor: "pointer",
+              cursor: sinProyecto ? "not-allowed" : "pointer",
+              opacity: sinProyecto ? 0.5 : 1,
             }}
           >
             <Download size={16} /> Kardex

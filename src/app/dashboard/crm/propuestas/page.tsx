@@ -85,7 +85,7 @@ function PropuestasModule() {
     setLoading(true);
     try {
       const [props, cli] = await Promise.all([
-        CRMRepository.getPropuestas<Propuesta>(organizationId),
+        CRMRepository.getAllPropuestas() as unknown as Promise<Propuesta[]>,
         ClienteRepository.getClientes(organizationId),
       ]);
       setItems(props);
@@ -135,11 +135,12 @@ function PropuestasModule() {
     }
     setSaving(true);
     try {
-      const cliente = clientes.find((c) => c.id === form.clienteId);
-      await CRMRepository.createPropuesta(organizationId, {
+      const cliente = clientes.find((c: Cliente) => c.id === form.clienteId);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await CRMRepository.createPropuesta({
         ...form,
         clienteNombre: cliente?.razonSocial ?? "",
-      });
+      } as any);
       toast.success("Propuesta registrada.");
       setShowForm(false);
       setForm({
@@ -163,7 +164,8 @@ function PropuestasModule() {
 
   const cambiarEstado = async (p: Propuesta, estado: EstadoPropuesta) => {
     try {
-      await CRMRepository.updatePropuestaEstado(p.id, estado);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await CRMRepository.updatePropuesta(p.id, { estado: estado as any, actualizadoEn: new Date().toISOString() });
       setItems((prev) => prev.map((x) => (x.id === p.id ? { ...x, estado } : x)));
       toast.success(`Propuesta de ${p.clienteNombre} → ${estado}.`);
     } catch (error) {

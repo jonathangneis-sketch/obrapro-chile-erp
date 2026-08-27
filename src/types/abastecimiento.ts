@@ -219,3 +219,273 @@ export const TRANSICIONES_OC: Partial<Record<EstadoOC, EstadoOC[]>> = {
   RECEPCIONADA: [],
   ANULADA: [],
 };
+
+// ── Solicitudes de Materiales (requisición de obra) ──────────────────────────
+//
+// ── Por qué existe (19-ago-2026) ────────────────────────────────────────────
+// Hasta ahora la cadena de compras empezaba en la Orden de Compra: alguien en
+// oficina central creaba una OC y el sistema recién ahí se enteraba. Pero en
+// obra la compra NO empieza así — empieza cuando el jefe de terreno necesita
+// material. Ese eslabón vivía fuera del sistema (WhatsApp, papel, llamada), y
+// su ausencia tenía tres consecuencias medibles:
+//
+//   1. Nadie podía responder "¿quién pidió esto y para qué partida?" cuando la
+//      OC llegaba a aprobación — el aprobador firmaba a ciegas.
+//   2. No existía registro de la demanda NO satisfecha: un material pedido y
+//      nunca comprado no dejaba rastro, así que los atrasos de obra por falta
+//      de material eran invisibles para gerencia.
+//   3. Se compraba material que ya estaba en bodega, porque el solicitante no
+//      veía el stock al pedir.
+//
+// `SolicitudMaterial` cierra ese hueco y es el documento que origina toda la
+// cadena: Solicitud → Cotización → OC → Recepción → Costo.
+
+export type EstadoSolicitud =
+  | "BORRADOR"
+  | "PENDIENTE_APROBACION"
+  | "APROBADA" // visada por administración; puede cotizarse o comprarse directo
+  | "EN_COTIZACION" // hay una Cotización abierta pidiendo ofertas
+  | "ADJUDICADA" // se generó la OC (guarda `ocGeneradaId`)
+  | "RECHAZADA";
+
+export const ESTADO_SOLICITUD_LABELS: Record<EstadoSolicitud, string> = {
+  BORRADOR: "Borrador",
+  PENDIENTE_APROBACION: "Pendiente Aprobación",
+  APROBADA: "Aprobada",
+  EN_COTIZACION: "En Cotización",
+  ADJUDICADA: "Adjudicada",
+  RECHAZADA: "Rechazada",
+};
+
+export const ESTADO_SOLICITUD_COLOR: Record<EstadoSolicitud, string> = {
+  BORRADOR: "#a1a1aa",
+  PENDIENTE_APROBACION: "#d97706",
+  APROBADA: "#3b82f6",
+  EN_COTIZACION: "#8b5cf6",
+  ADJUDICADA: "#16a34a",
+  RECHAZADA: "#dc2626",
+};
+
+/**
+ * Prioridad declarada por quien pide. NO es cosmética: ordena la bandeja de
+ * aprobación y, en `criticidad`, alimenta el semáforo de días de espera.
+ * "critica" significa obra detenida — es la que justifica saltarse cotización.
+ */
+export type PrioridadSolicitud = "normal" | "urgente" | "critica";
+
+export const PRIORIDAD_LABELS: Record<PrioridadSolicitud, string> = {
+  normal: "Normal",
+  urgente: "Urgente",
+  critica: "Crítica (obra detenida)",
+};
+
+export interface ItemSolicitud {
+  id: string;
+  /** Vínculo al maestro de recursos, igual que `ItemOC.recursoId`. */
+  recursoId?: string;
+  recursoCodigo?: string;
+  descripcion: string;
+  unidad: string;
+  cantidad: number;
+  /** Partida del presupuesto que consumirá este material. */
+  partidaId?: string;
+  partidaCodigo?: string;
+  /**
+   * Stock que había en la bodega del proyecto al momento de solicitar.
+   * Snapshot informativo, NO se recalcula: sirve para auditar después si se
+   * compró material que ya estaba disponible.
+   */
+  stockDisponibleAlSolicitar?: number;
+  observacion?: string;
+}
+
+export interface SolicitudMaterial {
+  id: string;
+  organizationId: string;
+  proyectoId: string;
+  numero: string; // SM-2026-0001
+  estado: EstadoSolicitud;
+  prioridad: PrioridadSolicitud;
+  items: ItemSolicitud[];
+  /** Fecha en que el material se necesita en obra. Base del cálculo de atraso. */
+  fechaNecesidad: Date | null;
+  justificacion: string;
+  solicitadoPor: string; // uid
+  solicitadoPorNombre: string; // desnormalizado para la bandeja
+  aprobadoPor: string | null;
+  motivoRechazo?: string;
+  /** Cotización abierta a partir de esta solicitud, si se cotizó. */
+  cotizacionId?: string;
+  /** OC finalmente generada. Cierra la trazabilidad solicitud → compra. */
+  ocGeneradaId?: string;
+  creadoEn: Date;
+  actualizadoEn: Date;
+}
+
+export type SolicitudMaterialInput = Omit<
+  SolicitudMaterial,
+  | "id"
+  | "organizationId"
+  | "numero"
+  | "aprobadoPor"
+  | "solicitadoPor"
+  | "creadoEn"
+  | "actualizadoEn"
+>;
+
+export const TRANSICIONES_SOLICITUD: Partial<
+  Record<EstadoSolicitud, EstadoSolicitud[]>
+> = {
+  BORRADOR: ["PENDIENTE_APROBACION", "RECHAZADA"],
+  PENDIENTE_APROBACION: ["APROBADA", "BORRADOR", "RECHAZADA"],
+  // Una solicitud aprobada puede ir a cotización (lo recomendado) o directo a
+  // OC cuando es crítica y no hay tiempo de cotizar.
+  APROBADA: ["EN_COTIZACION", "ADJUDICADA", "RECHAZADA"],
+  EN_COTIZACION: ["ADJUDICADA", "APROBADA", "RECHAZADA"],
+  ADJUDICADA: [],
+  RECHAZADA: [],
+};
+
+// ── Cotizaciones (RFQ — comparación de ofertas) ──────────────────────────────
+//
+// ── Por qué existe (19-ago-2026) ────────────────────────────────────────────
+// Cotizar a varios proveedores antes de comprar es donde una constructora
+// ahorra plata de verdad, y es también el control interno más básico contra
+// la compra dirigida. Sin este registro, la decisión de a quién comprarle no
+// deja evidencia: no se puede auditar por qué se eligió al proveedor más caro,
+// ni demostrar ante una revisión que se comparó.
+//
+// El modelo guarda TODAS las ofertas recibidas, no solo la ganadora — incluso
+// las perdedoras son el dato que permite después medir si un proveedor está
+// encareciendo sistemáticamente.
+
+export type EstadoCotizacion =
+  | "ABIERTA" // se están recibiendo ofertas
+  | "EN_EVALUACION" // cerrada la recepción, comparando
+  | "ADJUDICADA" // se eligió proveedor y se generó OC
+  | "DESIERTA"; // nadie ofertó o todas se descartaron
+
+export const ESTADO_COTIZACION_LABELS: Record<EstadoCotizacion, string> = {
+  ABIERTA: "Abierta",
+  EN_EVALUACION: "En Evaluación",
+  ADJUDICADA: "Adjudicada",
+  DESIERTA: "Desierta",
+};
+
+export const ESTADO_COTIZACION_COLOR: Record<EstadoCotizacion, string> = {
+  ABIERTA: "#0891b2",
+  EN_EVALUACION: "#d97706",
+  ADJUDICADA: "#16a34a",
+  DESIERTA: "#71717a",
+};
+
+/** Precio ofertado por un proveedor para un ítem específico de la solicitud. */
+export interface ItemOferta {
+  /** `ItemSolicitud.id` al que responde esta línea. */
+  itemSolicitudId: string;
+  descripcion: string;
+  unidad: string;
+  cantidadOfertada: number;
+  precioUnitario: number;
+  /** true si el proveedor declaró no tener/ofrecer este ítem. */
+  noDisponible?: boolean;
+}
+
+export interface OfertaProveedor {
+  proveedorId: string;
+  proveedorNombre: string; // desnormalizado
+  /**
+   * Evaluación histórica del proveedor al momento de ofertar (snapshot).
+   * Se congela aquí para que la comparación sea auditable: si el rating cambia
+   * después, la justificación de la adjudicación sigue siendo reproducible.
+   */
+  evaluacionProveedor?: number;
+  items: ItemOferta[];
+  /** Total ofertado, neto (sin IVA). Se recalcula server-side desde `items`. */
+  total: number;
+  plazoEntregaDias: number;
+  condicionesPago: string;
+  /** Días que el proveedor mantiene el precio. */
+  validezDias?: number;
+  observaciones?: string;
+  /**
+   * URL de descarga del documento de respaldo (PDF/imagen de la cotización que
+   * envió el proveedor), subido a Storage con `uploadOfertaDocumento` ANTES de
+   * registrar la oferta — ver la ruta `cotizaciones/{orgId}/{cotizacionId}/...`
+   * en storage.rules.
+   *
+   * Por qué existe (19-ago-2026): sin esto, `OfertaProveedor` es puro dato
+   * tipeado por quien registra la oferta, sin respaldo documental. Una
+   * auditoría no puede verificar que el precio ingresado corresponde
+   * realmente a lo que cotizó el proveedor — necesita poder ver el PDF real.
+   * Un único adjunto por oferta alcanza para dejar esa evidencia: no es un
+   * repositorio documental, es el respaldo de la línea que se transcribió.
+   */
+  documentoUrl?: string;
+  /** Nombre original del archivo (la URL de Storage no es legible en la UI). */
+  documentoNombre?: string;
+  recibidaEn: Date;
+}
+
+/** Cómo se decidió la adjudicación — queda escrito en el documento. */
+export type CriterioAdjudicacion =
+  | "menor_precio"
+  | "mejor_plazo"
+  | "mejor_evaluacion"
+  | "ponderado"
+  | "manual";
+
+export const CRITERIO_LABELS: Record<CriterioAdjudicacion, string> = {
+  menor_precio: "Menor precio",
+  mejor_plazo: "Menor plazo de entrega",
+  mejor_evaluacion: "Mejor evaluación histórica",
+  ponderado: "Puntaje ponderado (precio + plazo + evaluación)",
+  manual: "Decisión manual justificada",
+};
+
+export interface Cotizacion {
+  id: string;
+  organizationId: string;
+  proyectoId: string;
+  /** Solicitud que originó esta cotización. Siempre presente: no se cotiza al aire. */
+  solicitudId: string;
+  solicitudNumero: string; // desnormalizado
+  numero: string; // COT-2026-0001
+  estado: EstadoCotizacion;
+  /** Proveedores a los que se pidió cotizar (aunque no hayan respondido). */
+  proveedoresInvitados: string[];
+  ofertas: OfertaProveedor[];
+  cierraEn: Date | null;
+  proveedorAdjudicadoId?: string;
+  criterioAdjudicacion?: CriterioAdjudicacion;
+  /**
+   * Obligatoria cuando se adjudica a alguien que NO es la mejor oferta según
+   * el criterio declarado. Es el control de auditoría del módulo.
+   */
+  justificacionAdjudicacion?: string;
+  ocGeneradaId?: string;
+  creadoPor: string;
+  adjudicadoPor?: string;
+  creadoEn: Date;
+  actualizadoEn: Date;
+}
+
+export type CotizacionInput = Omit<
+  Cotizacion,
+  | "id"
+  | "organizationId"
+  | "numero"
+  | "creadoPor"
+  | "creadoEn"
+  | "actualizadoEn"
+>;
+
+export const TRANSICIONES_COTIZACION: Partial<
+  Record<EstadoCotizacion, EstadoCotizacion[]>
+> = {
+  ABIERTA: ["EN_EVALUACION", "DESIERTA"],
+  // Se puede volver a ABIERTA si se decide recibir ofertas de más proveedores.
+  EN_EVALUACION: ["ADJUDICADA", "ABIERTA", "DESIERTA"],
+  ADJUDICADA: [],
+  DESIERTA: [],
+};
