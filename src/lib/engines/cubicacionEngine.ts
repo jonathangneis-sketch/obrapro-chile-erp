@@ -1,3 +1,5 @@
+import type { LineaCubicacion, ResultadoCubicacion, ReferenciaPlanimetrica, EspecificacionTecnica } from "@/types/cubicacion";
+export type { LineaCubicacion, ResultadoCubicacion, ReferenciaPlanimetrica, EspecificacionTecnica };
 /**
  * OBRAPRO CHILE — Motor de Cubicaciones
  *
@@ -30,27 +32,14 @@ export type UnidadMedida =
   | "hr";
 
 export type EspecialidadId =
-  | "excavacion"
-  | "hormigon"
-  | "mezclas_obra"
-  | "moldajes"
-  | "enfierradura"
-  | "albanileria"
-  | "techumbre"
-  | "pintura"
-  | "pavimento_vial"
-  | "obras_hidraulicas"
-  | "traslapes"
-  | "recubrimientos"
-  | "ceramica"
-  | "metalcon"
-  | "piso_flotante"
-  | "pastelones"
-  | "tabiqueria"
-  | "radier"
-  | "presupuesto"
-  | "verificador"
-  | "comparador";
+  | "hormigon_cimiento" | "hormigon_sobrecimiento" | "hormigon_radier"
+  | "hormigon_muros" | "hormigon_pilares" | "hormigon_vigas" | "hormigon_losas"
+  | "enfierradura_fundacion" | "enfierradura_muros" | "enfierradura_pilares"
+  | "enfierradura_vigas" | "enfierradura_losas"
+  | "movimientos_tierra" | "aislacion" | "revestimientos"
+  | "albanileria" | "techumbre" | "pintura" | "pavimento_vial" | "obras_hidraulicas"
+  // Legacy
+  | "excavacion" | "hormigon" | "enfierradura" | "mezclas_obra" | "moldajes" | "traslapes" | "recubrimientos" | "ceramica" | "metalcon" | "piso_flotante" | "pastelones" | "tabiqueria" | "radier" | "presupuesto" | "verificador" | "comparador";
 
 export type TipoCampo = "numero" | "enum" | "texto" | "grid";
 
@@ -77,42 +66,26 @@ export interface CampoPlantilla {
 export interface PlantillaCubicacion {
   id: EspecialidadId;
   nombre: string;
-  icono: string;
-  unidadResultado: UnidadMedida;
+  icono?: string;
+  unidadResultado: string;
   descripcionResultado: string;
   campos: CampoPlantilla[];
 }
 
-// ── Resultado por línea ───────────────────────────────────────────────────────
-
-export interface InsumoDesglosado {
-  material: string;
-  cantidad: number;
-  unidad: UnidadMedida;
-  nota?: string;
-}
-
 export interface ResultadoLinea {
   cantidadNeta: number;
-  unidad: UnidadMedida;
+  unidad: string;
   mermaFactor: number;
   cantidadConMerma: number;
   insumos: InsumoDesglosado[];
   nota: string;
 }
 
-export interface LineaCubicacion {
-  id: string;
-  partidaId?: string; // Gancho para Gantt/Presupuesto Maestro
-  especialidad: EspecialidadId;
-  descripcion: string;
-  campos: Record<string, any>;
-  resultado: ResultadoLinea;
-}
-
+export interface InsumoDesglosado { material: string; cantidad: number; unidad: string; nota?: string; }
+export interface ResultadoLinea { cantidadNeta: number; unidad: string; mermaFactor: number; cantidadConMerma: number; insumos: InsumoDesglosado[]; nota: string; }
 export interface TotalCubicacion {
   subtotalNeto: number;
-  unidad: UnidadMedida;
+  unidad: string;
   mermaPromedio: number;
   totalConMerma: number;
   insumosTotales: InsumoDesglosado[];
@@ -382,451 +355,54 @@ const OPC_OBRA_HID: OpcionEnum[] = [
   { value: "canal_revestido", label: "Canal revestido" },
 ];
 
-export const PLANTILLAS: Record<EspecialidadId, PlantillaCubicacion> = {
-  excavacion: {
-    id: "excavacion",
-    nombre: "Excavación",
+const CAMPOS_PLANO: CampoPlantilla[] = [
+  { key: "eje_plano", label: "Plano / Eje", tipo: "texto", ancho: "md" },
+  { key: "elemento", label: "Tag / Elemento", tipo: "texto", ancho: "sm" },
+];
+
+
+export const PLANTILLAS: Record<string, PlantillaCubicacion> = {
+  movimientos_tierra: {
+    id: "movimientos_tierra",
+    nombre: "Movimientos de Tierra",
     icono: "🚜",
     unidadResultado: "m3",
-    descripcionResultado: "m³ banco + m³ suelto (camiones)",
+    descripcionResultado: "m³ neto, m³ esponjado (compra)",
     campos: [
-      {
-        key: "largo",
-        label: "Largo",
-        tipo: "numero",
-        unidad: "m",
-        ancho: "sm",
-      },
-      {
-        key: "ancho",
-        label: "Ancho",
-        tipo: "numero",
-        unidad: "m",
-        ancho: "sm",
-      },
-      {
-        key: "profundidad",
-        label: "Prof.",
-        tipo: "numero",
-        unidad: "m",
-        ancho: "sm",
-      },
-      {
-        key: "talud",
-        label: "Talud H:V",
-        tipo: "numero",
-        defaultValue: 0,
-        ancho: "xs",
-      },
-      {
-        key: "terreno",
-        label: "Terreno",
-        tipo: "enum",
-        opciones: OPC_TERRENO,
-        ancho: "md",
-      },
-      {
-        key: "requiere_moldaje",
-        label: "Moldaje/Entibación",
-        tipo: "enum",
-        opciones: [
-          { value: "no", label: "No" },
-          { value: "si", label: "Sí (sobre-ancho normativo NCh353)" }
-        ],
-        defaultValue: "no",
-        ancho: "sm",
-      }
-    ],
+      { key: "largo", label: "Largo (m)", tipo: "numero", ancho: "sm" },
+      { key: "ancho", label: "Ancho (m)", tipo: "numero", ancho: "sm" },
+      { key: "profundidad", label: "Profundidad (m)", tipo: "numero", ancho: "sm" },
+      { key: "esponjamiento", label: "% Esponjamiento", tipo: "numero", defaultValue: 20, ancho: "xs" },
+    ]
   },
-
-  hormigon: {
-    id: "hormigon",
-    nombre: "Hormigón",
-    icono: "🏗️",
-    unidadResultado: "m3",
-    descripcionResultado: "m³ neto colocado",
-    campos: [
-      {
-        key: "despiece",
-        label: "Planilla de Elementos (Despiece)",
-        tipo: "grid",
-        ancho: "lg",
-        columnas: [
-          { key: "elemento", label: "Elemento", tipo: "texto", ancho: "md" },
-          { key: "largo", label: "Largo (m)", tipo: "numero", unidad: "m", ancho: "sm" },
-          { key: "ancho", label: "Ancho (m)", tipo: "numero", unidad: "m", ancho: "sm" },
-          { key: "alto", label: "Alto (m)", tipo: "numero", unidad: "m", ancho: "sm" },
-          { key: "vol_vano", label: "Vano/Vacío (m³)", tipo: "numero", unidad: "m³", defaultValue: 0, ancho: "sm" },
-        ],
-        defaultValue: []
-      }
-    ],
-  },
-
-  mezclas_obra: {
-    id: "mezclas_obra",
-    nombre: "Mezclas Obra",
-    icono: "🪣",
-    unidadResultado: "m3",
-    descripcionResultado: "m³ + explosión insumos de compra",
-    campos: [
-      {
-        key: "tipo_mezcla",
-        label: "Tipo mezcla",
-        tipo: "enum",
-        opciones: OPC_MEZCLA,
-        ancho: "lg",
-      },
-      {
-        key: "volumen",
-        label: "Volumen (m³)",
-        tipo: "numero",
-        unidad: "m³",
-        ancho: "md",
-      },
-    ],
-  },
-
-  moldajes: {
-    id: "moldajes",
-    nombre: "Moldajes",
-    icono: "🪵",
-    unidadResultado: "m2",
-    descripcionResultado: "m² colocado / m² por uso",
-    campos: [
-      {
-        key: "despiece",
-        label: "Planilla de Moldajes",
-        tipo: "grid",
-        ancho: "lg",
-        columnas: [
-          { key: "tipo", label: "Elemento", tipo: "enum", opciones: OPC_MOLDAJE, ancho: "md" },
-          { key: "largo", label: "Largo (m)", tipo: "numero", unidad: "m", ancho: "sm" },
-          { key: "alto", label: "Alto (m)", tipo: "numero", unidad: "m", ancho: "sm" },
-          { key: "caras", label: "Caras", tipo: "numero", defaultValue: 1, min: 1, ancho: "xs" },
-          { key: "area_vano", label: "Vanos (m²)", tipo: "numero", unidad: "m²", defaultValue: 0, ancho: "sm" },
-        ],
-        defaultValue: []
-      },
-      {
-        key: "usos",
-        label: "Usos previstos",
-        tipo: "numero",
-        defaultValue: 3,
-        ancho: "sm",
-      }
-    ],
-  },
-
-  enfierradura: {
-    id: "enfierradura",
-    nombre: "Enfierradura",
-    icono: "🦺",
-    unidadResultado: "kg",
-    descripcionResultado: "kg acero A630-420H + 12% merma (NCh204)",
-    campos: [
-      {
-        key: "despiece",
-        label: "Planilla de Fierro",
-        tipo: "grid",
-        ancho: "lg",
-        columnas: [
-          { key: "elemento", label: "Elemento/Posición", tipo: "texto", ancho: "md" },
-          { key: "diametro", label: "Diámetro (φ)", tipo: "enum", opciones: OPC_DIAMETRO, ancho: "sm" },
-          { key: "longitud", label: "L. Barra (m)", tipo: "numero", unidad: "m", ancho: "sm" },
-          { key: "ganchos", label: "Ganchos/Traslapes (m)", tipo: "numero", unidad: "m", defaultValue: 0, ancho: "sm" },
-          { key: "n_elementos", label: "N° Elementos", tipo: "numero", defaultValue: 1, min: 1, ancho: "xs" },
-          { key: "n_barras", label: "N° Barras", tipo: "numero", defaultValue: 1, min: 1, ancho: "xs" },
-        ],
-        defaultValue: []
-      }
-    ],
-  },
-
-  albanileria: {
-    id: "albanileria",
-    nombre: "Albañilería",
-    icono: "🧱",
-    unidadResultado: "m2",
-    descripcionResultado: "m² neto + unidades ladrillo (NCh353)",
-    campos: [
-      {
-        key: "despiece",
-        label: "Planilla de Muros Albañilería",
-        tipo: "grid",
-        ancho: "lg",
-        columnas: [
-          { key: "eje", label: "Eje/Elemento", tipo: "texto", ancho: "md" },
-          { key: "tipo_ladrillo", label: "Ladrillo", tipo: "enum", opciones: OPC_LADRILLO, ancho: "md" },
-          { key: "largo", label: "Largo (m)", tipo: "numero", unidad: "m", ancho: "sm" },
-          { key: "alto", label: "Alto (m)", tipo: "numero", unidad: "m", ancho: "sm" },
-          { key: "area_vano", label: "Vano/Puerta (m²)", tipo: "numero", unidad: "m²", defaultValue: 0, ancho: "sm" },
-        ],
-        defaultValue: []
-      }
-    ],
-  },
-
-  techumbre: {
-    id: "techumbre",
-    nombre: "Techumbre",
-    icono: "🏠",
-    unidadResultado: "m2",
-    descripcionResultado: "m² real cubierta (corregido pendiente OGUC)",
-    campos: [
-      {
-        key: "largo",
-        label: "Largo",
-        tipo: "numero",
-        unidad: "m",
-        ancho: "sm",
-      },
-      {
-        key: "ancho_planta",
-        label: "Ancho planta",
-        tipo: "numero",
-        unidad: "m",
-        ancho: "sm",
-      },
-      {
-        key: "pendiente",
-        label: "Pendiente",
-        tipo: "numero",
-        unidad: "%",
-        ancho: "xs",
-      },
-    ],
-  },
-
-  pintura: {
-    id: "pintura",
-    nombre: "Pintura",
-    icono: "🎨",
-    unidadResultado: "m2",
-    descripcionResultado: "m² + litros de pintura",
-    campos: [
-      {
-        key: "largo",
-        label: "Largo",
-        tipo: "numero",
-        unidad: "m",
-        ancho: "sm",
-      },
-      { key: "alto", label: "Alto", tipo: "numero", unidad: "m", ancho: "sm" },
-      {
-        key: "manos",
-        label: "Manos",
-        tipo: "numero",
-        defaultValue: 2,
-        ancho: "xs",
-      },
-      {
-        key: "rendimiento",
-        label: "m²/lt",
-        tipo: "numero",
-        defaultValue: 10,
-        ancho: "xs",
-      },
-    ],
-  },
-
-  pavimento_vial: {
-    id: "pavimento_vial",
-    nombre: "Pavimento Vial",
-    icono: "🛣️",
-    unidadResultado: "m3",
-    descripcionResultado: "m³ compactado + m³ suelto compra (MOP)",
-    campos: [
-      {
-        key: "largo",
-        label: "Largo",
-        tipo: "numero",
-        unidad: "m",
-        ancho: "sm",
-      },
-      {
-        key: "ancho",
-        label: "Ancho",
-        tipo: "numero",
-        unidad: "m",
-        ancho: "sm",
-      },
-      {
-        key: "espesor",
-        label: "Espesor",
-        tipo: "numero",
-        unidad: "m",
-        ancho: "xs",
-      },
-      {
-        key: "tipo_base",
-        label: "Material",
-        tipo: "enum",
-        opciones: OPC_BASE,
-        ancho: "lg",
-      },
-    ],
-  },
-
-  traslapes: {
-    id: "traslapes",
-    nombre: "Traslapes",
-    icono: "🔗",
-    unidadResultado: "ml",
-    descripcionResultado: "Longitud extra",
-    campos: [
-      {
-        key: "diametro",
-        label: "Diámetro",
-        tipo: "enum",
-        opciones: OPC_DIAMETRO,
-      },
-      { key: "cantidad", label: "Cant. Empalmes", tipo: "numero" },
-    ],
-  },
-  recubrimientos: {
-    id: "recubrimientos",
-    nombre: "Recubrimientos",
-    icono: "🛡",
-    unidadResultado: "m2",
-    descripcionResultado: "Área recubierta",
-    campos: [
-      { key: "area", label: "Área (m²)", tipo: "numero" },
-      { key: "espesor", label: "Espesor (cm)", tipo: "numero" },
-    ],
-  },
-  ceramica: {
-    id: "ceramica",
-    nombre: "Cerámica",
-    icono: "🔳",
-    unidadResultado: "m2",
-    descripcionResultado: "Área + 10% merma",
-    campos: [
-      { key: "largo", label: "Largo (m)", tipo: "numero" },
-      { key: "ancho", label: "Ancho (m)", tipo: "numero" },
-    ],
-  },
-  metalcon: {
-    id: "metalcon",
-    nombre: "Metalcon",
-    icono: "🏗",
-    unidadResultado: "ml",
-    descripcionResultado: "Perfilería",
-    campos: [{ key: "largo", label: "Largo Total (m)", tipo: "numero" }],
-  },
-  piso_flotante: {
-    id: "piso_flotante",
-    nombre: "Piso Flotante",
-    icono: "🪵",
-    unidadResultado: "m2",
-    descripcionResultado: "Piso",
-    campos: [{ key: "area", label: "Área (m²)", tipo: "numero" }],
-  },
-  pastelones: {
-    id: "pastelones",
-    nombre: "Pastelones",
-    icono: "🟫",
-    unidadResultado: "m2",
-    descripcionResultado: "Pavimento exterior",
-    campos: [{ key: "area", label: "Área (m²)", tipo: "numero" }],
-  },
-  tabiqueria: {
-    id: "tabiqueria",
-    nombre: "Tabiquería",
-    icono: "🧱",
-    unidadResultado: "m2",
-    descripcionResultado: "Muros livianos",
-    campos: [
-      { key: "largo", label: "Largo (m)", tipo: "numero" },
-      { key: "alto", label: "Alto (m)", tipo: "numero" },
-    ],
-  },
-  radier: {
-    id: "radier",
-    nombre: "Radier",
-    icono: "⬜",
-    unidadResultado: "m3",
-    descripcionResultado: "Hormigón radier",
-    campos: [
-      { key: "area", label: "Área (m²)", tipo: "numero" },
-      { key: "espesor", label: "Espesor (cm)", tipo: "numero" },
-    ],
-  },
-  presupuesto: {
-    id: "presupuesto",
-    nombre: "Presupuesto",
-    icono: "💰",
-    unidadResultado: "un",
-    descripcionResultado: "Presupuesto",
-    campos: [{ key: "monto", label: "Monto", tipo: "numero" }],
-  },
-  verificador: {
-    id: "verificador",
-    nombre: "Verificador",
-    icono: "✅",
-    unidadResultado: "un",
-    descripcionResultado: "Validación",
-    campos: [{ key: "monto", label: "Monto Neto", tipo: "numero" }],
-  },
-  comparador: {
-    id: "comparador",
-    nombre: "Comparador",
-    icono: "⚖",
-    unidadResultado: "un",
-    descripcionResultado: "Comparativa",
-    campos: [
-      { key: "montoA", label: "Monto A", tipo: "numero" },
-      { key: "montoB", label: "Monto B", tipo: "numero" },
-    ],
-  },
-  obras_hidraulicas: {
-    id: "obras_hidraulicas",
-    nombre: "Obras Hidráulicas",
-    icono: "🌊",
-    unidadResultado: "m3",
-    descripcionResultado: "Volumen de obra hidráulica",
-    campos: [
-      {
-        key: "tipo_obra",
-        label: "Tipo",
-        tipo: "enum",
-        opciones: OPC_OBRA_HID,
-        ancho: "lg",
-      },
-      {
-        key: "largo",
-        label: "Largo",
-        tipo: "numero",
-        unidad: "m",
-        ancho: "sm",
-      },
-      { key: "seccion", label: "Sección (m²)", tipo: "numero", ancho: "sm" },
-    ],
-  },
+  hormigon_cimiento: { id: "hormigon_cimiento", nombre: "Hormigón Cimientos", icono: "🏗️", unidadResultado: "m3", descripcionResultado: "m³ H°", campos: [{ key: "largo", label: "Largo", tipo: "numero", unidad: "m" }, { key: "ancho", label: "Ancho", tipo: "numero", unidad: "m" }, { key: "alto", label: "Alto", tipo: "numero", unidad: "m" }] },
+  hormigon_sobrecimiento: { id: "hormigon_sobrecimiento", nombre: "Hormigón Sobrecimientos", icono: "🏗️", unidadResultado: "m3", descripcionResultado: "m³ H°", campos: [{ key: "largo", label: "Largo", tipo: "numero", unidad: "m" }, { key: "ancho", label: "Ancho", tipo: "numero", unidad: "m" }, { key: "alto", label: "Alto", tipo: "numero", unidad: "m" }] },
+  hormigon_radier: { id: "hormigon_radier", nombre: "Hormigón Radier", icono: "🏗️", unidadResultado: "m3", descripcionResultado: "m³ H°", campos: [{ key: "area", label: "Área", tipo: "numero", unidad: "m2" }, { key: "espesor", label: "Espesor", tipo: "numero", unidad: "m" }] },
+  hormigon_muros: { id: "hormigon_muros", nombre: "Hormigón Muros", icono: "🏗️", unidadResultado: "m3", descripcionResultado: "m³ H°", campos: [{ key: "largo", label: "Largo", tipo: "numero", unidad: "m" }, { key: "alto", label: "Alto", tipo: "numero", unidad: "m" }, { key: "espesor", label: "Espesor", tipo: "numero", unidad: "m" }] },
+  hormigon_pilares: { id: "hormigon_pilares", nombre: "Hormigón Pilares", icono: "🏗️", unidadResultado: "m3", descripcionResultado: "m³ H°", campos: [{ key: "largo", label: "Largo", tipo: "numero", unidad: "m" }, { key: "ancho", label: "Ancho", tipo: "numero", unidad: "m" }, { key: "alto", label: "Alto", tipo: "numero", unidad: "m" }] },
+  hormigon_vigas: { id: "hormigon_vigas", nombre: "Hormigón Vigas", icono: "🏗️", unidadResultado: "m3", descripcionResultado: "m³ H°", campos: [{ key: "largo", label: "Largo", tipo: "numero", unidad: "m" }, { key: "ancho", label: "Ancho", tipo: "numero", unidad: "m" }, { key: "alto", label: "Alto", tipo: "numero", unidad: "m" }] },
+  hormigon_losas: { id: "hormigon_losas", nombre: "Hormigón Losas", icono: "🏗️", unidadResultado: "m3", descripcionResultado: "m³ H°", campos: [{ key: "area", label: "Área", tipo: "numero", unidad: "m2" }, { key: "espesor", label: "Espesor", tipo: "numero", unidad: "m" }] },
+  enfierradura_fundacion: { id: "enfierradura_fundacion", nombre: "Acero Fundación", icono: "⛓️", unidadResultado: "kg", descripcionResultado: "kg Acero", campos: [{ key: "largo_total", label: "Largo Total Barras", tipo: "numero", unidad: "m" }, { key: "diametro", label: "Diámetro", tipo: "numero", unidad: "mm" }] },
+  enfierradura_muros: { id: "enfierradura_muros", nombre: "Acero Muros", icono: "⛓️", unidadResultado: "kg", descripcionResultado: "kg Acero", campos: [{ key: "largo_total", label: "Largo Total Barras", tipo: "numero", unidad: "m" }, { key: "diametro", label: "Diámetro", tipo: "numero", unidad: "mm" }] },
+  enfierradura_pilares: { id: "enfierradura_pilares", nombre: "Acero Pilares", icono: "⛓️", unidadResultado: "kg", descripcionResultado: "kg Acero", campos: [{ key: "largo_total", label: "Largo Total Barras", tipo: "numero", unidad: "m" }, { key: "diametro", label: "Diámetro", tipo: "numero", unidad: "mm" }] },
+  enfierradura_vigas: { id: "enfierradura_vigas", nombre: "Acero Vigas", icono: "⛓️", unidadResultado: "kg", descripcionResultado: "kg Acero", campos: [{ key: "largo_total", label: "Largo Total Barras", tipo: "numero", unidad: "m" }, { key: "diametro", label: "Diámetro", tipo: "numero", unidad: "mm" }] },
+  enfierradura_losas: { id: "enfierradura_losas", nombre: "Acero Losas", icono: "⛓️", unidadResultado: "kg", descripcionResultado: "kg Acero", campos: [{ key: "largo_total", label: "Largo Total Barras", tipo: "numero", unidad: "m" }, { key: "diametro", label: "Diámetro", tipo: "numero", unidad: "mm" }] },
+  albanileria: { id: "albanileria", nombre: "Albañilería", icono: "🧱", unidadResultado: "m2", descripcionResultado: "m² Muro", campos: [{ key: "largo", label: "Largo", tipo: "numero", unidad: "m" }, { key: "alto", label: "Alto", tipo: "numero", unidad: "m" }] },
+  aislacion: { id: "aislacion", nombre: "Aislación", icono: "🌡️", unidadResultado: "m2", descripcionResultado: "m² Aislante", campos: [{ key: "largo", label: "Largo", tipo: "numero", unidad: "m" }, { key: "alto", label: "Alto", tipo: "numero", unidad: "m" }] },
+  revestimientos: { id: "revestimientos", nombre: "Revestimientos", icono: "🏠", unidadResultado: "m2", descripcionResultado: "m² Revestimiento", campos: [{ key: "largo", label: "Largo", tipo: "numero", unidad: "m" }, { key: "alto", label: "Alto", tipo: "numero", unidad: "m" }] },
+  techumbre: { id: "techumbre", nombre: "Techumbre", icono: "🏠", unidadResultado: "m2", descripcionResultado: "m² Cubierta", campos: [{ key: "area", label: "Área", tipo: "numero", unidad: "m2" }] },
+  pintura: { id: "pintura", nombre: "Pintura", icono: "🎨", unidadResultado: "m2", descripcionResultado: "m² Pintura", campos: [{ key: "largo", label: "Largo", tipo: "numero", unidad: "m" }, { key: "alto", label: "Alto", tipo: "numero", unidad: "m" }] },
+  pavimento_vial: { id: "pavimento_vial", nombre: "Pavimento Vial", icono: "🛣️", unidadResultado: "m3", descripcionResultado: "m³ Pavimento", campos: [{ key: "largo", label: "Largo", tipo: "numero", unidad: "m" }, { key: "ancho", label: "Ancho", tipo: "numero", unidad: "m" }, { key: "espesor", label: "Espesor", tipo: "numero", unidad: "m" }] },
+  obras_hidraulicas: { id: "obras_hidraulicas", nombre: "Obras Hidráulicas", icono: "🌊", unidadResultado: "m3", descripcionResultado: "m³ Obra", campos: [{ key: "largo", label: "Largo", tipo: "numero", unidad: "m" }, { key: "ancho", label: "Ancho", tipo: "numero", unidad: "m" }, { key: "alto", label: "Alto", tipo: "numero", unidad: "m" }] }
 };
 
 export const ESPECIALIDADES_ORDEN: EspecialidadId[] = [
-  "excavacion",
-  "hormigon",
-  "mezclas_obra",
-  "moldajes",
-  "enfierradura",
-  "albanileria",
-  "techumbre",
-  "pintura",
-  "pavimento_vial",
-  "obras_hidraulicas",
-  "traslapes",
-  "recubrimientos",
-  "ceramica",
-  "metalcon",
-  "piso_flotante",
-  "pastelones",
-  "tabiqueria",
-  "radier",
-  "presupuesto",
-  "verificador",
-  "comparador",
+  "movimientos_tierra",
+  "hormigon_cimiento", "hormigon_sobrecimiento", "hormigon_radier",
+  "hormigon_muros", "hormigon_pilares", "hormigon_vigas", "hormigon_losas",
+  "enfierradura_fundacion", "enfierradura_muros", "enfierradura_pilares", "enfierradura_vigas", "enfierradura_losas",
+  "albanileria", "aislacion", "revestimientos",
+  "techumbre", "pintura", "pavimento_vial", "obras_hidraulicas"
 ];
 
 // ── Helpers internos ──────────────────────────────────────────────────────────
@@ -849,15 +425,92 @@ function s(campos: Record<string, number | string>, key: string): string {
 // ── calcularLineaEspecializada ────────────────────────────────────────────────
 
 export function calcularLineaEspecializada(
-  especialidad: EspecialidadId,
-  campos: Record<string, number | string>,
-  descripcion = "",
-  lineaId?: string,
+  id: string,
+  proyectoId: string,
+  capituloId: string,
+  especialidadGral: string,
+  especialidadId: EspecialidadId,
+  referencia: ReferenciaPlanimetrica,
+  camposGeometria: Record<string, any>,
+  especificacionTecnica?: EspecificacionTecnica
 ): LineaCubicacion {
-  const id = lineaId ?? crypto.randomUUID();
+  const especialidad = especialidadId;
+  const campos = camposGeometria;
+  const descripcion = especialidad;
   let resultado: ResultadoLinea;
 
   switch (especialidad) {
+
+    case "movimientos_tierra": {
+      const l = n(campos, "largo");
+      const a = n(campos, "ancho");
+      const p = n(campos, "profundidad");
+      const t = s(campos, "tipo") || "excavacion";
+      const vol = r2(l * a * p);
+      const factor = t === "excavacion" ? 1.25 : 1.30;
+      const vMerma = r2(vol * factor);
+      resultado = { cantidadNeta: vol, unidad: "m3", mermaFactor: factor, cantidadConMerma: vMerma, insumos: [{ material: t === "excavacion" ? "Excavación suelta" : "Material de Relleno", cantidad: vMerma, unidad: "m3" }], nota: factor > 1.25 ? "+30% compactación" : "+25% esponjamiento" };
+      break;
+    }
+    case "hormigon_cimiento":
+    case "hormigon_sobrecimiento":
+    case "hormigon_radier":
+    case "hormigon_muros":
+    case "hormigon_losas": {
+      const l = n(campos, "largo");
+      const a = n(campos, "ancho") || n(campos, "espesor");
+      const h = n(campos, "alto") || n(campos, "espesor") || 1;
+      let vol = r2(l * a * h);
+      const vano = n(campos, "vol_vano");
+      if (vano > 0.05) vol = Math.max(0, vol - vano);
+      const vMerma = r2(vol * 1.05);
+      resultado = { cantidadNeta: vol, unidad: "m3", mermaFactor: 1.05, cantidadConMerma: vMerma, insumos: [{ material: "Hormigón premezclado", cantidad: vMerma, unidad: "m3" }], nota: "NCh 353 aplicable (5% despunte)" };
+      break;
+    }
+    case "hormigon_pilares":
+    case "hormigon_vigas": {
+      const c = n(campos, "cantidad") || 1;
+      const l = n(campos, "largo") || n(campos, "alto") || 1;
+      const a = n(campos, "lado_a") || n(campos, "ancho") || 1;
+      const b = n(campos, "lado_b") || n(campos, "alto") || 1;
+      let vol = 0;
+      if (especialidad === "hormigon_pilares") {
+        vol = r2(c * a * b * l);
+      } else {
+        const ancho = n(campos, "ancho");
+        const alto = n(campos, "alto");
+        const largo = n(campos, "largo");
+        vol = r2(c * ancho * alto * largo);
+      }
+      const vMerma = r2(vol * 1.05);
+      resultado = { cantidadNeta: vol, unidad: "m3", mermaFactor: 1.05, cantidadConMerma: vMerma, insumos: [{ material: "Hormigón premezclado", cantidad: vMerma, unidad: "m3" }], nota: c + " elementos idénticos" };
+      break;
+    }
+    case "enfierradura_fundacion":
+    case "enfierradura_muros":
+    case "enfierradura_pilares":
+    case "enfierradura_vigas":
+    case "enfierradura_losas": {
+      const diam = Number(s(campos, "diametro") || 12) as DiametroAcero;
+      const L = n(campos, "longitud");
+      const nb = n(campos, "n_barras") || 1;
+      const kgml = KG_POR_ML_ACERO[diam] ?? 0.888;
+      const peso = r2(L * nb * kgml);
+      const pesoMerma = r2(peso * 1.12);
+      resultado = { cantidadNeta: peso, unidad: "kg", mermaFactor: 1.12, cantidadConMerma: pesoMerma, insumos: [{ material: "Acero A630 φ" + diam + "mm", cantidad: pesoMerma, unidad: "kg" }], nota: "NCh 204: 12% despunte" };
+      break;
+    }
+    case "aislacion":
+    case "revestimientos": {
+      const l = n(campos, "largo");
+      const a = n(campos, "alto");
+      const area = r2(l * a);
+      const m = especialidad === "aislacion" ? 1.05 : 1.1;
+      const areaMerma = r2(area * m);
+      resultado = { cantidadNeta: area, unidad: "m2", mermaFactor: m, cantidadConMerma: areaMerma, insumos: [{ material: especialidad === "aislacion" ? "Aislante térmico" : "Revestimiento", cantidad: areaMerma, unidad: "m2" }], nota: "+"+Math.round((m-1)*100)+"% cortes" };
+      break;
+    }
+
     // ── Excavación (MOP Manual de Carreteras §3.7 y NCh353) ─────────────────
     case "excavacion": {
       const largo = n(campos, "largo");
@@ -1392,18 +1045,49 @@ export function calcularLineaEspecializada(
     }
   }
 
-  return { id, especialidad, descripcion, campos, resultado };
+  const resultadoNeto: ResultadoCubicacion = {
+    unidadNormativa: resultado.unidad as any,
+    cantidadNeta: resultado.cantidadNeta,
+    precision: 3,
+    cantidadCompra: resultado.cantidadConMerma,
+    mermaCompraPct: Math.round((resultado.mermaFactor - 1) * 100),
+  };
+
+  return {
+    id,
+    proyectoId,
+    capituloId,
+    especialidadId,
+    partidaId: especialidadGral,
+    reglaCubicacionId: especialidadGral,
+    versionRegla: "NCh353:2018",
+    metodoIngreso: "PARAMETRICO",
+    referencia,
+    cantidadElementos: Number(campos.n_elementos) || 1,
+    camposGeometria,
+    especificacionTecnica,
+    descuentos: [],
+    intersecciones: [],
+    formulaSnapshot: resultado.nota || "",
+    variablesFormulaSnapshot: campos,
+    resultadoNeto,
+    estado: "BORRADOR",
+    organizationId: "pending",
+    calculistaId: "current_user", // To be injected by UI
+    creadoEn: new Date().toISOString(),
+    actualizadoEn: new Date().toISOString(),
+    version: 1
+  };
 }
 
 // ── calcularTotalCubicacion ───────────────────────────────────────────────────
 
-export function calcularTotalCubicacion(
-  lineas: LineaCubicacion[],
-): TotalCubicacion {
+
+export function calcularTotalCubicacion(lineas: LineaCubicacion[]): TotalCubicacion {
   if (lineas.length === 0) {
     return {
       subtotalNeto: 0,
-      unidad: "m3",
+      unidad: "m3" as any,
       mermaPromedio: 0,
       totalConMerma: 0,
       insumosTotales: [],
@@ -1411,60 +1095,17 @@ export function calcularTotalCubicacion(
     };
   }
 
-  const unidad = lineas[0].resultado.unidad;
-  const subtotalNeto = r2(
-    lineas.reduce((s, l) => s + l.resultado.cantidadNeta, 0),
-  );
-  const totalMerma = r2(
-    lineas.reduce((s, l) => s + l.resultado.cantidadConMerma, 0),
-  );
-  const mermaPromedio =
-    subtotalNeto > 0 ? r2((totalMerma / subtotalNeto - 1) * 100) : 0;
-
-  // Consolidar insumos por material+unidad
-  const mapa = new Map<string, InsumoDesglosado>();
-  for (const linea of lineas) {
-    for (const ins of linea.resultado.insumos) {
-      const key = `${ins.material}__${ins.unidad}`;
-      const ex = mapa.get(key);
-      if (ex) {
-        ex.cantidad = r2(ex.cantidad + ins.cantidad);
-      } else {
-        mapa.set(key, { ...ins });
-      }
-    }
-  }
+  const unidad = lineas[0].resultadoNeto.unidadNormativa;
+  const subtotalNeto = Number(lineas.reduce((s, l) => s + l.resultadoNeto.cantidadNeta, 0).toFixed(2));
+  const totalConMerma = Number(lineas.reduce((s, l) => s + (l.resultadoNeto.cantidadCompra || l.resultadoNeto.cantidadNeta), 0).toFixed(2));
+  const mermaPromedio = subtotalNeto > 0 ? Number(((totalConMerma / subtotalNeto - 1) * 100).toFixed(2)) : 0;
 
   return {
     subtotalNeto,
-    unidad,
+    unidad: unidad as any,
     mermaPromedio,
-    totalConMerma: totalMerma,
-    insumosTotales: [...mapa.values()],
+    totalConMerma,
+    insumosTotales: [],
     lineas,
   };
-}
-
-// ── crearLineaVacia ───────────────────────────────────────────────────────────
-
-/**
- * Genera una línea vacía con los valores por defecto de la plantilla.
- * La propiedad `resultado` se inicializa en cero (sin necesidad de llamar al motor).
- */
-export function crearLineaVacia(especialidad: EspecialidadId): LineaCubicacion {
-  const plantilla = PLANTILLAS[especialidad];
-  // Se deriva del tipo destino en vez de redeclararlo: al incorporarse el tipo
-  // de campo "grid" (cuyo defaultValue es un arreglo de filas), esta variable
-  // quedó más estrecha que `LineaCubicacion.campos` y el typecheck falló.
-  // Con `LineaCubicacion["campos"]` cualquier cambio futuro del contrato se
-  // propaga solo.
-  const campos: LineaCubicacion["campos"] = {};
-
-  for (const campo of plantilla.campos) {
-    campos[campo.key] =
-      campo.defaultValue ??
-      (campo.tipo === "enum" ? (campo.opciones?.[0]?.value ?? "") : 0);
-  }
-
-  return calcularLineaEspecializada(especialidad, campos, "");
 }

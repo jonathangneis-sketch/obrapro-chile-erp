@@ -1,0 +1,172 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
+import { ProyectoRepository } from "@/lib/repositories/ProyectoRepository";
+import { Proyecto } from "@/lib/domain/proyectos/models";
+import {
+  Search,
+  MapPin,
+  Building,
+  ChevronRight,
+  Activity,
+  Ruler,
+  Cuboid,
+  ChevronLeft
+} from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { motion } from "framer-motion";
+import { cn } from "@/lib/utils";
+
+export default function CubicacionesBIMHubPage() {
+  const { user, sesion } = useAuth();
+  const router = useRouter();
+  const [proyectos, setProyectos] = useState<Proyecto[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    if (!sesion?.organizationId) {
+      setLoading(false);
+      return;
+    }
+
+    const fetchData = async () => {
+      try {
+        const data = await ProyectoRepository.getAll();
+        // Filtrar proyectos que apliquen para cubicaciones (por ahora, todos los activos o en estudio)
+        const aplicables = data.filter(
+          (p) => p.estado === "ACTIVO" || p.estado === "EN_ESTUDIO"
+        );
+        setProyectos(aplicables);
+      } catch (error) {
+        console.error("Error fetching proyectos", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    void fetchData();
+  }, [sesion]);
+
+  const filteredItems = proyectos.filter((it) => {
+    return (
+      it.nombre.toLowerCase().includes(search.toLowerCase()) ||
+      (it.mandante && it.mandante.toLowerCase().includes(search.toLowerCase()))
+    );
+  });
+
+  const totalProyectos = proyectos.length;
+  
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-[#050505]">
+        <div className="w-8 h-8 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen p-6 md:p-12 bg-zinc-50 dark:bg-[#050505] space-y-8">
+      {/* BACK BUTTON */}
+      <div className="max-w-[1200px] mx-auto mb-2">
+        <Link href="/dashboard/proyectos" className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition-colors">
+          <ChevronLeft size={16} /> Volver a Proyectos
+        </Link>
+      </div>
+
+      {/* HEADER */}
+      <div className="max-w-[1200px] mx-auto flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 mb-4">
+            <Ruler size={12} className="text-blue-600 dark:text-blue-400" />
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-600 dark:text-blue-400">
+              Estudios y Licitación
+            </span>
+          </div>
+          <h1 className="text-4xl font-black text-zinc-900 dark:text-white tracking-tighter flex items-center gap-3">
+            <Cuboid className="text-blue-500" size={32} />
+            Cubicaciones BIM
+          </h1>
+          <p className="text-zinc-500 dark:text-zinc-400 mt-2 font-medium max-w-xl">
+            Gestión transversal de cubicaciones extraídas de modelos BIM (IFC/Revit) para licitaciones y control de avance de obras activas.
+          </p>
+        </div>
+      </div>
+
+      <div className="max-w-[1200px] mx-auto">
+        {/* BÚSQUEDA */}
+        <div className="flex flex-col md:flex-row gap-4 mb-8">
+          <div className="relative flex-1">
+            <Search
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400"
+              size={18}
+            />
+            <input
+              type="text"
+              placeholder="Buscar por nombre de obra o mandante..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full h-12 pl-12 pr-4 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl text-[14px] font-medium text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all shadow-sm"
+            />
+          </div>
+        </div>
+
+        {/* LISTADO DE PROYECTOS */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredItems.map((proyecto) => (
+            <motion.div
+              key={proyecto.id}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="group relative flex flex-col bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-[1.5rem] p-6 hover:border-blue-500/50 hover:shadow-[0_8px_30px_rgba(59,130,246,0.12)] transition-all cursor-pointer"
+              onClick={() => router.push(`/dashboard/proyectos/${proyecto.id}/cubicacion`)}
+            >
+              <div className="flex items-start justify-between mb-4">
+                <div className="flex items-center gap-2 px-2.5 py-1 rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 text-[10px] font-bold uppercase tracking-wider">
+                  <Cuboid size={12} /> Modelo Vinculado
+                </div>
+                <div className={cn(
+                  "px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest border",
+                  proyecto.estado === "ACTIVO" 
+                    ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
+                    : "bg-amber-500/10 text-amber-600 border-amber-500/20"
+                )}>
+                  {proyecto.estado}
+                </div>
+              </div>
+
+              <h3 className="text-[16px] font-bold text-zinc-900 dark:text-white leading-tight mb-3 line-clamp-2">
+                {proyecto.nombre}
+              </h3>
+
+              <div className="space-y-2 mt-auto pt-4 border-t border-zinc-100 dark:border-zinc-800">
+                <div className="flex items-center gap-2 text-[12px] font-medium text-zinc-500">
+                  <Building size={14} className="text-zinc-400" />
+                  <span className="truncate">{proyecto.mandante || "Sin mandante"}</span>
+                </div>
+                <div className="flex items-center gap-2 text-[12px] font-medium text-zinc-500">
+                  <MapPin size={14} className="text-zinc-400" />
+                  <span className="truncate">
+                    {proyecto.ubicacion?.comuna ? `${proyecto.ubicacion.comuna}, ${proyecto.ubicacion.region}` : "Ubicación no especificada"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="absolute right-6 bottom-6 w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-zinc-400 group-hover:bg-blue-500 group-hover:text-white transition-colors">
+                <ChevronRight size={16} strokeWidth={2.5} />
+              </div>
+            </motion.div>
+          ))}
+          
+          {filteredItems.length === 0 && (
+            <div className="col-span-full h-40 border-2 border-dashed border-zinc-200 dark:border-zinc-800 rounded-[1.5rem] flex flex-col items-center justify-center text-zinc-500 gap-2">
+              <Ruler size={24} className="opacity-50" />
+              <p className="text-[13px] font-medium">No se encontraron proyectos para cubicación BIM.</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
