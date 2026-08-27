@@ -13,6 +13,7 @@ import {
   Activity,
   Calculator,
   Plus,
+  ChevronLeft,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -119,6 +120,13 @@ export default function EstudioLicitacionesPage() {
     <div
       style={{ padding: "24px", background: "transparent", minHeight: "100vh" }}
     >
+      {/* BACK BUTTON */}
+      <div style={{ marginBottom: "16px" }}>
+        <Link href="/dashboard/proyectos" style={{ display: "inline-flex", alignItems: "center", gap: "6px", color: "var(--text-secondary)", textDecoration: "none", fontSize: "14px", fontWeight: 500 }}>
+          <ChevronLeft size={16} /> Volver a Proyectos
+        </Link>
+      </div>
+
       {/* HEADER & ACTIONS */}
       <div
         style={{

@@ -22,10 +22,9 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
-import {
-  subscribeOrdenesCompraPendientes,
-  updateOrdenCompra,
-} from "@/lib/repositories/abastecimientoRepository";
+import { usePermissions } from "@/hooks/usePermissions";
+import { subscribeOrdenesCompraPendientes } from "@/lib/repositories/abastecimientoRepository";
+import { abastecimientoApplicationService } from "@/lib/services/abastecimientoApplicationService";
 
 export default function BandejaAprobacionesPage({
   params,
@@ -36,6 +35,7 @@ export default function BandejaAprobacionesPage({
   const authContext = useAuth();
   const sesion = authContext?.sesion;
   const empresaId = sesion?.organizationId || "";
+  const { canWrite } = usePermissions();
 
   const [ordenes, setOrdenes] = useState<OrdenCompra[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,10 +46,13 @@ export default function BandejaAprobacionesPage({
   const [modalOpen, setModalOpen] = useState(false);
   const [mutando, setMutando] = useState(false);
 
-  // RBAC
-  const esGerencia = ["SUPER_ADMIN", "ADMIN", "ADMIN_EMPRESA"].includes(
-    sesion?.rol || "",
-  );
+  // RBAC — antes comparaba `sesion.rol` (alias deprecado de rolTenancy:
+  // owner/editor/lector) contra valores de RolObrasPro ("SUPER_ADMIN",
+  // "ADMIN", "ADMIN_EMPRESA" — este último ni siquiera es un rol válido).
+  // Esa comparación nunca coincidía: los botones Aprobar/Rechazar quedaban
+  // ocultos para cualquier usuario. `canWrite("abastecimiento")` es el mismo
+  // check que ya usa OCSlideOver para gatear esta acción.
+  const esGerencia = canWrite("abastecimiento");
 
   useEffect(() => {
     if (!empresaId) return;
@@ -80,15 +83,17 @@ export default function BandejaAprobacionesPage({
     );
 
     try {
-      const payload: Partial<OrdenCompra> = {
-        estado: accion,
-      };
-
-      if (accion === "APROBADA") {
-        payload.aprobadoPor = sesion.uid;
-      }
-
-      await updateOrdenCompra(empresaId, ocSeleccionada.id, payload);
+      // Nunca escribir el estado directo a Firestore: `transicionarEstadoOC`
+      // es el único punto de entrada permitido. Además de validar la máquina
+      // de estados (TRANSICIONES_OC), al aprobar compromete el monto en el
+      // presupuesto (Cost Ledger + rollup) vía `procesarAprobacionCascade` —
+      // un `updateOrdenCompra` directo aquí dejaba la OC "aprobada" sin que
+      // el presupuesto se enterara (bug real detectado en auditoría 2026-08-19).
+      await abastecimientoApplicationService.transicionarEstadoOC(
+        ocSeleccionada,
+        accion,
+        sesion.uid,
+      );
 
       toast.success(
         accion === "APROBADA"

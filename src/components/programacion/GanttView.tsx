@@ -18,7 +18,7 @@ import { toast, Toaster } from "sonner";
 import { cn } from "@/lib/utils";
 import { estadoHerramientaService } from "@/lib/services/estadoHerramientaService";
 import type { NodoGantt } from "@/lib/domain/programacion/timelineEngine";
-import type { ItemItemizado } from "@/lib/services/itemizadoService";
+import { presupuestoMaestroService } from "@/lib/services/presupuestoMaestroService";
 
 export default function GanttView({ projectId }: { projectId: string }) {
   const { sesion } = useAuth();
@@ -41,30 +41,29 @@ export default function GanttView({ projectId }: { projectId: string }) {
   const handleImportarItemizado = async () => {
     setImporting(true);
     try {
-      const { estado } = await estadoHerramientaService.cargar<{
-        items: ItemItemizado[];
-      }>(projectId, "itemizado");
-      const items = estado?.data?.items ?? [];
-      if (!items.length) {
-        toast.error("El itemizado está vacío. Agrega partidas primero.");
+      const partidas = await presupuestoMaestroService.listPartidas(projectId);
+      if (!partidas || partidas.length === 0) {
+        toast.error("El presupuesto está vacío. Importa desde cubicaciones primero.");
         return;
       }
-      const nuevasTareas: NodoGantt[] = items.map((item, idx) => ({
-        tareaId: item.id,
-        partidaId: item.filaId || item.id,
-        duracionDias: Math.max(1, Math.round(item.cantidadTotal / 10)),
-        predecesoras: idx > 0 ? [items[idx - 1].id] : [],
+      
+      const nuevasTareas: NodoGantt[] = partidas.map((partida, idx) => ({
+        tareaId: partida.codigo || partida.id,
+        partidaId: partida.id,
+        duracionDias: Math.max(1, Math.round(partida.cantidad / 10)),
+        predecesoras: idx > 0 ? [partidas[idx - 1].codigo || partidas[idx - 1].id] : [],
         recursos: [],
-        avanceReal: 0,
+        avanceReal: partida.avancePct || 0,
         holgura: 0,
       }));
+      
       await guardarTareas(
         nuevasTareas,
-        `Importación desde Itemizado (${nuevasTareas.length} partidas)`,
+        `Importación desde Presupuesto (${nuevasTareas.length} partidas)`,
       );
-      toast.success(`${nuevasTareas.length} partidas importadas al Gantt.`);
+      toast.success(`${nuevasTareas.length} partidas importadas al Gantt desde Presupuesto Maestro.`);
     } catch {
-      toast.error("Error al importar desde Itemizado.");
+      toast.error("Error al importar desde Presupuesto Maestro.");
     } finally {
       setImporting(false);
     }
@@ -135,7 +134,7 @@ export default function GanttView({ projectId }: { projectId: string }) {
               }}
             >
               <Download size={16} />
-              <span>{importing ? "Importando..." : "Importar Itemizado"}</span>
+              <span>{importing ? "Importando..." : "Importar Presupuesto"}</span>
             </button>
             <button
               onClick={activarSimulacion}
@@ -276,7 +275,7 @@ export default function GanttView({ projectId }: { projectId: string }) {
               className="text-sm text-center max-w-xs"
               style={{ color: "var(--text-muted)", margin: 0 }}
             >
-              Importa las partidas del Itemizado o agrega tareas manualmente
+              Importa las partidas del Presupuesto Maestro o agrega tareas manualmente
               para comenzar la programación.
             </p>
             <button
@@ -291,7 +290,7 @@ export default function GanttView({ projectId }: { projectId: string }) {
               }}
             >
               <Download size={16} />
-              {importing ? "Importando..." : "Importar desde Itemizado"}
+              {importing ? "Importando..." : "Importar desde Presupuesto"}
             </button>
           </div>
         )}

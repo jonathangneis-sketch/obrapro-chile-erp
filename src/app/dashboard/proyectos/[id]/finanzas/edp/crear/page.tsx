@@ -111,7 +111,7 @@ export default function AsistenteCrearEDP() {
   return (
     <div className="space-y-6 max-w-6xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex items-center gap-4">
-        <Button variant="outline" onClick={() => router.back()}>
+        <Button variant="outline" onClick={() => router.push(`/dashboard/proyectos/${proyectoId}/finanzas/edp`)}>
           Volver
         </Button>
         <div>

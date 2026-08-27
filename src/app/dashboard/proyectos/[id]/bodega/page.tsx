@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { toast } from "sonner";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   ChevronLeft,
   Package,
@@ -11,6 +12,10 @@ import {
   Plus,
   ArrowDownRight,
   ArrowUpRight,
+  AlertTriangle,
+  Boxes,
+  Activity,
+  Warehouse
 } from "lucide-react";
 import { useBodega } from "@/hooks/useBodega";
 import {
@@ -19,13 +24,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 
-// ⚠ Auditoría 4-ago-2026: esta ruta mostraba un inventario 100% inventado
-// ("Cemento Polpaico Especial 25kg", stock 120, "Items en Stock: 1.245"
-// fijos) y botones sin onClick, mientras el proyecto real ya usaba bodega
-// real (useBodega/bodegaService) en abastecimiento/bodega-central. Ahora
-// esta ruta lee y escribe la bodega real del PROYECTO de la ruta (el id de
-// params, no el proyecto activo global).
+// ⚠ Auditoría 4-ago-2026: esta ruta lee y escribe la bodega real del PROYECTO 
+// de la ruta (el id de params, no el proyecto activo global).
 export default function BodegaPage() {
   const params = useParams();
   const id = params?.id as string;
@@ -47,6 +49,7 @@ export default function BodegaPage() {
       i.nombre.toLowerCase().includes(search.toLowerCase()) ||
       i.id.toLowerCase().includes(search.toLowerCase()),
   );
+  
   const itemSeleccionado = items.find((i) => i.id === form.itemId);
   const alertaIds = new Set(alertas.map((a) => a.itemId));
 
@@ -64,7 +67,7 @@ export default function BodegaPage() {
     try {
       if (form.tipo === "ENTRADA") {
         await entrar(form.itemId, cantidad, form.observacion || undefined);
-        toast.success("Ingreso registrado.");
+        toast.success("Ingreso registrado correctamente.");
       } else {
         if (!form.partidaId) {
           toast.error("Selecciona la partida que consume esta salida.");
@@ -72,7 +75,7 @@ export default function BodegaPage() {
           return;
         }
         await salir(form.itemId, cantidad, form.partidaId, form.partidaId, form.observacion || undefined);
-        toast.success("Salida registrada.");
+        toast.success("Salida registrada correctamente.");
       }
       setModalOpen(false);
       resetForm();
@@ -85,206 +88,331 @@ export default function BodegaPage() {
   };
 
   return (
-    <div className="h-full flex flex-col bg-[var(--bg-base)]">
-      {/* HEADER */}
-      <div className="border-b border-[var(--border-default)] px-6 py-4 flex items-center justify-between bg-[var(--bg-surface)] shrink-0">
-        <div className="flex items-center gap-4">
-          <Link href={`/dashboard/proyectos/${id}/resumen`} className="p-2 hover:bg-[var(--bg-elevated)] rounded-md text-[var(--text-secondary)] transition-colors">
-            <ChevronLeft size={18} />
-          </Link>
-          <div>
-            <h1 className="text-xl font-bold text-[var(--text-primary)]">Bodega e Inventario</h1>
-            <p className="text-sm text-[var(--text-secondary)]">Control de ingresos, salidas y stock crítico de este proyecto</p>
+    <div className="min-h-screen bg-zinc-50 dark:bg-[#050505] selection:bg-teal-500/30 font-inter relative overflow-hidden">
+      
+      {/* ── AMBIENT GLOW (Teal/Emerald for Inventory) ── */}
+      <div className="absolute top-[-20%] left-[-10%] w-[800px] h-[800px] rounded-full bg-teal-500/10 dark:bg-teal-500/5 blur-[120px] pointer-events-none" />
+      <div className="absolute top-[20%] right-[-10%] w-[600px] h-[600px] rounded-full bg-emerald-500/10 dark:bg-emerald-500/5 blur-[100px] pointer-events-none" />
+
+      {/* ── TOP NAV ── */}
+      <header className="sticky top-0 z-40 bg-zinc-50/80 dark:bg-[#050505]/80 backdrop-blur-xl border-b border-zinc-200 dark:border-zinc-800">
+        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Link 
+              href={`/dashboard/proyectos/${id}/resumen`}
+              className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors border border-transparent hover:border-zinc-300 dark:hover:border-zinc-700"
+            >
+              <ChevronLeft size={18} strokeWidth={2.5} />
+            </Link>
+            <div className="h-4 w-px bg-zinc-200 dark:bg-zinc-800" />
+            <div className="flex items-center gap-2">
+              <Warehouse size={16} className="text-teal-500" />
+              <h1 className="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-white">
+                Bodega y Pañol
+              </h1>
+            </div>
           </div>
+          
+          <button
+            onClick={() => setModalOpen(true)}
+            className="h-9 px-4 rounded-full bg-teal-500 hover:bg-teal-600 text-white text-[12px] font-bold uppercase tracking-widest transition-all flex items-center gap-2 shadow-[0_4px_14px_rgba(20,184,166,0.3)] hover:shadow-[0_6px_20px_rgba(20,184,166,0.4)] hover:scale-105 active:scale-95"
+          >
+            <Plus size={14} strokeWidth={2.5} />
+            Movimiento
+          </button>
         </div>
-        <button
-          onClick={() => setModalOpen(true)}
-          className="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-white bg-[var(--primary)] rounded-md hover:opacity-90 transition-colors"
+      </header>
+
+      <main className="max-w-7xl mx-auto px-6 py-8 space-y-8 relative z-10">
+        
+        {/* ── BENTO GRID METRICS ── */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+          
+          <motion.div 
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="md:col-span-8 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-3xl p-8 relative overflow-hidden shadow-sm"
+          >
+            <div className="absolute top-0 right-0 w-64 h-64 bg-teal-500/5 rounded-full blur-[60px]" />
+            <div className="relative z-10">
+              <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/10 border border-teal-500/20 w-fit mb-6">
+                <Boxes size={12} className="text-teal-600 dark:text-teal-400" />
+                <span className="text-[10px] font-bold uppercase tracking-widest text-teal-600 dark:text-teal-400">Total SKUs</span>
+              </div>
+              <div className="flex items-end gap-4">
+                <h2 className="text-6xl font-black tracking-tighter text-zinc-900 dark:text-white leading-none">
+                  {loading ? "…" : items.length}
+                </h2>
+                <span className="text-zinc-500 dark:text-zinc-400 font-medium mb-2">Materiales en catálogo</span>
+              </div>
+            </div>
+          </motion.div>
+
+          <motion.div 
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+            className="md:col-span-4 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-3xl p-8 relative overflow-hidden shadow-sm group hover:border-red-500/30 transition-colors"
+          >
+            <div className="absolute top-0 right-0 w-48 h-48 bg-red-500/5 rounded-full blur-[40px] group-hover:bg-red-500/10 transition-colors" />
+            <div className="relative z-10">
+              <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/10 border border-red-500/20 w-fit mb-6">
+                <AlertTriangle size={12} className="text-red-500" />
+                <span className="text-[10px] font-bold uppercase tracking-widest text-red-500">Quiebres de Stock</span>
+              </div>
+              <div className="flex items-end gap-4">
+                <h2 className="text-5xl font-black tracking-tighter text-red-500 leading-none">
+                  {loading ? "…" : alertas.length}
+                </h2>
+                <span className="text-zinc-500 dark:text-zinc-400 font-medium mb-1">Ítems críticos</span>
+              </div>
+            </div>
+          </motion.div>
+
+        </div>
+
+        {/* ── INVENTORY TABLE ── */}
+        <motion.div 
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2 }}
+          className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-3xl shadow-sm overflow-hidden"
         >
-          <Plus size={16} />
-          Registrar Movimiento
-        </button>
-      </div>
-
-      {/* METRICS */}
-      <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 flex flex-wrap gap-6 shrink-0">
-        <div className="bg-[var(--bg-surface)] p-4 rounded-xl border border-[var(--border-default)] shadow-sm flex-1 min-w-[200px] flex items-center justify-between">
-          <div>
-            <div className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wide mb-1">Items en Stock</div>
-            <div className="text-2xl font-bold text-[var(--text-primary)]">{loading ? "…" : items.length}</div>
+          {/* Table Header/Toolbar */}
+          <div className="p-6 border-b border-zinc-200 dark:border-zinc-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <h3 className="text-lg font-bold text-zinc-900 dark:text-white flex items-center gap-2">
+              <Package size={18} className="text-teal-500" />
+              Inventario de Materiales
+            </h3>
+            
+            <div className="relative w-full md:w-80">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
+              <input
+                type="text"
+                placeholder="Buscar material o código..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full pl-10 pr-4 h-10 bg-zinc-50 dark:bg-[#0A0A0A] border border-zinc-200 dark:border-zinc-800 rounded-xl text-[13px] font-medium text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500/50 transition-all"
+              />
+            </div>
           </div>
-          <div className="w-12 h-12 bg-[var(--primary)]/10 text-[var(--primary)] rounded-full flex items-center justify-center">
-            <Package size={24} />
-          </div>
-        </div>
-        <div className="bg-[var(--bg-surface)] p-4 rounded-xl border border-red-500/20 shadow-sm flex-1 min-w-[200px]">
-          <div className="text-xs font-semibold text-red-500 uppercase tracking-wide mb-1">Stock Crítico</div>
-          <div className="text-2xl font-bold text-red-500">{loading ? "…" : alertas.length}</div>
-          <div className="text-xs text-red-500/80 mt-1">Requieren OC urgente</div>
-        </div>
-      </div>
 
-      {/* TABLE */}
-      <div className="flex-1 overflow-auto p-6">
-        <div className="flex items-center justify-between mb-4">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={16} />
-            <input
-              type="text"
-              placeholder="Buscar material o código..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 pr-4 py-2 text-sm border border-[var(--border-default)] rounded-md focus:ring-2 focus:ring-[var(--primary)]/30 focus:border-[var(--primary)] outline-none w-80 bg-[var(--bg-surface)] text-[var(--text-primary)]"
-            />
-          </div>
-        </div>
-
-        <div className="border border-[var(--border-default)] rounded-xl overflow-hidden bg-[var(--bg-surface)] shadow-sm">
-          <table className="w-full text-left border-collapse">
-            <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-default)]">
-              <tr>
-                <th className="py-3 px-4 text-xs font-semibold tracking-wide text-[var(--text-muted)] uppercase">Código</th>
-                <th className="py-3 px-4 text-xs font-semibold tracking-wide text-[var(--text-muted)] uppercase">Descripción</th>
-                <th className="py-3 px-4 text-xs font-semibold tracking-wide text-[var(--text-muted)] uppercase">Categoría</th>
-                <th className="py-3 px-4 text-xs font-semibold tracking-wide text-[var(--text-muted)] uppercase text-center">Unidad</th>
-                <th className="py-3 px-4 text-xs font-semibold tracking-wide text-[var(--text-muted)] uppercase text-right">Mínimo</th>
-                <th className="py-3 px-4 text-xs font-semibold tracking-wide text-[var(--text-primary)] uppercase text-right border-l border-[var(--border-default)] bg-[var(--bg-elevated)]">Stock Actual</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(loading || filtered.length === 0) && (
-                <tr>
-                  <td colSpan={6} className="py-12 px-4 text-center text-[var(--text-muted)] text-sm">
-                    {loading
-                      ? "Cargando inventario…"
-                      : items.length === 0
-                        ? "Bodega sin inventario. Registra el primer ingreso de material."
-                        : "Sin resultados para la búsqueda."}
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-zinc-50 dark:bg-[#0A0A0A] border-b border-zinc-200 dark:border-zinc-800">
+                  <th className="py-4 px-6 text-[10px] font-bold text-zinc-500 uppercase tracking-widest whitespace-nowrap">Código</th>
+                  <th className="py-4 px-6 text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Descripción</th>
+                  <th className="py-4 px-6 text-[10px] font-bold text-zinc-500 uppercase tracking-widest text-center">Unidad</th>
+                  <th className="py-4 px-6 text-[10px] font-bold text-zinc-500 uppercase tracking-widest text-right">Mínimo</th>
+                  <th className="py-4 px-6 text-[10px] font-bold text-teal-600 dark:text-teal-400 uppercase tracking-widest text-right border-l border-zinc-200 dark:border-zinc-800 bg-teal-50/50 dark:bg-teal-900/10">Stock Actual</th>
                 </tr>
-              )}
-              {!loading &&
-                filtered.map((item) => {
-                  const critico = alertaIds.has(item.id);
-                  return (
-                    <tr key={item.id} className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)]/50 transition-colors">
-                      <td className="py-4 px-4 text-xs font-bold text-[var(--text-muted)] font-mono">{item.id}</td>
-                      <td className="py-4 px-4 text-sm font-medium text-[var(--text-primary)]">{item.nombre}</td>
-                      <td className="py-4 px-4 text-sm text-[var(--text-secondary)]">{item.categoria ?? "—"}</td>
-                      <td className="py-4 px-4 text-sm text-[var(--text-muted)] text-center">{item.unidad}</td>
-                      <td className="py-4 px-4 text-sm text-[var(--text-secondary)] text-right">{item.stockCritico}</td>
-                      <td className={`py-4 px-4 text-sm font-bold text-right border-l border-[var(--border-default)] ${critico ? "bg-red-500/10 text-red-500" : "text-[var(--text-primary)]"}`}>
-                        {item.stockActual}
-                      </td>
-                    </tr>
-                  );
-                })}
-            </tbody>
-          </table>
-        </div>
-      </div>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                {(loading || filtered.length === 0) && (
+                  <tr>
+                    <td colSpan={5} className="py-16 px-6 text-center text-zinc-500">
+                      {loading ? (
+                        <div className="flex flex-col items-center gap-3">
+                          <div className="w-6 h-6 border-2 border-teal-500 border-t-transparent rounded-full animate-spin" />
+                          <span className="text-[11px] font-bold uppercase tracking-widest text-zinc-400">Cargando inventario...</span>
+                        </div>
+                      ) : (
+                        <div className="flex flex-col items-center gap-2">
+                          <Package size={24} className="text-zinc-300 dark:text-zinc-700" />
+                          <span className="text-sm font-medium">No se encontraron materiales</span>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                )}
+                
+                <AnimatePresence>
+                  {!loading && filtered.map((item) => {
+                    const critico = alertaIds.has(item.id);
+                    return (
+                      <motion.tr 
+                        key={item.id}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="group hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors"
+                      >
+                        <td className="py-4 px-6 text-[12px] font-mono font-medium text-zinc-500 whitespace-nowrap">{item.id}</td>
+                        <td className="py-4 px-6">
+                          <div className="text-[13px] font-bold text-zinc-900 dark:text-white">{item.nombre}</div>
+                          {item.categoria && (
+                            <div className="text-[11px] text-zinc-500 mt-1">{item.categoria}</div>
+                          )}
+                        </td>
+                        <td className="py-4 px-6 text-[12px] font-medium text-zinc-600 dark:text-zinc-400 text-center">
+                          <span className="px-2 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800">{item.unidad}</span>
+                        </td>
+                        <td className="py-4 px-6 text-[13px] font-mono text-zinc-500 text-right">
+                          {item.stockCritico}
+                        </td>
+                        <td className={cn(
+                          "py-4 px-6 text-[14px] font-mono font-bold text-right border-l border-zinc-200 dark:border-zinc-800 transition-colors",
+                          critico 
+                            ? "bg-red-50/50 dark:bg-red-500/10 text-red-600 dark:text-red-400" 
+                            : "bg-teal-50/30 dark:bg-teal-900/5 text-zinc-900 dark:text-white"
+                        )}>
+                          <div className="flex items-center justify-end gap-2">
+                            {critico && <AlertTriangle size={14} className="text-red-500 animate-pulse" />}
+                            {item.stockActual.toFixed(2)}
+                          </div>
+                        </td>
+                      </motion.tr>
+                    );
+                  })}
+                </AnimatePresence>
+              </tbody>
+            </table>
+          </div>
+        </motion.div>
+      </main>
 
-      {/* MODAL */}
+      {/* ── GLASSMORPHISM MODAL ── */}
       <Dialog open={modalOpen} onOpenChange={(open) => { setModalOpen(open); if (!open) resetForm(); }}>
-        <DialogContent style={{ background: "var(--bg-surface)", maxWidth: 460 }}>
-          <DialogHeader>
-            <DialogTitle style={{ color: "var(--text-primary)" }}>Registrar Movimiento</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            <div className="flex gap-3">
+        <DialogContent className="sm:max-w-[480px] p-0 overflow-hidden bg-white/90 dark:bg-[#0A0A0A]/90 backdrop-blur-2xl border-zinc-200/50 dark:border-zinc-800/50 shadow-2xl">
+          <div className="p-6 border-b border-zinc-200/50 dark:border-zinc-800/50 flex items-center justify-between bg-zinc-50/50 dark:bg-[#050505]/50">
+            <DialogTitle className="text-lg font-bold text-zinc-900 dark:text-white flex items-center gap-2">
+              <Activity size={18} className="text-teal-500" />
+              Registrar Movimiento
+            </DialogTitle>
+          </div>
+          
+          <form onSubmit={handleSubmit} className="p-6 space-y-6">
+            
+            {/* Toggle Tipo */}
+            <div className="flex bg-zinc-100 dark:bg-zinc-900 rounded-xl p-1 relative">
               <button
                 type="button"
                 onClick={() => setForm((p) => ({ ...p, tipo: "ENTRADA" }))}
-                className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold border transition-colors ${form.tipo === "ENTRADA" ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-600" : "border-[var(--border-default)] text-[var(--text-secondary)]"}`}
+                className={cn(
+                  "flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-bold transition-all relative z-10",
+                  form.tipo === "ENTRADA" ? "text-white" : "text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
+                )}
               >
-                <ArrowDownRight size={16} /> Ingreso
+                {form.tipo === "ENTRADA" && (
+                  <motion.div layoutId="tipoMovimiento" className="absolute inset-0 bg-teal-500 rounded-lg shadow-sm -z-10" transition={{ type: "spring", bounce: 0.2, duration: 0.6 }} />
+                )}
+                <ArrowDownRight size={16} strokeWidth={2.5} /> Ingreso
               </button>
               <button
                 type="button"
                 onClick={() => setForm((p) => ({ ...p, tipo: "SALIDA" }))}
-                className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold border transition-colors ${form.tipo === "SALIDA" ? "bg-red-500/10 border-red-500/40 text-red-600" : "border-[var(--border-default)] text-[var(--text-secondary)]"}`}
+                className={cn(
+                  "flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-bold transition-all relative z-10",
+                  form.tipo === "SALIDA" ? "text-white" : "text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
+                )}
               >
-                <ArrowUpRight size={16} /> Salida
+                {form.tipo === "SALIDA" && (
+                  <motion.div layoutId="tipoMovimiento" className="absolute inset-0 bg-red-500 rounded-lg shadow-sm -z-10" transition={{ type: "spring", bounce: 0.2, duration: 0.6 }} />
+                )}
+                <ArrowUpRight size={16} strokeWidth={2.5} /> Salida
               </button>
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-[var(--text-secondary)]">Material</label>
-              <select
-                value={form.itemId}
-                onChange={(e) => setForm((p) => ({ ...p, itemId: e.target.value, partidaId: "" }))}
-                required
-                className="w-full px-3 py-2 rounded-md border border-[var(--border-default)] bg-[var(--bg-base)] text-[var(--text-primary)] text-sm"
-              >
-                <option value="">Selecciona material...</option>
-                {items.map((it) => (
-                  <option key={it.id} value={it.id}>{it.nombre} — stock {it.stockActual} {it.unidad}</option>
-                ))}
-              </select>
-            </div>
-
-            {form.tipo === "SALIDA" && (
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-[var(--text-secondary)]">Partida que consume</label>
-                {itemSeleccionado && itemSeleccionado.partidasVinculadas.length > 0 ? (
-                  <select
-                    value={form.partidaId}
-                    onChange={(e) => setForm((p) => ({ ...p, partidaId: e.target.value }))}
-                    required
-                    className="w-full px-3 py-2 rounded-md border border-[var(--border-default)] bg-[var(--bg-base)] text-[var(--text-primary)] text-sm"
-                  >
-                    <option value="">Selecciona partida...</option>
-                    {itemSeleccionado.partidasVinculadas.map((pid) => (
-                      <option key={pid} value={pid}>{pid}</option>
-                    ))}
-                  </select>
-                ) : (
-                  <p className="text-xs text-amber-600 bg-amber-500/10 border border-amber-500/20 rounded-md p-2">
-                    {itemSeleccionado
-                      ? "Este material no tiene partidas vinculadas — no se puede registrar una salida trazable todavía."
-                      : "Selecciona un material primero."}
-                  </p>
-                )}
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <label className="text-[11px] font-bold text-zinc-500 uppercase tracking-widest ml-1">Material</label>
+                <select
+                  value={form.itemId}
+                  onChange={(e) => setForm((p) => ({ ...p, itemId: e.target.value, partidaId: "" }))}
+                  required
+                  className="w-full h-11 px-4 rounded-xl bg-zinc-50 dark:bg-[#050505] border border-zinc-200 dark:border-zinc-800 text-sm font-medium text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500/50 transition-all appearance-none"
+                >
+                  <option value="">Selecciona un material de la lista...</option>
+                  {items.map((it) => (
+                    <option key={it.id} value={it.id}>
+                      {it.nombre} — Stock: {it.stockActual.toFixed(2)} {it.unidad}
+                    </option>
+                  ))}
+                </select>
               </div>
-            )}
 
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-[var(--text-secondary)]">Cantidad</label>
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={form.cantidad}
-                onChange={(e) => setForm((p) => ({ ...p, cantidad: e.target.value }))}
-                required
-                className="w-full px-3 py-2 rounded-md border border-[var(--border-default)] bg-[var(--bg-base)] text-[var(--text-primary)] text-sm"
-              />
+              {form.tipo === "SALIDA" && (
+                <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="space-y-2 overflow-hidden">
+                  <label className="text-[11px] font-bold text-zinc-500 uppercase tracking-widest ml-1">Partida que consume</label>
+                  {itemSeleccionado && itemSeleccionado.partidasVinculadas.length > 0 ? (
+                    <select
+                      value={form.partidaId}
+                      onChange={(e) => setForm((p) => ({ ...p, partidaId: e.target.value }))}
+                      required
+                      className="w-full h-11 px-4 rounded-xl bg-zinc-50 dark:bg-[#050505] border border-zinc-200 dark:border-zinc-800 text-sm font-medium text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500/50 transition-all appearance-none"
+                    >
+                      <option value="">Selecciona la partida destino...</option>
+                      {itemSeleccionado.partidasVinculadas.map((pid) => (
+                        <option key={pid} value={pid}>{pid}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <div className="px-4 py-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-[12px] font-medium text-amber-600 dark:text-amber-500">
+                      {itemSeleccionado
+                        ? "Este material no tiene partidas vinculadas. No se puede registrar salida trazable."
+                        : "Selecciona un material primero."}
+                    </div>
+                  )}
+                </motion.div>
+              )}
+
+              <div className="space-y-2">
+                <label className="text-[11px] font-bold text-zinc-500 uppercase tracking-widest ml-1">Cantidad</label>
+                <div className="relative">
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={form.cantidad}
+                    onChange={(e) => setForm((p) => ({ ...p, cantidad: e.target.value }))}
+                    required
+                    placeholder="0.00"
+                    className="w-full h-11 pl-4 pr-12 rounded-xl bg-zinc-50 dark:bg-[#050505] border border-zinc-200 dark:border-zinc-800 text-sm font-mono font-bold text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500/50 transition-all"
+                  />
+                  {itemSeleccionado && (
+                    <div className="absolute right-4 top-1/2 -translate-y-1/2 text-[11px] font-bold text-zinc-400">
+                      {itemSeleccionado.unidad}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-[11px] font-bold text-zinc-500 uppercase tracking-widest ml-1">Observaciones (Opcional)</label>
+                <textarea
+                  value={form.observacion}
+                  onChange={(e) => setForm((p) => ({ ...p, observacion: e.target.value }))}
+                  placeholder="Nº Guía, vale de consumo, solicitante..."
+                  className="w-full p-4 rounded-xl bg-zinc-50 dark:bg-[#050505] border border-zinc-200 dark:border-zinc-800 text-[13px] font-medium text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500/50 transition-all min-h-[80px] resize-none"
+                />
+              </div>
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-[var(--text-secondary)]">Observaciones</label>
-              <textarea
-                value={form.observacion}
-                onChange={(e) => setForm((p) => ({ ...p, observacion: e.target.value }))}
-                placeholder="Nº Guía, solicitante, etc."
-                className="w-full px-3 py-2 rounded-md border border-[var(--border-default)] bg-[var(--bg-base)] text-[var(--text-primary)] text-sm min-h-[70px]"
-              />
-            </div>
-
-            <div className="flex justify-end gap-3 mt-2">
+            <div className="flex gap-3 pt-4 border-t border-zinc-200/50 dark:border-zinc-800/50">
               <button
                 type="button"
                 onClick={() => { setModalOpen(false); resetForm(); }}
-                className="px-4 py-2 rounded-md border border-[var(--border-default)] text-[var(--text-secondary)] text-sm font-semibold"
+                className="flex-1 h-11 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-300 text-[13px] font-bold transition-colors"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={saving || (form.tipo === "SALIDA" && !itemSeleccionado?.partidasVinculadas.length)}
-                className="px-4 py-2 rounded-md bg-[var(--primary)] text-white text-sm font-semibold disabled:opacity-50"
+                className={cn(
+                  "flex-1 h-11 rounded-xl text-white text-[13px] font-bold transition-all shadow-md flex items-center justify-center gap-2",
+                  form.tipo === "ENTRADA" 
+                    ? "bg-teal-500 hover:bg-teal-600 shadow-teal-500/20" 
+                    : "bg-red-500 hover:bg-red-600 shadow-red-500/20",
+                  (saving || (form.tipo === "SALIDA" && !itemSeleccionado?.partidasVinculadas.length)) && "opacity-50 cursor-not-allowed hover:scale-100"
+                )}
               >
-                {saving ? "Guardando..." : "Guardar Movimiento"}
+                {saving ? (
+                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                ) : (
+                  form.tipo === "ENTRADA" ? "Confirmar Ingreso" : "Confirmar Salida"
+                )}
               </button>
             </div>
           </form>

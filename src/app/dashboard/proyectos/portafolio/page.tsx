@@ -3,7 +3,7 @@ import { toast } from "sonner";
 
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
+import { ProyectoRepository } from "@/lib/repositories/ProyectoRepository";
 import {
   Plus,
   Search,
@@ -14,7 +14,11 @@ import {
   Clock,
   Briefcase,
   BarChart,
-  FolderOpen
+  FolderOpen,
+  CalendarCheck,
+  Trophy,
+  ChevronLeft,
+  AlertOctagon,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -55,19 +59,41 @@ export default function MisProyectosPage() {
 
     const fetchData = async () => {
       try {
-        const projectRepo = new ProjectRepository();
-        const docs = await projectRepo.listByOrganization(
-          sesion.organizationId,
-        );
-        const activeDocs = docs.filter(
-          (d) => d.estado === "activo" || d.estado === "pausado" || d.estado === "ejecucion" || d.estado === "licitacion"
+        const docs = await ProyectoRepository.getAll();
+        
+        const mappedDocs: Proyecto[] = docs.map(d => {
+          let legacyEstado = "activo";
+          if (d.estado === "EN_ESTUDIO") legacyEstado = "licitacion";
+          if (d.estado === "ACTIVO" || d.estado === "ADJUDICADO") legacyEstado = "ejecucion";
+          if (d.estado === "PAUSADO") legacyEstado = "pausado";
+          if (d.estado === "RECEPCION") legacyEstado = "recepcion";
+          
+          return {
+            id: d.id,
+            nombre: d.nombre,
+            tipo: d.tipoContrato || "OBRA",
+            cliente: d.mandante || "No especificado",
+            direccion: d.ubicacion?.direccion || "",
+            comuna: d.ubicacion?.comuna || "",
+            region: d.ubicacion?.region || "",
+            presupuestoTotal: d.presupuestoVenta || 0,
+            fechaInicio: d.fechaInicio || "",
+            fechaTermino: d.fechaEntregaEstimada || "",
+            estado: legacyEstado,
+            avance: (d as any).avance || 0,
+            organizationId: d.organizationId || "",
+          };
+        });
+
+        const activeDocs = mappedDocs.filter(
+          (d) => d.estado === "activo" || d.estado === "pausado" || d.estado === "ejecucion" || d.estado === "licitacion" || d.estado === "recepcion"
         );
         activeDocs.sort(
           (a, b) =>
             new Date((b.fechaInicio as string) || 0).getTime() -
             new Date((a.fechaInicio as string) || 0).getTime(),
         );
-        setItems(activeDocs as unknown as Proyecto[]);
+        setItems(activeDocs);
       } catch (error) {
         console.error("Error fetching proyectos", error);
         toast.error("Ocurrió un error en la operación.");
@@ -135,9 +161,9 @@ export default function MisProyectosPage() {
       <div className="border-b border-[var(--border-default)] bg-[var(--bg-surface)]/80 backdrop-blur-md sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-6 h-14 flex items-center justify-between">
           <div className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
-            <Link href="/dashboard" className="hover:text-[var(--text-primary)] transition-colors">Dashboard</Link>
-            <ChevronRight size={14} />
-            <span className="text-[var(--text-primary)] font-medium">Proyectos</span>
+            <Link href="/dashboard/proyectos" className="hover:text-[var(--text-primary)] transition-colors flex items-center gap-1">
+              <ChevronLeft size={16} /> Volver a Proyectos
+            </Link>
           </div>
           <Link
             href="/dashboard/proyectos/nuevo"

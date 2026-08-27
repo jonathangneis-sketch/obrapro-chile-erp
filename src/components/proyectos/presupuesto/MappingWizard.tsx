@@ -1,0 +1,63 @@
+import React from 'react';
+import type { MapeoColumnas } from '@/hooks/useImportadorPresupuesto';
+
+interface MappingWizardProps {
+  headers: string[];
+  mapeo: Partial<MapeoColumnas>;
+  onMapeoChange: (nuevoMapeo: Partial<MapeoColumnas>) => void;
+}
+
+export function MappingWizard({ headers, mapeo, onMapeoChange }: MappingWizardProps) {
+  const camposRequeridos = [
+    { key: 'codigo', label: 'Código / Ítem', required: true },
+    { key: 'descripcion', label: 'Descripción / Nombre Partida', required: true },
+    { key: 'unidad', label: 'Unidad de Medida', required: false },
+    { key: 'cantidad', label: 'Cantidad Total', required: true },
+    { key: 'precioUnitario', label: 'Precio Unitario', required: true },
+  ];
+
+  const handleSelect = (key: keyof MapeoColumnas, value: string) => {
+    onMapeoChange({ ...mapeo, [key]: value });
+  };
+
+  return (
+    <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden mt-6">
+      <div className="bg-[var(--bg-elevated)] px-6 py-4 border-b border-[var(--border-default)]">
+        <h3 className="text-sm font-bold text-[var(--text-primary)]">Mapeo de Columnas</h3>
+        <p className="text-xs text-[var(--text-secondary)] mt-1">
+          Asocia las columnas de tu archivo CSV con los campos requeridos en OBRAPRO.
+        </p>
+      </div>
+      <div className="p-6">
+        <div className="space-y-4">
+          {camposRequeridos.map((campo) => (
+            <div key={campo.key} className="grid grid-cols-12 gap-4 items-center p-3 rounded-lg hover:bg-[var(--bg-elevated)] transition-colors">
+              <div className="col-span-4 flex items-center gap-2">
+                <span className="text-sm font-medium text-[var(--text-primary)]">{campo.label}</span>
+                {campo.required && (
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-500/10 text-red-500 uppercase">
+                    Req
+                  </span>
+                )}
+              </div>
+              <div className="col-span-8">
+                <select
+                  value={(mapeo[campo.key as keyof MapeoColumnas] as string) || ''}
+                  onChange={(e) => handleSelect(campo.key as keyof MapeoColumnas, e.target.value)}
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] text-sm rounded-lg px-4 py-2.5 outline-none focus:border-blue-500 text-[var(--text-primary)]"
+                >
+                  <option value="">-- No mapeado --</option>
+                  {headers.map((h) => (
+                    <option key={h} value={h}>
+                      Columna CSV: {h}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
