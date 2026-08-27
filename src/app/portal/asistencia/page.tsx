@@ -1,160 +1,171 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+/**
+ * Portal del Trabajador — Asistencia (entrada a marcar).
+ *
+ * Versión anterior (reemplazada): geocerca hardcodeada de ejemplo (Plaza de
+ * Armas, Santiago), sesión validada con `localStorage.getItem("portal_rut")`
+ * y botones ENTRADA/SALIDA que solo agregaban una fila a un arreglo en
+ * memoria — nada se guardaba, nada se validaba de verdad.
+ *
+ * Esta pantalla NO reimplementa marcaje propio: la sesión del portal
+ * (correo/contraseña) no está atada a ninguna obra ni geocerca, así que no
+ * hay forma honesta de validar "estás en tu obra" desde acá sin debilitar la
+ * garantía que exige la Resolución Exenta N°38. El marcaje real y auditado
+ * ya existe en `/marca-asistencia/[token]` — la página pública a la que se
+ * llega escaneando el QR físico de la obra, con geocerca propia del proyecto
+ * y cadena de hashes.
+ *
+ * Acá solo se muestra un resumen de hoy (si ya marcaste) y se explica cómo
+ * marcar. El historial completo vive en `/portal/historial`, que ya lee de
+ * la misma API — esta pantalla no lo duplica.
+ */
+import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
-import { MapPin, Clock, CheckCircle2, AlertTriangle, Fingerprint } from "lucide-react";
+import Link from "next/link";
+import { QrCode, Clock, CheckCircle2, AlertTriangle, ArrowRight, LogIn, LogOut, Coffee } from "lucide-react";
+import { usePortalSession } from "@/hooks/usePortalSession";
 
-// Mock Geocerca (Ejemplo: Plaza de Armas, Santiago)
-const GEOCERCA = { lat: -33.4372, lng: -70.6506, radioMetros: 200 };
+interface Marcaje {
+  id: string;
+  tipo: "entrada" | "salida" | "inicio_colacion" | "fin_colacion";
+  timestamp: number;
+  fechaISO: string;
+}
+
+const TIPO_INFO: Record<Marcaje["tipo"], { etiqueta: string; icono: typeof LogIn }> = {
+  entrada: { etiqueta: "Entrada", icono: LogIn },
+  salida: { etiqueta: "Salida", icono: LogOut },
+  inicio_colacion: { etiqueta: "Inicio colación", icono: Coffee },
+  fin_colacion: { etiqueta: "Fin colación", icono: Coffee },
+};
+
+function horaLegible(ms: number): string {
+  return new Date(ms).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" });
+}
+
+function hoyISO(): string {
+  return new Date().toISOString().slice(0, 10);
+}
 
 export default function AsistenciaPortal() {
   const router = useRouter();
-  const [rut, setRut] = useState<string | null>(null);
-  const [location, setLocation] = useState<{lat: number, lng: number} | null>(null);
-  const [status, setStatus] = useState<"idle" | "locating" | "validating" | "success" | "error">("idle");
-  const [errorMsg, setErrorMsg] = useState("");
-  const [marcas, setMarcas] = useState<{tipo: string, time: string}[]>([]);
+  const { user, cargando: cargandoSesion, authFetch } = usePortalSession();
+
+  const [marcasHoy, setMarcasHoy] = useState<Marcaje[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const storedRut = localStorage.getItem("portal_rut");
-    if (!storedRut) {
-      router.replace("/portal/login");
-      return;
+    if (!cargandoSesion && !user) router.replace("/portal/login");
+  }, [cargandoSesion, user, router]);
+
+  const cargar = useCallback(async () => {
+    setCargando(true);
+    setError(null);
+    try {
+      const res = await authFetch("/api/portal/asistencia");
+      const cuerpo = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(cuerpo?.error ?? "No se pudo cargar tu asistencia.");
+      const todas = (cuerpo.marcajes ?? []) as Marcaje[];
+      const hoy = hoyISO();
+      setMarcasHoy(todas.filter((m) => m.fechaISO === hoy).sort((a, b) => a.timestamp - b.timestamp));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo cargar tu asistencia.");
+    } finally {
+      setCargando(false);
     }
-    setRut(storedRut);
-  }, [router]);
+  }, [authFetch]);
 
-  // Haversine formula to calculate distance
-  const getDistance = (lat1: number, lon1: number, lat2: number, lon2: number) => {
-    const R = 6371e3; // metres
-    const p1 = lat1 * Math.PI/180;
-    const p2 = lat2 * Math.PI/180;
-    const dp = (lat2-lat1) * Math.PI/180;
-    const dl = (lon2-lon1) * Math.PI/180;
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- mismo patrón que el resto del portal: carga inicial ligada a la sesión.
+    if (user) void cargar();
+  }, [user, cargar]);
 
-    const a = Math.sin(dp/2) * Math.sin(dp/2) +
-              Math.cos(p1) * Math.cos(p2) *
-              Math.sin(dl/2) * Math.sin(dl/2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-    return R * c;
-  };
-
-  const handleMarcar = (tipo: "ENTRADA" | "SALIDA") => {
-    setStatus("locating");
-    if (!navigator.geolocation) {
-      setErrorMsg("Geolocalización no soportada por el navegador.");
-      setStatus("error");
-      return;
-    }
-
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const current = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        setLocation(current);
-        setStatus("validating");
-
-        // Validar contra geocerca
-        const dist = getDistance(current.lat, current.lng, GEOCERCA.lat, GEOCERCA.lng);
-        
-        setTimeout(() => {
-          if (dist <= GEOCERCA.radioMetros) {
-            setMarcas(prev => [...prev, { tipo, time: new Date().toLocaleTimeString("es-CL") }]);
-            setStatus("success");
-            setTimeout(() => setStatus("idle"), 3000);
-          } else {
-            setErrorMsg(`Estás a ${Math.round(dist)} metros de la obra. Debes estar a menos de ${GEOCERCA.radioMetros}m para marcar.`);
-            setStatus("error");
-          }
-        }, 1500); // Emular latencia de red
-      },
-      (err) => {
-        setErrorMsg("Permiso de ubicación denegado o error de GPS.");
-        setStatus("error");
-      }
+  if (cargandoSesion || (cargando && marcasHoy.length === 0 && !error)) {
+    return (
+      <div className="flex-1 flex items-center justify-center">
+        <div className="w-8 h-8 border-4 border-[var(--pt-accent)]/30 border-t-[var(--pt-accent)] rounded-full animate-spin" />
+      </div>
     );
-  };
+  }
+
+  if (!user) return null;
 
   return (
-    <div className="flex-1 p-6 md:p-8 max-w-md mx-auto w-full space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="text-center mb-8">
-        <h2 className="text-2xl font-black font-sora text-[var(--text-primary)] tracking-tight">Mi Asistencia</h2>
-        <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">Marcaje con georreferenciación inteligente.</p>
+    <div className="flex-1 p-5 md:p-8 max-w-lg mx-auto w-full space-y-6">
+      <div className="text-center mt-4">
+        <h2 className="text-[32px] font-black font-sora text-[var(--pt-text)] tracking-widest uppercase">
+          ASISTENCIA
+        </h2>
+        <p className="text-[12px] font-mono text-[var(--pt-text-muted)] mt-2 uppercase tracking-wide">
+          REGISTRA TU ENTRADA, SALIDA Y COLACIÓN.
+        </p>
       </div>
 
-      <div className="bg-[var(--bg-surface)] p-6 rounded-3xl border border-[var(--border-subtle)] shadow-xl text-center relative overflow-hidden">
-        {status === "idle" && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
-            <div className="w-24 h-24 mx-auto bg-[var(--primary)]/10 text-[var(--primary)] rounded-full flex items-center justify-center border border-[var(--primary)]/20 shadow-inner">
-              <Fingerprint size={40} />
-            </div>
-            <div className="flex gap-4">
-              <button 
-                onClick={() => handleMarcar("ENTRADA")}
-                className="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white py-4 rounded-2xl font-bold shadow-lg shadow-emerald-500/30 transition-all flex items-center justify-center gap-2"
-              >
-                ENTRADA
-              </button>
-              <button 
-                onClick={() => handleMarcar("SALIDA")}
-                className="flex-1 bg-rose-500 hover:bg-rose-600 text-white py-4 rounded-2xl font-bold shadow-lg shadow-rose-500/30 transition-all flex items-center justify-center gap-2"
-              >
-                SALIDA
-              </button>
-            </div>
-          </motion.div>
-        )}
-
-        {(status === "locating" || status === "validating") && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="py-8 space-y-4">
-            <div className="w-16 h-16 mx-auto border-4 border-blue-500/30 border-t-blue-500 rounded-full animate-spin" />
-            <p className="text-sm font-bold text-blue-500 uppercase tracking-widest">
-              {status === "locating" ? "Obteniendo GPS..." : "Validando Geocerca..."}
-            </p>
-          </motion.div>
-        )}
-
-        {status === "success" && (
-          <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="py-8 space-y-4">
-            <div className="w-20 h-20 mx-auto bg-emerald-500 text-white rounded-full flex items-center justify-center shadow-lg shadow-emerald-500/30">
-              <CheckCircle2 size={40} />
-            </div>
-            <p className="text-lg font-black text-emerald-500 uppercase tracking-wide">Marca Registrada</p>
-          </motion.div>
-        )}
-
-        {status === "error" && (
-          <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="py-6 space-y-4">
-            <div className="w-16 h-16 mx-auto bg-rose-500/10 text-rose-500 rounded-full flex items-center justify-center">
-              <AlertTriangle size={32} />
-            </div>
-            <p className="text-sm font-bold text-rose-500">{errorMsg}</p>
-            <button 
-              onClick={() => setStatus("idle")}
-              className="mt-4 px-6 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl text-sm font-bold hover:bg-[var(--bg-base)] transition-colors"
-            >
-              Reintentar
-            </button>
-          </motion.div>
-        )}
+      {/* Cómo marcar */}
+      <div className="pt-card border border-[var(--pt-border)] p-6 text-center space-y-5 relative">
+        <div className="absolute top-0 right-0 w-3 h-3 border-t border-r border-[var(--pt-accent)]" />
+        <div className="absolute bottom-0 left-0 w-3 h-3 border-b border-l border-[var(--pt-accent)]" />
+        <div className="w-16 h-16 mx-auto bg-[var(--pt-bg)] text-[var(--pt-text)] flex items-center justify-center border border-[var(--pt-border)]">
+          <QrCode size={30} />
+        </div>
+        <div>
+          <h3 className="text-[14px] font-mono font-bold text-[var(--pt-text)] uppercase tracking-wider">Escanea el QR en obra</h3>
+          <p className="text-[11px] font-mono text-[var(--pt-text-muted)] mt-2 leading-relaxed uppercase">
+            ESTÁ INSTALADO EN LA ENTRADA. DEBES ESTAR FÍSICAMENTE DENTRO DEL RADIO DE LA OBRA.
+          </p>
+        </div>
       </div>
 
+      {error && (
+        <div role="alert" className="flex items-start gap-3 border border-[var(--pt-danger-border)] bg-[var(--pt-danger-soft)] px-4 py-3">
+          <AlertTriangle size={18} className="text-[var(--pt-danger)] shrink-0 mt-0.5" />
+          <p className="text-[12px] font-mono font-bold uppercase text-[var(--pt-danger)]">{error}</p>
+        </div>
+      )}
+
+      {/* Marcas de hoy */}
       <div className="space-y-4">
-        <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider flex items-center gap-2">
-          <Clock size={16} className="text-blue-500"/> Marcas de Hoy
+        <h3 className="text-[12px] font-mono font-bold text-[var(--pt-text-muted)] uppercase tracking-[0.2em] flex items-center gap-2 border-b border-[var(--pt-border-subtle)] pb-2">
+          <Clock size={15} className="text-[var(--pt-accent)]" /> REGISTRO DE HOY
         </h3>
-        {marcas.length === 0 ? (
-          <p className="text-sm text-[var(--text-muted)] text-center py-4">No hay marcas registradas hoy.</p>
+        {!error && marcasHoy.length === 0 ? (
+          <div className="pt-card border border-dashed border-[var(--pt-border)] p-6 text-center">
+            <p className="text-[11px] font-mono uppercase text-[var(--pt-text-muted)]">AÚN NO HAY MARCAS REGISTRADAS HOY.</p>
+          </div>
         ) : (
-          marcas.map((m, i) => (
-            <div key={i} className="flex justify-between items-center p-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl shadow-sm">
-              <span className={`text-xs font-black uppercase tracking-wider ${m.tipo === 'ENTRADA' ? 'text-emerald-500' : 'text-rose-500'}`}>{m.tipo}</span>
-              <span className="font-mono font-bold text-[var(--text-primary)]">{m.time}</span>
-            </div>
-          ))
+          <div className="space-y-2">
+            {marcasHoy.map((m) => {
+              const info = TIPO_INFO[m.tipo];
+              const Icono = info.icono;
+              return (
+                <div
+                  key={m.id}
+                  className="flex items-center justify-between gap-3 pt-card border border-[var(--pt-border)] px-4 py-3"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="w-8 h-8 bg-[var(--pt-bg)] text-[var(--pt-accent)] border border-[var(--pt-accent)] flex items-center justify-center shrink-0">
+                      <Icono size={15} />
+                    </div>
+                    <span className="text-[12px] font-mono font-bold uppercase text-[var(--pt-text)]">{info.etiqueta}</span>
+                  </div>
+                  <span className="flex items-center gap-2 text-[14px] font-mono font-black text-[var(--pt-text)] tracking-wider">
+                    <CheckCircle2 size={14} className="text-[var(--pt-ok)]" /> {horaLegible(m.timestamp)}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         )}
       </div>
 
+      <Link
+        href="/portal/historial"
+        className="flex items-center justify-center gap-2 text-[11px] font-mono font-bold uppercase tracking-widest text-[var(--pt-accent)] hover:bg-[var(--pt-accent-soft)] transition-colors py-3 border border-transparent hover:border-[var(--pt-accent-ring)]"
+      >
+        VER HISTORIAL COMPLETO <ArrowRight size={14} />
+      </Link>
     </div>
   );
 }

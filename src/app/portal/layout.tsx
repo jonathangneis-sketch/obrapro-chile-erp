@@ -1,29 +1,49 @@
 import React from "react";
-import { Building2 } from "lucide-react";
+import { PortalHeader } from "@/components/portal/PortalHeader";
+import { PortalMainWrapper } from "@/components/portal/PortalMainWrapper";
+import { PortalBottomNav } from "@/components/portal/PortalBottomNav";
 
-export default function PortalLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function PortalLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-[var(--bg-base)] flex flex-col font-sans">
-      <header className="bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] sticky top-0 z-50">
-        <div className="max-w-5xl mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-[var(--primary)] text-white rounded-xl flex items-center justify-center shadow-[0_4px_12px_rgba(37,99,235,0.3)]">
-              <Building2 size={20} />
-            </div>
-            <div>
-              <h1 className="font-sora font-bold text-[16px] text-[var(--text-primary)] leading-tight">Portal del Trabajador</h1>
-              <p className="text-[11px] text-[var(--text-muted)] font-medium">Desarrollado por ObraPro</p>
-            </div>
-          </div>
-        </div>
-      </header>
-      <main className="flex-1 flex flex-col">
+    // `portal-theme` fija los tokens propios del portal (ver globals.css).
+    // Sin esto el portal heredaba el tema elegido por el admin y quedaba
+    // ilegible bajo cualquiera de los temas oscuros.
+    <div className="portal-theme min-h-[100dvh] flex flex-col lg:flex-row font-inter relative bg-[#F4F4F5]">
+      
+      {/* Fondo global del portal: Imagen arquitectónica a opacidad media */}
+      <div className="fixed inset-0 z-0 pointer-events-none bg-cover bg-center bg-no-repeat opacity-40" style={{
+        backgroundImage: `url('/login-bg.jpg')`
+      }} />
+
+      {/* Grid secundario fijo sobre todo el portal */}
+      <div className="fixed inset-0 z-0 opacity-[0.03] pointer-events-none mix-blend-overlay" style={{
+        backgroundImage: `
+          linear-gradient(to right, #000000 1px, transparent 1px),
+          linear-gradient(to bottom, #000000 1px, transparent 1px)
+        `,
+        backgroundSize: '40px 40px'
+      }} />
+
+      {/* Oscurecedor base — da unidad al fondo sin tapar la imagen */}
+      <div className="fixed inset-0 z-0 pointer-events-none bg-stone-100/70" />
+
+      {/* Header lateral/superior solo visible en Desktop */}
+      <div className="hidden lg:block relative z-10">
+        <PortalHeader />
+      </div>
+      
+      {/* Wrapper principal que ocupa todo el espacio */}
+      {/* pb-24: la barra inferior mide 76px + safe-area. Con el `pb-16` (64px)
+          anterior el último elemento de cada página quedaba tapado. Y el
+          colchón se quita recién en `lg`, que es donde la barra desaparece
+          (antes algunas páginas lo quitaban en `md`, dejando el rango
+          768-1023px con la barra encima del contenido). */}
+      <PortalMainWrapper className="pb-24 lg:pb-0">
         {children}
-      </main>
+      </PortalMainWrapper>
+
+      {/* Bottom Nav solo visible en Móvil */}
+      <PortalBottomNav />
     </div>
   );
 }
