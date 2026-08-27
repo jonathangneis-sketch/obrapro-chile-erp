@@ -1,0 +1,348 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Save, Plus, Trash2, Search, Percent, DollarSign, GripVertical, AlertTriangle, Building, HardHat, FileText, Download, CheckCircle2, Copy, FileCode, Layers, RefreshCcw, LayoutDashboard, Brain, Database, ChevronLeft, Calculator, Settings } from "lucide-react";
+import { toast } from "sonner";
+import { getResourcesAction, createApuAction } from "@/lib/actions/apu";
+import { Resource, APU, APUDetail } from "@/types/apu";
+import { APUEngine, APUDetallado, MaterialAPU, ManoObraAPU, HerramientaAPU, LEYES_SOCIALES_PCT } from "@/lib/engines/apuEngine";
+
+export default function NuevoApuEditorPage() {
+  const router = useRouter();
+  const [recursosDisponibles, setRecursosDisponibles] = useState<Resource[]>([]);
+  const [saving, setSaving] = useState(false);
+
+  // ESTADO CORE DEL MOTOR APUEngine
+  const [apuCore, setApuCore] = useState<APUDetallado>({
+    id: crypto.randomUUID(),
+    codigo: "",
+    descripcion: "",
+    unidad: "un",
+    cantidad: 1,
+    materiales: [],
+    manoObra: [],
+    herramientas: [],
+    subcontratos: []
+  });
+
+  const [rendimientoDiario, setRendimientoDiario] = useState(1);
+  const [leyesSociales, setLeyesSociales] = useState(LEYES_SOCIALES_PCT); // Default 65%
+
+  // CARGAR RECURSOS DESDE LA BD
+  useEffect(() => {
+    async function load() {
+      const res = await getResourcesAction();
+      if (res.success && res.data) {
+        setRecursosDisponibles(res.data);
+      }
+    }
+    load();
+  }, []);
+
+  // RECALCULO REACTIVO CADA VEZ QUE CAMBIAN LOS INSUMOS
+  useEffect(() => {
+    const calculado = APUEngine.calcularAPUDetallado(apuCore, leyesSociales);
+    // Solo actualizamos si hay cambios reales en los costos calculados para evitar infinite loop
+    if (calculado.precioUnitario !== apuCore.precioUnitario) {
+      setApuCore(calculado);
+    }
+  }, [apuCore.materiales, apuCore.manoObra, apuCore.herramientas, leyesSociales]);
+
+  // MANEJO DE ADICIÓN DE RECURSOS AL APU
+  const agregarRecurso = (resourceId: string) => {
+    const recurso = recursosDisponibles.find(r => r.id === resourceId);
+    if (!recurso) return;
+
+    if (recurso.categoria === "MATERIAL") {
+      setApuCore(prev => ({
+        ...prev,
+        materiales: [...prev.materiales, {
+          id: recurso.id,
+          descripcion: recurso.descripcion,
+          unidad: recurso.unidad,
+          precioComercial: recurso.precioBase,
+          consumo: 1 // Default: 1 unidad (sin merma)
+        }]
+      }));
+    } else if (recurso.categoria === "MANO_OBRA") {
+      setApuCore(prev => ({
+        ...prev,
+        manoObra: [...prev.manoObra, {
+          id: recurso.id,
+          cargo: recurso.descripcion,
+          sueldoDiarioCLP: recurso.precioBase,
+          rendimientoHD: 1 / rendimientoDiario // Inversamente proporcional al rendimiento del APU
+        }]
+      }));
+    } else if (recurso.categoria === "EQUIPO") {
+      setApuCore(prev => ({
+        ...prev,
+        herramientas: [...prev.herramientas, {
+          id: recurso.id,
+          descripcion: recurso.descripcion,
+          precioHerramienta: recurso.precioBase,
+          factorDesgaste: 0.03 // 3% default
+        }]
+      }));
+    }
+  };
+
+  const eliminarMaterial = (idx: number) => {
+    const nuevo = [...apuCore.materiales];
+    nuevo.splice(idx, 1);
+    setApuCore(prev => ({ ...prev, materiales: nuevo }));
+  };
+
+  const actualizarMaterial = (idx: number, campo: keyof MaterialAPU, valor: number) => {
+    const nuevo = [...apuCore.materiales];
+    nuevo[idx] = { ...nuevo[idx], [campo]: valor };
+    setApuCore(prev => ({ ...prev, materiales: nuevo }));
+  };
+
+  const eliminarManoObra = (idx: number) => {
+    const nuevo = [...apuCore.manoObra];
+    nuevo.splice(idx, 1);
+    setApuCore(prev => ({ ...prev, manoObra: nuevo }));
+  };
+
+  const guardarAPU = async () => {
+    setSaving(true);
+    try {
+      // Mapear APUDetallado (Engine) a APU (DB Model)
+      const detallesDB: APUDetail[] = [
+        ...apuCore.materiales.map(m => ({
+          id: crypto.randomUUID(),
+          recurso: { recursoId: m.id, codigo: "", descripcion: m.descripcion, categoria: "MATERIAL", unidad: m.unidad, precioSnapshot: m.precioComercial } as any,
+          rendimiento: m.consumo,
+          factorAjuste: 1,
+          subtotal: m.costoUnitario || 0
+        })),
+        ...apuCore.manoObra.map(mo => ({
+          id: crypto.randomUUID(),
+          recurso: { recursoId: mo.id, codigo: "", descripcion: mo.cargo, categoria: "MANO_OBRA", unidad: "día", precioSnapshot: mo.sueldoDiarioCLP || 0 } as any,
+          rendimiento: mo.rendimientoHD || 0,
+          factorAjuste: 1 + leyesSociales,
+          subtotal: mo.costoUnitario || 0
+        }))
+      ];
+
+      const nuevoApuDB: Omit<APU, "organizationId" | "creadoEn" | "actualizadoEn"> = {
+        id: apuCore.id,
+        codigo: apuCore.codigo || `APU-${Date.now().toString().slice(-4)}`,
+        version: 1,
+        estado: "VIGENTE",
+        descripcion: apuCore.descripcion || "Nuevo APU",
+        unidad: apuCore.unidad,
+        rendimientoDiario: rendimientoDiario,
+        leyesSocialesPct: leyesSociales,
+        detalles: detallesDB,
+        recursosIds: [...apuCore.materiales.map(m=>m.id), ...apuCore.manoObra.map(m=>m.id)],
+        costoDirecto: apuCore.precioUnitario || 0
+      };
+
+      const res = await createApuAction(nuevoApuDB);
+      if(!res.success) throw new Error(res.error);
+
+      toast.success("Análisis de Precio Unitario homologado guardado.");
+      router.push("/dashboard/apu");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Error al guardar");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const formatMoney = (amount: number) => 
+    new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(amount);
+
+  return (
+    <div className="min-h-[100dvh] bg-zinc-50 dark:bg-[#050505] pb-24">
+      
+      {/* Header Sticky con Totales */}
+      <div className="sticky top-0 z-50 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-xl border-b border-zinc-200 dark:border-zinc-800 p-4 md:px-8 flex flex-col md:flex-row justify-between items-center gap-4">
+        <div className="flex items-center gap-4">
+          <Link href="/dashboard/apu" className="p-2 bg-zinc-100 dark:bg-zinc-900 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-800 transition-colors">
+            <ChevronLeft size={20} />
+          </Link>
+          <div>
+            <h1 className="text-lg font-black text-zinc-900 dark:text-white">Editor Avanzado de APU</h1>
+            <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest">Motor Normativo NCh 1156</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-6">
+          <div className="text-right hidden md:block">
+            <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">Costo Directo Unitario</p>
+            <p className="text-2xl font-black text-blue-600 dark:text-blue-400 font-mono">
+              {formatMoney(apuCore.precioUnitario || 0)}
+            </p>
+          </div>
+          <button 
+            onClick={guardarAPU}
+            disabled={saving || !apuCore.descripcion}
+            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-zinc-400 text-white font-bold px-6 py-3 rounded-xl transition-all shadow-lg shadow-blue-500/20 text-sm"
+          >
+            {saving ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Save size={16} />}
+            ENSAMBLAR APU
+          </button>
+        </div>
+      </div>
+
+      <div className="max-w-[1200px] mx-auto w-full p-4 md:p-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        {/* COLUMNA IZQUIERDA: CONFIGURACIÓN GENERAL */}
+        <div className="lg:col-span-1 space-y-6">
+          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 shadow-sm">
+            <h2 className="text-sm font-bold flex items-center gap-2 border-b border-zinc-100 dark:border-zinc-800 pb-4 mb-4">
+              <Settings size={16} className="text-blue-500" /> Configuración General
+            </h2>
+            
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-zinc-500 mb-1.5 uppercase">Nombre de la Partida</label>
+                <input type="text" value={apuCore.descripcion} onChange={e => setApuCore({...apuCore, descripcion: e.target.value})} placeholder="Ej: Instalación Medidor Eléctrico" className="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2.5 text-sm font-bold" />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-zinc-500 mb-1.5 uppercase">Unidad Medida</label>
+                  <input type="text" value={apuCore.unidad} onChange={e => setApuCore({...apuCore, unidad: e.target.value})} className="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2.5 text-sm text-center font-mono" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-zinc-500 mb-1.5 uppercase">Rendimiento Diario</label>
+                  <input type="number" step="any" min="0.1" value={rendimientoDiario} onChange={e => setRendimientoDiario(Number(e.target.value))} className="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2.5 text-sm text-center font-mono" />
+                </div>
+              </div>
+              
+              <div className="bg-blue-50 dark:bg-blue-900/10 p-4 rounded-xl border border-blue-100 dark:border-blue-900/30">
+                <label className="block text-xs font-bold text-blue-800 dark:text-blue-300 mb-1.5 uppercase">Factor de Leyes Sociales (MO)</label>
+                <div className="flex gap-2 items-center">
+                  <input type="range" min="40" max="85" step="1" value={leyesSociales * 100} onChange={e => setLeyesSociales(Number(e.target.value)/100)} className="flex-1 accent-blue-600" />
+                  <span className="text-sm font-bold text-blue-700 dark:text-blue-400 font-mono">{(leyesSociales * 100).toFixed(0)}%</span>
+                </div>
+                <p className="text-[10px] text-blue-600/70 dark:text-blue-400/70 mt-2 leading-tight">
+                  Este porcentaje de carga asume AFP, Salud, Mutual, Vacaciones, Gratificación, etc.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 shadow-sm">
+            <h2 className="text-sm font-bold flex items-center gap-2 border-b border-zinc-100 dark:border-zinc-800 pb-4 mb-4">
+              <Database size={16} className="text-zinc-400" /> Catálogo de Materiales
+            </h2>
+            <div className="max-h-[300px] overflow-y-auto pr-2 space-y-2">
+              {recursosDisponibles.map(r => (
+                <button 
+                  key={r.id} 
+                  onClick={() => agregarRecurso(r.id)}
+                  className="w-full text-left p-3 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors flex justify-between items-center group"
+                >
+                  <div>
+                    <p className="text-xs font-bold text-zinc-900 dark:text-white line-clamp-1">{r.descripcion}</p>
+                    <div className="flex gap-2 text-[10px] text-zinc-500 mt-1 uppercase">
+                      <span>{r.categoria}</span> • <span>{formatMoney(r.precioBase)} / {r.unidad}</span>
+                    </div>
+                  </div>
+                  <Plus size={14} className="text-zinc-400 group-hover:text-blue-500" />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* COLUMNA DERECHA: ENSAMBLAJE DEL APU */}
+        <div className="lg:col-span-2 space-y-6">
+          
+          {/* MATERIALES */}
+          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-sm">
+            <div className="p-4 bg-orange-50 dark:bg-orange-950/20 border-b border-orange-100 dark:border-orange-900/30 flex justify-between items-center">
+              <h2 className="text-sm font-bold text-orange-800 dark:text-orange-400 uppercase tracking-wider">A. Materiales</h2>
+              <span className="text-sm font-mono font-black text-orange-700 dark:text-orange-300">{formatMoney(apuCore.costoMateriales || 0)}</span>
+            </div>
+            {apuCore.materiales.length === 0 ? (
+              <div className="p-6 text-center text-xs text-zinc-500">Haz clic en un material del catálogo para agregarlo.</div>
+            ) : (
+              <table className="w-full text-sm text-left">
+                <thead className="text-xs text-zinc-500 bg-zinc-50 dark:bg-zinc-950">
+                  <tr>
+                    <th className="px-4 py-2 font-medium">Insumo</th>
+                    <th className="px-4 py-2 font-medium text-center">Consumo (inc. Merma)</th>
+                    <th className="px-4 py-2 font-medium text-right">Precio Un.</th>
+                    <th className="px-4 py-2 font-medium text-right">Total</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                  {apuCore.materiales.map((m, idx) => (
+                    <tr key={idx} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/30">
+                      <td className="px-4 py-3"><p className="font-bold text-xs">{m.descripcion}</p></td>
+                      <td className="px-4 py-3">
+                        <input type="number" step="any" value={m.consumo} onChange={e => actualizarMaterial(idx, "consumo", Number(e.target.value))} className="w-20 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded px-2 py-1 text-xs text-center font-mono mx-auto block" />
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono text-xs">{formatMoney(m.precioComercial)}</td>
+                      <td className="px-4 py-3 text-right font-mono text-xs font-bold text-orange-600 dark:text-orange-400">{formatMoney(m.costoUnitario || 0)}</td>
+                      <td className="px-4 py-3 text-center"><button onClick={() => eliminarMaterial(idx)} className="text-red-400 hover:text-red-600"><Trash2 size={14}/></button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+
+          {/* MANO DE OBRA */}
+          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-sm">
+            <div className="p-4 bg-purple-50 dark:bg-purple-950/20 border-b border-purple-100 dark:border-purple-900/30 flex justify-between items-center">
+              <h2 className="text-sm font-bold text-purple-800 dark:text-purple-400 uppercase tracking-wider">B. Mano de Obra (Inc. {leyesSociales*100}% LS)</h2>
+              <span className="text-sm font-mono font-black text-purple-700 dark:text-purple-300">{formatMoney(apuCore.costoManoObra || 0)}</span>
+            </div>
+            {apuCore.manoObra.length === 0 ? (
+              <div className="p-6 text-center text-xs text-zinc-500">Agrega Jornales o Maestros del catálogo.</div>
+            ) : (
+              <table className="w-full text-sm text-left">
+                <thead className="text-xs text-zinc-500 bg-zinc-50 dark:bg-zinc-950">
+                  <tr>
+                    <th className="px-4 py-2 font-medium">Cargo</th>
+                    <th className="px-4 py-2 font-medium text-center">Rendimiento (HD)</th>
+                    <th className="px-4 py-2 font-medium text-right">Día Bruto</th>
+                    <th className="px-4 py-2 font-medium text-right">Total (+LS)</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                  {apuCore.manoObra.map((mo, idx) => (
+                    <tr key={idx} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/30">
+                      <td className="px-4 py-3"><p className="font-bold text-xs">{mo.cargo}</p></td>
+                      <td className="px-4 py-3 text-center font-mono text-xs">{Number(mo.rendimientoHD).toFixed(4)}</td>
+                      <td className="px-4 py-3 text-right font-mono text-xs">{formatMoney(mo.sueldoDiarioCLP || 0)}</td>
+                      <td className="px-4 py-3 text-right font-mono text-xs font-bold text-purple-600 dark:text-purple-400">{formatMoney(mo.costoUnitario || 0)}</td>
+                      <td className="px-4 py-3 text-center"><button onClick={() => eliminarManoObra(idx)} className="text-red-400 hover:text-red-600"><Trash2 size={14}/></button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+
+          {/* TOTALIZADOR */}
+          <div className="bg-blue-600 rounded-2xl p-6 text-white shadow-xl shadow-blue-500/20 flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="flex items-center gap-4 opacity-80">
+              <Calculator size={32} />
+              <div>
+                <p className="text-xs font-bold uppercase tracking-widest mb-1">Costo Directo por {apuCore.unidad.toUpperCase()}</p>
+                <p className="text-sm">Suma normativa NCh 1156</p>
+              </div>
+            </div>
+            <div className="text-right">
+              <p className="text-4xl font-black font-mono tracking-tighter">
+                {formatMoney(apuCore.precioUnitario || 0)}
+              </p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  );
+}
