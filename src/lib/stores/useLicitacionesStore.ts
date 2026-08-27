@@ -1,0 +1,327 @@
+"use client";
+import { create } from "zustand";
+
+export type EtapaLicitacion =
+  | "Prospectos"
+  | "En Estudio Técnico"
+  | "Aprobadas / Costeadas"
+  | "Cargadas / Enviadas"
+  | "Adjudicadas"
+  | "Perdidas";
+
+export interface CriterioEvaluacion {
+  id: string;
+  nombre: string;
+  ponderacion: number; // 0-100
+  formula: "precio_minimo" | "mayor_es_mejor" | "menor_es_mejor" | "manual";
+  subcriterios?: { nombre: string; ponderacion: number }[];
+}
+
+export interface GarantiaLicitacion {
+  tipo: "participacion" | "fiel_cumplimiento";
+  porcentaje: number;
+  monto: number;
+  glosa: string;
+  instrumento?: "boleta" | "poliza" | "deposito";
+  banco?: string;
+  numero?: string;
+  vencimiento?: string;
+  estado: "pendiente" | "emitida" | "presentada" | "liberada" | "ejecutada";
+}
+
+export interface TareaLicitacion {
+  id: string;
+  titulo: string;
+  responsable?: string;
+  area: "tecnica" | "economica" | "legal" | "administrativa";
+  vencimiento?: string;
+  completada: boolean;
+  prioridad: "alta" | "media" | "baja";
+  notas?: string;
+}
+
+export interface ForoPregunta {
+  id: string;
+  pregunta: string;
+  respuesta?: string;
+  fecha: string;
+  fechaRespuesta?: string;
+  vinculante: boolean;
+  autor?: string;
+  esPropia?: boolean;
+}
+
+export interface SimulacionPuntaje {
+  precioSugerido: number;
+  puntajeEconomico: number;
+  puntajeTecnico: number;
+  puntajeTotal: number;
+  margenNeto: number;
+  rangoGanadorMin?: number;
+  rangoGanadorMax?: number;
+  riesgoTemeraria: boolean;
+  sensibilidad: { bajaPct: number; subeNota: number; perdeMonto: number }[];
+}
+
+export interface PagoTracking {
+  facturaNumero?: string;
+  fechaEmision?: string;
+  fechaRecepcionConforme?: string;
+  fechaLimitePago?: string; // +30 días corridos
+  fechaPago?: string;
+  monto: number;
+  estado: "pendiente_factura" | "facturada" | "en_plazo" | "vencida" | "pagada";
+  diasTranscurridos?: number;
+  interesesCalculados?: number;
+}
+
+export interface OportunidadPAC {
+  id: string;
+  organismo: string;
+  objeto: string;
+  montoEstimado: number;
+  modalidad: string;
+  fechaEstimada: string;
+  probabilidad: number; // 0-100 según historial de ejecución
+  region: string;
+}
+
+export interface HistoricoAdjudicacion {
+  anio: number;
+  montoAdjudicado: number;
+  proveedor: string;
+  puntajePrecio?: number;
+  puntajeTecnico?: number;
+  puntajeTotal?: number;
+}
+
+export interface Oportunidad {
+  id: string;
+  organismo: string;
+  objeto: string;
+  tipo: "L1" | "LE" | "LP" | "LR" | "LS" | "Compra Ágil" | "Convenio Marco";
+  monto: number;
+  region: string;
+  fechaPublicacion?: string;
+  fechaCierre: string;
+  fechaApertura?: string;
+  fechaAdjudicacion?: string;
+  estadoMP: "Publicada" | "Cerrada" | "Adjudicada" | "Desierta";
+  matchScore: number;
+  etapaLocal: EtapaLicitacion;
+  // Análisis IA
+  basesExtraidas?: boolean;
+  textoBases?: string;
+  resumenIA?: string;
+  redFlags?: string[];
+  baseTipoObligatoria?: boolean;
+  // Criterios y simulación
+  criteriosEvaluacion?: CriterioEvaluacion[];
+  simulacionPuntaje?: SimulacionPuntaje;
+  historicoOrganismo?: HistoricoAdjudicacion[];
+  // Garantías
+  garantias?: GarantiaLicitacion[];
+  // Tareas
+  tareas?: TareaLicitacion[];
+  // Foro
+  foro?: ForoPregunta[];
+  // Pago (post-adjudicación)
+  pagos?: PagoTracking[];
+  // Equipo
+  responsableTecnico?: string;
+  responsableEconomico?: string;
+  responsableLegal?: string;
+  // Notas
+  notasInternas?: string;
+}
+
+interface LicitacionesState {
+  oportunidades: Oportunidad[];
+  oportunidadesPAC: OportunidadPAC[];
+  filtros: {
+    buscar: string;
+    region: string;
+    tipo: string;
+    scoreMin: number;
+    montoMin: number;
+    montoMax: number;
+    urgentesOnly: boolean;
+  };
+  setFiltros: (filtros: Partial<LicitacionesState["filtros"]>) => void;
+  updateEtapa: (id: string, nuevaEtapa: EtapaLicitacion) => void;
+  updateOportunidad: (id: string, patch: Partial<Oportunidad>) => void;
+  addTarea: (id: string, tarea: TareaLicitacion) => void;
+  toggleTarea: (opId: string, tareaId: string) => void;
+  addForoPregunta: (id: string, pregunta: ForoPregunta) => void;
+  updateGarantia: (id: string, garantia: GarantiaLicitacion) => void;
+  updatePago: (id: string, pago: PagoTracking) => void;
+  addOportunidad: (op: Oportunidad) => void;
+  setOportunidades: (ops: Oportunidad[]) => void;
+  setPAC: (pac: OportunidadPAC[]) => void;
+}
+
+export const useLicitacionesStore = create<LicitacionesState>((set) => ({
+  oportunidades: [],
+  oportunidadesPAC: [],
+  filtros: {
+    buscar: "",
+    region: "todas",
+    tipo: "todos",
+    scoreMin: 0,
+    montoMin: 0,
+    montoMax: 0,
+    urgentesOnly: false,
+  },
+  setFiltros: (nuevos) =>
+    set((state) => ({ filtros: { ...state.filtros, ...nuevos } })),
+  updateEtapa: (id, nuevaEtapa) =>
+    set((state) => ({
+      oportunidades: state.oportunidades.map((op) =>
+        op.id === id ? { ...op, etapaLocal: nuevaEtapa } : op
+      ),
+    })),
+  updateOportunidad: (id, patch) =>
+    set((state) => ({
+      oportunidades: state.oportunidades.map((op) =>
+        op.id === id ? { ...op, ...patch } : op
+      ),
+    })),
+  addTarea: (id, tarea) =>
+    set((state) => ({
+      oportunidades: state.oportunidades.map((op) =>
+        op.id === id
+          ? { ...op, tareas: [...(op.tareas || []), tarea] }
+          : op
+      ),
+    })),
+  toggleTarea: (opId, tareaId) =>
+    set((state) => ({
+      oportunidades: state.oportunidades.map((op) =>
+        op.id === opId
+          ? {
+              ...op,
+              tareas: (op.tareas || []).map((t) =>
+                t.id === tareaId ? { ...t, completada: !t.completada } : t
+              ),
+            }
+          : op
+      ),
+    })),
+  addForoPregunta: (id, pregunta) =>
+    set((state) => ({
+      oportunidades: state.oportunidades.map((op) =>
+        op.id === id
+          ? { ...op, foro: [...(op.foro || []), pregunta] }
+          : op
+      ),
+    })),
+  updateGarantia: (id, garantia) =>
+    set((state) => ({
+      oportunidades: state.oportunidades.map((op) => {
+        if (op.id !== id) return op;
+        const existentes = op.garantias || [];
+        const idx = existentes.findIndex((g) => g.tipo === garantia.tipo);
+        const nuevas =
+          idx >= 0
+            ? existentes.map((g, i) => (i === idx ? garantia : g))
+            : [...existentes, garantia];
+        return { ...op, garantias: nuevas };
+      }),
+    })),
+  updatePago: (id, pago) =>
+    set((state) => ({
+      oportunidades: state.oportunidades.map((op) => {
+        if (op.id !== id) return op;
+        const existentes = op.pagos || [];
+        const idx = existentes.findIndex(
+          (p) => p.facturaNumero === pago.facturaNumero
+        );
+        const nuevos =
+          idx >= 0
+            ? existentes.map((p, i) => (i === idx ? pago : p))
+            : [...existentes, pago];
+        return { ...op, pagos: nuevos };
+      }),
+    })),
+  addOportunidad: (op) =>
+    set((state) => ({ oportunidades: [...state.oportunidades, op] })),
+  setOportunidades: (ops) => set({ oportunidades: ops }),
+  setPAC: (pac) => set({ oportunidadesPAC: pac }),
+}));
+
+// ─── Utilidades de dominio ────────────────────────────────────────────────────
+
+export function calcularGarantiaParticipacion(
+  monto: number,
+  porcentaje = 5
+): number {
+  return Math.round((monto * porcentaje) / 100);
+}
+
+export function calcularGarantiaFielCumplimiento(
+  montoContrato: number,
+  porcentaje = 10
+): number {
+  return Math.round((montoContrato * porcentaje) / 100);
+}
+
+export function simularPuntaje(
+  criterios: CriterioEvaluacion[],
+  ofertaEconomica: number,
+  referenciaMasBarata: number,
+  puntajesTecnicos: Record<string, number>
+): SimulacionPuntaje {
+  const criterioPrecio = criterios.find((c) => c.formula === "precio_minimo");
+  const pondPrecio = criterioPrecio ? criterioPrecio.ponderacion / 100 : 0.5;
+
+  const puntajeEconomico =
+    referenciaMasBarata > 0
+      ? Math.min(100, (referenciaMasBarata / ofertaEconomica) * 100)
+      : 100;
+
+  let puntajeTecnico = 0;
+  criterios
+    .filter((c) => c.formula !== "precio_minimo")
+    .forEach((c) => {
+      const pt = puntajesTecnicos[c.id] || 0;
+      puntajeTecnico += pt * (c.ponderacion / 100);
+    });
+
+  const puntajeTotal =
+    puntajeEconomico * pondPrecio + puntajeTecnico * (1 - pondPrecio);
+
+  return {
+    precioSugerido: ofertaEconomica,
+    puntajeEconomico: Math.round(puntajeEconomico * 10) / 10,
+    puntajeTecnico: Math.round(puntajeTecnico * 10) / 10,
+    puntajeTotal: Math.round(puntajeTotal * 10) / 10,
+    margenNeto: 0,
+    riesgoTemeraria: referenciaMasBarata > 0 && ofertaEconomica < referenciaMasBarata * 0.85,
+    sensibilidad: [],
+  };
+}
+
+export function calcularDiasPago(fechaRecepcionConforme: string): {
+  dias: number;
+  estado: "en_plazo" | "vencida" | "pagada";
+  intereses: number;
+} {
+  const inicio = new Date(fechaRecepcionConforme);
+  const hoy = new Date();
+  const dias = Math.floor(
+    (hoy.getTime() - inicio.getTime()) / (1000 * 60 * 60 * 24)
+  );
+  const UF_VALOR = 38000; // aprox
+  const TASA_MENSUAL_CMF = 0.018; // 1.8% mensual referencia
+  const intereses =
+    dias > 30
+      ? Math.round(
+          (dias - 30) * (TASA_MENSUAL_CMF / 30) * 100 + UF_VALOR
+        )
+      : 0;
+  return {
+    dias,
+    estado: dias > 30 ? "vencida" : "en_plazo",
+    intereses,
+  };
+}
