@@ -75,6 +75,13 @@ import { obtenerIndicadoresChile } from "@/lib/precios/indicadoresChile";
  * las 105 columnas no sabe —ni necesita saber— de dónde vinieron los datos, lo
  * que además lo deja testeable con un doble en memoria.
  */
+/** Lo que devuelve `generarArchivoCSV`: el archivo y el total real que declara. */
+export interface ResultadoArchivoPrevired {
+  csv: string;
+  totalCotizacionesPrevisionales: number;
+  cantidadTrabajadores: number;
+}
+
 export interface FuenteDatosPrevired {
   listLiquidacionesPorPeriodo(orgId: string, periodo: string): Promise<LiquidacionSueldo[]>;
   listTrabajadores(orgId: string): Promise<Trabajador[]>;
@@ -95,7 +102,7 @@ export class PreviredService {
     orgId: string,
     periodo: string,
     fuente: FuenteDatosPrevired,
-  ): Promise<string> {
+  ): Promise<ResultadoArchivoPrevired> {
     const liquidaciones = await fuente.listLiquidacionesPorPeriodo(orgId, periodo);
 
     // Nunca se recalcula "a la rápida" desde el maestro de trabajadores: el
@@ -159,6 +166,11 @@ export class PreviredService {
 
     const trabajadoresSinAFPReconocida: string[] = [];
     const filas: string[] = [];
+    // Se acumula con los MISMOS montos que ya se escriben en cada fila del
+    // archivo — nunca un recálculo aparte — para que el total que llega a
+    // Finanzas (puente nómina → finanzas) sea, por construcción, exactamente
+    // lo que este archivo le declara a Previred.
+    let totalCotizacionesPrevisionales = 0;
 
     for (const liq of liquidaciones as LiquidacionSueldo[]) {
       const trabajador: Trabajador | undefined = trabajadorPorId.get(liq.trabajadorId);
@@ -258,6 +270,13 @@ export class PreviredService {
       };
 
       filas.push(construirFilaPrevired105(filaInput).join(";"));
+      totalCotizacionesPrevisionales +=
+        liq.descuentoAFP.monto +
+        montoSIS +
+        liq.descuentoSalud.monto +
+        montoMutual +
+        liq.descuentoSeguroCesantia +
+        montoCesantiaEmpleador;
     }
 
     /**
@@ -276,7 +295,11 @@ export class PreviredService {
 
     // En el formato 105 de Previred no hay cabecera: solo datos, una fila
     // por trabajador, separadas por CRLF.
-    return filas.join("\r\n");
+    return {
+      csv: filas.join("\r\n"),
+      totalCotizacionesPrevisionales,
+      cantidadTrabajadores: filas.length,
+    };
   }
 
   /** @deprecated usar `splitRutPrevired` de `@/lib/domain/hr/previredArchivo` — se mantiene como alias por compatibilidad. */

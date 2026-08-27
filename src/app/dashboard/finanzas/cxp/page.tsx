@@ -38,6 +38,9 @@ interface FacturaRecibida {
   monto: number;
   fechaVencimiento: string;
   estado: "Pendiente" | "Pagada" | "Anulada";
+  /** Presente cuando la fila la generó el puente nómina → finanzas (ej. cotizaciones Previred), no un tercero. */
+  origen?: string;
+  periodo?: string;
 }
 
 const fmt = (n: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
@@ -66,6 +69,8 @@ function CxpModule() {
             monto: f.monto,
             fechaVencimiento: f.fechaVencimiento,
             estado: f.estado,
+            origen: (f as unknown as { origen?: string }).origen,
+            periodo: (f as unknown as { periodo?: string }).periodo,
           })),
         );
       })
@@ -185,7 +190,17 @@ function CxpModule() {
                 return (
                   <tr key={f.id} className={`border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors ${vencida ? "bg-red-500/5" : ""}`}>
                     <td className="px-6 py-4 text-[13px] font-mono font-bold text-[var(--text-primary)]">F-{f.numeroFactura}</td>
-                    <td className="px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">{f.entidad}</td>
+                    <td className="px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">
+                      {f.entidad}
+                      {f.origen === "nomina" && (
+                        <span
+                          title={f.periodo ? `Generada automáticamente al cerrar la nómina de ${f.periodo}` : "Generada automáticamente desde nómina"}
+                          className="ml-2 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider rounded-md bg-[var(--primary)]/10 text-[var(--primary)] border border-[var(--primary)]/20 align-middle"
+                        >
+                          Nómina
+                        </span>
+                      )}
+                    </td>
                     <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono">
                       {new Date(f.fechaVencimiento).toLocaleDateString("es-CL")}
                     </td>
