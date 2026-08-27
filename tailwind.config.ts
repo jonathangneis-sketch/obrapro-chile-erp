@@ -8,12 +8,26 @@ const config: Config = {
   ],
   darkMode: 'class',
   theme: {
+    screens: {
+      'xs': '360px',
+      'sm': '640px',
+      'md': '768px',
+      'lg': '1024px',
+      'xl': '1280px',
+      '2xl': '1536px'
+    },
     extend: {
       fontFamily: {
         sans: ['var(--font-inter)', 'system-ui', 'sans-serif'],
         inter: ['var(--font-inter)', 'system-ui', 'sans-serif'],
         sora: ['var(--font-sora)', 'system-ui', 'sans-serif'],
         jetbrains: ['var(--font-jetbrains)', 'monospace'],
+      },
+      borderRadius: {
+        'premium': '2.5rem',
+      },
+      boxShadow: {
+        'premium': '0 12px 48px rgba(0,0,0,0.05)',
       },
       animation: {
         "border-beam": "border-beam calc(var(--duration)*1s) infinite linear",
@@ -31,3 +45,4 @@ const config: Config = {
 };
 
 export default config;
+

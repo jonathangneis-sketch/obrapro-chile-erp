@@ -1,0 +1,13 @@
+queues:
+  - name: invoices-queue
+    rateLimits:
+      maxDispatchesPerSecond: 5
+    retryConfig:
+      maxAttempts: 5
+      minBackoff: 10s
+      maxBackoff: 600s
+      maxDoublings: 5
+    appEngineRoutingOverride: {}
+    deadLetterPolicy:
+      deadLetterTopic: projects/YOUR_PROJECT/topics/invoices-dlq
+      maxDeliveryAttempts: 5

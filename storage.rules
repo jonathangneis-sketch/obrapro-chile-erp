@@ -52,6 +52,26 @@ service firebase.storage {
       allow read, write: if false;
     }
 
+    /**
+     * Liquidaciones de sueldo — organizaciones/{orgId}/liquidaciones/{id}.pdf
+     *
+     * DENEGADO A TODO CLIENTE, A PROPÓSITO. No es un olvido ni una regla
+     * pendiente de completar: estos PDFs los escribe el Admin SDK
+     * (`liquidacionPdfService`) y los sirve `/api/portal/liquidaciones/[id]/pdf`
+     * previa verificación de identidad. El Admin SDK no pasa por estas reglas,
+     * así que el flujo funciona con la regla cerrada.
+     *
+     * Abrir la lectura a `isMiembro(orgId)` parecería inofensivo y no lo es:
+     * daría a CUALQUIER miembro de la empresa —incluido un rol operativo sin
+     * acceso a nómina— la remuneración de todos sus compañeros, saltándose el
+     * control por `rolAplicacion` que firestore.rules aplica a
+     * `liquidaciones_sueldo`. La regla se deja escrita explícitamente para que
+     * quede claro que el cierre es deliberado.
+     */
+    match /organizaciones/{orgId}/liquidaciones/{fileName} {
+      allow read, write: if false;
+    }
+
     // Parte Diario — Estructura: obras/{empresaId}/{proyectoId}/parte-diario/{date}/{fotoId}.jpg
     // {empresaId} aquí ES el organizationId real (mismo valor, igual que en firestore.rules).
     match /obras/{empresaId}/{proyectoId}/parte-diario/{date}/{fileName} {
@@ -93,6 +113,51 @@ service firebase.storage {
           || request.resource.contentType.matches('application/msword')
           || request.resource.contentType.matches('application/vnd.openxmlformats.*')
           || request.resource.contentType.matches('image/.*')
+        );
+      allow delete: if isMiembro(orgId);
+    }
+
+    // Documento de respaldo de una oferta de proveedor (Cotización) —
+    // cotizaciones/{organizationId}/{cotizacionId}/{fileName}
+    //
+    // Por qué existe (19-ago-2026): antes `OfertaProveedor` era puro dato
+    // tipeado por quien registraba la oferta, sin respaldo documental. Para
+    // que una auditoría confíe en la comparación de ofertas, tiene que poder
+    // ver el PDF/imagen real que envió el proveedor, no solo los números
+    // transcritos.
+    //
+    // Mismo criterio de tenancy que legal_docs: anclado a organizationId
+    // (no a proyectoId), para no pagar una lectura extra a Firestore
+    // (firestore.get) por request de Storage.
+    // Máx. 10 MB. Tipos permitidos: PDF, JPG, PNG.
+    match /cotizaciones/{orgId}/{cotizacionId}/{fileName} {
+      allow read: if isMiembro(orgId);
+      allow create, update: if isMiembro(orgId)
+        && request.resource.size <= 10 * 1024 * 1024
+        && (
+          request.resource.contentType.matches('application/pdf')
+          || request.resource.contentType.matches('image/jpeg')
+          || request.resource.contentType.matches('image/png')
+        );
+      allow delete: if isMiembro(orgId);
+    }
+
+    // Documentos de cumplimiento de EMPRESA (F30-1, Reglamento Interno/RIOHS,
+    // póliza de mutual) — documentos_empresa/{organizationId}/{tipo}.ext
+    //
+    // AGREGADO 2026-08-21: reemplaza el mock hardcodeado de
+    // `documentos-empresa/page.tsx` (auditoría de Documentación Laboral,
+    // gap #3). Mismo criterio de tenancy que `legal_docs`/`cotizaciones`:
+    // solo miembros de la organización pueden leer y escribir.
+    // Máx. 15 MB. Tipos permitidos: PDF, JPG, PNG.
+    match /documentos_empresa/{orgId}/{fileName} {
+      allow read: if isMiembro(orgId);
+      allow create, update: if isMiembro(orgId)
+        && request.resource.size <= 15 * 1024 * 1024
+        && (
+          request.resource.contentType.matches('application/pdf')
+          || request.resource.contentType.matches('image/jpeg')
+          || request.resource.contentType.matches('image/png')
         );
       allow delete: if isMiembro(orgId);
     }

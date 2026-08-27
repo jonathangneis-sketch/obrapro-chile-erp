@@ -37,9 +37,36 @@ service cloud.firestore {
 
     // ── Helpers ──────────────────────────────────────────────────────────────
 
-    /** ¿Está el usuario autenticado (incluyendo anónimos)? */
+    /**
+     * ¿Está el usuario autenticado como usuario del ERP (incluyendo anónimos)?
+     *
+     * ⚠ EXCLUYE deliberadamente las cuentas del PORTAL DEL TRABAJADOR (ago-2026).
+     *
+     * El Portal del Trabajador crea identidades de Firebase Auth para los
+     * trabajadores (ver `src/lib/services/portalTrabajadorService.ts`). Son
+     * cuentas reales y autenticadas, pero NO son usuarios del ERP: no figuran en
+     * `organizaciones/{orgId}.members` y su token no lleva el claim
+     * `organizationId`, sino `{ portal: true, portalOrgId, trabajadorId }`.
+     *
+     * Con esa sola diferencia de nombre de claim, `isMiembro()` ya daba false
+     * para ellos. Se cierra igualmente aquí, en la raíz, por dos motivos:
+     *
+     *  1. Hay reglas que conceden acceso con `isAuth()` a secas
+     *     (`configuracion_economica`, `logs`, y el bootstrap de creación de
+     *     `organizaciones`). Un trabajador no tiene por qué leer ni crear nada
+     *     de eso, y el bootstrap le permitiría fabricar organizaciones vacías.
+     *  2. Fail-closed por defecto: si mañana se agrega una regla nueva basada en
+     *     `isAuth()`, las cuentas de portal quedan fuera automáticamente en vez
+     *     de heredar el acceso por descuido.
+     *
+     * El portal no pierde nada con esto: NUNCA lee Firestore desde el cliente.
+     * Todos sus datos llegan por rutas API con Admin SDK que filtran por su
+     * propio `trabajadorId` (`/api/portal/*`), igual que ya se hizo con el
+     * marcaje por QR (ver cabecera de este archivo).
+     */
     function isAuth() {
-      return request.auth != null;
+      return request.auth != null
+        && !('portal' in request.auth.token);
     }
 
     /**
@@ -406,11 +433,25 @@ service cloud.firestore {
     function esColeccionPlanaConTenancy(collectionId) {
       return collectionId in [
         'apus', 'asistencia_diaria', 'audit_logs', 'contratos_trabajo',
+        'cotizaciones',
+        // Documentos de cumplimiento a nivel empresa (F30-1, RIOHS, póliza
+        // mutual) — ver @/types/documentosEmpresa. Mismo tenancy simple que
+        // el resto de documentos de RRHH (contratos_trabajo, finiquitos).
+        'documentos_empresa',
         'finiquitos',
         'memoria_tecnica', 'no_conformidades', 'ordenes_compra',
         'partes_diarios', 'presupuestos',
         'presupuestos_historial', 'proyectos', 'quality_checklists', 'rdis',
+        // Catálogo de recursos (mano de obra/materiales/equipos) para APU —
+        // ver APURepository.ts. Tenancy simple, sin gap deliberado.
+        'recursos',
         'resources', 'rrhh_seguridad', 'rrhh_lre_exports', 'rrhh_tratos', 'sence_capacitaciones',
+        // Solicitudes de materiales y cotizaciones (ago-2026): mismo tenancy
+        // simple que ordenes_compra, con la que forman una sola cadena
+        // (solicitud → cotización → OC). Acotarlas por rolAplicacion rompería
+        // el flujo real: quien SOLICITA es el jefe de terreno y quien APRUEBA
+        // es administración — dos roles distintos sobre el mismo documento.
+        'solicitudes_materiales',
         'subcontratos', 'trabajadores', 'vacaciones'
       ];
     }

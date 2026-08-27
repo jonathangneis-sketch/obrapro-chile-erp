@@ -85,6 +85,7 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  serverExternalPackages: ["@google-cloud/tasks"],
   turbopack: {
     root: process.cwd(),
   },
