@@ -16,13 +16,35 @@ import {
   Building2, 
   UserCircle, 
   Briefcase, 
-  GraduationCap 
+  GraduationCap,
+  ShieldCheck
 } from "lucide-react";
 import { PremiumModuleCard } from "@/components/ui/PremiumModuleCard";
 import { BentoGrid, BentoGridItem } from "@/components/ui/BentoGrid";
 import { HrAlertsPanel } from "@/components/rrhh/HrAlertsPanel";
+import { useAuth } from "@/contexts/AuthContext";
+import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
+import { SubcontratoRepository } from "@/lib/repositories/SubcontratoRepo";
+
+const subcontratoRepo = new SubcontratoRepository();
 
 export default function RrhhHubPage() {
+  const { sesion } = useAuth();
+  const [dotacion, setDotacion] = React.useState<number | null>(null);
+  const [subcontratos, setSubcontratos] = React.useState<number | null>(null);
+
+  React.useEffect(() => {
+    if (!sesion?.organizationId) return;
+    
+    rrhhDocumentosApplicationService.listTrabajadoresActivos(sesion.organizationId)
+      .then(trabajadores => setDotacion(trabajadores.length))
+      .catch(console.error);
+      
+    subcontratoRepo.listByOrganizationFlat(sesion.organizationId)
+      .then(subs => setSubcontratos(subs.length))
+      .catch(console.error);
+  }, [sesion?.organizationId]);
+
   return (
     <div className="flex flex-col gap-8 p-6 md:p-12 min-h-[100dvh] relative overflow-hidden bg-zinc-50 dark:bg-[#050505]">
       
@@ -60,7 +82,9 @@ export default function RrhhHubPage() {
                   <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest flex items-center gap-1.5">
                     <Users size={12} /> Dotación Activa
                   </span>
-                  <div className="text-2xl font-black text-zinc-800 dark:text-zinc-100">142</div>
+                  <div className="text-2xl font-black text-zinc-800 dark:text-zinc-100">
+                    {dotacion !== null ? dotacion : "—"}
+                  </div>
                 </div>
                 <div className="w-[1px] h-12 bg-black/[0.05] dark:bg-white/[0.05]" />
                 <div className="flex flex-col gap-1.5">
@@ -68,7 +92,7 @@ export default function RrhhHubPage() {
                     Subcontratos
                   </span>
                   <div className="text-xl font-bold text-zinc-700 dark:text-zinc-300">
-                    45
+                    {subcontratos !== null ? subcontratos : "—"}
                   </div>
                 </div>
               </div>
@@ -78,8 +102,8 @@ export default function RrhhHubPage() {
             <div className="flex-1 min-w-[240px] p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-[1.5rem]">
               <div className="bg-white dark:bg-zinc-900/50 rounded-[calc(1.5rem-0.375rem)] shadow-sm border border-black/[0.03] dark:border-white/[0.02] p-5 flex flex-col justify-center gap-1.5 h-full">
                 <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Asistencia Hoy</span>
-                <div className="flex items-center gap-2 text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-md border border-emerald-500/20 w-fit">
-                  <CheckSquare size={14} /> 98% Presentes
+                <div title="Sin fuente de datos conectada" className="flex items-center gap-2 text-xs font-bold text-zinc-500 bg-zinc-500/10 px-2.5 py-1 rounded-md border border-zinc-500/20 w-fit cursor-help">
+                  <CheckSquare size={14} /> —
                 </div>
               </div>
             </div>
@@ -88,8 +112,8 @@ export default function RrhhHubPage() {
             <div className="flex-1 min-w-[240px] p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-[1.5rem]">
               <div className="bg-white dark:bg-zinc-900/50 rounded-[calc(1.5rem-0.375rem)] shadow-sm border border-black/[0.03] dark:border-white/[0.02] p-5 flex flex-col justify-center gap-1.5 h-full">
                 <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Cumplimiento Legal</span>
-                <div className="flex items-center gap-2 text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2.5 py-1 rounded-md border border-blue-500/20 w-fit">
-                  <CheckSquare size={14} /> Ley 16.744 | N°38 DT
+                <div title="Sin fuente de datos conectada" className="flex items-center gap-2 text-xs font-bold text-zinc-500 bg-zinc-500/10 px-2.5 py-1 rounded-md border border-zinc-500/20 w-fit cursor-help">
+                  <CheckSquare size={14} /> —
                 </div>
               </div>
             </div>
@@ -121,6 +145,7 @@ export default function RrhhHubPage() {
               links={[
                 { label: "Asistencia Diaria", href: "/dashboard/rrhh/asistencia", icon: <Clock size={18} /> },
                 { label: "Control y Conciliación", href: "/dashboard/rrhh/conciliacion", icon: <ArrowRightLeft size={18} />, badge: "Art. 33 CT" },
+                { label: "Marcaje Legal (QR) vs Digitado", href: "/dashboard/rrhh/asistencia/legal", icon: <ShieldCheck size={18} />, badge: "Res. Ex. 38" },
                 { label: "Vacaciones y Permisos", href: "/dashboard/rrhh/vacaciones", icon: <Calendar size={18} />, badge: "Art. 67 CT" },
               ]}
             />

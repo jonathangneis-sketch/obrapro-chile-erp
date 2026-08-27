@@ -1,14 +1,13 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { AlertTriangle, CheckCircle2, XCircle, Clock, Save, FileSpreadsheet, ShieldAlert } from "lucide-react";
+import { AlertTriangle, CheckCircle2, XCircle, Clock, FileSpreadsheet, ShieldAlert } from "lucide-react";
 import toast from "react-hot-toast";
 import type { ResumenJornada } from "@/types/asistencia";
 
 export default function ConciliacionPage() {
   const [registros, setRegistros] = useState<ResumenJornada[]>([]);
   const [loading, setLoading] = useState(true);
-  const [isPending, setIsPending] = useState(false);
 
   useEffect(() => {
     fetchRegistros();
@@ -66,14 +65,6 @@ export default function ConciliacionPage() {
     }
   };
 
-  const guardarConciliacion = () => {
-    setIsPending(true);
-    setTimeout(() => {
-      setIsPending(false);
-      toast.success("Conciliación guardada. Lista para módulo de Remuneraciones.");
-    }, 1500);
-  };
-
   // Cálculos agregados
   const totalHorasExtras = registros.reduce((acc, curr) => acc + (curr.horasExtra || 0), 0);
   const totalPendientes = registros.filter(r => r.estadoHorasExtra === "pendiente" || !r.estadoHorasExtra).length;
@@ -100,17 +91,23 @@ export default function ConciliacionPage() {
           </div>
           
           <div className="flex items-center gap-3">
-            <button className="flex items-center gap-2 px-4 py-2.5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-700 dark:text-zinc-300 font-bold hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors shadow-sm">
-              <FileSpreadsheet size={18} />
-              Exportar
-            </button>
-            <button 
-              onClick={guardarConciliacion}
-              disabled={isPending}
-              className="flex items-center gap-2 px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-sm transition-all disabled:opacity-50"
+            {/*
+             * "Exportar" y "Guardar Cierre Semanal" no tenían ningún efecto:
+             * el primero no llamaba a nada, el segundo esperaba 1.5s y
+             * mostraba "Conciliación guardada" sin escribir nada en ningún
+             * lado — el usuario creía haber cerrado la semana y no había
+             * pasado nada. Aprobar/Rechazar por fila SÍ escriben de verdad
+             * (POST /api/rrhh/conciliacion/[id]/aprobar), así que se dejan
+             * como la única acción real de esta pantalla hasta que exista un
+             * cierre semanal de verdad.
+             */}
+            <button
+              disabled
+              title="Exportar a planilla — todavía no implementado"
+              className="flex items-center gap-2 px-4 py-2.5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-400 dark:text-zinc-600 font-bold cursor-not-allowed opacity-60"
             >
-              <Save size={18} />
-              {isPending ? "Guardando..." : "Guardar Cierre Semanal"}
+              <FileSpreadsheet size={18} />
+              Exportar (próximamente)
             </button>
           </div>
         </div>
