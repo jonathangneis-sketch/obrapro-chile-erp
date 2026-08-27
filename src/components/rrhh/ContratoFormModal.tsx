@@ -8,7 +8,9 @@ import { toast } from "sonner";
 import { Timestamp } from "firebase/firestore";
 import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
+import { organizacionService } from "@/lib/services/organizacionService";
 import type { Trabajador, ContratoTrabajo } from "@/types/rrhh";
+import type { Organizacion } from "@/types/organizacion";
 
 interface Props {
   isOpen: boolean;
@@ -39,6 +41,7 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
   const [proyectos, setProyectos] = useState<
     { id: string; nombre: string; fechaEntregaEstimada?: string }[]
   >([]);
+  const [organizacion, setOrganizacion] = useState<Organizacion | null>(null);
   const [loadingOpts, setLoadingOpts] = useState(false);
 
   // Estados Base
@@ -137,8 +140,9 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
     Promise.all([
       RRHHDocumentosRepository.listTrabajadoresActivos(organizationId),
       new ProjectRepository().listByOrganization(organizationId),
+      organizacionService.obtener(organizationId),
     ])
-      .then(([trabs, projs]) => {
+      .then(([trabs, projs, org]) => {
         setTrabajadores(trabs);
         setProyectos(
           projs.map((p) => ({
@@ -151,6 +155,10 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
             fechaEntregaEstimada: typeof p.fechaEntregaEstimada === "string" ? p.fechaEntregaEstimada : undefined,
           })),
         );
+        // Antes esta sección mostraba "Constructora ObraPro SpA" / "76.000.000-0"
+        // escritos a mano — la razón social de OTRA empresa en el contrato de
+        // cualquier organización. Mismo defecto que tenía el PDF de finiquito.
+        if (org) setOrganizacion(org);
       })
       .catch((err) => {
         console.error("Error cargando datos del formulario:", err);
@@ -261,15 +269,15 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
                   <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-5 grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div>
                       <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">Razón Social</label>
-                      <div className="text-sm font-medium text-[var(--text-primary)]">Constructora ObraPro SpA</div>
+                      <div className="text-sm font-medium text-[var(--text-primary)]">{organizacion?.razonSocial || "No registrada"}</div>
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">RUT Empresa</label>
-                      <div className="text-sm font-medium text-[var(--text-primary)]">76.000.000-0</div>
+                      <div className="text-sm font-medium text-[var(--text-primary)]">{organizacion?.rut || "No registrado"}</div>
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">Representante Legal</label>
-                      <div className="text-sm font-medium text-[var(--text-primary)]">Director General</div>
+                      <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">Giro</label>
+                      <div className="text-sm font-medium text-[var(--text-primary)]">{organizacion?.giro || "No registrado"}</div>
                     </div>
                   </div>
                 </section>

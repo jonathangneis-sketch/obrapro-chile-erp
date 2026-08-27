@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { BackLink } from "@/components/kernel/BackLink";
 import { AlertCircle, Clock, FileSignature, FileWarning, Search, ChevronRight, PenTool } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
 import { Trabajador } from "@/types/rrhh";
+import ContratoFormModal from "@/components/rrhh/ContratoFormModal";
 
 export default function ContratosPage() {
   /**
@@ -21,13 +22,11 @@ export default function ContratosPage() {
   const organizationId = sesion?.organizationId;
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
-  const [salud, setSalud] = useState("fonasa");
-  const [isapreUF, setIsapreUF] = useState("");
 
   const [trabajadores, setTrabajadores] = useState<Trabajador[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
+  const cargarTrabajadores = useCallback(() => {
     if (!organizationId) return;
     setIsLoading(true);
     RRHHDocumentosRepository.listTrabajadoresActivos(organizationId)
@@ -38,6 +37,10 @@ export default function ContratosPage() {
       })
       .finally(() => setIsLoading(false));
   }, [organizationId]);
+
+  useEffect(() => {
+    cargarTrabajadores();
+  }, [cargarTrabajadores]);
 
   // Funciones helpers de fecha
   const getMillis = (t: any) => {
@@ -240,113 +243,13 @@ export default function ContratosPage() {
         )}
       </div>
 
-      {/* Modal Redactor de Contrato */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 w-full max-w-2xl rounded-[2rem] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="p-6 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
-              <h3 className="text-xl font-bold text-zinc-900 dark:text-white">Redactar Nuevo Contrato</h3>
-              <button onClick={() => setModalOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-500 transition-colors">
-                ×
-              </button>
-            </div>
-            
-            <div className="p-6 overflow-y-auto space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Trabajador (Ficha Limpia)</label>
-                  <select className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 rounded-xl focus:border-blue-500 outline-none">
-                    <option value="">Seleccione trabajador sin contrato...</option>
-                    {onboardingPendientes.map(t => (
-                      <option key={t.id} value={t.rut}>{t.name} ({t.rut})</option>
-                    ))}
-                  </select>
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Tipo de Documento</label>
-                  <select className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 rounded-xl focus:border-blue-500 outline-none">
-                    <option>Contrato a Plazo Fijo (0.6% AFC Empresa)</option>
-                    <option>Contrato por Obra o Faena (0.6% AFC Empresa)</option>
-                    <option>Contrato Indefinido (0.6% AFC Trabajador)</option>
-                    <option>Anexo de Trato (Art 44.)</option>
-                  </select>
-                </div>
-              </div>
+      <ContratoFormModal
+        isOpen={modalOpen}
+        organizationId={organizationId}
+        onClose={() => setModalOpen(false)}
+        onSaved={cargarTrabajadores}
+      />
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Obra Asignada / Centro de Costo</label>
-                  <select className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 rounded-xl focus:border-blue-500 outline-none">
-                    <option>Edificio Costanera</option>
-                    <option>Parque Bicentenario</option>
-                  </select>
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Fecha de Inicio / Renovación</label>
-                  <input type="date" className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 rounded-xl focus:border-blue-500 outline-none" />
-                </div>
-              </div>
-
-              {/* REMUNERACIONES Y JORNADA */}
-              <div className="bg-zinc-50 dark:bg-zinc-900/30 p-5 rounded-2xl border border-zinc-200 dark:border-zinc-800 space-y-4">
-                <h4 className="text-sm font-bold text-zinc-900 dark:text-white uppercase tracking-wider">Remuneración y Previsión</h4>
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <label className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Sueldo Base Mensual ($)</label>
-                    <input type="number" className="w-full px-4 py-2.5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl focus:border-blue-500 outline-none font-mono" placeholder="Ej: 850000" />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Jornada Semanal (Ley 40h)</label>
-                    <input type="number" disabled value={42} className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl outline-none font-mono text-zinc-500" />
-                    <p className="text-[10px] text-zinc-500 mt-1">Obligatorio 42h (Año 2026)</p>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                  <div className="space-y-1.5">
-                    <label className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Sistema de Salud (7%)</label>
-                    <select value={salud} onChange={e => setSalud(e.target.value)} className="w-full px-4 py-2.5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl focus:border-blue-500 outline-none">
-                      <option value="fonasa">Fonasa</option>
-                      <option value="isapre">Isapre</option>
-                    </select>
-                  </div>
-                  {salud === 'isapre' && (
-                    <div className="space-y-1.5 animate-in fade-in slide-in-from-top-2">
-                      <label className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 flex items-center gap-1">Plan Pactado (UF) <AlertCircle size={14} className="text-amber-500"/></label>
-                      <input type="number" step="0.01" value={isapreUF} onChange={e => setIsapreUF(e.target.value)} className="w-full px-4 py-2.5 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl focus:border-amber-500 outline-none font-mono" placeholder="Ej: 3.5" />
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Generación Automática</label>
-                  <div className="p-4 border-2 border-dashed border-zinc-200 dark:border-zinc-700 rounded-xl flex items-center justify-center bg-zinc-50 dark:bg-zinc-900/50 cursor-pointer hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors">
-                    <span className="text-sm text-zinc-500 dark:text-zinc-400 font-medium">Usar Plantilla Oficial de la DT (Auto-rellenado)</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="p-6 border-t border-zinc-100 dark:border-zinc-800 flex justify-end gap-3 bg-zinc-50/50 dark:bg-zinc-900/50">
-              <button onClick={() => setModalOpen(false)} className="px-5 py-2.5 font-bold text-zinc-600 hover:bg-zinc-100 rounded-xl transition-colors">
-                Cancelar
-              </button>
-              <button 
-                onClick={() => {
-                  toast.success("Contrato generado y guardado exitosamente");
-                  setModalOpen(false);
-                }}
-                className="px-5 py-2.5 bg-blue-600 text-white font-bold rounded-xl shadow-sm hover:bg-blue-700 transition-colors"
-              >
-                Generar Contrato
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
