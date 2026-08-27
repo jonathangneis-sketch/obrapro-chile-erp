@@ -65,6 +65,16 @@ export async function getOrganizationId(user: User): Promise<string> {
 }
 
 /**
+ * Wrapper de conveniencia: resuelve auth.currentUser y retorna el SecurityContext.
+ * Usar en repositorios cliente-side para evitar importar `auth` directamente.
+ */
+export async function getContextFromCurrentUser(): Promise<SecurityContext> {
+  const user = auth.currentUser;
+  if (!user) throw new Error("CRITICAL: No authenticated user.");
+  return getSecurityContext(user);
+}
+
+/**
  * Genera un registro de auditoría inmutable.
  */
 async function recordAudit(

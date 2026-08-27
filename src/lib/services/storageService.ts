@@ -75,3 +75,114 @@ export async function uploadLegalDoc(
 
   return downloadUrl;
 }
+
+/** Tipos MIME aceptados para el documento de respaldo de una oferta de proveedor. */
+export const TIPOS_DOCUMENTO_OFERTA = [
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+] as const;
+
+/** Tamaño máximo del documento de respaldo de una oferta (debe calzar con storage.rules). */
+export const MAX_BYTES_DOCUMENTO_OFERTA = 10 * 1024 * 1024; // 10 MB
+
+/**
+ * Sube el documento de respaldo (PDF o imagen) de la oferta de un proveedor
+ * en una Cotización — la evidencia de que el precio registrado corresponde a
+ * lo que el proveedor realmente cotizó.
+ *
+ * Ruta Storage: cotizaciones/{organizationId}/{cotizacionId}/{proveedorId}.ext
+ *
+ * `proveedorId` como nombre de archivo es deterministico a propósito: si el
+ * proveedor corrige su cotización, `registrarOferta` reemplaza la oferta
+ * anterior (ver solicitudesApplicationService), y volver a subir el
+ * documento sobrescribe el archivo anterior en vez de acumular basura.
+ *
+ * NO comprime: es evidencia documental, debe conservar fidelidad original.
+ * Máx. 10 MB. Tipos permitidos: PDF, JPG, PNG (ver storage.rules).
+ *
+ * @returns URL de descarga de Firebase Storage
+ */
+/** Tipos MIME aceptados para un documento de cumplimiento de empresa. */
+export const TIPOS_DOCUMENTO_EMPRESA = [
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+] as const;
+
+/** Tamaño máximo del documento de cumplimiento de empresa (debe calzar con storage.rules). */
+export const MAX_BYTES_DOCUMENTO_EMPRESA = 15 * 1024 * 1024; // 15 MB
+
+/**
+ * Sube un documento de cumplimiento a nivel EMPRESA (F30-1, Reglamento
+ * Interno / RIOHS, póliza de mutual, etc.) a Firebase Storage.
+ *
+ * Ruta Storage: documentos_empresa/{organizationId}/{tipo}.ext
+ *
+ * `tipo` como nombre de archivo es determinístico a propósito, mismo
+ * criterio que `uploadOfertaDocumento`: volver a subir una versión más
+ * reciente del mismo documento (ej. RIOHS actualizado tras la Ley Karin)
+ * reemplaza la anterior en Storage en vez de acumular versiones sueltas —
+ * la versión vigente es siempre la última, y el historial de auditoría de
+ * "quién subió qué y cuándo" queda en Firestore (`documentos_empresa`), no
+ * en archivos huérfanos de Storage.
+ *
+ * NO comprime: es evidencia documental legal, debe conservar fidelidad
+ * original. Máx. 15 MB. Tipos permitidos: PDF, JPG, PNG (ver storage.rules).
+ *
+ * @returns URL de descarga de Firebase Storage
+ */
+export async function uploadDocumentoEmpresa(
+  organizationId: string,
+  tipo: string,
+  file: File,
+): Promise<string> {
+  if (!organizationId || !tipo || !file) {
+    throw new Error("Faltan parámetros requeridos para la subida del documento de empresa");
+  }
+  if (!TIPOS_DOCUMENTO_EMPRESA.includes(file.type as (typeof TIPOS_DOCUMENTO_EMPRESA)[number])) {
+    throw new Error("Solo se aceptan documentos PDF, JPG o PNG.");
+  }
+  if (file.size > MAX_BYTES_DOCUMENTO_EMPRESA) {
+    throw new Error("El documento supera el tamaño máximo permitido (15 MB).");
+  }
+
+  const extension = file.name.split(".").pop()?.toLowerCase() || "pdf";
+  const fileName = `${tipo}.${extension}`;
+  const filePath = `documentos_empresa/${organizationId}/${fileName}`;
+
+  const storageRef = ref(storage, filePath);
+  const snapshot = await uploadBytes(storageRef, file);
+  const downloadUrl = await getDownloadURL(snapshot.ref);
+
+  return downloadUrl;
+}
+
+export async function uploadOfertaDocumento(
+  organizationId: string,
+  cotizacionId: string,
+  proveedorId: string,
+  file: File,
+): Promise<string> {
+  if (!organizationId || !cotizacionId || !proveedorId || !file) {
+    throw new Error(
+      "Faltan parámetros requeridos para la subida del documento de la oferta",
+    );
+  }
+  if (!TIPOS_DOCUMENTO_OFERTA.includes(file.type as (typeof TIPOS_DOCUMENTO_OFERTA)[number])) {
+    throw new Error("Solo se aceptan documentos PDF, JPG o PNG.");
+  }
+  if (file.size > MAX_BYTES_DOCUMENTO_OFERTA) {
+    throw new Error("El documento supera el tamaño máximo permitido (10 MB).");
+  }
+
+  const extension = file.name.split(".").pop()?.toLowerCase() || "pdf";
+  const fileName = `${proveedorId}.${extension}`;
+  const filePath = `cotizaciones/${organizationId}/${cotizacionId}/${fileName}`;
+
+  const storageRef = ref(storage, filePath);
+  const snapshot = await uploadBytes(storageRef, file);
+  const downloadUrl = await getDownloadURL(snapshot.ref);
+
+  return downloadUrl;
+}

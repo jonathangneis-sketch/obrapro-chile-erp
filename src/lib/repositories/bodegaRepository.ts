@@ -60,6 +60,13 @@ function itemFromDoc(id: string, d: Record<string, unknown>): ItemBodega {
     stockActual: Number(d.stockActual ?? 0),
     stockCritico: Number(d.stockCritico ?? 0),
     precioUnitarioRef: Number(d.precioUnitarioRef ?? 0),
+    // Solo se expone si existe: la vista de Inventario Valorizado distingue
+    // entre costo real (PPM) y estimado (precio de última compra), y un 0
+    // por defecto haría pasar por "sin costo" a un ítem que sí tiene precio.
+    costoPromedio:
+      d.costoPromedio !== undefined && d.costoPromedio !== null
+        ? Number(d.costoPromedio)
+        : undefined,
     ocReferencia: d.ocReferencia as string | undefined,
     partidasVinculadas: (d.partidasVinculadas as string[]) ?? [],
     categoria: d.categoria as string | undefined,

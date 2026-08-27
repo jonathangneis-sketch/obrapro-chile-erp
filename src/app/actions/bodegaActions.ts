@@ -4,6 +4,7 @@ import { adminDb } from "@/lib/firebaseAdmin";
 import { FieldValue } from "firebase-admin/firestore";
 import type { ItemBodegaInput, TipoMovimiento, RecepcionOC } from "@/types/bodega";
 import { assertAccesoProyecto, ROLES_BODEGA } from "@/lib/auth/assertAccesoProyecto";
+import { recalcularCostoPromedio } from "@/lib/domain/abastecimiento/costeoInventario";
 
 const bodegaCol = (pid: string) => adminDb().collection("proyectos").doc(pid).collection("bodega");
 const movCol = (pid: string) => adminDb().collection("proyectos").doc(pid).collection("movimientosBodega");
@@ -343,11 +344,19 @@ export async function procesarRecepcionOCAction(
 
     let itemRef;
     let stockAnterior = 0;
+    let costoPromedioAnterior = 0;
 
     if (!existing.empty) {
       const existingDoc = existing.docs[0];
       itemRef = existingDoc.ref;
       stockAnterior = Number(existingDoc.data().stockActual ?? 0);
+      // Para el PPM: si el ítem aún no tiene costo promedio (fichas anteriores
+      // a ago-2026), se parte del precio de referencia, que es lo mejor que hay
+      // registrado. La alternativa —partir de 0— haría que la primera recepción
+      // posterior valorizara todo el stock histórico como si fuera gratis.
+      costoPromedioAnterior =
+        Number(existingDoc.data().costoPromedio ?? 0) ||
+        Number(existingDoc.data().precioUnitarioRef ?? 0);
     } else {
       itemRef = bodegaCol(proyectoId).doc();
       batch.set(itemRef, {
@@ -382,6 +391,27 @@ export async function procesarRecepcionOCAction(
     // correcto: es el precio efectivamente comprado, no una estimación.
     const precioOC = porId.get(itemRec.itemOCId)?.precioUnitario;
 
+    // ── COSTO PROMEDIO PONDERADO MÓVIL (ago-2026) ────────────────────────────
+    // `precioUnitarioRef` se sigue escribiendo (es el precio de la última
+    // compra, útil para estimar una reposición), pero NO es el costo del stock
+    // que hay en bodega: comprar 10 sacos caros de urgencia revalorizaba los
+    // 1.000 baratos que ya estaban, inflando el inventario y el costo imputado
+    // a las partidas sin que entrara un peso de valor.
+    //
+    // El PPM se calcula con la función pura `recalcularCostoPromedio` y se
+    // escribe en ESTE MISMO batch que mueve el stock: si fueran dos
+    // operaciones, un fallo entre ambas dejaría stock y costo desincronizados,
+    // que es la corrupción silenciosa que el módulo existe para evitar.
+    const ppm =
+      typeof precioOC === "number" && precioOC > 0
+        ? recalcularCostoPromedio({
+            stockActual: stockAnterior,
+            costoPromedioActual: costoPromedioAnterior,
+            cantidadEntrante: itemRec.cantidadRecibida,
+            costoUnitarioEntrante: precioOC,
+          })
+        : null;
+
     batch.update(itemRef, {
       stockActual: FieldValue.increment(itemRec.cantidadRecibida),
       ocReferencia: ocId,
@@ -389,6 +419,7 @@ export async function procesarRecepcionOCAction(
       ...(typeof precioOC === "number" && precioOC > 0
         ? { precioUnitarioRef: precioOC }
         : {}),
+      ...(ppm ? { costoPromedio: ppm.costoPromedio } : {}),
       ...(itemRec.recursoId ? { recursoId: itemRec.recursoId } : {}),
       ...(itemRec.recursoCodigo ? { recursoCodigo: itemRec.recursoCodigo } : {}),
     });

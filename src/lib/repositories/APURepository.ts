@@ -188,4 +188,38 @@ export class APURepository {
 
     return recalculado;
   }
+
+  // ==========================================
+  // MÉTODOS PARA MAESTRO DE RECURSOS (MATERIALES, MANO OBRA, EQUIPOS)
+  // ==========================================
+
+  async listResourcesByOrganization(organizationId: string): Promise<any[]> {
+    const q = query(
+      collection(db, "recursos"),
+      where("organizationId", "==", organizationId),
+      orderBy("actualizadoEn", "desc")
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+  }
+
+  async createResource(recurso: Omit<any, "id" | "creadoEn" | "actualizadoEn">, organizationId: string): Promise<string> {
+    const docRef = doc(collection(db, "recursos"));
+    await writeBatch(db).set(docRef, {
+      ...recurso,
+      id: docRef.id,
+      organizationId,
+      creadoEn: serverTimestamp(),
+      actualizadoEn: serverTimestamp()
+    }).commit();
+    return docRef.id;
+  }
+
+  async updateResource(id: string, updates: Partial<any>): Promise<void> {
+    const docRef = doc(db, "recursos", id);
+    await writeBatch(db).update(docRef, {
+      ...updates,
+      actualizadoEn: serverTimestamp()
+    }).commit();
+  }
 }

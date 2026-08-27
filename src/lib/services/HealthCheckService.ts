@@ -37,19 +37,20 @@ export class HealthCheckService {
 
   private static async getLogsLast24h(filtro: string): Promise<any[]> {
     const logsRef = collection(db, 'logs');
+    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
     const q = query(
       logsRef,
-      where('tipo', '>=', filtro),
-      where('tipo', '<=', filtro + '\uf8ff'),
-      where('timestamp', '>=', Timestamp.now().toMillis() - 24 * 60 * 60 * 1000)
+      where('timestamp', '>=', yesterday)
     );
     
     const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => ({
-      tipo: doc.data().tipo,
-      timestamp: doc.data().timestamp,
-      error: doc.data().error,
-    }));
+    return snapshot.docs
+      .map(doc => ({
+        tipo: doc.data().tipo,
+        timestamp: doc.data().timestamp,
+        error: doc.data().error,
+      }))
+      .filter(log => log.tipo && typeof log.tipo === 'string' && log.tipo.startsWith(filtro));
   }
 
   /**
