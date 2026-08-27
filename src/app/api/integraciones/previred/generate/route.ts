@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PreviredService } from "@/lib/services/PreviredService";
+import { nominaAdminRepository } from "@/lib/repositories/NominaAdminRepository";
 import { adminAuth } from "@/lib/firebaseAdmin";
 
 export async function POST(req: NextRequest) {
@@ -34,7 +35,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const csvData = await PreviredService.generarArchivoCSV(orgId, periodo);
+    // La fuente de datos se inyecta con Admin SDK: acá no hay sesión de
+    // navegador, y los repositorios del SDK cliente salían sin autenticar
+    // (PERMISSION_DENIED disfrazado de 500 genérico). Ver NominaAdminRepository.
+    const csvData = await PreviredService.generarArchivoCSV(
+      orgId,
+      periodo,
+      nominaAdminRepository,
+    );
 
     return new NextResponse(csvData, {
       status: 200,

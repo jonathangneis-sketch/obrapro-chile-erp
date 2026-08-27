@@ -283,6 +283,108 @@ export function conciliarJornada(
   };
 }
 
+// ─── Resumen de PERIODO para precargar la liquidación (gap "asistencia → liquidación") ──
+//
+// `conciliarJornada`/`resumirConciliacion` trabajan día a día (el panel de
+// conciliación). Para precargar horas extra y días trabajados en el
+// formulario de liquidación se necesita, además, un agregado del MES
+// completo — pero la fuente sigue siendo la misma: el marcaje con respaldo
+// legal (`resumen_jornada`), nunca el registro manual. Ver la nota de
+// cabecera de este archivo sobre por qué el marcaje manda en las horas.
+//
+// Es deliberado que esta agregación NO cruce contra `asistencia_diaria`: acá
+// no se decide qué paga (eso lo sigue confirmando quien liquida, mirando el
+// número sugerido), solo se resume lo que el sistema de marcaje acreditó.
+
+/** Un día del periodo con su jornada marcada (o `null` si ese día no hubo marcaje). */
+export interface DiaJornadaPeriodo {
+  /** "YYYY-MM-DD" */
+  fecha: string;
+  jornada: JornadaMarcada;
+}
+
+export interface ResumenPeriodoAsistencia {
+  /** Días del periodo con al menos un marcaje. */
+  diasConMarcaje: number;
+  diasCompletos: number;
+  diasParciales: number;
+  diasAusentes: number;
+  diasJustificados: number;
+  horasOrdinariasTotales: number;
+  horasExtrasTotales: number;
+  /** Días con al menos una anomalía reportada por el marcaje. */
+  diasConAnomalias: number;
+  /** Fechas con una anomalía que la conciliación trata como bloqueante (fuera de geocerca). */
+  fechasConAnomaliaBloqueante: string[];
+  /**
+   * Sugerencia de "días trabajados" para el prorrateo de la liquidación
+   * (`InputLiquidacionCompleta.diasTrabajados`): completos + parciales +
+   * justificados. Un día "ausente" no cuenta como trabajado aunque tenga
+   * marcaje (p. ej. solo un marcaje suelto sin salida registrada como tal).
+   */
+  diasTrabajadosSugeridos: number;
+}
+
+/**
+ * Agrega las jornadas marcadas de un periodo en la sugerencia que precarga
+ * el formulario de liquidación. Función pura: no consulta Firestore, no
+ * decide nada — el llamador sigue siendo quien confirma o ajusta el valor
+ * antes de guardar.
+ */
+export function resumirPeriodoParaLiquidacion(
+  dias: DiaJornadaPeriodo[],
+): ResumenPeriodoAsistencia {
+  let diasCompletos = 0;
+  let diasParciales = 0;
+  let diasAusentes = 0;
+  let diasJustificados = 0;
+  let horasOrdinariasTotales = 0;
+  let horasExtrasTotales = 0;
+  let diasConAnomalias = 0;
+  const fechasConAnomaliaBloqueante: string[] = [];
+
+  for (const { fecha, jornada } of dias) {
+    switch (jornada.estadoJornada) {
+      case "completa":
+        diasCompletos++;
+        break;
+      case "parcial":
+        diasParciales++;
+        break;
+      case "ausente":
+        diasAusentes++;
+        break;
+      case "justificada":
+        diasJustificados++;
+        break;
+    }
+
+    horasOrdinariasTotales += jornada.horasOrdinarias;
+    horasExtrasTotales += jornada.horasExtra;
+
+    const anomalias = jornada.anomalias ?? [];
+    if (anomalias.length > 0) {
+      diasConAnomalias++;
+      if (anomalias.includes("fuera_geocerca")) {
+        fechasConAnomaliaBloqueante.push(fecha);
+      }
+    }
+  }
+
+  return {
+    diasConMarcaje: dias.length,
+    diasCompletos,
+    diasParciales,
+    diasAusentes,
+    diasJustificados,
+    horasOrdinariasTotales: Math.round(horasOrdinariasTotales * 100) / 100,
+    horasExtrasTotales: Math.round(horasExtrasTotales * 100) / 100,
+    diasConAnomalias,
+    fechasConAnomaliaBloqueante,
+    diasTrabajadosSugeridos: diasCompletos + diasParciales + diasJustificados,
+  };
+}
+
 /** Resumen para el panel de conciliación del día. */
 export function resumirConciliacion(jornadas: JornadaConciliada[]): {
   total: number;

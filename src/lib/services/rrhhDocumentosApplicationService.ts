@@ -1,6 +1,7 @@
 import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
 import type { Trabajador, DocumentosTrabajador } from "@/types/rrhh";
 import type { LreExport, SeguridadRRHH } from "@/types/rrhh";
+import type { DocumentoEmpresa, TipoDocumentoEmpresa } from "@/types/documentosEmpresa";
 
 /**
  * RRHH Documentos Application Service
@@ -146,6 +147,20 @@ export class RRHHDocumentosApplicationService {
 
   async saveEPPPDF(workerId: string, pdfUrl: string, hash: string): Promise<void> {
     await RRHHDocumentosRepository.saveEPPPDF(workerId, pdfUrl, hash);
+  }
+
+  /** --- Documentos de Empresa (F30-1, RIOHS, póliza mutual) --- */
+
+  async listDocumentosEmpresa(orgId: string): Promise<DocumentoEmpresa[]> {
+    return await RRHHDocumentosRepository.listDocumentosEmpresa(orgId);
+  }
+
+  async guardarDocumentoEmpresa(
+    orgId: string,
+    tipo: TipoDocumentoEmpresa,
+    data: { vencimiento?: string; documentoUrl: string; documentoNombre: string; subidoPor: string },
+  ): Promise<void> {
+    await RRHHDocumentosRepository.guardarDocumentoEmpresa(orgId, tipo, data);
   }
 }
 

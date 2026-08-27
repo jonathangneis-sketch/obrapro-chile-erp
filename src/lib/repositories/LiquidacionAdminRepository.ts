@@ -1,0 +1,236 @@
+/**
+ * OBRAPRO CHILE — Repositorio server-side de Liquidaciones (Admin SDK).
+ *
+ * SERVER-ONLY. Cumple la regla dura del proyecto: "Firestore solo desde
+ * repositorios" (ver cabecera de `auditLogService.ts`). Las rutas API y los
+ * servicios de aplicación NO hablan con `adminDb()` directamente — de lo
+ * contrario se repite el problema que la auditoría marcó como riesgo #1
+ * (operaciones sueltas a Firestore fuera de la capa de repositorios, ver
+ * `docs/audit/19_RECOMMENDATIONS.md`).
+ *
+ * Diferencia con `HRRepository`: aquel usa el SDK de CLIENTE y opera bajo las
+ * Firestore Rules con la sesión del usuario del ERP. Éste usa Admin SDK y por
+ * definición SALTA las reglas, así que cada método asume que el llamador YA
+ * verificó identidad y pertenencia. Por eso todos los métodos que leen o
+ * escriben datos de una organización reciben `organizationId` explícito y
+ * comprueban que el documento pertenezca a ella antes de devolverlo: en
+ * multi-tenant, confiar en que "el id ya venía filtrado" es cómo se filtran
+ * datos entre empresas.
+ */
+import { adminDb } from "@/lib/firebaseAdmin";
+import type { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
+import type { Trabajador } from "@/types/rrhh";
+
+const LIQUIDACIONES = "liquidaciones_sueldo";
+const TRABAJADORES = "trabajadores";
+const ORGANIZACIONES = "organizaciones";
+
+export interface DatosOrganizacion {
+  id: string;
+  nombre: string;
+  rut: string;
+}
+
+export class LiquidacionAdminRepository {
+  /**
+   * Lee una liquidación y verifica que pertenezca a la organización indicada.
+   * Devuelve null si no existe O si es de otro tenant — deliberadamente el
+   * mismo resultado en ambos casos: distinguirlos permitiría a un usuario
+   * sondear qué ids existen en otras empresas.
+   */
+  async getLiquidacion(
+    id: string,
+    organizationId: string,
+  ): Promise<LiquidacionSueldo | null> {
+    const snap = await adminDb().collection(LIQUIDACIONES).doc(id).get();
+    if (!snap.exists) return null;
+    const data = snap.data() as LiquidacionSueldo;
+    if (data.organizationId !== organizationId) return null;
+    return data;
+  }
+
+  /**
+   * Lectura SIN filtro de organización, exclusiva para la verificación pública
+   * de un documento impreso (`/portal/verificar/[id]`).
+   *
+   * Es la única lectura del sistema que no exige tenant, y por eso el llamador
+   * está obligado a validar antes el código de verificación impreso en el
+   * documento: sin ese código no se revela absolutamente nada. Devolver aquí el
+   * documento completo no expone datos por sí solo — la ruta decide qué
+   * campos publica, y publica un subconjunto mínimo y enmascarado.
+   */
+  async getLiquidacionParaVerificacion(id: string): Promise<LiquidacionSueldo | null> {
+    const snap = await adminDb().collection(LIQUIDACIONES).doc(id).get();
+    if (!snap.exists) return null;
+    return snap.data() as LiquidacionSueldo;
+  }
+
+  /** Liquidaciones de un trabajador, más reciente primero. */
+  async listLiquidacionesPorTrabajador(
+    organizationId: string,
+    trabajadorId: string,
+  ): Promise<LiquidacionSueldo[]> {
+    const snap = await adminDb()
+      .collection(LIQUIDACIONES)
+      .where("organizationId", "==", organizationId)
+      .where("trabajadorId", "==", trabajadorId)
+      .limit(120) // ~10 años de liquidaciones mensuales: suficiente y acotado
+      .get();
+
+    return snap.docs
+      .map((d) => d.data() as LiquidacionSueldo)
+      .sort((a, b) => b.periodo.localeCompare(a.periodo));
+  }
+
+  /**
+   * Registra la emisión del PDF oficial.
+   *
+   * `update` (no `set merge`) a propósito: si el documento desapareció entre la
+   * lectura y la escritura, esto falla en vez de resucitarlo con datos
+   * parciales — una liquidación reconstruida a medias es peor que un error.
+   */
+  async registrarEmision(
+    id: string,
+    datos: {
+      pdfStoragePath: string;
+      pdfHash: string;
+      contenidoHash: string;
+      emitidaEn: string;
+      notificadaEn?: string;
+      estado: LiquidacionSueldo["estado"];
+    },
+  ): Promise<void> {
+    const payload: Record<string, unknown> = {
+      pdfStoragePath: datos.pdfStoragePath,
+      pdfHash: datos.pdfHash,
+      contenidoHash: datos.contenidoHash,
+      emitidaEn: datos.emitidaEn,
+      estado: datos.estado,
+    };
+    if (datos.notificadaEn) payload.notificadaEn = datos.notificadaEn;
+    await adminDb().collection(LIQUIDACIONES).doc(id).update(payload);
+  }
+
+  /** Marca la notificación al trabajador (envío de correo efectivamente aceptado). */
+  async registrarNotificacion(id: string, notificadaEn: string): Promise<void> {
+    await adminDb().collection(LIQUIDACIONES).doc(id).update({ notificadaEn });
+  }
+
+  /**
+   * Firma "recibí conforme" del trabajador.
+   *
+   * Condicional dentro de una transacción: si la liquidación YA estaba firmada,
+   * no se sobrescribe. La firma es un acto único con fecha e IP propias; que un
+   * segundo POST (doble clic, reintento del navegador) reescriba la fecha
+   * original destruiría la evidencia de cuándo ocurrió realmente.
+   */
+  async firmarLiquidacion(
+    id: string,
+    organizationId: string,
+    trabajadorId: string,
+    firma: { firmadaEn: string; firmaIp: string },
+  ): Promise<{ ok: boolean; motivo?: "no_encontrada" | "ya_firmada" }> {
+    const db = adminDb();
+    const ref = db.collection(LIQUIDACIONES).doc(id);
+
+    return db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) return { ok: false as const, motivo: "no_encontrada" as const };
+
+      const data = snap.data() as LiquidacionSueldo;
+      // Doble verificación de pertenencia: organización Y titular. Un
+      // trabajador solo puede firmar SU liquidación, nunca la de un colega.
+      if (data.organizationId !== organizationId || data.trabajadorId !== trabajadorId) {
+        return { ok: false as const, motivo: "no_encontrada" as const };
+      }
+      if (data.firmadaEn) {
+        return { ok: false as const, motivo: "ya_firmada" as const };
+      }
+
+      tx.update(ref, { firmadaEn: firma.firmadaEn, firmaIp: firma.firmaIp });
+      return { ok: true as const };
+    });
+  }
+
+  /** Lee un trabajador validando tenant. */
+  async getTrabajador(
+    trabajadorId: string,
+    organizationId: string,
+  ): Promise<Trabajador | null> {
+    const snap = await adminDb().collection(TRABAJADORES).doc(trabajadorId).get();
+    if (!snap.exists) return null;
+    const data = snap.data() as Trabajador;
+    if (data.organizationId !== organizationId) return null;
+    return { ...data, id: snap.id };
+  }
+
+  /** Vincula la cuenta de portal (uid de Firebase Auth) a la ficha del trabajador. */
+  async vincularCuentaPortal(
+    trabajadorId: string,
+    datos: { portalUid: string; portalEmail: string; portalInvitadoEn: string },
+  ): Promise<void> {
+    await adminDb().collection(TRABAJADORES).doc(trabajadorId).update({
+      portalUid: datos.portalUid,
+      portalEmail: datos.portalEmail,
+      portalInvitadoEn: datos.portalInvitadoEn,
+    });
+  }
+
+  /**
+   * Actualiza campos de la ficha del trabajador, validando tenant.
+   *
+   * Reemplaza a `RRHHDocumentosRepository.actualizarTrabajador`, que usa el
+   * SDK cliente: llamado desde un route handler salía sin autenticar y
+   * Firestore lo rechazaba, así que corregir la dirección desde el portal del
+   * trabajador devolvía siempre "Error al actualizar el perfil".
+   *
+   * QUÉ campos se pueden tocar es decisión de QUIEN llama, no de acá: el
+   * portal permite 7 campos de contacto y el panel de RRHH permitirá la ficha
+   * completa. El repositorio solo garantiza que no se escriba en la ficha de
+   * otra organización — el Admin SDK salta las Firestore Rules, así que esta
+   * comprobación es la única que queda.
+   *
+   * Devuelve `false` si la ficha no existe o es de otro tenant, para que el
+   * llamador responda 404 en vez de un éxito silencioso.
+   */
+  async actualizarTrabajador(
+    trabajadorId: string,
+    organizationId: string,
+    cambios: Record<string, unknown>,
+  ): Promise<boolean> {
+    if (Object.keys(cambios).length === 0) return false;
+
+    const ref = adminDb().collection(TRABAJADORES).doc(trabajadorId);
+    const snap = await ref.get();
+    if (!snap.exists) return false;
+    if ((snap.data() as Trabajador).organizationId !== organizationId) return false;
+
+    // `organizationId` e `id` nunca se sobrescriben: mover una ficha de
+    // organización no es una edición de perfil, es una migración de datos.
+    const { organizationId: _org, id: _id, ...seguros } = cambios as Record<string, unknown>;
+    void _org;
+    void _id;
+    if (Object.keys(seguros).length === 0) return false;
+
+    await ref.update({ ...seguros, actualizadoEn: new Date().toISOString() });
+    return true;
+  }
+
+  /**
+   * Datos de la organización para el membrete del documento.
+   *
+   * Si faltan, se devuelven vacíos en vez de inventar un RUT: un RUT ficticio
+   * impreso en un documento laboral es peor que un campo en blanco.
+   */
+  async getOrganizacion(organizationId: string): Promise<DatosOrganizacion> {
+    const snap = await adminDb().collection(ORGANIZACIONES).doc(organizationId).get();
+    const data = (snap.data() ?? {}) as Record<string, unknown>;
+    return {
+      id: organizationId,
+      nombre: (data.nombre as string) ?? "Organización",
+      rut: (data.rut as string) ?? "",
+    };
+  }
+}
+
+export const liquidacionAdminRepository = new LiquidacionAdminRepository();

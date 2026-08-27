@@ -1,0 +1,83 @@
+import { addDays, isSaturday, isSunday, format } from 'date-fns';
+
+// Feriados fijos para 2026/2027 en Chile (ejemplo) - Idealmente esto vendría de una BD o API como feriados.cl
+const CHILEAN_HOLIDAYS_2026 = [
+  "2026-01-01", // Año Nuevo
+  "2026-04-03", // Viernes Santo
+  "2026-04-04", // Sábado Santo
+  "2026-05-01", // Día Nacional del Trabajo
+  "2026-05-21", // Día de las Glorias Navales
+  "2026-06-21", // Día Nacional de los Pueblos Indígenas
+  "2026-06-29", // San Pedro y San Pablo
+  "2026-07-16", // Día de la Virgen del Carmen
+  "2026-08-15", // Asunción de la Virgen
+  "2026-09-18", // Independencia Nacional
+  "2026-09-19", // Día de las Glorias del Ejército
+  "2026-10-12", // Encuentro de Dos Mundos
+  "2026-10-31", // Día de las Iglesias Evangélicas
+  "2026-11-01", // Día de Todos los Santos
+  "2026-12-08", // Inmaculada Concepción
+  "2026-12-25"  // Navidad
+];
+
+export const getFeriados = async (db?: FirebaseFirestore.Firestore) => {
+  // Podríamos cargar de db.collection('config').doc('feriados')
+  // Por ahora devolvemos la constante harcodeada para máxima velocidad.
+  return CHILEAN_HOLIDAYS_2026;
+};
+
+/**
+ * Calcula los días hábiles reales a descontar entre dos fechas según legislación chilena.
+ * Ignora sábados, domingos y feriados.
+ * @param startDate Fecha de inicio elegida por el trabajador
+ * @param endDate Fecha de término (inclusive)
+ * @param holidays Array de strings con fechas de feriados en formato 'YYYY-MM-DD'
+ */
+export const calculateChileanVacationDays = (
+  startDate: Date, 
+  endDate: Date, 
+  holidays: string[]
+): number => {
+  let activeDate = new Date(startDate);
+  const targetDate = new Date(endDate);
+  let businessDaysCount = 0;
+
+  const holidaySet = new Set(holidays);
+
+  while (activeDate <= targetDate) {
+    const formattedDate = format(activeDate, 'yyyy-MM-dd');
+    
+    // "Viveza Criolla": No descontar sábado, domingo ni feriados chilenos
+    const isWeekend = isSaturday(activeDate) || isSunday(activeDate);
+    const isHoliday = holidaySet.has(formattedDate);
+
+    if (!isWeekend && !isHoliday) {
+      businessDaysCount++;
+    }
+
+    activeDate = addDays(activeDate, 1);
+  }
+
+  return businessDaysCount;
+};
+
+/**
+ * Si la fecha cae en fin de semana o feriado, la empuja al siguiente día hábil.
+ */
+export const pushToNextBusinessDay = (date: Date, holidays: string[]): Date => {
+  let activeDate = new Date(date);
+  const holidaySet = new Set(holidays);
+
+  while (true) {
+    const formattedDate = format(activeDate, 'yyyy-MM-dd');
+    const isWeekend = isSaturday(activeDate) || isSunday(activeDate);
+    const isHoliday = holidaySet.has(formattedDate);
+
+    if (!isWeekend && !isHoliday) {
+      break;
+    }
+    activeDate = addDays(activeDate, 1);
+  }
+
+  return activeDate;
+};

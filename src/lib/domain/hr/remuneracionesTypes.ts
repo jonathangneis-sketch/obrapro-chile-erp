@@ -58,6 +58,9 @@
  */
 export type { EstadoAsistencia, AsistenciaDiaria } from "@/types/rrhh";
 
+import type { ItemLiquidacion as ItemLiquidacionLocal } from "./itemsLiquidacion";
+import type { CostoEmpleadorLiquidacion as CostoEmpleadorLiquidacionLocal } from "./costoEmpleador";
+
 // ---------------------------------------------------------------------------
 // LIQUIDACIÓN DE SUELDO
 // ---------------------------------------------------------------------------
@@ -79,6 +82,15 @@ export interface DescuentoPrevisional {
 /** Workflow de emisión — minúscula, consistente con EstadoTrabajador de @/types/rrhh. */
 export type EstadoLiquidacion = "borrador" | "emitida" | "pagada";
 
+/**
+ * Ítems configurables de haberes/descuentos y costo empleador — re-exportados
+ * aquí para que quien importe `LiquidacionSueldo` tenga a mano los tipos
+ * asociados sin un segundo import. Las definiciones canónicas viven en
+ * `itemsLiquidacion.ts` / `costoEmpleador.ts` (no se duplican).
+ */
+export type { ItemLiquidacion, TipoItemLiquidacion } from "./itemsLiquidacion";
+export type { CostoEmpleadorLiquidacion } from "./costoEmpleador";
+
 export interface LiquidacionSueldo {
   id: string;
   trabajadorId: string;
@@ -93,21 +105,71 @@ export interface LiquidacionSueldo {
   tipoContrato: import("./previredIndicadores").TipoContratoCesantia;
   /** Periodo de devengo, formato "YYYY-MM" (ej: "2026-06"). */
   periodo: string;
+  /**
+   * Días trabajados en el periodo que determinaron el prorrateo del sueldo
+   * base (ver `calcularLiquidacionCompleta`, parámetro `diasTrabajados`).
+   * Se persiste desde ago-2026 — el generador Previred/LRE (`PreviredService`
+   * / `ExportService`) lo usa para la columna real de días trabajados en vez
+   * de asumir 30 siempre. Ausente en liquidaciones emitidas antes de este
+   * campo (esos generadores caen a 30 solo en ese caso, documentado como
+   * fallback y no como dato real).
+   */
+  diasTrabajados?: number;
+  /**
+   * Proyecto/obra del trabajador al momento de EMITIR esta liquidación —
+   * snapshot trazable, igual criterio que `trabajadorNombre` (no se
+   * recalcula si el trabajador cambia de obra después). Permite declarar la
+   * faena real por fila en Previred/LRE (código de actividad económica SII
+   * por obra, RUT de obra — ver `Proyecto.rutObra`) en vez de solo el RUT de
+   * la empresa. Ausente en liquidaciones emitidas antes de esta columna.
+   */
+  proyectoId?: string;
 
   // ── Haberes imponibles ───────────────────────────────────────────────
   sueldoBase: number;
   /** Monto pagado por horas extras del periodo (ver AsistenciaDiaria.horasExtras). */
   horasExtrasMonto: number;
+  /**
+   * Horas extraordinarias TRABAJADAS que originaron `horasExtrasMonto` —
+   * trazabilidad del cálculo legal (ver `horasExtraCalculos.ts`). Ausente en
+   * liquidaciones emitidas antes de 08-2026, cuando `horasExtrasMonto` era
+   * un monto tecleado a mano sin relación con horas ni fórmula legal.
+   */
+  horasExtrasHoras?: number;
+  /** Valor de la hora extra (hora ordinaria × 1,5, Art. 32 CT) usado para calcular `horasExtrasMonto`. */
+  valorHoraExtra?: number;
   /** Gratificación legal (Art. 50 CT) — 25% de haberes imponibles, tope 4.75 IMM/12. */
   gratificacionLegal: number;
+  /**
+   * Haberes imponibles adicionales del periodo (bonos, tratos, etc.) más
+   * allá de sueldo base y horas extra — ver `itemsLiquidacion.ts`. Ausente
+   * en liquidaciones sin ítems adicionales.
+   */
+  itemsHaberesImponibles?: ItemLiquidacionLocal[];
   /** sueldoBase + horasExtrasMonto + gratificacionLegal (+ otros haberes imponibles si aplica). */
   totalImponible: number;
 
   // ── Haberes no imponibles ────────────────────────────────────────────
+  /**
+   * ⚠ DEPRECATED (ago-2026): reemplazado por `itemsHaberesNoImponibles`.
+   * Se mantiene como VISTA DERIVADA (nunca como entrada independiente) para
+   * los lectores que aún no migraron a items (ExportService, portal del
+   * trabajador) — ver `camposLegacyDesdeItems` en `liquidacionEngine.ts`.
+   * Las liquidaciones emitidas antes de este cambio solo tienen estos
+   * campos fijos; `itemsLiquidacion.ts` sabe reconstruir los items
+   * equivalentes a partir de ellos (`resolverItemsNoImponibles`).
+   */
   asignacionMovilizacion: number;
   asignacionColacion: number;
-  /** Viáticos de obra (no imponibles) — habituales en construcción. */
+  /** Viáticos de obra (no imponibles) — habituales en construcción. @deprecated ver `itemsHaberesNoImponibles`. */
   viaticos?: number;
+  /**
+   * Haberes NO imponibles del periodo, con su concepto propio (movilización,
+   * colación, viáticos, bonos no imponibles, etc.) — ver `itemsLiquidacion.ts`.
+   * Fuente de verdad para liquidaciones emitidas desde ago-2026; ausente en
+   * liquidaciones anteriores, que solo tienen los campos fijos de arriba.
+   */
+  itemsHaberesNoImponibles?: ItemLiquidacionLocal[];
   totalNoImponible: number;
 
   /** totalImponible + totalNoImponible. */
@@ -125,8 +187,27 @@ export interface LiquidacionSueldo {
    * eso no se modela aquí.
    */
   descuentoSeguroCesantia: number;
-  /** Otros descuentos pactados (anticipos, préstamos, etc.) — Art. 58 CT. */
+  /**
+   * ⚠ DEPRECATED (ago-2026): reemplazado por `itemsDescuentosAdicionales`
+   * (que incluye anticipos con su propia ficha, ver `anticipos.ts`). Se
+   * mantiene como VISTA DERIVADA (suma de todos los descuentos adicionales)
+   * para lectores que aún no migraron a items — nunca como entrada
+   * independiente en liquidaciones nuevas.
+   */
   otrosDescuentos?: number;
+  /**
+   * Descuentos adicionales del periodo con su concepto propio (anticipos,
+   * préstamos, descuentos judiciales, etc.) — Art. 58 CT. Ver
+   * `itemsLiquidacion.ts`. Fuente de verdad para liquidaciones emitidas
+   * desde ago-2026.
+   */
+  itemsDescuentosAdicionales?: ItemLiquidacionLocal[];
+  /**
+   * Anticipos (ver `anticipos.ts`) cuyo abono se descontó en esta
+   * liquidación — trazabilidad hacia la ficha del anticipo, separada del
+   * monto ya incluido en `itemsDescuentosAdicionales`.
+   */
+  anticiposAplicados?: { anticipoId: string; monto: number }[];
   /** Impuesto Único de Segunda Categoría (LIR), descontado a rentas superiores a 13.5 UTM. */
   impuestoUnico?: number;
   /** Suma de descuentoAFP.monto + descuentoSalud.monto + descuentoSeguroCesantia (+ otros). */
@@ -135,13 +216,57 @@ export interface LiquidacionSueldo {
   /** totalHaberes - totalDescuentos. Monto final pagado al trabajador. */
   alcanceLiquido: number;
 
+  /**
+   * Snapshot del costo total empleador (sueldo bruto + SIS + Mutual + AFC
+   * empleador + CCAF) calculado al emitir — ver `costoEmpleador.ts`. Se
+   * guarda como snapshot y no se recalcula al leer porque las tasas pueden
+   * cambiar con el tiempo (igual criterio que `descuentoAFP.porcentaje`).
+   * Ausente en liquidaciones emitidas antes de 08-2026.
+   */
+  costoEmpleador?: CostoEmpleadorLiquidacionLocal;
+  /**
+   * Tasa adicional diferenciada de mutualidad (Ley 16.744, DS 67) usada
+   * para calcular `costoEmpleador` — NUNCA afecta los descuentos del
+   * trabajador (la mutual es 100% de cargo del empleador). Ver
+   * `TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL` en previredIndicadores.ts.
+   */
+  tasaMutualAdicional?: number;
+  /** Si la empresa estaba afiliada a una Caja de Compensación al momento de emitir. */
+  afiliadaCCAF?: boolean;
+
   /** Workflow de emisión. */
   estado: EstadoLiquidacion;
-  
+
   /** Datos de firma electrónica simple */
   firmadaEn?: string;
   firmaIp?: string;
   notificadaEn?: string;
+
+  /**
+   * Ruta del PDF oficial dentro de Firebase Storage
+   * (`organizaciones/{orgId}/liquidaciones/{id}.pdf`). Se guarda la RUTA y no
+   * una URL firmada a propósito: una URL firmada es un permiso portable — quien
+   * la reciba (un reenvío de correo, el historial del navegador, el log de un
+   * proxy) abre la liquidación sin sesión. El archivo se sirve siempre por
+   * `/api/portal/liquidaciones/[id]/pdf`, que re-verifica la identidad en cada
+   * descarga. Escrito exclusivamente server-side; ausente mientras la
+   * liquidación sigue en "borrador".
+   */
+  pdfStoragePath?: string;
+  /**
+   * SHA-256 (hex) de los BYTES del PDF emitido, calculado sobre el archivo real.
+   * Nunca se imprime dentro del propio PDF (un archivo no puede contener su
+   * propio hash) — ver `liquidacionVerificacion.ts`.
+   */
+  pdfHash?: string;
+  /**
+   * SHA-256 (hex) del payload canónico de los datos de la liquidación. Este SÍ
+   * se imprime en el documento como "código de verificación" y es el que
+   * permite detectar si un monto fue alterado después de emitir.
+   */
+  contenidoHash?: string;
+  /** ISO-8601 — cuándo se emitió el PDF oficial (transición borrador → emitida). */
+  emitidaEn?: string;
 
   /** Multi-tenancy — inyectado server-side por HRRepository, nunca por el cliente. */
   organizationId: string;

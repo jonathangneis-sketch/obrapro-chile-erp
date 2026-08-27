@@ -1,57 +1,119 @@
-import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
-import { Trabajador } from "@/types/rrhh";
+import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
+import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
+import type { Trabajador, ContratoTrabajo } from "@/types/rrhh";
+import type { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
 import {
   getTasaAFP,
-  TASA_SALUD_LEGAL,
-  getTasaCesantiaTrabajador,
+  getCodigoMutual,
   getTasaCesantiaEmpleador,
-  TASA_MUTUAL_BASICA,
+  calcularTasaMutualTotal,
   TASA_SIS_EMPLEADOR,
+  TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL,
   aplicarTopeImponible,
   TOPE_IMPONIBLE_UF,
   TOPE_IMPONIBLE_CESANTIA_UF,
-  type TipoContratoCesantia,
+  CODIGO_FONASA_PREVIRED,
 } from "@/lib/domain/hr/previredIndicadores";
+import {
+  construirFilaPrevired105,
+  splitRutPrevired,
+  type FilaPreviredInput,
+} from "@/lib/domain/hr/previredArchivo";
+import { resolverContratoVigentePorPeriodo } from "@/lib/domain/hr/contratoVigente";
 import { obtenerIndicadoresChile } from "@/lib/precios/indicadoresChile";
 
 /**
- * Servicio para generar archivos de integración con Previred.
- * Basado en la estructura de 105 campos (CSV). Para MVP, generaremos
- * un CSV simplificado con los campos principales obligatorios.
+ * OBRAPRO CHILE — Generador REAL del archivo Previred (105 columnas).
+ *
+ * Es la ÚNICA implementación de este trámite conectada a la aplicación
+ * (`POST /api/integraciones/previred/generate`, invocada desde
+ * `dashboard/rrhh/previred-mutual`). Las otras dos que existían en el
+ * repositorio quedaron marcadas como no-usadas — ver:
+ *   - `ExportService.ts` (el generador `generatePreviredFile` que tenía se
+ *     eliminó por completo: no tenía llamador ni test, y calculaba las
+ *     leyes sociales con tasas hardcodeadas propias en vez de las de
+ *     `previredIndicadores.ts`).
+ *   - `RrhhComplianceService.generatePreviredFile` — sigue ahí, marcada
+ *     "MOCK — NO usado en producción" (banner ya existente), porque un test
+ *     (`src/tests/rrhh.compliance.test.ts`) depende de su forma exacta.
+ *
+ * ── Qué cambió respecto de la versión anterior (auditoría 2026-08-21) ────
+ *   1. Lee la LIQUIDACIÓN REAL ya cerrada del período
+ *      (`FuenteDatosPrevired.listLiquidacionesPorPeriodo`) en vez de recalcular
+ *      desde `Trabajador.sueldoBase` — antes, un trabajador con horas
+ *      extra, bonos, o cuyo sueldo base cambió a mitad de mes salía con
+ *      cifras que no coincidían con lo que efectivamente se le pagó.
+ *   2. Llena bastantes más columnas del archivo 105 con datos reales
+ *      (días trabajados reales, asignación familiar, obra/centro de
+ *      costos, período) — ver el detalle completo, y los gaps que siguen
+ *      pendientes, en el encabezado de `previredArchivo.ts`.
+ *   3. Los índices de columna y los códigos de AFP/Isapre/Mutualidad se
+ *      verificaron contra el layout oficial de Previred — varios estaban
+ *      corridos o eran de una tabla no oficial (ver el detalle en
+ *      `previredArchivo.ts` y `previredIndicadores.ts`).
+ *   4. Usa el código de actividad económica SII de la OBRA
+ *      (`Proyecto.codigoActividadSII`, con fallback al de la organización,
+ *      `Organizacion.codigoActividadSII`) — antes no existía ningún campo
+ *      de actividad económica SII en el sistema.
+ *
+ * No se generan liquidaciones "de emergencia" en este servicio: si el
+ * período no tiene liquidaciones cerradas, se rechaza explícitamente en vez
+ * de inventar cifras a partir del maestro de trabajadores.
  */
+/**
+ * Origen de los datos que necesita el archivo Previred.
+ *
+ * Se inyecta en vez de instanciar repositorios acá dentro porque este archivo
+ * lo importan DOS entornos: la ruta de servidor (que llama
+ * `generarArchivoCSV`) y una página cliente (que llama
+ * `resolverActividadEconomicaSII`). Los repositorios del SDK cliente no se
+ * autentican en el servidor, así que cablearlos aquí hacía que la generación
+ * del archivo fallara siempre con PERMISSION_DENIED; y un import directo de
+ * `firebase-admin` rompería el bundle del navegador.
+ *
+ * La ruta de servidor pasa `nominaAdminRepository` (Admin SDK). El cálculo de
+ * las 105 columnas no sabe —ni necesita saber— de dónde vinieron los datos, lo
+ * que además lo deja testeable con un doble en memoria.
+ */
+export interface FuenteDatosPrevired {
+  listLiquidacionesPorPeriodo(orgId: string, periodo: string): Promise<LiquidacionSueldo[]>;
+  listTrabajadores(orgId: string): Promise<Trabajador[]>;
+  listContratos<T>(orgId: string): Promise<T[]>;
+  listProyectos(orgId: string): Promise<{ id: string; [k: string]: unknown }[]>;
+}
+
 export class PreviredService {
   /**
-   * Genera el archivo CSV para Previred de una organización en un mes dado.
+   * Genera el archivo Previred de 105 columnas de una organización, para un
+   * período ya liquidado.
    * @param orgId ID de la organización
    * @param periodo Formato "YYYY-MM"
+   * @param fuente Origen de los datos (ver `FuenteDatosPrevired`). La ruta de
+   *   servidor inyecta el repositorio con Admin SDK.
    */
   static async generarArchivoCSV(
     orgId: string,
     periodo: string,
+    fuente: FuenteDatosPrevired,
   ): Promise<string> {
-    const trabajadores =
-      await RRHHDocumentosRepository.listTrabajadoresActivos(orgId);
+    const liquidaciones = await fuente.listLiquidacionesPorPeriodo(orgId, periodo);
 
-    if (!trabajadores || trabajadores.length === 0) {
-      throw new Error("No hay trabajadores registrados en la organización.");
+    // Nunca se recalcula "a la rápida" desde el maestro de trabajadores: el
+    // archivo Previred debe reflejar lo que la liquidación oficial del
+    // período dice que se pagó, o no generarse.
+    if (!liquidaciones || liquidaciones.length === 0) {
+      throw new Error(
+        `No hay liquidaciones cerradas para el período ${periodo}. Cierra la nómina del mes ` +
+          `(dashboard/rrhh/liquidaciones) antes de generar el archivo Previred — este generador ` +
+          "nunca recalcula desde el sueldo base del maestro de trabajadores.",
+      );
     }
 
     /**
-     * UF del día — necesaria para aplicar los topes imponibles legales
-     * (90 UF general, 135,2 UF cesantía).
-     *
      * ⚠ CORREGIDO 07-ago-2026 — antes esto era "best-effort": si
      * mindicador.cl no respondía se seguía adelante con `valorUF = null`, y
-     * más abajo el cálculo caía a `base` SIN TOPE. Es decir, se generaba y
-     * descargaba un archivo Previred donde a todo trabajador que gana más de
-     * 90 UF se le calculaban las cotizaciones sobre la remuneración completa
-     * en vez de sobre el tope legal — declaración previsional incorrecta,
-     * emitida en silencio, sin que el usuario tuviera forma de notarlo.
-     *
-     * Un archivo de nómina mal calculado es peor que no tener archivo: se
-     * paga de más (o el archivo se rechaza) y el error se descubre semanas
-     * después. Ahora falla ruidosamente y el usuario puede reintentar cuando
-     * el servicio de indicadores responda.
+     * más abajo el cálculo caía a `base` SIN TOPE. Se mantiene el mismo
+     * comportamiento estricto tras la reescritura de 2026-08-21.
      */
     let valorUF: number;
     try {
@@ -72,101 +134,137 @@ export class PreviredService {
       );
     }
 
+    const [trabajadores, contratos, proyectos] = await Promise.all([
+      fuente.listTrabajadores(orgId),
+      fuente.listContratos<ContratoTrabajo>(orgId),
+      fuente.listProyectos(orgId),
+    ]);
+
+    const trabajadorPorId = new Map(trabajadores.map((t) => [t.id, t]));
+    const proyectoPorId = new Map(proyectos.map((p) => [p.id, p]));
+
+    // Un trabajador puede tener varios contratos históricos (renovaciones);
+    // se agrupan por trabajador y, para cada liquidación, se resuelve el
+    // contrato VIGENTE EN EL PERÍODO de esa liquidación (no "vigente hoy")
+    // — ver `resolverContratoVigentePorPeriodo` para el criterio completo.
+    // Antes de esto, generar el archivo de un mes anterior después de que un
+    // trabajador renovó o terminó contrato podía tomar el `codigoPrevired`
+    // del contrato equivocado.
+    const contratosPorTrabajador = new Map<string, ContratoTrabajo[]>();
+    for (const c of contratos) {
+      const lista = contratosPorTrabajador.get(c.trabajadorId);
+      if (lista) lista.push(c);
+      else contratosPorTrabajador.set(c.trabajadorId, [c]);
+    }
+
     const trabajadoresSinAFPReconocida: string[] = [];
+    const filas: string[] = [];
 
-    const filas = trabajadores.map((t: Trabajador) => {
-      const col = new Array(105).fill("");
-      const { rutLimpio, dv } = PreviredService.splitRut(t.rut);
-      const nombresSplit = (t.nombres || "").split(" ");
-      const apellidosSplit = (t.apellidos || "").split(" ");
-
-      const apePaterno = apellidosSplit[0] || "";
-      const apeMaterno = apellidosSplit[1] || "";
-
-      const base = t.sueldoBase || 0;
-      const tipoContrato = (t.tipoContrato ||
-        "indefinido") as TipoContratoCesantia;
-      // AFP/Salud/Mutual comparten tope (90 UF); Cesantía tiene tope propio
-      // (135,2 UF) — Superintendencia de Pensiones, vigente 2026.
-      // `valorUF` ya está garantizado arriba (se lanza excepción si falta), así
-      // que el tope SIEMPRE se aplica — ya no hay rama sin tope.
-      const baseCotizable = aplicarTopeImponible(
-        base,
-        TOPE_IMPONIBLE_UF,
-        valorUF,
+    for (const liq of liquidaciones as LiquidacionSueldo[]) {
+      const trabajador: Trabajador | undefined = trabajadorPorId.get(liq.trabajadorId);
+      const contrato = resolverContratoVigentePorPeriodo(
+        (contratosPorTrabajador.get(liq.trabajadorId) ?? []).map((c) => ({
+          ...c,
+          estadoContrato: c.estadoContrato,
+          fechaInicioMs: c.fechaInicio?.toMillis?.() ?? 0,
+          fechaTerminoMs: c.fechaTermino?.toMillis?.(),
+        })),
+        liq.periodo,
       );
+
+      // AFP: se usa el snapshot de la propia liquidación (institución al
+      // momento de emitir) y solo se cae al maestro si la liquidación no lo
+      // trae (liquidaciones emitidas antes de que el motor unificado
+      // registrara la institución).
+      const nombreAFP = liq.descuentoAFP.institucion || trabajador?.afp;
+      const tasaAFPInfo = getTasaAFP(nombreAFP);
+      if (!tasaAFPInfo) {
+        trabajadoresSinAFPReconocida.push(liq.trabajadorRut || liq.trabajadorId);
+        continue;
+      }
+
+      const proyectoId = liq.proyectoId || trabajador?.proyectoId;
+      const proyecto = proyectoId ? proyectoPorId.get(proyectoId) : undefined;
+      // codigoActividadSII (Proyecto.codigoActividadSII / Organizacion.codigoActividadSII)
+      // se resuelve acá para quien lo necesite (ver `resolverActividadEconomicaSII`
+      // más abajo), pero deliberadamente NO se escribe en ninguna columna del
+      // archivo Previred: se verificó el layout oficial completo (columnas
+      // 1-105, tres pasadas) y no existe ningún campo de actividad económica
+      // SII en el formato de 105 columnas — es un dato de registro
+      // DT/SII/F30, no de la declaración previsional mensual. Forzarlo en
+      // una columna que no le corresponde (ej. la 105, "Centro de Costos /
+      // Obra") corrompería un campo que Previred sí valida. Se expone en la
+      // ficha de la obra (`dashboard/rrhh/previred-mutual`) para que quede
+      // disponible y trazable en vez de huérfano como `codigoPrevired`.
+
+      const centroCostosObra =
+        (typeof proyecto?.rutObra === "string" && proyecto.rutObra) ||
+        (typeof proyecto?.codigo === "string" && proyecto.codigo) ||
+        (typeof proyecto?.nombre === "string" && proyecto.nombre) ||
+        undefined;
+
+      const baseCotizableAFP = aplicarTopeImponible(liq.totalImponible, TOPE_IMPONIBLE_UF, valorUF);
       const baseCotizableCesantia = aplicarTopeImponible(
-        base,
+        liq.totalImponible,
         TOPE_IMPONIBLE_CESANTIA_UF,
         valorUF,
       );
 
-      // Cálculos previsionales — fuente única de tasas en
-      // src/lib/domain/hr/previredIndicadores.ts (consolidado tras
-      // auditoría 2026-07-17; antes cada archivo tenía sus propias tasas).
-      const tasaAFPInfo = getTasaAFP(t.afp);
-      if (!tasaAFPInfo) trabajadoresSinAFPReconocida.push(t.rut || t.id);
-      const afpAmount = Math.round(baseCotizable * (tasaAFPInfo?.tasaTotal ?? 0));
-      const saludAmount = Math.round(baseCotizable * TASA_SALUD_LEGAL);
-      const cesantiaTrab = Math.round(
-        baseCotizableCesantia * getTasaCesantiaTrabajador(tipoContrato),
-      );
-      const cesantiaEmp = Math.round(
-        baseCotizableCesantia * getTasaCesantiaEmpleador(tipoContrato),
-      );
-      const mutualAmount = Math.round(baseCotizable * TASA_MUTUAL_BASICA);
-      const sisAmount = Math.round(baseCotizable * TASA_SIS_EMPLEADOR);
+      const previsionSalud = (liq.descuentoSalud.institucion || trabajador?.prevision || "").toLowerCase();
+      const codigoInstitucionSalud = previsionSalud === "fonasa" ? CODIGO_FONASA_PREVIRED : "";
 
-      col[0] = rutLimpio; // 1. RUT sin DV
-      col[1] = dv; // 2. DV
-      col[2] = apePaterno.substring(0, 30); // 3. Apellido Pat
-      col[3] = apeMaterno.substring(0, 30); // 4. Apellido Mat
-      col[4] = (t.nombres || "").substring(0, 30); // 5. Nombres
-      col[5] = "M"; // 6. Sexo (M default MVP)
-      col[6] = "0"; // 7. Nacionalidad chilena
-      col[7] = "0"; // 8. Tipo Pago (0 normal)
-      // Columna 12 Previred (índice 11): Tipo de Contrato según tabla oficial DT/Previred
-      col[11] = PreviredService.mapTipoContrato(t.tipoContrato); // 0: Indefinido, 1: Plazo Fijo, 3: Obra/Faena
-      col[12] = "30"; // 13. Días trabajados (default 30)
-      col[14] = PreviredService.mapAfp(t.afp); // 15. Código AFP
-      col[15] = Math.round(baseCotizable).toString(); // 16. Renta Imponible AFP (topada a 90 UF)
-      col[16] = afpAmount.toString(); // 17. Cotización Obligatoria AFP
-      col[17] = sisAmount.toString(); // 18. SIS (1.62%, cargo empleador — antes hardcodeado en 0)
-      col[31] =
-        PreviredService.mapIsapre(t.prevision) === "00"
-          ? "07"
-          : PreviredService.mapIsapre(t.prevision); // 32. Isapre/Fonasa Código (07 es Fonasa en Previred 105)
-      col[32] = Math.round(baseCotizable).toString(); // 33. Renta Salud (topada a 90 UF)
-      col[33] = saludAmount.toString(); // 34. Cotizacion Salud
-      col[54] = Math.round(baseCotizable).toString(); // 55. Imponible Mutual (topada a 90 UF)
-      col[55] = mutualAmount.toString(); // 56. Cotizacion Mutual
-      col[70] = Math.round(baseCotizableCesantia).toString(); // 71. Imponible Cesantia (topada a 135.2 UF)
-      col[71] = cesantiaTrab.toString(); // 72. Cesantia Trab
-      col[72] = cesantiaEmp.toString(); // 73. Cesantia Emp
+      const codigoMutual = getCodigoMutual(trabajador?.mutual);
+      const tasaMutualAdicional = liq.tasaMutualAdicional ?? TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIA_DEFAULT;
+      const montoMutual =
+        liq.costoEmpleador?.mutual ??
+        Math.round(baseCotizableAFP * calcularTasaMutualTotal(tasaMutualAdicional));
+      const montoSIS =
+        liq.costoEmpleador?.sis ?? Math.round(baseCotizableAFP * TASA_SIS_EMPLEADOR);
+      const montoCesantiaEmpleador =
+        liq.costoEmpleador?.afcEmpleador ??
+        Math.round(baseCotizableCesantia * getTasaCesantiaEmpleador(liq.tipoContrato));
 
-      if (!tasaAFPInfo) {
-        // Se registra para el bloqueo de más abajo. Ya no basta con avisar:
-        // esta fila saldría con cotización AFP en $0 y el archivo no debe
-        // llegar a Previred así.
-        console.warn(
-          `[PreviredService] AFP no reconocida para ${t.rut || t.id} ("${t.afp}").`,
-        );
-      }
+      const filaInput: FilaPreviredInput = {
+        rut: liq.trabajadorRut,
+        apellidoPaterno: (trabajador?.apellidos || liq.trabajadorNombre.split(" ").slice(1)[0] || "").split(
+          " ",
+        )[0],
+        apellidoMaterno: (trabajador?.apellidos || "").split(" ")[1] || "",
+        nombres: trabajador?.nombres || liq.trabajadorNombre.split(" ")[0] || "",
+        sexo: trabajador?.sexo,
+        nacionalidad: trabajador?.nacionalidad,
+        periodo: liq.periodo,
+        tipoPagoCodigo: contrato?.codigoPrevired,
+        // Fallback documentado: liquidaciones emitidas antes de que el motor
+        // persistiera `diasTrabajados` no lo traen — 30 es el supuesto de
+        // "mes completo", no un dato real de esa liquidación puntual.
+        diasTrabajados: liq.diasTrabajados ?? 30,
+        tramoAsignacionFamiliar: trabajador?.asignacionFamiliar?.tramo,
+        numeroCargas: trabajador?.asignacionFamiliar?.numeroCargas,
+        codigoAFP: tasaAFPInfo.codigo,
+        rentaImponibleAFP: baseCotizableAFP,
+        cotizacionAFP: liq.descuentoAFP.monto,
+        cotizacionSIS: montoSIS,
+        codigoInstitucionSalud,
+        rentaImponibleSalud: baseCotizableAFP,
+        cotizacionSalud: liq.descuentoSalud.monto,
+        codigoMutual,
+        rentaImponibleMutual: baseCotizableAFP,
+        cotizacionMutual: montoMutual,
+        rentaImponibleCesantia: baseCotizableCesantia,
+        cotizacionCesantiaTrabajador: liq.descuentoSeguroCesantia,
+        cotizacionCesantiaEmpleador: montoCesantiaEmpleador,
+        centroCostosObra,
+      };
 
-      return col.join(";");
-    });
+      filas.push(construirFilaPrevired105(filaInput).join(";"));
+    }
 
     /**
-     * ⚠ CORREGIDO 07-ago-2026 — antes esto era sólo un `console.warn` y el
-     * archivo se descargaba igual, con la cotización de AFP en $0 para cada
-     * trabajador cuya AFP no se reconoció. Nadie veía ese warning: queda en
-     * la consola del servidor, no en la pantalla de quien descarga el archivo.
-     * El resultado era una declaración previsional con trabajadores sin
-     * cotización, emitida sin ninguna señal visible.
-     *
-     * Ahora se bloquea la generación y se devuelve la lista exacta de RUTs a
-     * corregir. Es un dato que el usuario puede arreglar en minutos; una
-     * cotización en $0 descubierta semanas después, no.
+     * ⚠ Igual criterio que antes de la reescritura: una cotización de AFP en
+     * $0 por un código no reconocido es peor que no tener archivo. Se
+     * bloquea la generación completa y se devuelve la lista exacta de RUTs a
+     * corregir, en vez de generar un archivo parcialmente incorrecto.
      */
     if (trabajadoresSinAFPReconocida.length > 0) {
       throw new Error(
@@ -176,106 +274,68 @@ export class PreviredService {
       );
     }
 
-    // En el formato 105 de Previred, no hay cabeceras en el archivo de texto
-    // Es solo datos separados por punto y coma
+    // En el formato 105 de Previred no hay cabecera: solo datos, una fila
+    // por trabajador, separadas por CRLF.
     return filas.join("\r\n");
   }
 
+  /** @deprecated usar `splitRutPrevired` de `@/lib/domain/hr/previredArchivo` — se mantiene como alias por compatibilidad. */
   static splitRut(rutFormat: string) {
-    const rutClean = (rutFormat || "").replace(/[^0-9Kk]/g, "");
-    if (rutClean.length < 2) return { rutLimpio: "", dv: "" };
-    const dv = rutClean.slice(-1).toUpperCase();
-    const rutLimpio = rutClean.slice(0, -1);
-    return { rutLimpio, dv };
+    return splitRutPrevired(rutFormat);
   }
 
   /**
-   * Código Previred de la AFP (columna 15 del archivo mensual).
-   *
-   * ⚠️ CORREGIDO 2026-08-13 (P1-6) — HABÍA DOS TABLAS CONTRADICTORIAS.
-   *
-   * Esta función tenía su propio mapa hardcodeado, distinto del que ya vive en
-   * `previredIndicadores.TASAS_AFP_VIGENTES`. Ambos alimentaban la MISMA
-   * columna del mismo archivo, según qué camino de exportación se usara
-   * (`ExportService.generatePreviredFile` usaba uno, este servicio el otro):
-   *
-   *     AFP         previredIndicadores    este mapa (antiguo)
-   *     Capital           03                      09
-   *     Cuprum            05                      03
-   *     Habitat           09                      33
-   *     PlanVital         29                      05
-   *     Uno               33                      35
-   *     Modelo            34                      34   ✓ coincidían
-   *     Provida           08                      08   ✓ coincidían
-   *
-   * Al menos una de las dos estaba mal, y un código de AFP errado hace que
-   * Previred RECHACE la planilla previsional completa de todos los trabajadores.
-   * Ningún test cubría esto.
-   *
-   * Se elimina la duplicación delegando en `previredIndicadores`, que es el
-   * archivo canónico de dominio (tiene cabecera de vigencia, fuentes citadas y
-   * tests propios).
-   *
-   * ⚠️ IMPORTANTE — ESTO ELIMINA LA CONTRADICCIÓN, NO CERTIFICA LOS CÓDIGOS.
-   * No fue posible verificar la tabla contra la especificación oficial de
-   * Previred. ANTES DE USAR EN PRODUCCIÓN hay que contrastar los 7 códigos
-   * contra el instructivo vigente de Previred y fijarlos con un test. Mientras
-   * tanto, una planilla generada por este servicio debe revisarse a mano.
+   * Código Previred de la AFP (columna 26 del archivo mensual — ver
+   * `previredIndicadores.TASAS_AFP_VIGENTES` para la fuente y el detalle de
+   * verificación). Delega en el dominio: NUNCA declarar una segunda tabla
+   * de códigos acá — ver `previredCodigosAFP.test.ts`.
    */
   static mapAfp(afp: string): string {
     return getTasaAFP(afp)?.codigo ?? "00";
   }
 
-  // Códigos Previred Isapre / Fonasa
-  static mapIsapre(prevision: string): string {
-    if ((prevision || "").toLowerCase() === "fonasa") return "00";
-    const map: Record<string, string> = {
-      banmedica: "08",
-      colmena: "67",
-      consalud: "10",
-      cruz_blanca: "78",
-      nueva_masvida: "81",
-      vidatres: "80",
-    };
-    return map[(prevision || "").toLowerCase()] || "00";
-  }
+  /**
+   * Resuelve el código de actividad económica SII a mostrar/usar para una
+   * obra: el propio de la obra (`Proyecto.codigoActividadSII`) si lo tiene,
+   * si no el de la organización (`Organizacion.codigoActividadSII`).
+   *
+   * NO se usa dentro de `generarArchivoCSV`: el layout oficial de Previred
+   * (105 columnas, verificado completo) no tiene ningún campo para esto —
+   * ver la nota junto a la resolución de `centroCostosObra` más arriba. Este
+   * método existe para que el dato quede genuinamente disponible (ficha de
+   * la obra, `dashboard/rrhh/previred-mutual`) en vez de huérfano, para
+   * cuando se necesite en otro trámite (F30, registro DT/SII) que sí lo pida.
+   */
+  static async resolverActividadEconomicaSII(
+    orgId: string,
+    proyectoId?: string,
+  ): Promise<{ codigo: string | undefined; origen: "obra" | "empresa" | "ninguno" }> {
+    const [perfilOrg, proyecto] = await Promise.all([
+      organizacionRepository.getPerfil(orgId),
+      proyectoId ? new ProjectRepository().getById(proyectoId).catch(() => null) : Promise.resolve(null),
+    ]);
 
-  // Códigos Previred Mutualidades
-  static mapMutual(mutual: string): string {
-    const map: Record<string, string> = {
-      achs: "01",
-      ist: "02",
-      museg: "03",
-      isl: "04",
-      cchc: "03",
-    };
-    return map[(mutual || "").toLowerCase()] || "00";
-  }
+    const codigoProyecto =
+      typeof (proyecto as { codigoActividadSII?: unknown } | null)?.codigoActividadSII === "string"
+        ? (proyecto as { codigoActividadSII?: string }).codigoActividadSII
+        : undefined;
+    if (codigoProyecto) return { codigo: codigoProyecto, origen: "obra" };
 
-  // ⚠ CÓDIGOS NO VERIFICADOS CONTRA EL INSTRUCTIVO OFICIAL DE PREVIRED.
-  // Se asumen 0=Indefinido, 1=Plazo Fijo, 3=Obra o Faena, pero la búsqueda
-  // documental (jul-2026) NO pudo confirmarlos y encontró evidencia que los
-  // contradice en dos puntos:
-  //   (a) fuentes secundarias mencionan otra tabla (1=indefinido, 7=plazo fijo);
-  //   (b) Previred podría no reconocer "obra o faena" como opción propia —
-  //       varias fuentes indican que se informa como plazo fijo sin fecha
-  //       de término, lo que haría inválido el código "3".
-  // Además, mapear "subcontrato" → Plazo Fijo es una suposición semántica
-  // sin respaldo normativo.
-  // ANTES DE UN ENVÍO REAL: validar contra el instructivo oficial de Previred
-  // o con el contador de la empresa. Un código errado rechaza la planilla
-  // previsional completa, de todos los trabajadores, todos los meses.
-  static mapTipoContrato(tipo?: string): string {
-    switch ((tipo || "").toLowerCase()) {
-      case "plazo_fijo":
-      case "subcontrato":
-        return "1";
-      case "por_faena":
-      case "obra_faena":
-        return "3";
-      case "indefinido":
-      default:
-        return "0";
-    }
+    const codigoOrg =
+      typeof (perfilOrg as { codigoActividadSII?: unknown } | null)?.codigoActividadSII === "string"
+        ? (perfilOrg as { codigoActividadSII?: string }).codigoActividadSII
+        : undefined;
+    if (codigoOrg) return { codigo: codigoOrg, origen: "empresa" };
+
+    return { codigo: undefined, origen: "ninguno" };
   }
 }
+
+/**
+ * Tasa adicional de mutualidad a usar cuando la liquidación no trae
+ * `tasaMutualAdicional` propia (liquidaciones emitidas antes de que el
+ * motor unificado la registrara). Mismo valor referencial que usa
+ * `liquidacionEngine`/`LiquidacionFormModal` por defecto — ver
+ * `TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL` en `previredIndicadores.ts`.
+ */
+const TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIA_DEFAULT = TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL;

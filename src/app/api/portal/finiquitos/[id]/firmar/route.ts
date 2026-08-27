@@ -1,0 +1,102 @@
+/**
+ * POST /api/portal/finiquitos/[id]/firmar
+ *
+ * Registra el "recibí conforme" del trabajador sobre su finiquito (firma
+ * electrónica simple: identidad autenticada + fecha + IP, Ley 19.799) —
+ * mismo patrón exacto que `/api/portal/liquidaciones/[id]/firmar/route.ts`.
+ *
+ * La fecha y la IP las pone el SERVIDOR, nunca el cliente.
+ *
+ * ⚠ Esto NO reemplaza la ratificación ante ministro de fe que exige el Art.
+ * 177 CT cuando el finiquito da derecho a indemnización — ver la nota en
+ * `DocumentosLaboralesAdminRepository.firmarFiniquito`. La UI del portal
+ * debe dejar esa salvedad explícita al trabajador.
+ *
+ * Exige además el PIN de Firma Electrónica del trabajador (ver
+ * `@/lib/auth/pinFirma`), verificado server-side — no comparado en el
+ * cliente contra `localStorage` como ocurría antes.
+ */
+import { NextRequest, NextResponse } from "next/server";
+import { verificarSesionPortal } from "@/lib/auth/apiSession";
+import { documentosLaboralesAdminRepository } from "@/lib/repositories/DocumentosLaboralesAdminRepository";
+import { registrarAuditoria } from "@/lib/services/auditLogService";
+import { checkRateLimit, getClientIp } from "@/lib/infrastructure/rateLimiter";
+import { verificarPinFirma } from "@/lib/auth/pinFirma";
+
+export const runtime = "nodejs";
+
+const LIMITE_FIRMA = { maxRequests: 20, windowMs: 60_000 };
+const LIMITE_INTENTO_PIN = { maxRequests: 5, windowMs: 300_000 };
+
+export async function POST(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id } = await params;
+  const auth = await verificarSesionPortal(request);
+  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  const { sesion } = auth;
+
+  const limite = await checkRateLimit(`firmar-finiquito:${sesion.uid}`, LIMITE_FIRMA);
+  if (!limite.allowed) {
+    return NextResponse.json({ error: "Demasiados intentos seguidos." }, { status: 429 });
+  }
+
+  try {
+    const body = await request.json().catch(() => ({}));
+
+    const limitePin = await checkRateLimit(`pin-intento:${sesion.uid}`, LIMITE_INTENTO_PIN);
+    if (!limitePin.allowed) {
+      return NextResponse.json({ error: "Demasiados intentos de PIN. Espera unos minutos." }, { status: 429 });
+    }
+    const verificacionPin = await verificarPinFirma(sesion.trabajadorId, body?.pin);
+    if (!verificacionPin.ok) {
+      return NextResponse.json(
+        { error: verificacionPin.error, pinNoConfigurado: verificacionPin.pinNoConfigurado },
+        { status: verificacionPin.status },
+      );
+    }
+
+    const finiquito = await documentosLaboralesAdminRepository.getFiniquito(id, sesion.organizationId);
+    if (!finiquito || finiquito.trabajadorId !== sesion.trabajadorId) {
+      return NextResponse.json({ error: "Documento no encontrado." }, { status: 404 });
+    }
+
+    const firmadaEn = new Date().toISOString();
+    const firmaIp = getClientIp(request);
+
+    const resultado = await documentosLaboralesAdminRepository.firmarFiniquito(
+      id,
+      sesion.organizationId,
+      sesion.trabajadorId,
+      { firmadaEn, firmaIp },
+    );
+
+    if (!resultado.ok) {
+      if (resultado.motivo === "ya_firmado") {
+        return NextResponse.json(
+          { error: "Este finiquito ya fue firmado.", yaFirmada: true },
+          { status: 409 },
+        );
+      }
+      return NextResponse.json({ error: "Documento no encontrado." }, { status: 404 });
+    }
+
+    await registrarAuditoria({
+      organizationId: sesion.organizationId,
+      entidad: "finiquito",
+      entidadId: id,
+      accion: "firmado_por_trabajador",
+      realizadoPor: sesion.uid,
+      rolUsuario: "PORTAL_TRABAJADOR",
+      valorNuevo: { firmadaEn, trabajadorId: sesion.trabajadorId },
+      motivo: "Recibí conforme de finiquito registrado desde el Portal del Trabajador",
+      ipCliente: firmaIp,
+    });
+
+    return NextResponse.json({ ok: true, firmadaEn });
+  } catch (error) {
+    console.error("[api/portal/finiquitos/firmar] Error:", error);
+    return NextResponse.json({ error: "No se pudo registrar la firma." }, { status: 500 });
+  }
+}

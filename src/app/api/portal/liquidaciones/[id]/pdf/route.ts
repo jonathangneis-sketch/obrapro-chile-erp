@@ -1,0 +1,65 @@
+/**
+ * GET /api/portal/liquidaciones/[id]/pdf
+ *
+ * Sirve el PDF de la liquidación al trabajador autenticado, haciendo streaming
+ * desde Storage en vez de redirigir a una URL firmada.
+ *
+ * Una URL firmada es un permiso portable: quien la reciba —un reenvío de
+ * correo, el historial del navegador en un equipo compartido de la obra, el log
+ * de un proxy— abre el documento sin sesión y sin dejar rastro. Sirviendo por
+ * aquí, cada descarga vuelve a comprobar quién la pide y que el documento sea
+ * suyo.
+ */
+import { NextRequest, NextResponse } from "next/server";
+import { verificarSesionPortal } from "@/lib/auth/apiSession";
+import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
+import { descargarPdfLiquidacion } from "@/lib/services/pdf/liquidacionPdfService";
+
+export const runtime = "nodejs";
+
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id } = await params;
+  const auth = await verificarSesionPortal(request);
+  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  const { sesion } = auth;
+
+  try {
+    const liq = await liquidacionAdminRepository.getLiquidacion(id, sesion.organizationId);
+
+    // Mismo 404 para "no existe", "es de otra empresa" y "es de otro
+    // trabajador": distinguirlos convertiría esta ruta en un oráculo para
+    // averiguar qué liquidaciones existen.
+    if (!liq || liq.trabajadorId !== sesion.trabajadorId || liq.estado === "borrador") {
+      return NextResponse.json({ error: "Documento no encontrado." }, { status: 404 });
+    }
+    if (!liq.pdfStoragePath) {
+      return NextResponse.json(
+        { error: "Esta liquidación aún no tiene documento emitido." },
+        { status: 409 },
+      );
+    }
+
+    const buffer = await descargarPdfLiquidacion(liq.pdfStoragePath);
+    if (!buffer) {
+      return NextResponse.json({ error: "Documento no encontrado." }, { status: 404 });
+    }
+
+    const nombre = `Liquidacion_${liq.periodo}_${liq.trabajadorRut}.pdf`;
+    return new NextResponse(new Uint8Array(buffer), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `inline; filename="${nombre}"`,
+        // Sin caché compartida: es un documento personal.
+        "Cache-Control": "private, no-store, max-age=0",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  } catch (error) {
+    console.error("[api/portal/liquidaciones/pdf] Error:", error);
+    return NextResponse.json({ error: "No se pudo abrir el documento." }, { status: 500 });
+  }
+}

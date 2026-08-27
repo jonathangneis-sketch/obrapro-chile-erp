@@ -37,6 +37,7 @@ import type {
   EstadoTrabajador,
   DocumentosTrabajador,
 } from "@/types/rrhh";
+import type { DocumentoEmpresa, TipoDocumentoEmpresa } from "@/types/documentosEmpresa";
 
 // Validación de tamaño de PDF
 async function validatePdfSize(url: string, maxSizeMB = 10): Promise<void> {
@@ -399,5 +400,44 @@ export class RRHHDocumentosRepository {
     const snap = await getDocs(q);
     if (snap.empty) return null;
     return snap.docs[0].data() as SeguridadRRHH;
+  }
+
+  // ── Documentos de Empresa (F30-1, RIOHS, póliza mutual, etc.) ──────────────
+  // Ver @/types/documentosEmpresa. Colección plana `documentos_empresa`, id
+  // determinístico `${orgId}_${tipo}` — mismo criterio que
+  // `previred_exports`/`lre_exports`: como máximo una versión vigente por
+  // tipo y organización.
+
+  static async listDocumentosEmpresa(orgId: string): Promise<DocumentoEmpresa[]> {
+    const q = query(
+      collection(db, "documentos_empresa"),
+      where("organizationId", "==", orgId),
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as DocumentoEmpresa);
+  }
+
+  /** Crea o reemplaza la versión vigente de un documento de empresa. */
+  static async guardarDocumentoEmpresa(
+    orgId: string,
+    tipo: TipoDocumentoEmpresa,
+    data: {
+      vencimiento?: string;
+      documentoUrl: string;
+      documentoNombre: string;
+      subidoPor: string;
+    },
+  ): Promise<void> {
+    const docRef = doc(db, "documentos_empresa", `${orgId}_${tipo}`);
+    await setDoc(
+      docRef,
+      {
+        organizationId: orgId,
+        tipo,
+        ...data,
+        subidoEn: serverTimestamp(),
+      },
+      { merge: true },
+    );
   }
 }

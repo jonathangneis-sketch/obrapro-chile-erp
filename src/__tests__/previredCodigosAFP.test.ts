@@ -6,7 +6,8 @@ import {
 } from "@/lib/domain/hr/previredIndicadores";
 
 /**
- * Pin de los códigos Previred de AFP (columna 15 del archivo mensual).
+ * Pin de los códigos Previred de AFP (columna 26 del archivo mensual —
+ * "Formato Largo Variable por Separador").
  *
  * ── Por qué existe este test ────────────────────────────────────────────────
  * Hasta el 2026-08-13 convivían DOS tablas de códigos AFP contradictorias:
@@ -16,25 +17,29 @@ import {
  * una estaba mal, y un código errado hace que Previred rechace la planilla
  * previsional completa de todos los trabajadores del mes.
  *
- * No había ningún test cubriéndolo. Este archivo fija dos invariantes:
+ * Este archivo fija dos invariantes:
  *   1. Existe UNA sola fuente de códigos (no vuelven a divergir).
  *   2. Los códigos concretos quedan explícitos, de modo que cualquier cambio
  *      futuro sea deliberado y visible en el diff, no silencioso.
  *
- * ⚠️ Los valores fijados aquí provienen de `previredIndicadores.ts` y NO han
- * sido verificados contra el instructivo oficial de Previred. Cuando se validen
- * con la fuente primaria, actualizar esta tabla Y la del dominio a la vez.
+ * ── Actualización 2026-08-21 ────────────────────────────────────────────────
+ * Los valores quedaron VERIFICADOS contra el layout oficial de Previred
+ * (Tabla N°10, columna 26) — ver la nota completa y la URL fuente en
+ * `previredIndicadores.ts` junto a `TASAS_AFP_VIGENTES`. 4 de los 7 códigos
+ * que traía este test (heredados de antes de la verificación) NO coincidían
+ * con la tabla oficial: capital, cuprum, habitat y uno. Se corrigen aquí y en
+ * el dominio a la vez, como indicaba esta misma nota en su versión anterior.
  */
 
-/** Códigos actualmente en el dominio. Pendiente de validar con Previred. */
+/** Códigos verificados contra la Tabla N°10 de Previred — ver nota arriba. */
 const CODIGOS_ESPERADOS: Record<string, string> = {
-  capital: "03",
-  cuprum: "05",
-  habitat: "09",
+  capital: "33",
+  cuprum: "03",
+  habitat: "05",
   modelo: "34",
   planvital: "29",
   provida: "08",
-  uno: "33",
+  uno: "35",
 };
 
 describe("Códigos Previred de AFP", () => {
@@ -70,7 +75,7 @@ describe("Códigos Previred de AFP", () => {
   });
 
   it("el lookup tolera mayúsculas y espacios (los datos vienen digitados a mano)", () => {
-    expect(PreviredService.mapAfp("HABITAT")).toBe("09");
-    expect(PreviredService.mapAfp("  habitat  ")).toBe("09");
+    expect(PreviredService.mapAfp("HABITAT")).toBe("05");
+    expect(PreviredService.mapAfp("  habitat  ")).toBe("05");
   });
 });

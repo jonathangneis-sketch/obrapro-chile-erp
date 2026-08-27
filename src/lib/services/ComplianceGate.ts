@@ -1,6 +1,7 @@
 import { RrhhComplianceService } from "./RrhhComplianceService"
 import { publishEvent } from "../events/eventBus"
 import { HRRepository } from "../repositories/HRRepository"
+import type { LiquidacionSueldo } from "../domain/hr/remuneracionesTypes"
 
 export type ComplianceCheck = {
   codigo: string
@@ -226,4 +227,102 @@ export async function liquidarConGate(params: {
   }
 
   return liquidacion
+}
+
+/**
+ * ── Por qué `liquidarConGate` (arriba) NO se conectó tal cual al flujo real
+ *    de guardado (auditoría 2026-08-21) ──────────────────────────────────
+ *
+ * El objetivo del gap era que el evento `rrhh.remuneracion.liquidada.v1`
+ * SÍ se dispare en producción — de él depende el reporte de costo por obra
+ * (`CostLedgerApplicationService.getObraCostSummary`, vía
+ * `CostControlSubscriber.onRemuneracionLiquidada`). Eso no exige que el
+ * GUARDADO se bloquee si falla el compliance.
+ *
+ * `liquidarConGate` hace dos cosas a la vez: (1) valida compliance y LANZA
+ * si falla, (2) si pasa, hace su PROPIO `hrRepo.saveLiquidacion(...)` y
+ * publica el evento. Conectarlo directo a `handleSaveModal`/`handleCerrarNomina`
+ * en `liquidaciones/page.tsx` habría significado:
+ *
+ *   1. Reemplazar el guardado real por uno paralelo con un payload distinto
+ *      (`liquidacionData: any` no es `ResultadoLiquidacionCompleta` mapeado
+ *      por `construirPayloadLiquidacion` — dos formas de armar el mismo
+ *      documento es exactamente el bug que unificó `liquidacionEngine.ts`).
+ *   2. Bloquear con `throw` cualquier liquidación de un trabajador sin
+ *      `seguridad.tieneODI`/`eppEntregado` en `true` — chequeos reales que
+ *      HOY nadie exige antes de guardar. `RrhhComplianceService.validar()`
+ *      además marca `tieneContrato`/`tieneSeguroCesantia` como
+ *      "simulado hasta chequear collection" (siempre `true`), así que ni
+ *      siquiera el propio gate está completo — endurecer el guardado real
+ *      con un chequeo parcialmente simulado, sin poder auditar antes cuántos
+ *      trabajadores activos hoy tienen ODI/EPP registrados, es el tipo de
+ *      efecto secundario que el pedido pidió explícitamente no arriesgar a
+ *      ciegas: un cierre de nómina mensual completo podría quedar bloqueado
+ *      por un campo de seguridad que nunca fue obligatorio para liquidar.
+ *
+ * Decisión: se separa el evento del bloqueo. `registrarEventoLiquidacion`
+ * (abajo) se llama DESPUÉS de un `hrRepo.saveLiquidacion` real y exitoso —
+ * nunca reemplaza el guardado ni lo condiciona — y hace el compliance check
+ * en modo INFORMATIVO: si falla, igual publica `rrhh.remuneracion.liquidada.v1`
+ * (la plata ya se liquidó, el evento debe reflejar la realidad) y ADEMÁS
+ * publica `rrhh.compliance.fallido.v1` para que quede trazado, devolviendo el
+ * resultado a quien llama para que la UI avise a RRHH sin impedir nada — el
+ * mismo criterio de "solo informa, no bloquea" que ya se usó para
+ * `conciliacionJornada.ts`. Volver esto un bloqueo duro queda para cuando se
+ * pueda confirmar que el dato de ODI/EPP está poblado en la dotación real.
+ */
+export interface RegistroEventoLiquidacionResult {
+  compliance: ComplianceResult | null
+  eventoPublicado: boolean
+}
+
+export async function registrarEventoLiquidacion(params: {
+  liquidacion: LiquidacionSueldo
+  organizationId: string
+  userId: string
+}): Promise<RegistroEventoLiquidacionResult> {
+  const { liquidacion, organizationId, userId } = params
+
+  let compliance: ComplianceResult | null = null
+  try {
+    compliance = await validarComplianceTrabajador(liquidacion.trabajadorId, organizationId)
+    if (!compliance.ok) {
+      await publishEvent("rrhh.compliance.fallido.v1", {
+        trabajadorId: liquidacion.trabajadorId,
+        resultado: "fallido",
+        checks: compliance.checks,
+        faltantes: compliance.faltantes,
+        contexto: "liquidacion",
+      }, {
+        tenantId: organizationId,
+        obraId: liquidacion.proyectoId,
+        actor: { userId, source: "ui" },
+      })
+    }
+  } catch (e) {
+    // El compliance check es informativo: si Firestore falla o el trabajador
+    // no existe, no debe impedir que el evento de liquidación se publique.
+    console.error("[ComplianceGate] No se pudo evaluar compliance para el evento de liquidación:", e)
+  }
+
+  let eventoPublicado = false
+  try {
+    await publishEvent("rrhh.remuneracion.liquidada.v1", {
+      liquidacionId: liquidacion.id,
+      trabajadorId: liquidacion.trabajadorId,
+      obraId: liquidacion.proyectoId,
+      periodo: liquidacion.periodo,
+      costoEmpresa: liquidacion.costoEmpleador?.costoTotalEmpleador ?? liquidacion.totalHaberes,
+      liquido: liquidacion.alcanceLiquido,
+    }, {
+      tenantId: organizationId,
+      obraId: liquidacion.proyectoId,
+      actor: { userId, source: "ui" },
+    })
+    eventoPublicado = true
+  } catch (e) {
+    console.error("[ComplianceGate] No se pudo publicar rrhh.remuneracion.liquidada.v1:", e)
+  }
+
+  return { compliance, eventoPublicado }
 }

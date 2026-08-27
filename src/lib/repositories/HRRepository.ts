@@ -314,6 +314,29 @@ export class HRRepository {
   }
 
   /**
+   * Liquidaciones de UN trabajador (todos los periodos emitidos), más
+   * reciente primero — usado por el Certificado de Cotizaciones Previsionales
+   * (DS49/DS01, ver `cotizacionesPagadas.ts`) para acotar el rango de
+   * periodos que el usuario elige sin traer la nómina completa de la
+   * organización.
+   */
+  async listLiquidacionesPorTrabajador(
+    organizationId: string,
+    trabajadorId: string,
+  ): Promise<LiquidacionSueldo[]> {
+    const q = query(
+      collection(db, LIQUIDACIONES_COLLECTION),
+      where("organizationId", "==", organizationId),
+      where("trabajadorId", "==", trabajadorId),
+      limit(120), // ~10 años de liquidaciones mensuales: suficiente y acotado
+    );
+    const snap = await getDocs(q);
+    return snap.docs
+      .map((d) => d.data() as LiquidacionSueldo)
+      .sort((a, b) => b.periodo.localeCompare(a.periodo));
+  }
+
+  /**
    * Activa un trabajador validando que cumpla toda la normativa (contrato, ODI, etc.)
    */
   async activateWorker(

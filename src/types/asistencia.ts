@@ -114,6 +114,9 @@ export interface ResumenJornada {
   minutosAtraso: number;
   minutosColacion: number;
 
+  estadoHorasExtra?: "pendiente" | "aprobado" | "rechazado";
+  horasExtraAprobadas?: number;
+
   estadoJornada: "completa" | "parcial" | "ausente" | "justificada";
   anomalias: string[]; // ["fuera_geocerca", "gap_sospechoso", "marcaje_doble"]
 }

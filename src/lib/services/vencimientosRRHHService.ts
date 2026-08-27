@@ -247,3 +247,38 @@ export function resumirVencimientos(alertas: AlertaVencimientoRRHH[]): {
     trabajadoresAfectados: new Set(alertas.map((a) => a.trabajadorId)).size,
   };
 }
+
+export interface CumpleanosRRHH {
+  trabajadorId: string;
+  trabajadorNombre: string;
+  rut: string;
+  fechaNacimiento: string;
+  dia: number;
+  esHoy: boolean;
+}
+
+export function calcularCumpleanosNomina(
+  trabajadores: Trabajador[],
+  hoy: Date = new Date(),
+): CumpleanosRRHH[] {
+  const mesActual = hoy.getMonth();
+  const diaActual = hoy.getDate();
+
+  return trabajadores
+    .filter((t) => t.estado !== "finiquitado" && t.estado !== "inactivo")
+    .filter((t) => t.fechaNacimiento)
+    .map((t) => {
+      const fechaNac = toDate(t.fechaNacimiento);
+      return { t, fechaNac };
+    })
+    .filter(({ fechaNac }) => fechaNac && fechaNac.getMonth() === mesActual)
+    .map(({ t, fechaNac }) => ({
+      trabajadorId: t.id,
+      trabajadorNombre: nombreCompleto(t),
+      rut: t.rut ?? "—",
+      fechaNacimiento: iso(fechaNac!),
+      dia: fechaNac!.getDate(),
+      esHoy: fechaNac!.getDate() === diaActual,
+    }))
+    .sort((a, b) => a.dia - b.dia);
+}

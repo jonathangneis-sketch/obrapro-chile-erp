@@ -17,6 +17,29 @@
 
 import { aplicarTopeImponible, TOPE_IMPONIBLE_UF } from "./previredIndicadores";
 
+/** Causales de término soportadas por el finiquito (ver `Finiquito.causal` en `@/types/rrhh`). */
+export type CausalFiniquito = "159_1" | "159_2" | "159_4" | "159_5" | "160" | "161";
+
+/**
+ * Causales que dan derecho a indemnización por años de servicio + aviso
+ * previo (Art. 161 CT — necesidades de la empresa). Única fuente: antes vivía
+ * duplicada como constante local de `FiniquitoFormModal.tsx`; el finiquito
+ * masivo por cierre de obra necesita el mismo criterio para no calcular
+ * indemnización donde no corresponde (159 N°5, fin de obra/faena, NO da
+ * derecho a indemnización por años de servicio).
+ */
+export const CAUSALES_CON_INDEMNIZACION: readonly CausalFiniquito[] = ["161"];
+
+/** Etiquetas legales de cada causal — fuente única para todos los selectores de finiquito (individual y masivo). */
+export const CAUSAL_FINIQUITO_LABELS: Record<CausalFiniquito, string> = {
+  "159_1": "Art. 159 N°1 — Mutuo acuerdo de las partes",
+  "159_2": "Art. 159 N°2 — Renuncia voluntaria del trabajador",
+  "159_4": "Art. 159 N°4 — Vencimiento del plazo convenido",
+  "159_5": "Art. 159 N°5 — Conclusión del trabajo o servicio (fin de obra o faena)",
+  "160": "Art. 160 — Caducidad (sin derecho a indemnización)",
+  "161": "Art. 161 — Necesidades de la empresa",
+};
+
 /**
  * Años de servicio para efectos del Art. 163 CT: años completos + 1 si la
  * fracción final supera 6 meses, con tope de 11 años (330 días de
@@ -128,4 +151,50 @@ export function calcularFeriadoProporcional(
 
   const valorDiario = sueldoBase / 30;
   return Math.round(valorDiario * diasFeriado);
+}
+
+export interface FiniquitoSugerido {
+  tieneDerechoIndemnizacion: boolean;
+  indemnizacion: number;
+  aviso: number;
+  feriado: number;
+  /** indemnizacion + aviso + feriado. */
+  total: number;
+}
+
+/**
+ * Calcula el finiquito SUGERIDO completo de un trabajador — compone las tres
+ * fórmulas de arriba con el mismo criterio de causal en un solo lugar.
+ *
+ * Único motor: usado tanto por `FiniquitoFormModal` (finiquito individual)
+ * como por el finiquito masivo por cierre de obra, para que un mismo
+ * trabajador nunca obtenga un monto sugerido distinto según por dónde se
+ * calcule — el mismo problema que ya se corrigió para liquidaciones
+ * (ver `liquidacionEngine.ts`).
+ */
+export function calcularFiniquitoSugerido(params: {
+  sueldoBase: number;
+  fechaIngreso: Date;
+  fechaTermino: Date;
+  causal: CausalFiniquito;
+  valorUF: number | null;
+}): FiniquitoSugerido {
+  const { sueldoBase, fechaIngreso, fechaTermino, causal, valorUF } = params;
+  const tieneDerechoIndemnizacion = CAUSALES_CON_INDEMNIZACION.includes(causal);
+
+  const feriado = calcularFeriadoProporcional(sueldoBase, fechaIngreso, fechaTermino);
+  const indemnizacion = tieneDerechoIndemnizacion
+    ? calcularIndemnizacionAniosServicio(sueldoBase, fechaIngreso, fechaTermino, valorUF)
+    : 0;
+  const aviso = tieneDerechoIndemnizacion
+    ? calcularIndemnizacionAvisoPrevio(sueldoBase, valorUF)
+    : 0;
+
+  return {
+    tieneDerechoIndemnizacion,
+    indemnizacion,
+    aviso,
+    feriado,
+    total: indemnizacion + aviso + feriado,
+  };
 }

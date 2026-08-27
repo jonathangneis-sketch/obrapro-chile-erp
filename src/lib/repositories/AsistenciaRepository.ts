@@ -320,6 +320,7 @@ export class AsistenciaRepository {
       minutosColacion,
       estadoJornada: estado,
       anomalias,
+      ...(horasExtra > 0 ? { estadoHorasExtra: "pendiente", horasExtraAprobadas: 0 } : {}),
     };
 
     const id = `${trabajadorId}_${fechaISO}`;
@@ -349,6 +350,63 @@ export class AsistenciaRepository {
     }
     const snap = await getDocs(q);
     return snap.docs.map((d) => d.data() as ResumenJornada);
+  }
+
+  /**
+   * Obtiene los `ResumenJornada` de UN trabajador dentro de un rango de
+   * fechas (inclusive) — usado para precargar horas extra/días trabajados en
+   * la liquidación desde la asistencia real con respaldo legal (gap
+   * "asistencia → liquidación", ver `conciliacionJornada.resumirPeriodoParaLiquidacion`).
+   *
+   * `fecha` es "YYYY-MM-DD": la comparación lexicográfica de strings ISO
+   * ordena igual que la fecha real, así que `>=`/`<=` funciona sin parsear.
+   */
+  async getResumenesPorTrabajadorEnPeriodo(
+    orgId: string,
+    trabajadorId: string,
+    desdeISO: string,
+    hastaISO: string,
+  ): Promise<ResumenJornada[]> {
+    const q = query(
+      collection(db, resumenCol(orgId)),
+      where("trabajadorId", "==", trabajadorId),
+      where("fecha", ">=", desdeISO),
+      where("fecha", "<=", hastaISO),
+      orderBy("fecha", "asc"),
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => d.data() as ResumenJornada);
+  }
+
+  /** Obtiene los resúmenes de todo un mes para pre-cierre de nómina */
+  async getResumenesPorMes(orgId: string, mesISO: string): Promise<ResumenJornada[]> {
+    // mesISO tiene formato "YYYY-MM"
+    const start = `${mesISO}-01`;
+    const end = `${mesISO}-31`;
+    const q = query(
+      collection(db, resumenCol(orgId)),
+      where("fecha", ">=", start),
+      where("fecha", "<=", end)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => d.data() as ResumenJornada);
+  }
+
+  /**
+   * Permite a Jefatura/RRHH aprobar o rechazar horas extras detectadas.
+   */
+  async actualizarEstadoHorasExtra(
+    orgId: string,
+    resumenId: string,
+    estado: "aprobado" | "rechazado",
+    horasAprobadas: number = 0
+  ): Promise<void> {
+    const docRef = doc(db, resumenCol(orgId), resumenId);
+    await updateDoc(docRef, {
+      estadoHorasExtra: estado,
+      horasExtraAprobadas: estado === "aprobado" ? horasAprobadas : 0,
+      _syncedAt: serverTimestamp(),
+    });
   }
 
   // ── Audit Log ──────────────────────────────────────────────────────────────
@@ -408,9 +466,30 @@ export class AsistenciaRepository {
     orgId: string,
     desde: string,
     hasta: string,
-    proyectoId?: string,
+    proyectoIds?: string[],
+    rutObra?: string,
   ): Promise<Array<Record<string, string>>> {
-    const marcajes = await this.getMarcajesPorFecha(orgId, desde, proyectoId);
+    const idsValidos = (proyectoIds ?? []).filter(Boolean);
+
+    let marcajes: MarcajeAsistencia[];
+    if (idsValidos.length === 0) {
+      marcajes = await this.getMarcajesPorFecha(orgId, desde);
+    } else if (idsValidos.length === 1) {
+      marcajes = await this.getMarcajesPorFecha(orgId, desde, idsValidos[0]);
+    } else {
+      const porProyecto = await Promise.all(
+        idsValidos.map((id) => this.getMarcajesPorFecha(orgId, desde, id)),
+      );
+      const vistos = new Set<string>();
+      marcajes = [];
+      for (const lista of porProyecto) {
+        for (const m of lista) {
+          if (vistos.has(m.id)) continue;
+          vistos.add(m.id);
+          marcajes.push(m);
+        }
+      }
+    }
 
     return marcajes.map((m) => ({
       "Nombre Trabajador": m.trabajadorNombre,
@@ -437,6 +516,7 @@ export class AsistenciaRepository {
       "Dentro Geocerca":
         m.dentroGeocerca === null ? "N/A" : m.dentroGeocerca ? "SÍ" : "NO",
       Estado: m.estado,
+      "RUT Obra": rutObra ?? "—",
       "Hash SHA-256": m.hash.slice(0, 16) + "...",
     }));
   }

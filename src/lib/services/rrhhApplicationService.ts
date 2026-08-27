@@ -2,14 +2,17 @@ import { RRHHRepository } from "@/lib/repositories/RRHHRepo";
 import { HRRepository } from "@/lib/repositories/HRRepository";
 import { AsistenciaRepository } from "@/lib/repositories/AsistenciaRepository";
 import type { Trabajador } from "@/types/rrhh";
-import type { AsistenciaDiaria } from "@/lib/domain/hr/remuneracionesTypes";
+import type { AsistenciaDiaria, LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
 import type { ResumenJornada } from "@/types/asistencia";
 import {
   conciliarJornada,
   resumirConciliacion,
+  resumirPeriodoParaLiquidacion,
   type JornadaConciliada,
   type JornadaManual,
   type JornadaMarcada,
+  type DiaJornadaPeriodo,
+  type ResumenPeriodoAsistencia,
 } from "@/lib/domain/hr/conciliacionJornada";
 import type { User } from "firebase/auth";
 
@@ -49,7 +52,7 @@ export interface ConciliacionDelDia {
  * contra el valor manual — el motor los leería como "sin dato" y la conciliación
  * jamás reportaría una diferencia de horas extras.
  */
-function aJornadaMarcada(resumen: ResumenJornada): JornadaMarcada {
+export function aJornadaMarcada(resumen: ResumenJornada): JornadaMarcada {
   return {
     horasOrdinarias: resumen.horasOrdinarias,
     horasExtra: resumen.horasExtra,
@@ -95,6 +98,15 @@ export class RRHHApplicationService {
     );
 
     return { activos, existentes };
+  }
+
+  async listLiquidaciones(orgId: string): Promise<LiquidacionSueldo[]> {
+    return await this.hrRepo.listLiquidaciones(orgId);
+  }
+
+  async listLiquidacionesPorTrabajador(trabajadorId: string, orgId: string): Promise<LiquidacionSueldo[]> {
+    const all = await this.hrRepo.listLiquidaciones(orgId);
+    return all.filter(l => l.trabajadorId === trabajadorId);
   }
 
   /**
@@ -210,6 +222,48 @@ export class RRHHApplicationService {
       huboMarcajes: resumenes.length > 0,
     };
   }
+
+  /**
+   * Resume la asistencia REAL con respaldo legal (`resumen_jornada`, marcaje
+   * GPS/hash-chain) de un trabajador en un periodo mensual — la pieza que
+   * falta para que `LiquidacionFormModal` pueda precargar horas extra y días
+   * trabajados desde el marcaje real en vez de que RRHH los teclee siempre a
+   * mano (gap "asistencia → liquidación").
+   *
+   * SOLO INFORMA: no escribe nada y no decide nada por sí sola. Mismo
+   * criterio que `conciliarJornadaDelDia` — el marcaje manda en las horas,
+   * pero quien liquida sigue siendo quien confirma, ajusta o descarta la
+   * sugerencia antes de guardar.
+   */
+  async resumenAsistenciaParaLiquidacion(
+    orgId: string,
+    trabajadorId: string,
+    periodoYYYYMM: string,
+  ): Promise<ResumenPeriodoAsistencia & { periodo: string }> {
+    const desde = `${periodoYYYYMM}-01`;
+    const hasta = ultimoDiaDelPeriodo(periodoYYYYMM);
+
+    const resumenes = await this.asistenciaRepo.getResumenesPorTrabajadorEnPeriodo(
+      orgId,
+      trabajadorId,
+      desde,
+      hasta,
+    );
+
+    const dias: DiaJornadaPeriodo[] = resumenes.map((r) => ({
+      fecha: r.fecha,
+      jornada: aJornadaMarcada(r),
+    }));
+
+    return { periodo: periodoYYYYMM, ...resumirPeriodoParaLiquidacion(dias) };
+  }
+}
+
+/** Último día ISO ("YYYY-MM-DD") de un periodo "YYYY-MM", sin asumir 30/31 fijo. */
+function ultimoDiaDelPeriodo(periodoYYYYMM: string): string {
+  const [anio, mes] = periodoYYYYMM.split("-").map(Number);
+  const ultimoDia = new Date(anio, mes, 0).getDate(); // día 0 del mes siguiente = último día de este mes
+  return `${periodoYYYYMM}-${String(ultimoDia).padStart(2, "0")}`;
 }
 
 export const rrhhApplicationService = new RRHHApplicationService();

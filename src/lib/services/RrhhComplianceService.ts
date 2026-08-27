@@ -132,6 +132,23 @@ export class RrhhComplianceService {
   }
 
   /**
+   * ⚠ LEGACY — NO USADO en el flujo real de liquidaciones (auditoría 2026-08-21).
+   *
+   * Solo alcanzable desde `src/tests/rrhh.compliance.test.ts` — ningún
+   * componente ni server action de producción lo llama. La liquidación REAL
+   * (`LiquidacionFormModal.tsx`, cierre masivo en `liquidaciones/page.tsx`)
+   * usa exclusivamente `src/lib/domain/hr/liquidacionEngine.ts`
+   * (`calcularLiquidacionCompleta`), que además corrige varias cosas que
+   * este método nunca tuvo: horas extra a partir de HORAS trabajadas (aquí
+   * usa `sueldoBase / 30 / 8`, una jornada diaria fija de 8h que ignora la
+   * jornada semanal real y la Ley 21.561), ítems de haberes/descuentos
+   * configurables, AFP con tasa real por institución (aquí siempre 10%
+   * fijo, sin comisión), y costo empleador con mutual diferenciada.
+   *
+   * Se deja como referencia histórica y porque el test existente lo
+   * ejercita — no se modifica su lógica (cambiar sus números rompería ese
+   * test) y NO debe ganar más consumidores nuevos: cualquier liquidación
+   * real debe pasar por `liquidacionEngine.ts`.
    * Calcula liquidación de sueldo con topes legales y descuentos correctos.
    */
   static calculatePayroll(
@@ -248,6 +265,11 @@ export class RrhhComplianceService {
   }
 
   /**
+   * ⚠ MOCK — NO usado en producción. El export Previred real usado por la UI
+   * (`EnterpriseExportWidget.tsx`) es `ExportService.generatePreviredFile`,
+   * que sí arma las 105 columnas reales. Este método solo lo ejercita
+   * `src/tests/rrhh.compliance.test.ts`; se deja sin tocar para no romper
+   * ese test, y no debe ganar más consumidores.
    * Genera archivo de texto con formato de 105 columnas para Previred.
    */
   static generatePreviredFile(liquidations: LiquidacionSueldo[], valorUF: number): string {
@@ -276,6 +298,10 @@ export class RrhhComplianceService {
   }
 
   /**
+   * ⚠ MOCK — NO usado en producción. El export LRE real usado por la UI
+   * (`EnterpriseExportWidget.tsx`, vía `ExportService.generateLREFile`) es
+   * distinto de este. Este método solo lo ejercita
+   * `src/tests/rrhh.compliance.test.ts`; se deja sin tocar por lo mismo.
    * Genera archivo CSV/TXT compatible con Libro de Remuneraciones Electrónico (DT).
    */
   static generateLREFile(liquidations: LiquidacionSueldo[]): LreExport {

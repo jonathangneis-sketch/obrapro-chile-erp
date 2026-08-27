@@ -45,14 +45,21 @@ export interface TasaAFP {
  * (remuneraciones devengadas junio 2026). Fuente: boletÃ­n Previred.
  * Reconfirmar mensualmente â€” la comisiÃ³n de cada AFP puede cambiar.
  */
+// ── Códigos Previred CORREGIDOS (auditoría 2026-08-21) ─────────────────────
+// Se verificaron contra el layout oficial de Previred, "Formato Largo
+// Variable por Separador" (Tabla N°10 — Códigos de AFP, columna 26). Los
+// códigos que traía esta tabla NO coincidían con la tabla oficial en 4 de 7
+// AFP (solo modelo/planvital/provida coincidían por casualidad). Un código
+// de AFP errado hace que Previred RECHACE la planilla previsional completa
+// de todos los trabajadores del mes — ver previredCodigosAFP.test.ts.
 export const TASAS_AFP_VIGENTES: TasaAFP[] = [
-  { clave: "capital", nombre: "Capital", tasaTotal: 0.1144, codigo: "03" },
-  { clave: "cuprum", nombre: "Cuprum", tasaTotal: 0.1144, codigo: "05" },
-  { clave: "habitat", nombre: "Habitat", tasaTotal: 0.1127, codigo: "09" },
+  { clave: "capital", nombre: "Capital", tasaTotal: 0.1144, codigo: "33" },
+  { clave: "cuprum", nombre: "Cuprum", tasaTotal: 0.1144, codigo: "03" },
+  { clave: "habitat", nombre: "Habitat", tasaTotal: 0.1127, codigo: "05" },
   { clave: "modelo", nombre: "Modelo", tasaTotal: 0.1058, codigo: "34" },
   { clave: "planvital", nombre: "PlanVital", tasaTotal: 0.1116, codigo: "29" },
   { clave: "provida", nombre: "Provida", tasaTotal: 0.1145, codigo: "08" },
-  { clave: "uno", nombre: "Uno", tasaTotal: 0.1046, codigo: "33" },
+  { clave: "uno", nombre: "Uno", tasaTotal: 0.1046, codigo: "35" },
 ];
 
 /**
@@ -217,5 +224,158 @@ export function calcularImpuestoUnico(baseTributable: number, valorUtm: number =
 
     const impuestoClp = (baseTributable * tramo.factor) - (tramo.rebajaUtm * valorUtm);
     return Math.max(0, Math.round(impuestoClp));
+}
+
+// ---------------------------------------------------------------------------
+// Mutual (Ley 16.744) — tasa adicional diferenciada (DS 67) y ART construcción
+// ---------------------------------------------------------------------------
+
+/**
+ * Tasa adicional REFERENCIAL para el rubro construcción — auditoría 2026-08-21.
+ *
+ * IMPORTANTE: esto NO es un valor legal fijo ni universal. El DS 67 (Min.
+ * del Trabajo) fija la tasa adicional de CADA empresa según su propia tasa
+ * de siniestralidad efectiva (accidentabilidad + invalidez + muerte de los
+ * últimos periodos), evaluada por la mutualidad a la que está afiliada
+ * (ACHS/IST/ISL). Dos empresas del mismo rubro construcción pueden tener
+ * tasas adicionales muy distintas entre sí.
+ *
+ * Este valor es solo un SUPUESTO de referencia (construcción es un rubro de
+ * alto riesgo, históricamente con tasas adicionales significativas) para
+ * usarlo como default editable en la UI — nunca como sustituto de la tasa
+ * real que la mutualidad comunica a la empresa en su resolución de
+ * afiliación/evaluación. Cada organización debe configurar su tasa real en
+ * cuanto la conozca (parámetro `tasaAdicional` de `calcularTasaMutualTotal`).
+ */
+export const TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL = 0.017;
+
+/** Tope normativo de la tasa adicional total de mutualidad (DS 67): 0%–3,4%. */
+export const TASA_MUTUAL_ADICIONAL_TOPE = 0.034;
+
+/**
+ * Tasa total de mutualidad (Ley 16.744) de cargo del EMPLEADOR: básica +
+ * adicional diferenciada. `tasaAdicional` es la que cada empresa conoce por
+ * su propia evaluación de siniestralidad (o el valor referencial de
+ * construcción de arriba, mientras no se conozca la real) — a diferencia del
+ * "+0,00%" que se asumía en silencio antes de este módulo, aquí la tasa
+ * adicional es SIEMPRE un parámetro explícito, nunca un default oculto.
+ */
+export function calcularTasaMutualTotal(tasaAdicional: number = 0): number {
+  const adicional = Math.min(Math.max(tasaAdicional, 0), TASA_MUTUAL_ADICIONAL_TOPE);
+  return TASA_MUTUAL_BASICA + adicional;
+}
+
+// ---------------------------------------------------------------------------
+// Código Previred de Mutualidad (columna 96 del archivo 105) — auditoría 2026-08-21
+// ---------------------------------------------------------------------------
+
+/**
+ * Código Previred de mutualidad (Tabla N°19, columna 96 del "Formato Largo
+ * Variable por Separador"). `PreviredService.mapMutual` tenía su propia
+ * tabla, nunca verificada, con códigos distintos a los oficiales (achs=01
+ * coincidía; museg=03≠02, ist=02≠03, isl=04≠00 — la tabla oficial no numera
+ * ISL como mutual: el código "00" significa "Sin Mutual, la empresa entrega
+ * el aporte de Accidentes del Trabajo al ISL" directamente, no una
+ * mutualidad más).
+ */
+export const CODIGOS_MUTUALIDAD_PREVIRED: Record<
+  "achs" | "ist" | "museg" | "isl",
+  string
+> = {
+  achs: "01",
+  museg: "02",
+  ist: "03",
+  isl: "00",
+};
+
+/** Código Previred de mutualidad para el valor de `Trabajador.mutual`. */
+export function getCodigoMutual(mutual: string | undefined | null): string {
+  const clave = (mutual || "").trim().toLowerCase() as keyof typeof CODIGOS_MUTUALIDAD_PREVIRED;
+  return CODIGOS_MUTUALIDAD_PREVIRED[clave] ?? "00";
+}
+
+// ---------------------------------------------------------------------------
+// Código Previred de Institución de Salud (columna 75) — auditoría 2026-08-21
+// ---------------------------------------------------------------------------
+
+/**
+ * Código Previred de institución de salud (Tabla N°16, columna 75). Se deja
+ * como referencia documental, NO como función de mapeo activa:
+ * `Trabajador.prevision` solo distingue `"isapre" | "fonasa"` (binario), sin
+ * capturar CUÁL Isapre — el sistema no tiene ese dato hoy. Para Fonasa el
+ * código es inequívoco (`CODIGO_FONASA_PREVIRED`); para Isapre,
+ * `PreviredService` deja la columna en blanco y lo documenta como un gap de
+ * captura de datos a completar a mano antes de cargar el archivo — mejor eso
+ * que adivinar una Isapre que puede no ser la correcta.
+ */
+export const CODIGOS_ISAPRE_PREVIRED_REFERENCIA: Record<string, string> = {
+  sin_isapre: "00",
+  banmedica: "01",
+  consalud: "02",
+  vidatres: "03",
+  colmena: "04",
+  cruz_blanca: "05",
+  fonasa: "07",
+  nueva_masvida: "10",
+  codelco: "11",
+  banco_estado: "12",
+  cruz_del_norte: "25",
+};
+
+/** Código Previred de Fonasa (columna 75) — el único código de institución de salud que el sistema puede fijar con certeza hoy. */
+export const CODIGO_FONASA_PREVIRED = "07";
+
+// ---------------------------------------------------------------------------
+// Caja de Compensación de Asignación Familiar (CCAF) — Ley 18.833
+// ---------------------------------------------------------------------------
+
+/**
+ * Costo REFERENCIAL de administración que algunas Cajas de Compensación
+ * cobran a la empresa afiliada por la gestión de asignación familiar,
+ * subsidios y prestaciones adicionales. Se expresa como % de la renta
+ * imponible. La afiliación a una CCAF es OPCIONAL para la empresa (Ley
+ * 18.833) — si no está afiliada, este costo no aplica. La tasa real depende
+ * del convenio que cada empresa pacta con su CCAF: este valor es solo un
+ * supuesto de partida, configurable por organización.
+ */
+export const TASA_CCAF_ADMINISTRACION_REFERENCIAL = 0.006;
+
+/**
+ * Costo de cargo del empleador por afiliación a Caja de Compensación, sobre
+ * la base imponible del trabajador. Retorna 0 si la empresa no está
+ * afiliada — nunca se asume afiliación por defecto en silencio.
+ */
+export function calcularCostoCCAF(
+  baseImponible: number,
+  afiliada: boolean,
+  tasaAdministracion: number = TASA_CCAF_ADMINISTRACION_REFERENCIAL,
+): number {
+  if (!afiliada || baseImponible <= 0) return 0;
+  return Math.round(baseImponible * Math.max(0, tasaAdministracion));
+}
+
+// ---------------------------------------------------------------------------
+// Jornada ordinaria semanal — calendario legal Ley 21.561 ("Ley de 40 horas")
+// ---------------------------------------------------------------------------
+
+/**
+ * Jornada ordinaria semanal máxima vigente en una fecha dada, según el
+ * calendario de reducción gradual de la Ley 21.561:
+ *   45h → hasta 25-abr-2024
+ *   44h → 26-abr-2024 – 25-abr-2026
+ *   42h → 26-abr-2026 – 25-abr-2028
+ *   40h → desde 26-abr-2028 (meta final)
+ *
+ * Se resuelve por FECHA y no como constante fija: el límite semanal cambia
+ * por calendario legal, no es una regla de negocio de la organización.
+ */
+export function resolverJornadaSemanalMaxima(fecha: Date | string = new Date()): number {
+  const f = typeof fecha === "string" ? new Date(fecha) : fecha;
+  const t = f.getTime();
+  if (Number.isNaN(t)) return 42;
+  if (t < Date.UTC(2024, 3, 26)) return 45;
+  if (t < Date.UTC(2026, 3, 26)) return 44;
+  if (t < Date.UTC(2028, 3, 26)) return 42;
+  return 40;
 }
 // ---------------------------------------------------------------------------

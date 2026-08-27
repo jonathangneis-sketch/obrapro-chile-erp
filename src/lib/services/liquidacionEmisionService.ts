@@ -1,0 +1,223 @@
+/**
+ * OBRAPRO CHILE — Servicio de aplicación: emisión de Liquidaciones de Sueldo.
+ *
+ * SERVER-ONLY. Orquesta el caso de uso completo "emitir la liquidación oficial
+ * y avisarle al trabajador": validaciones de negocio, generación del PDF,
+ * persistencia y notificación.
+ *
+ * Vive en la capa de servicios y no dentro de la ruta API por la razón que
+ * marca `docs/audit/19_RECOMMENDATIONS.md` (#4): las rutas no deben contener
+ * lógica transaccional ni hablar con Firestore. La ruta se limita a autenticar,
+ * validar el input y traducir el resultado a HTTP.
+ */
+import {
+  generarYSubirLiquidacionPdf,
+  numeroDocumento,
+} from "@/lib/services/pdf/liquidacionPdfService";
+import { enviarEmailLiquidacion } from "@/lib/services/email/liquidacion";
+import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
+import { registrarAuditoria } from "@/lib/services/auditLogService";
+import type { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
+import type { Trabajador } from "@/types/rrhh";
+
+/** Cuántos periodos anteriores se grafican en el histórico del documento. */
+const MESES_HISTORICO = 6;
+
+export type MotivoRechazo =
+  | "no_encontrada"
+  | "ya_firmada"
+  | "sin_datos_trabajador";
+
+export interface EmitirLiquidacionInput {
+  liquidacionId: string;
+  organizationId: string;
+  /** uid del usuario de RRHH que ejecuta la emisión (para la bitácora). */
+  actorUid: string;
+  actorRol?: string;
+  /** Origen público de la app, para los enlaces del correo y del QR. */
+  appOrigin: string;
+  ipCliente?: string;
+  /** Si es false, se emite el PDF pero no se envía correo. */
+  notificar: boolean;
+}
+
+export interface EmitirLiquidacionResultado {
+  ok: boolean;
+  motivo?: MotivoRechazo;
+  liquidacionId?: string;
+  codigoVerificacion?: string;
+  pdfHash?: string;
+  /** Estado real del envío — nunca se reporta "enviado" sin haberlo enviado. */
+  correo?: {
+    intentado: boolean;
+    enviado: boolean;
+    destinatario?: string;
+    adjuntoIncluido?: boolean;
+    error?: string;
+  };
+}
+
+const fmtCLP = (n: number) =>
+  new Intl.NumberFormat("es-CL", {
+    style: "currency",
+    currency: "CLP",
+    maximumFractionDigits: 0,
+  }).format(Math.round(n));
+
+/**
+ * Dirección de contacto del trabajador, en orden de preferencia.
+ *
+ * `portalEmail` primero porque es la cuenta con la que efectivamente entra al
+ * portal; luego la personal (la liquidación es un asunto propio del trabajador,
+ * no de la empresa) y por último la corporativa.
+ */
+export function resolverEmailTrabajador(t: Trabajador): string | undefined {
+  const candidato = t.portalEmail || t.emailPersonal || t.emailEmpresa;
+  return candidato?.trim() || undefined;
+}
+
+/** Serie de líquidos anteriores, del más antiguo al más reciente. */
+function construirHistorico(
+  todas: LiquidacionSueldo[],
+  periodoActual: string,
+): { periodo: string; monto: number }[] {
+  return todas
+    .filter((l) => l.periodo < periodoActual && l.estado !== "borrador")
+    .sort((a, b) => a.periodo.localeCompare(b.periodo))
+    .slice(-MESES_HISTORICO)
+    .map((l) => ({ periodo: l.periodo, monto: l.alcanceLiquido }));
+}
+
+export const liquidacionEmisionService = {
+  /**
+   * Emite el PDF oficial de una liquidación y (opcionalmente) se lo envía al
+   * trabajador.
+   *
+   * Reglas de negocio aplicadas aquí y no en la UI:
+   *  - Una liquidación YA FIRMADA no se re-emite. Regenerar el documento que el
+   *    trabajador declaró recibir conforme dejaría una firma apuntando a un
+   *    archivo que ya no existe; para corregir, se emite el periodo de nuevo
+   *    como un documento distinto.
+   *  - El estado nunca retrocede: emitir una liquidación "pagada" no la
+   *    devuelve a "emitida".
+   */
+  async emitirYNotificar(
+    input: EmitirLiquidacionInput,
+  ): Promise<EmitirLiquidacionResultado> {
+    const { liquidacionId, organizationId, appOrigin } = input;
+
+    const liq = await liquidacionAdminRepository.getLiquidacion(
+      liquidacionId,
+      organizationId,
+    );
+    if (!liq) return { ok: false, motivo: "no_encontrada" };
+    if (liq.firmadaEn) return { ok: false, motivo: "ya_firmada" };
+
+    const [trabajador, empresa, todasDelTrabajador] = await Promise.all([
+      liquidacionAdminRepository.getTrabajador(liq.trabajadorId, organizationId),
+      liquidacionAdminRepository.getOrganizacion(organizationId),
+      liquidacionAdminRepository.listLiquidacionesPorTrabajador(
+        organizationId,
+        liq.trabajadorId,
+      ),
+    ]);
+
+    // El PDF se arma con el SNAPSHOT guardado en la liquidación (nombre y RUT
+    // al momento de emitir), no con la ficha viva: así el documento no cambia
+    // si el trabajador se cambia el apellido después. La ficha solo aporta
+    // datos de contexto no legales (cargo, proyecto) y el correo de contacto.
+    const [nombresSnap, ...apellidosSnap] = liq.trabajadorNombre.trim().split(/\s+/);
+
+    const pdf = await generarYSubirLiquidacionPdf({
+      liquidacion: liq,
+      trabajador: {
+        nombres: nombresSnap ?? liq.trabajadorNombre,
+        apellidos: apellidosSnap.join(" "),
+        rut: liq.trabajadorRut,
+        cargo: trabajador?.cargoId,
+        proyectoNombre: trabajador?.proyectoId,
+      },
+      empresa: { nombre: empresa.nombre, rut: empresa.rut },
+      historico: construirHistorico(todasDelTrabajador, liq.periodo),
+      appOrigin,
+    });
+
+    const emitidaEn = new Date().toISOString();
+    const nuevoEstado: LiquidacionSueldo["estado"] =
+      liq.estado === "pagada" ? "pagada" : "emitida";
+
+    await liquidacionAdminRepository.registrarEmision(liq.id, {
+      pdfStoragePath: pdf.storagePath,
+      pdfHash: pdf.pdfHash,
+      contenidoHash: pdf.contenidoHash,
+      emitidaEn,
+      estado: nuevoEstado,
+    });
+
+    // ── Notificación ────────────────────────────────────────────────────────
+    const correo: NonNullable<EmitirLiquidacionResultado["correo"]> = {
+      intentado: false,
+      enviado: false,
+    };
+
+    const destinatario = trabajador ? resolverEmailTrabajador(trabajador) : undefined;
+
+    if (input.notificar && destinatario) {
+      correo.intentado = true;
+      correo.destinatario = destinatario;
+
+      const envio = await enviarEmailLiquidacion({
+        destinatario,
+        trabajadorNombre: liq.trabajadorNombre,
+        organizacionNombre: empresa.nombre,
+        periodo: liq.periodo,
+        liquidoFormateado: fmtCLP(liq.alcanceLiquido),
+        portalUrl: `${appOrigin.replace(/\/+$/, "")}/portal`,
+        codigoVerificacion: pdf.codigoVerificacion,
+        pdfBuffer: pdf.buffer,
+        nombreArchivoPdf: `Liquidacion_${liq.periodo}_${liq.trabajadorRut}.pdf`,
+      });
+
+      correo.enviado = envio.ok;
+      correo.adjuntoIncluido = envio.adjuntoIncluido;
+      if (!envio.ok) correo.error = envio.error;
+
+      // `notificadaEn` SOLO se escribe si el proveedor aceptó el envío. Un
+      // campo que dice "notificado" sin correo enviado es peor que vacío:
+      // nadie vuelve a intentarlo y el trabajador nunca se entera.
+      if (envio.ok) {
+        await liquidacionAdminRepository.registrarNotificacion(liq.id, new Date().toISOString());
+      }
+    } else if (input.notificar && !destinatario) {
+      correo.intentado = true;
+      correo.error =
+        "El trabajador no tiene correo registrado (portal, personal ni corporativo).";
+    }
+
+    await registrarAuditoria({
+      organizationId,
+      entidad: "liquidacion_sueldo",
+      entidadId: liq.id,
+      accion: "emitida",
+      realizadoPor: input.actorUid,
+      rolUsuario: input.actorRol,
+      valorNuevo: {
+        periodo: liq.periodo,
+        estado: nuevoEstado,
+        pdfHash: pdf.pdfHash,
+        contenidoHash: pdf.contenidoHash,
+        correoEnviado: correo.enviado,
+      },
+      motivo: `Emisión de liquidación ${numeroDocumento(liq)}`,
+      ipCliente: input.ipCliente,
+    });
+
+    return {
+      ok: true,
+      liquidacionId: liq.id,
+      codigoVerificacion: pdf.codigoVerificacion,
+      pdfHash: pdf.pdfHash,
+      correo,
+    };
+  },
+};

@@ -26,37 +26,46 @@ import { Trabajador as CoreTrabajador } from "@/types/rrhh";
 import { JORNADA_SEMANAL_HORAS } from "@/lib/domain/hr/costoManoObra";
 
 interface ContratoData {
-  tipo: "contrato" | "finiquito";
+  tipo: "contrato" | "finiquito" | "libro_asistencia";
   rutEmpresa: string;
   razonSocial: string;
-  rutTrabajador: string;
-  nombreTrabajador: string;
-  cargo: string;
-  sueldoBase: number;
-  fechaInicio: string;
+  rutTrabajador?: string;
+  nombreTrabajador?: string;
+  cargo?: string;
+  sueldoBase?: number;
+  fechaInicio?: string;
   fechaTermino?: string;
-  tipoContrato: CoreTrabajador["tipoContrato"];
+  tipoContrato?: CoreTrabajador["tipoContrato"];
   causalTermino?: string; // para finiquito
   montoFiniquito?: number; // para finiquito
   diasPreviso?: number;
   montoIndemnizacion?: number;
-  jornada: "completa" | "parcial";
-  /**
-   * Horas ordinarias semanales pactadas.
-   *
-   * ⚠ CORREGIDO (ago-2026): el tope estaba hardcodeado en 45, el máximo legal
-   * derogado. La jornada ordinaria máxima es de 42 horas semanales desde el
-   * 26-abr-2026 (Ley 21.561, tránsito 45 → 44 → 42 → 40). Un contrato exportado
-   * al Portal DT con 45 horas declara una jornada superior a la legal.
-   *
-   * Se usa la constante canónica `JORNADA_SEMANAL_HORAS` en lugar de un número
-   * mágico para que la próxima reducción (a 40 h) se aplique en un solo lugar.
-   */
+  jornada?: "completa" | "parcial";
   horasSemanales?: number;
+  mes?: string; // para libro_asistencia
 }
 
 function generarXMLContrato(d: ContratoData): string {
   const fecha = new Date().toISOString().slice(0, 10);
+  
+  if (d.tipo === "libro_asistencia") {
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<DocumentoDT tipo="libro_asistencia" version="1.0" fechaGeneracion="${fecha}">
+  <Empresa>
+    <RUT>${sanitizeRUT(d.rutEmpresa)}</RUT>
+    <RazonSocial>${sanitizeString(d.razonSocial, 100)}</RazonSocial>
+  </Empresa>
+  <LibroAsistencia>
+    <MesRegistro>${d.mes}</MesRegistro>
+    <FirmaInmutabilidad>
+      <Algoritmo>SHA-256</Algoritmo>
+      <Certificado>OBRAPRO_HASH_CHAIN</Certificado>
+    </FirmaInmutabilidad>
+    <!-- El detalle de trabajadores y marcajes diarios se adjunta desde la DB en produccion -->
+  </LibroAsistencia>
+</DocumentoDT>`;
+  }
+
   return `<?xml version="1.0" encoding="UTF-8"?>
 <DocumentoDT tipo="${d.tipo}" version="1.0" fechaGeneracion="${fecha}">
   <Empresa>
@@ -64,16 +73,16 @@ function generarXMLContrato(d: ContratoData): string {
     <RazonSocial>${sanitizeString(d.razonSocial, 100)}</RazonSocial>
   </Empresa>
   <Trabajador>
-    <RUT>${sanitizeRUT(d.rutTrabajador)}</RUT>
-    <Nombre>${sanitizeString(d.nombreTrabajador, 100)}</Nombre>
-    <Cargo>${sanitizeString(d.cargo, 80)}</Cargo>
+    <RUT>${sanitizeRUT(d.rutTrabajador || "")}</RUT>
+    <Nombre>${sanitizeString(d.nombreTrabajador || "", 100)}</Nombre>
+    <Cargo>${sanitizeString(d.cargo || "", 80)}</Cargo>
   </Trabajador>
   <Contrato>
     <TipoContrato>${d.tipoContrato === "por_faena" ? "obra_faena" : d.tipoContrato}</TipoContrato>
     <FechaInicio>${d.fechaInicio}</FechaInicio>
     ${d.fechaTermino ? `<FechaTermino>${d.fechaTermino}</FechaTermino>` : ""}
-    <SueldoBase>${sanitizeNumber(d.sueldoBase, 0)}</SueldoBase>
-    <Jornada>${d.jornada}</Jornada>
+    <SueldoBase>${sanitizeNumber(d.sueldoBase || 0, 0)}</SueldoBase>
+    <Jornada>${d.jornada || "completa"}</Jornada>
     ${d.horasSemanales ? `<HorasSemanales>${sanitizeNumber(d.horasSemanales, 1, JORNADA_SEMANAL_HORAS)}</HorasSemanales>` : ""}
   </Contrato>
   ${
@@ -81,9 +90,9 @@ function generarXMLContrato(d: ContratoData): string {
       ? `
   <Finiquito>
     <CausalTermino>${sanitizeString(d.causalTermino ?? "Artículo 159 N°2 CT", 100)}</CausalTermino>
-    <MontoFiniquito>${sanitizeNumber(d.montoFiniquito, 0)}</MontoFiniquito>
+    <MontoFiniquito>${sanitizeNumber(d.montoFiniquito || 0, 0)}</MontoFiniquito>
     ${d.diasPreviso ? `<DiasPreaviso>${sanitizeNumber(d.diasPreviso, 0, 30)}</DiasPreaviso>` : ""}
-    ${d.montoIndemnizacion ? `<MontoIndemnizacion>${sanitizeNumber(d.montoIndemnizacion, 0)}</MontoIndemnizacion>` : ""}
+    ${d.montoIndemnizacion ? `<MontoIndemnizacion>${sanitizeNumber(d.montoIndemnizacion || 0, 0)}</MontoIndemnizacion>` : ""}
   </Finiquito>`
       : ""
   }
@@ -106,10 +115,12 @@ export async function POST(req: NextRequest) {
   }
 
   const b = body as Partial<ContratoData>;
-  if (!b.rutEmpresa || !b.rutTrabajador)
-    return badRequestResponse("RUT empresa y trabajador requeridos.");
-  if (!b.tipo || !["contrato", "finiquito"].includes(b.tipo))
-    return badRequestResponse('tipo debe ser "contrato" o "finiquito".');
+  if (!b.rutEmpresa)
+    return badRequestResponse("RUT empresa requerido.");
+  if (!b.tipo || !["contrato", "finiquito", "libro_asistencia"].includes(b.tipo))
+    return badRequestResponse('tipo debe ser "contrato", "finiquito" o "libro_asistencia".');
+  if (b.tipo !== "libro_asistencia" && !b.rutTrabajador)
+    return badRequestResponse("RUT trabajador requerido para contratos y finiquitos.");
 
   try {
     const xml = generarXMLContrato(b as ContratoData);

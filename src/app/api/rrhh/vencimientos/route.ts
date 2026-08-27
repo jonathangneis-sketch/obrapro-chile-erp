@@ -4,6 +4,7 @@ import type { Trabajador } from "@/types/rrhh";
 import {
   calcularVencimientosNomina,
   resumirVencimientos,
+  calcularCumpleanosNomina,
 } from "@/lib/services/vencimientosRRHHService";
 
 /**
@@ -72,10 +73,11 @@ export async function GET(req: NextRequest) {
 
     const alertas = calcularVencimientosNomina(trabajadores);
     const resumen = resumirVencimientos(alertas);
+    const cumpleanos = calcularCumpleanosNomina(trabajadores);
 
     const soloResumen = req.nextUrl.searchParams.get("resumen") === "1";
     return NextResponse.json(
-      soloResumen ? { resumen } : { resumen, alertas },
+      soloResumen ? { resumen, cumpleanos } : { resumen, alertas, cumpleanos },
     );
   } catch {
     return NextResponse.json(
