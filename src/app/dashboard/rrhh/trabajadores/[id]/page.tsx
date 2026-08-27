@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { useRouter } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import type { Trabajador } from "@/types/rrhh";
 import { 
@@ -14,6 +14,10 @@ import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import TabContratos from "@/components/rrhh/TabContratos";
 import TabDocumentos from "@/components/rrhh/TabDocumentos";
+import TabRemuneraciones from "@/components/rrhh/TabRemuneraciones";
+import TabEPP from "@/components/rrhh/TabEPP";
+import PortalAccesoCard from "@/components/rrhh/PortalAccesoCard";
+import { BackLink } from "@/components/kernel/BackLink";
 
 const ESTADO_CFG = {
   activo:      { label: "Activo",       icon: CheckCircle2, classes: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" },
@@ -22,23 +26,36 @@ const ESTADO_CFG = {
   licencia:    { label: "Con Licencia", icon: CheckCircle2, classes: "bg-amber-500/10 text-amber-600 border-amber-500/20" },
 } as const;
 
-export default function TrabajadorDetailPage({ params }: { params: { id: string } }) {
+export default function TrabajadorDetailPage() {
+  const { id } = useParams<{ id: string }>();
   const { sesion } = useAuth();
   const router = useRouter();
   const [trabajador, setTrabajador] = useState<Trabajador | null>(null);
   const [loading, setLoading] = useState(true);
 
+  /**
+   * Se extrae de `useEffect` para poder volver a pedir la ficha tras una acción
+   * que la modifica (por ejemplo habilitar el portal). Sin esto, la tarjeta de
+   * acceso seguiría mostrando el estado anterior hasta recargar la página, y el
+   * usuario no sabría si su acción tuvo efecto.
+   */
+  const recargar = useCallback(async () => {
+    if (!sesion?.organizationId || !id) return;
+    try {
+      const lista = await rrhhDocumentosApplicationService.listTrabajadores(sesion.organizationId);
+      const t = lista.find((x) => x.id === id);
+      if (t) setTrabajador(t);
+      else toast.error("Trabajador no encontrado");
+    } catch {
+      toast.error("Error al cargar perfil");
+    } finally {
+      setLoading(false);
+    }
+  }, [sesion?.organizationId, id]);
+
   useEffect(() => {
-    if (!sesion?.organizationId || !params.id) return;
-    rrhhDocumentosApplicationService.listTrabajadores(sesion.organizationId)
-      .then(lista => {
-        const t = lista.find(x => x.id === params.id);
-        if (t) setTrabajador(t);
-        else toast.error("Trabajador no encontrado");
-      })
-      .catch(() => toast.error("Error al cargar perfil"))
-      .finally(() => setLoading(false));
-  }, [sesion, params.id]);
+    void recargar();
+  }, [recargar]);
 
   if (loading) {
     return (
@@ -54,9 +71,9 @@ export default function TrabajadorDetailPage({ params }: { params: { id: string 
       <div className="flex flex-col items-center justify-center min-h-[60vh]">
         <User size={48} className="text-[var(--text-muted)] mb-4" />
         <h1 className="text-xl font-bold text-[var(--text-primary)]">Trabajador no encontrado</h1>
-        <Link href="/dashboard/rrhh/trabajadores" className="mt-4 text-blue-500 hover:underline">
-          Volver al directorio
-        </Link>
+        <div className="mt-4">
+          <BackLink href="/dashboard/rrhh/trabajadores" label="Volver al Directorio" />
+        </div>
       </div>
     );
   }
@@ -81,14 +98,8 @@ export default function TrabajadorDetailPage({ params }: { params: { id: string 
     <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] pb-24 font-sans">
       <div className="border-b border-[var(--border-default)] bg-[var(--bg-surface)]/80 backdrop-blur-md sticky top-0 z-40">
         <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
-            <Link href="/dashboard/rrhh" className="hover:text-[var(--text-primary)] transition-colors">RRHH</Link>
-            <ChevronLeft size={14} className="mx-1" />
-            <Link href="/dashboard/rrhh/trabajadores" className="hover:text-[var(--text-primary)] transition-colors">Directorio</Link>
-            <ChevronLeft size={14} className="mx-1 rotate-180" />
-            <span className="text-[var(--text-primary)] font-semibold truncate max-w-[200px]">
-              Ficha del Empleado
-            </span>
+          <div className="flex items-center gap-2">
+            <BackLink href="/dashboard/rrhh/trabajadores" label="Volver al Directorio" />
           </div>
           <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border ${cfg.classes}`}>
             <EstIcon size={14} />
@@ -117,23 +128,74 @@ export default function TrabajadorDetailPage({ params }: { params: { id: string 
             </div>
           </div>
 
-          <div className="flex flex-col gap-3 min-w-[250px] bg-[var(--bg-base)] p-4 rounded-xl border border-[var(--border-default)]">
-            <div className="flex justify-between items-center text-sm">
-              <span className="text-[var(--text-muted)] flex items-center gap-2"><Phone size={14}/> Teléfono Empresa</span>
-              <span className="font-semibold">{trabajador.telefonoEmpresa || "—"}</span>
+          <div className="flex flex-col gap-2 min-w-[220px] w-full md:w-auto">
+            <div className="grid grid-cols-2 gap-2">
+              {/* Teléfono Empresa */}
+              <div className="bg-[var(--bg-base)] p-3 rounded-xl border border-[var(--border-default)]">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5 mb-1">
+                  <Phone size={11}/> Tel. Empresa
+                </p>
+                <p className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                  {trabajador.telefonoEmpresa || "—"}
+                </p>
+              </div>
+              {/* Teléfono Personal */}
+              <div className="bg-[var(--bg-base)] p-3 rounded-xl border border-[var(--border-default)]">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5 mb-1">
+                  <Phone size={11}/> Tel. Personal
+                </p>
+                <p className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                  {trabajador.telefonoPersonal || "—"}
+                </p>
+              </div>
             </div>
-            <div className="flex justify-between items-center text-sm">
-              <span className="text-[var(--text-muted)] flex items-center gap-2"><Mail size={14}/> Email Empresa</span>
-              <span className="font-semibold truncate max-w-[130px]" title={trabajador.emailEmpresa}>{trabajador.emailEmpresa || "—"}</span>
+
+            {/* Email — fila completa para no truncar */}
+            <div className="bg-[var(--bg-base)] p-3 rounded-xl border border-[var(--border-default)]">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5 mb-1">
+                <Mail size={11}/> Email
+              </p>
+              <a
+                href={`mailto:${trabajador.emailEmpresa || trabajador.emailPersonal}`}
+                className="text-sm font-semibold text-blue-600 hover:underline break-all"
+              >
+                {trabajador.emailEmpresa || trabajador.emailPersonal || "—"}
+              </a>
             </div>
-            <div className="flex justify-between items-center text-sm">
-              <span className="text-[var(--text-muted)] flex items-center gap-2"><Building size={14}/> Anexo</span>
-              <span className="font-semibold">{trabajador.anexo || "—"}</span>
+
+            <div className="grid grid-cols-2 gap-2">
+              {/* Anexo */}
+              <div className="bg-[var(--bg-base)] p-3 rounded-xl border border-[var(--border-default)]">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5 mb-1">
+                  <Building size={11}/> Anexo
+                </p>
+                <p className="text-sm font-semibold text-[var(--text-primary)]">
+                  {trabajador.anexo || "—"}
+                </p>
+              </div>
+              {/* Cumpleaños */}
+              <div className="bg-[var(--bg-base)] p-3 rounded-xl border border-[var(--border-default)]">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5 mb-1">
+                  <CalendarDays size={11}/> Cumpleaños
+                </p>
+                <p className="text-sm font-semibold text-[var(--text-primary)]">
+                  {getMesDia(trabajador.fechaNacimiento)}
+                </p>
+              </div>
             </div>
-            <div className="flex justify-between items-center text-sm">
-              <span className="text-[var(--text-muted)] flex items-center gap-2"><CalendarDays size={14}/> Cumpleaños</span>
-              <span className="font-semibold">{getMesDia(trabajador.fechaNacimiento)}</span>
-            </div>
+          </div>
+        </div>
+
+        {/* Banner Explicativo (Onboarding ERP) */}
+        <div className="bg-blue-50/50 dark:bg-blue-900/10 border border-blue-200 dark:border-blue-800/50 rounded-2xl p-5 flex gap-4 items-start shadow-sm">
+          <div className="bg-blue-100 dark:bg-blue-900/30 p-2.5 rounded-xl text-blue-600 dark:text-blue-400 shrink-0 border border-blue-200 dark:border-blue-800">
+            <FileText size={22} />
+          </div>
+          <div>
+            <h4 className="text-sm font-bold text-blue-900 dark:text-blue-300">Expediente Digital Centralizado</h4>
+            <p className="text-[13px] text-blue-800/80 dark:text-blue-400/80 mt-1.5 leading-relaxed max-w-4xl">
+              Esta pantalla es la carpeta legal del trabajador frente a la DT y Mutual. <strong>No necesitas llenarla a mano:</strong> los contratos y liquidaciones que emitas en sus respectivos módulos aparecerán mágicamente aquí. Solo usa la pestaña <span className="font-bold underline decoration-blue-300">Carpeta Digital</span> para subir fotos o PDFs manuales (Licencias, Firmas EPP, Charla ODI).
+            </p>
           </div>
         </div>
 
@@ -141,8 +203,10 @@ export default function TrabajadorDetailPage({ params }: { params: { id: string 
         <Tabs defaultValue="datos" className="w-full pb-10">
           <TabsList className="mb-6 bg-[var(--bg-surface)] border border-[var(--border-default)] p-1 rounded-xl shadow-sm">
             <TabsTrigger value="datos" className="rounded-lg px-6 py-2 text-sm font-semibold">Datos Personales</TabsTrigger>
-            <TabsTrigger value="contratos" className="rounded-lg px-6 py-2 text-sm font-semibold">Contratos y Anexos</TabsTrigger>
             <TabsTrigger value="documentos" className="rounded-lg px-6 py-2 text-sm font-semibold">Carpeta Digital</TabsTrigger>
+            <TabsTrigger value="epp" className="rounded-lg px-6 py-2 text-sm font-semibold">Registro EPP</TabsTrigger>
+            <TabsTrigger value="contratos" className="rounded-lg px-6 py-2 text-sm font-semibold">Contratos y Anexos</TabsTrigger>
+            <TabsTrigger value="remuneraciones" className="rounded-lg px-6 py-2 text-sm font-semibold">Remuneraciones</TabsTrigger>
           </TabsList>
 
           <TabsContent value="datos" className="mt-0">
@@ -188,6 +252,9 @@ export default function TrabajadorDetailPage({ params }: { params: { id: string 
               {/* COLUMNA DERECHA */}
               <div className="space-y-6">
 
+                {/* Acceso self-service del trabajador a sus propios documentos. */}
+                <PortalAccesoCard trabajador={trabajador} onCambio={() => void recargar()} />
+
                 <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
                   <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/50">
                     <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">Información Bancaria</h3>
@@ -227,12 +294,20 @@ export default function TrabajadorDetailPage({ params }: { params: { id: string 
             </div>
           </TabsContent>
 
-          <TabsContent value="contratos" className="mt-0">
-            <TabContratos trabajadorId={params.id} />
+          <TabsContent value="documentos">
+            <TabDocumentos trabajadorId={id} />
           </TabsContent>
 
-          <TabsContent value="documentos" className="mt-0">
-            <TabDocumentos trabajadorId={params.id} />
+          <TabsContent value="epp">
+            <TabEPP trabajador={trabajador} onUpdate={recargar} />
+          </TabsContent>
+
+          <TabsContent value="contratos">
+            <TabContratos trabajadorId={id} />
+          </TabsContent>
+
+          <TabsContent value="remuneraciones">
+            <TabRemuneraciones trabajadorId={id} />
           </TabsContent>
         </Tabs>
 

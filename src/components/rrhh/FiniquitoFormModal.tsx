@@ -9,9 +9,8 @@ import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepos
 import type { Trabajador, Finiquito } from "@/types/rrhh";
 import { Timestamp } from "firebase/firestore";
 import {
-  calcularIndemnizacionAniosServicio,
-  calcularIndemnizacionAvisoPrevio,
-  calcularFeriadoProporcional,
+  calcularFiniquitoSugerido,
+  CAUSALES_CON_INDEMNIZACION,
 } from "@/lib/domain/hr/finiquitoCalculos";
 import { obtenerIndicadoresChile } from "@/lib/precios/indicadoresChile";
 
@@ -19,12 +18,13 @@ const CAUSALES: { value: Finiquito["causal"]; label: string }[] = [
   { value: "159_1", label: "Art. 159 N°1 — Mutuo acuerdo de las partes" },
   { value: "159_2", label: "Art. 159 N°2 — Renuncia voluntaria del trabajador" },
   { value: "159_4", label: "Art. 159 N°4 — Vencimiento del plazo convenido" },
+  {
+    value: "159_5",
+    label: "Art. 159 N°5 — Conclusión del trabajo o servicio (fin de obra o faena)",
+  },
   { value: "160", label: "Art. 160 — Caducidad (sin derecho a indemnización)" },
   { value: "161", label: "Art. 161 — Necesidades de la empresa" },
 ];
-
-// Causales que dan derecho a indemnización por años de servicio + aviso previo.
-const CAUSALES_CON_INDEMNIZACION: Finiquito["causal"][] = ["161"];
 
 interface Props {
   isOpen: boolean;
@@ -44,6 +44,8 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
 
   const [trabajadorId, setTrabajadorId] = useState("");
   const [causal, setCausal] = useState<Finiquito["causal"]>("161");
+  // Si el usuario elige la causal a mano, dejamos de sugerírsela automáticamente.
+  const [causalElegidaManualmente, setCausalElegidaManualmente] = useState(false);
   const [fechaTermino, setFechaTermino] = useState("");
 
   // Montos SUGERIDOS por el motor de cálculo, editables — un finiquito real
@@ -72,9 +74,24 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
     [trabajadores, trabajadorId],
   );
 
-  const tieneDerechoIndemnizacion = CAUSALES_CON_INDEMNIZACION.includes(causal);
+  /**
+   * Sugerencia automática de causal para contratos por obra o faena: la 159
+   * N°5 (conclusión del trabajo/servicio que dio origen al contrato) es la
+   * causal natural de término al terminar la obra, y antes ni existía como
+   * opción. Se calcula DERIVADA en cada render (no en un efecto que llama
+   * `setCausal`) para no disparar un render en cascada — solo se sugiere
+   * mientras el usuario no haya elegido una causal a mano, nunca se le pisa
+   * una elección explícita.
+   */
+  const causalEfectiva: Finiquito["causal"] =
+    !causalElegidaManualmente && trabajador?.tipoContrato === "por_faena" ? "159_5" : causal;
+
+  const tieneDerechoIndemnizacion = CAUSALES_CON_INDEMNIZACION.includes(causalEfectiva);
 
   // Recalcula los montos sugeridos cuando cambian trabajador/causal/fecha.
+  // Mismo motor (`calcularFiniquitoSugerido`) que usa el finiquito masivo por
+  // cierre de obra — un trabajador nunca debe obtener un monto distinto según
+  // por dónde se calcule.
   useEffect(() => {
     if (!trabajador || !fechaTermino) {
       setIndemnizacion(0);
@@ -82,20 +99,17 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
       setFeriado(0);
       return;
     }
-    const ingreso = trabajador.fechaIngreso.toDate();
-    const termino = new Date(`${fechaTermino}T00:00:00`);
-    const sueldo = trabajador.sueldoBase;
-
-    setFeriado(calcularFeriadoProporcional(sueldo, ingreso, termino));
-
-    if (tieneDerechoIndemnizacion) {
-      setIndemnizacion(calcularIndemnizacionAniosServicio(sueldo, ingreso, termino, valorUF));
-      setAviso(calcularIndemnizacionAvisoPrevio(sueldo, valorUF));
-    } else {
-      setIndemnizacion(0);
-      setAviso(0);
-    }
-  }, [trabajador, causal, fechaTermino, valorUF, tieneDerechoIndemnizacion]);
+    const sugerido = calcularFiniquitoSugerido({
+      sueldoBase: trabajador.sueldoBase,
+      fechaIngreso: trabajador.fechaIngreso.toDate(),
+      fechaTermino: new Date(`${fechaTermino}T00:00:00`),
+      causal: causalEfectiva,
+      valorUF,
+    });
+    setIndemnizacion(sugerido.indemnizacion);
+    setAviso(sugerido.aviso);
+    setFeriado(sugerido.feriado);
+  }, [trabajador, causalEfectiva, fechaTermino, valorUF]);
 
   const total = indemnizacion + aviso + feriado;
 
@@ -109,7 +123,7 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
     try {
       const data: Omit<Finiquito, "id" | "organizationId"> = {
         trabajadorId,
-        causal,
+        causal: causalEfectiva,
         fechaTermino: Timestamp.fromDate(new Date(`${fechaTermino}T00:00:00`)),
         indemnizacion,
         aviso,
@@ -121,6 +135,7 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
       toast.success(`Finiquito de ${trabajador?.nombres} ${trabajador?.apellidos} calculado. El trabajador quedó marcado como inactivo.`);
       setTrabajadorId("");
       setFechaTermino("");
+      setCausalElegidaManualmente(false);
       onSaved();
       onClose();
     } catch (error) {
@@ -195,14 +210,22 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
                   <div className="space-y-2">
                     <label className="text-[12px] font-bold text-[var(--text-secondary)]">Causal de Término</label>
                     <select
-                      value={causal}
-                      onChange={(e) => setCausal(e.target.value as Finiquito["causal"])}
+                      value={causalEfectiva}
+                      onChange={(e) => {
+                        setCausalElegidaManualmente(true);
+                        setCausal(e.target.value as Finiquito["causal"]);
+                      }}
                       className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[13px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
                     >
                       {CAUSALES.map((c) => (
                         <option key={c.value} value={c.value}>{c.label}</option>
                       ))}
                     </select>
+                    {trabajador?.tipoContrato === "por_faena" && causalEfectiva === "159_5" && !causalElegidaManualmente && (
+                      <p className="text-[11px] text-[var(--primary)] mt-1">
+                        Sugerida automáticamente: este trabajador tiene contrato por obra o faena.
+                      </p>
+                    )}
                   </div>
 
                   <div className="space-y-2">

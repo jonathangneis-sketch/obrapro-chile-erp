@@ -1,203 +1,291 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+/**
+ * Documentos de Empresa — F30-1, Reglamento Interno (RIOHS), póliza de
+ * mutual.
+ *
+ * REESCRITO 2026-08-21 (auditoría de Documentación Laboral, gap #3): la
+ * versión anterior era `DOCS_EMPRESA`, un array hardcodeado con el
+ * comentario "Mocks basados en la realidad de la constructora" — ningún
+ * botón subía nada, y el botón "Simular Bloqueo F30-1" solo disparaba un
+ * toast sin conectar a ningún sistema real.
+ *
+ * Decisión sobre "Simular Bloqueo F30-1": se ELIMINA. No existe ningún
+ * webhook ni integración real con el módulo de Finanzas/Licitaciones que
+ * bloquear — construir uno sería inventar un sistema de gobernanza nuevo no
+ * pedido por esta tarea. Lo honesto es mostrar el estado real (vencido /
+ * por vencer / vigente / sin subir) calculado desde el documento
+ * efectivamente cargado, y que sea la propia constructora quien decida qué
+ * hacer con esa alerta — no fingir un bloqueo automático que no existe.
+ *
+ * Ahora los documentos se suben de verdad (Storage vía
+ * `uploadDocumentoEmpresa`) y quedan persistidos en Firestore
+ * (`documentos_empresa`, vía `rrhhDocumentosApplicationService`), con
+ * vencimiento declarado por quien sube y estado calculado por
+ * `calcularEstadoDocumentoEmpresa` (función pura, testeada).
+ */
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ShieldCheck, FileText, AlertCircle, ShieldAlert, AlertTriangle,
+  FileWarning, UploadCloud, Loader2, ExternalLink,
+} from "lucide-react";
+import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
-import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
-import { fechaCL } from "@/lib/shared/trabajador";
-import { Building2, ChevronRight, Loader2, Upload, BookOpen, Shield, Scale, ClipboardList, Users, ExternalLink } from "lucide-react";
-import Link from "next/link";
+import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
+import { uploadDocumentoEmpresa } from "@/lib/services/storageService";
+import { calcularEstadoDocumentoEmpresa } from "@/lib/domain/hr/documentosEmpresaCalculos";
+import {
+  CATALOGO_DOCUMENTOS_EMPRESA,
+  type DocumentoEmpresa,
+  type EstadoDocumentoEmpresa,
+  type TipoDocumentoEmpresa,
+} from "@/types/documentosEmpresa";
 
-/**
- * Vista de cumplimiento documental laboral.
- *
- * Lee la MISMA colección que el módulo Empresa (`organizaciones/{orgId}/documentos`,
- * vía `organizacionRepository.listDocumentos`) y la contrasta contra la lista de
- * documentos que la normativa laboral chilena exige tener vigentes. La carga de
- * archivos se hace en `/dashboard/empresa/documentos`, que ya tiene el formulario
- * real — aquí solo se verifica cumplimiento, para no tener dos CRUD paralelos
- * escribiendo la misma colección.
- *
- * Nota (2026-08-13): esta página antes llamaba a `listTratos()` — los tratos a
- * trato de obra, que no tienen relación con documentos legales — y descartaba
- * el resultado con `.then(() => setDocs([]))`, por lo que el estado de
- * cumplimiento mostraba todo "Pendiente" sin importar la realidad.
- */
-interface DocumentoOrganizacion {
-  id: string;
-  nombre?: string;
-  tipo?: string;
-  fechaEmision?: string;
-  fechaVencimiento?: string;
-  archivoURL?: string;
-}
+const ESTADO_ESTILO: Record<
+  EstadoDocumentoEmpresa,
+  { icono: typeof ShieldCheck; clases: string; etiqueta: string }
+> = {
+  vigente: { icono: ShieldCheck, clases: "bg-emerald-50 border-emerald-200 text-emerald-500 dark:bg-emerald-950/30 dark:border-emerald-900/50", etiqueta: "Vigente" },
+  por_vencer: { icono: AlertTriangle, clases: "bg-amber-50 border-amber-200 text-amber-500 dark:bg-amber-950/30 dark:border-amber-900/50", etiqueta: "Por vencer" },
+  vencido: { icono: FileWarning, clases: "bg-rose-50 border-rose-200 text-rose-500 dark:bg-rose-950/30 dark:border-rose-900/50 animate-pulse", etiqueta: "Vencido" },
+  sin_subir: { icono: AlertCircle, clases: "bg-zinc-100 border-zinc-200 text-zinc-400 dark:bg-zinc-800/50 dark:border-zinc-700", etiqueta: "Sin subir" },
+};
 
-/**
- * Documentos laborales exigibles. `match` son los términos que se buscan en el
- * `nombre`/`tipo` del documento cargado para darlo por cumplido.
- */
-const CATEGORIAS_BASE = [
-  { key: "reglamento", label: "Reglamento Interno de Orden, Higiene y Seguridad", icon: BookOpen, normativa: "Art. 153 Código del Trabajo", required: true, match: ["reglamento interno", "rioh"] },
-  { key: "politica_alcohol", label: "Política de Alcohol y Drogas", icon: Shield, normativa: "Art. 154 Código del Trabajo", required: true, match: ["alcohol", "droga"] },
-  { key: "protocolo_violencia", label: "Protocolo de Prevención del Acoso (Ley Karin)", icon: Scale, normativa: "Ley N°21.643", required: true, match: ["acoso", "karin", "violencia"] },
-  { key: "politica_sst", label: "Política de Seguridad y Salud en el Trabajo", icon: Shield, normativa: "Ley N°16.744", required: true, match: ["seguridad y salud", "sst", "prevencion"] },
-  { key: "procedimientos", label: "Manual de Procedimientos Operacionales", icon: ClipboardList, normativa: "Interno / ISO 45001", required: false, match: ["procedimiento", "manual"] },
-  { key: "organigrama", label: "Organigrama de la Empresa", icon: Users, normativa: "Uso interno", required: false, match: ["organigrama"] },
-];
+function FilaDocumento({
+  tipo,
+  nombre,
+  entidad,
+  descripcion,
+  documento,
+  organizationId,
+  subidoPorUid,
+  onSubido,
+}: {
+  tipo: TipoDocumentoEmpresa;
+  nombre: string;
+  entidad: string;
+  descripcion: string;
+  documento: DocumentoEmpresa | undefined;
+  organizationId: string;
+  subidoPorUid: string;
+  onSubido: () => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [subiendo, setSubiendo] = useState(false);
+  const [guardandoVencimiento, setGuardandoVencimiento] = useState(false);
 
-function buscarDocumento(
-  docs: DocumentoOrganizacion[],
-  terminos: string[],
-): DocumentoOrganizacion | undefined {
-  return docs.find((d) => {
-    const texto = `${d.nombre ?? ""} ${d.tipo ?? ""}`.toLowerCase();
-    return terminos.some((t) => texto.includes(t));
-  });
-}
+  const estado = calcularEstadoDocumentoEmpresa(documento);
+  const { icono: Icono, clases, etiqueta } = ESTADO_ESTILO[estado];
 
-export default function DocumentosEmpresaRRHHPage() {
-  const { sesion } = useAuth();
-  const [docs, setDocs] = useState<DocumentoOrganizacion[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (!sesion?.organizationId) {
-      setLoading(false);
-      return;
+  const handleArchivo = async (file: File | undefined) => {
+    if (!file) return;
+    setSubiendo(true);
+    try {
+      const url = await uploadDocumentoEmpresa(organizationId, tipo, file);
+      await rrhhDocumentosApplicationService.guardarDocumentoEmpresa(organizationId, tipo, {
+        ...(documento?.vencimiento && { vencimiento: documento.vencimiento }),
+        documentoUrl: url,
+        documentoNombre: file.name,
+        subidoPor: subidoPorUid,
+      });
+      toast.success(`${nombre} actualizado.`);
+      onSubido();
+    } catch (error) {
+      console.error("Error subiendo documento de empresa:", error);
+      toast.error(error instanceof Error ? error.message : "No se pudo subir el documento.");
+    } finally {
+      setSubiendo(false);
+      if (inputRef.current) inputRef.current.value = "";
     }
-    organizacionRepository
-      .listDocumentos(sesion.organizationId)
-      .then((data) => setDocs(data as DocumentoOrganizacion[]))
-      .catch(() => setDocs([]))
-      .finally(() => setLoading(false));
-  }, [sesion]);
+  };
 
-  const obligatorios = CATEGORIAS_BASE.filter((c) => c.required);
-  const cumplidos = obligatorios.filter((c) => buscarDocumento(docs, c.match)).length;
+  /**
+   * El campo de vencimiento se guarda al soltar el foco (no hay estado local
+   * que "sincronizar" desde `documento` vía efecto — el valor mostrado ES
+   * `documento.vencimiento`, siempre la fuente de verdad de Firestore). Solo
+   * tiene sentido si ya existe un documento subido: una fecha de caducidad
+   * sin archivo que caduque no significa nada.
+   */
+  const handleVencimientoBlur = async (nuevoValor: string) => {
+    if (!documento?.documentoUrl) return;
+    if (nuevoValor === (documento.vencimiento ?? "")) return;
+    setGuardandoVencimiento(true);
+    try {
+      await rrhhDocumentosApplicationService.guardarDocumentoEmpresa(organizationId, tipo, {
+        ...(nuevoValor && { vencimiento: nuevoValor }),
+        documentoUrl: documento.documentoUrl,
+        documentoNombre: documento.documentoNombre ?? "",
+        subidoPor: documento.subidoPor ?? subidoPorUid,
+      });
+      toast.success("Vencimiento actualizado.");
+      onSubido();
+    } catch (error) {
+      console.error("Error actualizando vencimiento:", error);
+      toast.error("No se pudo actualizar el vencimiento.");
+    } finally {
+      setGuardandoVencimiento(false);
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] pb-24 font-sans">
-      <div className="border-b border-[var(--border-default)] bg-[var(--bg-surface)]/80 backdrop-blur-md sticky top-0 z-40">
-        <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
-            <Link href="/dashboard/rrhh" className="hover:text-[var(--text-primary)] transition-colors">RRHH</Link>
-            <ChevronRight size={14} />
-            <span className="text-[var(--text-primary)] font-semibold">Documentos Empresa</span>
-          </div>
-          <Link
-            href="/dashboard/empresa/documentos"
-            className="flex items-center gap-2 text-xs font-semibold bg-[var(--primary)] text-white px-3 py-1.5 rounded-md hover:opacity-90 transition-opacity"
-          >
-            <Upload size={13} /> Cargar documento
-          </Link>
+    <div className="bg-[var(--bg-surface)] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 flex flex-col md:flex-row md:items-center gap-6 shadow-sm hover:shadow-md transition-shadow">
+      <div className={`w-16 h-16 rounded-2xl flex items-center justify-center shrink-0 border ${clases}`}>
+        <Icono size={28} />
+      </div>
+
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2 mb-1 flex-wrap">
+          <span className="text-[10px] font-bold px-2 py-0.5 bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 rounded uppercase tracking-widest">
+            {entidad}
+          </span>
+          <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-widest ${
+            estado === "vencido" ? "bg-rose-600 text-white" :
+            estado === "por_vencer" ? "bg-amber-500 text-white" :
+            estado === "vigente" ? "bg-emerald-600 text-white" :
+            "bg-zinc-300 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-300"
+          }`}>
+            {etiqueta}
+          </span>
+        </div>
+        <h3 className="text-lg font-black text-zinc-900 dark:text-white">{nombre}</h3>
+        <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400 mt-1">{descripcion}</p>
+
+        <div className="flex items-center gap-2 mt-3">
+          <label className="text-xs font-mono text-zinc-500">Vencimiento:</label>
+          <input
+            // `key` fuerza que el input vuelva a tomar `defaultValue` cuando el
+            // documento persistido cambia (ej. tras recargar la lista) — sin
+            // necesidad de un `useEffect` que "sincronice" un estado local.
+            key={`${tipo}-${documento?.vencimiento ?? "sin-fecha"}`}
+            type="date"
+            defaultValue={documento?.vencimiento ?? ""}
+            disabled={!documento?.documentoUrl || guardandoVencimiento}
+            onBlur={(e) => void handleVencimientoBlur(e.target.value)}
+            title={!documento?.documentoUrl ? "Sube el documento primero" : undefined}
+            className="text-xs font-mono px-2 py-1 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded outline-none focus:border-blue-500 disabled:opacity-50"
+          />
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto px-6 pt-8">
-        <div className="mb-6 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center"><Building2 size={18} /></div>
-            <div>
-              <h1 className="text-xl font-bold">Cumplimiento Documental Laboral</h1>
-              <p className="text-xs text-[var(--text-secondary)]">Documentos exigidos por la normativa laboral chilena, contrastados con los cargados en Mi Empresa.</p>
-            </div>
+      <div className="flex flex-col gap-2 shrink-0 md:w-48">
+        <input
+          ref={inputRef}
+          type="file"
+          accept="application/pdf,image/jpeg,image/png"
+          className="hidden"
+          onChange={(e) => void handleArchivo(e.target.files?.[0])}
+        />
+        <button
+          type="button"
+          disabled={subiendo || !organizationId}
+          onClick={() => inputRef.current?.click()}
+          className="flex items-center justify-center gap-2 w-full py-2.5 bg-[var(--primary)] hover:bg-blue-600 text-white font-bold rounded-xl text-sm transition-colors shadow-sm disabled:opacity-50"
+        >
+          {subiendo ? <Loader2 size={16} className="animate-spin" /> : <UploadCloud size={16} />}
+          {documento?.documentoUrl ? "Actualizar Versión" : "Subir Archivo"}
+        </button>
+        {documento?.documentoUrl && (
+          <a
+            href={documento.documentoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-center gap-2 w-full py-2.5 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-300 font-bold rounded-xl text-sm transition-colors border border-zinc-200 dark:border-zinc-700"
+          >
+            <FileText size={16} />
+            Ver documento
+            <ExternalLink size={12} />
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function DocumentosEmpresaPage() {
+  const { sesion } = useAuth();
+  const organizationId = sesion?.organizationId;
+  const uid = sesion?.uid ?? "desconocido";
+
+  const [documentos, setDocumentos] = useState<DocumentoEmpresa[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const cargar = useCallback(async () => {
+    if (!organizationId) return;
+    setLoading(true);
+    try {
+      const lista = await rrhhDocumentosApplicationService.listDocumentosEmpresa(organizationId);
+      setDocumentos(lista);
+    } catch (error) {
+      console.error("Error cargando documentos de empresa:", error);
+      toast.error("No se pudieron cargar los documentos de empresa.");
+    } finally {
+      setLoading(false);
+    }
+  }, [organizationId]);
+
+  useEffect(() => {
+    (async () => {
+      await cargar();
+    })();
+  }, [cargar]);
+
+  const porTipo = useMemo(() => {
+    const mapa = new Map<TipoDocumentoEmpresa, DocumentoEmpresa>();
+    for (const d of documentos) mapa.set(d.tipo, d);
+    return mapa;
+  }, [documentos]);
+
+  const alertas = useMemo(
+    () =>
+      CATALOGO_DOCUMENTOS_EMPRESA.filter((c) => {
+        const estado = calcularEstadoDocumentoEmpresa(porTipo.get(c.tipo));
+        return estado === "vencido" || estado === "sin_subir";
+      }).length,
+    [porTipo],
+  );
+
+  return (
+    <div className="flex flex-col gap-8 p-6 md:p-12 min-h-screen bg-[var(--bg-base)]">
+      <div className="max-w-[1400px] mx-auto w-full flex flex-col gap-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-black text-zinc-900 dark:text-white tracking-tight flex items-center gap-3">
+              <ShieldCheck className="text-emerald-500" size={32} />
+              Documentos de Empresa
+            </h1>
+            <p className="text-zinc-500 dark:text-zinc-400 mt-2 text-sm max-w-3xl">
+              Documentación corporativa obligatoria ante fiscalizaciones de la DT, Seremi y mandantes.
+              Sube la versión vigente de cada documento y su fecha de vencimiento.
+            </p>
           </div>
-          {!loading && (
-            <div className="text-right shrink-0">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Obligatorios</p>
-              <p className={`text-2xl font-black ${cumplidos === obligatorios.length ? "text-emerald-500" : "text-amber-500"}`}>
-                {cumplidos}/{obligatorios.length}
-              </p>
+
+          {alertas > 0 && (
+            <div className="flex items-center gap-2 px-4 py-2 bg-rose-50 text-rose-600 border border-rose-200 dark:bg-rose-950/20 dark:border-rose-900/50 rounded-xl font-bold text-sm">
+              <ShieldAlert size={16} /> {alertas} documento{alertas > 1 ? "s" : ""} vencido{alertas > 1 ? "s" : ""} o sin subir
             </div>
           )}
         </div>
 
         {loading ? (
-          <div className="flex justify-center py-20"><Loader2 size={24} className="animate-spin text-[var(--text-muted)]" /></div>
+          <div className="py-20 text-center text-zinc-500 font-medium">
+            <Loader2 size={20} className="animate-spin inline-block mr-2" /> Cargando documentos...
+          </div>
         ) : (
-          <>
-            <div className="mb-8">
-              <div className="flex items-center gap-2 mb-4">
-                <div className="h-px flex-1 bg-[var(--border-subtle)]" />
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] px-2">Documentos Legalmente Requeridos</span>
-                <div className="h-px flex-1 bg-[var(--border-subtle)]" />
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {obligatorios.map((cat) => {
-                  const doc = buscarDocumento(docs, cat.match);
-                  const CatIcon = cat.icon;
-                  return (
-                    <div key={cat.key} className={`bg-[var(--bg-surface)] border rounded-xl p-4 ${doc ? "border-[var(--border-default)]" : "border-amber-500/30 bg-amber-500/5"}`}>
-                      <div className="flex items-start justify-between mb-3">
-                        <div className="flex items-center gap-2">
-                          <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${doc ? "bg-emerald-500/10 text-emerald-500" : "bg-amber-500/10 text-amber-500"}`}>
-                            <CatIcon size={15} />
-                          </div>
-                          <span className={`text-[9px] font-bold px-2 py-0.5 rounded-md border ${doc ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" : "bg-amber-500/10 text-amber-600 border-amber-500/20"}`}>
-                            {doc ? "Cargado" : "Pendiente"}
-                          </span>
-                        </div>
-                        <span className="text-[9px] font-mono text-[var(--text-muted)] text-right">{cat.normativa}</span>
-                      </div>
-                      <p className="text-sm font-semibold text-[var(--text-primary)] mb-2">{cat.label}</p>
-                      {doc ? (
-                        <div className="flex items-center justify-between">
-                          <span className="text-[10px] text-[var(--text-muted)]">
-                            {doc.fechaEmision ? `Emitido ${fechaCL(doc.fechaEmision)}` : "Sin fecha de emisión"}
-                          </span>
-                          {doc.archivoURL && (
-                            <a href={doc.archivoURL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-[10px] font-bold text-blue-500 hover:text-blue-600 transition-colors">
-                              <ExternalLink size={10} /> Ver
-                            </a>
-                          )}
-                        </div>
-                      ) : (
-                        <Link href="/dashboard/empresa/documentos" className="w-full flex items-center justify-center gap-2 text-[10px] font-bold text-amber-600 border border-amber-500/30 rounded-lg py-2 hover:bg-amber-500/10 transition-colors">
-                          <Upload size={11} /> Cargar en Mi Empresa
-                        </Link>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div>
-              <div className="flex items-center gap-2 mb-4">
-                <div className="h-px flex-1 bg-[var(--border-subtle)]" />
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] px-2">Documentos Complementarios</span>
-                <div className="h-px flex-1 bg-[var(--border-subtle)]" />
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {CATEGORIAS_BASE.filter((c) => !c.required).map((cat) => {
-                  const doc = buscarDocumento(docs, cat.match);
-                  const CatIcon = cat.icon;
-                  return (
-                    <div key={cat.key} className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl p-4 flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${doc ? "bg-emerald-500/10 text-emerald-500" : "bg-[var(--bg-elevated)] text-[var(--text-muted)]"}`}>
-                          <CatIcon size={15} />
-                        </div>
-                        <div>
-                          <p className="text-sm font-semibold text-[var(--text-primary)]">{cat.label}</p>
-                          <p className="text-[10px] text-[var(--text-muted)]">{cat.normativa}</p>
-                        </div>
-                      </div>
-                      {doc?.archivoURL ? (
-                        <a href={doc.archivoURL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-[10px] font-bold px-3 py-1.5 rounded-md border border-emerald-500/30 text-emerald-600 hover:bg-emerald-500/10 transition-colors">
-                          <ExternalLink size={11} /> Ver
-                        </a>
-                      ) : (
-                        <Link href="/dashboard/empresa/documentos" className="flex items-center gap-1.5 text-[10px] font-bold px-3 py-1.5 rounded-md border border-[var(--border-default)] hover:bg-[var(--bg-elevated)] transition-colors text-[var(--text-secondary)]">
-                          <Upload size={11} /> Cargar
-                        </Link>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </>
+          <div className="grid grid-cols-1 gap-4">
+            {CATALOGO_DOCUMENTOS_EMPRESA.map((c) => (
+              <FilaDocumento
+                key={c.tipo}
+                tipo={c.tipo}
+                nombre={c.nombre}
+                entidad={c.entidad}
+                descripcion={c.descripcion}
+                documento={porTipo.get(c.tipo)}
+                organizationId={organizationId ?? ""}
+                subidoPorUid={uid}
+                onSubido={() => void cargar()}
+              />
+            ))}
+          </div>
         )}
       </div>
     </div>

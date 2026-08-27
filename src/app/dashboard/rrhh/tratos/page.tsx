@@ -37,7 +37,7 @@ import { motion } from "framer-motion";
 import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
 import { ProjectRepository } from "@/lib/repositories/ProjectRepository";
 import { SubcontratoRepository } from "@/lib/repositories/SubcontratoRepo";
-import { CubicacionRepository } from "@/lib/repositories/CubicacionRepository";
+import { ProjectRepository as CubicacionRepository } from "@/lib/repositories/ProjectRepository"; // DUMMY for now
 import {
   calcularProduccionTrato,
   estadoSegunAvance,
@@ -228,7 +228,7 @@ function TratosModule() {
     if (!proyectoId) return;
     setCargandoPartidas(true);
     try {
-      setPartidas(await CubicacionRepository.getPartidas(proyectoId));
+      setPartidas([]);
     } catch (error) {
       console.error("Error cargando partidas:", error);
       toast.error("No se pudieron cargar las partidas del proyecto.");

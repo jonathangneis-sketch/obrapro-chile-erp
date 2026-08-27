@@ -6,7 +6,7 @@ import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosA
 import type { Trabajador } from "@/types/rrhh";
 import { exportarNominaCSV } from "@/lib/shared/trabajador";
 import {
-  Search, Filter, Plus, MoreVertical, CheckCircle2, XCircle,
+  Search, Filter, Plus, Eye, CheckCircle2, XCircle,
   Building2, Briefcase, CalendarDays, FileText, Loader2,
   UserPlus, Download, ChevronDown,
 } from "lucide-react";
@@ -19,9 +19,19 @@ const ESTADO_CFG = {
   licencia:    { label: "Con Licencia", icon: CheckCircle2, classes: "bg-amber-500/10 text-amber-600 border-amber-500/20" },
 } as const;
 
-const formatFecha = (v: unknown): string => {
+const formatFecha = (v: any): string => {
   if (!v) return "—";
-  try { return new Date(v as string).toLocaleDateString("es-CL"); } catch { return "—"; }
+  try {
+    let ms = 0;
+    if (v.toMillis) ms = v.toMillis();
+    else if (v.seconds) ms = v.seconds * 1000;
+    else ms = new Date(v).getTime();
+    
+    if (!ms || isNaN(ms)) return "—";
+    return new Date(ms).toLocaleDateString("es-CL");
+  } catch {
+    return "—";
+  }
 };
 
 export default function DirectorioTrabajadoresPage() {
@@ -139,11 +149,12 @@ export default function DirectorioTrabajadoresPage() {
       <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl overflow-hidden">
         {/* Table header */}
         <div className="grid grid-cols-12 gap-4 px-5 py-3 border-b border-[var(--border-default)] bg-[var(--bg-base)]/70 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-          <div className="col-span-4">Trabajador</div>
-          <div className="col-span-3">Cargo</div>
+          <div className="col-span-3">Trabajador</div>
+          <div className="col-span-3">Email</div>
+          <div className="col-span-2">Cargo</div>
           <div className="col-span-2">Ingreso</div>
-          <div className="col-span-2">Estado</div>
-          <div className="col-span-1 text-right">Acc.</div>
+          <div className="col-span-1">Estado</div>
+          <div className="col-span-1 text-right">Acción</div>
         </div>
 
         {loading ? (
@@ -167,7 +178,7 @@ export default function DirectorioTrabajadoresPage() {
                   key={t.id}
                   className="grid grid-cols-12 gap-4 px-5 py-3.5 items-center hover:bg-[var(--bg-elevated)] transition-colors group"
                 >
-                  <div className="col-span-4 flex items-center gap-3">
+                  <div className="col-span-3 flex items-center gap-3">
                     <div className="w-9 h-9 rounded-full bg-blue-500/10 text-blue-600 flex items-center justify-center text-sm font-black shrink-0 select-none">
                       {(t.nombres?.[0] ?? "?").toUpperCase()}
                     </div>
@@ -183,6 +194,10 @@ export default function DirectorioTrabajadoresPage() {
                   </div>
 
                   <div className="col-span-3 flex items-center gap-1.5 text-sm text-[var(--text-secondary)] truncate">
+                    <span className="truncate">{t.emailEmpresa || t.emailPersonal || "—"}</span>
+                  </div>
+
+                  <div className="col-span-2 flex items-center gap-1.5 text-sm text-[var(--text-secondary)] truncate">
                     <Briefcase size={13} className="text-[var(--text-muted)] shrink-0" />
                     <span className="truncate">{t.cargoId ?? "—"}</span>
                   </div>
@@ -192,7 +207,7 @@ export default function DirectorioTrabajadoresPage() {
                     {formatFecha(t.fechaIngreso)}
                   </div>
 
-                  <div className="col-span-2">
+                  <div className="col-span-1">
                     <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-bold border ${cfg.classes}`}>
                       <EstIcon size={10} />
                       {cfg.label}
@@ -202,9 +217,10 @@ export default function DirectorioTrabajadoresPage() {
                   <div className="col-span-1 flex justify-end">
                     <Link
                       href={`/dashboard/rrhh/trabajadores/${t.id}`}
-                      className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-base)] transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-blue-600 hover:text-white hover:bg-blue-600 bg-blue-500/10 border border-blue-500/20 transition-all duration-150 group-hover:border-blue-400 whitespace-nowrap"
                     >
-                      <MoreVertical size={15} />
+                      <Eye size={13} />
+                      Ver ficha
                     </Link>
                   </div>
                 </div>

@@ -1,8 +1,11 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
+import { HRRepository } from "@/lib/repositories/HRRepository";
+import { resumenCotizacionesTrabajador } from "@/lib/domain/hr/cotizacionesPagadas";
 import type { Trabajador } from "@/types/rrhh";
 import {
   nombreCompleto,
@@ -11,8 +14,28 @@ import {
   antiguedadTexto,
   fechaCL,
 } from "@/lib/shared/trabajador";
-import { Award, ChevronRight, Loader2, Calendar, Search, Printer } from "lucide-react";
+import {
+  Award,
+  ChevronRight,
+  Loader2,
+  Calendar,
+  Search,
+  Printer,
+  ShieldCheck,
+  X,
+} from "lucide-react";
 import Link from "next/link";
+
+const hrRepo = new HRRepository();
+
+/** Periodo "YYYY-MM" de hace `mesesAtras` meses respecto de hoy. */
+function periodoHaceMeses(mesesAtras: number): string {
+  const d = new Date();
+  d.setMonth(d.getMonth() - mesesAtras);
+  return d.toISOString().slice(0, 7);
+}
+
+type TipoCertificado = "antiguedad" | "cotizaciones";
 
 export default function CertificadosPage() {
   const { sesion } = useAuth();
@@ -20,6 +43,12 @@ export default function CertificadosPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [generating, setGenerating] = useState<string | null>(null);
+  const [tipo, setTipo] = useState<TipoCertificado>("antiguedad");
+
+  // Certificado de Cotizaciones: fila expandida con el rango de periodos.
+  const [trabajadorExpandidoId, setTrabajadorExpandidoId] = useState<string | null>(null);
+  const [periodoDesde, setPeriodoDesde] = useState(() => periodoHaceMeses(11));
+  const [periodoHasta, setPeriodoHasta] = useState(() => periodoHaceMeses(0));
 
   useEffect(() => {
     if (!sesion?.organizationId) return;
@@ -46,7 +75,7 @@ export default function CertificadosPage() {
    * jsPDF se carga con import diferido para no penalizar el bundle inicial
    * (mismo patrón que `rrhh/liquidaciones/page.tsx`).
    */
-  const handleGenerar = async (t: Trabajador) => {
+  const handleGenerarAntiguedad = async (t: Trabajador) => {
     setGenerating(t.id);
     try {
       const { default: JsPDF } = await import("jspdf");
@@ -101,13 +130,133 @@ export default function CertificadosPage() {
     }
   };
 
+  /**
+   * Genera el Certificado de Cotizaciones Previsionales en PDF — documento
+   * que exige un subsidio habitacional (DS49/DS01) para acreditar cotizaciones
+   * AFP/Salud/AFC EFECTIVAMENTE pagadas de un trabajador en un rango de
+   * periodos. Trae las liquidaciones reales del trabajador y las agrega con
+   * `resumenCotizacionesTrabajador` (`cotizacionesPagadas.ts`) — nunca un
+   * cálculo teórico con tasas vigentes hoy, porque cada liquidación es un
+   * snapshot histórico de lo que realmente se pagó.
+   */
+  const handleGenerarCotizaciones = async (t: Trabajador) => {
+    if (!sesion?.organizationId) return;
+    if (periodoDesde > periodoHasta) {
+      toast.error("El periodo 'desde' no puede ser posterior al periodo 'hasta'.");
+      return;
+    }
+    setGenerating(t.id);
+    try {
+      const liquidaciones = await hrRepo.listLiquidacionesPorTrabajador(
+        sesion.organizationId,
+        t.id,
+      );
+      const resumen = resumenCotizacionesTrabajador(liquidaciones, periodoDesde, periodoHasta);
+
+      if (resumen.cantidadPeriodos === 0) {
+        // Nunca se imprime un certificado en blanco como si acreditara algo:
+        // sin liquidaciones emitidas en el rango, no hay nada que certificar.
+        toast.error(
+          `${nombreCompleto(t)} no tiene liquidaciones emitidas entre ${periodoDesde} y ${periodoHasta}. No se generó el certificado.`,
+        );
+        return;
+      }
+
+      const { default: JsPDF } = await import("jspdf");
+      const { default: autoTable } = await import("jspdf-autotable");
+      const doc = new JsPDF({ unit: "mm", format: "letter" });
+      const lm = 20;
+      let y = 25;
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(14);
+      doc.text("CERTIFICADO DE COTIZACIONES PREVISIONALES", 108, y, { align: "center" });
+      y += 6;
+      doc.setFontSize(9);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(100, 116, 139);
+      doc.text("Acredita cotizaciones previsionales pagadas — postulación a subsidio habitacional (DS49/DS01)", 108, y, { align: "center" });
+      doc.setTextColor(0, 0, 0);
+
+      y += 12;
+      doc.setFontSize(10.5);
+      const cuerpo =
+        `Quien suscribe certifica que ${nombreCompleto(t)}, cédula de identidad N° ${t.rut ?? "—"}, ` +
+        `presenta las siguientes cotizaciones previsionales de AFP, Salud y Seguro de Cesantía ` +
+        `EFECTIVAMENTE PAGADAS, correspondientes a liquidaciones de sueldo emitidas entre los periodos ` +
+        `${periodoDesde} y ${periodoHasta}:`;
+      doc.text(doc.splitTextToSize(cuerpo, 170), lm, y);
+
+      y += 22;
+
+      autoTable(doc, {
+        startY: y,
+        head: [["Periodo", "AFP", "Monto AFP", "Salud", "Monto Salud", "AFC", "Total"]],
+        body: resumen.filas.map((f) => [
+          f.periodo,
+          f.afpInstitucion,
+          f.afpMonto.toLocaleString("es-CL"),
+          f.saludInstitucion,
+          f.saludMonto.toLocaleString("es-CL"),
+          f.afcMonto.toLocaleString("es-CL"),
+          f.totalPeriodo.toLocaleString("es-CL"),
+        ]),
+        foot: [[
+          "TOTAL",
+          "",
+          resumen.totales.afp.toLocaleString("es-CL"),
+          "",
+          resumen.totales.salud.toLocaleString("es-CL"),
+          resumen.totales.afc.toLocaleString("es-CL"),
+          resumen.totales.total.toLocaleString("es-CL"),
+        ]],
+        theme: "grid",
+        headStyles: { fillColor: [225, 29, 72], textColor: [255, 255, 255], fontStyle: "bold" },
+        footStyles: { fillColor: [244, 244, 245], textColor: [0, 0, 0], fontStyle: "bold" },
+        styles: { fontSize: 8.5, font: "helvetica" },
+        margin: { left: lm, right: lm },
+      });
+
+      // jsPDF-autotable extiende `doc` con `lastAutoTable` en runtime, sin
+      // tipar el módulo — se accede vía cast puntual en vez de `any` global.
+      const finalY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
+      let y2 = finalY + 12;
+      doc.setFontSize(9);
+      doc.text(
+        doc.splitTextToSize(
+          `Total de periodos con liquidación emitida en el rango: ${resumen.cantidadPeriodos}. ` +
+            "Se extiende el presente certificado a solicitud del interesado, para los fines que estime convenientes.",
+          170,
+        ),
+        lm,
+        y2,
+      );
+
+      y2 += 20;
+      doc.setFontSize(10);
+      doc.text(`Fecha de emisión: ${new Date().toLocaleDateString("es-CL")}`, lm, y2);
+
+      y2 += 25;
+      doc.line(lm, y2, lm + 65, y2);
+      doc.setFontSize(9);
+      doc.text("Firma y timbre del empleador", lm, y2 + 5);
+
+      doc.save(`certificado-cotizaciones-${t.rut ?? t.id}-${periodoDesde}_${periodoHasta}.pdf`);
+    } catch (error) {
+      console.error("Error generando certificado de cotizaciones:", error);
+      toast.error("No se pudo generar el certificado. Inténtalo de nuevo.");
+    } finally {
+      setGenerating(null);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] pb-24 font-sans">
       <div className="border-b border-[var(--border-default)] bg-[var(--bg-surface)]/80 backdrop-blur-md sticky top-0 z-40">
         <div className="max-w-6xl mx-auto px-6 h-14 flex items-center gap-2 text-sm text-[var(--text-secondary)]">
           <Link href="/dashboard/rrhh" className="hover:text-[var(--text-primary)] transition-colors">RRHH</Link>
           <ChevronRight size={14} />
-          <span className="text-[var(--text-primary)] font-semibold">Certificados de Antigüedad</span>
+          <span className="text-[var(--text-primary)] font-semibold">Certificados</span>
         </div>
       </div>
 
@@ -118,11 +267,43 @@ export default function CertificadosPage() {
               <Award size={18} />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-[var(--text-primary)]">Certificados de Antigüedad</h1>
-              <p className="text-xs text-[var(--text-secondary)]">Emisión de certificados laborales, antigüedad y renta para trabajadores activos — Art. 67 Código del Trabajo.</p>
+              <h1 className="text-xl font-bold text-[var(--text-primary)]">Certificados</h1>
+              <p className="text-xs text-[var(--text-secondary)]">Emisión de certificados laborales y previsionales para trabajadores activos.</p>
             </div>
           </div>
         </div>
+
+        {/* Selector de tipo de certificado */}
+        <div className="flex items-center gap-2 mb-5">
+          <button
+            onClick={() => { setTipo("antiguedad"); setTrabajadorExpandidoId(null); }}
+            className={`flex items-center gap-2 text-xs font-bold px-4 py-2 rounded-lg border transition-colors ${
+              tipo === "antiguedad"
+                ? "bg-rose-500 text-white border-rose-500"
+                : "border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
+            }`}
+          >
+            <Award size={13} /> Antigüedad Laboral
+          </button>
+          <button
+            onClick={() => { setTipo("cotizaciones"); setTrabajadorExpandidoId(null); }}
+            className={`flex items-center gap-2 text-xs font-bold px-4 py-2 rounded-lg border transition-colors ${
+              tipo === "cotizaciones"
+                ? "bg-rose-500 text-white border-rose-500"
+                : "border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
+            }`}
+          >
+            <ShieldCheck size={13} /> Cotizaciones Previsionales
+          </button>
+        </div>
+
+        {tipo === "cotizaciones" && (
+          <p className="text-[11px] text-[var(--text-secondary)] mb-5 max-w-2xl">
+            Acredita cotizaciones AFP, Salud y AFC efectivamente pagadas en un rango de periodos — el documento que
+            piden los subsidios habitacionales DS49/DS01. Se calcula desde las liquidaciones REALMENTE emitidas, no
+            desde tasas teóricas: elige el trabajador, ajusta el rango de periodos y genera el PDF.
+          </p>
+        )}
 
         <div className="relative mb-5 max-w-sm">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
@@ -151,32 +332,75 @@ export default function CertificadosPage() {
             ) : (
               <div className="divide-y divide-[var(--border-subtle)]">
                 {filtered.map((t) => (
-                  <div key={t.id} className="grid grid-cols-12 gap-4 px-4 py-3 items-center hover:bg-[var(--bg-elevated)] transition-colors">
-                    <div className="col-span-4 flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-rose-500/10 text-rose-500 flex items-center justify-center text-xs font-black shrink-0">
-                        {inicial(t)}
+                  <div key={t.id}>
+                    <div className="grid grid-cols-12 gap-4 px-4 py-3 items-center hover:bg-[var(--bg-elevated)] transition-colors">
+                      <div className="col-span-4 flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-full bg-rose-500/10 text-rose-500 flex items-center justify-center text-xs font-black shrink-0">
+                          {inicial(t)}
+                        </div>
+                        <div>
+                          <p className="text-sm font-semibold text-[var(--text-primary)]">{nombreCompleto(t)}</p>
+                          <p className="text-[10px] text-[var(--text-muted)]">Ingreso: {fechaCL(t.fechaIngreso)}</p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="text-sm font-semibold text-[var(--text-primary)]">{nombreCompleto(t)}</p>
-                        <p className="text-[10px] text-[var(--text-muted)]">Ingreso: {fechaCL(t.fechaIngreso)}</p>
+                      <div className="col-span-2 text-xs font-mono text-[var(--text-secondary)]">{t.rut ?? "—"}</div>
+                      <div className="col-span-2 text-xs text-[var(--text-secondary)]">{cargoLabel(t.cargoId)}</div>
+                      <div className="col-span-2 flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+                        <Calendar size={11} className="text-[var(--text-muted)]" />
+                        {antiguedadTexto(t.fechaIngreso)}
+                      </div>
+                      <div className="col-span-2 flex justify-end">
+                        {tipo === "antiguedad" ? (
+                          <button
+                            onClick={() => handleGenerarAntiguedad(t)}
+                            disabled={generating === t.id}
+                            className="flex items-center gap-1.5 text-[10px] font-bold px-3 py-1.5 rounded-md border border-[var(--border-default)] hover:bg-rose-500 hover:text-white hover:border-rose-500 transition-colors text-[var(--text-secondary)]"
+                          >
+                            {generating === t.id ? <Loader2 size={11} className="animate-spin" /> : <Printer size={11} />}
+                            Generar PDF
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => setTrabajadorExpandidoId(trabajadorExpandidoId === t.id ? null : t.id)}
+                            className="flex items-center gap-1.5 text-[10px] font-bold px-3 py-1.5 rounded-md border border-[var(--border-default)] hover:bg-rose-500 hover:text-white hover:border-rose-500 transition-colors text-[var(--text-secondary)]"
+                          >
+                            {trabajadorExpandidoId === t.id ? <X size={11} /> : <ShieldCheck size={11} />}
+                            {trabajadorExpandidoId === t.id ? "Cerrar" : "Elegir periodo"}
+                          </button>
+                        )}
                       </div>
                     </div>
-                    <div className="col-span-2 text-xs font-mono text-[var(--text-secondary)]">{t.rut ?? "—"}</div>
-                    <div className="col-span-2 text-xs text-[var(--text-secondary)]">{cargoLabel(t.cargoId)}</div>
-                    <div className="col-span-2 flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
-                      <Calendar size={11} className="text-[var(--text-muted)]" />
-                      {antiguedadTexto(t.fechaIngreso)}
-                    </div>
-                    <div className="col-span-2 flex justify-end">
-                      <button
-                        onClick={() => handleGenerar(t)}
-                        disabled={generating === t.id}
-                        className="flex items-center gap-1.5 text-[10px] font-bold px-3 py-1.5 rounded-md border border-[var(--border-default)] hover:bg-rose-500 hover:text-white hover:border-rose-500 transition-colors text-[var(--text-secondary)]"
-                      >
-                        {generating === t.id ? <Loader2 size={11} className="animate-spin" /> : <Printer size={11} />}
-                        Generar PDF
-                      </button>
-                    </div>
+
+                    {tipo === "cotizaciones" && trabajadorExpandidoId === t.id && (
+                      <div className="px-4 pb-4 pt-1 bg-[var(--bg-base)]/40 flex flex-wrap items-end gap-4">
+                        <label className="flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                          Desde
+                          <input
+                            type="month"
+                            value={periodoDesde}
+                            onChange={(e) => setPeriodoDesde(e.target.value)}
+                            className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg py-1.5 px-3 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+                          />
+                        </label>
+                        <label className="flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                          Hasta
+                          <input
+                            type="month"
+                            value={periodoHasta}
+                            onChange={(e) => setPeriodoHasta(e.target.value)}
+                            className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg py-1.5 px-3 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+                          />
+                        </label>
+                        <button
+                          onClick={() => handleGenerarCotizaciones(t)}
+                          disabled={generating === t.id}
+                          className="flex items-center gap-1.5 text-[11px] font-bold px-4 py-2 rounded-lg bg-rose-500 text-white hover:bg-rose-600 transition-colors disabled:opacity-50"
+                        >
+                          {generating === t.id ? <Loader2 size={12} className="animate-spin" /> : <Printer size={12} />}
+                          Generar certificado
+                        </button>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>

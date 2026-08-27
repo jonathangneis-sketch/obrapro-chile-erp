@@ -8,6 +8,7 @@ import { ChevronLeft, Save, UserPlus, Briefcase, FileText, Loader2, Phone, Credi
 import Link from "next/link";
 import { toast } from "sonner";
 import { Timestamp } from "firebase/firestore";
+import { BackLink } from "@/components/kernel/BackLink";
 
 export default function NuevoTrabajadorPage() {
   const { sesion } = useAuth();
@@ -29,6 +30,7 @@ export default function NuevoTrabajadorPage() {
 
     // Contrato
     cargoId: "", tipoContrato: "indefinido" as any, sueldoBase: "",
+    colacion: "0", movilizacion: "0",
     fechaIngreso: new Date().toISOString().split("T")[0], estado: "activo" as any,
     
     // Previsión e Instituciones
@@ -87,6 +89,8 @@ export default function NuevoTrabajadorPage() {
         cargoId: formData.cargoId,
         tipoContrato: formData.tipoContrato,
         sueldoBase: Number(formData.sueldoBase) || 0,
+        colacion: Number(formData.colacion) || 0,
+        movilizacion: Number(formData.movilizacion) || 0,
         fechaIngreso: Timestamp.fromDate(new Date(`${formData.fechaIngreso}T12:00:00Z`)),
         estado: formData.estado,
 
@@ -122,12 +126,8 @@ export default function NuevoTrabajadorPage() {
     <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] pb-24 font-sans">
       <div className="border-b border-[var(--border-default)] bg-[var(--bg-surface)]/80 backdrop-blur-md sticky top-0 z-40">
         <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
-            <Link href="/dashboard/rrhh" className="hover:text-[var(--text-primary)] transition-colors">RRHH</Link>
-            <ChevronLeft size={14} className="mx-1" />
-            <Link href="/dashboard/rrhh/trabajadores" className="hover:text-[var(--text-primary)] transition-colors">Directorio</Link>
-            <ChevronLeft size={14} className="mx-1 rotate-180" />
-            <span className="text-[var(--text-primary)] font-semibold">Nuevo Ficha Empleado</span>
+          <div className="flex items-center gap-2">
+            <BackLink href="/dashboard/rrhh/trabajadores" label="Volver al Directorio" />
           </div>
           <button
             onClick={handleSubmit}
@@ -273,6 +273,19 @@ export default function NuevoTrabajadorPage() {
                   <option value="por_faena">Por Faena</option>
                   <option value="subcontrato">Subcontrato</option>
                 </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Sueldo Base ($)</label>
+                <input type="number" name="sueldoBase" placeholder="500000" value={formData.sueldoBase} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Bono Colación ($)</label>
+                <input type="number" name="colacion" placeholder="0" value={formData.colacion} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Bono Movilización ($)</label>
+                <input type="number" name="movilizacion" placeholder="0" value={formData.movilizacion} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors" />
               </div>
             </div>
           </div>

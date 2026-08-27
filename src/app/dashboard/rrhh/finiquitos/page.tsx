@@ -8,6 +8,7 @@ import type { Finiquito } from "@/types/rrhh";
 import { FileWarning, HandCoins, UserMinus, Search, Plus, Loader2, Download, Send, CheckCircle2 } from "lucide-react";
 import { motion } from "framer-motion";
 import FiniquitoFormModal from "@/components/rrhh/FiniquitoFormModal";
+import FiniquitoMasivoModal from "@/components/rrhh/FiniquitoMasivoModal";
 
 interface ErrorBoundaryProps { children: React.ReactNode; }
 interface ErrorBoundaryState { hasError: boolean; error: Error | null; }
@@ -37,6 +38,7 @@ const CAUSAL_LABEL: Record<Finiquito["causal"], string> = {
   "159_1": "Art. 159 N°1 (Mutuo acuerdo)",
   "159_2": "Art. 159 N°2 (Renuncia voluntaria)",
   "159_4": "Art. 159 N°4 (Vencimiento plazo)",
+  "159_5": "Art. 159 N°5 (Conclusión trabajo/servicio — fin de obra o faena)",
   "160": "Art. 160 (Caducidad)",
   "161": "Art. 161 (Necesidades empresa)",
 };
@@ -115,6 +117,7 @@ function FiniquitosModule() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [showMasivo, setShowMasivo] = useState(false);
 
   const cargar = useCallback(async () => {
     if (authLoading || !organizationId || isAnonymous) return;
@@ -204,14 +207,25 @@ function FiniquitosModule() {
             className="w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-[13px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all shadow-inner text-[var(--text-primary)]"
           />
         </div>
-        <button
-          onClick={() => setShowForm(true)}
-          disabled={!organizationId}
-          className="shrink-0 flex items-center gap-2 bg-[var(--primary)] hover:bg-blue-600 disabled:opacity-50 text-white rounded-xl px-5 py-2.5 text-[13px] font-bold shadow-md hover:shadow-lg transition-all"
-        >
-          <Plus size={16} strokeWidth={3} />
-          Calcular Finiquito
-        </button>
+        <div className="flex items-center gap-3 shrink-0">
+          <button
+            onClick={() => setShowMasivo(true)}
+            disabled={!organizationId}
+            title="Finiquita de una vez a toda la dotación activa de una obra que está cerrando"
+            className="flex items-center gap-2 bg-[var(--bg-elevated)] hover:bg-[var(--bg-surface)] disabled:opacity-50 text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-xl px-5 py-2.5 text-[13px] font-bold shadow-sm transition-all"
+          >
+            <UserMinus size={16} />
+            Finiquito Masivo por Obra
+          </button>
+          <button
+            onClick={() => setShowForm(true)}
+            disabled={!organizationId}
+            className="flex items-center gap-2 bg-[var(--primary)] hover:bg-blue-600 disabled:opacity-50 text-white rounded-xl px-5 py-2.5 text-[13px] font-bold shadow-md hover:shadow-lg transition-all"
+          >
+            <Plus size={16} strokeWidth={3} />
+            Calcular Finiquito
+          </button>
+        </div>
       </div>
 
       <motion.div
@@ -303,6 +317,12 @@ function FiniquitosModule() {
         isOpen={showForm}
         organizationId={organizationId}
         onClose={() => setShowForm(false)}
+        onSaved={cargar}
+      />
+      <FiniquitoMasivoModal
+        isOpen={showMasivo}
+        organizationId={organizationId}
+        onClose={() => setShowMasivo(false)}
         onSaved={cargar}
       />
     </div>

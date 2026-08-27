@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Recursos Humanos" };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <ModuleBackBar root="/dashboard/rrhh" label="Recursos Humanos" />
+      <ModuleBackBar root="/dashboard/rrhh" label="Recursos Humanos" skip={["/trabajadores/"]} />
       {children}
     </>
   );

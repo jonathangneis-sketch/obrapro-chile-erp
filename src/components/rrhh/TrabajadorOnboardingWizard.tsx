@@ -220,6 +220,17 @@ export default function TrabajadorOnboardingWizard({
           },
         }),
         ...(form.discapacidad && { discapacidad: true }),
+        ...(form.prevision === "isapre" &&
+          form.pactoIsapreUF.trim() !== "" && {
+            valorPlanSalud: Number(form.pactoIsapreUF),
+          }),
+
+        // Confirmación administrativa de RRHH de que el contrato se firmó en
+        // papel al momento del alta — ver la nota en `Trabajador.contratoFirmado`.
+        // ⚠ FIX (21-ago-2026): este checkbox existía en el formulario pero
+        // `handleSave` no lo incluía en el objeto persistido — se descartaba
+        // en silencio.
+        contratoFirmado: form.contratoFirmado,
 
         // Acreditaciones
         ...(form.acreditaciones.length > 0 && {
@@ -238,6 +249,16 @@ export default function TrabajadorOnboardingWizard({
           fechaODI: form.fechaODI ? Timestamp.fromDate(new Date(`${form.fechaODI}T00:00:00`)) : Timestamp.now(),
           eppEntregado: form.eppEntregado,
           fechaEntregaEPP: form.fechaEPP ? Timestamp.fromDate(new Date(`${form.fechaEPP}T00:00:00`)) : Timestamp.now(),
+          // ⚠ FIX (21-ago-2026): `riohsEntregado` existía en el formulario
+          // (checkbox "RIOHS Entregado") pero `handleSave` no lo incluía en
+          // el objeto persistido — se descartaba en silencio, igual que
+          // `contratoFirmado`. Sin fecha propia en el wizard: se registra el
+          // momento del alta, mismo criterio que `fechaODI`/`fechaEntregaEPP`
+          // cuando no se especifica una fecha distinta.
+          ...(form.riohsEntregado && {
+            riohsEntregado: true,
+            fechaEntregaRIOHS: Timestamp.now(),
+          }),
         },
       };
 
@@ -485,7 +506,7 @@ export default function TrabajadorOnboardingWizard({
                           >
                             <option value="indefinido">Indefinido</option>
                             <option value="plazo_fijo">Plazo Fijo</option>
-                            <option value="obra_faena">Por Obra o Faena</option>
+                            <option value="por_faena">Por Obra o Faena</option>
                           </select>
                         </div>
                         <div>

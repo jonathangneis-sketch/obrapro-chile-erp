@@ -27,6 +27,21 @@ export interface SeguridadTrabajador {
     resultado: string;
     urlDocumento?: string;
   }[];
+  /**
+   * Reglamento Interno de Orden, Higiene y Seguridad (RIOHS) entregado al
+   * trabajador — obligación del Art. 153 CT y condición de la Ley Karin
+   * (21.643) sobre protocolo de prevención de acoso.
+   *
+   * AGREGADO 2026-08-21: `TrabajadorOnboardingWizard` ya tenía el checkbox
+   * `riohsEntregado` en el formulario, pero `handleSave` no lo incluía en el
+   * objeto persistido — el dato se descartaba en silencio al guardar. Se
+   * agrega junto a `fechaEntregaRIOHS` siguiendo el mismo par
+   * booleano+fecha que `tieneODI`/`fechaODI` y `eppEntregado`/
+   * `fechaEntregaEPP`, para que quede un registro consultable de "quién lo
+   * recibió y cuándo" (la fecha) sin inventar un módulo nuevo.
+   */
+  riohsEntregado?: boolean;
+  fechaEntregaRIOHS?: Timestamp;
 }
 
 /**
@@ -143,6 +158,32 @@ export interface Trabajador {
   // Auditoría
   urlContratoAdjunto?: string;
   creadoPor?: string;
+
+  /**
+   * Acceso al Portal del Trabajador (self-service). `portalUid` es el uid de
+   * Firebase Auth de la cuenta creada por RRHH vía
+   * POST /api/rrhh/trabajadores/[id]/portal-invite — NO es el uid de un
+   * usuario de staff (`usuarios/{uid}`), es una identidad separada con
+   * custom claims { portal: true, organizationId, trabajadorId } y SIN
+   * membresía en organizaciones/{orgId}.members (el trabajador no es
+   * miembro de tenancy, solo puede leer sus propios documentos vía rutas
+   * API dedicadas — ver /api/portal/*).
+   */
+  portalUid?: string;
+  portalInvitadoEn?: string;
+  portalEmail?: string;
+
+  /**
+   * Confirmación de RRHH, al momento de la alta, de que el trabajador firmó
+   * su contrato en papel. Es una atestación administrativa (checkbox del
+   * onboarding), NO la firma electrónica del `ContratoTrabajo` — esa vive en
+   * `ContratoTrabajo.firmado`/`firmadaEn` y se registra desde el Portal del
+   * Trabajador (ver `/api/portal/contratos/[id]/firmar`).
+   *
+   * AGREGADO 2026-08-21: `TrabajadorOnboardingWizard` tenía el checkbox
+   * `contratoFirmado` en el formulario pero `handleSave` no lo persistía.
+   */
+  contratoFirmado?: boolean;
   _ts?: unknown;
 }
 
@@ -324,7 +365,18 @@ export interface Finiquito {
   id: string;
   organizationId: string;
   trabajadorId: string;
-  causal: "159_1" | "159_2" | "159_4" | "160" | "161";
+  /**
+   * Causal de término del contrato (Código del Trabajo).
+   * ⚠ AGREGADO 2026-08-21: "159_5" (conclusión del trabajo o servicio que dio
+   * origen al contrato — causal de fin de obra/faena, Art. 159 N°5) faltaba
+   * por completo: ni el tipo ni el selector de `FiniquitoFormModal` la
+   * ofrecían, así que un finiquito por término de obra debía forzarse en otra
+   * causal que no le corresponde (típicamente "161", que SÍ da derecho a
+   * indemnización por años de servicio — la 159 N°5, igual que la 159 N°4,
+   * no la da). Especialmente relevante en trabajadores con
+   * `Trabajador.tipoContrato === "por_faena"`.
+   */
+  causal: "159_1" | "159_2" | "159_4" | "159_5" | "160" | "161";
   fechaTermino: Timestamp;
   indemnizacion: number;
   feriado: number;

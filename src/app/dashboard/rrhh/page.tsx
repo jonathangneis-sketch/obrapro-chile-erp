@@ -1,440 +1,169 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
-import {
-  Users,
-  FileText,
-  DollarSign,
-  FolderOpen,
-  Send,
-  CalendarDays,
-  Award,
-  List,
-  Building2,
-  Cake,
-  ShieldAlert,
-  ArrowRight,
-  BookOpen,
-  ClipboardCheck,
-  Hammer,
-  Landmark,
-  LogOut,
-  GraduationCap,
-  ShieldCheck,
-  CalendarClock,
-  ScanLine,
-  LayoutGrid
+import { 
+  Users, 
+  LayoutList, 
+  FolderOpen, 
+  Award, 
+  CheckSquare, 
+  Clock, 
+  ArrowRightLeft, 
+  Calendar, 
+  FileText, 
+  BadgeDollarSign, 
+  HeartPulse, 
+  Building2, 
+  UserCircle, 
+  Briefcase, 
+  GraduationCap 
 } from "lucide-react";
+import { PremiumModuleCard } from "@/components/ui/PremiumModuleCard";
+import { BentoGrid, BentoGridItem } from "@/components/ui/BentoGrid";
+import { HrAlertsPanel } from "@/components/rrhh/HrAlertsPanel";
 
-// ── Configuración de módulos ────────────────────────────────────────────────
-
-interface ModuleConfig {
-  title: string;
-  description: string;
-  href: string;
-  icon: React.ElementType;
-  accent: string;
-  normativa: string;
-  isNew?: boolean;
-  group: GroupId;
-}
-
-/**
- * Taxonomía por PILARES OPERATIVOS del trabajador.
- * Consolidación de 19 rutas en 4 grandes grupos para evitar redundancias
- * y enfocar en flujos de trabajo (agosto 2026).
- */
-type GroupId =
-  | "nomina"
-  | "asistencia"
-  | "remuneraciones"
-  | "cumplimiento";
-
-const MODULES: ModuleConfig[] = [
-  // ── Nómina y Expedientes
-  {
-    title: "Directorio de Trabajadores",
-    description: "Nómina completa, perfiles y datos de contacto del equipo activo e inactivo.",
-    href: "/dashboard/rrhh/trabajadores", // Absorbe /lista mediante redirect
-    icon: Users,
-    accent: "blue",
-    normativa: "Registro Base",
-    group: "nomina",
-  },
-  {
-    title: "Contratos",
-    description: "Gestión de contratos laborales, anexos y términos de relación laboral.",
-    href: "/dashboard/rrhh/contratos",
-    icon: FileText,
-    accent: "emerald",
-    normativa: "Código del Trabajo",
-    group: "nomina",
-  },
-  {
-    title: "Documentos Empleado",
-    description: "Cargas familiares, licencias médicas y documentos firmados.",
-    href: "/dashboard/rrhh/documentos",
-    icon: FolderOpen,
-    accent: "indigo",
-    normativa: "Carpeta Personal",
-    group: "nomina",
-  },
-  {
-    title: "Certificados de Antigüedad",
-    description: "Emisión de certificados laborales, antigüedad y renta.",
-    href: "/dashboard/rrhh/certificados",
-    icon: Award,
-    accent: "rose",
-    normativa: "Acreditación Laboral",
-    group: "nomina",
-  },
-
-  // ── Asistencia y Tiempo
-  {
-    title: "Asistencia Diaria",
-    description: "Carga de asistencia diaria por obra (Capataz/Supervisor).",
-    href: "/dashboard/rrhh/asistencia",
-    icon: Send,
-    accent: "purple",
-    normativa: "Art. 33 Código del Trabajo",
-    group: "asistencia",
-  },
-  {
-    title: "Control de Asistencia Global",
-    description: "Reporte consolidado de asistencia por cuadrillas (Oficina Técnica).",
-    href: "/dashboard/rrhh/asistencia-global",
-    icon: LayoutGrid,
-    accent: "blue",
-    normativa: "Art. 33 Código del Trabajo",
-    group: "asistencia",
-  },
-  {
-    title: "Conciliación de Jornada",
-    description: "Marcaje legal QR vs registro manual. Cálculo de brechas y horas extras.",
-    href: "/dashboard/rrhh/conciliacion",
-    icon: ScanLine,
-    accent: "indigo",
-    normativa: "Res. Ex. N°38 DT",
-    isNew: true,
-    group: "asistencia",
-  },
-  {
-    title: "Vacaciones",
-    description: "Feriado legal, progresivo y comprobantes de feriado anual.",
-    href: "/dashboard/rrhh/vacaciones",
-    icon: CalendarDays,
-    accent: "teal",
-    normativa: "Art. 67 Código del Trabajo",
-    group: "asistencia",
-  },
-
-  // ── Remuneraciones y Pagos
-  {
-    title: "Liquidaciones",
-    description: "Liquidaciones de sueldo, anticipos y haberes imponibles.",
-    href: "/dashboard/rrhh/liquidaciones",
-    icon: DollarSign,
-    accent: "amber",
-    normativa: "Dirección del Trabajo",
-    group: "remuneraciones",
-  },
-  {
-    title: "Trabajo a Trato",
-    description: "Pago por avance físico de partidas, con cierre y liquidación por cuadrilla.",
-    href: "/dashboard/rrhh/tratos",
-    icon: Hammer,
-    accent: "orange",
-    normativa: "Art. 44 Código del Trabajo",
-    group: "remuneraciones",
-  },
-  {
-    title: "Previred y Mutual",
-    description: "Declaración mensual de cotizaciones previsionales, AFP, salud y mutualidad.",
-    href: "/dashboard/rrhh/previred-mutual",
-    icon: Landmark,
-    accent: "blue",
-    normativa: "DL 3.500 · Ley N°16.744",
-    group: "remuneraciones",
-  },
-  {
-    title: "Finiquitos",
-    description: "Término de relación laboral, cálculo de indemnizaciones y ratificación.",
-    href: "/dashboard/rrhh/finiquitos",
-    icon: LogOut,
-    accent: "red",
-    normativa: "Art. 177 Código del Trabajo",
-    group: "remuneraciones",
-  },
-
-  // ── Empresa y Cumplimiento Normativo
-  {
-    title: "Vencimientos y Cumplimiento",
-    description: "Alertas de contratos a plazo fijo, visas, acreditaciones, exámenes ocupacionales y EPP.",
-    href: "/dashboard/rrhh/vencimientos",
-    icon: CalendarClock,
-    accent: "rose",
-    normativa: "Art. 159 N°4 CT",
-    isNew: true,
-    group: "cumplimiento",
-  },
-  {
-    title: "Documentos Empresa",
-    description: "Reglamento interno, políticas corporativas y anexos generales.",
-    href: "/dashboard/rrhh/documentos-empresa",
-    icon: Building2,
-    accent: "slate",
-    normativa: "Políticas Internas",
-    group: "cumplimiento",
-  },
-  {
-    title: "Ley Karín",
-    description: "Protocolos de prevención, canal de denuncia y plazos de investigación por acoso laboral.",
-    href: "/dashboard/rrhh/ley-karin",
-    icon: ShieldAlert,
-    accent: "purple",
-    normativa: "Ley N°21.643",
-    isNew: true,
-    group: "cumplimiento",
-  },
-  {
-    title: "Comité Paritario (CPHS)",
-    description: "Constitución, actas y acuerdos del Comité Paritario de Higiene y Seguridad.",
-    href: "/dashboard/rrhh/cphs",
-    icon: ShieldCheck,
-    accent: "emerald",
-    normativa: "Ley N°16.744 · DS N°54",
-    group: "cumplimiento",
-  },
-  {
-    title: "Capacitación SENCE",
-    description: "Cursos OTEC y uso de la franquicia tributaria del 1% de la planilla.",
-    href: "/dashboard/rrhh/sence",
-    icon: GraduationCap,
-    accent: "indigo",
-    normativa: "Ley N°19.518",
-    group: "cumplimiento",
-  },
-  {
-    title: "Cumpleaños",
-    description: "Calendario de natalicios y notificaciones para el equipo.",
-    href: "/dashboard/rrhh/cumpleanos",
-    icon: Cake,
-    accent: "pink",
-    normativa: "Clima Laboral",
-    group: "cumplimiento",
-  },
-];
-
-const GROUPS = [
-  {
-    id: "nomina",
-    label: "Nómina y Expedientes",
-    description: "Directorio del personal, perfiles, contratos y administración de documentos.",
-  },
-  {
-    id: "asistencia",
-    label: "Asistencia y Jornada",
-    description: "Registro diario por obra, consolidación técnica, vacaciones y control de brechas.",
-  },
-  {
-    id: "remuneraciones",
-    label: "Remuneraciones y Pagos",
-    description: "Liquidaciones de sueldo, obligaciones previsionales, trato y cálculo de finiquitos.",
-  },
-  {
-    id: "cumplimiento",
-    label: "Empresa y Cumplimiento",
-    description: "Prevención de riesgos, actas, reglamentos internos y obligaciones de seguridad.",
-  },
-] as const;
-
-/**
- * Diccionario de acentos con strings LITERALES completos.
- *
- * ⚠️ Obligatorio por la regla JIT de Tailwind: este componente construía las
- * clases interpolando (`bg-${mod.accent}-500/10`), y el compilador elimina lo
- * que no puede leer estáticamente. Resultado: los acentos de color de TODAS
- * las tarjetas del hub nunca se renderizaron — el halo de hover y el color del
- * icono simplemente no existían en el CSS final. Corregido 2026-08-13.
- */
-const ACCENT: Record<string, { halo: string; icono: string }> = {
-  blue: { halo: "bg-blue-500/5", icono: "bg-blue-500/10 text-blue-500 border-blue-500/20" },
-  emerald: { halo: "bg-emerald-500/5", icono: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20" },
-  amber: { halo: "bg-amber-500/5", icono: "bg-amber-500/10 text-amber-500 border-amber-500/20" },
-  indigo: { halo: "bg-indigo-500/5", icono: "bg-indigo-500/10 text-indigo-500 border-indigo-500/20" },
-  purple: { halo: "bg-purple-500/5", icono: "bg-purple-500/10 text-purple-500 border-purple-500/20" },
-  teal: { halo: "bg-teal-500/5", icono: "bg-teal-500/10 text-teal-500 border-teal-500/20" },
-  rose: { halo: "bg-rose-500/5", icono: "bg-rose-500/10 text-rose-500 border-rose-500/20" },
-  slate: { halo: "bg-slate-500/5", icono: "bg-slate-500/10 text-slate-500 border-slate-500/20" },
-  pink: { halo: "bg-pink-500/5", icono: "bg-pink-500/10 text-pink-500 border-pink-500/20" },
-  cyan: { halo: "bg-cyan-500/5", icono: "bg-cyan-500/10 text-cyan-500 border-cyan-500/20" },
-  violet: { halo: "bg-violet-500/5", icono: "bg-violet-500/10 text-violet-500 border-violet-500/20" },
-  red: { halo: "bg-red-500/5", icono: "bg-red-500/10 text-red-500 border-red-500/20" },
-};
-
-const ACCENT_FALLBACK = ACCENT.slate;
-
-// ── Componente Tarjeta de Módulo ──────────────────────────────────────────────
-
-function ModuleCard({ mod, index }: { mod: ModuleConfig; index: number }) {
-  const Icon = mod.icon;
-  const accent = ACCENT[mod.accent] ?? ACCENT_FALLBACK;
-
+export default function RrhhHubPage() {
   return (
-    <Link
-      href={mod.href}
-      className={`group relative flex flex-col justify-between p-5 rounded-2xl transition-all duration-500 bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:shadow-xl overflow-hidden hover:-translate-y-1`}
-    >
-      <div className={`absolute inset-0 ${accent.halo} opacity-0 group-hover:opacity-100 transition-opacity duration-500`} />
-
-      <div className="relative z-10 flex items-start justify-between mb-6">
-        <div className={`w-10 h-10 rounded-xl flex items-center justify-center border ${accent.icono} group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 shadow-inner`}>
-          <Icon size={18} strokeWidth={2} />
-        </div>
-        
-        <div className="flex flex-col items-end gap-1.5">
-          <span className="font-mono text-[10px] font-black tracking-[0.2em] text-[var(--text-muted)] opacity-60">
-            {String(index).padStart(2, "0")}
-          </span>
-          {mod.isNew && (
-            <span className="px-2 py-0.5 text-[8px] font-black uppercase tracking-wider bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 rounded-md">
-              NUEVO
-            </span>
-          )}
-        </div>
+    <div className="flex flex-col gap-8 p-6 md:p-12 min-h-[100dvh] relative overflow-hidden bg-zinc-50 dark:bg-[#050505]">
+      
+      {/* Ethereal Background glow */}
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-[1000px] h-[500px] opacity-20 pointer-events-none">
+        <div className="absolute inset-0 bg-gradient-to-b from-blue-500/20 via-transparent to-transparent blur-3xl rounded-full" />
       </div>
 
-      <div className="relative z-10">
-        <h3 className="font-sora text-base font-bold tracking-tight text-[var(--text-primary)] mb-1.5 group-hover:text-[var(--primary)] transition-colors">
-          {mod.title}
-        </h3>
-        <p className="text-xs text-[var(--text-secondary)] leading-relaxed font-medium">
-          {mod.description}
-        </p>
-        
-        <div className="mt-4 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3.5">
-          <div className="flex items-center gap-1.5 text-[9px] font-bold tracking-wider uppercase text-[var(--text-muted)]">
-            <BookOpen size={10} className="text-[var(--text-muted)]" />
-            {mod.normativa}
-          </div>
-          <div className="w-7 h-7 rounded-full bg-[var(--bg-elevated)] flex items-center justify-center border border-[var(--border-subtle)] group-hover:bg-[var(--primary)] group-hover:border-[var(--primary)] transition-colors">
-            <ArrowRight size={12} className="text-[var(--text-secondary)] group-hover:text-white transition-colors" />
-          </div>
-        </div>
-      </div>
-    </Link>
-  );
-}
-
-// ── Componente principal ──────────────────────────────────────────────────────
-
-export default function RRHHHubPage() {
-  return (
-    <div className="min-h-screen max-w-[1400px] mx-auto px-6 md:px-12 pb-24 pt-12">
-      <div className="mb-16 md:mb-20">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="relative flex items-center justify-center w-8 h-8 rounded-xl bg-blue-500/10 border border-blue-500/20">
-            <div className="absolute inset-0 bg-blue-500 rounded-xl blur-md opacity-20" />
-            <Users size={16} className="text-blue-500 relative z-10" />
-          </div>
-          <span className="text-[11px] font-black uppercase tracking-[0.25em] text-[var(--text-muted)]">
-            Centro de Operaciones / Módulo Principal
-          </span>
-        </div>
-        
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
-          <div className="max-w-3xl">
-            <h1 className="text-5xl md:text-6xl lg:text-7xl font-black tracking-tighter leading-[1.1] text-[var(--text-primary)] mb-6 font-sora">
-              Recursos{" "}
-              <span className="italic font-serif font-normal text-blue-500 relative">
-                Humanos
-                <div className="absolute -bottom-2 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-transparent rounded-full" />
-              </span>
+      <div className="max-w-[1400px] mx-auto w-full relative z-10 space-y-12">
+        {/* Header */}
+        <div className="flex flex-col gap-6">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/[0.03] dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.05] mb-6">
+              <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-500 dark:text-zinc-400">
+                Centro de Operaciones
+              </p>
+            </div>
+            
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-black text-zinc-900 dark:text-white m-0 tracking-tighter">
+              Recursos Humanos
             </h1>
-            <p className="text-base md:text-lg text-[var(--text-secondary)] leading-relaxed font-medium">
-              Gestión integral del capital humano de la empresa. Contratos, remuneraciones, control de asistencia, desarrollo organizacional y cumplimiento normativo en un solo lugar.
+            <p className="text-sm md:text-base text-zinc-500 dark:text-zinc-400 mt-4 max-w-2xl leading-relaxed font-medium">
+              Gestión integral del talento. Nómina, remuneraciones, asistencia, ciclo de vida del empleado y cumplimiento laboral consolidado.
             </p>
           </div>
-          
-          <div className="hidden lg:flex items-center gap-4 bg-[var(--bg-surface)] p-5 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
-            {/* Antes mostraba `{MODULES.length}/{MODULES.length}` — una
-                tautología que siempre da "N de N" y por tanto nunca puede
-                revelar un desfase. Decía "11/11" mientras existían 17 módulos
-                construidos en el filesystem: 6 estaban sin publicar. Ahora se
-                muestra el conteo real y su desglose por etapa, sin denominador
-                inventado. */}
-            <div className="text-right">
-              <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Módulos</div>
-              <div className="text-2xl font-black text-[var(--text-primary)]">{MODULES.length}</div>
+
+          {/* Top KPI Cards row - Premium Nested Architecture */}
+          <div className="flex flex-wrap gap-4 items-stretch mt-4">
+            
+            {/* Dotación Activa */}
+            <div className="flex-1 min-w-[280px] p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-[1.5rem]">
+              <div className="bg-white dark:bg-zinc-900/50 rounded-[calc(1.5rem-0.375rem)] shadow-sm border border-black/[0.03] dark:border-white/[0.02] p-5 flex gap-8 items-center h-full">
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest flex items-center gap-1.5">
+                    <Users size={12} /> Dotación Activa
+                  </span>
+                  <div className="text-2xl font-black text-zinc-800 dark:text-zinc-100">142</div>
+                </div>
+                <div className="w-[1px] h-12 bg-black/[0.05] dark:bg-white/[0.05]" />
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">
+                    Subcontratos
+                  </span>
+                  <div className="text-xl font-bold text-zinc-700 dark:text-zinc-300">
+                    45
+                  </div>
+                </div>
+              </div>
             </div>
-            <div className="w-px h-12 bg-[var(--border-subtle)]" />
-            <div className="text-right">
-              <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Etapas</div>
-              <div className="text-2xl font-black text-[var(--text-primary)]">{GROUPS.length}</div>
+
+            {/* Asistencia Terreno */}
+            <div className="flex-1 min-w-[240px] p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-[1.5rem]">
+              <div className="bg-white dark:bg-zinc-900/50 rounded-[calc(1.5rem-0.375rem)] shadow-sm border border-black/[0.03] dark:border-white/[0.02] p-5 flex flex-col justify-center gap-1.5 h-full">
+                <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Asistencia Hoy</span>
+                <div className="flex items-center gap-2 text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-md border border-emerald-500/20 w-fit">
+                  <CheckSquare size={14} /> 98% Presentes
+                </div>
+              </div>
             </div>
-            <div className="w-px h-12 bg-[var(--border-subtle)]" />
-            <div className="text-left">
-              <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Ciclo de Vida</div>
-              <div className="flex items-center gap-2 text-sm font-bold text-blue-500 bg-blue-500/10 px-3 py-1 rounded-lg">
-                <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse" />
-                Ingreso → Egreso
+
+            {/* Cumplimiento Legal */}
+            <div className="flex-1 min-w-[240px] p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-[1.5rem]">
+              <div className="bg-white dark:bg-zinc-900/50 rounded-[calc(1.5rem-0.375rem)] shadow-sm border border-black/[0.03] dark:border-white/[0.02] p-5 flex flex-col justify-center gap-1.5 h-full">
+                <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Cumplimiento Legal</span>
+                <div className="flex items-center gap-2 text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2.5 py-1 rounded-md border border-blue-500/20 w-fit">
+                  <CheckSquare size={14} /> Ley 16.744 | N°38 DT
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <div className="space-y-16 md:space-y-24">
-        {GROUPS.map((group, gIdx) => {
-          const groupModules = MODULES.filter((m) => m.group === group.id);
-          const groupNumber = String(gIdx + 1).padStart(2, "0");
-          
-          return (
-            <div key={group.id} className="relative">
-              <div className="hidden lg:block absolute left-[31px] top-24 bottom-[-60px] w-px bg-gradient-to-b from-[var(--border-strong)] to-transparent opacity-20" />
-              
-              <div className="flex flex-col lg:flex-row gap-8 lg:gap-16">
-                
-                <div className="lg:w-1/4 shrink-0 relative z-10">
-                  <div className="sticky top-24">
-                    <div className="flex items-center gap-4 mb-4">
-                      <div className="w-16 h-16 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center shadow-inner font-mono text-xl font-black text-blue-500">
-                        {groupNumber}
-                      </div>
-                      <div className="h-px flex-1 bg-[var(--border-subtle)] lg:hidden" />
-                    </div>
-                    <h2 className="font-sora text-2xl font-black tracking-tight text-[var(--text-primary)] mb-3 leading-tight">
-                      {group.label}
-                    </h2>
-                    <p className="text-sm text-[var(--text-secondary)] leading-relaxed font-medium">
-                      {group.description}
-                    </p>
-                  </div>
-                </div>
+        {/* Bento Grid */}
+        <BentoGrid className="max-w-none items-start">
+          {/* Left Column: 3 Cards */}
+          <BentoGridItem colSpan={3} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            
+            {/* 1. Personas y Expedientes */}
+            <PremiumModuleCard
+              title="1. Personas y Expedientes"
+              icon={<Briefcase size={22} />}
+              themeColor="blue"
+              links={[
+                { label: "Directorio (Fichas y Expedientes)", href: "/dashboard/rrhh/trabajadores", icon: <Users size={18} /> },
+                { label: "Contratos de Trabajo", href: "/dashboard/rrhh/contratos", icon: <FileText size={18} />, badge: "Código del Trabajo" },
+                { label: "Documentos de Empresa", href: "/dashboard/rrhh/documentos-empresa", icon: <FolderOpen size={18} /> },
+              ]}
+            />
 
-                <div className="lg:w-3/4">
-                  <div className={`grid gap-6 ${
-                    groupModules.length === 3
-                      ? "grid-cols-1 md:grid-cols-3"
-                      : groupModules.length === 1
-                      ? "grid-cols-1 md:grid-cols-2"
-                      : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3"
-                  }`}>
-                    {groupModules.map((mod) => (
-                      <ModuleCard 
-                        key={mod.href} 
-                        mod={mod} 
-                        index={MODULES.indexOf(mod) + 1} 
-                      />
-                    ))}
-                  </div>
-                </div>
-                
+            {/* 2. Asistencia y Jornada */}
+            <PremiumModuleCard
+              title="2. Asistencia y Jornada"
+              icon={<Clock size={22} />}
+              themeColor="green"
+              links={[
+                { label: "Asistencia Diaria", href: "/dashboard/rrhh/asistencia", icon: <Clock size={18} /> },
+                { label: "Control y Conciliación", href: "/dashboard/rrhh/conciliacion", icon: <ArrowRightLeft size={18} />, badge: "Art. 33 CT" },
+                { label: "Vacaciones y Permisos", href: "/dashboard/rrhh/vacaciones", icon: <Calendar size={18} />, badge: "Art. 67 CT" },
+              ]}
+            />
+
+            {/* 3. Remuneraciones */}
+            <PremiumModuleCard
+              title="3. Remuneraciones"
+              icon={<BadgeDollarSign size={22} />}
+              themeColor="orange"
+              links={[
+                { label: "Liquidaciones", href: "/dashboard/rrhh/liquidaciones", icon: <FileText size={18} /> },
+                { label: "Costos por Obra (Cotizaciones)", href: "/dashboard/rrhh/costos-por-obra", icon: <Building2 size={18} /> },
+                { label: "Trabajo a Trato", href: "/dashboard/rrhh/tratos", icon: <Briefcase size={18} />, badge: "Art. 44 CT" },
+                { label: "Previred y Mutuales", href: "/dashboard/rrhh/previred-mutual", icon: <Building2 size={18} />, badge: "Ley 16.744" },
+                { label: "Finiquitos", href: "/dashboard/rrhh/finiquitos", icon: <FileText size={18} /> },
+              ]}
+            />
+
+            {/* 4. Cumplimiento Laboral */}
+            <PremiumModuleCard
+              title="4. Cumplimiento Laboral"
+              icon={<CheckSquare size={22} />}
+              themeColor="gray"
+              links={[
+                { label: "Vencimientos y Alertas", href: "/dashboard/rrhh/vencimientos", icon: <Clock size={18} /> },
+                { label: "Portal Ley Karin", href: "/dashboard/rrhh/ley-karin", icon: <FileText size={18} />, badge: "Ley 21.643" },
+                { label: "Comité Paritario", href: "/dashboard/rrhh/cphs", icon: <Users size={18} />, badge: "DS N°54" },
+                { label: "Capacitación SENCE", href: "/dashboard/rrhh/sence", icon: <GraduationCap size={18} /> },
+              ]}
+            />
+
+          </BentoGridItem>
+
+          {/* Right Column: Alerts Panel */}
+          <BentoGridItem colSpan={1}>
+            {/* Double-Bezel Wrapper for the legacy component or rewrite */}
+            <div className="p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-[2rem]">
+              <div className="bg-white dark:bg-zinc-900 rounded-[calc(2rem-0.375rem)] shadow-sm border border-black/[0.03] dark:border-white/[0.02] overflow-hidden">
+                <HrAlertsPanel />
               </div>
             </div>
-          );
-        })}
+          </BentoGridItem>
+        </BentoGrid>
       </div>
     </div>
   );

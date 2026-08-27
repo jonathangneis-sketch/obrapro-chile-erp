@@ -18,12 +18,16 @@ import {
   getTasaCesantiaTrabajador,
   getTasaCesantiaEmpleador,
   TASA_MUTUAL_BASICA,
+  TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL,
+  TASA_MUTUAL_ADICIONAL_TOPE,
+  calcularTasaMutualTotal,
   TASA_SIS_EMPLEADOR,
   aplicarTopeImponible,
   TOPE_IMPONIBLE_UF,
   type TipoContratoCesantia,
 } from "@/lib/domain/hr/previredIndicadores";
 import { obtenerIndicadoresChile } from "@/lib/precios/indicadoresChile";
+import { PreviredService } from "@/lib/services/PreviredService";
 
 interface TrabajadorDetalle {
   id: string;
@@ -68,6 +72,31 @@ export default function PreviredMutualPage() {
   const [detalles, setDetalles] = useState<TrabajadorDetalle[]>([]);
   const [summary, setSummary] = useState<PreviredSummary | null>(null);
   const [valorUF, setValorUF] = useState<number | null>(null);
+  /**
+   * Tasa adicional diferenciada de mutualidad (Ley 16.744, DS 67) — antes
+   * hardcodeada en "+0.00%" en la UI, como si ninguna empresa tuviera nunca
+   * cotización adicional. Parte con el valor REFERENCIAL de construcción
+   * (ver previredIndicadores.ts) pero es editable: la tasa real la fija la
+   * mutualidad de cada empresa según su propia siniestralidad.
+   */
+  const [tasaMutualAdicional, setTasaMutualAdicional] = useState(
+    TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL,
+  );
+  /**
+   * Código de actividad económica SII de la empresa (`Organizacion.codigoActividadSII`,
+   * agregado 2026-08-21). Se muestra acá como referencia — el archivo Previred
+   * de 105 columnas NO tiene ningún campo para esto (verificado contra el
+   * layout oficial completo), así que no viaja en el TXT descargado; queda
+   * disponible para otros trámites que sí lo pidan (F30, registro DT/SII).
+   */
+  const [actividadSII, setActividadSII] = useState<{ codigo?: string; origen: string } | null>(null);
+
+  useEffect(() => {
+    if (!sesion?.organizationId) return;
+    PreviredService.resolverActividadEconomicaSII(sesion.organizationId)
+      .then(setActividadSII)
+      .catch(() => setActividadSII(null));
+  }, [sesion?.organizationId]);
 
   useEffect(() => {
     obtenerIndicadoresChile()
@@ -119,7 +148,7 @@ export default function PreviredMutualPage() {
             baseCotizable * getTasaCesantiaTrabajador(tipoContrato);
           const cesantiaEmp =
             baseCotizable * getTasaCesantiaEmpleador(tipoContrato);
-          const mutual = baseCotizable * TASA_MUTUAL_BASICA;
+          const mutual = baseCotizable * calcularTasaMutualTotal(tasaMutualAdicional);
           const sis = baseCotizable * TASA_SIS_EMPLEADOR;
 
           const totalDescuentos = afp + salud + cesantiaTrab;
@@ -176,7 +205,7 @@ export default function PreviredMutualPage() {
       }
     };
     void fetchData();
-  }, [user, sesion, periodo, valorUF]);
+  }, [user, sesion, periodo, valorUF, tasaMutualAdicional]);
 
   const formatCLP = (val: number) =>
     Math.round(val).toLocaleString("es-CL", {
@@ -224,7 +253,7 @@ export default function PreviredMutualPage() {
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
       toast.warning(
-        "Verifica manualmente la columna 12 (Tipo de Contrato) antes de subir el archivo: el sistema aún no mapea Indefinido / Plazo Fijo / Obra o Faena a los códigos oficiales Previred — se exporta un valor sin confirmar.",
+        "Revisa el archivo antes de subirlo: la columna 75 (institución de salud) queda en blanco para trabajadores Isapre — el sistema hoy solo distingue Fonasa/Isapre, no cuál Isapre. Complétala a mano antes de cargarlo a Previred.",
         { duration: 10000 },
       );
     } catch (err) {
@@ -363,7 +392,7 @@ export default function PreviredMutualPage() {
                     { label: "Fondo de Pensiones (AFP)", value: summary.totalAFP },
                     { label: "Instituciones de Salud (Salud 7%)", value: summary.totalSalud },
                     { label: "Seguro Cesantía (AFC Trab. + Emp.)", value: summary.totalCesantia },
-                    { label: "Seguro Accidentes (Mutual 0.93% base)", value: summary.totalMutual },
+                    { label: `Seguro Accidentes (Mutual ${(calcularTasaMutualTotal(tasaMutualAdicional) * 100).toFixed(2)}%)`, value: summary.totalMutual },
                     { label: "Seguro Invalidez y Sobrevivencia (1.62%)", value: summary.totalSIS },
                   ].map((item, i) => (
                     <div key={i} className="flex justify-between items-center p-4 border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
@@ -386,11 +415,30 @@ export default function PreviredMutualPage() {
                   <ShieldAlert size={16} strokeWidth={2.5} /> Detalle Mutual
                 </h3>
                 <p className="text-[13px] text-[var(--text-secondary)] font-medium mb-4 leading-relaxed">
-                  La Tasa de Cotización Básica es del 0.93% de las remuneraciones imponibles. La cotización adicional dependerá de la siniestralidad.
+                  La Tasa de Cotización Básica es del {(TASA_MUTUAL_BASICA * 100).toFixed(2)}% de las remuneraciones imponibles. La cotización adicional (DS 67) depende de la siniestralidad de TU empresa — configúrala aquí cuando tu mutualidad te la informe.
                 </p>
+                <div className="space-y-2 mb-3">
+                  <label className="text-[11px] font-bold text-[var(--text-muted)] block">
+                    Tasa adicional diferenciada (%)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={TASA_MUTUAL_ADICIONAL_TOPE * 100}
+                    step={0.01}
+                    value={Number((tasaMutualAdicional * 100).toFixed(2))}
+                    onChange={(e) => setTasaMutualAdicional(Math.max(0, Number(e.target.value)) / 100)}
+                    className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2 text-sm font-bold outline-none focus:border-[var(--primary)]"
+                  />
+                  <span className="text-[10px] text-[var(--text-muted)] block">
+                    Referencial construcción: {(TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL * 100).toFixed(1)}% — NO es un valor legal fijo, es solo un supuesto de partida.
+                  </span>
+                </div>
                 <div className="flex items-center gap-3 bg-amber-500/10 p-3 rounded-xl border border-amber-500/20 text-amber-600 text-[12px] font-bold">
                   <AlertCircle size={16} strokeWidth={2.5} />
-                  <span>Tasa actual: 0.93% + 0.00%</span>
+                  <span>
+                    Tasa actual: {(TASA_MUTUAL_BASICA * 100).toFixed(2)}% + {(tasaMutualAdicional * 100).toFixed(2)}%
+                  </span>
                 </div>
               </div>
 
@@ -410,10 +458,33 @@ export default function PreviredMutualPage() {
                 <div className="flex items-start gap-3 bg-red-500/10 p-3 rounded-xl border border-red-500/20 text-red-600 text-[11px] font-bold mt-4">
                   <AlertCircle size={16} strokeWidth={2.5} className="flex-shrink-0 mt-0.5" />
                   <span>
-                    La columna 12 (Tipo de Contrato) se exporta sin confirmar contra el instructivo oficial de Previred —
-                    revísala y corrígela manualmente en el archivo antes de subirlo, o consulta con tu contador/gestor Previred.
+                    Trabajadores con previsión Isapre salen con la columna 75 (institución de salud) en blanco —
+                    el sistema no registra CUÁL Isapre, solo si es Isapre o Fonasa. Complétala a mano antes de subir el archivo.
                   </span>
                 </div>
+              </div>
+
+              {/* Actividad Económica SII */}
+              <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[2rem] p-6 shadow-sm">
+                <h3 className="text-[12px] font-extrabold uppercase tracking-[0.1em] text-[var(--text-primary)] mb-3">
+                  Actividad Económica (SII)
+                </h3>
+                {actividadSII?.codigo ? (
+                  <>
+                    <p className="text-2xl font-black font-mono text-[var(--text-primary)]">{actividadSII.codigo}</p>
+                    <p className="text-[12px] text-[var(--text-secondary)] mt-1">
+                      {actividadSII.origen === "empresa" ? "Definida a nivel de empresa (Mi Empresa → Perfil)." : "Definida en la obra."}
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-[12px] text-[var(--text-secondary)]">
+                    Sin código configurado — complétalo en Mi Empresa → Perfil.
+                  </p>
+                )}
+                <p className="text-[11px] text-[var(--text-muted)] mt-3 leading-relaxed">
+                  Informativo: el archivo Previred de 105 columnas no tiene un campo para este dato (verificado contra el
+                  layout oficial), así que no se incluye en el TXT descargado.
+                </p>
               </div>
             </div>
           </div>

@@ -58,6 +58,13 @@ type Tab = "dashboard" | "qr" | "capataz" | "exportar";
 interface ProyectoOption {
   id: string;
   nombre: string;
+  /**
+   * RUT de la obra ante la DT (Proyecto.rutObra), cuando la obra lo declara
+   * con RUT propio en vez de bajo el RUT de la empresa. Agregado 2026-08-21
+   * — antes el export de fiscalización DT solo conocía el `id` interno del
+   * proyecto, que la Dirección del Trabajo no reconoce como identificador.
+   */
+  rutObra?: string;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -241,7 +248,11 @@ export default function TabReporteGlobal() {
       .listByOrganization(orgId)
       .then((proyectos) =>
         setProyectos(
-          proyectos.map((p) => ({ id: p.id, nombre: p.nombre })),
+          proyectos.map((p) => ({
+            id: p.id,
+            nombre: p.nombre,
+            rutObra: typeof (p as { rutObra?: unknown }).rutObra === "string" ? (p as { rutObra?: string }).rutObra : undefined,
+          })),
         ),
       )
       .catch(() => {});
@@ -381,15 +392,46 @@ export default function TabReporteGlobal() {
   };
 
   // ── Export ──────────────────────────────────────────────────────────────────
+  /**
+   * Filtro de proyecto(s) a exportar — RUT de obra como alternativa al
+   * `proyectoId` interno (auditoría 2026-08-21).
+   *
+   * La Dirección del Trabajo fiscaliza por OBRA (identificada por su RUT
+   * propio, `Proyecto.rutObra`), no por el id interno del ERP. Cuando el
+   * proyecto seleccionado tiene RUT de obra, se incluyen TODOS los proyectos
+   * de la organización que comparten ese mismo RUT (una obra grande puede
+   * estar modelada como varios proyectos internos — fases, contratos — bajo
+   * el mismo RUT ante la DT), así el export cubre la obra completa y no solo
+   * el proyecto interno elegido. Si el proyecto no tiene RUT de obra propio
+   * (lo habitual: se declara bajo el RUT de la empresa), el filtro sigue
+   * siendo exactamente el `proyectoId` interno, como antes.
+   */
+  const resolverProyectosFiltro = useCallback((): {
+    proyectoIds: string[] | undefined;
+    rutObra: string | undefined;
+  } => {
+    if (!proyectoFiltro) return { proyectoIds: undefined, rutObra: undefined };
+    const seleccionado = proyectos.find((p) => p.id === proyectoFiltro);
+    if (seleccionado?.rutObra) {
+      const hermanos = proyectos
+        .filter((p) => p.rutObra === seleccionado.rutObra)
+        .map((p) => p.id);
+      return { proyectoIds: hermanos, rutObra: seleccionado.rutObra };
+    }
+    return { proyectoIds: [proyectoFiltro], rutObra: undefined };
+  }, [proyectoFiltro, proyectos]);
+
   const handleExport = async () => {
     if (!orgId) return;
     setExportando(true);
     try {
+      const { proyectoIds, rutObra } = resolverProyectosFiltro();
       const rows = await asistenciaRepository.generarExportDT(
         orgId,
         fecha,
         fecha,
-        proyectoFiltro || undefined,
+        proyectoIds,
+        rutObra,
       );
       downloadCSV(arrayToCSV(rows), `asistencia_DT_${fecha}.csv`);
     } catch (e) {
@@ -1746,11 +1788,29 @@ export default function TabReporteGlobal() {
                       {proyectos.map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.nombre}
+                          {p.rutObra ? ` (RUT obra: ${p.rutObra})` : ""}
                         </option>
                       ))}
                     </select>
                   </div>
                 </div>
+                {(() => {
+                  const { proyectoIds, rutObra } = resolverProyectosFiltro();
+                  if (!rutObra) return null;
+                  return (
+                    <p
+                      style={{
+                        fontSize: 11,
+                        color: "var(--text-muted)",
+                        marginTop: -12,
+                        marginBottom: 20,
+                      }}
+                    >
+                      Filtrando por RUT de obra {rutObra} — incluye {proyectoIds?.length ?? 0}{" "}
+                      proyecto(s) interno(s) que comparten ese RUT.
+                    </p>
+                  );
+                })()}
                 <div
                   style={{
                     background: "var(--bg-elevated)",
