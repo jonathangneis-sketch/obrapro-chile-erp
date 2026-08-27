@@ -1,10 +1,17 @@
 # OBRAPRO - MASTER STATE (BASELINE & ROADMAP)
 
-## 1. ESTADO ACTUAL (Actualizado 2026-08-11)
+## 1. ESTADO ACTUAL (Actualizado 2026-08-18)
 ObraPro se encuentra en un estado de refactorización progresiva (P1 - Application Layer). 
-- **Tests**: 526/526 exitosos.
-- **TypeScript**: 0 errores.
+- **Tests**: 698/700 exitosos (verificado con `npm ci` + `vitest run`).
+  Los 2 fallos son anteriores y están documentados en `docs/PORTAL_TRABAJADOR.md` §8:
+  la colección `recursos` no tiene regla en `firestore.rules`, y la firma XML del SII
+  usa una API de `xml-crypto` que la versión instalada ya no acepta.
+- **TypeScript**: 0 errores en todo el proyecto.
 - **Motores Normativos**: 32 (Intactos).
+- **Portal del Trabajador**: implementado (ago-2026). Emisión server-side de liquidaciones
+  con PDF archivado, sello de integridad y envío automático al trabajador; portal
+  self-service con Firebase Auth real y firma "recibí conforme". Ver
+  `docs/PORTAL_TRABAJADOR.md`.
 - **Problema Estructural Principal**: Alta dependencia de `UI → Repository` sin pasar por servicios de dominio, lo cual impide consistencia transaccional y escalabilidad.
 
 ### 1.1 Mapeo de Acoplamiento UI → Repository
