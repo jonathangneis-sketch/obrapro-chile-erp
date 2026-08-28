@@ -1,6 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 import type { RolObrasPro } from "@/types/core";
+import {
+  checkRateLimit,
+  getClientIp,
+  RATE_LIMIT_CONFIGS,
+} from "@/lib/infrastructure/rateLimiter";
+import {
+  handleApiError,
+  badRequest,
+  unauthorized,
+  forbidden,
+  tooManyRequests,
+} from "@/lib/infrastructure/apiError";
 
 const ROLES_PERMITIDOS: RolObrasPro[] = [
   "ADMIN",
@@ -18,68 +30,100 @@ const ROLES_PERMITIDOS: RolObrasPro[] = [
 /** Roles que pueden invitar a otros miembros */
 const ROLES_PUEDEN_INVITAR: RolObrasPro[] = ["SUPER_ADMIN", "ADMIN"];
 
+/** RFC 5321 */
+const EMAIL_REGEX = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{1,63}$/;
+
+/** Limpia un string de caracteres de control y lo trunca al máximo permitido. */
+function sanitizeString(value: unknown, maxLen: number): string {
+  if (typeof value !== "string") return "";
+  return value.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, "").slice(0, maxLen).trim();
+}
+
+/**
+ * Extrae y verifica el Authorization Bearer token.
+ * Retorna el uid y organizationId del claim si es válido.
+ */
+async function verifyBearer(
+  request: NextRequest,
+): Promise<
+  | { ok: true; uid: string; organizationId: string }
+  | { ok: false; response: NextResponse }
+> {
+  const authHeader = request.headers.get("Authorization") ?? "";
+  if (!authHeader.startsWith("Bearer ")) {
+    return { ok: false, response: unauthorized() };
+  }
+  const idToken = authHeader.slice(7);
+  try {
+    const decoded = await adminAuth().verifyIdToken(idToken);
+    const uid = decoded.uid;
+    const organizationId = decoded.organizationId as string | undefined;
+    if (!organizationId) {
+      return { ok: false, response: forbidden("Sin organización activa") };
+    }
+    return { ok: true, uid, organizationId };
+  } catch {
+    return { ok: false, response: unauthorized("Token inválido o expirado") };
+  }
+}
+
 /**
  * GET /api/org/invitations
  * Lista invitaciones pendientes de la organización del usuario.
  * Auth: header `Authorization: Bearer <idToken>`
+ * Rate limit: 30 req/min por IP
  */
 export async function GET(request: NextRequest) {
-  const authHeader = request.headers.get("Authorization") ?? "";
-  if (!authHeader.startsWith("Bearer ")) {
-    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
-  }
-  const idToken = authHeader.slice(7);
-
-  let uid: string;
-  let organizationId: string | undefined;
-  try {
-    const decoded = await adminAuth().verifyIdToken(idToken);
-    uid = decoded.uid;
-    organizationId = decoded.organizationId as string | undefined;
-  } catch {
-    return NextResponse.json({ error: "Token inválido" }, { status: 401 });
-  }
-
-  if (!organizationId) {
-    return NextResponse.json(
-      { error: "Sin organización activa" },
-      { status: 403 },
-    );
-  }
-
-  const orgSnap = await adminDb()
-    .collection("organizaciones")
-    .doc(organizationId)
-    .get();
-  if (!orgSnap.exists) {
-    return NextResponse.json(
-      { error: "Organización no encontrada" },
-      { status: 404 },
-    );
-  }
-  const members = (orgSnap.data()?.members ?? {}) as Record<string, string>;
-  if (!members[uid]) {
-    return NextResponse.json({ error: "No autorizado" }, { status: 403 });
-  }
-
-  const snap = await adminDb()
-    .collection("invitaciones")
-    .where("organizationId", "==", organizationId)
-    .where("estado", "==", "pendiente")
-    .get();
-
-  const invitaciones = snap.docs.map((d) => {
-    const v = d.data();
-    return {
-      id: d.id,
-      email: (v.email as string) ?? "",
-      rol: (v.rol as string) ?? "ADMIN",
-      expiresAt: (v.expiresAt as string | undefined) ?? null,
-      // token NUNCA se expone al cliente
-    };
+  const ip = getClientIp(request);
+  const rl = await checkRateLimit(`invitations:get:${ip}`, {
+    ...RATE_LIMIT_CONFIGS.DEFAULT,
+    maxRequests: 30,
   });
+  if (!rl.allowed) {
+    return tooManyRequests(Math.ceil(rl.resetInMs / 1000));
+  }
 
-  return NextResponse.json({ invitaciones });
+  const auth = await verifyBearer(request);
+  if (!auth.ok) return auth.response;
+  const { uid, organizationId } = auth;
+
+  try {
+    // Verificar membresía real contra Firestore (doble check — el claim
+    // puede estar levemente desactualizado si hubo un cambio de rol reciente)
+    const orgSnap = await adminDb()
+      .collection("organizaciones")
+      .doc(organizationId)
+      .get();
+    if (!orgSnap.exists) {
+      return NextResponse.json({ error: "Organización no encontrada" }, { status: 404 });
+    }
+    const members = (orgSnap.data()?.members ?? {}) as Record<string, string>;
+    if (!members[uid]) {
+      return forbidden("No perteneces a esta organización");
+    }
+
+    const snap = await adminDb()
+      .collection("invitaciones")
+      .where("organizationId", "==", organizationId)
+      .where("estado", "==", "pendiente")
+      .get();
+
+    const invitaciones = snap.docs.map((d) => {
+      const v = d.data();
+      return {
+        id: d.id,
+        email: (v.email as string) ?? "",
+        rol: (v.rol as string) ?? "ADMIN",
+        rolAplicacion: (v.rolAplicacion as string) ?? undefined,
+        expiresAt: (v.expiresAt as string | undefined) ?? null,
+        // token NUNCA se expone al cliente
+      };
+    });
+
+    return NextResponse.json({ invitaciones });
+  } catch (error) {
+    return handleApiError("invitations/list", error, request);
+  }
 }
 
 /**
@@ -87,79 +131,59 @@ export async function GET(request: NextRequest) {
  * Genera una nueva invitación para la organización.
  * Body: { rol: RolObrasPro, email?: string }
  * Auth: header `Authorization: Bearer <idToken>`
+ * Rate limit: 10 req/min por IP
  */
 export async function POST(request: NextRequest) {
-  const authHeader = request.headers.get("Authorization") ?? "";
-  if (!authHeader.startsWith("Bearer ")) {
-    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
-  }
-  const idToken = authHeader.slice(7);
-
-  let uid: string;
-  let organizationId: string | undefined;
-  let callerRole: string | undefined;
-  try {
-    const decoded = await adminAuth().verifyIdToken(idToken);
-    uid = decoded.uid;
-    organizationId = decoded.organizationId as string | undefined;
-    callerRole = decoded.role as string | undefined;
-  } catch {
-    return NextResponse.json({ error: "Token inválido" }, { status: 401 });
+  const ip = getClientIp(request);
+  const rl = await checkRateLimit(`invitations:post:${ip}`, RATE_LIMIT_CONFIGS.AUTH);
+  if (!rl.allowed) {
+    return tooManyRequests(Math.ceil(rl.resetInMs / 1000));
   }
 
-  if (!organizationId) {
-    return NextResponse.json(
-      { error: "Sin organización activa" },
-      { status: 403 },
-    );
-  }
+  const auth = await verifyBearer(request);
+  if (!auth.ok) return auth.response;
+  const { uid, organizationId } = auth;
 
-  // Solo SUPER_ADMIN y ADMIN pueden invitar
-  if (
-    !callerRole ||
-    !ROLES_PUEDEN_INVITAR.includes(callerRole as RolObrasPro)
-  ) {
+  // Solo SUPER_ADMIN y ADMIN pueden invitar — verificar claim primero,
+  // luego DB como fallback (claim puede estar levemente desactualizado)
+  const decoded = await adminAuth().getUser(uid);
+  const callerRole = (decoded.customClaims?.rolAplicacion as string | undefined) ??
+    (decoded.customClaims?.role as string | undefined);
+
+  if (!callerRole || !ROLES_PUEDEN_INVITAR.includes(callerRole as RolObrasPro)) {
     // Fallback: verificar en DB en caso de que el claim no esté actualizado
     const orgSnap = await adminDb()
       .collection("organizaciones")
       .doc(organizationId)
       .get();
     if (!orgSnap.exists) {
-      return NextResponse.json(
-        { error: "Organización no encontrada" },
-        { status: 404 },
-      );
+      return NextResponse.json({ error: "Organización no encontrada" }, { status: 404 });
     }
-    // Hogar canónico usuarios/, cae a users/ (legado) — mismo patrón que
-    // AuthContext.tsx (auditoría ago-2026, unificación de identidad).
     let userDoc = await adminDb().collection("usuarios").doc(uid).get();
     if (!userDoc.exists) {
       userDoc = await adminDb().collection("users").doc(uid).get();
     }
     const dbRole = userDoc.data()?.role as string | undefined;
     if (!dbRole || !ROLES_PUEDEN_INVITAR.includes(dbRole as RolObrasPro)) {
-      return NextResponse.json(
-        { error: "Permisos insuficientes para invitar miembros" },
-        { status: 403 },
-      );
+      return forbidden("Permisos insuficientes para invitar miembros");
     }
   }
 
   try {
-    const body = (await request.json()) as { rol?: string; email?: string };
-    const { rol = "GERENTE_PROYECTO", email = "" } = body;
+    const rawBody = (await request.json()) as Record<string, unknown>;
+    const rol = sanitizeString(rawBody.rol, 30) || "GERENTE_PROYECTO";
+    const email = sanitizeString(rawBody.email, 254).toLowerCase();
 
-    // Validar que el rol sea uno de los roles permitidos para invitar
     if (!ROLES_PERMITIDOS.includes(rol as RolObrasPro)) {
-      return NextResponse.json(
-        {
-          error: `Rol inválido. Valores aceptados: ${ROLES_PERMITIDOS.join(", ")}`,
-        },
-        { status: 400 },
+      return badRequest(
+        `Rol inválido. Valores aceptados: ${ROLES_PERMITIDOS.join(", ")}`,
       );
     }
+    if (email && !EMAIL_REGEX.test(email)) {
+      return badRequest("Formato de email inválido");
+    }
 
-    // Token criptográficamente seguro
+    // Token criptográficamente seguro (48 chars hex = 192 bits de entropía)
     const arr = new Uint8Array(24);
     crypto.getRandomValues(arr);
     const token = Array.from(arr)
@@ -180,15 +204,21 @@ export async function POST(request: NextRequest) {
       expiresAt: expiresAtIso,
     });
 
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-    const inviteUrl = `${baseUrl}/unirse?token=${token}`;
+    // Generar URL segura desde host real (no hardcoded localhost)
+    const appUrl =
+      process.env.NEXT_PUBLIC_APP_URL ??
+      (() => {
+        const host = request.headers.get("host") ?? "localhost:3000";
+        const proto = request.headers.get("x-forwarded-proto") ?? "https";
+        return `${proto}://${host}`;
+      })();
+    const inviteUrl = `${appUrl}/unirse?token=${token}`;
 
     let emailSent = false;
     if (email) {
       const { sendEmailInvitacion } =
         await import("@/lib/services/email/invitacion");
 
-      // Obtener el nombre de la organización para el correo
       const orgDoc = await adminDb()
         .collection("organizaciones")
         .doc(organizationId)
@@ -212,7 +242,6 @@ export async function POST(request: NextRequest) {
       emailSent,
     });
   } catch (error) {
-    console.error("Error creando invitación:", error);
-    return NextResponse.json({ error: "Error interno" }, { status: 500 });
+    return handleApiError("invitations/create", error, request);
   }
 }

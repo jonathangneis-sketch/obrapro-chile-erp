@@ -7,6 +7,7 @@ import {
   RATE_LIMIT_CONFIGS,
 } from "@/lib/infrastructure/rateLimiter";
 import { registrarAuditoria } from "@/lib/services/auditLogService";
+import { handleApiError, tooManyRequests } from "@/lib/infrastructure/apiError";
 
 // Mensaje genérico para evitar enumeración de tokens.
 const ERR_INVALID = { error: "Invitación inválida o expirada" } as const;
@@ -34,13 +35,7 @@ export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
   const rl = await checkRateLimit(`join:${ip}`, RATE_LIMIT_CONFIGS.AUTH);
   if (!rl.allowed) {
-    return NextResponse.json(
-      { error: "Demasiados intentos. Espera un momento." },
-      {
-        status: 429,
-        headers: { "Retry-After": String(Math.ceil(rl.resetInMs / 1000)) },
-      },
-    );
+    return tooManyRequests(Math.ceil(rl.resetInMs / 1000));
   }
 
   try {
@@ -158,10 +153,6 @@ export async function POST(request: NextRequest) {
         "Te uniste a la organización. Refresca el token con getIdToken(true).",
     });
   } catch (error) {
-    console.error("Error aceptando invitación:", error);
-    return NextResponse.json(
-      { error: "Error interno al aceptar la invitación" },
-      { status: 500 },
-    );
+    return handleApiError("org/join", error, request);
   }
 }

@@ -728,6 +728,34 @@ service cloud.firestore {
       allow write: if false; // Solo Admin SDK escribe logs (usualmente)
     }
 
+    // ── invitaciones — acceso exclusivo Admin SDK ─────────────────────────────
+    //
+    // La colección `invitaciones` se usa para el flujo de invitar/aceptar
+    // miembros. TODO el acceso legítimo ocurre server-side con Admin SDK:
+    //   - Crear:   POST /api/org/invite      (Admin SDK, verifica owner/editor)
+    //   - Listar:  GET  /api/org/invitations (Admin SDK, verifica miembro)
+    //   - Preview: GET  /api/org/invite/preview (Admin SDK, solo campos públicos)
+    //   - Aceptar: POST /api/org/join        (Admin SDK, verifica token + uid)
+    //   - Revocar: POST /api/org/invitations/revoke (Admin SDK, verifica owner/editor)
+    //
+    // ⚠ Hallazgo seg. (ago-2026): sin esta regla explícita la colección caía
+    // al fallback `deny all` de abajo — protegida por ACCIDENTE, no por diseño.
+    // Si el orden de los `match` cambiara o se añadiera un catch-all más amplio,
+    // la protección desaparecería silenciosamente. Una regla explícita `if false`
+    // es fail-closed por diseño: cualquier path que calce aquí queda denegado
+    // sin importar qué otros `match` existan.
+    //
+    // El token de invitación es un UUID v4 (128 bits de entropía), imposible de
+    // adivinar por fuerza bruta. Aun así, denegar la lectura directa garantiza
+    // que ningún dato de `invitaciones` (email del invitado, organizationId,
+    // rolAplicacion) sea accesible vía Firestore SDK desde el navegador.
+    match /invitaciones/{invitacionId} {
+      allow read:   if false; // Solo Admin SDK vía /api/org/invite/preview
+      allow create: if false; // Solo Admin SDK vía /api/org/invite
+      allow update: if false; // Solo Admin SDK vía /api/org/join y /api/org/invitations/revoke
+      allow delete: if false; // Nunca borrar — solo marcar estado (trazabilidad)
+    }
+
     // ── Fallback: denegar todo lo demás ──────────────────────────────────────
 
     match /{document=**} {
