@@ -45,7 +45,11 @@ const CAUSAL_LABEL: Record<Finiquito["causal"], string> = {
 
 const fmt = (n: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
 
-async function exportarFiniquitoPDF(finiquito: Finiquito) {
+import { organizacionService } from "@/lib/services/organizacionService";
+import type { Trabajador } from "@/types/rrhh";
+import type { Organizacion } from "@/types/organizacion";
+
+async function exportarFiniquitoPDF(finiquito: Finiquito, org: Organizacion, trabajador: Trabajador) {
   const { default: jsPDF } = await import("jspdf");
   const doc = new jsPDF({ unit: "mm", format: "letter" });
   
@@ -67,9 +71,9 @@ async function exportarFiniquitoPDF(finiquito: Finiquito) {
 
   const getF = (t: any) => t?.toDate ? t.toDate().toLocaleDateString("es-CL") : (t ? new Date(t).toLocaleDateString("es-CL") : "N/A");
 
-  doc.text(`En Santiago, a ${getF(new Date())}, entre OBJETIVO PRO SPA, RUT 76.543.210-K,`, margin, y); y += lineSpacing;
-  doc.text(`representada por su Gerente General, en adelante "el Empleador", y`, margin, y); y += lineSpacing;
-  doc.text(`el trabajador con ID interno ${finiquito.trabajadorId}, en adelante "el Trabajador",`, margin, y); y += lineSpacing;
+  doc.text(`En Santiago, a ${getF(new Date())}, entre ${(org?.razonSocial || "LA EMPRESA").toUpperCase()}, RUT ${org?.rut || "N/A"},`, margin, y); y += lineSpacing;
+  doc.text(`representada por su Representante Legal, en adelante "el Empleador", y`, margin, y); y += lineSpacing;
+  doc.text(`el trabajador ${trabajador.nombres} ${trabajador.apellidos} (RUT ${trabajador.rut}), en adelante "el Trabajador",`, margin, y); y += lineSpacing;
   doc.text(`se ha acordado el siguiente finiquito:`, margin, y); y += lineSpacing * 2;
 
   doc.setFont("helvetica", "bold"); doc.text("PRIMERO: Causales y Fecha.", margin, y); y += lineSpacing;
@@ -107,7 +111,7 @@ async function exportarFiniquitoPDF(finiquito: Finiquito) {
     doc.text(`Fecha: ${new Date(finiquito.firmadaEn).toLocaleString("es-CL")}`, 150, y+8, { align: "center" });
   }
 
-  doc.save(`Finiquito_${finiquito.trabajadorId}.pdf`);
+  doc.save(`Finiquito_${trabajador.rut}.pdf`);
 }
 
 function FiniquitosModule() {
@@ -118,13 +122,26 @@ function FiniquitosModule() {
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [showMasivo, setShowMasivo] = useState(false);
+  const [organizacion, setOrganizacion] = useState<Organizacion | null>(null);
+  const [trabajadoresMap, setTrabajadoresMap] = useState<Record<string, Trabajador>>({});
 
   const cargar = useCallback(async () => {
     if (authLoading || !organizationId || isAnonymous) return;
     setLoading(true);
     try {
-      const data = await rrhhDocumentosApplicationService.listFiniquitos<Finiquito>(organizationId);
+      const [data, org, trabs] = await Promise.all([
+        rrhhDocumentosApplicationService.listFiniquitos<Finiquito>(organizationId),
+        organizacionService.obtener(organizationId),
+        rrhhDocumentosApplicationService.listTrabajadores(organizationId)
+      ]);
       setFiniquitos(data);
+      if (org) setOrganizacion(org);
+      
+      const tMap: Record<string, Trabajador> = {};
+      for (const t of trabs) {
+        tMap[t.id] = t;
+      }
+      setTrabajadoresMap(tMap);
     } catch (error) {
       console.error("Error cargando finiquitos:", error);
       toast.error("No se pudieron cargar los finiquitos.");
@@ -247,60 +264,80 @@ function FiniquitosModule() {
             <tbody>
               {loading && (
                 <tr>
-                  <td colSpan={5} className="px-6 py-10 text-center text-[var(--text-muted)]">
+                  <td colSpan={6} className="px-6 py-10 text-center text-[var(--text-muted)]">
                     <Loader2 size={18} className="animate-spin inline-block mr-2" />
                     Cargando finiquitos...
                   </td>
                 </tr>
               )}
-              {!loading && filtered.map((f) => (
-                <tr key={f.id} className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
-                  <td className="px-6 py-4 text-[12px] font-mono text-[var(--text-secondary)]">{f.trabajadorId}</td>
-                  <td className="px-6 py-4 text-[12px] font-semibold text-[var(--text-primary)]">{CAUSAL_LABEL[f.causal]}</td>
-                  <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono">
-                    {f.fechaTermino?.toDate().toLocaleDateString("es-CL")}
-                  </td>
-                  <td className="px-6 py-4 text-[12px] text-emerald-500 font-bold font-mono">{fmt(f.total)}</td>
-                  <td className="px-6 py-4">
-                    <span className={`px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.05em] rounded-md border ${
-                      f.firmado
-                        ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
-                        : "bg-amber-500/10 text-amber-600 border-amber-500/20"
-                    }`}>
-                      {f.firmado ? "Firmado" : "Pendiente Firma"}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-2 justify-end">
-                      <button 
-                        onClick={() => exportarFiniquitoPDF(f)}
-                        title="Descargar PDF"
-                        className="p-1.5 rounded-md hover:bg-blue-50 text-blue-600 transition-colors"
-                      >
-                        <Download size={16}/>
-                      </button>
-                      {!f.firmado && !f.firmadaEn && (
-                        // Igual que en Contratos: este botón respondía "Notificación de
-                        // firma enviada" sin enviar nada. En un finiquito el engaño es más
-                        // caro — la ratificación ante ministro de fe (Art. 177 CT) es un
-                        // trámite con plazos. Se deshabilita y se explica.
-                        <button
-                          disabled
-                          title="Envío para firma no disponible: aún no hay integración de firma electrónica. Descarga el PDF y ratifícalo ante ministro de fe (Art. 177 CT)."
-                          className="p-1.5 rounded-md text-[var(--text-muted)] opacity-40 cursor-not-allowed"
+              {!loading && filtered.map((f) => {
+                const trabajador = trabajadoresMap[f.trabajadorId];
+                const nombreMostrar = trabajador ? `${trabajador.nombres} ${trabajador.apellidos}` : f.trabajadorId;
+                
+                return (
+                  <tr key={f.id} className="group border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
+                    <td className="px-6 py-4">
+                      <p className="text-[13px] font-bold text-[var(--text-primary)] group-hover:text-[var(--primary)] transition-colors">
+                        {nombreMostrar}
+                      </p>
+                    </td>
+                    <td className="px-6 py-4 text-[12px] font-semibold text-[var(--text-primary)]">{CAUSAL_LABEL[f.causal]}</td>
+                    <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono">
+                      {f.fechaTermino?.toDate().toLocaleDateString("es-CL")}
+                    </td>
+                    <td className="px-6 py-4 text-[12px] text-emerald-500 font-bold font-mono">{fmt(f.total)}</td>
+                    <td className="px-6 py-4">
+                      <span className={`px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.05em] rounded-md border ${
+                        f.firmado
+                          ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
+                          : "bg-amber-500/10 text-amber-600 border-amber-500/20"
+                      }`}>
+                        {f.firmado ? "Firmado" : "Pendiente Firma"}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-2 justify-end">
+                        <button 
+                          onClick={() => {
+                            if (!organizacion) {
+                              toast.error("Datos de organización no disponibles.");
+                              return;
+                            }
+                            const t = trabajadoresMap[f.trabajadorId];
+                            if (!t) {
+                              toast.error("Trabajador no encontrado.");
+                              return;
+                            }
+                            toast.promise(exportarFiniquitoPDF(f, organizacion, t), {
+                              loading: "Generando PDF...",
+                              success: "PDF descargado",
+                              error: "Error al generar",
+                            });
+                          }}
+                          title="Descargar PDF"
+                          className="p-1.5 rounded-md hover:bg-blue-50 text-blue-600 transition-colors"
                         >
-                          <Send size={16}/>
+                          <Download size={16}/>
                         </button>
-                      )}
-                      {(f.firmado || f.firmadaEn) && (
-                        <span title={`Firmado el ${f.firmadaEn ? new Date(f.firmadaEn).toLocaleDateString() : 'N/A'}`} className="p-1.5 text-emerald-500">
-                          <CheckCircle2 size={16}/>
-                        </span>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                        {!f.firmado && !f.firmadaEn && (
+                          <button
+                            disabled
+                            title="Envío para firma no disponible: aún no hay integración de firma electrónica. Descarga el PDF y ratifícalo ante ministro de fe (Art. 177 CT)."
+                            className="p-1.5 rounded-md text-[var(--text-muted)] opacity-40 cursor-not-allowed"
+                          >
+                            <Send size={16}/>
+                          </button>
+                        )}
+                        {(f.firmado || f.firmadaEn) && (
+                          <span title={`Firmado el ${f.firmadaEn ? new Date(f.firmadaEn).toLocaleDateString() : 'N/A'}`} className="p-1.5 text-emerald-500">
+                            <CheckCircle2 size={16}/>
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
           {!loading && filtered.length === 0 && (

@@ -134,7 +134,6 @@ export default function FinanzasHubPage() {
               links={[
                 { label: "Presupuestos", href: "/dashboard/finanzas/presupuestos", icon: <PieChart size={18} />, badge: "Control" },
                 { label: "Flujo de Caja", href: "/dashboard/finanzas/flujo-caja", icon: <LineChart size={18} />, badge: "Proyección" },
-                { label: "Control Center (CFO)", href: "/dashboard/finanzas/control-center", icon: <LayoutDashboard size={18} />, badge: "NUEVO" },
               ]}
             />
 

@@ -263,7 +263,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
     itemsDescuentosAdicionales: form.itemsDescuentosAdicionales,
     tasaAFP: tasaAFPInfo,
     tipoContrato: form.tipoContrato,
-    valorUF: valorUF || 38000,
+    valorUF: valorUF || 0, // El modal debe bloquear antes si es 0
     tasaMutualAdicional: form.tasaMutualAdicional,
     afiliadaCCAF: form.afiliadaCCAF,
     tasaCCAF: form.tasaCCAF,
@@ -637,15 +637,29 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
             </form>
 
             {/* FOOTER */}
-            <div className="bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] px-8 py-5 flex items-center justify-between shrink-0">
-              <p className="text-xs font-semibold text-[var(--text-muted)]">Verifica los datos antes de emitir la liquidación.</p>
-              <div className="flex gap-3">
-                <button type="button" onClick={onClose} className="px-6 py-2.5 text-[13px] font-bold text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] rounded-xl transition-all border border-transparent hover:border-[var(--border-default)]">
-                  Cancelar
-                </button>
-                <button type="submit" onClick={handleSubmit} disabled={saving || !form.trabajadorId || !tasaAFPInfo} className="flex items-center gap-2 px-8 py-2.5 text-[13px] font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-lg shadow-blue-600/20 transition-all disabled:opacity-50">
+            <div className="px-8 py-5 bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] flex items-center justify-between shrink-0">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-6 py-2.5 text-sm font-bold text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] border border-transparent hover:border-[var(--border-subtle)] rounded-xl transition-colors"
+              >
+                Cancelar
+              </button>
+              
+              <div className="flex items-center gap-3">
+                {!valorUF && (
+                  <span className="text-xs font-semibold text-rose-500 mr-2 flex items-center gap-1">
+                    <ShieldAlert size={14} /> UF no disponible — recarga la página
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={handleSubmit}
+                  disabled={saving || !valorUF || !form.trabajadorId || !tasaAFPInfo}
+                  className="px-8 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-bold rounded-xl shadow-[0_4px_12px_rgba(37,99,235,0.2)] hover:shadow-[0_4px_16px_rgba(37,99,235,0.3)] transition-all flex items-center gap-2"
+                >
                   {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-                  {saving ? "Emitiendo..." : "Emitir Liquidación Legal"}
+                  {saving ? "Emitiendo..." : "Emitir Liquidación"}
                 </button>
               </div>
             </div>

@@ -1,56 +1,45 @@
-'use client';
+"use client";
 
-import React from 'react';
-import dynamic from 'next/dynamic';
-import BudgetOverview from '@/components/finance/BudgetOverview';
-import ProjectsTable from '@/components/finance/ProjectsTable';
-import { kpis, cashflow, projects } from '@/mocks/finance';
+import React from "react";
+import Link from "next/link";
+import { ChevronRight, Construction } from "lucide-react";
 
-const CashflowChart = dynamic(() => import('@/components/finance/CashflowChart'), {
-  ssr: false,
-  loading: () => <div className="h-80 w-full animate-pulse bg-[var(--bg-subtle)] rounded-premium border border-[var(--border-subtle)]"></div>,
-});
-
-export default function FinanceDashboardPage() {
+export default function ControlCenterPage() {
   return (
-    <main className="p-6 md:p-10 max-w-7xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      
-      {/* Header */}
-      <header className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-black text-[var(--text-primary)]">
-            Centro de Control Financiero
-          </h1>
-          <p className="text-sm font-medium text-[var(--text-secondary)] mt-2">
-            Vista consolidada de Presupuesto Maestro y Flujo de Caja (CFO Level)
-          </p>
+    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] pb-24 font-sans animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="border-b border-[var(--border-default)] bg-[var(--bg-surface)]/80 backdrop-blur-md sticky top-0 z-40">
+        <div className="max-w-5xl mx-auto px-6 h-14 flex items-center gap-2 text-sm text-[var(--text-secondary)]">
+          <Link href="/dashboard/finanzas" className="hover:text-[var(--text-primary)] transition-colors">
+            Finanzas
+          </Link>
+          <ChevronRight size={14} />
+          <span className="text-[var(--text-primary)] font-semibold">Control Center</span>
         </div>
-        
-        <div className="flex items-center gap-3">
-          <button className="px-5 py-2.5 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors">
-            Descargar Reporte PDF
-          </button>
-          <button className="px-5 py-2.5 bg-blue-600 rounded-xl text-xs font-bold text-white shadow-lg shadow-blue-500/20 hover:bg-blue-500 transition-colors">
-            Aprobar Estados de Pago
-          </button>
-        </div>
-      </header>
+      </div>
 
-      {/* Overview KPIs */}
-      <section>
-        <BudgetOverview kpis={kpis} />
-      </section>
-
-      {/* Main Grid: Cashflow (2/3) + Projects (1/3) */}
-      <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 flex flex-col">
-          <CashflowChart series={cashflow} />
+      <main className="max-w-3xl mx-auto px-6 pt-16 text-center space-y-6">
+        <div className="flex justify-center mb-8">
+          <div className="w-24 h-24 rounded-full bg-blue-500/10 text-blue-500 flex items-center justify-center border border-blue-500/20 shadow-inner">
+            <Construction size={48} strokeWidth={1.5} />
+          </div>
         </div>
-        <div className="flex flex-col">
-          <ProjectsTable projects={projects} />
+        <h1 className="text-4xl font-black text-[var(--text-primary)]">
+          Control Center
+        </h1>
+        <p className="text-lg text-[var(--text-secondary)] leading-relaxed">
+          Próximamente. Estamos construyendo el puente entre los módulos de
+          Construcción, RRHH y Finanzas (Fase 4) para ofrecer una vista
+          consolidada del presupuesto maestro y flujo de caja a nivel CFO.
+        </p>
+        <div className="pt-8">
+          <Link
+            href="/dashboard/finanzas"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors shadow-sm"
+          >
+            Volver a Finanzas
+          </Link>
         </div>
-      </section>
-
-    </main>
+      </main>
+    </div>
   );
 }

@@ -41,7 +41,7 @@ export default function CostosPorObraPage() {
   const [liquidaciones, setLiquidaciones] = useState<LiquidacionSueldo[]>([]);
   const [trabajadores, setTrabajadores] = useState<Trabajador[]>([]);
   const [proyectos, setProyectos] = useState<ProjectRecord[]>([]);
-  const [valorUF, setValorUF] = useState<number>(38000);
+  const [valorUF, setValorUF] = useState<number | null>(null);
 
   useEffect(() => {
     obtenerIndicadoresChile()
@@ -117,8 +117,9 @@ export default function CostosPorObraPage() {
       c.totalCesantiaTrabajador += liq.descuentoSeguroCesantia || 0;
 
       // Calcular aportes del empleador (Mutual, SIS, Cesantía Empleador)
-      const baseCotizable = aplicarTopeImponible(liq.totalImponible, TOPE_IMPONIBLE_UF, valorUF);
-      const baseCotizableCesantia = aplicarTopeImponible(liq.totalImponible, TOPE_IMPONIBLE_CESANTIA_UF, valorUF);
+      const ufValue = valorUF ?? 0;
+      const baseCotizable = aplicarTopeImponible(liq.totalImponible, TOPE_IMPONIBLE_UF, ufValue);
+      const baseCotizableCesantia = aplicarTopeImponible(liq.totalImponible, TOPE_IMPONIBLE_CESANTIA_UF, ufValue);
       
       const cesantiaEmp = Math.round(baseCotizableCesantia * getTasaCesantiaEmpleador(liq.tipoContrato));
       const mutual = Math.round(baseCotizable * TASA_MUTUAL_BASICA);
@@ -137,6 +138,11 @@ export default function CostosPorObraPage() {
   const filtered = costos.filter(c => c.proyectoNombre.toLowerCase().includes(search.toLowerCase()));
 
   const handleExportarPDF = async () => {
+    if (!valorUF) {
+      toast.error("Imposible calcular topes imponibles: el valor de la UF no está disponible.");
+      return;
+    }
+    
     try {
       const { default: JsPDF } = await import("jspdf");
       // @ts-ignore
@@ -206,6 +212,9 @@ export default function CostosPorObraPage() {
           </h1>
           <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">
             Desglose de aportes patronales y retenciones a trabajadores por centro de costo
+            <span className="ml-2 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 text-xs font-semibold border border-blue-500/20">
+              UF del Día: {valorUF ? new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" }).format(valorUF) : "No disponible"}
+            </span>
           </p>
         </div>
         <div className="flex gap-3">
@@ -251,7 +260,7 @@ export default function CostosPorObraPage() {
           <p>
             Este reporte consolida las liquidaciones emitidas o pagadas. Incluye los descuentos efectuados al trabajador (AFP, Salud, AFC) y 
             los aportes de cargo exclusivo del empleador (Mutual {TASA_MUTUAL_BASICA * 100}%, SIS {TASA_SIS_EMPLEADOR * 100}%, AFC Empleador). 
-            Los topes imponibles (90 UF / 135.2 UF) se calculan usando el valor de la UF al día de hoy ({fmt(valorUF)}).
+            Los topes imponibles (90 UF / 135.2 UF) se calculan usando el valor de la UF al día de hoy ({valorUF ? fmt(valorUF) : "No disponible"}).
           </p>
         </div>
       </div>

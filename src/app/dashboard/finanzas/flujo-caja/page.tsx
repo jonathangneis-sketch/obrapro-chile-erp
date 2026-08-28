@@ -4,8 +4,10 @@ import { toast } from "sonner";
 import React, { useEffect, useState, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
+import { HRRepository } from "@/lib/repositories/HRRepository";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
 import type { FacturaFinanzas } from "@/lib/repositories/FinanzasRepository";
+import { calcularCostoEmpleador } from "@/lib/domain/hr/costoEmpleador";
 import { motion } from "framer-motion";
 import {
   AreaChart,
@@ -138,6 +140,7 @@ function FlujoCajaModule() {
   const { user, sesion } = useAuth();
   const [facturas, setFacturas] = useState<FacturaFinanzas[]>([]);
   const [loading, setLoading] = useState(true);
+  const [sinSueldoCount, setSinSueldoCount] = useState(0);
 
   // ── Fetch ──────────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -149,16 +152,51 @@ function FlujoCajaModule() {
     }
     const fetchData = async () => {
       try {
-        const [docs, trabajadores] = await Promise.all([
+        const hrRepo = new HRRepository();
+        const [docs, trabajadores, liquidaciones] = await Promise.all([
           finanzasApplicationService.listarFacturas(sesion.organizationId),
           FinanzasRepository.getTrabajadoresActivos(sesion.organizationId),
+          hrRepo.listLiquidaciones(sesion.organizationId),
         ]);
 
-        // Calcular nómina mensual
         let totalNomina = 0;
+        let countSinSueldo = 0;
+
+        // Mapear la última liquidación de cada trabajador (ordenadas por periodo desc en repo)
+        const liquidacionesPorTrabajador = new Map<string, any>();
+        for (const liq of liquidaciones) {
+          if (!liquidacionesPorTrabajador.has(liq.trabajadorId)) {
+            liquidacionesPorTrabajador.set(liq.trabajadorId, liq);
+          }
+        }
+
         trabajadores.forEach((t) => {
-          totalNomina += t.sueldoBase ?? 0;
+          const ultimaLiq = liquidacionesPorTrabajador.get(t.id);
+          
+          let imponible = 0;
+          let noImponible = 0;
+
+          if (ultimaLiq) {
+            imponible = ultimaLiq.totalImponible;
+            noImponible = ultimaLiq.totalNoImponible ?? 0;
+          } else if (t.sueldoBase) {
+            imponible = t.sueldoBase;
+          } else {
+            countSinSueldo++;
+          }
+
+          if (imponible > 0 || noImponible > 0) {
+            const costo = calcularCostoEmpleador({
+              totalImponible: imponible,
+              totalNoImponible: noImponible,
+              // @ts-ignore - The repository might not include it in the stripped type, default to indefinido
+              tipoContrato: (t as any).tipoContrato || "indefinido",
+            });
+            totalNomina += costo.costoTotalEmpleador;
+          }
         });
+
+        setSinSueldoCount(countSinSueldo);
 
         // Inyectar nómina como facturas virtuales (egresos) para fin de este mes y fin del próximo
         if (totalNomina > 0) {
@@ -174,11 +212,12 @@ function FlujoCajaModule() {
             numeroFactura: "N/A",
             entidad: "Nómina de Trabajadores (RRHH)",
             tipo: "Recibida",
-            monto: totalNomina * 1.25,
+            monto: totalNomina,
             fechaEmision: hoy.toISOString().slice(0, 10),
             fechaVencimiento: finMesActual.toISOString().slice(0, 10),
             estado: "Pendiente",
-          });
+            esProyectado: true, // Marcado
+          } as any);
           const finMesProximo = new Date(
             hoy.getFullYear(),
             hoy.getMonth() + 2,
@@ -190,11 +229,12 @@ function FlujoCajaModule() {
             numeroFactura: "N/A",
             entidad: "Nómina de Trabajadores (RRHH)",
             tipo: "Recibida",
-            monto: totalNomina * 1.25,
+            monto: totalNomina,
             fechaEmision: hoy.toISOString().slice(0, 10),
             fechaVencimiento: finMesProximo.toISOString().slice(0, 10),
             estado: "Pendiente",
-          });
+            esProyectado: true, // Marcado
+          } as any);
         }
 
         setFacturas(docs);
@@ -353,6 +393,15 @@ function FlujoCajaModule() {
           Proyección global de ingresos y egresos (Incluye Nómina de RRHH
           proyectada)
         </p>
+
+        {sinSueldoCount > 0 && (
+          <div className="mt-4 p-3 bg-amber-500/10 border border-amber-500/20 rounded-lg flex items-center gap-3">
+            <AlertTriangle size={16} className="text-amber-600" />
+            <p className="text-xs font-semibold text-amber-700 m-0">
+              {sinSueldoCount} trabajador{sinSueldoCount === 1 ? "" : "es"} sin sueldo registrado — la proyección de nómina no {sinSueldoCount === 1 ? "lo" : "los"} incluye.
+            </p>
+          </div>
+        )}
       </motion.div>
 
       {/* ── Resumen proyectado (2 cards) ─────────────────────────────────── */}

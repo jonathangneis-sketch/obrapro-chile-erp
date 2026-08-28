@@ -520,7 +520,13 @@ function LiquidacionesInner() {
     // sueldo base solo), a diferencia del modal individual. Dos trabajadores
     // con los mismos datos podían terminar con cifras distintas según por
     // dónde se emitiera la liquidación — ya no.
-    const uf = valorUF || 38000;
+    if (!valorUF) {
+      toast.error("No se puede cerrar nómina: UF del día no disponible. Intenta en unos minutos.", { id: toastId });
+      setSaving(false);
+      return;
+    }
+
+    const uf = valorUF;
     const organizationId = sesion.organizationId;
 
     // Resultado POR ÍTEM, no un try/catch alrededor de todo el for: si un
