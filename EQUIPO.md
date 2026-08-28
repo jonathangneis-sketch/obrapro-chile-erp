@@ -58,6 +58,22 @@ comandos de git** sobre el repo montado. Git es trabajo de terminal.
 
 Si aparece el atasco: `rm -f .git/index.lock` desde la terminal.
 
+### Cuidado con el sandbox de Cowork
+
+Cowork trabaja sobre una **copia** del repo en la nube. Esa copia no se entera
+de lo que Claude Code o Antigravity escriben en el disco. Si audita sin
+refrescar, reporta como cierto un estado que ya no existe.
+
+Ya pasó dos veces en este proyecto: primero dijo que `historial`, `solicitudes`
+y `mas` del portal no existían (existían), y después corrigió a Antigravity
+diciendo que `HrAlertsPanel` seguía con datos falsos (llevaba días conectado a
+`/api/rrhh/vencimientos`).
+
+**Antes de afirmar nada sobre un archivo, Cowork lo vuelve a traer del disco y
+compara la fecha de modificación.** Un `mtime` viejo significa que nadie lo
+tocó; uno de hoy, que hay que leer la versión nueva antes de opinar. Sin ese
+paso, el informe no se emite.
+
 ---
 
 ## Reglas duras que salieron de la auditoría
@@ -96,6 +112,30 @@ por organización.
 Aceptar el tenant desde el cuerpo de la petición permite pedir datos de otra
 empresa. Ya se corrigió una vez en Previred y otra en la ruta de facturación.
 
+### 4. Un botón que no escribe, no existe
+
+Apareció cuatro veces el mismo patrón: un `onClick` que hace
+`toast.success("...guardado")` y cierra el modal, sin llamar a nada. Encontrados
+y corregidos en "Crear Contrato", "Guardar Cierre Semanal" y "Exportar"; el
+`setTimeout` de 1,5 s incluso simulaba la latencia.
+
+Es peor que un botón deshabilitado: el usuario cree que hizo el trámite. Si la
+escritura todavía no existe, el botón se deshabilita y dice por qué.
+
+### 5. Antes de escribir un documento cerrado, léelo
+
+Un id determinístico (`${trabajadorId}_${periodo}`) evita duplicados, pero con
+`set()` sin `merge` convierte cada re-guardado en una sobrescritura total.
+Así "Cerrar Nómina" borraba la firma electrónica del trabajador y el hash del
+PDF de un mes ya emitido.
+
+Liquidaciones, contratos, finiquitos y facturas son documentos que se cierran.
+Antes de escribir encima: leer, y rechazar si ya está firmado, emitido o pagado.
+La regla vive en `lib/domain` y con test —`liquidacionCerrada.ts`— no como un
+`if` dentro del repositorio: la misma pregunta la hacen el cierre, la emisión y
+cualquier corrección futura.
+
+
 ---
 
 ## Estado y asignación actual
@@ -106,10 +146,42 @@ Plan completo en el informe **Ruta a Producción**. Fases:
 |---|---|---|
 | 0 · Fundaciones | Admin SDK en rutas de servidor, auth real en facturación, menú | ✅ Hecha (Cowork) |
 | 1 · Quitar cifras falsas | Liquidación inventada, factor 1,25, UF fija, Control Center, RUT del finiquito | Antigravity |
-| 2 · Editar trabajador | PATCH + pantalla de edición | Cowork (endpoint) + Antigravity (pantalla) |
+| 2 · Editar trabajador | PATCH ✅ listo · falta la pantalla | Antigravity (pantalla) |
 | 3 · Montar componentes huérfanos | Vacaciones, Ley Karín, contratos, conciliación, asistencia | Antigravity |
-| 4 · Puente nómina → finanzas | Cuentas por pagar, cotizaciones, partida de costo | Cowork |
-| 5 · Endurecer | Escrituras al servidor, auditoría, reglas de borrado | Cowork |
+| 4 · Puente nómina → finanzas | Cuentas por pagar, cotizaciones, partida de costo | ✅ Hecha (Cowork) |
+| 5 · Endurecer | Escrituras al servidor, auditoría, reglas de borrado | 🔶 Parcial (Cowork) |
 
 Verificación de cada fase (tsc, vitest, build, prueba con datos reales):
 **Claude Code**.
+
+---
+
+## Contrato: editar trabajador
+
+El endpoint ya está. Para montar la pantalla no hace falta tocar servidor.
+
+```
+PATCH /api/rrhh/trabajadores/{id}
+Authorization: Bearer <id token de staff>
+Content-Type: application/json
+
+Body: solo los campos que cambian. Los que no se envían no se tocan.
+```
+
+- **Roles:** SUPER_ADMIN, ADMIN, RRHH, CONTADOR. Otro rol → 403.
+- **Campos aceptados:** los de `CAMPOS_EDITABLES_TRABAJADOR` en
+  `@/lib/domain/rrhh/edicionTrabajador`. Cualquier otro campo se descarta en
+  silencio, así que no hace falta limpiar el formulario antes de enviar.
+- **Respuestas:** `200 {ok, camposActualizados[]}` · `400` validación (el
+  `error` viene redactado para mostrárselo al usuario tal cual) · `403` rol ·
+  `404` ficha inexistente o de otra empresa · `429` demasiados cambios seguidos.
+- **Validación:** el RUT se comprueba con dígito verificador; `nombres` y
+  `apellidos` no pueden quedar vacíos; los montos deben ser números ≥ 0.
+  Conviene validar también en el formulario para no esperar el viaje al
+  servidor, pero el servidor es el que manda.
+- **Auditoría:** cada cambio queda registrado con autor, IP y el valor anterior
+  y nuevo de cada campo tocado. No hay que hacer nada extra desde la UI.
+
+Para prellenar el formulario sirve el repositorio cliente que ya usa la lista
+(`RRHHDocumentosRepository`); el drawer `TrabajadorFormDrawer.tsx` está escrito
+y sin montar — reusarlo en vez de hacer uno nuevo.
