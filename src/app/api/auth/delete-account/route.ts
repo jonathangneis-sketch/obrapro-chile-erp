@@ -3,6 +3,10 @@ import { FieldValue } from "firebase-admin/firestore";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 import { registrarAuditoria } from "@/lib/services/auditLogService";
 import {
+  separarPorRetencionLegal,
+  explicarRetencion,
+} from "@/lib/domain/legal/retencionDocumental";
+import {
   checkRateLimit,
   getClientIp,
   RATE_LIMIT_CONFIGS,
@@ -26,12 +30,18 @@ import {
  * de cliente, que rompía el flujo si el usuario no había iniciado sesión
  * hace poco):
  *
- *   - Si el usuario es el ÚNICO miembro de su organización: purga TODAS
- *     las colecciones planas con ese organizationId (mismo listado que
+ *   - Si el usuario es el ÚNICO miembro de su organización: purga las
+ *     colecciones planas con ese organizationId (mismo listado que
  *     esColeccionPlanaConTenancy() en firestore.rules — mantener
- *     sincronizado) más las subcolecciones anidadas de
- *     organizaciones/{orgId}/** vía recursiveDelete, y finalmente el
- *     documento de la organización.
+ *     sincronizado) EXCEPTO las que tienen retención legal, y deja la
+ *     organización sin miembros en vez de borrarla.
+ *
+ *     Qué se conserva y por qué está en `lib/domain/legal/retencionDocumental`:
+ *     liquidaciones, contratos, finiquitos, asistencia, facturación y la
+ *     bitácora. El derecho de supresión no alcanza a los datos necesarios
+ *     para cumplir una obligación legal (Ley 21.719); borrarlos dejaba a la
+ *     empresa sin cómo acreditar sueldos y cotizaciones ante la DT o el SII.
+ *     Al usuario se le informa exactamente qué quedó y con qué fundamento.
  *   - Si comparte la organización con otros miembros: NO se tocan los
  *     datos compartidos (serían de las otras personas) — solo se le quita
  *     del mapa `members` y se registra en el audit_log de gobernanza.
@@ -142,6 +152,7 @@ export async function POST(request: NextRequest) {
     (userLegadoSnap.data()?.organizationId as string | undefined);
 
   let datosOrganizacionEliminados = false;
+  let coleccionesRetenidas: { coleccion: string; fundamento: string }[] = [];
 
   if (organizationId) {
     const orgRef = db.collection("organizaciones").doc(organizationId);
@@ -152,12 +163,70 @@ export async function POST(request: NextRequest) {
       const esUnicoMiembro = uid in members && Object.keys(members).length === 1;
 
       if (esUnicoMiembro) {
-        for (const coleccion of FLAT_COLLECTIONS_CON_TENANCY) {
+        /**
+         * ⚠ CORREGIDO 28-ago-2026 — antes se purgaban TODAS las colecciones,
+         * incluidas liquidaciones de sueldo, contratos, finiquitos, registro
+         * de asistencia, facturación y la propia bitácora de auditoría.
+         *
+         * El derecho de supresión no alcanza a los datos necesarios para
+         * cumplir una obligación legal del responsable (Ley 21.719). Borrar
+         * esos documentos dejaba a la empresa sin cómo acreditar que pagó
+         * sueldos y cotizaciones, y destruía la prueba que protege al propio
+         * trabajador. Ver `retencionDocumental.ts` para el fundamento de cada
+         * colección.
+         */
+        const { purgables, retenidas } = separarPorRetencionLegal(
+          FLAT_COLLECTIONS_CON_TENANCY,
+        );
+        coleccionesRetenidas = retenidas;
+
+        /**
+         * La auditoría se escribe ANTES de purgar, no después: el borrado
+         * alcanza `audit_logs` y `organizaciones/{orgId}` —donde vive el
+         * `audit_log` de gobernanza—, así que un registro posterior se
+         * escribiría sobre lo ya destruido o se perdería con él. Antes esta
+         * rama, la más destructiva del sistema, era la única que no dejaba
+         * ningún rastro.
+         */
+        await registrarAuditoria({
+          organizationId,
+          entidad: "organizacion",
+          entidadId: organizationId,
+          accion: "datos_organizacion_purgados",
+          realizadoPor: uid,
+          motivo:
+            "El usuario eliminó su cuenta siendo único miembro. Se purgan los datos operativos; " +
+            "se conservan los documentos con retención legal.",
+          valorNuevo: {
+            coleccionesPurgadas: purgables,
+            coleccionesRetenidas: retenidas.map((r) => r.coleccion),
+          },
+          ipCliente: ip,
+        });
+
+        for (const coleccion of purgables) {
           await purgarColeccionPlana(db, coleccion, organizationId).catch((err) =>
             console.error(`[delete-account] Error purgando ${coleccion}:`, err),
           );
         }
-        await db.recursiveDelete(orgRef);
+
+        /**
+         * `recursiveDelete(orgRef)` arrasaba las subcolecciones anidadas
+         * —entre ellas `marcajes_asistencia`, `resumen_jornada` y
+         * `audit_log_asistencia`, que `firestore.rules` declara inmutables con
+         * `allow delete: if false`—. El Admin SDK salta esas reglas, así que
+         * la única barrera es no llamarlo.
+         *
+         * En su lugar se marca la organización como dada de baja: queda sin
+         * miembros (nadie puede volver a entrar) pero los documentos con
+         * retención legal siguen alcanzables ante una fiscalización.
+         */
+        await orgRef.update({
+          members: {},
+          eliminadaEn: new Date().toISOString(),
+          eliminadaPor: uid,
+          conservaDocumentosLegales: retenidas.map((r) => r.coleccion),
+        });
         datosOrganizacionEliminados = true;
       } else {
         // Organización compartida: no se borran datos de otras personas —
@@ -193,5 +262,13 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  return NextResponse.json({ ok: true, datosOrganizacionEliminados });
+  // Se le dice al usuario exactamente qué se conservó y por qué. Callarlo
+  // sería repetir el defecto original de este flujo —afirmar "Se ha ejercido
+  // el Derecho al Olvido" sin que fuera cierto— solo que al revés.
+  return NextResponse.json({
+    ok: true,
+    datosOrganizacionEliminados,
+    documentosConservados: coleccionesRetenidas,
+    aviso: explicarRetencion(coleccionesRetenidas),
+  });
 }

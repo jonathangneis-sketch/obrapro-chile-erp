@@ -430,6 +430,33 @@ service cloud.firestore {
     //  operativas transversales (varios roles las tocan a diario) y acotar
     //  su rol granular exige revisar caso a caso para no romper flujos
     //  reales; se deja para una tercera pasada.
+    /**
+     * ── Documentos que no se borran ──────────────────────────────────────
+     *
+     * Una liquidación firmada por el trabajador, una factura pagada o un
+     * finiquito ratificado son documentos cerrados con valor probatorio: la
+     * firma electrónica y el hash del contenido son lo que permite acreditar
+     * ante la DT o el SII qué se pagó y qué reconoció el trabajador.
+     *
+     * Hasta ago-2026 `allow delete` para estas colecciones solo pedía rol y
+     * tenancy, sin mirar el estado: cualquier editor podía borrar desde la
+     * consola del navegador una liquidación ya firmada o una factura pagada.
+     * El criterio correcto ya existía en el repo —`cost_ledger` tiene
+     * `allow delete: if false`— pero no se había aplicado a nómina ni a
+     * facturación.
+     *
+     * Corregir un documento cerrado se hace anulándolo y emitiendo uno nuevo,
+     * que deja rastro; borrarlo no deja ninguno.
+     */
+    function esDocumentoCerrado() {
+      return ('estado' in resource.data && resource.data.estado in ['emitida', 'pagada', 'Pagada', 'Anulada'])
+        || ('firmadaEn' in resource.data)
+        || ('emitidaEn' in resource.data)
+        || ('contenidoHash' in resource.data)
+        || ('fechaPago' in resource.data)
+        || ('estadoCobranza' in resource.data && resource.data.estadoCobranza == 'cobrado');
+    }
+
     function esColeccionPlanaConTenancy(collectionId) {
       return collectionId in [
         'apus', 'asistencia_diaria', 'audit_logs', 'contratos_trabajo',
@@ -532,8 +559,11 @@ service cloud.firestore {
           ('organizationId' in request.resource.data && request.resource.data.organizationId == resource.data.organizationId) ||
           ('empresaId' in request.resource.data && request.resource.data.empresaId == resource.data.empresaId)
         );
+      // Nunca se borra un documento cerrado (firmado, emitido, pagado o
+      // anulado) — ver esDocumentoCerrado() más abajo.
       allow delete: if esColeccionSensibleConRol(collectionId)
         && tieneRolAplicacion(rolesPermitidos(collectionId))
+        && !esDocumentoCerrado()
         && (
           ('organizationId' in resource.data && esOwnerOEditor(resource.data.organizationId)) ||
           ('empresaId' in resource.data && esOwnerOEditor(resource.data.empresaId))
@@ -557,7 +587,13 @@ service cloud.firestore {
           ('organizationId' in request.resource.data && esOwnerOEditor(request.resource.data.organizationId)) ||
           ('empresaId' in request.resource.data && esOwnerOEditor(request.resource.data.empresaId))
         );
+      // `audit_logs` es de solo-inserción: una bitácora que puede editar o
+      // borrar la misma persona a la que audita no es evidencia de nada. Es
+      // el mismo criterio que ya tenían `organizaciones/{orgId}/audit_log` y
+      // `audit_log_asistencia` (allow update/delete: if false); esta
+      // colección plana se había quedado fuera.
       allow update: if esColeccionPlanaConTenancy(collectionId)
+        && collectionId != 'audit_logs'
         && (
           ('organizationId' in resource.data && esOwnerOEditor(resource.data.organizationId)) ||
           ('empresaId' in resource.data && esOwnerOEditor(resource.data.empresaId))
@@ -566,7 +602,11 @@ service cloud.firestore {
           ('organizationId' in request.resource.data && request.resource.data.organizationId == resource.data.organizationId) ||
           ('empresaId' in request.resource.data && request.resource.data.empresaId == resource.data.empresaId)
         );
+      // Misma guarda: contratos_trabajo, finiquitos y asistencia_diaria caen
+      // acá y son documentos laborales que la DT puede exigir.
       allow delete: if esColeccionPlanaConTenancy(collectionId)
+        && collectionId != 'audit_logs'
+        && !esDocumentoCerrado()
         && (
           ('organizationId' in resource.data && esOwnerOEditor(resource.data.organizationId)) ||
           ('empresaId' in resource.data && esOwnerOEditor(resource.data.empresaId))
