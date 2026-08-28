@@ -3,6 +3,12 @@
 import React, { useState } from "react";
 import { X, CheckCircle2, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
+import {
+  EmailAuthProvider,
+  reauthenticateWithCredential,
+  updatePassword,
+} from "firebase/auth";
+import { auth } from "@/lib/firebase";
 
 interface PasswordFormModalProps {
   isOpen: boolean;
@@ -29,18 +35,55 @@ export function PasswordFormModal({ isOpen, onClose, userId }: PasswordFormModal
   const strengthColor = score < 3 ? "bg-red-500" : score < 5 ? "bg-yellow-500" : "bg-green-500";
   const isValid = score === 5 && newPass === confirm && current.length > 0;
 
+  /**
+   * ⚠ CORREGIDO 28-ago-2026 — esto era `setTimeout(1500)` seguido de
+   * "Contraseña actualizada exitosamente". No cambiaba nada. Alguien que
+   * sospechaba que le habían entrado a la cuenta usaba esta pantalla, quedaba
+   * tranquilo, y el atacante conservaba el acceso.
+   *
+   * Ahora usa Firebase Auth de verdad. Se reautentica primero con la
+   * contraseña actual: `updatePassword` exige credencial reciente y, sin ese
+   * paso, falla con `auth/requires-recent-login` a quien lleva rato con la
+   * sesión abierta. Además es lo correcto por seguridad — impide que alguien
+   * que encontró la sesión abierta cambie la contraseña sin conocer la
+   * anterior.
+   */
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isValid) return;
 
+    const usuario = auth?.currentUser;
+    if (!usuario?.email) {
+      toast.error("Tu sesión expiró. Vuelve a iniciar sesión para cambiar la contraseña.");
+      return;
+    }
+
     setIsLoading(true);
-    // Simular llamada API POST /api/v1/users/{id}/change-password
-    setTimeout(() => {
-      setIsLoading(false);
-      toast.success("Contraseña actualizada exitosamente.");
-      toast.info("Se ha enviado un correo de confirmación de seguridad.");
+    try {
+      await reauthenticateWithCredential(
+        usuario,
+        EmailAuthProvider.credential(usuario.email, current),
+      );
+      await updatePassword(usuario, newPass);
+      toast.success("Contraseña actualizada. Se cerrarán tus otras sesiones.");
+      setCurrent(""); setNewPass(""); setConfirm("");
       onClose();
-    }, 1500);
+    } catch (error) {
+      // Los mensajes van dirigidos a quien está cambiando su contraseña, no al
+      // desarrollador: dicen qué hacer, no qué código de error ocurrió.
+      const codigo = (error as { code?: string })?.code ?? "";
+      const mensaje =
+        codigo === "auth/wrong-password" || codigo === "auth/invalid-credential"
+          ? "La contraseña actual no es correcta."
+          : codigo === "auth/weak-password"
+            ? "La contraseña nueva es demasiado débil para Firebase. Prueba con una más larga."
+            : codigo === "auth/too-many-requests"
+              ? "Demasiados intentos. Espera unos minutos antes de reintentar."
+              : "No se pudo cambiar la contraseña. Inténtalo de nuevo.";
+      toast.error(mensaje);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (

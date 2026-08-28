@@ -17,7 +17,6 @@ import { useTheme } from "@/lib/theme/ThemeProvider";
 import { updateUserProfileAction } from "@/app/actions/profileActions";
 import type { ThemeId } from "@/lib/theme/_definitions";
 import { PasswordFormModal } from "@/components/perfil/PasswordFormModal";
-import { TwoFactorModal } from "@/components/perfil/TwoFactorModal";
 import { EmailChangeModal } from "@/components/perfil/EmailChangeModal";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -27,7 +26,6 @@ export default function PerfilPage() {
   const { theme, themes, setTheme } = useTheme();
   
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
-  const [isTwoFactorModalOpen, setIsTwoFactorModalOpen] = useState(false);
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
   
   const [prefs, setPrefs] = useState({
@@ -203,12 +201,7 @@ export default function PerfilPage() {
                   Último acceso: <span className="text-[var(--text-primary)]">{formatLastLogin()}</span>
                 </div>
               </div>
-              <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/20 px-4 py-2 rounded-xl cursor-pointer hover:bg-emerald-500/20 transition-colors" onClick={() => setIsTwoFactorModalOpen(true)}>
-                <ShieldCheck size={14} className="text-emerald-500" />
-                <div className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
-                  2FA Activa
-                </div>
-              </div>
+
             </div>
           </div>
         </motion.div>
@@ -241,10 +234,16 @@ export default function PerfilPage() {
                   icon: <KeyRound size={16} />,
                   onClick: () => setIsPasswordModalOpen(true)
                 },
-                { 
-                  label: "Autenticación 2FA", 
+                {
+                  // El asistente de 2FA aceptaba cualquier código de 6 dígitos y
+                  // anunciaba "2FA activada" sin activar nada. Se retira hasta
+                  // que exista de verdad: Firebase ofrece TOTP, pero requiere
+                  // habilitar Identity Platform en el proyecto.
+                  label: "Autenticación 2FA",
                   icon: <ShieldCheck size={16} />,
-                  onClick: () => setIsTwoFactorModalOpen(true)
+                  disabled: true,
+                  disabledReason:
+                    "Todavía no está disponible. El asistente anterior no activaba nada, así que se retiró.",
                 },
                 { label: `Nivel: ${sesion?.rolAplicacion === "SUPER_ADMIN" ? "Administrador Global" : sesion?.rolAplicacion === "ADMIN" ? "Administrador" : "Cliente"}`, href: "#", badge: "Activo", icon: <ShieldCheck size={16} /> },
               ]}
@@ -445,11 +444,19 @@ export default function PerfilPage() {
             >
               <LogOut size={16} /> Cerrar Sesión
             </button>
-            <button 
-              onClick={() => toast.success("Exportación iniciada. Recibirás un correo en breve.")}
-              className="flex items-center gap-2 bg-transparent hover:bg-zinc-100 dark:hover:bg-zinc-800 text-[var(--text-secondary)] px-6 py-3 rounded-2xl font-bold text-[14px] transition-colors w-full md:w-auto justify-center border border-[var(--border-subtle)]"
+            {/*
+              Este botón decía "Exportación iniciada. Recibirás un correo en
+              breve." sin generar nada ni enviar nada. La portabilidad es un
+              derecho del titular (Ley 21.719): ofrecerla y no cumplirla deja
+              constancia de que se ejerció y de que el sistema dijo que sí.
+              Queda deshabilitado con el motivo a la vista hasta que exista.
+            */}
+            <button
+              disabled
+              title="Todavía no está disponible. Escríbenos y preparamos tu exportación a mano."
+              className="flex items-center gap-2 bg-transparent text-[var(--text-muted)] px-6 py-3 rounded-2xl font-bold text-[14px] w-full md:w-auto justify-center border border-[var(--border-subtle)] opacity-60 cursor-not-allowed"
             >
-              <Download size={16} /> Exportar mis datos
+              <Download size={16} /> Exportar mis datos (próximamente)
             </button>
           </div>
           
@@ -473,7 +480,6 @@ export default function PerfilPage() {
       </div>
       
       {isPasswordModalOpen && <PasswordFormModal isOpen={isPasswordModalOpen} onClose={() => setIsPasswordModalOpen(false)} />}
-      {isTwoFactorModalOpen && <TwoFactorModal onClose={() => setIsTwoFactorModalOpen(false)} />}
       {isEmailModalOpen && <EmailChangeModal onClose={() => setIsEmailModalOpen(false)} currentEmail={user?.email || ""} />}
     </div>
   );

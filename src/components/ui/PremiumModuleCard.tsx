@@ -11,6 +11,17 @@ export interface ModuleLinkItem {
   href?: string;
   badge?: string;
   onClick?: () => void;
+  /**
+   * Acción que todavía no existe. Se muestra atenuada y no navega ni ejecuta
+   * nada, con el motivo en el `title`.
+   *
+   * Existe porque la alternativa que se venía usando era peor: dejar el enlace
+   * activo con un `onClick` que solo mostraba un mensaje de éxito. Un control
+   * deshabilitado y explicado es honesto; uno que confirma algo que no ocurrió
+   * hace que el usuario dé por hecho un trámite que nunca pasó.
+   */
+  disabled?: boolean;
+  disabledReason?: string;
 }
 
 export interface PremiumModuleCardProps {
@@ -141,6 +152,19 @@ export function PremiumModuleCard({ title, icon, themeColor, links }: PremiumMod
               </>
             );
 
+            if (link.disabled) {
+              return (
+                <div
+                  key={i}
+                  title={link.disabledReason ?? "Todavía no disponible"}
+                  aria-disabled="true"
+                  className={commonClasses + " opacity-50 cursor-not-allowed pointer-events-none"}
+                >
+                  {link.icon}
+                  <span className="flex-1">{link.label}</span>
+                </div>
+              );
+            }
             if (link.href && !link.onClick) {
               return (
                 <Link key={i} href={link.href} className={commonClasses}>
