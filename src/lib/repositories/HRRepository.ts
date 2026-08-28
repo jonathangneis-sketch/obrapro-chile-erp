@@ -14,6 +14,7 @@ import {
 } from "firebase/firestore";
 import type { User } from "firebase/auth";
 import { getOrganizationId } from "./base";
+import { motivoLiquidacionCerrada } from "@/lib/domain/hr/liquidacionCerrada";
 import type {
   AsistenciaDiaria,
   LiquidacionSueldo,
@@ -246,6 +247,19 @@ export class HRRepository {
    * `organizationId` se resuelve server-side igual que en
    * `registrarAsistencia` — el cliente nunca decide a qué organización
    * pertenece la liquidación que está guardando.
+   *
+   * ── Guarda de no-regresión (28-ago-2026) ──────────────────────────────
+   * El id determinístico evita duplicados, pero combinado con `set()` sin
+   * `merge` convertía cada re-guardado en una SOBRESCRITURA TOTAL. Volver a
+   * pulsar "Cerrar Nómina" sobre un mes ya emitido reescribía el documento
+   * con `estado: "borrador"` y sin `firmadaEn`, `firmaIp`, `contenidoHash`,
+   * `pdfHash` ni `emitidaEn`: destruía la firma electrónica que el trabajador
+   * había puesto desde el portal y el hash que permite verificar el PDF.
+   * Irrecuperable, silencioso, y con un botón a un clic de distancia.
+   *
+   * Una liquidación emitida o firmada es un documento laboral cerrado: si hay
+   * que corregirla, se anula y se emite una nueva, no se reescribe encima.
+   * Por eso acá se lee antes de escribir y se rechaza el sobreescrito.
    */
   async saveLiquidacion(
     liquidacion: LiquidacionInput,
@@ -255,6 +269,20 @@ export class HRRepository {
     const id =
       liquidacion.id || `${liquidacion.trabajadorId}_${liquidacion.periodo}`;
 
+    const docRef = doc(db, LIQUIDACIONES_COLLECTION, id);
+
+    const existente = await getDoc(docRef);
+    if (existente.exists()) {
+      const previa = existente.data() as LiquidacionSueldo;
+      const motivo = motivoLiquidacionCerrada(previa);
+      if (motivo) {
+        throw new Error(
+          `No se puede sobrescribir la liquidación de ${previa.trabajadorNombre ?? liquidacion.trabajadorId} ` +
+            `del período ${previa.periodo}: ${motivo}. Si hay que corregirla, anúlala y emite una nueva.`,
+        );
+      }
+    }
+
     const payload: LiquidacionSueldo = {
       ...liquidacion,
       id,
@@ -263,7 +291,6 @@ export class HRRepository {
     };
 
     const batch = writeBatch(db);
-    const docRef = doc(db, LIQUIDACIONES_COLLECTION, id);
     batch.set(docRef, { ...payload, _syncedAt: serverTimestamp() });
     await batch.commit();
 
