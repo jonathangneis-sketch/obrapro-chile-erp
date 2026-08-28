@@ -109,3 +109,16 @@ tsconfig.check-audit.json
 tsconfig.check-catalogo.json
 tsconfig.check-sidebar.json
 vitest.sandbox.config.ts
+
+# ── Basura de sesión de agentes (ago-2026) ───────────────────────────────
+# Un `git add -A` metió en un commit 1,65 MB de tarball y 29.000 líneas de
+# lockfile viejo bajo _to_delete/. El repo ya ignoraba patch*.cjs y
+# glassify*.cjs — misma idea, faltaban estos nombres.
+_to_delete/
+*.tgz
+*.bak
+apply_layout.cjs
+final_ts_fixes.cjs
+fix_ts_errors.cjs
+fix_workers*.cjs
+tsconfig.check-*.json

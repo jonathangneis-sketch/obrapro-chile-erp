@@ -103,8 +103,7 @@ export async function signInvoiceXmlAdvanced(invoiceData: any, p12Buffer: Buffer
     digestAlgorithm: 'http://www.w3.org/2001/04/xmlenc#sha256',
   });
 
-  /* @ts-ignore */
-sig.privateKey = privateKeyPem;
+  sig.privateKey = privateKeyPem;
 
   // `publicCert` emite el mismo <X509Data><X509Certificate> que antes se
   // construía a mano, y es la forma soportada desde xml-crypto v3.
