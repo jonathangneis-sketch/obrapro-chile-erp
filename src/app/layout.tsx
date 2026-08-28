@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Outfit, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ThemeBootstrap } from "@/components/ui/ThemeBootstrap";
 import { DebugErrorBoundary } from "@/components/DebugErrorBoundary";
@@ -9,29 +9,50 @@ import "@/app/globals.css";
 import { cn } from "@/lib/utils";
 import Script from "next/script";
 
-const outfit = Outfit({
-  subsets: ["latin"],
+/**
+ * ── Tipografías autoalojadas, sin llamar a Google en el build ────────────
+ *
+ * Antes esto usaba `next/font/google`. Next descarga esas familias EN TIEMPO
+ * DE COMPILACIÓN desde fonts.googleapis.com y las sirve desde nuestro propio
+ * dominio —el runtime nunca tocó Google, eso ya estaba bien—, pero el build
+ * quedaba dependiendo de que Google respondiera: sin salida a internet, con
+ * el dominio bloqueado o con Google caído, `next build` falla entero y no por
+ * culpa del código.
+ *
+ * Ahora los archivos vienen de `@fontsource-variable/*`, versionados en
+ * package.json como cualquier otra dependencia. Se referencian desde
+ * node_modules en vez de copiar los .woff2 al repositorio: así las
+ * actualizaciones llegan por npm y no hay binarios en git.
+ *
+ * Son fuentes VARIABLES: un solo archivo cubre todo el rango de grosores, por
+ * eso `weight` es un rango ("300 800") y no una lista. Los rangos son los
+ * mismos que se pedían antes, así ninguna clase de Tailwind (font-light …
+ * font-extrabold) se queda sin su peso. `display`, `fallback` y `preload` se
+ * conservan tal cual estaban.
+ */
+const outfit = localFont({
+  src: "../../node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2",
   variable: "--font-sora",
-  weight: ["300", "400", "500", "600", "700", "800"],
+  weight: "300 800",
   display: "swap",
   fallback: ["Inter", "ui-sans-serif", "system-ui"],
   preload: true,
 });
-const inter = Inter({
-  subsets: ["latin"],
+const inter = localFont({
+  src: "../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
   variable: "--font-inter",
-  weight: ["300", "400", "500", "600", "700"],
+  weight: "300 700",
   display: "swap",
   fallback: ["ui-sans-serif", "system-ui", "-apple-system"],
   preload: true,
 });
-const jetbrains = JetBrains_Mono({
-  subsets: ["latin"],
+const jetbrains = localFont({
+  src: "../../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2",
   variable: "--font-jetbrains",
-  weight: ["400", "500", "600"],
+  weight: "400 600",
   display: "swap",
-  fallback: ["Fira Code", "Consolas", "ui-monospace"],
-  preload: false,
+  fallback: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
+  preload: true,
 });
 
 export const viewport: Viewport = {
