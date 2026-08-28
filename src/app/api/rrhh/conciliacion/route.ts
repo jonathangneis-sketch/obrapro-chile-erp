@@ -1,34 +1,34 @@
-import { NextResponse } from "next/server";
-import { db } from "@/lib/firebase";
-import { collection, query, where, getDocs, limit, orderBy } from "firebase/firestore";
-import { verificarSesionStaff } from "@/lib/auth/apiSession";
+/**
+ * GET /api/rrhh/conciliacion — jornadas con horas extraordinarias pendientes
+ * de aprobación.
+ *
+ * Corregido 28-ago-2026: usaba `db` del SDK CLIENTE (`@/lib/firebase`) dentro
+ * de un route handler. Sin `window` esas consultas salen sin autenticar y
+ * Firestore las rechaza con PERMISSION_DENIED, que el `catch` disfrazaba de
+ * 500 genérico — la pantalla de conciliación se veía siempre vacía o con
+ * "Error interno". Mismo bug que tenía la generación del archivo Previred.
+ * Ver `AsistenciaAdminRepository`.
+ */
+import { NextRequest, NextResponse } from "next/server";
+import { asistenciaAdminRepository } from "@/lib/repositories/AsistenciaAdminRepository";
+import { verificarSesionStaff, ROLES_NOMINA } from "@/lib/auth/apiSession";
 
-const orgPath = (orgId: string) => `organizaciones/${orgId}`;
-const resumenCol = (orgId: string) => `${orgPath(orgId)}/resumen_jornada`;
+export const runtime = "nodejs";
 
-export async function GET(req: Request) {
+export async function GET(req: NextRequest) {
+  const auth = await verificarSesionStaff(req, ROLES_NOMINA);
+  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+
   try {
-    const authResult = await verificarSesionStaff(req);
-    if (!authResult.ok) {
-      return NextResponse.json({ error: "No autorizado" }, { status: 401 });
-    }
-    const auth = authResult.sesion;
-
-    const q = query(
-      collection(db, resumenCol(auth.organizationId)),
-      where("horasExtra", ">", 0),
-      limit(200)
+    const resumenes = await asistenciaAdminRepository.listConHorasExtra(
+      auth.sesion.organizationId,
     );
-
-    const snap = await getDocs(q);
-    const resumenes = snap.docs.map((d) => d.data());
-
-    // Ordenar en memoria por fecha (Firestore requiere índice compuesto para where + orderBy diferente)
-    resumenes.sort((a, b) => b.fecha.localeCompare(a.fecha));
-
     return NextResponse.json(resumenes);
-  } catch (error: any) {
-    console.error("Error GET /api/rrhh/conciliacion:", error);
-    return NextResponse.json({ error: "Error interno" }, { status: 500 });
+  } catch (error) {
+    console.error("[api/rrhh/conciliacion GET] Error:", error);
+    return NextResponse.json(
+      { error: "No se pudieron cargar las jornadas con horas extra." },
+      { status: 500 },
+    );
   }
 }

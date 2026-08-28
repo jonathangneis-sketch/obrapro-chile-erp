@@ -1,55 +1,103 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { AlertTriangle, CheckCircle2, XCircle, Clock, FileSpreadsheet, ShieldAlert } from "lucide-react";
 import toast from "react-hot-toast";
+import { useAuth } from "@/contexts/AuthContext";
 import type { ResumenJornada } from "@/types/asistencia";
 
 export default function ConciliacionPage() {
+  const { user, loading: authLoading } = useAuth();
   const [registros, setRegistros] = useState<ResumenJornada[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchRegistros();
-  }, []);
+  /**
+   * Las rutas de conciliación exigen `Authorization: Bearer` (ver
+   * `apiSession.ts`: el token nunca se acepta por query string ni body).
+   * Antes estas llamadas iban sin header y el servidor respondía 401, pero el
+   * `if (res.ok)` lo tragaba en silencio: la tabla quedaba vacía sin decir por
+   * qué.
+   */
+  const authFetch = useCallback(
+    async (url: string, init?: RequestInit) => {
+      if (!user) throw new Error("Tu sesión expiró. Vuelve a iniciar sesión.");
+      const idToken = await user.getIdToken();
+      return fetch(url, {
+        ...init,
+        headers: {
+          ...(init?.headers ?? {}),
+          Authorization: `Bearer ${idToken}`,
+        },
+      });
+    },
+    [user],
+  );
 
-  const fetchRegistros = async () => {
+  const fetchRegistros = useCallback(async () => {
+    if (!user) return;
+    setLoading(true);
     try {
-      const res = await fetch("/api/rrhh/conciliacion");
-      if (res.ok) {
-        const data = await res.json();
-        setRegistros(data);
+      const res = await authFetch("/api/rrhh/conciliacion");
+      if (!res.ok) {
+        const data: { error?: string } = await res.json().catch(() => ({}));
+        toast.error(data.error ?? "No se pudieron cargar las jornadas.");
+        setRegistros([]);
+        return;
       }
+      setRegistros(await res.json());
     } catch (error) {
-      toast.error("Error al cargar conciliaciones");
+      toast.error(error instanceof Error ? error.message : "Error al cargar conciliaciones");
     } finally {
       setLoading(false);
     }
-  };
+  }, [user, authFetch]);
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+    void fetchRegistros();
+  }, [authLoading, user, fetchRegistros]);
 
   const handleAprobar = async (id: string, horas: number) => {
     const toastId = toast.loading("Aprobando...");
     try {
-      const res = await fetch(`/api/rrhh/conciliacion/${id}/aprobar`, {
+      const res = await authFetch(`/api/rrhh/conciliacion/${id}/aprobar`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ estado: "aprobado", horasAprobadas: horas }),
       });
-      if (res.ok) {
-        setRegistros(prev => prev.map(r => r.id === id ? { ...r, estadoHorasExtra: "aprobado", horasExtraAprobadas: horas } : r));
-        toast.success("Horas extras aprobadas para pago.", { id: toastId });
-      } else {
-        throw new Error();
+      const data: { error?: string; horasAprobadas?: number; recortadaAlMarcaje?: boolean } =
+        await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error ?? "No se pudieron aprobar las horas.", { id: toastId });
+        return;
       }
+      // Se refleja lo que el SERVIDOR aprobó, no lo que se pidió: el servidor
+      // recorta al máximo que el marcaje realmente registró.
+      const aplicadas = data.horasAprobadas ?? horas;
+      setRegistros(prev =>
+        prev.map(r =>
+          r.id === id ? { ...r, estadoHorasExtra: "aprobado", horasExtraAprobadas: aplicadas } : r,
+        ),
+      );
+      toast.success(
+        data.recortadaAlMarcaje
+          ? `Aprobadas ${aplicadas} hrs — ajustado al marcaje registrado.`
+          : "Horas extras aprobadas para pago.",
+        { id: toastId },
+      );
     } catch (error) {
-      toast.error("Error al aprobar", { id: toastId });
+      toast.error(error instanceof Error ? error.message : "Error al aprobar", { id: toastId });
     }
   };
 
   const handleRechazar = async (id: string) => {
     const toastId = toast.loading("Rechazando...");
     try {
-      const res = await fetch(`/api/rrhh/conciliacion/${id}/aprobar`, {
+      const res = await authFetch(`/api/rrhh/conciliacion/${id}/aprobar`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ estado: "rechazado", horasAprobadas: 0 }),

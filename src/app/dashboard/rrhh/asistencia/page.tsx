@@ -21,7 +21,7 @@ export default function AsistenciaPage() {
    * de más abajo cortaba SIEMPRE y la pantalla se quedaba cargando para
    * siempre, sin ningún error visible en consola.
    */
-  const { sesion } = useAuth();
+  const { sesion, user } = useAuth();
   const organizationId = sesion?.organizationId;
   
   const [obras, setObras] = useState<Proyecto[]>([]);
@@ -85,16 +85,44 @@ export default function AsistenciaPage() {
     t.rut?.includes(busqueda)
   );
 
+  /**
+   * ⚠ CORREGIDO 28-ago-2026 — antes esto llamaba a
+   * `asistenciaRepository.actualizarEstadoHorasExtra` directo desde el
+   * navegador. Esa colección es `organizaciones/{orgId}/resumen_jornada`, la
+   * versión ACREDITABLE ante la DT, que en `firestore.rules` tiene
+   * `allow write: if false` desde jul-2026: toda aprobación fallaba con
+   * permission-denied. Ahora va por la ruta de servidor (Admin SDK), que
+   * además comprueba rol, topea al marcaje real y deja auditoría.
+   */
   const handleAprobarHorasExtra = async (resumenId: string, horas: number, estado: "aprobado" | "rechazado") => {
-    if (!organizationId) return;
+    if (!organizationId || !user) return;
     try {
-      await asistenciaRepository.actualizarEstadoHorasExtra(organizationId, resumenId, estado, horas);
-      toast.success(estado === "aprobado" ? "Horas extras aprobadas" : "Horas extras rechazadas");
-      
-      // Update local state to reflect UI changes instantly
+      const idToken = await user.getIdToken();
+      const res = await fetch(`/api/rrhh/conciliacion/${resumenId}/aprobar`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
+        body: JSON.stringify({ estado, horasAprobadas: horas }),
+      });
+      const data: { error?: string; horasAprobadas?: number; recortadaAlMarcaje?: boolean } =
+        await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error ?? "No se pudieron actualizar las horas extras.");
+        return;
+      }
+
+      const aplicadas = data.horasAprobadas ?? (estado === "aprobado" ? horas : 0);
+      toast.success(
+        estado === "rechazado"
+          ? "Horas extras rechazadas"
+          : data.recortadaAlMarcaje
+            ? `Aprobadas ${aplicadas} hrs — ajustado al marcaje registrado.`
+            : "Horas extras aprobadas",
+      );
+
+      // Se refleja lo que el servidor aplicó, no lo que se pidió.
       setResumenes(prev => prev.map(r => 
         r.id === resumenId 
-          ? { ...r, estadoHorasExtra: estado, horasExtraAprobadas: estado === "aprobado" ? horas : 0 }
+          ? { ...r, estadoHorasExtra: estado, horasExtraAprobadas: aplicadas }
           : r
       ));
     } catch(err) {
