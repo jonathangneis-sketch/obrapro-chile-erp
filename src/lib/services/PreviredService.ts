@@ -3,6 +3,10 @@ import { organizacionRepository } from "@/lib/repositories/OrganizacionRepositor
 import type { Trabajador, ContratoTrabajo } from "@/types/rrhh";
 import type { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
 import {
+  esLiquidacionDeclarable,
+  sumarCotizacionesDeclaradas,
+} from "@/lib/domain/hr/obligacionPrevisional";
+import {
   getTasaAFP,
   getCodigoMutual,
   getTasaCesantiaEmpleador,
@@ -103,16 +107,33 @@ export class PreviredService {
     periodo: string,
     fuente: FuenteDatosPrevired,
   ): Promise<ResultadoArchivoPrevired> {
-    const liquidaciones = await fuente.listLiquidacionesPorPeriodo(orgId, periodo);
+    const todasDelPeriodo = await fuente.listLiquidacionesPorPeriodo(orgId, periodo);
+
+    /**
+     * ⚠ CORREGIDO 28-ago-2026 — el repositorio devuelve TODAS las
+     * liquidaciones del período, borradores incluidos, y acá no se filtraban:
+     * un borrador entraba al archivo y se le declaraba a Previred una
+     * cotización que todavía no existía. El mensaje de error de más abajo ya
+     * decía "liquidaciones cerradas", pero solo comprobaba que la lista no
+     * estuviera vacía. Ahora comprueba lo que dice.
+     *
+     * El criterio (`estado !== "borrador"`) es el mismo que ya aplican
+     * `cotizacionesPagadas.ts`, el portal del trabajador y costos-por-obra.
+     */
+    const liquidaciones = (todasDelPeriodo ?? []).filter(esLiquidacionDeclarable);
 
     // Nunca se recalcula "a la rápida" desde el maestro de trabajadores: el
     // archivo Previred debe reflejar lo que la liquidación oficial del
     // período dice que se pagó, o no generarse.
-    if (!liquidaciones || liquidaciones.length === 0) {
+    if (liquidaciones.length === 0) {
+      const hayBorradores = (todasDelPeriodo ?? []).length > 0;
       throw new Error(
-        `No hay liquidaciones cerradas para el período ${periodo}. Cierra la nómina del mes ` +
-          `(dashboard/rrhh/liquidaciones) antes de generar el archivo Previred — este generador ` +
-          "nunca recalcula desde el sueldo base del maestro de trabajadores.",
+        `No hay liquidaciones cerradas para el período ${periodo}. ` +
+          (hayBorradores
+            ? `Las ${todasDelPeriodo.length} liquidación(es) del período siguen en BORRADOR: emítelas en ` +
+              "dashboard/rrhh/liquidaciones antes de generar el archivo. "
+            : "Cierra la nómina del mes (dashboard/rrhh/liquidaciones) antes de generar el archivo Previred. ") +
+          "Este generador nunca recalcula desde el sueldo base del maestro de trabajadores.",
       );
     }
 
@@ -270,13 +291,14 @@ export class PreviredService {
       };
 
       filas.push(construirFilaPrevired105(filaInput).join(";"));
-      totalCotizacionesPrevisionales +=
-        liq.descuentoAFP.monto +
-        montoSIS +
-        liq.descuentoSalud.monto +
-        montoMutual +
-        liq.descuentoSeguroCesantia +
-        montoCesantiaEmpleador;
+      totalCotizacionesPrevisionales += sumarCotizacionesDeclaradas({
+        afpTrabajador: filaInput.cotizacionAFP,
+        saludTrabajador: filaInput.cotizacionSalud,
+        cesantiaTrabajador: filaInput.cotizacionCesantiaTrabajador,
+        sisEmpleador: filaInput.cotizacionSIS,
+        mutualEmpleador: filaInput.cotizacionMutual,
+        cesantiaEmpleador: filaInput.cotizacionCesantiaEmpleador,
+      });
     }
 
     /**

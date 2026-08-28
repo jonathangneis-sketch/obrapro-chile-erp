@@ -2,22 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { PreviredService } from "@/lib/services/PreviredService";
 import { nominaAdminRepository } from "@/lib/repositories/NominaAdminRepository";
 import { financeAdminRepository } from "@/lib/repositories/FinanzasAdminRepository";
+import { fechaVencimientoPrevired } from "@/lib/domain/hr/obligacionPrevisional";
 import { adminAuth } from "@/lib/firebaseAdmin";
-
-/**
- * Plazo legal de pago a Previred: día 13 del mes SIGUIENTE al período
- * remuneracional (o el día hábil siguiente si cae fin de semana — esa
- * corrección de día hábil queda fuera de este cálculo a propósito: se
- * prefiere una fecha de vencimiento conservadora un par de días antes que
- * inventar un calendario de feriados chilenos que nadie pidió).
- */
-function fechaVencimientoPrevired(periodo: string): string {
-  const [anioStr, mesStr] = periodo.split("-");
-  const anio = Number(anioStr);
-  const mes = Number(mesStr); // 1-12
-  const vencimiento = new Date(Date.UTC(anio, mes, 13)); // mes (0-index) = mes siguiente
-  return vencimiento.toISOString().slice(0, 10);
-}
 
 export async function POST(req: NextRequest) {
   try {
