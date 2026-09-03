@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyFirebaseToken } from "@/lib/auth/verifySession";
+import { verificarTokenEdge, esTokenDePortal } from "@/lib/auth/verifySession";
 import {
   checkRateLimit,
   getClientIp,
@@ -36,9 +36,26 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Token requerido" }, { status: 400 });
     }
 
-    const isValid = await verifyFirebaseToken(idToken);
-    if (!isValid) {
+    /**
+     * Esta cookie es la llave de `/dashboard` (ver el guard en `proxy.ts`).
+     * Antes se emitía para CUALQUIER token válido del proyecto Firebase, y las
+     * cuentas del Portal del Trabajador viven en ese mismo proyecto: un
+     * trabajador podía tomar su propio token desde la consola del navegador,
+     * pedir esta cookie y entrar al panel del empleador.
+     *
+     * La cookie del ERP es solo para identidades del ERP. El portal tiene su
+     * propia sesión, en una instancia de Firebase aparte
+     * (`lib/firebasePortal.ts`), y no necesita esta cookie para nada.
+     */
+    const claims = await verificarTokenEdge(idToken);
+    if (!claims) {
       return NextResponse.json({ error: "Token inválido" }, { status: 401 });
+    }
+    if (esTokenDePortal(claims)) {
+      return NextResponse.json(
+        { error: "Esta sesión pertenece al Portal del Trabajador. Ingresa en /portal." },
+        { status: 403 },
+      );
     }
 
     const response = NextResponse.json({ ok: true });

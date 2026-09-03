@@ -21,8 +21,14 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
 
+        // Las cuentas del Portal del Trabajador NO son identidades de esta
+    // aplicación. Se excluyen por el claim `portal`, igual que en
+    // firestore.rules:67 — eran dos helpers con el mismo nombre y distinta
+    // semántica, que es justo la trampa que firestore.rules ya documentó y
+    // cerró. Hoy ninguna regla de Storage dependía solo de isAuth() para algo
+    // sensible; esto evita que la próxima que se escriba herede al portal.
     function isAuth() {
-      return request.auth != null;
+      return request.auth != null && !('portal' in request.auth.token);
     }
 
     /**

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { verifyFirebaseToken } from "@/lib/auth/verifySession";
+import { verificarTokenEdge, esTokenDePortal } from "@/lib/auth/verifySession";
 import { checkRateLimitRedis, isRateLimitConfigured } from "@/lib/security/rateLimitRedis";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -176,8 +176,23 @@ export async function proxy(request: NextRequest) {
       loginUrl.searchParams.set("callbackUrl", pathname);
       res = NextResponse.redirect(loginUrl);
     } else {
-      const isValid = await verifyFirebaseToken(token);
-      if (!isValid) {
+      /**
+       * Antes esto era `verifyFirebaseToken(token)`, que solo comprueba firma,
+       * emisor y audiencia. Cualquier token del proyecto Firebase pasaba —
+       * incluido el de un trabajador del Portal, que es una cuenta del MISMO
+       * proyecto. Un trabajador podía entrar al panel del empleador.
+       *
+       * Ahora se leen los claims: un token con `portal: true` pertenece a la
+       * otra aplicación y se manda a su propio login, no al del ERP.
+       */
+      const claims = await verificarTokenEdge(token);
+      const isValid = claims !== null && !esTokenDePortal(claims);
+      if (esTokenDePortal(claims)) {
+        const portalUrl = new URL("/portal", request.url);
+        res = NextResponse.redirect(portalUrl);
+        res.cookies.delete("__session");
+        res.cookies.delete("session_active");
+      } else if (!isValid) {
         const loginUrl = new URL("/login", request.url);
         loginUrl.searchParams.set("callbackUrl", pathname);
         res = NextResponse.redirect(loginUrl);

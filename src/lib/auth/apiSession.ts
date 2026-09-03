@@ -164,9 +164,25 @@ export async function verificarSesionPortal(
   let organizationId = decoded.portalOrgId as string | undefined;
   let trabajadorId = decoded.trabajadorId as string | undefined;
 
-  // MODO DESARROLLO: Si un Admin del ERP intenta entrar al portal, le simulamos una sesión
-  // usando el primer trabajador que encontremos en su empresa, para facilitar las pruebas locales.
-  if (process.env.NODE_ENV !== "production" && !esPortal && decoded.organizationId) {
+  /**
+   * Suplantación de trabajador para pruebas locales.
+   *
+   * ⚠ ENDURECIDO 28-ago-2026. Antes bastaba con `NODE_ENV !== "production"`,
+   * que es la condición equivocada para algo así: los despliegues de staging y
+   * preview no siempre corren con NODE_ENV=production, y ahí esto convertía a
+   * cualquier admin en un trabajador ARBITRARIO de su empresa —el primero que
+   * devolviera la consulta— con acceso a sus liquidaciones y su ficha.
+   *
+   * Ahora exige además una variable declarada a mano
+   * (`PORTAL_IMPERSONACION_DEV=1`), que nadie define por accidente. Sin ella,
+   * un token de staff no obtiene sesión de portal en ningún entorno.
+   */
+  if (
+    process.env.NODE_ENV !== "production" &&
+    process.env.PORTAL_IMPERSONACION_DEV === "1" &&
+    !esPortal &&
+    decoded.organizationId
+  ) {
     esPortal = true;
     organizationId = decoded.organizationId as string;
     

@@ -308,14 +308,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 setLoading(false);
               })
               .catch(() => {
-                // Firestore no disponible → sesión mínima; el claim se reintenta al reconectar.
-                setSesion({
-                  uid: currentUser.uid,
-                  organizationId: orgPersonalId(currentUser.uid),
-                  rolTenancy: "owner",
-                  rolAplicacion: "SUPER_ADMIN",
-                  /** @deprecated */ rol: "owner",
-                });
+                /**
+                 * ⚠ CORREGIDO 28-ago-2026 — esto concedía
+                 * `rolAplicacion: "SUPER_ADMIN"` cada vez que fallaba la
+                 * lectura de `usuarios/{uid}`. Un fallo de lectura otorgaba
+                 * el rol máximo: falla ABIERTA, exactamente al revés de lo
+                 * que debe hacer un control de acceso.
+                 *
+                 * Y no era un caso raro. Las reglas dicen
+                 * `allow read: if isSelf(uid)`, e `isSelf` pasa por `isAuth()`,
+                 * que excluye las cuentas del Portal del Trabajador. Es decir:
+                 * para un trabajador que iniciara sesión en el login del ERP
+                 * —misma cuenta, mismo proyecto Firebase— esa lectura fallaba
+                 * SIEMPRE, y el camino determinista terminaba acá,
+                 * entregándole una sesión de administrador.
+                 *
+                 * Ahora falla cerrada. Sin ficha de usuario legible no hay
+                 * sesión: es preferible que el usuario reintente a que el
+                 * sistema invente permisos que nadie le dio.
+                 */
+                console.warn(
+                  "[AuthContext] No se pudo leer la ficha de usuario. No se crea sesión.",
+                );
+                setSesion(null);
                 setLoading(false);
               });
           });

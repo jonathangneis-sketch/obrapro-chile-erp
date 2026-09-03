@@ -38,6 +38,38 @@ export async function POST(request: NextRequest) {
     let uid: string;
     try {
       const decoded = await adminAuth().verifyIdToken(idToken);
+
+      /**
+       * ⚠ CORREGIDO 28-ago-2026 — el agujero más grave de la frontera entre
+       * las dos aplicaciones.
+       *
+       * Esta ruta asigna los claims de staff con `setCustomUserClaims`, que
+       * REEMPLAZA el objeto completo de claims. Al no comprobar el origen del
+       * token, un trabajador del Portal podía llamarla con su propio token y
+       * `organizationId: "org_<su-uid>"` — condición que la rama de bootstrap
+       * de más abajo acepta, creando la organización y nombrándolo `owner`.
+       *
+       * Resultado: su token pasaba de `{portal:true, portalOrgId,
+       * trabajadorId}` a `{organizationId, role:"owner",
+       * rolAplicacion:"SUPER_ADMIN"}`. Eso anula la decisión de seguridad
+       * central del sistema (ver la cabecera de `lib/auth/apiSession.ts`):
+       * `isAuth()` de firestore.rules —que excluye a las cuentas de portal
+       * justamente por el claim `portal`— pasaba a devolver true para él.
+       *
+       * No llegaba a filtrar la nómina, porque `org_<uid>` es una
+       * organización nueva y vacía. Pero rompía entera la separación de
+       * identidades, y de paso expulsaba al trabajador de su propio portal.
+       */
+      if (decoded.portal === true) {
+        return NextResponse.json(
+          {
+            error:
+              "Esta cuenta pertenece al Portal del Trabajador y no puede tomar una identidad del ERP.",
+          },
+          { status: 403 },
+        );
+      }
+
       uid = decoded.uid;
     } catch (e) {
       console.error("Error in verifyIdToken:", e);
