@@ -145,7 +145,7 @@ export default function CostosPorObraPage() {
     
     try {
       const { default: JsPDF } = await import("jspdf");
-      // @ts-expect-error
+      // 
       const { default: autoTable } = await import("jspdf-autotable").catch(() => ({ default: null }));
 
       const doc = new JsPDF({ unit: "mm", format: "letter", orientation: "landscape" });

@@ -189,7 +189,7 @@ function FlujoCajaModule() {
             const costo = calcularCostoEmpleador({
               totalImponible: imponible,
               totalNoImponible: noImponible,
-              // @ts-expect-error - The repository might not include it in the stripped type, default to indefinido
+              //  - The repository might not include it in the stripped type, default to indefinido
               tipoContrato: (t as any).tipoContrato || "indefinido",
             });
             totalNomina += costo.costoTotalEmpleador;
