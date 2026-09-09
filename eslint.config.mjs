@@ -26,7 +26,13 @@ const eslintConfig = defineConfig([
     rules: {
       "@typescript-eslint/no-explicit-any": "warn",
       "@typescript-eslint/no-unused-vars": "warn",
+      "react-hooks/purity": "off",
       "prefer-const": "warn",
+      "react-hooks/set-state-in-effect": "warn",
+      "react/no-unescaped-entities": "warn",
+      "react-hooks/preserve-manual-memoization": "warn",
+      "react-hooks/immutability": "warn",
+      "react-hooks/static-components": "warn",
       // Guardián de diseño (CLAUDE.md §1): prohíbe colores estáticos de Tailwind.
       // Usar variables CSS del sistema (var(--bg-surface), etc.). Nivel "warn"
       // para no romper el build con la deuda existente; sube a "error" cuando

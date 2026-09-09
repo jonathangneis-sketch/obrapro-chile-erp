@@ -33,7 +33,7 @@ describe('Simulación de Obra E2E: Edificio Santiago', () => {
     let committedCost = 200000;
     
     // 3. Recibir Factura (Genera ACTUAL Cost y disminuye COMMITTED)
-    let actualCost = 150000;
+    const actualCost = 150000;
     // Si la OC era 200,000 y se facturó 150,000. Quedan 50,000 en COMMITTED.
     committedCost = 50000;
     

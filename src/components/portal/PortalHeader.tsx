@@ -51,7 +51,7 @@ export function PortalHeader() {
     router.replace("/portal/login");
   };
 
-  const BrandingLogo = () => (
+  const brandingLogo = (
     <Link href={user && !esPublica ? "/portal" : "/portal/login"} className="flex items-center gap-3 min-w-0 group">
       <div className="font-bold text-[18px] md:text-[20px] tracking-tight flex items-center gap-2.5 font-sora">
         <div className="text-[var(--pt-accent)] flex items-center justify-center group-hover:scale-105 transition-transform">
@@ -71,7 +71,7 @@ export function PortalHeader() {
         
         {/* LOGO AREA */}
         <div className="h-[80px] flex items-center px-6 border-b border-[var(--pt-border)] shrink-0">
-          <BrandingLogo />
+          {brandingLogo}
         </div>
 
         {/* NAVIGATION */}

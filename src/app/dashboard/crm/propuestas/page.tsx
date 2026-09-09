@@ -136,7 +136,7 @@ function PropuestasModule() {
     setSaving(true);
     try {
       const cliente = clientes.find((c: Cliente) => c.id === form.clienteId);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+       
       await CRMRepository.createPropuesta({
         ...form,
         clienteNombre: cliente?.razonSocial ?? "",

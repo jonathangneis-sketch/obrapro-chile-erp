@@ -136,7 +136,7 @@ export function SocialProof() {
                 className="text-[15px] leading-relaxed mb-6 flex-1"
                 style={{ color: "#2D2926" }}
               >
-                "{t.quote}"
+                &quot;{t.quote}&quot;
               </blockquote>
 
               {/* Author */}

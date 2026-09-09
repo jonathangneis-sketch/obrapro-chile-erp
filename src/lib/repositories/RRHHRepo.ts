@@ -39,7 +39,7 @@ export class RRHHRepository {
     projectId?: string,
   ): Promise<Trabajador[]> {
     // Colección plana canónica con filtro de tenant
-    let q = query(
+    const q = query(
       collection(db, "trabajadores"),
       where("organizationId", "==", organizationId),
       orderBy("apellidos", "asc"),

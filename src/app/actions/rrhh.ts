@@ -112,7 +112,7 @@ export async function importarNominaPrevired(fileContent: string) {
 
   // 2. Transacción de Upsert (Simulación BD)
   let insertados = 0;
-  let actualizados = 0;
+  const actualizados = 0;
   let errores = 0;
 
   for (const t of parseados) {

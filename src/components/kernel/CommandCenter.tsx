@@ -382,7 +382,7 @@ export default function CommandCenter() {
                             className="text-[11px] mt-1 line-clamp-2"
                             style={{ color: "var(--text-secondary)" }}
                           >
-                            Contrato de Subcontrato "Instalaciones Eléctricas" - Empresa Ingeniería SPA.
+                            Contrato de Subcontrato &quot;Instalaciones Eléctricas&quot; - Empresa Ingeniería SPA.
                           </p>
                           <p className="text-[9px] font-medium text-red-500 mt-2 uppercase tracking-widest">
                             Hace 10 min

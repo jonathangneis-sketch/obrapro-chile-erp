@@ -47,13 +47,6 @@ export function FirmaSeguraModal({
     }
   };
 
-  // Auto-submit when 4 digits are entered
-  useEffect(() => {
-    if (pin.length === 4 && !cargando) {
-      submitPin();
-    }
-  }, [pin]);
-
   const submitPin = async () => {
     try {
       setCargando(true);
@@ -67,6 +60,13 @@ export function FirmaSeguraModal({
       setCargando(false);
     }
   };
+
+  // Auto-submit when 4 digits are entered
+  useEffect(() => {
+    if (pin.length === 4 && !cargando) {
+      submitPin();
+    }
+  }, [pin]);
 
   return (
     <AnimatePresence>

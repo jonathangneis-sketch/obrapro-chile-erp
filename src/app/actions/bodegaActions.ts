@@ -334,7 +334,7 @@ export async function procesarRecepcionOCAction(
   for (const itemRec of items) {
     if (itemRec.cantidadRecibida <= 0) continue;
 
-    let query = bodegaCol(proyectoId) as any;
+    const query = bodegaCol(proyectoId) as any;
     let existing;
     if (itemRec.recursoId) {
       existing = await query.where("recursoId", "==", itemRec.recursoId).get();

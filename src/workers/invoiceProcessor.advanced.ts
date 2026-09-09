@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/ban-ts-comment */
 // @ts-nocheck
 import { verifyHmacHeader } from './verifyHmac';
 import { signInvoiceXmlAdvanced } from './signInvoice.advanced';

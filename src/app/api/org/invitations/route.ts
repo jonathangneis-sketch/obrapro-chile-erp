@@ -159,7 +159,7 @@ export async function POST(request: NextRequest) {
     if (!orgSnap.exists) {
       return NextResponse.json({ error: "Organización no encontrada" }, { status: 404 });
     }
-    let userDoc = await adminDb().collection("usuarios").doc(uid).get();
+    const userDoc = await adminDb().collection("usuarios").doc(uid).get();
     const dbRole = userDoc.data()?.role as string | undefined;
     if (!dbRole || !ROLES_PUEDEN_INVITAR.includes(dbRole as RolObrasPro)) {
       return forbidden("Permisos insuficientes para invitar miembros");

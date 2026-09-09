@@ -75,7 +75,7 @@ export class RemuneracionesEngine {
     }
 
     // 4. Total Haberes Imponibles
-    let totalImponible = Math.round(sueldoBaseProporcional + totalHorasExtras + tratosTerreno + bonosImponibles + gratificacion);
+    const totalImponible = Math.round(sueldoBaseProporcional + totalHorasExtras + tratosTerreno + bonosImponibles + gratificacion);
 
     // 5. Aplicación de Topes Previsionales (El Imponible real no puede exceder el tope en pesos)
     const topePrevisionalPesos = this.p.topePrevisionalUF * this.p.uf;

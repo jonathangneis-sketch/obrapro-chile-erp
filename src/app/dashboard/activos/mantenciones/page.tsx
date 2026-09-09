@@ -121,7 +121,7 @@ export default function MantencionesPage() {
     user?.isAnonymous || (user?.uid?.startsWith("demo-") ?? false);
 
   const fetchData = useCallback(async () => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     if (isGuest || !sesion?.organizationId) {
       setLoading(false);
       return;

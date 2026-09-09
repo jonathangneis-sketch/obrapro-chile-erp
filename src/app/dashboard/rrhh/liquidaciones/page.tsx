@@ -460,7 +460,7 @@ function LiquidacionesInner() {
     }
   }, [user, sesion, preselId, router]);
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect
+   
   useEffect(() => { void fetchData(); }, [fetchData]);
 
   const handleSaveModal = async (formData: LiquidacionFormState, calcData: CalcLiquidacion, tasaAFPInfoParam: TasaAFP | null) => {

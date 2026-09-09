@@ -36,11 +36,6 @@ export default function HistorialPage() {
   const [cargandoHistorial, setCargandoHistorial] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (cargandoSesion || !user) return;
-    cargarHistorial();
-  }, [cargandoSesion, user]);
-
   /**
    * Antes esta función tenía dos `if` sin `else` y un `catch` que solo hacía
    * `console.error`. Si la API respondía 500, o la sesión había expirado
@@ -74,6 +69,11 @@ export default function HistorialPage() {
       setCargandoHistorial(false);
     }
   };
+
+  useEffect(() => {
+    if (cargandoSesion || !user) return;
+    cargarHistorial();
+  }, [cargandoSesion, user]);
 
   if (cargandoSesion) {
     return (

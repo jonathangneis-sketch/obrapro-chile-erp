@@ -309,7 +309,7 @@ export class RrhhComplianceService {
       throw new Error("ComplianceError: No hay liquidaciones para generar LRE.");
     }
     
-    let lineas = ["RUT;DV;NOMBRES;PERIODO;SUELDO_BASE;TOTAL_IMPONIBLE;COLACION;MOVILIZACION;TOTAL_NO_IMPONIBLE;AFP;SALUD;CESANTIA;TOTAL_DESCUENTOS;LIQUIDO_PAGAR"];
+    const lineas = ["RUT;DV;NOMBRES;PERIODO;SUELDO_BASE;TOTAL_IMPONIBLE;COLACION;MOVILIZACION;TOTAL_NO_IMPONIBLE;AFP;SALUD;CESANTIA;TOTAL_DESCUENTOS;LIQUIDO_PAGAR"];
     
     for (const liq of liquidations) {
       if (!liq.trabajadorId.includes("-")) {

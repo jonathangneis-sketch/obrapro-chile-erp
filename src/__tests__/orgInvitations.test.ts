@@ -189,8 +189,8 @@ beforeEach(() => {
     nombre: "Constructora B",
     members: { uid_b: "owner" },
   };
-  h.store.invitaciones["inv_pend"] = {
-    id: "inv_pend",
+  h.store.invitaciones["inv_pendiente_1"] = {
+    id: "inv_pendiente_1",
     organizationId: "org_A",
     email: "nuevo@empresa.cl",
     rol: "editor",
@@ -235,29 +235,29 @@ describe("POST /api/org/invitations/revoke", () => {
     const res = await revokeInvitation(
       postReq("/api/org/invitations/revoke", {
         idToken: "uid_lector|org_A",
-        invId: "inv_pend",
+        invId: "inv_pendiente_1",
       }),
     );
     expect(res.status).toBe(403);
-    expect(h.store.invitaciones["inv_pend"].estado).toBe("pendiente");
+    expect(h.store.invitaciones["inv_pendiente_1"].estado).toBe("pendiente");
   });
 
   it("el owner revoca y la invitación queda cancelada", async () => {
     const res = await revokeInvitation(
       postReq("/api/org/invitations/revoke", {
         idToken: "uid_owner|org_A",
-        invId: "inv_pend",
+        invId: "inv_pendiente_1",
       }),
     );
     expect(res.status).toBe(200);
-    expect(h.store.invitaciones["inv_pend"].estado).toBe("cancelada");
+    expect(h.store.invitaciones["inv_pendiente_1"].estado).toBe("cancelada");
     const auditLog = Object.values(
       h.store["organizaciones/org_A/audit_log"] ?? {},
     );
     expect(auditLog).toHaveLength(1);
     expect(auditLog[0]).toMatchObject({
       entidad: "invitacion",
-      entidadId: "inv_pend",
+      entidadId: "inv_pendiente_1",
       accion: "revocada",
       realizadoPor: "uid_owner",
     });
@@ -267,11 +267,11 @@ describe("POST /api/org/invitations/revoke", () => {
     const res = await revokeInvitation(
       postReq("/api/org/invitations/revoke", {
         idToken: "uid_b|org_B",
-        invId: "inv_pend",
+        invId: "inv_pendiente_1",
       }),
     );
     expect(res.status).toBe(403);
-    expect(h.store.invitaciones["inv_pend"].estado).toBe("pendiente");
+    expect(h.store.invitaciones["inv_pendiente_1"].estado).toBe("pendiente");
   });
 });
 
@@ -288,7 +288,7 @@ describe("POST /api/org/join", () => {
     expect(h.store.organizaciones["org_A"].members).toMatchObject({
       uid_new: "editor",
     });
-    expect(h.store.invitaciones["inv_pend"].estado).toBe("aceptada");
+    expect(h.store.invitaciones["inv_pendiente_1"].estado).toBe("aceptada");
     expect(h.claimsSet["uid_new"]).toMatchObject({
       organizationId: "org_A",
       role: "editor",
@@ -340,7 +340,7 @@ describe("Flujo: revocar bloquea el join posterior", () => {
     await revokeInvitation(
       postReq("/api/org/invitations/revoke", {
         idToken: "uid_owner|org_A",
-        invId: "inv_pend",
+        invId: "inv_pendiente_1",
       }),
     );
     const res = await joinOrg(

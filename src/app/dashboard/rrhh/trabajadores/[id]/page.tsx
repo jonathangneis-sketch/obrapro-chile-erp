@@ -54,7 +54,7 @@ export default function TrabajadorDetailPage() {
     } finally {
       setLoading(false);
     }
-  }, [sesion?.organizationId, id]);
+  }, [sesion, id]);
 
   useEffect(() => {
     void recargar();

@@ -202,7 +202,7 @@ export default function TareasPanel({
           className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-violet-600 hover:bg-violet-700 text-white font-bold text-sm rounded-xl transition-colors shadow-sm"
         >
           <Zap size={16} />
-          Generar Tareas para "{etapa}"
+          Generar Tareas para &quot;{etapa}&quot;
         </button>
         <button
           onClick={() => setShowForm(!showForm)}

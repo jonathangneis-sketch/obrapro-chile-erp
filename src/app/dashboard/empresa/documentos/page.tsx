@@ -39,7 +39,7 @@ export default function DocumentosEmpresaPage() {
   useEffect(() => {
     const isGuest = user?.isAnonymous || user?.uid?.startsWith("demo-");
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     if (isGuest || !sesion?.organizationId) {
       setLoading(false);
       return;

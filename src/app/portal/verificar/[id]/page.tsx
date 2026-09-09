@@ -68,7 +68,7 @@ function VerificarInner() {
         setCargando(false);
       }
     },
-    [params?.id],
+    [params],
   );
 
   // Con el código en la URL (caso del QR) la verificación es automática.

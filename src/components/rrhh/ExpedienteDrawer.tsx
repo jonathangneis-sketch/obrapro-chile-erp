@@ -175,7 +175,7 @@ export default function ExpedienteDrawer({ isOpen, onClose, trabajador }: Expedi
               <div className="p-12 text-center text-zinc-500 flex flex-col items-center">
                 <FileText size={40} className="mb-4 text-zinc-300 dark:text-zinc-700 opacity-50" />
                 <p className="text-sm font-medium">No se ha simulado el mes en curso.</p>
-                <p className="text-xs mt-1">Presiona "Ejecutar Motor" para cruzar tratos de obra, asistencia y topes impositivos.</p>
+                <p className="text-xs mt-1">Presiona &quot;Ejecutar Motor&quot; para cruzar tratos de obra, asistencia y topes impositivos.</p>
               </div>
             )}
           </div>

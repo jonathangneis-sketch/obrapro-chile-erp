@@ -63,7 +63,7 @@ export async function loadThemeFromFirestore(
   if (!isFirebaseReady) return null;
 
   try {
-    let snap = await getDoc(doc(db, "usuarios", uid));
+    const snap = await getDoc(doc(db, "usuarios", uid));
     if (!snap.exists()) return null;
     const raw = snap.data()?.preferences?.theme;
     return isValidThemeId(raw) ? raw : null;

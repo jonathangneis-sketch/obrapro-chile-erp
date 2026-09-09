@@ -74,7 +74,7 @@ export class ProyectoRepository {
     const now = new Date().toISOString();
     // createDocument añade organizationId, createdAt, updatedAt internamente.
     // Pasamos creadoEn/actualizadoEn como campos de dominio explícitos.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     const result = await createDocument<Proyecto>(COLLECTION_NAME, {
       ...data,
       creadoEn: now,
