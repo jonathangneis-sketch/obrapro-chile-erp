@@ -17,7 +17,8 @@ import {
   UserCircle, 
   Briefcase, 
   GraduationCap,
-  ShieldCheck
+  ShieldCheck,
+  FileEdit
 } from "lucide-react";
 import { PremiumModuleCard } from "@/components/ui/PremiumModuleCard";
 import { BentoGrid, BentoGridItem } from "@/components/ui/BentoGrid";
@@ -172,6 +173,7 @@ export default function RrhhHubPage() {
               links={[
                 { label: "Vencimientos y Alertas", href: "/dashboard/rrhh/vencimientos", icon: <Clock size={18} /> },
                 { label: "Portal Ley Karin", href: "/dashboard/rrhh/ley-karin", icon: <FileText size={18} />, badge: "Ley 21.643" },
+                { label: "Derechos ARCOP", href: "/dashboard/rrhh/derechos-arcop", icon: <FileEdit size={18} />, badge: "Ley 21.719" },
                 { label: "Comité Paritario", href: "/dashboard/rrhh/cphs", icon: <Users size={18} />, badge: "DS N°54" },
                 { label: "Capacitación SENCE", href: "/dashboard/rrhh/sence", icon: <GraduationCap size={18} /> },
               ]}

@@ -756,6 +756,26 @@ service cloud.firestore {
       allow delete: if false; // Nunca borrar — solo marcar estado (trazabilidad)
     }
 
+    // ── solicitudes_arcop — acceso exclusivo Admin SDK ────────────────────────
+    //
+    // Solicitudes de Rectificación y Oposición (Ley 21.719, ver
+    // `derechosArcop.ts`). TODO el acceso legítimo ocurre server-side:
+    //   - Crear:    POST  /api/portal/derechos-arcop    (Admin SDK, filtra por trabajadorId del token)
+    //   - Listar:   GET   /api/portal/derechos-arcop     (trabajador) y /api/rrhh/derechos-arcop (RRHH)
+    //   - Resolver: PATCH /api/rrhh/derechos-arcop/[id]  (Admin SDK, verifica organizationId del token)
+    //
+    // Regla explícita a propósito y no confiada al fallback `deny all` de
+    // abajo — mismo criterio que `invitaciones`: el documento guarda datos
+    // personales del trabajador (a veces datos sensibles, si la rectificación
+    // es sobre previsión/salud) y el detalle textual de su reclamo. Ninguna
+    // de las dos cosas debe ser legible desde el SDK cliente.
+    match /solicitudes_arcop/{solicitudId} {
+      allow read:   if false;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
     // ── Fallback: denegar todo lo demás ──────────────────────────────────────
 
     match /{document=**} {

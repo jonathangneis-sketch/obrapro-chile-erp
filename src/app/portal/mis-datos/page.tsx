@@ -273,10 +273,11 @@ export default function MisDatosPage() {
           </section>
 
           <p className="text-[11px] leading-relaxed opacity-60 px-1" style={{ color: "var(--pt-text)" }}>
-            ¿Hay algo incorrecto? La corrección la resuelve tu empleador, que es
-            el Responsable del Tratamiento. Puedes pedirla desde{" "}
-            <Link href="/portal/solicitudes" className="underline font-semibold">
-              Solicitudes
+            ¿Hay algo incorrecto o no quieres que se siga tratando un dato? La decisión
+            es de tu empleador, que es el Responsable del Tratamiento — puedes pedirla
+            desde{" "}
+            <Link href="/portal/derechos-arcop" className="underline font-semibold">
+              Corrección u oposición
             </Link>
             . Información generada el{" "}
             {new Date(datos.generadoEn).toLocaleDateString("es-CL")}.

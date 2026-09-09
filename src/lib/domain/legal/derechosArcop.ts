@@ -92,6 +92,35 @@ export interface PlazoArcop {
   puedeProrrogarse: boolean;
 }
 
+/**
+ * Etiqueta legible del derecho — misma fuente para el portal, el panel de
+ * RRHH y los correos, para que un derecho no se llame distinto en cada
+ * pantalla.
+ */
+export const LABEL_DERECHO: Record<DerechoArcop, string> = {
+  acceso: "Acceso",
+  rectificacion: "Rectificación",
+  cancelacion: "Cancelación",
+  oposicion: "Oposición",
+  portabilidad: "Portabilidad",
+};
+
+/**
+ * Derechos que se tramitan como SOLICITUD FORMAL, con seguimiento de plazo y
+ * respuesta del Responsable (`solicitudesArcopRepository` / colección
+ * `solicitudes_arcop`).
+ *
+ * Los otros tres ya tienen puerta propia y no pasan por acá: Acceso y
+ * Portabilidad se sirven al instante en `/api/portal/mis-datos` (no requieren
+ * decisión de nadie) y Cancelación tiene su propio botón de "Eliminar Cuenta
+ * y Datos". Tramitarlos también como solicitud sería una cola innecesaria
+ * para algo que el sistema ya resuelve solo.
+ */
+export const DERECHOS_CON_SOLICITUD: readonly DerechoArcop[] = [
+  "rectificacion",
+  "oposicion",
+];
+
 const OBLIGACION: Record<DerechoArcop, string> = {
   acceso:
     "Entregar al titular la información que se trata sobre él, su finalidad y su origen.",

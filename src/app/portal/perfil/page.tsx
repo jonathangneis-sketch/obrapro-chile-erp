@@ -34,6 +34,10 @@ interface PerfilDTO {
     ciudad: string | null;
     contactoEmergencia: { nombre: string; telefono: string; parentesco: string } | null;
 
+    // Sueldo base — ver nota en la sección "INFORMACIÓN BANCARIA": se muestra
+    // acá aunque no sea editable porque ya es visible en /portal/remuneraciones.
+    sueldoBase: number | null;
+
     // Previsión y Salud
     afp: string | null;
     prevision: string | null;
@@ -406,6 +410,19 @@ export default function PerfilPage() {
 
         {/* INFORMACIÓN BANCARIA (Bloqueada) */}
         <SectionCard icon={Landmark} title="INFORMACIÓN BANCARIA" colorClass="pt-card border-[var(--pt-border)] text-[var(--pt-text)]">
+          {/* Antes este dato se ocultaba acá "por seguridad", pero
+              /portal/remuneraciones ya muestra el sueldo base de cada
+              liquidación — esconderlo solo en esta pantalla no protegía nada
+              y daba la impresión de que el sistema le escondía al trabajador
+              su propio sueldo. */}
+          <DataRow
+            label="SUELDO BASE"
+            value={
+              t.sueldoBase != null
+                ? t.sueldoBase.toLocaleString("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 })
+                : "NO REGISTRADO"
+            }
+          />
           {t.cuentaDeposito ? (
             <>
               <DataRow label="BANCO" value={t.cuentaDeposito.banco.toUpperCase()} />

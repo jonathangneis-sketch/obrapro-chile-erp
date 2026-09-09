@@ -11,7 +11,9 @@
  * nadie — el titular tiene derecho a ver y a portar lo que ya es suyo.
  *
  * Rectificación y Oposición NO se sirven acá a propósito: esas las resuelve el
- * empleador, que es el Responsable del Tratamiento. Ver `derechosArcop.ts`.
+ * empleador, que es el Responsable del Tratamiento. Se tramitan como
+ * solicitud formal en `/api/portal/derechos-arcop`, con su propio plazo de
+ * 30 días corridos. Ver `derechosArcop.ts` (`DERECHOS_CON_SOLICITUD`).
  *
  * ── Un solo payload para los dos derechos ───────────────────────────────────
  * Acceso (ver en pantalla) y Portabilidad (descargar) se sirven con la MISMA

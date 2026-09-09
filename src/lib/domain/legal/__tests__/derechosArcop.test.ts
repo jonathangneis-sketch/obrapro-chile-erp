@@ -22,6 +22,8 @@ import {
   categoriasSensibles,
   DIAS_PLAZO_LEGAL,
   DIAS_PRORROGA,
+  LABEL_DERECHO,
+  DERECHOS_CON_SOLICITUD,
   type DerechoArcop,
 } from "../derechosArcop";
 
@@ -210,6 +212,26 @@ describe("describirPlazoArcop", () => {
   it("una solicitud cerrada se describe como atendida", () => {
     expect(texto("respondida", f(9, 1))).toBe("Atendida");
     expect(texto("rechazada", f(9, 1))).toBe("Atendida");
+  });
+});
+
+describe("LABEL_DERECHO", () => {
+  it("tiene una etiqueta legible para cada derecho", () => {
+    const derechos: DerechoArcop[] = [
+      "acceso", "rectificacion", "cancelacion", "oposicion", "portabilidad",
+    ];
+    for (const d of derechos) {
+      expect(LABEL_DERECHO[d].trim().length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("DERECHOS_CON_SOLICITUD", () => {
+  it("solo rectificación y oposición pasan por solicitud formal", () => {
+    // Acceso/Portabilidad se sirven directo en /api/portal/mis-datos y
+    // Cancelación tiene su propio botón — meterlos en la cola de solicitudes
+    // sería pedirle al titular que espere por algo que el sistema ya resuelve.
+    expect(DERECHOS_CON_SOLICITUD).toEqual(["rectificacion", "oposicion"]);
   });
 });
 

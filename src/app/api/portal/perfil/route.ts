@@ -9,6 +9,21 @@
  * (identificadores internos, marcas de auditoría, uid del portal). El criterio
  * es el mismo que ya se aplicó en `/api/asistencia/qr/[token]`: se enumera lo
  * que sale, en vez de intentar recordar qué quitar.
+ *
+ * ── Esta ruta vs. `/api/portal/mis-datos` ───────────────────────────────────
+ * Las dos muestran datos del trabajador y es fácil confundirlas. No cubren lo
+ * mismo:
+ *
+ *   · ESTA ruta es la vista OPERATIVA de siempre (ficha del empleado): lo que
+ *     el trabajador necesita para su día a día, con 7 campos de contacto
+ *     editables por él mismo (ver `PATCH` más abajo).
+ *   · `/api/portal/mis-datos` es la vista LEGAL de Acceso (Ley 21.719):
+ *     TODOS los campos que se tratan, agrupados por categoría con su base
+ *     legal y plazo de conservación, sin excepción — incluye campos que acá
+ *     no aparecen y es de solo lectura.
+ *
+ * Un campo nuevo de la ficha va primero a `mis-datos` (ahí es obligatorio por
+ * ley) y a esta ruta solo si además tiene sentido en el uso diario del portal.
  */
 import { NextRequest, NextResponse } from "next/server";
 import { verificarSesionPortal } from "@/lib/auth/apiSession";
@@ -78,6 +93,13 @@ export async function GET(request: NextRequest) {
         ciudad: trabajador.ciudad ?? null,
         
         contactoEmergencia: trabajador.contactoEmergencia ?? null,
+
+        // Sueldo base — se muestra acá aunque no sea editable porque ya es
+        // visible en `/api/portal/liquidaciones` (cada liquidación trae
+        // `sueldoBase`). Ocultarlo solo en el perfil no protegía nada y le
+        // daba al trabajador la impresión de que el sistema le esconde su
+        // propio sueldo, cuando dos clics más allá ya lo puede ver.
+        sueldoBase: trabajador.sueldoBase ?? null,
 
         // Previsión y Salud
         afp: trabajador.afp ?? null,

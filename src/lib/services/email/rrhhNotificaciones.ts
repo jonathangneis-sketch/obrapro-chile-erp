@@ -325,3 +325,143 @@ export async function notificarVencimientosEmpleador(
   );
 }
 
+/* ── Derechos ARCOP (Ley 21.719) ───────────────────────────────────────────── */
+
+export interface NotificacionSolicitudArcopRecibidaParams {
+  /** Correo del responsable RRHH de la organización (Responsable del Tratamiento). */
+  destinatario: string;
+  empresaNombre: string;
+  trabajadorNombre: string;
+  trabajadorRut: string;
+  /** Etiqueta ya resuelta con `LABEL_DERECHO` — "Rectificación" u "Oposición". */
+  derechoLabel: string;
+  detalle: string;
+  /** Fecha límite legal, ya formateada ("dd-mm-aaaa"). */
+  fechaLimiteTexto: string;
+  panelUrl: string;
+}
+
+export interface NotificacionSolicitudArcopResueltaParams {
+  destinatario: string;
+  nombreTrabajador: string;
+  derechoLabel: string;
+  /** `true` si RRHH la acogió, `false` si la rechazó — cambia el tono del correo. */
+  acogida: boolean;
+  respuesta: string;
+  portalUrl: string;
+}
+
+function htmlSolicitudArcopRecibida({
+  empresaNombre,
+  trabajadorNombre,
+  trabajadorRut,
+  derechoLabel,
+  detalle,
+  fechaLimiteTexto,
+  panelUrl,
+}: NotificacionSolicitudArcopRecibidaParams): string {
+  return `<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="UTF-8"/><title>Nueva solicitud de derechos ARCOP — ObraPro</title></head>
+<body style="margin:0;padding:0;background:#F4F6F9;font-family:'Inter',Arial,sans-serif;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#F4F6F9;padding:40px 0;">
+  <tr><td align="center">
+    <table width="560" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08);">
+      <tr><td style="background:#0F2A4A;padding:28px 36px;">
+        <span style="font-size:20px;font-weight:700;color:#fff;">ObraPro</span>
+        <span style="font-size:12px;color:#8EB4E8;margin-left:8px;">Ley 21.719 · Datos Personales</span>
+      </td></tr>
+      <tr><td style="padding:36px;">
+        <p style="margin:0 0 8px;font-size:13px;color:#6B7280;text-transform:uppercase;letter-spacing:.8px;font-weight:600;">Nueva solicitud de ${derechoLabel}</p>
+        <h1 style="margin:0 0 20px;font-size:22px;font-weight:700;color:#111827;">Un trabajador de ${empresaNombre} ejerció un derecho ARCOP</h1>
+        <p style="margin:0 0 4px;font-size:14px;color:#111827;font-weight:600;">${trabajadorNombre} <span style="color:#6B7280;font-weight:400;">(${trabajadorRut})</span></p>
+        <p style="margin:0 0 16px;font-size:14px;color:#4B5563;line-height:1.6;white-space:pre-wrap;">${detalle}</p>
+        <div style="background:#FFF7ED;border:1px solid #F59E0B;border-radius:8px;padding:16px;margin-bottom:24px;">
+          <p style="margin:0;font-size:13px;color:#B45309;font-weight:600;">⚠ Plazo legal</p>
+          <p style="margin:4px 0 0;font-size:13px;color:#92400E;">Debes responder antes del <strong>${fechaLimiteTexto}</strong> (30 días corridos, Ley 21.719). ${empresaNombre} es el Responsable del Tratamiento — la decisión es tuya, ObraPro solo la registra.</p>
+        </div>
+        <table cellpadding="0" cellspacing="0"><tr><td style="border-radius:8px;background:#15448C;">
+          <a href="${panelUrl}" style="display:inline-block;padding:13px 28px;font-size:14px;font-weight:700;color:#fff;text-decoration:none;">Revisar solicitud →</a>
+        </td></tr></table>
+      </td></tr>
+      <tr><td style="background:#F9FAFB;border-top:1px solid #E5E7EB;padding:20px 36px;">
+        <p style="margin:0;font-size:11px;color:#9CA3AF;">ObraPro Chile · Sistema de Recursos Humanos</p>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body></html>`;
+}
+
+function htmlSolicitudArcopResuelta({
+  nombreTrabajador,
+  derechoLabel,
+  acogida,
+  respuesta,
+  portalUrl,
+}: NotificacionSolicitudArcopResueltaParams): string {
+  const colorFondo = acogida ? "#F0FDF4" : "#FEF2F2";
+  const colorBorde = acogida ? "#22C55E" : "#EF4444";
+  const colorTexto = acogida ? "#15803D" : "#B91C1C";
+  const estadoLabel = acogida ? "Acogida" : "Rechazada";
+  return `<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="UTF-8"/><title>Respuesta a tu solicitud — ObraPro</title></head>
+<body style="margin:0;padding:0;background:#F4F6F9;font-family:'Inter',Arial,sans-serif;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#F4F6F9;padding:40px 0;">
+  <tr><td align="center">
+    <table width="560" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08);">
+      <tr><td style="background:#0F2A4A;padding:28px 36px;">
+        <span style="font-size:20px;font-weight:700;color:#fff;">ObraPro</span>
+        <span style="font-size:12px;color:#8EB4E8;margin-left:8px;">Centro de RRHH</span>
+      </td></tr>
+      <tr><td style="padding:36px;">
+        <p style="margin:0 0 8px;font-size:13px;color:#6B7280;text-transform:uppercase;letter-spacing:.8px;font-weight:600;">Tu solicitud de ${derechoLabel} fue respondida</p>
+        <h1 style="margin:0 0 20px;font-size:22px;font-weight:700;color:#111827;">Hola, ${nombreTrabajador}</h1>
+        <div style="background:${colorFondo};border:1px solid ${colorBorde};border-radius:8px;padding:16px;margin-bottom:20px;">
+          <p style="margin:0;font-size:13px;color:${colorTexto};font-weight:700;">${estadoLabel}</p>
+          <p style="margin:8px 0 0;font-size:14px;color:#374151;line-height:1.6;white-space:pre-wrap;">${respuesta}</p>
+        </div>
+        <p style="margin:0 0 24px;font-size:13px;color:#6B7280;line-height:1.6;">Si no estás de acuerdo con la respuesta, puedes reclamar ante la Agencia de Protección de Datos Personales.</p>
+        <table cellpadding="0" cellspacing="0"><tr><td style="border-radius:8px;background:#15448C;">
+          <a href="${portalUrl}" style="display:inline-block;padding:13px 28px;font-size:14px;font-weight:700;color:#fff;text-decoration:none;">Ver en el portal →</a>
+        </td></tr></table>
+      </td></tr>
+      <tr><td style="background:#F9FAFB;border-top:1px solid #E5E7EB;padding:20px 36px;">
+        <p style="margin:0;font-size:11px;color:#9CA3AF;">ObraPro Chile · Sistema de Recursos Humanos</p>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body></html>`;
+}
+
+/**
+ * Avisa al responsable RRHH que un trabajador presentó una solicitud de
+ * Rectificación u Oposición. Se dispara desde `POST /api/portal/derechos-arcop`
+ * apenas se crea el registro — el plazo de 30 días corre desde ese instante,
+ * así que RRHH necesita enterarse de inmediato, no en el resumen del cron.
+ */
+export async function notificarSolicitudArcopRecibida(
+  params: NotificacionSolicitudArcopRecibidaParams,
+): Promise<EmailResult> {
+  return enviar(
+    params.destinatario,
+    `Nueva solicitud de ${params.derechoLabel} — ${params.trabajadorNombre}`,
+    htmlSolicitudArcopRecibida(params),
+  );
+}
+
+/**
+ * Avisa al trabajador que su solicitud fue resuelta (acogida o rechazada).
+ * Se dispara desde `PATCH /api/rrhh/derechos-arcop/[id]` al responder.
+ */
+export async function notificarSolicitudArcopResuelta(
+  params: NotificacionSolicitudArcopResueltaParams,
+): Promise<EmailResult> {
+  return enviar(
+    params.destinatario,
+    `Tu solicitud de ${params.derechoLabel} fue respondida — ObraPro`,
+    htmlSolicitudArcopResuelta(params),
+  );
+}
