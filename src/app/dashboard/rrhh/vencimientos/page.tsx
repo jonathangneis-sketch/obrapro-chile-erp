@@ -15,6 +15,7 @@ import type { Trabajador } from "@/types/rrhh";
 import {
   AlertTriangle, ChevronRight, Loader2, Search, ShieldAlert, FileText,
   Plane, Award, Stethoscope, HardHat, CalendarClock, CheckCircle2, Filter,
+  FileSignature, Receipt, Palmtree,
 } from "lucide-react";
 
 /**
@@ -64,12 +65,15 @@ const NIVEL_CFG: Record<
 };
 
 const TIPO_CFG: Record<TipoVencimiento, { label: string; icon: React.ElementType }> = {
-  contrato_plazo_fijo: { label: "Contrato", icon: FileText },
-  visa: { label: "Visa", icon: Plane },
-  acreditacion: { label: "Acreditación", icon: Award },
-  examen_medico: { label: "Examen médico", icon: Stethoscope },
-  odi_pendiente: { label: "ODI", icon: ShieldAlert },
-  epp_pendiente: { label: "EPP", icon: HardHat },
+  contrato_plazo_fijo:   { label: "Contrato",       icon: FileText },
+  visa:                  { label: "Visa",            icon: Plane },
+  acreditacion:          { label: "Acreditación",    icon: Award },
+  examen_medico:         { label: "Examen médico",   icon: Stethoscope },
+  odi_pendiente:         { label: "ODI",             icon: ShieldAlert },
+  epp_pendiente:         { label: "EPP",             icon: HardHat },
+  escrituracion_contrato:{ label: "Escrituración",   icon: FileSignature },
+  cotizaciones_mes:      { label: "Cotizaciones",    icon: Receipt },
+  feriado_acumulado:     { label: "Feriado acum.",   icon: Palmtree },
 };
 
 /** Texto humano de los días restantes. Evita mostrar "-10 días". */
@@ -86,6 +90,7 @@ function textoPlazo(dias: number | null): string {
 export default function VencimientosPage() {
   const { sesion } = useAuth();
   const [trabajadores, setTrabajadores] = useState<Trabajador[]>([]);
+  const [diasUsadosPorTrabajador, setDiasUsadosPorTrabajador] = useState<Map<string, number>>(new Map());
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filtroNivel, setFiltroNivel] = useState<NivelVencimiento | "todos">("todos");
@@ -96,16 +101,35 @@ export default function VencimientosPage() {
       setLoading(false);
       return;
     }
-    rrhhDocumentosApplicationService
-      .listTrabajadores(sesion.organizationId)
-      .then(setTrabajadores)
-      .catch(() => setTrabajadores([]))
+    const orgId = sesion.organizationId;
+    Promise.all([
+      rrhhDocumentosApplicationService.listTrabajadores(orgId),
+      // Alimenta la alerta de feriado acumulado (Art. 70) con lo realmente
+      // aprobado — sin esto, el panel asumiría 0 días usados para todos.
+      rrhhDocumentosApplicationService.listVacaciones<{
+        trabajadorId?: string;
+        estado?: string;
+        dias?: number;
+      }>(orgId),
+    ])
+      .then(([listaTrabajadores, solicitudes]) => {
+        setTrabajadores(listaTrabajadores);
+        const porTrabajador = new Map<string, number>();
+        for (const s of solicitudes) {
+          if (s.estado !== "Aprobado" || !s.trabajadorId) continue;
+          const dias = Number(s.dias);
+          if (!Number.isFinite(dias) || dias <= 0) continue;
+          porTrabajador.set(s.trabajadorId, (porTrabajador.get(s.trabajadorId) ?? 0) + dias);
+        }
+        setDiasUsadosPorTrabajador(porTrabajador);
+      })
+      .catch(() => { setTrabajadores([]); setDiasUsadosPorTrabajador(new Map()); })
       .finally(() => setLoading(false));
   }, [sesion]);
 
   const alertas = useMemo(
-    () => calcularVencimientosNomina(trabajadores),
-    [trabajadores],
+    () => calcularVencimientosNomina(trabajadores, new Date(), diasUsadosPorTrabajador),
+    [trabajadores, diasUsadosPorTrabajador],
   );
   const resumen = useMemo(() => resumirVencimientos(alertas), [alertas]);
 

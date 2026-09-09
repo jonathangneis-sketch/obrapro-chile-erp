@@ -122,3 +122,8 @@ final_ts_fixes.cjs
 fix_ts_errors.cjs
 fix_workers*.cjs
 tsconfig.check-*.json
+
+# Agent ignore
+Claude outputs/
+scratch/
+_legacy_rrhh_stubs/

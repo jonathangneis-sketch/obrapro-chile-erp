@@ -34,6 +34,9 @@ const ESTADO_INICIAL = {
   nacionalidad: "Chilena",
   fechaNacimiento: "",
   estadoCivil: "" as "" | NonNullable<Trabajador["estadoCivil"]>,
+  sexo: "" as "" | NonNullable<Trabajador["sexo"]>,
+  genero: "",
+  profesion: "",
   cargo: "",
   tipoContrato: "indefinido" as Trabajador["tipoContrato"],
   jornada: "ordinaria" as NonNullable<Trabajador["jornada"]>,
@@ -41,13 +44,19 @@ const ESTADO_INICIAL = {
   fechaIngreso: "",
   afp: AFPS[0],
   prevision: "fonasa" as Trabajador["prevision"],
+  planSalud: "",
+  valorPlanSalud: "",
   mutual: "achs" as Trabajador["mutual"],
-  // ── Art. 10 Código del Trabajo — datos bancarios, contacto de emergencia,
-  // asignación familiar. Todos opcionales: se completan al registrar o
-  // más tarde al editar la ficha, no bloquean un alta rápida.
   banco: "",
   tipoCuenta: "vista" as NonNullable<Trabajador["datosBancarios"]>["tipoCuenta"],
   numeroCuenta: "",
+  emailPersonal: "",
+  emailEmpresa: "",
+  telefonoPersonal: "",
+  telefonoEmpresa: "",
+  direccion: "",
+  comuna: "",
+  ciudad: "",
   contactoNombre: "",
   contactoTelefono: "",
   contactoParentesco: "",
@@ -74,6 +83,9 @@ function formDesdeTrabajador(t: Trabajador): typeof ESTADO_INICIAL {
     nacionalidad: t.nacionalidad ?? "Chilena",
     fechaNacimiento: fechaInput(t.fechaNacimiento),
     estadoCivil: t.estadoCivil ?? "",
+    sexo: t.sexo ?? "",
+    genero: t.genero ?? "",
+    profesion: t.profesion ?? "",
     cargo: t.cargoId ?? "",
     tipoContrato: t.tipoContrato ?? "indefinido",
     jornada: t.jornada ?? "ordinaria",
@@ -81,10 +93,19 @@ function formDesdeTrabajador(t: Trabajador): typeof ESTADO_INICIAL {
     fechaIngreso: fechaInput(t.fechaIngreso),
     afp: t.afp ?? AFPS[0],
     prevision: t.prevision ?? "fonasa",
+    planSalud: t.planSalud ?? "",
+    valorPlanSalud: t.valorPlanSalud != null ? String(t.valorPlanSalud) : "",
     mutual: t.mutual ?? "achs",
     banco: t.datosBancarios?.banco ?? "",
     tipoCuenta: t.datosBancarios?.tipoCuenta ?? "vista",
     numeroCuenta: t.datosBancarios?.numeroCuenta ?? "",
+    emailPersonal: t.emailPersonal ?? "",
+    emailEmpresa: t.emailEmpresa ?? "",
+    telefonoPersonal: t.telefonoPersonal ?? "",
+    telefonoEmpresa: t.telefonoEmpresa ?? "",
+    direccion: t.direccion ?? "",
+    comuna: t.comuna ?? "",
+    ciudad: t.ciudad ?? "",
     contactoNombre: t.contactoEmergencia?.nombre ?? "",
     contactoTelefono: t.contactoEmergencia?.telefono ?? "",
     contactoParentesco: t.contactoEmergencia?.parentesco ?? "",
@@ -157,10 +178,22 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
           sueldoBase: sueldo,
           afp: form.afp,
           prevision: form.prevision,
+          planSalud: sanitizeString(form.planSalud, 100) || null,
+          valorPlanSalud: form.valorPlanSalud ? Number(form.valorPlanSalud) : null,
           mutual: form.mutual,
           nacionalidad: form.nacionalidad.trim() ? sanitizeString(form.nacionalidad, 60) : null,
           fechaNacimiento: form.fechaNacimiento ? `${form.fechaNacimiento}T00:00:00` : null,
           estadoCivil: form.estadoCivil || null,
+          sexo: form.sexo || null,
+          genero: sanitizeString(form.genero, 40) || null,
+          profesion: sanitizeString(form.profesion, 100) || null,
+          emailPersonal: sanitizeString(form.emailPersonal, 100) || null,
+          emailEmpresa: sanitizeString(form.emailEmpresa, 100) || null,
+          telefonoPersonal: sanitizeString(form.telefonoPersonal, 30) || null,
+          telefonoEmpresa: sanitizeString(form.telefonoEmpresa, 30) || null,
+          direccion: sanitizeString(form.direccion, 150) || null,
+          comuna: sanitizeString(form.comuna, 60) || null,
+          ciudad: sanitizeString(form.ciudad, 60) || null,
           datosBancarios: form.numeroCuenta.trim()
             ? { banco: sanitizeString(form.banco, 60), tipoCuenta: form.tipoCuenta, numeroCuenta: sanitizeString(form.numeroCuenta, 40) }
             : null,
@@ -222,6 +255,18 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
           fechaNacimiento: Timestamp.fromDate(new Date(`${form.fechaNacimiento}T00:00:00`)),
         }),
         ...(form.estadoCivil && { estadoCivil: form.estadoCivil }),
+        ...(form.sexo && { sexo: form.sexo as Trabajador["sexo"] }),
+        ...(form.genero.trim() && { genero: sanitizeString(form.genero, 40) }),
+        ...(form.profesion.trim() && { profesion: sanitizeString(form.profesion, 100) }),
+        ...(form.emailPersonal.trim() && { emailPersonal: sanitizeString(form.emailPersonal, 100) }),
+        ...(form.emailEmpresa.trim() && { emailEmpresa: sanitizeString(form.emailEmpresa, 100) }),
+        ...(form.telefonoPersonal.trim() && { telefonoPersonal: sanitizeString(form.telefonoPersonal, 30) }),
+        ...(form.telefonoEmpresa.trim() && { telefonoEmpresa: sanitizeString(form.telefonoEmpresa, 30) }),
+        ...(form.direccion.trim() && { direccion: sanitizeString(form.direccion, 150) }),
+        ...(form.comuna.trim() && { comuna: sanitizeString(form.comuna, 60) }),
+        ...(form.ciudad.trim() && { ciudad: sanitizeString(form.ciudad, 60) }),
+        ...(form.planSalud.trim() && { planSalud: sanitizeString(form.planSalud, 100) }),
+        ...(form.valorPlanSalud && { valorPlanSalud: Number(form.valorPlanSalud) }),
         ...(form.numeroCuenta.trim() && {
           datosBancarios: {
             banco: sanitizeString(form.banco, 60),
@@ -397,6 +442,42 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                           <option value="viudo">Viudo/a</option>
                         </select>
                       </div>
+
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <label className="text-[12px] font-bold text-[var(--text-secondary)]">Sexo</label>
+                          <select
+                            value={form.sexo}
+                            onChange={(e) => set("sexo", e.target.value as typeof form.sexo)}
+                            className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                          >
+                            <option value="">Sin especificar</option>
+                            <option value="masculino">Masculino</option>
+                            <option value="femenino">Femenino</option>
+                          </select>
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-[12px] font-bold text-[var(--text-secondary)]">Género</label>
+                          <input
+                            type="text"
+                            placeholder="Hombre, Mujer..."
+                            value={form.genero}
+                            onChange={(e) => set("genero", e.target.value)}
+                            className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <label className="text-[12px] font-bold text-[var(--text-secondary)]">Profesión / Oficio</label>
+                        <input
+                          type="text"
+                          placeholder="Ej. Constructor Civil, Jornalero"
+                          value={form.profesion}
+                          onChange={(e) => set("profesion", e.target.value)}
+                          className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                        />
+                      </div>
                     </div>
                   </div>
 
@@ -484,6 +565,85 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                   </div>
                 </div>
 
+                {/* FILA INTERMEDIA: CONTACTO Y UBICACIÓN */}
+                <section className="space-y-6 pt-4 border-t border-[var(--border-subtle)]">
+                  <div className="flex items-center gap-3 border-b border-[var(--border-subtle)] pb-3">
+                    <Phone size={16} className="text-[var(--primary)]" />
+                    <h3 className="text-[12px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-primary)]">
+                      Contacto y Ubicación
+                    </h3>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div className="space-y-2">
+                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">Email Personal</label>
+                      <input
+                        type="email"
+                        placeholder="Ej. juan@gmail.com"
+                        value={form.emailPersonal}
+                        onChange={(e) => set("emailPersonal", e.target.value)}
+                        className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">Email Empresa</label>
+                      <input
+                        type="email"
+                        placeholder="Ej. juan.perez@empresa.com"
+                        value={form.emailEmpresa}
+                        onChange={(e) => set("emailEmpresa", e.target.value)}
+                        className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div className="space-y-2">
+                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">Teléfono Personal</label>
+                      <input
+                        type="tel"
+                        placeholder="+56 9 1234 5678"
+                        value={form.telefonoPersonal}
+                        onChange={(e) => set("telefonoPersonal", e.target.value)}
+                        className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">Teléfono Empresa</label>
+                      <input
+                        type="tel"
+                        placeholder="+56 9 8765 4321"
+                        value={form.telefonoEmpresa}
+                        onChange={(e) => set("telefonoEmpresa", e.target.value)}
+                        className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <div className="space-y-2 md:col-span-2">
+                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">Dirección</label>
+                      <input
+                        type="text"
+                        placeholder="Ej. Pasaje los alerces 123"
+                        value={form.direccion}
+                        onChange={(e) => set("direccion", e.target.value)}
+                        className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-[12px] font-bold text-[var(--text-secondary)]">Comuna</label>
+                      <input
+                        type="text"
+                        placeholder="Ej. Santiago"
+                        value={form.comuna}
+                        onChange={(e) => set("comuna", e.target.value)}
+                        className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                      />
+                    </div>
+                  </div>
+                </section>
+
                 {/* FILA INFERIOR: PREVISIÓN (Ocupa todo el ancho) */}
                 <section className="space-y-6 pt-4 border-t border-[var(--border-subtle)]">
                   <div className="flex items-center gap-3 border-b border-[var(--border-subtle)] pb-3">
@@ -533,6 +693,32 @@ export default function TrabajadorFormDrawer({ isOpen, organizationId, onClose, 
                       </select>
                     </div>
                   </div>
+
+                  {form.prevision === "isapre" && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-5">
+                      <div className="space-y-2">
+                        <label className="text-[12px] font-bold text-[var(--text-secondary)]">Plan de Salud (Opcional)</label>
+                        <input
+                          type="text"
+                          placeholder="Nombre del plan"
+                          value={form.planSalud}
+                          onChange={(e) => set("planSalud", e.target.value)}
+                          className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-medium focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-[12px] font-bold text-[var(--text-secondary)]">Valor Plan (UF)</label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          placeholder="Ej. 2.5"
+                          value={form.valorPlanSalud}
+                          onChange={(e) => set("valorPlanSalud", e.target.value)}
+                          className="w-full bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[14px] font-mono focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                        />
+                      </div>
+                    </div>
+                  )}
                 </section>
 
                 {/* FILA INFERIOR: DATOS BANCARIOS + CONTACTO DE EMERGENCIA + ASIGNACIÓN FAMILIAR (Art. 10) */}

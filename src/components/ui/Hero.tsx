@@ -234,7 +234,7 @@ export function Hero() {
                 color: "rgba(200,191,181,0.8)",
               }}
             >
-              Acceso Empresas
+              Empleador
             </Link>
           </motion.div>
 

@@ -159,8 +159,16 @@ export const METODO_LABELS: Record<MetodoMarcaje, string> = {
   manual_supervisor: "Manual Supervisor",
 };
 
-/** Jornada ordinaria vigente según Ley 21.561 — 42h/semana desde 26-abr-2026 */
-export const HORAS_JORNADA_DIARIA = 42 / 5; // 8.4 horas
+/**
+ * Jornada diaria de REFERENCIA para jornada de lunes a viernes (5 días).
+ * Ley 21.561 — 42 h/semana desde el 26-abr-2026.
+ *
+ * ⚠ ESTA CONSTANTE ASUME 5 DÍAS. En construcción, la semana de 6 días es
+ * habitual y el umbral correcto es 42 / 6 = 7 h/día.
+ * Para obtener el valor correcto por trabajador usa:
+ *   `horasOrdinariasDesdeDistribucion(t.distribucionJornada)` de `@/types/rrhh`.
+ */
+export const HORAS_JORNADA_DIARIA = 42 / 5; // 8,4 h — solo para jornada L-V
 
 /** Radio por defecto de geocerca en metros */
 export const GEOCERCA_RADIO_DEFAULT = 250;

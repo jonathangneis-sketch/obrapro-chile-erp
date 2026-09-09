@@ -11,6 +11,7 @@ import {
   UserPlus, Download, ChevronDown,
 } from "lucide-react";
 import Link from "next/link";
+import { formatearRut } from "@/lib/utils";
 
 const ESTADO_CFG = {
   activo:      { label: "Activo",       icon: CheckCircle2, classes: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" },
@@ -70,12 +71,12 @@ export default function DirectorioTrabajadoresPage() {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 max-w-7xl mx-auto px-1">
+    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 max-w-7xl mx-auto p-4 md:p-8">
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)]">Ficha de Empleados</h1>
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">Directorio de Trabajadores</h1>
           <p className="text-[var(--text-secondary)] text-sm mt-1">
             {loading ? "Cargando nómina..." : `${totales.activos} activos de ${totales.total} en nómina`}
           </p>
@@ -185,11 +186,11 @@ export default function DirectorioTrabajadoresPage() {
                     <div className="min-w-0">
                       <Link
                         href={`/dashboard/rrhh/trabajadores/${t.id}`}
-                        className="text-sm font-semibold text-[var(--text-primary)] group-hover:text-blue-500 transition-colors truncate block"
+                        className="text-sm font-semibold text-[var(--text-primary)] group-hover:text-blue-500 transition-colors truncate block capitalize"
                       >
                         {t.nombres} {t.apellidos}
                       </Link>
-                      <p className="text-[11px] text-[var(--text-muted)] font-mono truncate">{t.rut ?? "—"}</p>
+                      <p className="text-[11px] text-[var(--text-muted)] font-mono truncate">{t.rut ? formatearRut(t.rut) : "—"}</p>
                     </div>
                   </div>
 
@@ -199,7 +200,7 @@ export default function DirectorioTrabajadoresPage() {
 
                   <div className="col-span-2 flex items-center gap-1.5 text-sm text-[var(--text-secondary)] truncate">
                     <Briefcase size={13} className="text-[var(--text-muted)] shrink-0" />
-                    <span className="truncate">{t.cargoId ?? "—"}</span>
+                    <span className="truncate capitalize">{t.cargoId ?? "—"}</span>
                   </div>
 
                   <div className="col-span-2 flex items-center gap-1.5 text-sm text-[var(--text-secondary)]">

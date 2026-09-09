@@ -22,6 +22,7 @@ export default function ContratosPage() {
   const organizationId = sesion?.organizationId;
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
+  const [selectedTrabajadorId, setSelectedTrabajadorId] = useState<string | undefined>(undefined);
 
   const [trabajadores, setTrabajadores] = useState<Trabajador[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -110,20 +111,12 @@ export default function ContratosPage() {
       cargo: t.cargoId || "Sin Cargo",
       tipo: formatTipoContrato(t.tipoContrato),
       venceEn: getFormatDate(t.fechaTermino),
-      diasRestantes,
-      renovaciones: 0 // TODO: Se debe leer desde la subcolección anexosFaena en el futuro
+      diasRestantes
     };
   }).sort((a, b) => a.diasRestantes - b.diasRestantes);
 
   const handleRenovar = (contrato: any) => {
-    if (contrato.renovaciones >= 1) {
-      toast.error(`¡Atención! La segunda renovación transformará el contrato de ${contrato.name} a Indefinido automáticamente (Art. 159 N°4).`, {
-        duration: 5000,
-        icon: <AlertCircle className="text-rose-500" />
-      });
-    } else {
-      toast.success(`Iniciando anexo de renovación para ${contrato.name}`);
-    }
+    toast.info(`Flujo de anexo de renovación en construcción para ${contrato.name}`);
   };
 
   return (
@@ -142,7 +135,10 @@ export default function ContratosPage() {
             </p>
           </div>
           <button 
-            onClick={() => setModalOpen(true)}
+            onClick={() => {
+              setSelectedTrabajadorId(undefined);
+              setModalOpen(true);
+            }}
             className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 font-bold rounded-xl shadow-sm hover:scale-[1.02] transition-transform"
           >
             <FileSignature size={18} />
@@ -187,7 +183,13 @@ export default function ContratosPage() {
                           <Clock size={14} /> Quedan {req.diasRestantes} días
                         </div>
                       )}
-                      <button className="block w-full mt-2 text-xs font-bold bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 px-3 py-1.5 rounded-lg hover:scale-105 transition-transform">
+                      <button 
+                        onClick={() => {
+                          setSelectedTrabajadorId(req.id);
+                          setModalOpen(true);
+                        }}
+                        className="block w-full mt-2 text-xs font-bold bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 px-3 py-1.5 rounded-lg hover:scale-105 transition-transform"
+                      >
                         Firmar Documento
                       </button>
                     </div>
@@ -223,7 +225,7 @@ export default function ContratosPage() {
                     
                     <div className="flex items-center gap-2 bg-zinc-50 dark:bg-zinc-800/50 p-2 rounded-lg text-xs font-mono text-zinc-600 dark:text-zinc-400 mb-4">
                       <FileSignature size={14} className="opacity-50" />
-                      <span>Renovaciones previas: <strong className={contrato.renovaciones > 0 ? "text-amber-500" : ""}>{contrato.renovaciones}</strong></span>
+                      <span>Requiere verificar cantidad de anexos previos.</span>
                     </div>
 
                     <div className="flex gap-2">
@@ -246,6 +248,7 @@ export default function ContratosPage() {
       <ContratoFormModal
         isOpen={modalOpen}
         organizationId={organizationId}
+        initialTrabajadorId={selectedTrabajadorId}
         onClose={() => setModalOpen(false)}
         onSaved={cargarTrabajadores}
       />

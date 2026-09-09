@@ -143,13 +143,8 @@ export async function POST(request: NextRequest) {
 
   // organizationId: usuarios/{uid} es el hogar canónico; users/{uid} es el
   // puente legado (ver AuthContext.tsx) — se comprueban ambos.
-  const [usuarioSnap, userLegadoSnap] = await Promise.all([
-    db.collection("usuarios").doc(uid).get(),
-    db.collection("users").doc(uid).get(),
-  ]);
-  const organizationId =
-    (usuarioSnap.data()?.organizationId as string | undefined) ??
-    (userLegadoSnap.data()?.organizationId as string | undefined);
+  const usuarioSnap = await db.collection("usuarios").doc(uid).get();
+  const organizationId = (usuarioSnap.data()?.organizationId as string | undefined);
 
   let datosOrganizacionEliminados = false;
   let coleccionesRetenidas: { coleccion: string; fundamento: string }[] = [];
@@ -246,7 +241,7 @@ export async function POST(request: NextRequest) {
   }
 
   await db.collection("usuarios").doc(uid).delete().catch(() => {});
-  await db.collection("users").doc(uid).delete().catch(() => {});
+  await db.collection("usuarios").doc(uid).delete().catch(() => {});
 
   try {
     await adminAuth().deleteUser(uid);

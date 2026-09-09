@@ -113,7 +113,7 @@ function construirPayloadLiquidacion(params: {
     tipoContrato: params.tipoContrato,
     periodo: params.periodo,
     diasTrabajados: params.diasTrabajados,
-    proyectoId: params.proyectoId,
+    proyectoId: params.proyectoId ?? undefined,
     sueldoBase: params.sueldoBaseInput,
     horasExtrasMonto: resultado.horasExtra.monto,
     horasExtrasHoras: resultado.horasExtra.horasExtras,

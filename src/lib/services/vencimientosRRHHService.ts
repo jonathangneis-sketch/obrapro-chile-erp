@@ -1,65 +1,73 @@
 import type { Trabajador } from "@/types/rrhh";
 import { toDate, nombreCompleto } from "@/lib/shared/trabajador";
+import { saldoFeriado } from "@/lib/domain/hr/feriadoLegal";
 
 /**
  * Motor de vencimientos de RRHH.
  *
- * ── Por qué existe ──────────────────────────────────────────────────────────
- * Todos los datos necesarios para anticipar un incumplimiento laboral ya viven
- * en `Trabajador` (fin de contrato a plazo fijo, vencimiento de visa,
- * acreditaciones técnicas, exámenes médicos, ODI y EPP), pero NADA los vigila:
- * el sistema solo los muestra si alguien entra a la ficha del trabajador y
- * mira la fecha. En construcción eso se traduce en multas concretas — un
- * trabajador operando maquinaria con licencia vencida, o un contrato a plazo
- * fijo que se transforma en indefinido por no avisar a tiempo.
+ * Logica pura: recibe trabajadores ya cargados y devuelve alertas.
+ * No toca Firestore, no envia correos, no depende del reloj del servidor.
+ * Reutilizable desde: panel UI, API badge, cron diario.
  *
- * Este servicio es LÓGICA PURA: recibe los trabajadores ya cargados y devuelve
- * las alertas. No toca Firestore, no envía correos y no depende del reloj del
- * servidor (la fecha de referencia es inyectable). Eso lo hace testeable sin
- * emulador y reutilizable desde tres lugares distintos sin duplicar reglas:
- * un panel en la UI, una ruta API para el badge de notificaciones, y una tarea
- * programada diaria cuando se conecte el envío de correo.
+ * ACTUALIZADO 2026-09-03: Se agregaron tres tipos de alerta legales:
+ *  - escrituracion_contrato: Art. 9 CT (15 o 5 dias habiles para escriturar,
+ *    segun el tipo de contrato)
+ *  - cotizaciones_mes: Art. 19 Ley 17.322 (vencen dia 13 del mes siguiente)
+ *  - feriado_acumulado: Art. 70 CT (mas de 2 periodos sin usar)
+ * Y se agrego el parametro `contratosPrevios` para detectar segunda renovacion.
  *
- * Sigue el mismo patrón que `alertasVencimientoService.ts` (garantías
- * legales), que ya demostró funcionar y tiene tests propios.
+ * ACTUALIZADO 2026-09-08 (reconciliacion RRHH): las dos alertas legales que
+ * dependian de senales poco confiables se reemplazaron por calculo real:
+ *  - escrituracion_contrato ya NO usa `contratoFirmado` (un checkbox marcado
+ *    una vez en el alta, nunca vuelto a verificar) sino la presencia real del
+ *    PDF adjunto (`documentos.contratoUrl` / `urlContratoAdjunto`) — el mismo
+ *    campo que ya usa `contratos/page.tsx` para lo mismo. Tampoco se apaga a
+ *    los 45 dias: un contrato sin escriturar sigue siendo una infraccion
+ *    aunque sea antigua, y ocultarla despues de 45 dias la volvia invisible
+ *    justo cuando mas urgia resolverla.
+ *  - feriado_acumulado ya NO usa el campo `ultimaVacacion` (nadie lo escribe
+ *    en todo el proyecto, asi que el calculo siempre caia a "sin vacaciones
+ *    desde el ingreso" y disparaba falsos positivos a los 3 anos de
+ *    antiguedad sin importar cuantas vacaciones se hubieran tomado). Ahora
+ *    usa el devengo real de `feriadoLegal.saldoFeriado` (Art. 67) contra los
+ *    dias efectivamente aprobados en la coleccion `vacaciones`, via el nuevo
+ *    parametro `diasFeriadoUsados`.
  */
 
-/** Severidad de la alerta, derivada de los días restantes. */
+/** Severidad de la alerta, derivada de los dias restantes. */
 export type NivelVencimiento = "vencido" | "critico" | "urgente" | "proximo";
 
-/** Qué se está por vencer. Determina a quién le importa y qué acción toca. */
+/** Que se esta por vencer. Determina a quien le importa y que accion toca. */
 export type TipoVencimiento =
   | "contrato_plazo_fijo"
   | "visa"
   | "acreditacion"
   | "examen_medico"
   | "odi_pendiente"
-  | "epp_pendiente";
+  | "epp_pendiente"
+  /** Art. 9 CT: el empleador tiene 15 (o 5) dias habiles para escriturar el contrato. */
+  | "escrituracion_contrato"
+  /** Art. 19 Ley 17.322: cotizaciones previsionales vencen el dia 13 del mes siguiente. */
+  | "cotizaciones_mes"
+  /** Art. 70 CT: feriado acumulado por mas de dos periodos seguidos es infraccion. */
+  | "feriado_acumulado";
 
 export interface AlertaVencimientoRRHH {
   trabajadorId: string;
   trabajadorNombre: string;
   rut: string;
   tipo: TipoVencimiento;
-  /** Texto corto para el listado, ej. "Licencia clase D" o "Contrato a plazo fijo". */
   detalle: string;
-  /** Fecha de vencimiento en ISO (YYYY-MM-DD). Null en los tipos sin fecha (ODI/EPP). */
   fechaVencimiento: string | null;
-  /** Negativo = ya venció. Null cuando el tipo no tiene fecha asociada. */
   diasRestantes: number | null;
   nivel: NivelVencimiento;
-  /** Acción concreta que resuelve la alerta, para mostrar en la UI. */
   accionSugerida: string;
 }
 
 /**
- * Umbrales en días.
- *
- * `contrato_plazo_fijo` usa 30 días a propósito y no el umbral genérico: el
- * Art. 159 N°4 del Código del Trabajo obliga a manifestar la voluntad de no
- * renovar ANTES del término; si el trabajador sigue prestando servicios tras
- * el vencimiento, el contrato se transforma en indefinido. Avisar con una
- * semana no alcanza para preparar y notificar el término.
+ * Umbrales en dias.
+ * contrato_plazo_fijo usa 30 dias: el Art. 159 N4 CT obliga a manifestar
+ * la voluntad de no renovar ANTES del termino.
  */
 export const UMBRALES_VENCIMIENTO = {
   CRITICO: 7,
@@ -88,13 +96,21 @@ function iso(d: Date): string {
 /**
  * Calcula las alertas de UN trabajador.
  *
- * Solo considera trabajadores cuyo vínculo sigue vivo: en `finiquitado` o
- * `inactivo` no tiene sentido alertar por una visa o un examen, y hacerlo
- * llenaría el panel de ruido que nadie puede accionar.
+ * @param contratosPrevios Numero de contratos historicos del trabajador
+ *   (incluye el actual). Permite detectar segunda renovacion de plazo fijo.
+ *   Si no se pasa, se omite esa alerta especifica.
+ * @param diasFeriadoUsados Suma de dias de solicitudes de vacaciones con
+ *   `estado === "Aprobado"` para este trabajador. Si no se pasa, se asume 0 —
+ *   la alerta de feriado acumulado igual funciona (solo con el devengo desde
+ *   el ingreso), pero puede sobre-alertar a quien sí ha tomado vacaciones sin
+ *   que ese dato haya llegado hasta aquí. Los tres consumidores en produccion
+ *   (cron, API de badge y panel) lo calculan desde la coleccion `vacaciones`.
  */
 export function alertasDeTrabajador(
   t: Trabajador,
   hoy: Date = new Date(),
+  contratosPrevios: number = 0,
+  diasFeriadoUsados: number = 0,
 ): AlertaVencimientoRRHH[] {
   if (t.estado === "finiquitado" || t.estado === "inactivo") return [];
 
@@ -102,7 +118,7 @@ export function alertasDeTrabajador(
   const base = {
     trabajadorId: t.id,
     trabajadorNombre: nombreCompleto(t),
-    rut: t.rut ?? "—",
+    rut: t.rut ?? "---",
   };
 
   const conFecha = (
@@ -115,50 +131,82 @@ export function alertasDeTrabajador(
     const dias = diasEntre(hoy, fecha);
     const nivel = clasificar(dias);
     if (!nivel) return;
-    alertas.push({
-      ...base,
-      tipo,
-      detalle,
-      fechaVencimiento: iso(fecha),
-      diasRestantes: dias,
-      nivel,
-      accionSugerida,
-    });
+    alertas.push({ ...base, tipo, detalle, fechaVencimiento: iso(fecha), diasRestantes: dias, nivel, accionSugerida });
   };
 
-  // 1. Contrato a plazo fijo por vencer (Art. 159 N°4 CT).
+  // 1. Contrato a plazo fijo por vencer (Art. 159 N4 CT).
   if (t.tipoContrato === "plazo_fijo" || t.tipoContrato === "por_faena") {
     conFecha(
       toDate(t.fechaTermino),
       "contrato_plazo_fijo",
       t.tipoContrato === "plazo_fijo" ? "Contrato a plazo fijo" : "Contrato por faena",
-      "Renovar, finiquitar o notificar el término antes del vencimiento",
+      "Renovar, finiquitar o notificar el termino antes del vencimiento",
     );
+
+    // 1b. Segunda renovacion: se transforma en indefinido de pleno derecho.
+    if (t.tipoContrato === "plazo_fijo" && contratosPrevios >= 2) {
+      alertas.push({
+        ...base,
+        tipo: "contrato_plazo_fijo",
+        detalle: "Segunda renovacion: contrato se transforma en indefinido",
+        fechaVencimiento: null,
+        diasRestantes: null,
+        nivel: "critico",
+        accionSugerida: "Convertir a contrato indefinido (Art. 159 N4 CT). Una tercera renovacion hace indefinido el contrato de pleno derecho.",
+      });
+    }
   }
 
-  // 2. Visa de trabajo (extranjeros). Trabajar con visa vencida expone a
-  //    sanción tanto al trabajador como al empleador.
+  // 1c. Escrituracion del contrato (Art. 9 CT).
+  // Senal real: el PDF adjunto, no el checkbox `contratoFirmado` del alta
+  // (una atestacion administrativa de un solo uso, nunca vuelto a verificar).
+  // No se apaga con el tiempo: mientras no exista el documento, la
+  // infraccion sigue vigente y `conFecha` ya la deja "vencida" (dias
+  // negativos) indefinidamente, igual que cualquier otro vencimiento.
+  if (!t.documentos?.contratoUrl && !t.urlContratoAdjunto) {
+    const fechaIngreso = toDate(t.fechaIngreso);
+    if (fechaIngreso) {
+      // Art. 9 CT: el plazo general es 15 dias habiles. Se reduce a 5 dias
+      // para contratos por obra/faena determinada, o para cualquier contrato
+      // (incluido uno a plazo fijo) de duracion menor a 30 dias. Un plazo
+      // fijo de varios meses NO cae en la excepcion solo por ser plazo fijo.
+      const fechaTermino = toDate(t.fechaTermino);
+      const duracionCorta =
+        t.tipoContrato === "plazo_fijo" && fechaTermino
+          ? diasEntre(fechaIngreso, fechaTermino) < 30
+          : false;
+      const diasLegales = t.tipoContrato === "por_faena" || duracionCorta ? 5 : 15;
+
+      const plazo = new Date(fechaIngreso);
+      plazo.setDate(plazo.getDate() + diasLegales);
+      conFecha(
+        plazo,
+        "escrituracion_contrato",
+        "Contrato de trabajo sin escriturar",
+        `Firmar y adjuntar el contrato de trabajo (Art. 9 CT: ${diasLegales} dias desde el ingreso).`,
+      );
+    }
+  }
+
+  // 2. Visa de trabajo (extranjeros).
   conFecha(
     toDate(t.vencimientoVisa),
     "visa",
     `Visa ${t.tipoVisa ?? "de trabajo"}`,
-    "Solicitar renovación ante Extranjería",
+    "Solicitar renovacion ante Extranjeria",
   );
 
-  // 3. Acreditaciones técnicas (SEC, SISS, licencia clase D, etc.). Sin ellas
-  //    el trabajador no puede ejecutar la faena para la que está asignado.
+  // 3. Acreditaciones tecnicas (SEC, SISS, licencia clase D, etc.).
   for (const acr of t.acreditaciones ?? []) {
     conFecha(
       toDate(acr.vencimiento),
       "acreditacion",
-      `${acr.tipo}${acr.numero ? ` N°${acr.numero}` : ""}`,
-      "Renovar la acreditación antes de asignar faenas que la requieran",
+      `${acr.tipo}${acr.numero ? ` N${acr.numero}` : ""}`,
+      "Renovar la acreditacion antes de asignar faenas que la requieran",
     );
   }
 
-  // 4. Exámenes médicos ocupacionales (Ley 16.744). Se toma el más reciente
-  //    de cada tipo: alertar por uno antiguo ya reemplazado sería un falso
-  //    positivo que enseña al usuario a ignorar el panel.
+  // 4. Examenes medicos ocupacionales (Ley 16.744).
   const ultimoPorTipo = new Map<string, { fecha: Date; tipo: string }>();
   for (const ex of t.seguridad?.examenMedico ?? []) {
     const f = toDate(ex.fecha);
@@ -167,39 +215,62 @@ export function alertasDeTrabajador(
     if (!previo || f > previo.fecha) ultimoPorTipo.set(ex.tipo, { fecha: f, tipo: ex.tipo });
   }
   for (const { fecha, tipo } of ultimoPorTipo.values()) {
-    // Vigencia estándar de 12 meses. Es un default operativo, no una regla
-    // legal única: hay exámenes (altura física, sílice) con periodicidad
-    // propia. Cuando se modele la periodicidad por tipo, cambiar acá.
     const vence = new Date(fecha);
     vence.setFullYear(vence.getFullYear() + 1);
     conFecha(vence, "examen_medico", `Examen ocupacional: ${tipo}`, "Agendar nuevo examen con la mutual");
   }
 
-  // 5 y 6. ODI y EPP no vencen: o están o no están. Se reportan como
-  //    "vencido" porque un trabajador activo sin ODI firmada o sin EPP
-  //    entregado ya es un incumplimiento presente, no uno futuro.
-  const tieneODI = t.seguridad?.tieneODI ?? t.tieneODI ?? false;
+  // 5. ODI pendiente (Art. 21 DS N40).
+  const tieneODI = t.seguridad?.tieneODI ?? (t as unknown as Record<string, unknown>).tieneODI ?? false;
   if (!tieneODI) {
+    alertas.push({ ...base, tipo: "odi_pendiente", detalle: "Obligacion de Informar (ODI) sin registrar", fechaVencimiento: null, diasRestantes: null, nivel: "vencido", accionSugerida: "Realizar y firmar la ODI (Art. 21 DS N40)" });
+  }
+
+  // 6. EPP pendiente (DS 594).
+  if (!(t.seguridad?.eppEntregado ?? false)) {
+    alertas.push({ ...base, tipo: "epp_pendiente", detalle: "Entrega de EPP sin registrar", fechaVencimiento: null, diasRestantes: null, nivel: "vencido", accionSugerida: "Registrar la entrega de elementos de proteccion personal" });
+  }
+
+  // 7. Cotizaciones mes anterior (Art. 19 Ley 17.322).
+  // Vencen el dia 13. Alerta entre dia 10 y 12 (antes del vencimiento).
+  // El dia 13 ya es el dia de pago; pasado el 13 la mora es del empleador
+  // y la resolucion es pagar lo antes posible (no una alerta diaria).
+  const diaHoy = hoy.getDate();
+  if (diaHoy >= 10 && diaHoy < 13) {
+    const mesAnterior = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1);
+    const nombreMes = mesAnterior.toLocaleDateString("es-CL", { month: "long", year: "numeric" });
+    const venceCotiz = new Date(hoy.getFullYear(), hoy.getMonth(), 13);
     alertas.push({
       ...base,
-      tipo: "odi_pendiente",
-      detalle: "Obligación de Informar (ODI) sin registrar",
-      fechaVencimiento: null,
-      diasRestantes: null,
-      nivel: "vencido",
-      accionSugerida: "Realizar y firmar la ODI (Art. 21 DS N°40)",
+      tipo: "cotizaciones_mes",
+      detalle: `Cotizaciones Previred de ${nombreMes} por pagar`,
+      fechaVencimiento: iso(venceCotiz),
+      diasRestantes: 13 - diaHoy,
+      nivel: diaHoy >= 12 ? "critico" : "urgente",
+      accionSugerida: "Pagar cotizaciones en Previred antes del dia 13 (Art. 19 Ley 17.322). Mora devenga interes penal.",
     });
   }
-  if (!(t.seguridad?.eppEntregado ?? false)) {
-    alertas.push({
-      ...base,
-      tipo: "epp_pendiente",
-      detalle: "Entrega de EPP sin registrar",
-      fechaVencimiento: null,
-      diasRestantes: null,
-      nivel: "vencido",
-      accionSugerida: "Registrar la entrega de elementos de protección personal",
-    });
+
+  // 8. Feriado acumulado sobre el tope legal (Art. 70 CT).
+  // Devengo real (Art. 67, 1,25 dias/mes desde el ingreso) menos lo
+  // efectivamente aprobado en `vacaciones` (`diasFeriadoUsados`) — no un
+  // conteo de anos sin vacaciones, que no distingue a quien SI las toma.
+  {
+    const fechaIngreso = toDate(t.fechaIngreso);
+    if (fechaIngreso) {
+      const saldo = saldoFeriado({ fechaIngreso, fechaCorte: hoy, diasUsados: diasFeriadoUsados });
+      if (saldo.excedeTopeLegal) {
+        alertas.push({
+          ...base,
+          tipo: "feriado_acumulado",
+          detalle: `Feriado acumulado: ${saldo.disponibles} dias disponibles`,
+          fechaVencimiento: null,
+          diasRestantes: null,
+          nivel: "urgente",
+          accionSugerida: saldo.advertencia ?? "Agendar el feriado acumulado (Art. 70 CT).",
+        });
+      }
+    }
   }
 
   return alertas;
@@ -213,20 +284,38 @@ const ORDEN_NIVEL: Record<NivelVencimiento, number> = {
 };
 
 /**
- * Calcula las alertas de toda la nómina, ordenadas por urgencia real:
- * primero lo ya vencido, y dentro de cada nivel lo que vence antes.
+ * Calcula las alertas de toda la nomina.
+ * La alerta de cotizaciones_mes se deduplica: solo se emite UNA vez por
+ * organizacion (no una por cada trabajador activo).
+ *
+ * @param diasFeriadoUsadosPorTrabajador Mapa trabajadorId -> dias de
+ *   vacaciones aprobados, para que `feriado_acumulado` no dependa solo del
+ *   devengo desde el ingreso. Opcional: si no se pasa, equivale a 0 para
+ *   todos (ver la nota de `alertasDeTrabajador`).
  */
 export function calcularVencimientosNomina(
   trabajadores: Trabajador[],
   hoy: Date = new Date(),
+  diasFeriadoUsadosPorTrabajador?: Map<string, number>,
 ): AlertaVencimientoRRHH[] {
-  return trabajadores
-    .flatMap((t) => alertasDeTrabajador(t, hoy))
-    .sort((a, b) => {
-      const porNivel = ORDEN_NIVEL[a.nivel] - ORDEN_NIVEL[b.nivel];
-      if (porNivel !== 0) return porNivel;
-      return (a.diasRestantes ?? 0) - (b.diasRestantes ?? 0);
+  let cotizacionesYaEmitida = false;
+  const todas = trabajadores.flatMap((t) => {
+    const alertas = alertasDeTrabajador(t, hoy, 0, diasFeriadoUsadosPorTrabajador?.get(t.id) ?? 0);
+    // Deduplicar cotizaciones: solo la primera instancia
+    const filtradas = alertas.filter((a) => {
+      if (a.tipo === "cotizaciones_mes") {
+        if (cotizacionesYaEmitida) return false;
+        cotizacionesYaEmitida = true;
+      }
+      return true;
     });
+    return filtradas;
+  });
+  return todas.sort((a, b) => {
+    const porNivel = ORDEN_NIVEL[a.nivel] - ORDEN_NIVEL[b.nivel];
+    if (porNivel !== 0) return porNivel;
+    return (a.diasRestantes ?? 0) - (b.diasRestantes ?? 0);
+  });
 }
 
 /** Conteo por nivel, para los KPI del panel y el badge de notificaciones. */
@@ -275,7 +364,7 @@ export function calcularCumpleanosNomina(
     .map(({ t, fechaNac }) => ({
       trabajadorId: t.id,
       trabajadorNombre: nombreCompleto(t),
-      rut: t.rut ?? "—",
+      rut: t.rut ?? "---",
       fechaNacimiento: iso(fechaNac!),
       dia: fechaNac!.getDate(),
       esHoy: fechaNac!.getDate() === diaActual,

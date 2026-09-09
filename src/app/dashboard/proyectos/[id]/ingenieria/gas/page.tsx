@@ -12,8 +12,25 @@
 
 import { useParams } from "next/navigation";
 import MemoriaGas from "@/components/engineering/gas/MemoriaGas";
+import { AlertTriangle } from "lucide-react";
 
 export default function GasPage() {
   const { id } = useParams<{ id: string }>();
-  return <MemoriaGas projectId={id} />;
+  return (
+    <div className="flex flex-col h-full">
+      <div className="bg-amber-500/10 border-b border-amber-500/20 px-6 py-3 flex items-start gap-3">
+        <AlertTriangle className="text-amber-500 flex-shrink-0 mt-0.5" size={18} />
+        <div className="text-sm">
+          <p className="text-amber-500 font-semibold mb-0.5">Módulo en fase de validación técnica</p>
+          <p className="text-[var(--text-secondary)]">
+            Los cálculos del motor Renouard (DS N°66) están sujetos a revisión del instalador SEC certificado. 
+            No utilizar los resultados para inscripción oficial sin validación por un profesional competente.
+          </p>
+        </div>
+      </div>
+      <div className="flex-1 overflow-hidden relative">
+        <MemoriaGas projectId={id} />
+      </div>
+    </div>
+  );
 }

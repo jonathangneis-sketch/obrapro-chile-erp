@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
+import { formatearRut } from "@/lib/utils";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import TabContratos from "@/components/rrhh/TabContratos";
 import TabDocumentos from "@/components/rrhh/TabDocumentos";
@@ -138,11 +139,11 @@ export default function TrabajadorDetailPage() {
             {trabajador.nombres?.[0]?.toUpperCase() ?? "?"}
           </div>
           <div className="flex-1 min-w-0">
-            <h1 className="text-3xl font-bold text-[var(--text-primary)] truncate uppercase">
+            <h1 className="text-3xl font-bold text-[var(--text-primary)] truncate capitalize">
               {trabajador.nombres} {trabajador.apellidos}
             </h1>
-            <p className="text-lg font-medium text-[var(--text-secondary)] mt-1">{trabajador.cargoId}</p>
-            <p className="text-sm text-[var(--text-muted)] mt-0.5">{trabajador.profesion || "Sin profesión"}</p>
+            <p className="text-lg font-medium text-[var(--text-secondary)] mt-1 capitalize">{trabajador.cargoId}</p>
+            <p className="text-sm text-[var(--text-muted)] mt-0.5 capitalize">{trabajador.profesion || "Sin profesión"}</p>
             <div className="flex flex-wrap items-center gap-4 mt-3 text-sm text-[var(--text-secondary)]">
               <span className="flex items-center gap-1.5 bg-[var(--bg-base)] px-2.5 py-1 rounded-md border border-[var(--border-default)]">
                 <CalendarDays size={14} className="text-blue-500" /> Ingreso: {getFecha(trabajador.fechaIngreso)}
@@ -243,9 +244,9 @@ export default function TrabajadorDetailPage() {
                     <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">Información Básica</h3>
                   </div>
                   <div className="p-6 grid grid-cols-2 gap-x-4 gap-y-5">
-                    <div><p className="text-xs text-[var(--text-muted)] mb-1">RUT</p><p className="font-semibold text-sm">{trabajador.rut}</p></div>
-                    <div><p className="text-xs text-[var(--text-muted)] mb-1">Profesión</p><p className="font-semibold text-sm">{trabajador.profesion || "Sin profesión"}</p></div>
-                    <div><p className="text-xs text-[var(--text-muted)] mb-1">Cargo</p><p className="font-semibold text-sm">{trabajador.cargoId}</p></div>
+                    <div><p className="text-xs text-[var(--text-muted)] mb-1">RUT</p><p className="font-semibold text-sm">{trabajador.rut ? formatearRut(trabajador.rut) : "—"}</p></div>
+                    <div><p className="text-xs text-[var(--text-muted)] mb-1">Profesión</p><p className="font-semibold text-sm capitalize">{trabajador.profesion || "Sin profesión"}</p></div>
+                    <div><p className="text-xs text-[var(--text-muted)] mb-1">Cargo</p><p className="font-semibold text-sm capitalize">{trabajador.cargoId}</p></div>
                     <div><p className="text-xs text-[var(--text-muted)] mb-1">Fecha de Nacimiento</p><p className="font-semibold text-sm">{getFecha(trabajador.fechaNacimiento)}</p></div>
                     <div><p className="text-xs text-[var(--text-muted)] mb-1">Nacionalidad</p><p className="font-semibold text-sm">{trabajador.nacionalidad || "Chilena"}</p></div>
                     <div><p className="text-xs text-[var(--text-muted)] mb-1">Estado Civil</p><p className="font-semibold text-sm capitalize">{trabajador.estadoCivil || "—"}</p></div>

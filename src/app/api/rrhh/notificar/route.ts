@@ -1,69 +1,136 @@
-import { NextRequest, NextResponse } from "next/server";
-import { adminAuth } from "@/lib/firebaseAdmin";
-
 /**
- * POST /api/rrhh/notificar — notificación masiva de liquidaciones.
+ * POST /api/rrhh/notificar
  *
- * ⚠️ NO IMPLEMENTADO. Devuelve 501 a propósito.
+ * Envía notificaciones masivas de liquidaciones a los trabajadores con correo
+ * registrado en su ficha del portal.
  *
- * ── Qué era antes (corregido 2026-08-13) ────────────────────────────────────
- * Este endpoint tenía TRES defectos simultáneos, y ninguno era visible desde
- * fuera porque respondía `200 OK`:
+ * ── Historial ───────────────────────────────────────────────────────────────
+ * Antes (2026-08-13): este endpoint era público, no enviaba nada, y mentía
+ * devolviendo 200 OK. Se corrigió con un 501 honesto. Ahora está implementado
+ * de verdad con Resend + autenticación + rate limiting.
  *
- * 1. SIN AUTENTICACIÓN. Era un POST público: cualquiera en internet podía
- *    invocarlo sin token, sin sesión y sin pertenecer a ninguna organización.
+ * ── Body esperado ────────────────────────────────────────────────────────────
+ * {
+ *   "liquidaciones": [{ "id": string, "trabajadorId": string }],
+ *   "portalOrigin": string   // ej. "https://tuempresa.obrapro.cl"
+ * }
  *
- * 2. MENTÍA. No enviaba ningún correo. Hacía `console.log` de una simulación
- *    y respondía `"Se notificó exitosamente a N trabajadores"`. Quien lo usara
- *    quedaba convencido de que sus trabajadores fueron notificados de que su
- *    liquidación estaba disponible. No lo fueron.
- *
- * 3. FILTRABA DATOS PERSONALES A LOS LOGS. Escribía nombre y RUT de cada
- *    trabajador del body en la salida del servidor. Un endpoint público que
- *    vuelca PII a los logs es un problema de cumplimiento (Ley 19.628), no
- *    solo de higiene.
- *
- * Verificado el 2026-08-13: no tiene ningún consumidor en el código
- * (`grep -rn "rrhh/notificar" src/` → 0 resultados fuera de este archivo).
- *
- * ── Para implementarlo de verdad ────────────────────────────────────────────
- * Resend YA está cableado y funcionando en el proyecto — ver
- * `src/lib/services/email/invitacion.ts` y `api/auth/reset-password/route.ts`.
- * Falta definir plantilla, remitente verificado y límite de envío. Mientras eso
- * no exista, es preferible un 501 explícito que un 200 falso: el 501 se nota y
- * se arregla; el 200 falso se descubre cuando un trabajador reclama que nunca
- * le avisaron.
- *
- * Se conserva la autenticación aunque hoy no haga nada, para que cuando se
- * implemente el envío la ruta no nazca abierta.
+ * ── Comportamiento ────────────────────────────────────────────────────────
+ * - Ignora trabajadores sin correo en la ficha del portal.
+ * - Si Resend no está configurado, informa pero NO falla el 200: el documento
+ *   YA fue emitido y archivado — el correo es opcional.
+ * - Devuelve conteo: notificados, sin correo, con error.
  */
+import { NextRequest, NextResponse } from "next/server";
+import { verificarSesionStaff, ROLES_NOMINA } from "@/lib/auth/apiSession";
+import { adminDb } from "@/lib/firebaseAdmin";
+import { notificarLiquidacion } from "@/lib/services/email/rrhhNotificaciones";
+import { checkRateLimit } from "@/lib/infrastructure/rateLimiter";
+import { resolverAppOrigin } from "@/lib/utils/appOrigin";
+
+export const runtime    = "nodejs";
+export const maxDuration = 60;
+
+const LIMITE_NOTIFICAR = { maxRequests: 5, windowMs: 60_000 };
+
 export async function POST(req: NextRequest) {
-  const authHeader = req.headers.get("authorization") ?? "";
-  const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : undefined;
+  const auth = await verificarSesionStaff(req, ROLES_NOMINA);
+  if (!auth.ok) {
+    return NextResponse.json({ success: false, error: auth.error }, { status: auth.status });
+  }
+  const { sesion } = auth;
 
-  if (!idToken) {
+  const limite = await checkRateLimit(`notificar:${sesion.uid}`, LIMITE_NOTIFICAR);
+  if (!limite.allowed) {
     return NextResponse.json(
-      { success: false, error: "Token de sesión requerido" },
-      { status: 401 },
+      { success: false, error: "Demasiados envíos en poco tiempo. Espera un minuto." },
+      { status: 429 },
     );
   }
 
+  let liquidaciones: { id: string; trabajadorId: string }[] = [];
   try {
-    await adminAuth().verifyIdToken(idToken);
+    const body = await req.json();
+    if (Array.isArray(body.liquidaciones)) liquidaciones = body.liquidaciones;
   } catch {
-    return NextResponse.json(
-      { success: false, error: "Token inválido" },
-      { status: 401 },
-    );
+    return NextResponse.json({ success: false, error: "Body inválido." }, { status: 400 });
   }
 
-  return NextResponse.json(
-    {
-      success: false,
-      error:
-        "La notificación masiva de liquidaciones aún no está implementada. " +
-        "No se envió ningún correo.",
-    },
-    { status: 501 },
-  );
+  if (liquidaciones.length === 0) {
+    return NextResponse.json({ success: false, error: "No se especificaron liquidaciones." }, { status: 400 });
+  }
+
+  const portalOrigin = resolverAppOrigin(req);
+  const db = adminDb();
+
+  let notificados  = 0;
+  let sinCorreo    = 0;
+  let conError     = 0;
+  const errores: string[] = [];
+
+  // Para cada liquidación, intentamos notificar en paralelo (máx. 10 a la vez)
+  const chunks: typeof liquidaciones[] = [];
+  for (let i = 0; i < liquidaciones.length; i += 10) chunks.push(liquidaciones.slice(i, i + 10));
+
+  for (const chunk of chunks) {
+    await Promise.all(chunk.map(async (liq) => {
+      try {
+        // 1. Leer liquidación y trabajador en paralelo
+        const [liqSnap, trabSnap] = await Promise.all([
+          db.collection("liquidaciones_sueldo").doc(liq.id).get(),
+          db.collection("trabajadores").doc(liq.trabajadorId).get(),
+        ]);
+
+        if (!liqSnap.exists || !trabSnap.exists) { sinCorreo++; return; }
+
+        const liqData  = liqSnap.data()!;
+        const trabData = trabSnap.data()!;
+
+        // Solo notificamos si la liquidación pertenece a la organización del sesión
+        if (liqData.organizationId !== sesion.organizationId) { sinCorreo++; return; }
+
+        // 2. Obtener correo del trabajador (ficha del portal)
+        const portalSnap = await db.collection("portal_trabajadores")
+          .where("trabajadorId", "==", liq.trabajadorId)
+          .limit(1)
+          .get();
+
+        const correo = portalSnap.docs[0]?.data()?.correo ?? trabData.correo ?? null;
+        if (!correo) { sinCorreo++; return; }
+
+        // 3. Enviar email
+        const resultado = await notificarLiquidacion({
+          destinatario:     correo,
+          nombreTrabajador: `${trabData.nombres ?? ""} ${trabData.apellidos ?? ""}`.trim(),
+          periodo:          liqData.periodo ?? "",
+          alcanceLiquido:   liqData.alcanceLiquido ?? 0,
+          portalUrl:        `${portalOrigin}/portal/remuneraciones`,
+        });
+
+        if (resultado.ok) {
+          notificados++;
+          // Registrar el envío en Firestore para auditoría
+          await db.collection("liquidaciones_sueldo").doc(liq.id).update({
+            notificadoEn:  new Date().toISOString(),
+            notificadoA:   correo,
+          });
+        } else {
+          conError++;
+          errores.push(`${liq.id}: ${resultado.error ?? "error desconocido"}`);
+        }
+      } catch (err) {
+        conError++;
+        errores.push(`${liq.id}: ${String(err)}`);
+      }
+    }));
+  }
+
+  return NextResponse.json({
+    success:    true,
+    notificados,
+    sinCorreo,
+    conError,
+    errores:    errores.length > 0 ? errores : undefined,
+    mensaje:    `Se notificó a ${notificados} trabajador(es). ${sinCorreo} sin correo registrado. ${conError} con error.`,
+  });
 }

@@ -64,15 +64,20 @@ if (isConfigValid) {
      *    se cae a long-polling si la red/proxy lo exige — se conserva la
      *    compatibilidad sin pagar la latencia en todos los casos.
      */
-    firestoreInstance = initializeFirestore(app, {
-      experimentalAutoDetectLongPolling: true,
-      localCache:
-        typeof window !== "undefined"
-          ? persistentLocalCache({
-              tabManager: persistentMultipleTabManager(),
-            })
-          : undefined,
-    });
+    try {
+      firestoreInstance = initializeFirestore(app, {
+        experimentalAutoDetectLongPolling: true,
+        localCache:
+          typeof window !== "undefined"
+            ? persistentLocalCache({
+                tabManager: persistentMultipleTabManager(),
+              })
+            : undefined,
+      });
+    } catch (e) {
+      // Evitar crash por "Failed to obtain primary lease" durante Hot Reload (HMR) de Next.js
+      firestoreInstance = getFirestore(app);
+    }
     storageInstance = getStorage(app);
 
     if (typeof window !== "undefined") {

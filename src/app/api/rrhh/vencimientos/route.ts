@@ -6,6 +6,7 @@ import {
   resumirVencimientos,
   calcularCumpleanosNomina,
 } from "@/lib/services/vencimientosRRHHService";
+import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
 
 /**
  * GET /api/rrhh/vencimientos
@@ -71,7 +72,10 @@ export async function GET(req: NextRequest) {
       (d) => ({ id: d.id, ...d.data() }) as Trabajador,
     );
 
-    const alertas = calcularVencimientosNomina(trabajadores);
+    // Alimenta la alerta de feriado acumulado (Art. 70) con lo realmente
+    // aprobado, para no sobre-alertar a quien sí ha tomado sus vacaciones.
+    const diasUsadosPorTrabajador = await liquidacionAdminRepository.diasFeriadoUsadosPorOrganizacion(organizationId);
+    const alertas = calcularVencimientosNomina(trabajadores, new Date(), diasUsadosPorTrabajador);
     const resumen = resumirVencimientos(alertas);
     const cumpleanos = calcularCumpleanosNomina(trabajadores);
 

@@ -190,12 +190,15 @@ export async function GET(request: NextRequest) {
   try {
     const snap = await db.collection(`organizaciones/${sesion.organizationId}/marcajes_asistencia`)
       .where("trabajadorId", "==", sesion.trabajadorId)
-      .where("estado", "==", "valido")
       .orderBy("timestamp", "desc")
-      .limit(10)
+      .limit(50)
       .get();
       
-    const marcajes = snap.docs.map(doc => {
+    const marcajes = snap.docs
+      // Filtro de estado en memoria — más simple y sin índice compuesto.
+      // El portal solo ve sus propios marcajes, el volumen es pequeño.
+      .filter(doc => (doc.data().estado ?? "valido") !== "anulado")
+      .map(doc => {
       const data = doc.data();
       return {
         id: doc.id,

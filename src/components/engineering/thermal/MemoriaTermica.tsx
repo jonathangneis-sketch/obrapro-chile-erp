@@ -218,6 +218,30 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
         </div>
       </div>
 
+      {/* ── Advertencia de Fase Beta ── */}
+      <div
+        style={{
+          margin: "0 0 20px 0",
+          padding: "16px",
+          borderRadius: "12px",
+          backgroundColor: "rgba(245, 158, 11, 0.1)",
+          border: "1px solid rgba(245, 158, 11, 0.2)",
+          display: "flex",
+          alignItems: "flex-start",
+          gap: "12px",
+        }}
+      >
+        <AlertTriangle size={18} style={{ color: "#f59e0b", flexShrink: 0, marginTop: "2px" }} />
+        <div>
+          <h4 style={{ fontSize: "13px", fontWeight: "bold", color: "#d97706", margin: "0 0 4px 0" }}>
+            Módulo en Fase Beta (DS15 / NCh 853)
+          </h4>
+          <p style={{ fontSize: "12px", color: "rgba(217, 119, 6, 0.8)", margin: 0, lineHeight: 1.5 }}>
+            Los cálculos de transmitancia térmica y riesgo de condensación intersticial están en fase de calibración. Verifica los resultados manualmente antes de presentar expediente.
+          </p>
+        </div>
+      </div>
+
       {/* ── Configuración zona ── */}
       <ConfigZona
         comunasList={comunasList}

@@ -28,7 +28,7 @@ async function resolveOrgId(user: User): Promise<string> {
 
   // Intento 3: fallback al documento /users/{uid} en Firestore
   if (!organizationId) {
-    const userSnap = await getDoc(doc(db, "users", user.uid));
+    const userSnap = await getDoc(doc(db, "usuarios", user.uid));
     organizationId = userSnap.data()?.organizationId as string | undefined;
   }
 

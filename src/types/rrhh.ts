@@ -93,7 +93,45 @@ export interface Trabajador {
   sexo?: "masculino" | "femenino" | "otro";
   genero?: string;
   profesion?: string;
-  jornada?: "ordinaria" | "parcial" | "excepcional";
+  /**
+   * Régimen de jornada de la ficha.
+   *
+   * `"exenta"` es el Art. 22 inc. 2 CT: trabajadores sin fiscalización
+   * superior inmediata, que NO tienen jornada pactada y por lo tanto no
+   * generan horas extraordinarias. `jornadaContrato.ts` ya lo produce y
+   * `normalizarJornadaFicha` ya lo devuelve, pero el tipo no lo declaraba:
+   * el valor entraba a Firestore y salía correcto, y aun así el compilador
+   * fallaba en todo consumidor tipado (`next build` no pasaba).
+   */
+  jornada?: "ordinaria" | "parcial" | "excepcional" | "exenta";
+  /**
+   * Distribución real de días de trabajo a la semana, elegida en el formulario
+   * de contrato (sección 5. Jornada). Determina las horas ordinarias diarias:
+   *
+   *   lunes_a_viernes → 42 / 5 = 8,4 h/día
+   *   lunes_a_sabado  → 42 / 6 = 7,0 h/día  ← lo habitual en construcción
+   *   turnos          → el gestor ingresa el valor manualmente por fila
+   *
+   * Si el campo está ausente, `horasOrdinariasDesdeDistribucion` cae a 6 días
+   * (7 h/día) — en obra es más seguro pagar el recargo de más que de menos.
+   *
+   * AGREGADO 2026-09-03: antes el dato se concatenaba en el texto de las
+   * cláusulas PDF y se perdía como dato consultable; ahora se persiste en el
+   * objeto del trabajador y en `ContratoTrabajo.distribucionJornada`.
+   */
+  distribucionJornada?: "lunes_a_viernes" | "lunes_a_sabado" | "turnos";
+  /**
+   * Días de trabajo a la semana, en número, tal como lo pacta el contrato
+   * (`jornadaFichaDesdeContrato`). Es la forma que leen el marcaje
+   * (`api/asistencia/marcar`), el portal (`api/portal/asistencia`) y
+   * `jornadaLegal.ts` para repartir horas ordinarias y extraordinarias.
+   *
+   * Convive con `distribucionJornada` —la representación anterior, en texto—
+   * mientras dure la migración: ambas se escriben y ambas se leen. Ausente
+   * cuando el régimen no se reparte en días fijos (turnos del Art. 38, o
+   * jornada exenta).
+   */
+  distribucionDias?: 5 | 6;
   tipoVisa?: "temporal" | "contrato" | "residencia";
   vencimientoVisa?: Timestamp;
 
@@ -160,6 +198,17 @@ export interface Trabajador {
   creadoPor?: string;
 
   /**
+   * Documentos legales generados y sus hashes de integridad — `contratoUrl`,
+   * `odiUrl`, `eppUrl`, `finiquitoUrl` con su `<tipo>Hash`/`<tipo>Fecha`.
+   * `RRHHDocumentosRepository.saveContractPDF` ya escribe acá
+   * `documentos.contratoUrl`, pero el campo faltaba en este tipo — cualquier
+   * lectura tipada de `documentos` quedaba sin verificación del compilador.
+   * Es el dato que decide si la escrituración del contrato (Art. 9 CT,
+   * `vencimientosRRHHService`) está o no resuelta.
+   */
+  documentos?: DocumentosTrabajador;
+
+  /**
    * Acceso al Portal del Trabajador (self-service). `portalUid` es el uid de
    * Firebase Auth de la cuenta creada por RRHH vía
    * POST /api/rrhh/trabajadores/[id]/portal-invite — NO es el uid de un
@@ -218,6 +267,39 @@ export interface ContratoTrabajo {
   creadoEn?: Timestamp;
   firmadaEn?: string;
   firmaIp?: string;
+  /**
+   * Distribución de días copiada del formulario de alta — idéntica semántica
+   * que `Trabajador.distribucionJornada`. Se persiste aquí además para que
+   * los motores de cálculo (liquidación, horas extra) puedan consultarla sin
+   * necesitar un join al documento del trabajador.
+   */
+  distribucionJornada?: "lunes_a_viernes" | "lunes_a_sabado" | "turnos";
+
+  /**
+   * ── Jornada pactada (menciones obligatorias del Art. 10 N°5 CT) ─────────
+   *
+   * `ContratoFormModal` ya escribe estos siete campos; el tipo no declaraba
+   * ninguno. Solo `jornadaTipo` rompía la compilación —los demás entran por
+   * spread condicional, que TypeScript no somete a chequeo de propiedades
+   * excedentes—, de modo que seis campos se estaban guardando en Firestore
+   * sin ninguna verificación del compilador.
+   *
+   * Todos opcionales: los contratos creados antes de esta funcionalidad no
+   * los tienen, y el documento sigue siendo válido sin ellos.
+   */
+  jornadaTipo?: "ordinaria" | "parcial" | "exenta";
+  /** Horas semanales pactadas. Ausente en jornada exenta: no hay jornada. */
+  jornadaHorasSemanales?: number;
+  /** Días fijos a la semana. Ausente en turnos y en jornada exenta. */
+  distribucionDias?: 5 | 6;
+  /** Sistema excepcional de turnos (Art. 38 CT). */
+  sistemaTurnos?: boolean;
+  /** Horario pactado, en texto libre (p. ej. "08:00 a 18:00"). */
+  horario?: string;
+  /** Minutos de colación. No son jornada (Art. 34 CT) salvo pacto expreso. */
+  colacionMinutos?: number;
+  /** Descripción de las funciones convenidas (Art. 10 N°3 CT). */
+  funciones?: string;
 }
 
 /**
@@ -403,4 +485,43 @@ export interface RegistroAsistenciaMensual {
 
   actualizadoPor: string;
   _ts?: unknown;
+}
+
+// ─── Helpers de jornada ──────────────────────────────────────────────────────
+
+export type DistribucionJornada = NonNullable<Trabajador["distribucionJornada"]>;
+
+/**
+ * Horas ordinarias diarias según la distribución real de días.
+ *
+ * La reducción de la Ley 21.561 (42 h/semana) es SEMANAL, no diaria. Dividir
+ * 42 entre los días efectivos que trabaja el operario es la única forma
+ * correcta de derivar el umbral diario de horas ordinarias.
+ *
+ * Cuando no se conoce la distribución, se cae conservadoramente a 6 días
+ * (7 h/día): en fiscalización de la DT es mejor haber pagado recargo de más
+ * que de menos.
+ *
+ * @param distribucion - El valor guardado en `Trabajador.distribucionJornada`.
+ * @param jornadaSemanal - Horas semanales pactadas (default: 42 — Ley 21.561).
+ * @returns Número de horas ordinarias que corresponden a un día de trabajo normal.
+ */
+export function horasOrdinariasDesdeDistribucion(
+  distribucion: DistribucionJornada | undefined | null,
+  jornadaSemanal = 42,
+): number {
+  switch (distribucion) {
+    case "lunes_a_viernes":
+      return Math.round((jornadaSemanal / 5) * 10) / 10; // 8,4 h
+    case "lunes_a_sabado":
+      return Math.round((jornadaSemanal / 6) * 10) / 10; // 7,0 h
+    case "turnos":
+      // Turnos variables: devolver el valor de 5 días como referencia,
+      // pero el capaz lo sobreescribe manualmente en la grilla de asistencia.
+      return Math.round((jornadaSemanal / 5) * 10) / 10;
+    default:
+      // Sin dato: asumir 6 días (lo más habitual en construcción y lo más
+      // conservador en términos de pago de horas extras).
+      return Math.round((jornadaSemanal / 6) * 10) / 10;
+  }
 }

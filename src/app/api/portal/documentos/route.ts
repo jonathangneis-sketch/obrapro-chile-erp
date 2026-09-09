@@ -77,7 +77,8 @@ export async function GET(request: NextRequest) {
           titulo: "Comprobante Entrega EPP",
           fecha: docsRRHH.eppFecha ?? null,
           url: docsRRHH.eppUrl,
-          estado: "Firmado"
+          estado: "firmado",
+          firmado: true,
         });
       }
       if (docsRRHH.odiUrl) {
@@ -87,7 +88,8 @@ export async function GET(request: NextRequest) {
           titulo: "Obligación de Informar (ODI)",
           fecha: docsRRHH.odiFecha ?? null,
           url: docsRRHH.odiUrl,
-          estado: "Firmado"
+          estado: "firmado",
+          firmado: true,
         });
       }
       if (docsRRHH.contratoUrl) {
@@ -97,7 +99,8 @@ export async function GET(request: NextRequest) {
           titulo: "Contrato de Trabajo (Copia Física)",
           fecha: docsRRHH.contratoFecha ?? null,
           url: docsRRHH.contratoUrl,
-          estado: "Firmado"
+          estado: "firmado",
+          firmado: true,
         });
       }
     }
@@ -117,7 +120,8 @@ export async function GET(request: NextRequest) {
           titulo: "Comprobante de Feriado Legal",
           fecha: data.aprobadoEn ?? data.creadoEn ?? null,
           url: data.comprobanteUrl,
-          estado: "Aprobado"
+          estado: "aprobado",
+          firmado: true,
         });
       }
     });

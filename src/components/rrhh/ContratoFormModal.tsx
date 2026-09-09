@@ -17,6 +17,7 @@ interface Props {
   organizationId: string | undefined;
   onClose: () => void;
   onSaved?: () => void;
+  initialTrabajadorId?: string;
 }
 
 const toDateString = (val: string | Timestamp | undefined | null): string => {
@@ -32,7 +33,7 @@ const TIPO_CONTRATO_OPTS = [
   { value: "subcontrato", label: "Subcontrato" },
 ];
 
-export default function ContratoFormModal({ isOpen, organizationId, onClose, onSaved }: Props) {
+export default function ContratoFormModal({ isOpen, organizationId, onClose, onSaved, initialTrabajadorId }: Props) {
   const [saving, setSaving] = useState(false);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -45,7 +46,13 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
   const [loadingOpts, setLoadingOpts] = useState(false);
 
   // Estados Base
-  const [trabajadorId, setTrabajadorId] = useState("");
+  const [trabajadorId, setTrabajadorId] = useState(initialTrabajadorId || "");
+
+  useEffect(() => {
+    if (isOpen && initialTrabajadorId) {
+      setTrabajadorId(initialTrabajadorId);
+    }
+  }, [isOpen, initialTrabajadorId]);
   const [tipoContrato, setTipoContrato] = useState<Trabajador["tipoContrato"]>("indefinido");
   const [proyectoId, setProyectoId] = useState("");
   const [direccionObra, setDireccionObra] = useState("");
@@ -74,8 +81,8 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
   const [funciones, setFunciones] = useState("");
 
   // Jornada
-  const [jornadaHoras, setJornadaHoras] = useState("44"); // Nueva ley 44 horas
-  const [distribucionDias, setDistribucionDias] = useState("5");
+  const [jornadaHoras, setJornadaHoras] = useState("42"); // Ley 21.561: 42 h/semana
+  const [distribucionDias, setDistribucionDias] = useState("lunes_a_sabado"); // construcción: L-S
   const [horario, setHorario] = useState("08:00 a 18:00");
   const [tiempoColacion, setTiempoColacion] = useState("60");
 
@@ -209,6 +216,11 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
         fechaInicio: Timestamp.fromDate(new Date(`${fechaInicio}T00:00:00`)),
         fechaTermino: fechaTermino ? Timestamp.fromDate(new Date(`${fechaTermino}T00:00:00`)) : undefined,
         firmado: false,
+        // Distribución de jornada — antes se concatenaba en el texto de cláusulas
+        // y se perdía como dato consultable (ver ContratoTrabajo.distribucionJornada).
+        distribucionJornada: (
+          distribucionDias === "lunes_a_viernes" || distribucionDias === "lunes_a_sabado" || distribucionDias === "turnos"
+        ) ? distribucionDias : undefined,
       };
       await RRHHDocumentosRepository.crearContrato(organizationId, data);
       toast.success(`Contrato legal de ${data.trabajadorNombre} generado.`);
@@ -421,8 +433,8 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
                     <div className="space-y-2">
                       <label className="text-[13px] font-bold text-[var(--text-secondary)]">Duración Semanal</label>
                       <select value={jornadaHoras} onChange={e => setJornadaHoras(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500">
-                        <option value="44">44 Horas (Ley actual)</option>
-                        <option value="40">40 Horas (Futura Ley)</option>
+                        <option value="42">42 Horas (Ley 21.561 — vigente)</option>
+                        <option value="40">40 Horas (futura reducción)</option>
                         <option value="20">Part-Time (20 hrs)</option>
                         <option value="Exento">Art. 22 (Exento)</option>
                       </select>
@@ -430,10 +442,11 @@ export default function ContratoFormModal({ isOpen, organizationId, onClose, onS
                     <div className="space-y-2">
                       <label className="text-[13px] font-bold text-[var(--text-secondary)]">Distribución</label>
                       <select value={distribucionDias} onChange={e => setDistribucionDias(e.target.value)} className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500">
-                        <option value="5">Lunes a Viernes</option>
-                        <option value="6">Lunes a Sábado</option>
-                        <option value="Turnos">Sistema de Turnos</option>
+                        <option value="lunes_a_viernes">Lunes a Viernes (5 días)</option>
+                        <option value="lunes_a_sabado">Lunes a Sábado (6 días)</option>
+                        <option value="turnos">Sistema de Turnos</option>
                       </select>
+                      <p className="text-[10px] text-[var(--text-muted)]">Determina las horas ordinarias diarias: 8,4 h (L-V) ó 7,0 h (L-S).</p>
                     </div>
                     <div className="space-y-2">
                       <label className="text-[13px] font-bold text-[var(--text-secondary)]">Horario</label>

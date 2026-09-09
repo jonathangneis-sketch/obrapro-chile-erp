@@ -46,6 +46,7 @@ const ESTADO_INICIAL = {
   cargoId: "",
   tipoContrato: "indefinido" as Trabajador["tipoContrato"],
   jornada: "ordinaria" as NonNullable<Trabajador["jornada"]>,
+  distribucionJornada: "lunes_a_sabado" as NonNullable<Trabajador["distribucionJornada"]>,
   sueldoBase: "",
   fechaIngreso: "",
 
@@ -189,6 +190,9 @@ export default function TrabajadorOnboardingWizard({
         proyectoId: form.proyectoId,
         tipoContrato: form.tipoContrato,
         jornada: form.jornada,
+        // AGREGADO 2026-09-03: antes no se persistía y se perdía la distribución
+        // de días al crear desde el wizard (sí se guarda al crear contrato posterior).
+        distribucionJornada: form.distribucionJornada,
         fechaIngreso: Timestamp.fromDate(new Date(`${form.fechaIngreso}T00:00:00`)),
         sueldoBase: Number(form.sueldoBase),
         afp: form.afp,
@@ -516,10 +520,23 @@ export default function TrabajadorOnboardingWizard({
                             onChange={(e) => set("jornada", e.target.value as any)}
                             className="w-full bg-[var(--bg-muted)] border border-[var(--border-subtle)] rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[var(--primary)]"
                           >
-                            <option value="ordinaria">Ordinaria (44 hrs)</option>
+                            <option value="ordinaria">Ordinaria (42 hrs — Ley 21.561)</option>
                             <option value="turno">Turnos Excepcionales</option>
-                            <option value="art22">Art. 22 (Sin límite)</option>
+                            <option value="art22">Art. 22 (Sin límite horario)</option>
                           </select>
+                        </div>
+                        <div>
+                          <label className="block text-[13px] font-bold text-[var(--text-secondary)] mb-2">Distribución Semanal</label>
+                          <select
+                            value={form.distribucionJornada}
+                            onChange={(e) => set("distribucionJornada", e.target.value as any)}
+                            className="w-full bg-[var(--bg-muted)] border border-[var(--border-subtle)] rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[var(--primary)]"
+                          >
+                            <option value="lunes_a_viernes">Lunes a Viernes (8,4 h/día)</option>
+                            <option value="lunes_a_sabado">Lunes a Sábado (7,0 h/día)</option>
+                            <option value="turnos">Sistema de Turnos</option>
+                          </select>
+                          <p className="text-[10px] text-[var(--text-muted)] mt-1">Determina el umbral de horas extra por día. En construcción lo habitual es L-S.</p>
                         </div>
                         <div>
                           <label className="block text-[13px] font-bold text-[var(--text-secondary)] mb-2">Sueldo Base ($)</label>

@@ -135,7 +135,7 @@ export function FinalCTA() {
                 color: "rgba(200,191,181,0.7)",
               }}
             >
-              Acceso Empresas
+              Empleador
             </a>
           </div>
 

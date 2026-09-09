@@ -100,7 +100,7 @@ function SectionHeaderContent({
     <div className="flex items-center gap-3 w-full">
       <div
         className={cn(
-          "w-8 h-8 rounded-xl flex items-center justify-center border flex-shrink-0 transition-transform duration-300",
+          "w-8 h-8 rounded-none flex items-center justify-center border flex-shrink-0 transition-transform duration-300",
           a.iconBg,
           a.iconText,
           a.iconBorder,
@@ -161,7 +161,7 @@ const MAIN_NAV: NavItem[] = [
     icon: Gavel,
     permission: "crm",
     href: "/dashboard/licitaciones-estudios",
-    badge: "pro",
+    badge: "pronto",
   },
   {
     id: "crm",
@@ -169,7 +169,7 @@ const MAIN_NAV: NavItem[] = [
     icon: Briefcase,
     permission: "crm",
     href: "/dashboard/crm",
-    badge: "pro",
+    badge: "pronto",
   },
 
   {
@@ -186,7 +186,7 @@ const MAIN_NAV: NavItem[] = [
     icon: ShoppingCart,
     permission: "abastecimiento",
     href: "/dashboard/abastecimiento",
-    badge: "core",
+    badge: "pronto",
   },
 
   {
@@ -235,32 +235,32 @@ const MAIN_NAV: NavItem[] = [
     icon: Sparkles,
     permission: "ia",
     href: "/dashboard/ia/chat",
-    badge: "pro",
+    badge: "pronto",
   },
 
   {
     id: "sec_config",
-    name: "Sistema y Cuenta",
+    name: "Configuración Global",
     icon: SlidersHorizontal,
     isSection: true,
-    description: "Configuración, equipo y cuenta",
+    description: "Cuenta, organización y seguridad",
     accent: "amber",
   },
   {
     id: "perfil",
-    name: "Mi Perfil",
+    name: "Mi Cuenta",
     icon: Hexagon,
     href: "/dashboard/perfil",
   },
   {
     id: "empresa-hub",
-    name: "Ajustes de Empresa",
+    name: "Organización",
     icon: Building2,
     href: "/dashboard/empresa",
   },
   {
     id: "configuracion",
-    name: "Equipo y Accesos",
+    name: "Equipo de Trabajo",
     icon: Users,
     href: "/dashboard/configuracion",
   },
@@ -317,18 +317,17 @@ function LogoObraPro({ onClose }: { onClose?: () => void }) {
       style={{ borderBottom: "1px solid var(--border-subtle)" }}
     >
       <div className="flex items-center gap-3">
-        {/* Isotipo premium con glassmorphism interior y sombra envolvente */}
-        <div className="relative flex items-center justify-center w-10 h-10 rounded-[12px] bg-gradient-to-br from-[var(--accent)] to-[#D84315] shadow-[0_8px_24px_rgba(255,107,0,0.4),inset_0_1px_2px_rgba(255,255,255,0.4)] flex-shrink-0 group overflow-hidden">
-          <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-30 mix-blend-overlay"></div>
-          <div className="absolute inset-0 rounded-[12px] ring-1 ring-white/20" />
+        {/* Isotipo brutalista tecnico */}
+        <div className="relative flex items-center justify-center w-10 h-10 rounded-none bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-[4px_4px_0px_var(--border-default)] flex-shrink-0 group overflow-hidden">
+          <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-10 mix-blend-overlay"></div>
           <svg
             width="22"
             height="22"
             viewBox="0 0 24 24"
             fill="none"
-            className="text-white relative z-10 transition-transform duration-500 ease-out group-hover:scale-110 group-hover:-rotate-3 drop-shadow-md"
+            className="text-[var(--primary)] relative z-10 transition-transform duration-500 ease-out group-hover:scale-110 group-hover:-rotate-3"
           >
-            <path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" fill="rgba(255,255,255,0.15)"/>
+            <path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" fill="var(--bg-elevated)"/>
             <path d="M12 22V12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
             <path d="M3 7l9 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
             <path d="M21 7l-9 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
@@ -354,7 +353,7 @@ function LogoObraPro({ onClose }: { onClose?: () => void }) {
             document.body.classList.toggle("sidebar-collapsed", !isCollapsed);
             try { localStorage.setItem("obrapro_sidebar_collapsed", String(!isCollapsed)); } catch {}
           }}
-          className="hidden lg:flex p-1.5 transition-colors rounded-lg hover:bg-[var(--bg-subtle)]"
+          className="hidden lg:flex p-1.5 transition-colors rounded-none hover:bg-[var(--bg-subtle)]"
           style={{ color: "var(--text-muted)" }}
           onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text-primary)")}
           onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-muted)")}
@@ -384,7 +383,7 @@ function LogoObraPro({ onClose }: { onClose?: () => void }) {
 function MainNav({ onClose }: { onClose?: () => void }) {
   const pathname = usePathname();
   const { signOut } = useAuth();
-  const { canAccess } = usePermissions();
+  const { canAccess, getRole, ready } = usePermissions();
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [showTheme, setShowTheme] = useState(false);
   const toggle = (id: string) =>
@@ -445,6 +444,30 @@ function MainNav({ onClose }: { onClose?: () => void }) {
       return hijos.length > 0;
     });
   }, [canAccess]);
+
+  /**
+   * Módulos que existen, están construidos, y este rol no puede ver.
+   *
+   * El filtro de arriba los descarta en silencio —y con ellos la sección
+   * entera, cuando ninguno de sus hijos sobrevive—, así que un módulo oculto
+   * por permisos y un módulo inexistente se ven exactamente igual. El dueño de
+   * una cuenta puede concluir que su producto no incluye Abastecimiento cuando
+   * en realidad tiene trece pantallas construidas del otro lado de un permiso.
+   *
+   * Es la misma clase de falla que este proyecto viene corrigiendo: el sistema
+   * toma una decisión razonable y no la comunica. Acá se comunica.
+   */
+  const modulosOcultos = useMemo(
+    () =>
+      MAIN_NAV.filter(
+        (item) =>
+          !item.isSection &&
+          item.permission &&
+          !sidebarConfig.hidden.includes(item.id) &&
+          !canAccess(item.permission),
+      ).map((item) => item.name),
+    [canAccess],
+  );
 
   // ── Secciones colapsables ──────────────────────────────────────────────
   // El menú mostraba 16 módulos con el mismo peso visual y abrumaba: un
@@ -541,14 +564,14 @@ function MainNav({ onClose }: { onClose?: () => void }) {
               >
                 <div
                   className={cn(
-                    "relative flex items-center gap-3.5 px-4 py-3 rounded-2xl text-[13px] transition-all duration-300 overflow-hidden",
+                    "relative flex items-center gap-3.5 px-4 py-3 rounded-none text-[13px] transition-all duration-300 overflow-hidden",
                     active
-                      ? "text-[var(--text-primary)] font-bold bg-gradient-to-r from-[var(--primary-muted)] to-transparent shadow-[0_4px_20px_var(--primary-glow)] border border-[var(--primary-muted)]"
+                      ? "text-[var(--text-primary)] font-bold bg-gradient-to-r from-[var(--primary-muted)] to-transparent border border-[var(--primary-muted)]"
                       : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] border border-transparent hover:border-[var(--border-subtle)]",
                   )}
                 >
                   {active && (
-                    <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1.5 h-[50%] bg-[var(--primary)] rounded-r-full shadow-[0_0_12px_var(--primary-glow)]" />
+                    <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1.5 h-[50%] bg-[var(--primary)] rounded-none" />
                   )}
                   <item.icon
                     size={18}
@@ -577,7 +600,7 @@ function MainNav({ onClose }: { onClose?: () => void }) {
               <button
                 onClick={() => toggle(item.id)}
                 className={cn(
-                  "w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl cursor-pointer transition-all duration-300 group",
+                  "w-full flex items-center gap-3.5 px-4 py-3 rounded-none cursor-pointer transition-all duration-300 group",
                   groupActive
                     ? "text-[var(--text-primary)] bg-[var(--primary-muted)] font-bold shadow-sm"
                     : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]",
@@ -620,7 +643,7 @@ function MainNav({ onClose }: { onClose?: () => void }) {
                       >
                         <div
                           className={cn(
-                            "flex items-center gap-3 px-3 py-2.5 rounded-xl text-[12px] transition-all duration-300",
+                            "flex items-center gap-3 px-3 py-2.5 rounded-none text-[12px] transition-all duration-300",
                             sa
                               ? "bg-[var(--primary-muted)] text-[var(--primary)] font-bold shadow-sm border border-[var(--primary-muted)]"
                               : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] border border-transparent",
@@ -650,6 +673,35 @@ function MainNav({ onClose }: { onClose?: () => void }) {
             </div>
           );
         })}
+
+        {/*
+          Solo cuando la sesión ya se resolvió: durante la carga el rol es
+          "CLIENTE" por defecto y se anunciarían como ocultos módulos que el
+          usuario sí puede ver.
+        */}
+        {ready && modulosOcultos.length > 0 && (
+          <div
+            className="mt-4 mx-1 rounded-xl px-3 py-2.5 text-[11px] leading-relaxed"
+            style={{
+              background: "var(--bg-muted)",
+              border: "1px solid var(--border-subtle)",
+              color: "var(--text-muted)",
+            }}
+          >
+            <span className="font-bold" style={{ color: "var(--text-secondary)" }}>
+              {modulosOcultos.length}{" "}
+              {modulosOcultos.length === 1 ? "módulo oculto" : "módulos ocultos"}
+            </span>{" "}
+            para el rol {getRole()}: {modulosOcultos.join(", ")}.{" "}
+            <Link
+              href="/dashboard/configuracion"
+              className="underline underline-offset-2 font-semibold"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Gestionar permisos
+            </Link>
+          </div>
+        )}
       </nav>
 
       {/* Footer: Workspace Switcher */}
@@ -672,7 +724,7 @@ function MainNav({ onClose }: { onClose?: () => void }) {
             <button
               onClick={() => setShowTheme(true)}
               title="Cambiar tema"
-              className="p-1.5 rounded-lg transition-all duration-300 hover:bg-[var(--bg-subtle)] hover:shadow-sm"
+              className="p-1.5 rounded-none transition-all duration-300 hover:bg-[var(--bg-subtle)] hover:shadow-none"
               style={{ color: "var(--text-muted)" }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.color = "var(--text-primary)";
@@ -809,9 +861,9 @@ export default function Sidebar() {
           "transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
           mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
           "w-[270px]",
-          "h-[calc(100vh-24px)] my-3 ml-3 rounded-[2rem] overflow-hidden",
-          "backdrop-blur-[40px] shadow-[0_24px_64px_rgba(0,0,0,0.12)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.4)]",
-          "ring-1 ring-black/5 dark:ring-white/10",
+          "h-full rounded-none overflow-hidden border-r border-[var(--border-default)]",
+          "shadow-none backdrop-blur-none",
+          "",
         )}
         style={{ background: "var(--bg-surface)" }}
       >

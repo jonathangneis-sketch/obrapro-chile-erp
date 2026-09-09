@@ -24,6 +24,7 @@ import type { Trabajador } from "@/types/rrhh";
 const LIQUIDACIONES = "liquidaciones_sueldo";
 const TRABAJADORES = "trabajadores";
 const ORGANIZACIONES = "organizaciones";
+const VACACIONES = "vacaciones";
 
 export interface DatosOrganizacion {
   id: string;
@@ -214,6 +215,51 @@ export class LiquidacionAdminRepository {
 
     await ref.update({ ...seguros, actualizadoEn: new Date().toISOString() });
     return true;
+  }
+
+  /**
+   * Suma de días de vacaciones aprobados de UN trabajador — usada dentro de
+   * la transacción de aprobación, donde se necesita el saldo de una sola
+   * persona antes de descontar la solicitud que se está aprobando.
+   */
+  async diasFeriadoUsados(trabajadorId: string, organizationId: string): Promise<number> {
+    const snap = await adminDb()
+      .collection(VACACIONES)
+      .where("organizationId", "==", organizationId)
+      .where("trabajadorId", "==", trabajadorId)
+      .where("estado", "==", "Aprobado")
+      .get();
+
+    let total = 0;
+    for (const doc of snap.docs) {
+      const dias = Number(doc.data().dias);
+      if (Number.isFinite(dias) && dias > 0) total += dias;
+    }
+    return total;
+  }
+
+  /**
+   * Igual que `diasFeriadoUsados`, pero para TODA la nómina de una
+   * organización en una sola consulta — evita el N+1 de llamar al método de
+   * arriba una vez por trabajador desde el cron diario, el badge de
+   * notificaciones o el panel de vencimientos.
+   */
+  async diasFeriadoUsadosPorOrganizacion(organizationId: string): Promise<Map<string, number>> {
+    const snap = await adminDb()
+      .collection(VACACIONES)
+      .where("organizationId", "==", organizationId)
+      .where("estado", "==", "Aprobado")
+      .get();
+
+    const porTrabajador = new Map<string, number>();
+    for (const doc of snap.docs) {
+      const data = doc.data();
+      const trabajadorId = data.trabajadorId as string | undefined;
+      const dias = Number(data.dias);
+      if (!trabajadorId || !Number.isFinite(dias) || dias <= 0) continue;
+      porTrabajador.set(trabajadorId, (porTrabajador.get(trabajadorId) ?? 0) + dias);
+    }
+    return porTrabajador;
   }
 
   /**

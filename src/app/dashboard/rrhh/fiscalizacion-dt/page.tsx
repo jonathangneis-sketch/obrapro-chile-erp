@@ -1,23 +1,170 @@
 "use client";
 
+/**
+ * dashboard/rrhh/fiscalizacion-dt/page.tsx
+ *
+ * Panel de integración con la Dirección del Trabajo (DT).
+ * Genera y descarga los archivos legales en el formato que exige Mi DT:
+ *
+ *  1. Libro de Remuneraciones Electrónico (LRE) — mensual, DT
+ *     Referencia: dt.gob.cl/portal/1626/w3-article-119843.html
+ *
+ *  2. Libro de Asistencia Electrónico — Art. 33 CT / Dictamen 2927/58
+ *     XML con hash de inmutabilidad SHA-256.
+ *
+ *  3. XML de Contratos de Trabajo — Registro DT (Ley 20.123)
+ *
+ *  4. XML de Finiquitos — Ratificación DT
+ *     Referencia: dt.gob.cl/portal/1626/w3-article-117245.html
+ *
+ * Los archivos se generan 100% en el servidor (Admin SDK) y se descargan
+ * directamente desde el navegador. Ningún dato de nómina pasa por el cliente
+ * sin autenticación.
+ */
+
 import React, { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast, Toaster } from "sonner";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
 import type { Trabajador, ContratoTrabajo, Finiquito } from "@/types/rrhh";
-import { Loader2, Download, FileText, Building2, Clock } from "lucide-react";
+import {
+  Loader2,
+  Download,
+  FileText,
+  Building2,
+  Clock,
+  BookOpen,
+  FileSpreadsheet,
+  CheckCircle2,
+  AlertTriangle,
+  ExternalLink,
+  ChevronRight,
+} from "lucide-react";
 import { motion } from "framer-motion";
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+function periodoActual(): string {
+  const hoy = new Date();
+  return `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function periodoAnterior(): string {
+  const d = new Date();
+  d.setMonth(d.getMonth() - 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function formatMes(periodo: string): string {
+  const [y, m] = periodo.split("-");
+  const meses = [
+    "Enero","Febrero","Marzo","Abril","Mayo","Junio",
+    "Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre",
+  ];
+  return `${meses[parseInt(m) - 1]} ${y}`;
+}
+
+function diaVencimientoLRE(): number {
+  return 15;
+}
+
+// ── Componentes de apoyo ──────────────────────────────────────────────────
+
+function SectionCard({
+  icon,
+  iconColor,
+  title,
+  badge,
+  referencia,
+  children,
+}: {
+  icon: React.ReactNode;
+  iconColor: string;
+  title: string;
+  badge?: string;
+  referencia?: { label: string; href: string };
+  children: React.ReactNode;
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden shadow-sm"
+    >
+      <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className={`p-2 rounded-xl ${iconColor} shrink-0`}>{icon}</div>
+          <div className="min-w-0">
+            <h2 className="font-black text-[15px] text-[var(--text-primary)] leading-tight truncate">
+              {title}
+            </h2>
+            {referencia && (
+              <a
+                href={referencia.href}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="text-[11px] text-blue-500 hover:underline flex items-center gap-1 mt-0.5"
+              >
+                {referencia.label}
+                <ExternalLink size={10} />
+              </a>
+            )}
+          </div>
+        </div>
+        {badge && (
+          <span className="shrink-0 text-[10px] font-extrabold uppercase tracking-widest bg-amber-100 text-amber-700 border border-amber-200 px-2.5 py-1 rounded-full">
+            {badge}
+          </span>
+        )}
+      </div>
+      <div className="p-6">{children}</div>
+    </motion.div>
+  );
+}
+
+function StatChip({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <span className="text-[10px] font-extrabold uppercase tracking-[0.1em] text-[var(--text-muted)]">
+        {label}
+      </span>
+      <span className="text-[15px] font-black text-[var(--text-primary)]">
+        {value}
+      </span>
+    </div>
+  );
+}
+
+// ── Página principal ──────────────────────────────────────────────────────
 
 export default function FiscalizacionDTPage() {
   const { user, sesion, loading: authLoading, isAnonymous } = useAuth();
   const organizationId = sesion?.organizationId;
+
   const [trabajadores, setTrabajadores] = useState<Record<string, Trabajador>>({});
   const [contratos, setContratos] = useState<ContratoTrabajo[]>([]);
   const [finiquitos, setFiniquitos] = useState<Finiquito[]>([]);
-  const [orgPerfil, setOrgPerfil] = useState<any>(null);
+  const [orgPerfil, setOrgPerfil] = useState<{
+    rut?: string;
+    razonSocial?: string;
+    nombre?: string;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
-  const [isExporting, setIsExporting] = useState<string | null>(null);
+
+  // Estados de descarga: clave → boolean
+  const [descargando, setDescargando] = useState<Record<string, boolean>>({});
+
+  // Período LRE seleccionado (default = mes anterior, que ya debe estar cerrado)
+  const [periodoLRE, setPeriodoLRE] = useState<string>(periodoAnterior());
+
+  // Stats de la última generación del LRE
+  const [lreStats, setLreStats] = useState<{
+    trabajadores: number;
+    haberes: number;
+    liquido: number;
+    omitidos: number;
+  } | null>(null);
 
   const cargar = useCallback(async () => {
     if (authLoading || !organizationId || isAnonymous) return;
@@ -29,8 +176,7 @@ export default function FiscalizacionDTPage() {
         rrhhDocumentosApplicationService.listContratos<ContratoTrabajo>(organizationId),
         rrhhDocumentosApplicationService.listFiniquitos<Finiquito>(organizationId),
       ]);
-      setOrgPerfil(perfil);
-      
+      setOrgPerfil(perfil as typeof orgPerfil);
       const trMap: Record<string, Trabajador> = {};
       trList.forEach((t) => { trMap[t.id] = t; });
       setTrabajadores(trMap);
@@ -44,286 +190,444 @@ export default function FiscalizacionDTPage() {
     }
   }, [organizationId, authLoading, isAnonymous]);
 
-  useEffect(() => {
-    cargar();
-  }, [cargar]);
+  useEffect(() => { cargar(); }, [cargar]);
 
-  const rutEmpresa = orgPerfil?.rut || "11111111-1";
-  const razonSocial = orgPerfil?.nombre || orgPerfil?.razonSocial || "Empresa Desconocida";
+  const rutEmpresa = orgPerfil?.rut ?? "11111111-1";
+  const razonSocial = orgPerfil?.nombre ?? orgPerfil?.razonSocial ?? "Empresa";
 
-  const handleExportarContrato = async (c: ContratoTrabajo) => {
-    setIsExporting(c.id);
-    try {
-      const payload = {
-        tipo: "contrato",
-        rutEmpresa,
-        razonSocial,
-        rutTrabajador: c.trabajadorRut || c.trabajadorId,
-        nombreTrabajador: c.trabajadorNombre,
-        cargo: c.cargo,
-        sueldoBase: c.sueldoBase,
-        fechaInicio: c.fechaInicio?.toDate?.()?.toISOString().slice(0, 10) || new Date().toISOString().slice(0, 10),
-        tipoContrato: c.tipoContrato,
-        jornada: "completa",
-        horasSemanales: 42,
-      };
-      
-      if (c.fechaTermino) {
-        (payload as any).fechaTermino = c.fechaTermino?.toDate?.()?.toISOString().slice(0, 10);
-      }
+  // ── Descarga genérica ───────────────────────────────────────────────────
 
-      await downloadXML(payload, `DT_contrato_${c.trabajadorRut}.xml`);
-      toast.success("XML generado correctamente.");
-    } catch (error) {
-      toast.error("Error generando XML.");
-      console.error(error);
-    } finally {
-      setIsExporting(null);
-    }
-  };
-
-  const handleExportarFiniquito = async (f: Finiquito) => {
-    setIsExporting(f.id);
-    try {
-      const trabajador = trabajadores[f.trabajadorId];
-      if (!trabajador) {
-        toast.error("Trabajador no encontrado");
-        setIsExporting(null);
-        return;
-      }
-      
-      const payload = {
-        tipo: "finiquito",
-        rutEmpresa,
-        razonSocial,
-        rutTrabajador: trabajador.rut,
-        nombreTrabajador: `${trabajador.nombres} ${trabajador.apellidos}`,
-        cargo: "Trabajador",
-        sueldoBase: trabajador.sueldoBase,
-        fechaInicio: trabajador.fechaIngreso?.toDate?.()?.toISOString().slice(0, 10) || new Date().toISOString().slice(0, 10),
-        fechaTermino: f.fechaTermino?.toDate?.()?.toISOString().slice(0, 10) || new Date().toISOString().slice(0, 10),
-        tipoContrato: trabajador.tipoContrato,
-        causalTermino: f.causal,
-        montoFiniquito: f.total,
-        montoIndemnizacion: f.indemnizacion,
-        jornada: "completa",
-      };
-
-      await downloadXML(payload, `DT_finiquito_${trabajador.rut}.xml`);
-      toast.success("XML generado correctamente.");
-    } catch (error) {
-      toast.error("Error generando XML.");
-      console.error(error);
-    } finally {
-      setIsExporting(null);
-    }
-  };
-
-  const handleExportarAsistencia = async () => {
-    setIsExporting("asistencia");
-    try {
-      const payload = {
-        tipo: "libro_asistencia",
-        rutEmpresa,
-        razonSocial,
-        mes: new Date().toISOString().slice(0, 7)
-      };
-      await downloadXML(payload, `DT_LibroAsistencia_${new Date().toISOString().slice(0, 7)}.xml`);
-      toast.success("Libro de asistencia generado correctamente.");
-    } catch (error) {
-      toast.error("Error generando XML.");
-      console.error(error);
-    } finally {
-      setIsExporting(null);
-    }
-  };
-
-  const downloadXML = async (payload: any, filenameFallback: string) => {
+  async function descargarBlob(
+    url: string,
+    payload: object,
+    filenameFallback: string,
+    onHeaders?: (h: Headers) => void,
+  ): Promise<void> {
     const token = await user?.getIdToken();
-    const res = await fetch("/api/integraciones/dt", {
+    const res = await fetch(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`
+        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify(payload),
     });
-    
-    if (!res.ok) throw new Error("Error en request API DT");
-    
-    const blob = await res.blob();
-    const url = window.URL.createObjectURL(blob);
-    
-    const contentDisposition = res.headers.get("Content-Disposition");
-    let filename = filenameFallback;
-    if (contentDisposition && contentDisposition.includes("filename=")) {
-      const match = contentDisposition.match(/filename="(.+)"/);
-      if (match) filename = match[1];
+
+    if (!res.ok) {
+      const json = await res.json().catch(() => ({})) as { error?: string };
+      throw new Error(json.error ?? `Error HTTP ${res.status}`);
     }
-    
+
+    if (onHeaders) onHeaders(res.headers);
+
+    const blob = await res.blob();
+    const burl = URL.createObjectURL(blob);
+    const cd = res.headers.get("Content-Disposition");
+    let filename = filenameFallback;
+    if (cd?.includes("filename=")) {
+      const m = cd.match(/filename="(.+?)"/);
+      if (m) filename = m[1];
+    }
     const a = document.createElement("a");
-    a.href = url;
+    a.href = burl;
     a.download = filename;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    window.URL.revokeObjectURL(url);
+    URL.revokeObjectURL(burl);
+  }
+
+  // ── LRE ────────────────────────────────────────────────────────────────
+
+  const handleGenerarLRE = async () => {
+    setDescargando((p) => ({ ...p, lre: true }));
+    setLreStats(null);
+    try {
+      await descargarBlob(
+        "/api/integraciones/lre/generate",
+        { periodo: periodoLRE },
+        `LRE_${periodoLRE.replace("-", "")}.csv`,
+        (headers) => {
+          setLreStats({
+            trabajadores: parseInt(headers.get("X-LRE-Trabajadores") ?? "0"),
+            haberes: parseInt(headers.get("X-LRE-TotalHaberes") ?? "0"),
+            liquido: parseInt(headers.get("X-LRE-TotalLiquido") ?? "0"),
+            omitidos: parseInt(headers.get("X-LRE-Omitidos") ?? "0"),
+          });
+        },
+      );
+      toast.success(`LRE ${formatMes(periodoLRE)} generado — listo para subir a Mi DT`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Error generando el LRE.");
+    } finally {
+      setDescargando((p) => ({ ...p, lre: false }));
+    }
   };
+
+  // ── Asistencia XML ──────────────────────────────────────────────────────
+
+  const handleExportarAsistencia = async () => {
+    setDescargando((p) => ({ ...p, asistencia: true }));
+    try {
+      await descargarBlob(
+        "/api/integraciones/dt",
+        { tipo: "libro_asistencia", rutEmpresa, razonSocial, mes: periodoActual() },
+        `DT_LibroAsistencia_${periodoActual()}.xml`,
+      );
+      toast.success("Libro de Asistencia exportado correctamente.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Error al generar el XML.");
+    } finally {
+      setDescargando((p) => ({ ...p, asistencia: false }));
+    }
+  };
+
+  // ── Contrato XML ────────────────────────────────────────────────────────
+
+  const handleExportarContrato = async (c: ContratoTrabajo) => {
+    setDescargando((p) => ({ ...p, [c.id]: true }));
+    try {
+      await descargarBlob(
+        "/api/integraciones/dt",
+        {
+          tipo: "contrato",
+          rutEmpresa,
+          razonSocial,
+          rutTrabajador: c.trabajadorRut ?? c.trabajadorId,
+          nombreTrabajador: c.trabajadorNombre,
+          cargo: c.cargo,
+          sueldoBase: c.sueldoBase,
+          fechaInicio: c.fechaInicio?.toDate?.()?.toISOString().slice(0, 10) ?? new Date().toISOString().slice(0, 10),
+          tipoContrato: c.tipoContrato,
+          jornada: "completa",
+          horasSemanales: 45,
+          ...(c.fechaTermino ? { fechaTermino: c.fechaTermino?.toDate?.()?.toISOString().slice(0, 10) } : {}),
+        },
+        `DT_Contrato_${c.trabajadorRut}.xml`,
+      );
+      toast.success("XML de Contrato generado.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Error generando XML.");
+    } finally {
+      setDescargando((p) => ({ ...p, [c.id]: false }));
+    }
+  };
+
+  // ── Finiquito XML ───────────────────────────────────────────────────────
+
+  const handleExportarFiniquito = async (f: Finiquito) => {
+    setDescargando((p) => ({ ...p, [f.id]: true }));
+    try {
+      const tr = trabajadores[f.trabajadorId];
+      if (!tr) { toast.error("Trabajador no encontrado"); return; }
+      await descargarBlob(
+        "/api/integraciones/dt",
+        {
+          tipo: "finiquito",
+          rutEmpresa,
+          razonSocial,
+          rutTrabajador: tr.rut,
+          nombreTrabajador: `${tr.nombres} ${tr.apellidos}`,
+          cargo: tr.cargoId ?? "Trabajador",
+          sueldoBase: tr.sueldoBase,
+          fechaInicio: tr.fechaIngreso?.toDate?.()?.toISOString().slice(0, 10) ?? new Date().toISOString().slice(0, 10),
+          fechaTermino: f.fechaTermino?.toDate?.()?.toISOString().slice(0, 10) ?? new Date().toISOString().slice(0, 10),
+          tipoContrato: tr.tipoContrato,
+          causalTermino: f.causal,
+          montoFiniquito: f.total,
+          montoIndemnizacion: f.indemnizacion,
+          jornada: "completa",
+        },
+        `DT_Finiquito_${tr.rut}.xml`,
+      );
+      toast.success("XML de Finiquito generado.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Error generando XML.");
+    } finally {
+      setDescargando((p) => ({ ...p, [f.id]: false }));
+    }
+  };
+
+  // ── Render ────────────────────────────────────────────────────────────
 
   if (loading) {
     return (
-      <div className="p-10 text-center">
-        <Loader2 className="animate-spin mx-auto mb-4" size={32} />
-        <p className="text-[var(--text-muted)]">Cargando datos para Dirección del Trabajo...</p>
+      <div className="flex min-h-[50vh] items-center justify-center gap-3">
+        <Loader2 className="animate-spin text-[var(--text-muted)]" size={28} />
+        <span className="text-[13px] text-[var(--text-muted)] font-medium">
+          Cargando datos de cumplimiento DT...
+        </span>
       </div>
     );
   }
 
+  const fmtCLP = (n: number) =>
+    new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
+
+  const diasParaVencimiento = diaVencimientoLRE() - new Date().getDate();
+
   return (
-    <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <Toaster position="top-right" />
-      
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-black tracking-tight text-[var(--text-primary)]">
-          Portal Fiscalización Dirección del Trabajo
-        </h1>
-        <p className="text-sm text-[var(--text-secondary)]">
-          Generación manual de archivos XML estructurados según el estándar de la DT (Ley 20.123 subcontratación). 
-          Selecciona un contrato o finiquito para exportarlo y luego cárgalo manualmente en <a href="https://portal.dt.gob.cl" target="_blank" rel="noreferrer" className="text-blue-500 hover:underline">portal.dt.gob.cl</a>.
-        </p>
+
+      {/* Header ─────────────────────────────────────────────────────── */}
+      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-black tracking-tight text-[var(--text-primary)]">
+            Portal Dirección del Trabajo
+          </h1>
+          <p className="text-[13px] text-[var(--text-secondary)] font-medium mt-1">
+            Genera y descarga los archivos legales en el formato oficial de{" "}
+            <a
+              href="https://midt.dirtrab.cl"
+              target="_blank"
+              rel="noreferrer"
+              className="text-blue-500 hover:underline font-semibold"
+            >
+              Mi DT
+            </a>{" "}
+            para su carga manual.
+          </p>
+        </div>
+
+        {/* Alerta vencimiento LRE */}
+        {diasParaVencimiento >= 0 && diasParaVencimiento <= 5 && (
+          <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 text-amber-700 px-4 py-2.5 rounded-xl text-[12px] font-bold shrink-0">
+            <AlertTriangle size={16} />
+            LRE vence en {diasParaVencimiento === 0 ? "HOY" : `${diasParaVencimiento} días`} — día {diaVencimientoLRE()} del mes
+          </div>
+        )}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        
-        {/* Asistencia Section (Nuevo Dictamen DT) */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden shadow-sm lg:col-span-2"
-        >
-          <div className="p-5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-between">
-             <div className="flex items-center gap-3">
-               <Clock className="text-emerald-500" size={20} />
-               <h2 className="font-bold text-[var(--text-primary)]">Libro de Asistencia Electrónico (Dictamen 2927/58)</h2>
-             </div>
-             <button
-                onClick={handleExportarAsistencia}
-                disabled={isExporting === "asistencia"}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-500 text-white text-[13px] font-bold hover:bg-emerald-600 disabled:opacity-50 transition-colors"
-             >
-                {isExporting === "asistencia" ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
-                Exportar Libro Mes Actual
-             </button>
-          </div>
-          <div className="p-6">
-             <p className="text-sm text-[var(--text-secondary)]">Genera el archivo consolidado XML requerido por la Inspección del Trabajo, incluyendo el Hash de inmutabilidad y geolocalización de cada marcaje.</p>
-          </div>
-        </motion.div>
+      {/* ── 1. LRE ─────────────────────────────────────────────────────── */}
+      <SectionCard
+        icon={<FileSpreadsheet size={20} />}
+        iconColor="bg-blue-500/10 text-blue-600"
+        title="Libro de Remuneraciones Electrónico (LRE)"
+        badge="Mensual · antes del día 15"
+        referencia={{
+          label: "Referencia oficial DT",
+          href: "https://dt.gob.cl/portal/1626/w3-article-119843.html",
+        }}
+      >
+        <div className="space-y-4">
+          <p className="text-[13px] text-[var(--text-secondary)]">
+            Toda empresa con 5 o más trabajadores debe subir el LRE a{" "}
+            <strong>Mi DT</strong> antes del día 15 de cada mes (Ley 19.728, DS 110/2004).
+            El archivo CSV incluye sueldos brutos, descuentos y líquido pagado de cada trabajador.
+          </p>
 
-        {/* Contratos Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden shadow-sm"
-        >
-          <div className="p-5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center gap-3">
-            <Building2 className="text-[var(--primary)]" size={20} />
-            <h2 className="font-bold text-[var(--text-primary)]">Contratos Registrados</h2>
+          <div className="flex flex-wrap items-end gap-4">
+            <div>
+              <label className="block text-[11px] font-extrabold uppercase tracking-[0.08em] text-[var(--text-muted)] mb-1.5">
+                Período
+              </label>
+              <input
+                type="month"
+                value={periodoLRE}
+                onChange={(e) => { setPeriodoLRE(e.target.value); setLreStats(null); }}
+                className="h-10 px-3 rounded-lg border border-[var(--border-default)] bg-[var(--bg-base)] text-[13px] font-medium text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-blue-400"
+              />
+            </div>
+
+            <button
+              onClick={handleGenerarLRE}
+              disabled={descargando.lre}
+              className="h-10 flex items-center gap-2 px-6 rounded-xl bg-[#0F2A4A] hover:bg-[#1e4a7a] text-white text-[13px] font-bold shadow-md hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-wait"
+            >
+              {descargando.lre ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : (
+                <Download size={16} />
+              )}
+              Generar y Descargar CSV
+            </button>
           </div>
-          <div className="overflow-x-auto max-h-[500px] overflow-y-auto">
-            <table className="w-full text-left">
-              <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] sticky top-0">
-                <tr>
-                  <th className="px-4 py-3 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Trabajador</th>
-                  <th className="px-4 py-3 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Inicio</th>
-                  <th className="px-4 py-3 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)] text-right">XML DT</th>
-                </tr>
-              </thead>
-              <tbody>
-                {contratos.length === 0 && (
-                  <tr>
-                    <td colSpan={3} className="p-6 text-center text-sm text-[var(--text-muted)]">No hay contratos registrados.</td>
-                  </tr>
+
+          {/* Stats post-generación */}
+          {lreStats && (
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex flex-wrap gap-6 p-4 bg-emerald-50 border border-emerald-200 rounded-xl"
+            >
+              <div className="flex items-center gap-2 text-emerald-700 font-bold text-[12px]">
+                <CheckCircle2 size={16} />
+                LRE {formatMes(periodoLRE)} generado correctamente
+              </div>
+              <div className="flex flex-wrap gap-6 pl-2 border-l border-emerald-300">
+                <StatChip label="Trabajadores" value={lreStats.trabajadores} />
+                <StatChip label="Total Haberes" value={fmtCLP(lreStats.haberes)} />
+                <StatChip label="Total Líquido" value={fmtCLP(lreStats.liquido)} />
+                {lreStats.omitidos > 0 && (
+                  <div className="flex items-center gap-1.5 text-amber-600 text-[11px] font-bold">
+                    <AlertTriangle size={13} />
+                    {lreStats.omitidos} liquidación(es) en borrador omitidas
+                  </div>
                 )}
-                {contratos.map(c => (
-                  <tr key={c.id} className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
-                    <td className="px-4 py-3 text-[12px]">
-                      <div className="font-semibold text-[var(--text-primary)]">{c.trabajadorNombre}</div>
-                      <div className="text-[var(--text-secondary)] font-mono text-[11px]">{c.trabajadorRut}</div>
-                    </td>
-                    <td className="px-4 py-3 text-[12px] font-mono text-[var(--text-secondary)]">
-                      {c.fechaInicio?.toDate?.()?.toLocaleDateString("es-CL") || "N/A"}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        onClick={() => handleExportarContrato(c)}
-                        disabled={isExporting !== null}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--primary)] text-white text-[11px] font-bold hover:bg-blue-600 disabled:opacity-50 transition-colors"
-                      >
-                        {isExporting === c.id ? <Loader2 size={12} className="animate-spin" /> : <FileText size={12} />}
-                        Exportar
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </motion.div>
+              </div>
+            </motion.div>
+          )}
 
-        {/* Finiquitos Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden shadow-sm"
+          {/* Instrucción de carga */}
+          <div className="flex items-start gap-2 text-[12px] text-[var(--text-muted)] font-medium bg-[var(--bg-elevated)] rounded-xl p-3 border border-[var(--border-subtle)]">
+            <ChevronRight size={14} className="mt-0.5 shrink-0 text-[var(--text-secondary)]" />
+            Una vez descargado el CSV, ingresa a{" "}
+            <a href="https://midt.dirtrab.cl" target="_blank" rel="noreferrer" className="text-blue-500 hover:underline font-semibold mx-1">
+              midt.dirtrab.cl
+            </a>
+            {" → Empleadores → Libro de Remuneraciones → Subir archivo."}
+          </div>
+        </div>
+      </SectionCard>
+
+      {/* ── 2. Libro de Asistencia ─────────────────────────────────────── */}
+      <SectionCard
+        icon={<Clock size={20} />}
+        iconColor="bg-emerald-500/10 text-emerald-600"
+        title="Libro de Asistencia Electrónico"
+        referencia={{
+          label: "Art. 33 CT / Dictamen DT 2927/58",
+          href: "https://dt.gob.cl/portal/1626/w3-article-100393.html",
+        }}
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <p className="text-[13px] text-[var(--text-secondary)] max-w-xl">
+            Exporta el archivo XML del mes actual con todos los marcajes diarios,
+            Hash SHA-256 de inmutabilidad y geolocalización. Presentar ante
+            Inspección del Trabajo cuando sea requerido.
+          </p>
+          <button
+            onClick={handleExportarAsistencia}
+            disabled={descargando.asistencia}
+            className="shrink-0 flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[13px] font-bold shadow-md transition-all disabled:opacity-50"
+          >
+            {descargando.asistencia ? (
+              <Loader2 size={16} className="animate-spin" />
+            ) : (
+              <Download size={16} />
+            )}
+            Exportar Mes Actual
+          </button>
+        </div>
+      </SectionCard>
+
+      {/* ── 3 & 4. Contratos y Finiquitos ─────────────────────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        {/* Contratos */}
+        <SectionCard
+          icon={<Building2 size={20} />}
+          iconColor="bg-[var(--primary)]/10 text-[var(--primary)]"
+          title="Contratos — XML DT"
+          referencia={{
+            label: "Registro de Contrato de Trabajo — DT",
+            href: "https://dt.gob.cl/portal/1626/w3-article-121013.html",
+          }}
         >
-          <div className="p-5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center gap-3">
-            <FileText className="text-amber-500" size={20} />
-            <h2 className="font-bold text-[var(--text-primary)]">Finiquitos Registrados</h2>
-          </div>
-          <div className="overflow-x-auto max-h-[500px] overflow-y-auto">
-            <table className="w-full text-left">
-              <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] sticky top-0">
-                <tr>
-                  <th className="px-4 py-3 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Trabajador RUT</th>
-                  <th className="px-4 py-3 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">Término</th>
-                  <th className="px-4 py-3 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)] text-right">XML DT</th>
-                </tr>
-              </thead>
-              <tbody>
-                {finiquitos.length === 0 && (
-                  <tr>
-                    <td colSpan={3} className="p-6 text-center text-sm text-[var(--text-muted)]">No hay finiquitos registrados.</td>
+          <div className="overflow-y-auto max-h-[400px] -mx-6 px-6">
+            {contratos.length === 0 ? (
+              <p className="text-[13px] text-[var(--text-muted)] text-center py-8">No hay contratos registrados.</p>
+            ) : (
+              <table className="w-full text-left">
+                <thead className="sticky top-0 bg-[var(--bg-surface)]">
+                  <tr className="border-b border-[var(--border-subtle)]">
+                    <th className="pb-2 text-[10px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-muted)]">Trabajador</th>
+                    <th className="pb-2 text-[10px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-muted)]">Inicio</th>
+                    <th className="pb-2 text-right text-[10px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-muted)]">XML</th>
                   </tr>
-                )}
-                {finiquitos.map(f => (
-                  <tr key={f.id} className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
-                    <td className="px-4 py-3 text-[12px]">
-                      <div className="font-semibold text-[var(--text-primary)]">{trabajadores[f.trabajadorId]?.nombres} {trabajadores[f.trabajadorId]?.apellidos}</div>
-                      <div className="text-[var(--text-secondary)] font-mono text-[11px]">{f.trabajadorId}</div>
-                    </td>
-                    <td className="px-4 py-3 text-[12px] font-mono text-[var(--text-secondary)]">
-                      {f.fechaTermino?.toDate?.()?.toLocaleDateString("es-CL") || "N/A"}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        onClick={() => handleExportarFiniquito(f)}
-                        disabled={isExporting !== null}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 text-white text-[11px] font-bold hover:bg-amber-600 disabled:opacity-50 transition-colors"
-                      >
-                        {isExporting === f.id ? <Loader2 size={12} className="animate-spin" /> : <Download size={12} />}
-                        Exportar
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)]">
+                  {contratos.map((c) => (
+                    <tr key={c.id} className="hover:bg-[var(--bg-elevated)] transition-colors">
+                      <td className="py-2.5 pr-3">
+                        <div className="text-[12px] font-semibold text-[var(--text-primary)]">{c.trabajadorNombre}</div>
+                        <div className="text-[11px] font-mono text-[var(--text-muted)]">{c.trabajadorRut}</div>
+                      </td>
+                      <td className="py-2.5 text-[12px] font-mono text-[var(--text-secondary)]">
+                        {c.fechaInicio?.toDate?.()?.toLocaleDateString("es-CL") ?? "—"}
+                      </td>
+                      <td className="py-2.5 text-right">
+                        <button
+                          onClick={() => handleExportarContrato(c)}
+                          disabled={!!descargando[c.id]}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--primary)] text-white text-[11px] font-bold hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                        >
+                          {descargando[c.id] ? <Loader2 size={11} className="animate-spin" /> : <FileText size={11} />}
+                          Exportar
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </div>
-        </motion.div>
+        </SectionCard>
 
+        {/* Finiquitos */}
+        <SectionCard
+          icon={<BookOpen size={20} />}
+          iconColor="bg-amber-500/10 text-amber-600"
+          title="Finiquitos — XML DT"
+          referencia={{
+            label: "Ratificación de Finiquito — DT",
+            href: "https://dt.gob.cl/portal/1626/w3-article-117245.html",
+          }}
+        >
+          <div className="overflow-y-auto max-h-[400px] -mx-6 px-6">
+            {finiquitos.length === 0 ? (
+              <p className="text-[13px] text-[var(--text-muted)] text-center py-8">No hay finiquitos registrados.</p>
+            ) : (
+              <table className="w-full text-left">
+                <thead className="sticky top-0 bg-[var(--bg-surface)]">
+                  <tr className="border-b border-[var(--border-subtle)]">
+                    <th className="pb-2 text-[10px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-muted)]">Trabajador</th>
+                    <th className="pb-2 text-[10px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-muted)]">Término</th>
+                    <th className="pb-2 text-right text-[10px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-muted)]">XML</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)]">
+                  {finiquitos.map((f) => {
+                    const tr = trabajadores[f.trabajadorId];
+                    return (
+                      <tr key={f.id} className="hover:bg-[var(--bg-elevated)] transition-colors">
+                        <td className="py-2.5 pr-3">
+                          <div className="text-[12px] font-semibold text-[var(--text-primary)]">
+                            {tr ? `${tr.nombres} ${tr.apellidos}` : f.trabajadorId}
+                          </div>
+                          <div className="text-[11px] font-mono text-[var(--text-muted)]">{tr?.rut ?? "—"}</div>
+                        </td>
+                        <td className="py-2.5 text-[12px] font-mono text-[var(--text-secondary)]">
+                          {f.fechaTermino?.toDate?.()?.toLocaleDateString("es-CL") ?? "—"}
+                        </td>
+                        <td className="py-2.5 text-right">
+                          <button
+                            onClick={() => handleExportarFiniquito(f)}
+                            disabled={!!descargando[f.id]}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500 text-white text-[11px] font-bold hover:bg-amber-600 disabled:opacity-50 transition-colors"
+                          >
+                            {descargando[f.id] ? <Loader2 size={11} className="animate-spin" /> : <Download size={11} />}
+                            Exportar
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </SectionCard>
       </div>
+
+      {/* Nota legal ────────────────────────────────────────────────────── */}
+      <p className="text-[11px] text-[var(--text-muted)] text-center pt-2">
+        Los archivos generados son un insumo para el trámite. La carga final siempre se realiza manualmente en{" "}
+        <a href="https://midt.dirtrab.cl" target="_blank" rel="noreferrer" className="hover:underline text-blue-400">midt.dirtrab.cl</a>.
+        ObraPro Chile no está integrado directamente a la API de la Dirección del Trabajo — los datos no se envían
+        automáticamente al gobierno.
+      </p>
     </div>
   );
 }

@@ -18,19 +18,36 @@ import {
  */
 
 /**
- * Convierte a `Date` los tres formatos que conviven hoy en Firestore:
+ * Convierte a `Date` los formatos que conviven hoy en Firestore:
  * `Timestamp` (canónico), `Date` (ya hidratado por algún repositorio) y
  * `string` ISO (documentos legados anteriores a la migración a Timestamp).
  * Devuelve `null` en vez de `Invalid Date` para que el llamador tenga que
  * decidir explícitamente qué mostrar cuando no hay fecha.
+ *
+ * ── Por qué duck-typing y no `instanceof Timestamp` (corregido 2026-09-08) ──
+ * El SDK de cliente (`firebase/firestore`) y el Admin SDK
+ * (`firebase-admin/firestore`) implementan `Timestamp` como clases
+ * DISTINTAS: un valor leído server-side con Admin SDK da `instanceof
+ * Timestamp` (del cliente) = `false`, aunque tenga el mismo método
+ * `.toDate()`. Con el `instanceof` estricto que había antes, esta función
+ * devolvía `null` en silencio para CUALQUIER fecha leída desde una ruta API
+ * o el cron (Admin SDK) — es decir, `vencimientosRRHHService` nunca
+ * disparaba alertas con fecha (contrato a plazo fijo, visa, exámenes,
+ * escrituración, feriado acumulado) desde el correo diario ni desde el
+ * badge de notificaciones, solo desde el panel (que lee con SDK de
+ * cliente). Comprobar `.toDate` como método, en vez del constructor exacto,
+ * funciona igual con ambos SDKs.
  */
 export function toDate(
   value: Timestamp | Date | string | undefined | null,
 ): Date | null {
   if (!value) return null;
-  if (value instanceof Timestamp) return value.toDate();
   if (value instanceof Date) return isNaN(value.getTime()) ? null : value;
-  const parsed = new Date(value);
+  if (typeof (value as { toDate?: unknown }).toDate === "function") {
+    const d = (value as { toDate: () => Date }).toDate();
+    return isNaN(d.getTime()) ? null : d;
+  }
+  const parsed = new Date(value as string);
   return isNaN(parsed.getTime()) ? null : parsed;
 }
 

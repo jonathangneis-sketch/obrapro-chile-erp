@@ -1032,6 +1032,17 @@ export default function MemoriaGas({ projectId }: { projectId?: string }) {
         </div>
       </div>
 
+      {/* ── Advertencia de Fase Beta ── */}
+      <div className="mx-4 md:mx-6 mb-4 p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-start gap-3">
+        <AlertTriangle className="text-amber-500 shrink-0 mt-0.5" size={18} />
+        <div>
+          <h4 className="text-[13px] font-bold text-amber-600 dark:text-amber-500">Módulo en Fase Beta (Renouard BP)</h4>
+          <p className="text-[12px] text-amber-600/80 dark:text-amber-500/80 leading-relaxed mt-1">
+            Los cálculos de pérdida de carga basados en la fórmula de Renouard simplificada están en fase de calibración. Verifica los resultados manualmente antes de incluirlos en el anexo de cálculo SEC.
+          </p>
+        </div>
+      </div>
+
       {/* ── CONTENIDO ────────────────────────────────────────────────────── */}
       <div className="px-4 md:px-6 space-y-4">
         {/* ── TABLA DE TRAMOS ────────────────────────────────────────────── */}

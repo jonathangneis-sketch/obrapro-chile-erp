@@ -11,7 +11,7 @@ import { PremiumModuleCard } from "@/components/ui/PremiumModuleCard";
 import { ActiveSessionsPanel } from "@/components/perfil/ActiveSessionsPanel";
 import { useAuth } from "@/contexts/AuthContext";
 import { doc, getDoc, updateDoc, collection, query, where, getDocs, setDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { db, auth } from "@/lib/firebase";
 import { toast } from "sonner";
 import { useTheme } from "@/lib/theme/ThemeProvider";
 import { updateUserProfileAction } from "@/app/actions/profileActions";
@@ -44,6 +44,10 @@ export default function PerfilPage() {
   const [actividades, setActividades] = useState<any[]>([]);
   
   const [isSaving, setIsSaving] = useState(false);
+
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -156,6 +160,44 @@ export default function PerfilPage() {
       toast.error("Hubo un error al guardar tu perfil");
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    if (deleteConfirmText !== "ELIMINAR") return;
+    setDeleting(true);
+    try {
+      if (!auth.currentUser) throw new Error("No hay usuario activo.");
+
+      const idToken = await auth.currentUser.getIdToken();
+      const res = await fetch("/api/auth/delete-account", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken }),
+      });
+      const responseData = await res.json();
+      if (!res.ok) {
+        throw new Error(responseData.error || "No se pudo eliminar la cuenta.");
+      }
+
+      toast.success(
+        responseData.datosOrganizacionEliminados
+          ? "Cuenta y todos los datos de tu organización fueron eliminados. Se ha ejercido el Derecho al Olvido."
+          : "Tu cuenta fue eliminada. Como tu organización tiene otros miembros, sus datos compartidos se mantienen intactos."
+      );
+      setTimeout(() => {
+        window.location.href = "/";
+      }, 1500);
+    } catch (error) {
+      console.error("Error al eliminar cuenta:", error);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Hubo un problema al eliminar la cuenta. Contáctanos para asistencia manual."
+      );
+    } finally {
+      setDeleting(false);
+      setShowDeleteModal(false);
     }
   };
   
@@ -462,7 +504,10 @@ export default function PerfilPage() {
           
           <div className="flex gap-4 w-full md:w-auto flex-col md:flex-row items-center">
             <button 
-              onClick={() => toast.error("Contacta al administrador para eliminar la cuenta.")}
+              onClick={() => {
+                setDeleteConfirmText("");
+                setShowDeleteModal(true);
+              }}
               className="text-[12px] font-bold text-[var(--text-muted)] hover:text-rose-500 transition-colors px-4 py-2"
             >
               Solicitar Eliminación
@@ -481,6 +526,46 @@ export default function PerfilPage() {
       
       {isPasswordModalOpen && <PasswordFormModal isOpen={isPasswordModalOpen} onClose={() => setIsPasswordModalOpen(false)} />}
       {isEmailModalOpen && <EmailChangeModal onClose={() => setIsEmailModalOpen(false)} currentEmail={user?.email || ""} />}
+
+      {/* Modal Confirmar Eliminación de Cuenta */}
+      {showDeleteModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="bg-[var(--bg-base)] w-full max-w-[400px] rounded-2xl p-6 shadow-2xl">
+            <h3 className="text-[18px] font-bold text-[var(--text-primary)] mb-2">
+              ¿Estás completamente seguro?
+            </h3>
+            <p className="text-[13px] text-[var(--text-secondary)] mb-5 leading-relaxed">
+              Esta acción borrará tu acceso al sistema. Para confirmar que
+              entiendes, escribe la palabra <strong className="text-rose-500">ELIMINAR</strong> a continuación:
+            </p>
+            <input
+              type="text"
+              value={deleteConfirmText}
+              onChange={(e) => setDeleteConfirmText(e.target.value)}
+              placeholder="ELIMINAR"
+              className="w-full px-3 py-2.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] text-[14px] outline-none mb-6"
+            />
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={() => setShowDeleteModal(false)}
+                className="px-4 py-2 rounded-xl border border-[var(--border-default)] bg-transparent text-[var(--text-primary)] text-[13px] font-semibold cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleDeleteAccount}
+                disabled={deleteConfirmText !== "ELIMINAR" || deleting}
+                className={cn(
+                  "px-4 py-2 rounded-xl border-none text-white text-[13px] font-semibold",
+                  deleteConfirmText === "ELIMINAR" && !deleting ? "bg-rose-500 cursor-pointer opacity-100" : "bg-rose-500 cursor-not-allowed opacity-50"
+                )}
+              >
+                {deleting ? "Eliminando..." : "Sí, borrar cuenta"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

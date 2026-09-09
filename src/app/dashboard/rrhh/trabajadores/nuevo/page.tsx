@@ -9,6 +9,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { Timestamp } from "firebase/firestore";
 import { BackLink } from "@/components/kernel/BackLink";
+import { validarRut, formatearRut } from "@/lib/utils";
 
 export default function NuevoTrabajadorPage() {
   const { sesion } = useAuth();
@@ -46,7 +47,11 @@ export default function NuevoTrabajadorPage() {
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    let value = e.target.value;
+    if (e.target.name === "rut") {
+      value = formatearRut(value);
+    }
+    setFormData((prev) => ({ ...prev, [e.target.name]: value }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -55,6 +60,10 @@ export default function NuevoTrabajadorPage() {
 
     if (!formData.rut.trim() || !formData.nombres.trim() || !formData.apellidos.trim()) {
       toast.error("Datos incompletos", { description: "Rut, Nombres y Apellidos son obligatorios." });
+      return;
+    }
+    if (!validarRut(formData.rut)) {
+      toast.error("RUT Inválido", { description: "El RUT ingresado no es válido o es inventado. Verifica el dígito verificador." });
       return;
     }
 

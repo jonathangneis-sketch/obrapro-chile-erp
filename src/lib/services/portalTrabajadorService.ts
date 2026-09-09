@@ -175,6 +175,93 @@ export const portalTrabajadorService = {
   },
 
   /**
+   * Habilita el portal para un trabajador usando su RUT como identificador base,
+   * sin depender de un correo electrónico personal.
+   * Crea un correo sintético (rut@portal.obrapro.cl) y establece la clave inicial
+   * como los primeros 4 dígitos del RUT.
+   */
+  async habilitarPorRut(input: {
+    trabajadorId: string;
+    organizationId: string;
+    actorUid: string;
+    actorRol?: string;
+    ipCliente?: string;
+  }): Promise<{ ok: boolean; motivo?: string; claveInicial?: string }> {
+    const trabajador = await liquidacionAdminRepository.getTrabajador(
+      input.trabajadorId,
+      input.organizationId,
+    );
+    if (!trabajador) return { ok: false, motivo: "trabajador_no_encontrado" };
+
+    if (trabajador.estado === "inactivo" || trabajador.estado === "suspendido") {
+      return { ok: false, motivo: "trabajador_inactivo" };
+    }
+    if (!trabajador.rut) {
+      return { ok: false, motivo: "trabajador_sin_rut" };
+    }
+
+    const rutLimpio = trabajador.rut.replace(/[^0-9Kk]/g, "").toUpperCase();
+    if (rutLimpio.length < 6) {
+      return { ok: false, motivo: "rut_invalido" };
+    }
+
+    const emailSintetico = `${rutLimpio}@portal.obrapro.cl`.toLowerCase();
+    const claveInicial = rutLimpio.substring(0, 6);
+
+    const existente = await buscarUsuarioPorEmail(emailSintetico);
+
+    if (existente) {
+      const claims = (existente.customClaims ?? {}) as Record<string, unknown>;
+      // Si el correo ya es de un usuario del ERP, no podemos usarlo
+      if (claims.organizationId) {
+        return { ok: false, motivo: "email_pertenece_a_staff" };
+      }
+      // Si ya es el portal de otra persona (RUT duplicado?)
+      if (claims.trabajadorId && claims.trabajadorId !== input.trabajadorId) {
+        return { ok: false, motivo: "rut_duplicado" };
+      }
+      // Actualizamos la contraseña para asegurarnos de que sea la conocida
+      await adminAuth().updateUser(existente.uid, { password: claveInicial, disabled: false });
+    }
+
+    const usuario =
+      existente ??
+      (await adminAuth().createUser({
+        email: emailSintetico,
+        emailVerified: true,
+        password: claveInicial,
+        displayName: `${trabajador.nombres} ${trabajador.apellidos}`.trim(),
+        disabled: false,
+      }));
+
+    await adminAuth().setCustomUserClaims(usuario.uid, {
+      portal: true,
+      portalOrgId: input.organizationId,
+      trabajadorId: input.trabajadorId,
+    });
+
+    await liquidacionAdminRepository.vincularCuentaPortal(input.trabajadorId, {
+      portalUid: usuario.uid,
+      portalEmail: emailSintetico,
+      portalInvitadoEn: new Date().toISOString(),
+    });
+
+    await registrarAuditoria({
+      organizationId: input.organizationId,
+      entidad: "portal_trabajador",
+      entidadId: input.trabajadorId,
+      accion: existente ? "clave_restablecida_rut" : "habilitado_rut",
+      realizadoPor: input.actorUid,
+      rolUsuario: input.actorRol,
+      valorNuevo: { portalUid: usuario.uid, email: emailSintetico },
+      motivo: `Acceso al portal por RUT habilitado para ${trabajador.rut}`,
+      ipCliente: input.ipCliente,
+    });
+
+    return { ok: true, claveInicial };
+  },
+
+  /**
    * Revoca el acceso al portal.
    *
    * Deshabilita la cuenta y revoca los refresh tokens para que la sesión abierta

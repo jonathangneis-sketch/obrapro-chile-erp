@@ -127,7 +127,7 @@ export async function POST(req: NextRequest) {
         console.error("[/api/org/remove] No se pudo limpiar usuarios/", err),
       );
     await adminDb()
-      .collection("users")
+      .collection("usuarios")
       .doc(targetUid)
       .set(cleanupData, { merge: true })
       .catch((err) =>

@@ -80,7 +80,7 @@ export interface NcObraPayload {
 // ── Helpers internos ──────────────────────────────────────────────────────────
 
 async function resolveOrgId(uid: string): Promise<string> {
-  const userDoc = await getDoc(doc(db, "users", uid));
+  const userDoc = await getDoc(doc(db, "usuarios", uid));
   const orgId = userDoc.data()?.organizationId as string | undefined;
   if (!orgId)
     throw new Error("Sin organizacion - completa el onboarding primero.");

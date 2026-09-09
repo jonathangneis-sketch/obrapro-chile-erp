@@ -50,6 +50,7 @@ import {
 import { asistenciaRepository } from "@/lib/repositories/AsistenciaRepository";
 import { crearQRTokenAction } from "@/app/actions/asistenciaActions";
 import type { Trabajador } from "@/types/rrhh";
+import { horasOrdinariasDesdeDistribucion } from "@/types/rrhh";
 import type { EstadoAsistencia } from "@/lib/domain/hr/remuneracionesTypes";
 import { GEOCERCA_RADIO_DEFAULT } from "@/types/asistencia";
 
@@ -57,10 +58,11 @@ import { GEOCERCA_RADIO_DEFAULT } from "@/types/asistencia";
 
 // ─── Constantes de UI (no de dominio) ───────────────────────────────────────
 
-/** Jornada ordinaria semanal vigente / 5 días — Ley 21.561, 42h desde 26-abr-2026.
- *  Solo precarga el input; el jefe de obra lo ajusta por trabajador y turno.
- *  La regla legal en sí (y su calendario) está documentada en remuneracionesTypes.ts. */
-const HORAS_ORDINARIAS_DEFAULT = Math.round((42 / 5) * 10) / 10; // 8.4
+/** Jornada ordinaria semanal vigente — Ley 21.561, 42h desde 26-abr-2026.
+ *  Se divide entre los días reales del trabajador (5 ó 6);
+ *  el valor por trabajador se deriva en `horasOrdinariasParaTrabajador`.
+ *  La regla legal en sí está documentada en `@/types/rrhh.ts`. */
+const JORNADA_SEMANAL = 42;
 
 const ESTADO_OPCIONES: {
   value: EstadoAsistencia;
@@ -97,13 +99,17 @@ interface FilaAsistencia {
   partidaId?: string; // Centro de Costo
 }
 
+function horasOrdinariasParaTrabajador(t: Trabajador): number {
+  return horasOrdinariasDesdeDistribucion(t.distribucionJornada, JORNADA_SEMANAL);
+}
+
 function filaInicial(t: Trabajador): FilaAsistencia {
   return {
     trabajadorId: t.id,
     nombre: `${t.nombres} ${t.apellidos}`.trim(),
     cargo: t.cargoId || "—",
     estado: t.estado === "licencia" ? "licencia" : "presente",
-    horasOrdinarias: HORAS_ORDINARIAS_DEFAULT,
+    horasOrdinarias: horasOrdinariasParaTrabajador(t),
     horasExtras: 0,
     atrasoMinutos: 0,
     partidaId: "",

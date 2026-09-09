@@ -19,7 +19,7 @@ const LIMITE_INVITACION = { maxRequests: 20, windowMs: 60_000 };
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
   const auth = await verificarSesionStaff(request, ROLES_NOMINA);
@@ -30,22 +30,46 @@ export async function POST(
   if (!limite.allowed) {
     return NextResponse.json(
       { error: "Demasiadas invitaciones seguidas. Espera un momento." },
-      { status: 429 },
+      { status: 429 }
     );
   }
 
   let email = "";
+  let modo = "email";
   try {
-    const body = (await request.json()) as { email?: string };
+    const body = (await request.json()) as { email?: string; modo?: string };
     email = (body?.email ?? "").trim();
-  } catch {
+    if (body?.modo === "rut") modo = "rut";
+  } catch (err) {
     return NextResponse.json({ error: "Body inválido." }, { status: 400 });
-  }
-  if (!email) {
-    return NextResponse.json({ error: "Falta el correo del trabajador." }, { status: 400 });
   }
 
   try {
+    if (modo === "rut") {
+      const resultado = await portalTrabajadorService.habilitarPorRut({
+        trabajadorId: id,
+        organizationId: sesion.organizationId,
+        actorUid: sesion.uid,
+        actorRol: sesion.rolAplicacion,
+        ipCliente: getClientIp(request),
+      });
+
+      if (!resultado.ok) {
+        return NextResponse.json({ error: "No se pudo habilitar por RUT. " + (resultado.motivo || "") }, { status: 400 });
+      }
+
+      return NextResponse.json({
+        ok: true,
+        modo: "rut",
+        claveInicial: resultado.claveInicial,
+      });
+    }
+
+    // Flujo original por email
+    if (!email) {
+      return NextResponse.json({ error: "Falta el correo del trabajador." }, { status: 400 });
+    }
+
     const resultado = await portalTrabajadorService.invitar({
       trabajadorId: id,
       organizationId: sesion.organizationId,
@@ -90,9 +114,6 @@ export async function POST(
       portalUid: resultado.portalUid,
       correoEnviado: resultado.correoEnviado,
       errorCorreo: resultado.errorCorreo,
-      // Solo viene cuando el correo falló, para que RRHH pueda entregarlo por
-      // otra vía. Es un enlace de un solo uso: quien lo tenga puede fijar la
-      // contraseña, así que la UI debe tratarlo como dato sensible.
       linkActivacion: resultado.linkActivacion,
     });
   } catch (error) {
@@ -103,7 +124,7 @@ export async function POST(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
   const auth = await verificarSesionStaff(request, ROLES_NOMINA);
@@ -121,7 +142,7 @@ export async function DELETE(
     if (!resultado.ok) {
       return NextResponse.json(
         { error: "El trabajador no existe o no pertenece a tu organización." },
-        { status: 404 },
+        { status: 404 }
       );
     }
     return NextResponse.json({ ok: true });

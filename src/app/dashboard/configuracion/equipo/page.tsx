@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
+import { getDoc, doc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 import {
   Users,
   Shield,
@@ -30,6 +32,8 @@ import { toast } from "sonner";
 interface Miembro {
   uid: string;
   rol: string;
+  displayName?: string;
+  email?: string;
 }
 
 interface InvitacionPendiente {
@@ -204,16 +208,31 @@ export default function EquipoPage() {
         if (data) {
           setOrgNombre((data.nombre as string) ?? "Organización");
           const membersMap = (data.members ?? {}) as Record<string, string>;
+          const membersList = Object.entries(membersMap).map(([uid, rol]) => ({ uid, rol }));
+          
+          const miembrosConDatos = await Promise.all(
+            membersList.map(async (m) => {
+              try {
+                const userDoc = await getDoc(doc(db, "usuarios", m.uid));
+                if (userDoc.exists()) {
+                  const userData = userDoc.data();
+                  return { ...m, displayName: userData.displayName, email: userData.email };
+                }
+              } catch (e) {
+                console.error("Error al cargar datos del usuario", m.uid, e);
+              }
+              return m;
+            })
+          );
+
           setMiembros(
-            Object.entries(membersMap)
-              .map(([uid, rol]) => ({ uid, rol }))
-              .sort((a, b) =>
-                a.rol === "owner" || a.rol === "SUPER_ADMIN"
-                  ? -1
-                  : b.rol === "owner" || b.rol === "SUPER_ADMIN"
-                    ? 1
-                    : 0,
-              ),
+            miembrosConDatos.sort((a, b) =>
+              a.rol === "owner" || a.rol === "SUPER_ADMIN"
+                ? -1
+                : b.rol === "owner" || b.rol === "SUPER_ADMIN"
+                  ? 1
+                  : 0,
+            ),
           );
         }
 
@@ -434,10 +453,10 @@ export default function EquipoPage() {
                         <p className="text-sm font-medium text-[var(--text-primary)]">
                           {isMe
                             ? "Tú (esta cuenta)"
-                            : `Usuario ${m.uid.slice(0, 8)}…`}
+                            : (m.displayName || `Usuario ${m.uid.slice(0, 8)}…`)}
                         </p>
                         <p className="text-xs text-[var(--text-muted)] font-mono">
-                          {m.uid.slice(0, 16)}…
+                          {m.email || `${m.uid.slice(0, 16)}…`}
                         </p>
                       </div>
                     </div>

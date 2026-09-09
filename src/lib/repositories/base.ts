@@ -42,7 +42,7 @@ export async function getSecurityContext(user: User): Promise<SecurityContext> {
 
   // Fallback transitorio si no hay claim de org (durante onboarding)
   if (!orgId) {
-    const userDoc = await getDoc(doc(db, "users", user.uid));
+    const userDoc = await getDoc(doc(db, "usuarios", user.uid));
     if (!userDoc.exists())
       throw new Error(
         "CRITICAL: User document not found. Complete onboarding.",

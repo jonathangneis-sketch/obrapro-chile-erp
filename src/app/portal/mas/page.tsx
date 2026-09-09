@@ -6,7 +6,7 @@ import Link from "next/link";
 import { 
   Loader2, User as UserIcon, Send, RefreshCw, Info, 
   LogOut, ChevronRight, Copy, Wallet, Calendar, 
-  Building2, ShieldAlert, HeartHandshake, FileText
+  Building2, ShieldAlert, ShieldCheck, HeartHandshake, FileText
 } from "lucide-react";
 import { usePortalSession } from "@/hooks/usePortalSession";
 import { toast } from "sonner";
@@ -68,6 +68,7 @@ export default function MasPage() {
       items: [
         { href: "/portal/empresa", icon: Building2, label: "MI EMPRESA", color: "text-[var(--pt-text)]", bg: "bg-[var(--pt-bg)]" },
         { href: "/portal/ley-karin", icon: ShieldAlert, label: "LEY KARÍN", color: "text-[var(--pt-text)]", bg: "bg-[var(--pt-bg)]" },
+        { href: "/portal/mis-datos", icon: ShieldCheck, label: "MIS DATOS PERSONALES", color: "text-[var(--pt-text)]", bg: "bg-[var(--pt-bg)]" },
       ]
     }
   ];

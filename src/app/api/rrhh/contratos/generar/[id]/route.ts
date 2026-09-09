@@ -1,0 +1,175 @@
+/**
+ * POST /api/rrhh/contratos/generar
+ *
+ * Genera el PDF oficial de un contrato de trabajo y lo sube a Firebase Storage.
+ * Actualiza el documento en Firestore con la ruta del PDF y el hash de integridad.
+ *
+ * ── Flujo ─────────────────────────────────────────────────────────────────
+ * 1. Autentica al usuario (RRHH, ADMIN, SUPER_ADMIN).
+ * 2. Lee el contrato de Firestore (verifica tenant).
+ * 3. Lee el trabajador y la organización para poblar el PDF.
+ * 4. Genera el PDF con @react-pdf/renderer + hash SHA-256.
+ * 5. Sube el PDF a Storage.
+ * 6. Actualiza Firestore: pdfStoragePath, pdfHash, pdfGeneradoEn.
+ * 7. Retorna el buffer como application/pdf (descarga inmediata en el navegador).
+ *
+ * ── Por qué aquí y no en el cliente ────────────────────────────────────────
+ * Idéntica razón que liquidaciones y finiquitos: el PDF generado en el cliente
+ * (jsPDF) no queda archivado, no tiene hash ni código de verificación, y el
+ * trabajador nunca lo ve en su portal. El motor server-side produce el único
+ * documento válido.
+ */
+import { NextRequest, NextResponse } from "next/server";
+import { verificarSesionStaff, ROLES_NOMINA } from "@/lib/auth/apiSession";
+import { adminDb } from "@/lib/firebaseAdmin";
+import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
+import { organizacionService } from "@/lib/services/organizacionService";
+import {
+  generarYSubirContratoPdf,
+  descargarPdfContrato,
+  rutaStorageContrato,
+  numeroDocumentoContrato,
+} from "@/lib/services/pdf/contratoPdfService";
+import { FieldValue } from "firebase-admin/firestore";
+import { resolverAppOrigin } from "@/lib/utils/appOrigin";
+import type { ContratoTrabajo } from "@/types/rrhh";
+import { checkRateLimit } from "@/lib/infrastructure/rateLimiter";
+
+export const runtime  = "nodejs";
+export const maxDuration = 60;
+
+const LIMITE_GENERACION = { maxRequests: 20, windowMs: 60_000 };
+
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  // Sirve el PDF ya generado (sin re-generarlo)
+  const { id } = await params;
+  const auth = await verificarSesionStaff(request, ROLES_NOMINA);
+  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+
+  try {
+    const snap = await adminDb().collection("contratos_trabajo").doc(id).get();
+    if (!snap.exists) return NextResponse.json({ error: "Contrato no encontrado." }, { status: 404 });
+    const contrato = { id: snap.id, ...snap.data() } as ContratoTrabajo;
+    if (contrato.organizationId !== auth.sesion.organizationId) {
+      return NextResponse.json({ error: "Contrato no encontrado." }, { status: 404 });
+    }
+
+    const storagePath = rutaStorageContrato(contrato);
+    const buffer = await descargarPdfContrato(storagePath);
+    if (!buffer) {
+      return NextResponse.json({ error: "El PDF aún no ha sido generado. Usa POST para generarlo." }, { status: 409 });
+    }
+
+    const nombre = `Contrato_${numeroDocumentoContrato(contrato)}.pdf`;
+    return new NextResponse(new Uint8Array(buffer), {
+      status: 200,
+      headers: {
+        "Content-Type":           "application/pdf",
+        "Content-Disposition":    `inline; filename="${nombre}"`,
+        "Cache-Control":          "private, no-store, max-age=0",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  } catch (error) {
+    console.error("[api/rrhh/contratos/generar GET] Error:", error);
+    return NextResponse.json({ error: "No se pudo descargar el contrato." }, { status: 500 });
+  }
+}
+
+export async function POST(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id } = await params;
+  const auth = await verificarSesionStaff(request, ROLES_NOMINA);
+  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  const { sesion } = auth;
+
+  const limite = await checkRateLimit(`generar-contrato:${sesion.uid}`, LIMITE_GENERACION);
+  if (!limite.allowed) {
+    return NextResponse.json(
+      { error: "Demasiadas generaciones seguidas. Espera un momento." },
+      { status: 429 },
+    );
+  }
+
+  try {
+    // 1. Obtener contrato (con verificación de tenant)
+    const snap = await adminDb().collection("contratos_trabajo").doc(id).get();
+    if (!snap.exists) return NextResponse.json({ error: "Contrato no encontrado." }, { status: 404 });
+    const contrato = { id: snap.id, ...snap.data() } as ContratoTrabajo;
+    if (contrato.organizationId !== sesion.organizationId) {
+      return NextResponse.json({ error: "Contrato no encontrado." }, { status: 404 });
+    }
+
+    // 2. Obtener trabajador y organización
+    const [trabajadores, org] = await Promise.all([
+      rrhhDocumentosApplicationService.listTrabajadores(sesion.organizationId),
+      organizacionService.obtener(sesion.organizationId),
+    ]);
+    const trabajador = trabajadores.find((t) => t.id === contrato.trabajadorId) ?? null;
+
+    if (!trabajador) {
+      return NextResponse.json({ error: "Trabajador del contrato no encontrado." }, { status: 404 });
+    }
+    if (!org) {
+      return NextResponse.json({ error: "Datos de la organización no disponibles." }, { status: 404 });
+    }
+
+    // 3. Generar PDF y subir a Storage
+    const resultado = await generarYSubirContratoPdf({
+      contrato,
+      trabajador: {
+        nombres:      trabajador.nombres,
+        apellidos:    trabajador.apellidos,
+        rut:          trabajador.rut,
+        cargo:        trabajador.cargoId,
+        direccion:    (trabajador as any).direccion,
+        comuna:       (trabajador as any).comuna,
+        nacionalidad: (trabajador as any).nacionalidad,
+        estadoCivil:  (trabajador as any).estadoCivil,
+        afp:          trabajador.afp,
+        prevision:    (trabajador as any).prevision,
+      },
+      empresa: {
+        nombre:        org.razonSocial ?? org.nombre ?? "Empresa",
+        rut:           org.rut ?? "—",
+        representante: (org as any).representanteLegal,
+        direccion:     (org as any).direccion,
+        giro:          (org as any).giro,
+      },
+      appOrigin: resolverAppOrigin(request),
+    });
+
+    // 4. Actualizar Firestore con la ruta del PDF y metadata de integridad
+    await adminDb().collection("contratos_trabajo").doc(id).update({
+      pdfStoragePath: resultado.storagePath,
+      pdfHash:        resultado.pdfHash,
+      contenidoHash:  resultado.contenidoHash,
+      codigoVerificacion: resultado.codigoVerificacion,
+      pdfGeneradoEn:  FieldValue.serverTimestamp(),
+      pdfGeneradoPor: sesion.uid,
+      estadoContrato: contrato.estadoContrato === "borrador" ? "borrador" : contrato.estadoContrato,
+    });
+
+    // 5. Servir el PDF directamente (descarga/preview en el navegador)
+    const nombre = `Contrato_${numeroDocumentoContrato(contrato)}.pdf`;
+    return new NextResponse(new Uint8Array(resultado.buffer), {
+      status: 200,
+      headers: {
+        "Content-Type":           "application/pdf",
+        "Content-Disposition":    `inline; filename="${nombre}"`,
+        "Cache-Control":          "private, no-store, max-age=0",
+        "X-Content-Type-Options": "nosniff",
+        "X-PDF-Hash":             resultado.pdfHash,
+        "X-Codigo-Verificacion":  resultado.codigoVerificacion,
+      },
+    });
+  } catch (error) {
+    console.error("[api/rrhh/contratos/generar POST] Error:", error);
+    return NextResponse.json({ error: "No se pudo generar el contrato." }, { status: 500 });
+  }
+}

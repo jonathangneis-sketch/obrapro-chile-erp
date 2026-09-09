@@ -5,14 +5,16 @@ import { useAuth } from "@/contexts/AuthContext";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import type { ContratoTrabajo } from "@/types/rrhh";
 import { fechaCL } from "@/lib/shared/trabajador";
-import { Loader2, Search, CheckCircle2, Clock } from "lucide-react";
+import { Loader2, Search, CheckCircle2, Clock, FileText, Download } from "lucide-react";
+import { toast } from "sonner";
 
 export default function TabContratos({ trabajadorId }: { trabajadorId: string }) {
   const { sesion } = useAuth();
   const [contratos, setContratos] = useState<ContratoTrabajo[]>([]);
   const [loading, setLoading] = useState(true);
+  const [generandoId, setGenerandoId] = useState<string | null>(null);
 
-  useEffect(() => {
+  const recargar = () => {
     if (!sesion?.organizationId || !trabajadorId) return;
     rrhhDocumentosApplicationService
       .listContratos(sesion.organizationId)
@@ -20,7 +22,45 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
         setContratos((lista as ContratoTrabajo[]).filter((c) => c.trabajadorId === trabajadorId));
       })
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    recargar();
   }, [sesion, trabajadorId]);
+
+  const handleGenerarOVerPDF = async (c: ContratoTrabajo) => {
+    if (c.documentoUrl) {
+      // Ya existe el PDF, lo abrimos directamente
+      window.open(`/api/rrhh/contratos/generar/${c.id}`, "_blank");
+      return;
+    }
+
+    // No existe, hay que generarlo
+    setGenerandoId(c.id ?? null);
+    try {
+      const res = await fetch(`/api/rrhh/contratos/generar/${c.id}`, { method: "POST" });
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.error || "No se pudo generar el contrato");
+      }
+      toast.success("Contrato generado correctamente.");
+      
+      // Intentar abrir el PDF en una nueva pestaña (puede que el popup blocker lo bloquee,
+      // pero actualizamos la lista para que aparezca el botón Descargar).
+      recargar();
+      
+      // Generamos un blob y lo abrimos para evitar popup blocker issue si es posible
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      window.open(url, "_blank");
+      
+    } catch (error: any) {
+      console.error(error);
+      toast.error(error.message || "Error al generar contrato");
+    } finally {
+      setGenerandoId(null);
+    }
+  };
 
   if (loading) {
     return (
@@ -100,8 +140,18 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
                       )}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <button className="px-3 py-1.5 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors text-xs font-bold">
-                        Ver
+                      <button 
+                        onClick={() => handleGenerarOVerPDF(c)}
+                        disabled={generandoId === c.id}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors text-xs font-bold disabled:opacity-50"
+                      >
+                        {generandoId === c.id ? (
+                          <><Loader2 size={14} className="animate-spin" /> Generando...</>
+                        ) : c.documentoUrl ? (
+                          <><Download size={14} /> PDF</>
+                        ) : (
+                          <><FileText size={14} /> Generar PDF</>
+                        )}
                       </button>
                     </td>
                   </tr>

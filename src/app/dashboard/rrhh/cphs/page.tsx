@@ -54,16 +54,12 @@ export default function CPHSDashboard() {
           <h1 className="text-3xl font-black text-slate-900 dark:text-white">Comité Paritario (CPHS)</h1>
           <p className="text-sm text-slate-500 mt-1">Gestión de integrantes, cursos y actas mensuales</p>
         </div>
-        {/* Sin onClick: nunca generó un acta. El acta mensual del CPHS (Ley 16.744,
-            DS 54) es un documento que se firma y se envía a la mutual — un botón
-            que parece generarlo y no lo hace es peor que su ausencia. */}
         <button
-          disabled
-          title="Generación de actas no disponible todavía: el acta mensual del CPHS debe redactarse y firmarse fuera del sistema."
-          className="flex items-center gap-2 px-4 py-2 rounded-xl font-bold border border-[var(--border-default)] text-[var(--text-muted)] opacity-50 cursor-not-allowed"
+          onClick={() => toast.info("Funcionalidad de carga de actas en construcción")}
+          className="flex items-center gap-2 px-4 py-2 rounded-xl font-bold bg-blue-600 hover:bg-blue-700 text-white transition-colors"
         >
           <FileSignature size={18} />
-          Generar Acta del Mes
+          Subir Acta Firmada
         </button>
       </motion.div>
 
@@ -76,14 +72,11 @@ export default function CPHSDashboard() {
           <Users size={48} className="text-slate-300 dark:text-slate-700 mx-auto mb-4" />
           <h3 className="text-lg font-bold text-slate-700 dark:text-slate-300">No hay comités activos</h3>
           <p className="text-sm text-slate-500 mb-4">Las empresas con más de 25 trabajadores deben tener un CPHS.</p>
-          {/* Sin onClick: no existe flujo de constitución del comité (elección de
-              representantes, acta de constitución, registro en la mutual). */}
           <button
-            disabled
-            title="La constitución del comité aún no se gestiona desde el sistema. Realiza la elección y el acta de constitución fuera de ObraPro y registra aquí a los integrantes cuando el módulo lo permita."
-            className="px-4 py-2 rounded-lg font-bold text-sm border border-[var(--border-default)] text-[var(--text-muted)] opacity-50 cursor-not-allowed"
+            onClick={() => toast.info("Formulario de registro de CPHS en construcción")}
+            className="px-4 py-2 rounded-lg font-bold text-sm bg-blue-600 hover:bg-blue-700 text-white transition-colors"
           >
-            Constituir CPHS
+            Registrar CPHS
           </button>
         </div>
       ) : (

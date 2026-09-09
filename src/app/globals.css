@@ -1079,3 +1079,35 @@
   --pt-serie-liquido:   #1baf7a;
   --pt-serie-descuento: #2a78d6;
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   GLOBAL BRUTALIST ENFORCEMENT (BLUEPRINT CAD)
+   Fuerza bordes rectos y sombras rígidas en toda la aplicación,
+   sin importar el tema activo.
+   ══════════════════════════════════════════════════════════════════ */
+@layer base {
+  *, *::before, *::after {
+    border-radius: 0px !important;
+  }
+}
+
+:root, [data-theme] {
+  /* Sombras rígidas */
+  --shadow-card: 4px 4px 0px var(--border-default) !important;
+  --shadow-lifted: 6px 6px 0px var(--border-strong) !important;
+  --shadow-modal: 8px 8px 0px var(--border-strong) !important;
+  --shadow-glow: none !important;
+
+  /* Fondo de cuadrícula CAD Blueprint */
+  --bg-base: #F8F9FA !important;
+  --bg-surface: #FFFFFF !important;
+}
+
+body {
+  background-color: var(--bg-base) !important;
+  background-image: 
+    linear-gradient(var(--border-subtle) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border-subtle) 1px, transparent 1px) !important;
+  background-size: 24px 24px !important;
+  background-position: center center !important;
+}

@@ -3,7 +3,7 @@ import { PERMISSIONS } from "@/lib/domain/rbac/permissions";
 import type { RolObrasPro } from "@/types/core";
 
 export function usePermissions() {
-  const { sesion } = useAuth();
+  const { sesion, loading } = useAuth();
 
   /**
    * Rol granular de aplicación (RolObrasPro) — controla show/hide de módulos en UI.
@@ -11,6 +11,18 @@ export function usePermissions() {
    * Fallback a "CLIENTE" (mínimo privilegio) si la sesión aún no está lista.
    */
   const currentRole: RolObrasPro = sesion?.rolAplicacion ?? "CLIENTE";
+
+  /**
+   * ¿Ya se resolvió la sesión?
+   *
+   * Sin este dato, "todavía no sé quién eres" y "no tienes permiso a nada" son
+   * indistinguibles: en ambos casos `currentRole` queda en "CLIENTE", que no
+   * figura en ninguna entrada del mapa PERMISSIONS. El fallback a mínimo
+   * privilegio es correcto —hay que fallar cerrado—, pero quien pinte un menú
+   * necesita saber si está mirando una respuesta o una pantalla a medio cargar,
+   * o terminará afirmando que a alguien le faltan permisos que sí tiene.
+   */
+  const ready = !loading && !!sesion;
 
   /**
    * ¿Puede el usuario acceder a un módulo?
@@ -48,5 +60,6 @@ export function usePermissions() {
     canWrite,
     getRole,
     isReadOnly,
+    ready,
   };
 }

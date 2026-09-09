@@ -12,7 +12,6 @@ import {
   Download,
   FileArchive,
 } from "lucide-react";
-import EmpresaTabs from "@/components/empresa/EmpresaTabs";
 
 interface DocumentoEmpresa {
   id: string;
@@ -146,7 +145,6 @@ export default function DocumentosEmpresaPage() {
     <div
       style={{ padding: "24px", background: "transparent", minHeight: "100vh" }}
     >
-      <EmpresaTabs />
       <div
         style={{
           marginBottom: "24px",

@@ -14,6 +14,7 @@ import {
   processOfflineQueue,
   getQueueLength,
 } from "@/lib/services/offlineQueueService";
+import { RouteGuard } from "./RouteGuard";
 
 /** Lee una cookie del lado del cliente */
 function getClientCookie(name: string): string | undefined {
@@ -31,24 +32,20 @@ function LoadingScreen() {
       style={{ background: "var(--bg-base)", zIndex: 999 }}
     >
       <div
-        className="flex flex-col items-center gap-8 p-12 backdrop-blur-2xl rounded-[2.5rem]"
+        className="flex flex-col items-center gap-8 p-12"
         style={{
           background: "var(--bg-surface)",
           border: "1px solid var(--border-default)",
-          boxShadow: "0 8px 32px rgba(0,0,0,0.06)",
+          boxShadow: "4px 4px 0px var(--border-default)",
         }}
       >
         <div className="relative">
           <div
-            className="w-20 h-20 rounded-[1.5rem] flex items-center justify-center shadow-xl"
+            className="w-20 h-20 flex items-center justify-center"
             style={{ background: "var(--primary)" }}
           >
             <ShieldCheck className="text-white" size={36} strokeWidth={1.5} />
           </div>
-          <div
-            className="absolute inset-0 rounded-[1.5rem] blur-2xl opacity-20 animate-pulse"
-            style={{ background: "var(--primary)" }}
-          />
         </div>
 
         <div className="flex flex-col items-center gap-4">
@@ -56,7 +53,7 @@ function LoadingScreen() {
             {[0, 150, 300].map((delay) => (
               <div
                 key={delay}
-                className="w-2 h-2 rounded-full animate-bounce"
+                className="w-2 h-2 animate-bounce"
                 style={{
                   background: "var(--primary)",
                   opacity: delay === 0 ? 1 : delay === 150 ? 0.5 : 0.25,
@@ -66,10 +63,10 @@ function LoadingScreen() {
             ))}
           </div>
           <p
-            className="text-xs font-black uppercase tracking-[0.4em] mt-2"
+            className="text-xs font-black uppercase tracking-[0.4em] mt-2 font-mono"
             style={{ color: "var(--text-muted)" }}
           >
-            Iniciando ObraPro...
+            Iniciando Sistema...
           </p>
         </div>
       </div>
@@ -77,9 +74,6 @@ function LoadingScreen() {
   );
 }
 
-/** Pantalla de bloqueo hasta confirmar el correo — cuentas creadas con
- * email/contraseña. Las cuentas Google (y las de invitado/demo) no pasan
- * por aquí: su proveedor ya certifica el correo. */
 function VerificacionCorreoScreen({
   email,
   onReenviar,
@@ -101,51 +95,51 @@ function VerificacionCorreoScreen({
       style={{ background: "var(--bg-base)", zIndex: 999 }}
     >
       <div
-        className="max-w-[420px] w-full flex flex-col items-center text-center p-10 rounded-[2rem]"
+        className="max-w-[420px] w-full flex flex-col items-center text-center p-10"
         style={{
           background: "var(--bg-surface)",
           border: "1px solid var(--border-default)",
-          boxShadow: "0 8px 32px rgba(0,0,0,0.06)",
+          boxShadow: "4px 4px 0px var(--border-default)",
         }}
       >
         <div
-          className="w-16 h-16 rounded-2xl flex items-center justify-center mb-6"
+          className="w-16 h-16 flex items-center justify-center mb-6"
           style={{ background: "var(--primary)" }}
         >
           <MailCheck className="text-white" size={28} strokeWidth={2} />
         </div>
-        <h1 className="text-lg font-black text-[var(--text-primary)] mb-2">
+        <h1 className="text-lg font-black text-[var(--text-primary)] mb-2 font-mono uppercase">
           Verifica tu correo
         </h1>
-        <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed mb-1">
+        <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed mb-1 font-mono">
           Te enviamos un enlace de confirmación a
         </p>
-        <p className="text-[13px] font-bold text-[var(--text-primary)] mb-6">
+        <p className="text-[13px] font-bold text-[var(--text-primary)] mb-6 font-mono">
           {email || "tu correo"}
         </p>
-        <p className="text-[12px] text-[var(--text-muted)] leading-relaxed mb-8">
+        <p className="text-[12px] text-[var(--text-muted)] leading-relaxed mb-8 font-mono">
           Ábrelo desde este dispositivo o el que prefieras y luego vuelve
-          aquí. Por seguridad de tu organización (datos SII, Previred), no
-          se puede operar el ERP sin confirmar que el correo es real.
+          aquí. Por seguridad de tu organización, no se puede operar el sistema 
+          sin confirmar que el correo es real.
         </p>
         <button
           onClick={onYaVerifique}
           disabled={verificando}
-          className="w-full h-[46px] mb-3 bg-[var(--primary)] text-white rounded-xl font-bold text-[13px] disabled:opacity-60 transition-all"
+          className="w-full h-[46px] mb-3 bg-[var(--primary)] text-white font-bold text-[13px] font-mono uppercase disabled:opacity-60 transition-all hover:bg-[var(--bg-surface)] hover:text-[var(--primary)] border border-transparent hover:border-[var(--primary)] hover:shadow-[4px_4px_0px_var(--primary)]"
         >
           {verificando ? "Comprobando…" : "Ya verifiqué, continuar"}
         </button>
         <button
           onClick={onReenviar}
           disabled={reenviando}
-          className="w-full h-[42px] mb-4 border rounded-xl font-bold text-[12.5px] text-[var(--text-secondary)] disabled:opacity-60 transition-all"
+          className="w-full h-[42px] mb-4 border font-bold text-[12.5px] font-mono uppercase text-[var(--text-secondary)] disabled:opacity-60 transition-all hover:bg-[var(--primary)] hover:text-white hover:border-[var(--primary)] hover:shadow-[4px_4px_0px_var(--primary)]"
           style={{ borderColor: "var(--border-default)" }}
         >
-          {reenviando ? "Enviando…" : "Reenviar correo de verificación"}
+          {reenviando ? "Enviando…" : "Reenviar verificación"}
         </button>
         <button
           onClick={onCerrarSesion}
-          className="flex items-center gap-1.5 text-[12px] font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+          className="flex items-center gap-1.5 text-[12px] font-bold font-mono uppercase text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors mt-4"
         >
           <LogOut size={13} /> Cerrar sesión
         </button>
@@ -336,7 +330,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           flex: 1,
         }}
       >
-        {children}
+        <RouteGuard>{children}</RouteGuard>
       </div>
     </React.Fragment>
   );

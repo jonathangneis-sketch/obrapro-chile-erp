@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { 
   Lock, Mail, ShieldAlert, ArrowRight, Eye, EyeOff, 
-  ShieldCheck, FileText, FolderOpen, Users, HardHat, 
+  ShieldCheck, FileText, FolderOpen, Users, User, HardHat, 
   Headphones, HelpCircle, Layers, ArrowLeft
 } from "lucide-react";
 import { usePortalSession } from "@/hooks/usePortalSession";
@@ -32,7 +32,16 @@ export default function PortalLogin() {
     setAvisoRecuperacion(null);
     setEnviando(true);
     try {
-      await entrar(email, password);
+      let loginEmail = email.trim().toLowerCase();
+      
+      // Heurística simple: si ingresa algo que parece un RUT (ej. 12.345.678-9 o 123456789),
+      // lo convertimos al formato interno que espera Firebase Auth.
+      const soloNumerosYK = email.replace(/[^0-9Kk]/g, "").toUpperCase();
+      if (soloNumerosYK.length >= 7 && soloNumerosYK.length <= 9 && (email.includes("-") || !email.includes("@"))) {
+        loginEmail = `${soloNumerosYK}@portal.obrapro.cl`.toLowerCase();
+      }
+
+      await entrar(loginEmail, password);
       router.replace("/portal");
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo iniciar sesión.");
@@ -44,13 +53,19 @@ export default function PortalLogin() {
   const handleRecuperar = async () => {
     setError(null);
     if (!email.trim()) {
-      setError("Escribe tu correo primero y luego toca “¿Olvidaste tu contraseña?”.");
+      setError("Escribe tu RUT o correo primero y luego toca “¿Olvidaste tu contraseña?”.");
       return;
     }
     try {
-      await recuperarClave(email);
+      let loginEmail = email.trim().toLowerCase();
+      const soloNumerosYK = email.replace(/[^0-9Kk]/g, "").toUpperCase();
+      if (soloNumerosYK.length >= 7 && soloNumerosYK.length <= 9 && (email.includes("-") || !email.includes("@"))) {
+        loginEmail = `${soloNumerosYK}@portal.obrapro.cl`.toLowerCase();
+      }
+      
+      await recuperarClave(loginEmail);
       setAvisoRecuperacion(
-        "Si ese correo tiene una cuenta en el portal, te llegará un enlace para crear una contraseña nueva."
+        "Si ese RUT tiene una cuenta en el portal, te llegará un enlace para crear una contraseña nueva a tu correo personal."
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo enviar el correo.");
@@ -218,7 +233,7 @@ export default function PortalLogin() {
                     <div className="flex flex-col items-center mb-8">
                       <h2 className="text-[20px] font-black text-[var(--pt-text)] mb-2 font-sora tracking-widest uppercase">BIENVENIDO(A)</h2>
                       <p className="text-center text-[11px] font-mono uppercase tracking-wide text-[var(--pt-text-muted)] leading-relaxed max-w-[300px]">
-                        INGRESA CON TU CORREO CORPORATIVO O RUT PARA VER TUS LIQUIDACIONES Y DOCUMENTOS.
+                        INGRESA TU RUT PARA VER TUS LIQUIDACIONES Y DOCUMENTOS.
                       </p>
                     </div>
 
@@ -234,10 +249,10 @@ export default function PortalLogin() {
                     <form onSubmit={handleLogin} className="space-y-5">
                       <div>
                         <label htmlFor="portal-email" className="block text-[11px] font-mono font-bold text-[var(--pt-text)] mb-2.5 uppercase tracking-widest">
-                          USUARIO / CORREO
+                          USUARIO (RUT)
                         </label>
                         <div className="relative group">
-                          <Mail size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pt-text-muted)] group-focus-within:text-[var(--pt-accent)] transition-colors" />
+                          <User size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pt-text-muted)] group-focus-within:text-[var(--pt-accent)] transition-colors" />
                           <input
                             id="portal-email"
                             type="text"
@@ -245,7 +260,7 @@ export default function PortalLogin() {
                             autoComplete="username"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
-                            placeholder="TU.CORREO@EJEMPLO.CL O RUT"
+                            placeholder="EJ: 12345678-9"
                             className="w-full bg-[var(--pt-elevated)] border border-[var(--pt-border)] focus:border-[var(--pt-accent)] pl-[46px] pr-4 h-[52px] text-[13px] font-mono font-bold uppercase tracking-wide focus:outline-none transition-all text-[var(--pt-text)] placeholder:text-[var(--pt-text-muted)] backdrop-blur-md [&:-webkit-autofill]:bg-white/90 backdrop-blur-xl [&:-webkit-autofill]:[-webkit-text-fill-color:var(--pt-text)] [&:-webkit-autofill]:[transition:background-color_5000s_ease-in-out_0s]"
                           />
                         </div>

@@ -1,38 +1,62 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { verificarSesionStaff } from "@/lib/auth/apiSession";
-import { db } from "@/lib/firebase";
-import { doc, updateDoc, Timestamp } from "firebase/firestore";
+import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
+import { registrarAuditoria } from "@/lib/services/auditLogService";
 
+export const runtime = "nodejs";
+
+/**
+ * POST /api/rrhh/trabajadores/[id]/epp
+ *
+ * Registra la entrega de elementos de protección personal.
+ *
+ * Antes escribía con el SDK de CLIENTE (`@/lib/firebase`) desde un route
+ * handler: sin `request.auth` server-side, Firestore Rules lo rechazaba (o,
+ * si las reglas eran laxas, escribía sin quedar sujeto a ellas). Además
+ * apuntaba a `organizaciones/{orgId}/trabajadores/{id}` — una subcolección
+ * heredada que ya no es la fuente de verdad (la canónica es la colección
+ * plana `trabajadores`, ver `RRHHDocumentosRepository`) — así que la entrega
+ * quedaba guardada donde ninguna otra pantalla la busca. `fechaEntregaEPP`
+ * la pone el servidor: nunca se confía en una fecha que mande el cliente.
+ */
 export async function POST(
-  req: Request,
-  context: { params: Promise<{ id: string }> }
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> },
 ) {
   try {
-    const params = await context.params;
+    const { id } = await context.params;
     const authResult = await verificarSesionStaff(req);
     if (!authResult.ok) {
-      return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+      return NextResponse.json({ error: "No autorizado" }, { status: authResult.status });
     }
-    const auth = authResult.sesion;
+    const sesion = authResult.sesion;
 
     const { eppDetalle } = await req.json();
+    const ahora = new Date().toISOString();
 
-    const trabajadorRef = doc(
-      db,
-      `organizaciones/${auth.organizationId}/trabajadores`,
-      params.id
-    );
-
-    await updateDoc(trabajadorRef, {
+    const actualizado = await liquidacionAdminRepository.actualizarTrabajador(id, sesion.organizationId, {
       "seguridad.eppEntregado": true,
-      "seguridad.fechaEntregaEPP": Timestamp.now(),
+      "seguridad.fechaEntregaEPP": ahora,
       "seguridad.eppDetalle": eppDetalle,
-      // Actualizamos legacy para compatibilidad
-      fechaEntregaEPP: Timestamp.now(), 
+      // Campo legado, mantenido por compatibilidad con lecturas antiguas.
+      fechaEntregaEPP: ahora,
+    });
+
+    if (!actualizado) {
+      return NextResponse.json({ error: "El trabajador no existe." }, { status: 404 });
+    }
+
+    await registrarAuditoria({
+      organizationId: sesion.organizationId,
+      entidad: "trabajador",
+      entidadId: id,
+      accion: "epp_entregado",
+      realizadoPor: sesion.uid,
+      valorNuevo: { eppDetalle },
     });
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
+  } catch (error) {
     console.error(`Error POST /api/rrhh/trabajadores/epp:`, error);
     return NextResponse.json({ error: "Error interno" }, { status: 500 });
   }

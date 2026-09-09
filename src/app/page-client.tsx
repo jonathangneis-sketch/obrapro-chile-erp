@@ -120,7 +120,7 @@ function TopNav() {
             }}
           >
             <HardHat size={13} />
-            Acceso Empresas
+            Empleador
             <ArrowRight size={12} strokeWidth={2.5} className="transition-transform group-hover:translate-x-0.5" />
           </Link>
         </div>
@@ -167,7 +167,7 @@ function TopNav() {
               onClick={() => setOpen(false)}
             >
               <HardHat size={14} />
-              Acceso Empresas
+              Empleador
             </Link>
           </div>
         </motion.div>

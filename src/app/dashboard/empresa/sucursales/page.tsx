@@ -1,12 +1,10 @@
 "use client";
-import { toast } from "sonner";
+import { Toaster, toast } from "sonner";
 
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
-import { Plus, Building, MapPin, Map, Phone, User, Store } from "lucide-react";
-import EmpresaTabs from "@/components/empresa/EmpresaTabs";
-
+import { Plus, MapPin, Store, Trash2, Building, Phone, User } from "lucide-react";
 interface Sucursal {
   id: string;
   nombre: string;
@@ -134,7 +132,7 @@ export default function SucursalesPage() {
     <div
       style={{ padding: "24px", background: "transparent", minHeight: "100vh" }}
     >
-      <EmpresaTabs />
+      <Toaster theme="light" richColors position="top-center" />
       <div
         style={{
           marginBottom: "24px",

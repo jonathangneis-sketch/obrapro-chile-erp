@@ -4,12 +4,12 @@
 export const sidebarConfig = {
   // Módulos a ocultar completamente del menú (ids de MAIN_NAV / PROJECT_GROUPS)
   hidden: [
-    // example: "legal", "crm"
+    "licitacion", "crm", "abastecimiento-hub", "ia"
   ] as string[],
 
   // Módulos a marcar con badge "pronto" para indicar que están en construcción
   pronto: [
-    // example: "legal", "rrhh"
+    "rrhh", "finanzas"
   ] as string[],
 };
 

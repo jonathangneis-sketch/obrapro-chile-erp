@@ -18,11 +18,29 @@ interface DocumentoTrabajador {
   firmado?: boolean;
 }
 
-/** Solo Contrato y Finiquito tienen un endpoint real de firma en el portal. */
+/**
+ * Endpoint universal de firma — soporta cualquier tipo de documento laboral.
+ * El tipo se mapea al campo que espera el endpoint genérico.
+ */
+const TIPO_PARA_API: Record<string, string> = {
+  Contrato:    "contrato",
+  Finiquito:   "finiquito",
+  Liquidacion: "liquidacion",
+  Permiso:     "permiso",
+};
+
 function rutaFirmar(doc: DocumentoTrabajador): string | null {
+  // Endpoint universal: /api/portal/documentos/[id]/firmar
+  const tipoApi = TIPO_PARA_API[doc.tipo];
+  if (tipoApi) return `/api/portal/documentos/${doc.id}/firmar`;
+  // Endpoints específicos legacy como fallback
   if (doc.tipo === "Contrato") return `/api/portal/contratos/${doc.id}/firmar`;
   if (doc.tipo === "Finiquito") return `/api/portal/finiquitos/${doc.id}/firmar`;
   return null;
+}
+
+function tipoApiParaDoc(doc: DocumentoTrabajador): string {
+  return TIPO_PARA_API[doc.tipo] ?? doc.tipo.toLowerCase();
 }
 
 export default function DocumentosPage() {
@@ -71,10 +89,13 @@ export default function DocumentosPage() {
     }
 
     try {
+      // Pasamos el tipo en el body para que el endpoint universal sepa
+      // qué colección de Firestore debe actualizar.
+      const tipo = tipoApiParaDoc(docAFirmar);
       const res = await authFetch(ruta, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pin }),
+        body: JSON.stringify({ pin, tipo }),
       });
       const cuerpo = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -89,7 +110,7 @@ export default function DocumentosPage() {
       // Se relee del servidor en vez de asumir el nuevo estado en memoria:
       // la fecha de la firma la pone el servidor y es la que vale.
       await cargarDocumentos();
-      toast.success("Documento firmado exitosamente con firma electrónica.");
+      toast.success(`${docAFirmar.titulo} firmado exitosamente con firma electrónica (Ley 19.799).`);
       setDocAFirmar(null);
     } catch (e) {
       throw e instanceof Error ? e : new Error("No se pudo firmar el documento.");
