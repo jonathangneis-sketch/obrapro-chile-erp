@@ -85,7 +85,7 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  serverExternalPackages: ["@google-cloud/tasks"],
+  serverExternalPackages: ["@google-cloud/tasks", "firebase-admin"],
   turbopack: {
     root: process.cwd(),
   },
