@@ -15,21 +15,36 @@ import { useAuth } from "@/contexts/AuthContext";
 
 export interface FinanzasDashboard {
   ingresosRealesMes: number;
+  /** Cuentas por Cobrar: facturas emitidas aún no pagadas. */
   pendienteCobro: number;
+  /**
+   * Cuentas por Pagar: facturas RECIBIDAS aún no pagadas.
+   *
+   * Agregado sep-2026. Antes el hook solo sumaba las recibidas ya *pagadas*
+   * (`totalGastosMes`), de modo que la deuda con proveedores no se calculaba en
+   * ninguna parte. Por eso el "Snapshot Financiero del Mes" del panel principal
+   * traía las tres cifras escritas a mano en el componente
+   * (145.000.000 / 85.000.000 / 60.000.000): no existía de dónde sacarlas.
+   */
+  pendientePago: number;
   totalGastosMes: number;
   margenGlobal: number | null;
   facturasPendientesCount: number;
   facturasVencidasCount: number;
+  /** Cuántas facturas recibidas están pendientes de pago. */
+  facturasPorPagarCount: number;
   loading: boolean;
 }
 
 const EMPTY: FinanzasDashboard = {
   ingresosRealesMes: 0,
   pendienteCobro: 0,
+  pendientePago: 0,
   totalGastosMes: 0,
   margenGlobal: null,
   facturasPendientesCount: 0,
   facturasVencidasCount: 0,
+  facturasPorPagarCount: 0,
   loading: false,
 };
 
@@ -79,6 +94,8 @@ export function useFinanzasDashboard(): FinanzasDashboard {
         let gastosTotales = 0;
         let facturasPendientesCount = 0;
         let facturasVencidasCount = 0;
+        let pendientePago = 0;
+        let facturasPorPagarCount = 0;
 
         facturasData.forEach((f) => {
           const monto: number = typeof f.monto === "number" ? f.monto : 0;
@@ -123,6 +140,11 @@ export function useFinanzasDashboard(): FinanzasDashboard {
                   totalGastosMes += monto;
                 }
               }
+            } else if (estado === "Pendiente") {
+              // Lo que la empresa DEBE. Esta rama no existía: las facturas
+              // recibidas sin pagar no se contaban en ningún indicador.
+              pendientePago += monto;
+              facturasPorPagarCount++;
             }
           }
         });
@@ -136,10 +158,12 @@ export function useFinanzasDashboard(): FinanzasDashboard {
         setData({
           ingresosRealesMes,
           pendienteCobro,
+          pendientePago,
           totalGastosMes,
           margenGlobal,
           facturasPendientesCount,
           facturasVencidasCount,
+          facturasPorPagarCount,
           loading: false,
         });
       } catch (error) {

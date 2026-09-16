@@ -9,7 +9,7 @@ import type { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
 import type { Trabajador } from "@/types/rrhh";
 import type { ProjectRecord } from "@/lib/repositories/ProjectRepository";
 import { getTasaCesantiaEmpleador, TASA_MUTUAL_BASICA, TASA_SIS_EMPLEADOR, aplicarTopeImponible, TOPE_IMPONIBLE_UF, TOPE_IMPONIBLE_CESANTIA_UF } from "@/lib/domain/hr/previredIndicadores";
-import { obtenerIndicadoresChile } from "@/lib/precios/indicadoresChile";
+import { indicadoresEconomicosService } from "@/lib/services/indicadoresEconomicosService";
 import { Building2, Search, Filter, Loader2, ArrowDownCircle, Info, Download } from "lucide-react";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
@@ -43,11 +43,17 @@ export default function CostosPorObraPage() {
   const [proyectos, setProyectos] = useState<ProjectRecord[]>([]);
   const [valorUF, setValorUF] = useState<number | null>(null);
 
+  // UF del período que se está costeando (`filtroPeriodo`), no la de "hoy"
+  // — auditoría 2026-09-16, mismo criterio que liquidaciones y finiquitos.
   useEffect(() => {
-    obtenerIndicadoresChile()
-      .then((ind) => setValorUF(ind.uf))
-      .catch((e) => console.warn("[CostosPorObra] No se pudo obtener UF del día:", e));
-  }, []);
+    let cancelado = false;
+    indicadoresEconomicosService.getDelPeriodoOFallback(filtroPeriodo).then((ind) => {
+      if (!cancelado) setValorUF(ind.uf || null);
+    });
+    return () => {
+      cancelado = true;
+    };
+  }, [filtroPeriodo]);
 
   useEffect(() => {
     async function loadData() {

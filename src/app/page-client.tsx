@@ -35,7 +35,7 @@ function CautionDivider() {
         className="h-full w-full"
         style={{
           background:
-            "repeating-linear-gradient(90deg, #C4783A 0px, #C4783A 28px, #1A1815 28px, #1A1815 56px)",
+            "repeating-linear-gradient(90deg, #FF6B2B 0px, #FF6B2B 28px, #111827 28px, #111827 56px)",
         }}
       />
     </div>
@@ -54,28 +54,28 @@ function TopNav() {
       className="fixed left-0 right-0 z-50 flex justify-center top-4 px-4"
     >
       <div
-        className="flex items-center justify-between w-full max-w-5xl px-5 py-3 rounded-none"
+        className="flex items-center justify-between w-full max-w-5xl px-5 py-3 rounded-2xl"
         style={{
           background: "rgba(26,24,21,0.92)",
           backdropFilter: "blur(20px)",
           border: "1px solid rgba(196,120,58,0.2)",
-          borderTop: "2px solid #C4783A",
+          borderTop: "2px solid #FF6B2B",
           boxShadow: "0 4px 32px rgba(0,0,0,0.5)",
         }}
       >
         {/* Logo */}
         <Link href="/" className="flex items-center gap-3">
           <div
-            className="w-8 h-8 flex items-center justify-center rounded-none"
+            className="w-8 h-8 flex items-center justify-center rounded-2xl"
             style={{
-              background: "#C4783A",
+              background: "#FF6B2B",
               clipPath: "polygon(0 0, 100% 0, 100% 75%, 75% 100%, 0 100%)",
             }}
           >
-            <span className="font-black text-[11px] text-[#1A1815] tracking-tight">OP</span>
+            <span className="font-black text-[11px] text-[#111827] tracking-tight">OP</span>
           </div>
           <div>
-            <span className="font-black text-[15px] tracking-tight hidden sm:block text-[#C8BFB5] leading-none">
+            <span className="font-black text-[15px] tracking-tight hidden sm:block text-[#F4F6F9] leading-none">
               ObraPro
             </span>
             <span className="hidden sm:block text-[8px] font-bold tracking-[0.2em] uppercase" style={{ color: "rgba(196,120,58,0.6)" }}>
@@ -113,10 +113,10 @@ function TopNav() {
           </Link>
           <Link
             href="/login"
-            className="group inline-flex items-center gap-2 text-[13px] font-bold px-5 py-2 transition-all duration-200 hover:brightness-110 rounded-none"
+            className="group inline-flex items-center gap-2 text-[13px] font-bold px-5 py-2 transition-all duration-200 hover:brightness-110 rounded-2xl"
             style={{
-              background: "#C4783A",
-              color: "#1A1815",
+              background: "#FF6B2B",
+              color: "#111827",
             }}
           >
             <HardHat size={13} />
@@ -128,7 +128,7 @@ function TopNav() {
         {/* Mobile hamburger */}
         <button
           className="md:hidden p-2"
-          style={{ color: "#C4783A" }}
+          style={{ color: "#FF6B2B" }}
           onClick={() => setOpen(!open)}
           aria-label={open ? "Cerrar menú" : "Abrir menú"}
         >
@@ -142,19 +142,19 @@ function TopNav() {
           initial={{ opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.2 }}
-          className="absolute top-[calc(100%+4px)] left-4 right-4 overflow-hidden p-4 rounded-none"
+          className="absolute top-[calc(100%+4px)] left-4 right-4 overflow-hidden p-4 rounded-2xl"
           style={{
             background: "rgba(26,24,21,0.97)",
             backdropFilter: "blur(20px)",
             border: "1px solid rgba(196,120,58,0.25)",
-            borderTop: "2px solid #C4783A",
+            borderTop: "2px solid #FF6B2B",
             boxShadow: "0 12px 32px rgba(0,0,0,0.5)",
           }}
         >
           <div className="flex flex-col gap-3">
             <Link
               href="/portal/login"
-              className="text-[13px] font-medium text-center py-3 border rounded-none"
+              className="text-[13px] font-medium text-center py-3 border rounded-2xl"
               style={{ color: "rgba(200,191,181,0.6)", borderColor: "rgba(196,120,58,0.2)" }}
               onClick={() => setOpen(false)}
             >
@@ -162,8 +162,8 @@ function TopNav() {
             </Link>
             <Link
               href="/login"
-              className="flex items-center justify-center gap-2 text-[14px] font-bold py-3 rounded-none"
-              style={{ background: "#C4783A", color: "#1A1815" }}
+              className="flex items-center justify-center gap-2 text-[14px] font-bold py-3 rounded-2xl"
+              style={{ background: "#FF6B2B", color: "#111827" }}
               onClick={() => setOpen(false)}
             >
               <HardHat size={14} />
@@ -190,8 +190,8 @@ const MODULES = [
       "Valor Ganado — avance físico vs financiero",
     ],
     span: "md:col-span-7",
-    bg: "#1A1815",
-    accentColor: "#C4783A",
+    bg: "#0F172A",             // azul medianoche profundo
+    accentColor: "#FF6B2B",
     textLight: true,
   },
   {
@@ -206,8 +206,8 @@ const MODULES = [
       "Órdenes de compra con aprobación",
     ],
     span: "md:col-span-5",
-    bg: "#C4783A",
-    accentColor: "#1A1815",
+    bg: "#FF6B2B",             // naranja ObraPro — el módulo de ejecución destaca
+    accentColor: "#111827",
     textLight: true,
   },
   {
@@ -222,9 +222,9 @@ const MODULES = [
       "Portal de Denuncia Ley Karin",
     ],
     span: "md:col-span-5",
-    bg: "#C8BFB5", // Light raw cement
-    accentColor: "#1A1815",
-    textLight: false,
+    bg: "#0D1F12",             // verde oscuro forestal — finanzas / seguridad
+    accentColor: "#4ADE80",   // verde esmeralda para checkmarks
+    textLight: true,
   },
   {
     num: "04",
@@ -238,8 +238,8 @@ const MODULES = [
       "Mecánica de suelos y topografía",
     ],
     span: "md:col-span-7",
-    bg: "#2D2926", // medium concrete
-    accentColor: "#8B7A65", // hierro
+    bg: "#1A0A2E",             // púrpura muy oscuro — ingeniería técnica / precisión
+    accentColor: "#A78BFA",   // violeta claro para checkmarks
     textLight: true,
   },
 ];
@@ -248,7 +248,7 @@ function BentoSection() {
   const reduce = useReducedMotion();
 
   return (
-    <section id="architecture" className="py-24 px-4" style={{ background: "#C8BFB5" }}>
+    <section id="architecture" className="py-24 px-4" style={{ background: "#111827" }}>
       <div className="mx-auto max-w-7xl">
 
         {/* Header estilo documentación técnica */}
@@ -259,27 +259,27 @@ function BentoSection() {
           transition={{ duration: 0.65, ease: EASE }}
           className="mb-16"
         >
-          {/* Franja de código de sección */}
+          {/* Separador técnico — visible sobre fondo oscuro */}
           <div className="flex items-center gap-4 mb-6">
-            <div className="h-px flex-1" style={{ background: "rgba(26,24,21,0.15)" }} />
+            <div className="h-px flex-1" style={{ background: "rgba(255,255,255,0.1)" }} />
             <span
               className="text-[9px] font-bold tracking-[0.3em] uppercase font-mono"
-              style={{ color: "rgba(26,24,21,0.45)" }}
+              style={{ color: "rgba(255,107,43,0.6)" }}
             >
               MOD-001 · ARQUITECTURA DEL SISTEMA
             </span>
-            <div className="h-px flex-1" style={{ background: "rgba(26,24,21,0.15)" }} />
+            <div className="h-px flex-1" style={{ background: "rgba(255,255,255,0.1)" }} />
           </div>
 
           <h2
             className="text-4xl md:text-5xl font-black tracking-tight mb-4 leading-none"
-            style={{ color: "#1A1815" }}
+            style={{ color: "#F4F6F9" }}
           >
             Cuatro módulos.
             <br />
-            <span style={{ color: "#C4783A" }}>Un solo sistema.</span>
+            <span style={{ color: "#FF6B2B" }}>Un solo sistema.</span>
           </h2>
-          <p className="text-[16px] max-w-lg" style={{ color: "rgba(26,24,21,0.7)" }}>
+          <p className="text-[16px] max-w-lg" style={{ color: "rgba(200,191,181,0.7)" }}>
             Desde el estudio de licitación hasta el cierre financiero — todo conectado en una plataforma construida para la obra.
           </p>
         </motion.div>
@@ -296,7 +296,7 @@ function BentoSection() {
               className={`group ${mod.span}`}
             >
               <div
-                className="relative h-full overflow-hidden rounded-none transition-all duration-500 hover:shadow-2xl hover:scale-[1.01]"
+                className="relative h-full overflow-hidden rounded-2xl transition-all duration-500 hover:shadow-2xl hover:scale-[1.01]"
                 style={{ background: mod.bg }}
               >
                 {/* Blueprint grid overlay en cards oscuras */}
@@ -340,7 +340,7 @@ function BentoSection() {
                       {mod.tag}
                     </span>
                     <div
-                      className="w-9 h-9 flex items-center justify-center rounded-none"
+                      className="w-9 h-9 flex items-center justify-center rounded-2xl"
                       style={{
                         background: mod.textLight
                           ? "rgba(200,191,181,0.08)"
@@ -355,7 +355,7 @@ function BentoSection() {
                   {/* Title */}
                   <h3
                     className="text-[18px] md:text-[20px] font-bold mb-6 leading-snug"
-                    style={{ color: mod.textLight ? "#C8BFB5" : "#1A1815" }}
+                    style={{ color: mod.textLight ? "#F4F6F9" : "#111827" }}
                   >
                     {mod.title}
                   </h3>
@@ -399,7 +399,7 @@ function BentoSection() {
 
 export default function EditorialLanding() {
   return (
-    <div className="min-h-[100dvh] font-sans overflow-x-hidden" style={{ background: "#C8BFB5" }}>
+    <div className="min-h-[100dvh] font-sans overflow-x-hidden" style={{ background: "#111827" }}>
       <TopNav />
       <Hero />
       <MetricsStrip />
@@ -407,7 +407,6 @@ export default function EditorialLanding() {
       <CautionDivider />
       <BentoSection />
       <WorkerPortal />
-      <CautionDivider />
       <Pricing />
       <Integrations />
       <Security />

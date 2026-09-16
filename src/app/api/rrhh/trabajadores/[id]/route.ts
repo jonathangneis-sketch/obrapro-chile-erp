@@ -29,6 +29,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { verificarSesionStaff, ROLES_NOMINA } from "@/lib/auth/apiSession";
+import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import { liquidacionAdminRepository } from "@/lib/repositories/LiquidacionAdminRepository";
 import { registrarAuditoria } from "@/lib/services/auditLogService";
 import { checkRateLimit, getClientIp } from "@/lib/infrastructure/rateLimiter";
@@ -50,6 +51,17 @@ export async function PATCH(
   const auth = await verificarSesionStaff(request, ROLES_NOMINA);
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
   const { sesion } = auth;
+
+  // Candado de PLAN, no de rol: el rol ya se validó arriba. Son dos preguntas
+  // distintas ("¿puedes tú?" vs "¿lo contrató tu empresa?") y por eso esto
+  // responde 402 y no 403. Ver src/lib/auth/moduloGuard.ts.
+  const accesoModulo = await verificarModuloDelPlan(sesion.organizationId, "rrhh");
+  if (!accesoModulo.ok) {
+    return NextResponse.json(
+      { error: accesoModulo.error },
+      { status: accesoModulo.status },
+    );
+  }
 
   const limite = await checkRateLimit(`editar-trabajador:${sesion.uid}`, LIMITE_EDICION);
   if (!limite.allowed) {

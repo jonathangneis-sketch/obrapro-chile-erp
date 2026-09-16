@@ -7,6 +7,7 @@ import Link from "next/link";
 import { toast, Toaster } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { createWorkspaceAction } from "@/app/actions/onboardingActions";
+import { planConfig, type Plan } from "@/types/billing";
 import {
   ArrowRight,
   ArrowLeft,
@@ -29,47 +30,45 @@ type RolType = "disenio" | "ejecucion" | null;
 // Paso 3: Volumen de proyectos
 type VolumenType = "1-2" | "3-15" | "15+" | null;
 
-const planSugerido: Record<
-  string,
-  { nombre: string; precio: string; color: string }
-> = {
-  persona_natural: {
-    nombre: "Freelancer",
-    precio: "$0/mes",
-    color: "bg-[var(--bg-base)] text-[var(--text-primary)]",
-  },
-  "empresa-disenio": {
-    nombre: "Estudio",
-    precio: "$19.990/mes + IVA",
-    color: "bg-blue-50 text-blue-700",
-  },
-  "empresa-ejecucion-1-2": {
-    nombre: "Estudio",
-    precio: "$19.990/mes + IVA",
-    color: "bg-blue-50 text-blue-700",
-  },
-  "empresa-ejecucion-3-15": {
-    nombre: "Constructora Pro ⭐",
-    precio: "$49.990/mes + IVA",
-    color: "bg-[var(--bg-base)] text-[var(--text-primary)]",
-  },
-  "empresa-ejecucion-15+": {
-    nombre: "Inmobiliaria / Enterprise",
-    precio: "A cotizar",
-    color: "bg-[var(--bg-base)] text-[var(--text-primary)]",
-  },
+/**
+ * ⚠ CORREGIDO (sep-2026). Este wizard traía su propia tabla de precios, que era
+ * la TERCERA del producto y no coincidía con ninguna de las otras dos: mostraba
+ * "Constructora Pro — $49.990/mes" como plan recomendado cuando el checkout que
+ * efectivamente cobra (Flow) cobra $29.990 por ese mismo plan. Es decir, el
+ * precio que veía el cliente el día que se registraba no era el que se le iba a
+ * cobrar al pagar.
+ *
+ * Ahora el wizard solo decide QUÉ plan recomendar; el nombre y el precio salen
+ * de `CATALOGO_PLANES`, la misma fuente que la landing y el checkout.
+ */
+const COLOR_PLAN: Record<Plan, string> = {
+  free: "bg-[var(--bg-base)] text-[var(--text-primary)]",
+  estudio: "bg-blue-50 text-blue-700",
+  pro: "bg-[var(--bg-base)] text-[var(--text-primary)]",
+  enterprise: "bg-[var(--bg-base)] text-[var(--text-primary)]",
 };
 
+const clp = (v: number) =>
+  new Intl.NumberFormat("es-CL", {
+    style: "currency",
+    currency: "CLP",
+    maximumFractionDigits: 0,
+  }).format(v);
+
+/** Traduce las respuestas del wizard a un plan real del catálogo. */
 function getPlanKey(
   actor: ActorType,
   rol: RolType,
   volumen: VolumenType,
-): string {
-  if (actor === "persona_natural") return "persona_natural";
-  if (actor === "empresa" && rol === "disenio") return "empresa-disenio";
-  if (actor === "empresa" && rol === "ejecucion")
-    return `empresa-ejecucion-${volumen || "1-2"}`;
-  return "persona_natural";
+): Plan {
+  if (actor === "persona_natural") return "free";
+  if (actor === "empresa" && rol === "disenio") return "estudio";
+  if (actor === "empresa" && rol === "ejecucion") {
+    if (volumen === "15+") return "enterprise";
+    if (volumen === "3-15") return "pro";
+    return "estudio";
+  }
+  return "free";
 }
 
 function OptionCard({
@@ -117,7 +116,13 @@ export default function OnboardingPage() {
   const [loading, setLoading] = useState(false);
 
   const planKey = getPlanKey(actor, rol, volumen);
-  const plan = planSugerido[planKey] || planSugerido["persona_natural"];
+  const plan = planConfig(planKey);
+  const planPrecio =
+    plan.precioCLP === 0
+      ? "Gratis para siempre"
+      : plan.precioCLP < 0
+        ? "A convenir"
+        : `${clp(plan.precioCLP)}/mes + IVA`;
 
   const handleNext = () => {
     if (step === 1 && !actor) return;
@@ -474,15 +479,15 @@ export default function OnboardingPage() {
 
               {/* Plan sugerido */}
               <div
-                className={`flex items-center justify-between p-5 rounded-2xl ${plan.color}`}
+                className={`flex items-center justify-between p-5 rounded-2xl ${COLOR_PLAN[plan.id]}`}
               >
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-widest opacity-60 mb-1">
                     Plan recomendado
                   </p>
                   <p className="text-xl font-semibold">{plan.nombre}</p>
-                  <p className="text-sm opacity-70 mt-0.5">{plan.precio}</p>
-                  {plan.precio !== "Gratis para siempre" && (
+                  <p className="text-sm opacity-70 mt-0.5">{planPrecio}</p>
+                  {plan.precioCLP > 0 && (
                     <p className="text-[10px] font-bold uppercase tracking-widest opacity-80 mt-3 bg-[var(--bg-base)]/5 inline-block px-2 py-1 rounded-md">
                       Renovación Mensual • Sin amarras
                     </p>

@@ -16,6 +16,12 @@ export interface GasMemoPayload {
   clientName: string;
   location: { lat: string; lng: string; address: string };
   date: string;
+  /**
+   * Profesional que elabora la memoria. Si no viene, se firma con el nombre
+   * del sistema. Objetivo a futuro: exigirlo con nombre/RUT/registro SEC como
+   * ya lo hace ElectricalMemoGenerator.
+   */
+  profesional?: string;
   bomData: BOMItemV1[];
   isometricDataUri?: string;
   /** Legacy — usado por MemoriaGas.tsx hasta migración completa */
@@ -95,7 +101,7 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
         [
           "A (Emisión Inicial)",
           data.date,
-          "Sistema Antigravity V3",
+          data.profesional ?? "ObraPro Chile",
           "Coordinador Especialidades",
           "ITO/RTO",
         ],

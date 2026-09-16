@@ -8,6 +8,7 @@ import CommandCenter from "@/components/kernel/CommandCenter";
 import { ProjectProvider } from "@/contexts/ProjectContext";
 import { WorkspaceProvider } from "@/contexts/WorkspaceContext";
 import { ToastProvider } from "@/components/ui/Toast";
+import { GlobalBreadcrumbs } from "@/components/ui/GlobalBreadcrumbs";
 
 export const metadata: Metadata = {
   title: {
@@ -48,7 +49,10 @@ export default function DashboardLayout({
               <div className="flex-1 overflow-hidden flex flex-col relative border-l border-t border-[var(--border-default)]">
                 {/* Contenido Real del Dashboard */}
                 <div className="relative z-10 flex flex-col flex-1 h-full overflow-y-auto text-[var(--text-primary)]">
-                  <DashboardShell>{children}</DashboardShell>
+                  <DashboardShell>
+                    <GlobalBreadcrumbs />
+                    {children}
+                  </DashboardShell>
                 </div>
               </div>
             </main>

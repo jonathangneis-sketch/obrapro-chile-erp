@@ -95,6 +95,27 @@ export interface HistoricoAdjudicacion {
   puntajeTotal?: number;
 }
 
+/**
+ * Ítem del checklist de admisibilidad generado por el análisis IA real de
+ * las bases (ver licitacionBasesAiService). `cumple: null` significa que la
+ * IA no pudo determinarlo con certeza desde el texto de las bases — se debe
+ * verificar manualmente, NUNCA se asume que "no aplica".
+ */
+export interface HabilitanteIA {
+  item: string;
+  cumple: boolean | null;
+  nota?: string;
+}
+
+/** Metadata de la última corrida de análisis IA sobre las bases de esta oportunidad. */
+export interface AnalisisIAMeta {
+  generadoEn: string; // ISO
+  modelo: string;
+  /** Hash del texto de bases analizado — permite detectar si hay que reanalizar. */
+  hashTexto: string;
+  generadoPorUid: string;
+}
+
 export interface Oportunidad {
   id: string;
   organismo: string;
@@ -109,11 +130,19 @@ export interface Oportunidad {
   estadoMP: "Publicada" | "Cerrada" | "Adjudicada" | "Desierta";
   matchScore: number;
   etapaLocal: EtapaLicitacion;
-  // Análisis IA
+  // Análisis IA — generado por licitacionBasesAiService a partir del PDF de
+  // bases subido por cualquier organización que estudie esta licitación. Es
+  // contenido objetivo derivado de un documento público (las bases son
+  // iguales para todos los oferentes), por eso vive en el documento
+  // compartido junto al resto de datos del catálogo público — a diferencia
+  // de etapaLocal/tareas/notasInternas (ver PENDIENTE CONOCIDO en
+  // src/app/actions/licitaciones.ts), esto no es dato privado de una org.
   basesExtraidas?: boolean;
   textoBases?: string;
   resumenIA?: string;
   redFlags?: string[];
+  habilitantes?: HabilitanteIA[];
+  analisisIA?: AnalisisIAMeta;
   baseTipoObligatoria?: boolean;
   // Criterios y simulación
   criteriosEvaluacion?: CriterioEvaluacion[];

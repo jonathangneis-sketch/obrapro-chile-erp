@@ -1,82 +1,68 @@
 "use client"
 
 import { motion, useReducedMotion } from "framer-motion"
+import { Rocket, Users, Headphones } from "lucide-react"
 
 const EASE = [0.25, 0.46, 0.45, 0.94] as const
 
-// Logos as stylized text (no real SVGs needed)
-const LOGOS = [
-  { name: "CONSTRUMAX", style: "font-black tracking-tighter" },
-  { name: "INGEARQ", style: "font-bold tracking-wide" },
-  { name: "GEBCO · OBRAS", style: "font-semibold tracking-tight" },
-  { name: "TERRATECH", style: "font-black" },
-  { name: "ANDESCORP", style: "font-bold tracking-widest text-[11px]" },
-  { name: "EDIFICACIONES SUR", style: "font-semibold tracking-tight text-[11px]" },
-  { name: "VIAL & ASOCIADOS", style: "font-bold tracking-tight text-[11px]" },
-  { name: "PROURBAN", style: "font-black tracking-tight" },
-  { name: "CIMIENTO SA", style: "font-semibold" },
-  { name: "MASTEROBRA", style: "font-black tracking-wide" },
+// Módulos reales del sistema — no son clientes, es la cobertura del producto
+const CAPABILITIES = [
+  { name: "ESTUDIO", style: "font-black tracking-tighter" },
+  { name: "APU", style: "font-bold tracking-wide" },
+  { name: "LICITACIONES", style: "font-semibold tracking-tight" },
+  { name: "CUBICACIÓN", style: "font-black" },
+  { name: "INGENIERÍA", style: "font-bold tracking-widest text-[11px]" },
+  { name: "OBRA Y TERRENO", style: "font-semibold tracking-tight text-[11px]" },
+  { name: "RRHH", style: "font-bold tracking-tight text-[11px]" },
+  { name: "FINANZAS", style: "font-black tracking-tight" },
+  { name: "ABASTECIMIENTO", style: "font-semibold" },
+  { name: "ACTIVOS", style: "font-black tracking-wide" },
+  { name: "REPORTES Y BI", style: "font-bold tracking-tight" },
+  { name: "SII", style: "font-black tracking-widest text-[11px]" },
 ]
 
-const TESTIMONIALS = [
+// Beneficios reales de sumarse ahora, en acceso anticipado — sin nombres ni
+// empresas inventadas. Nada de esto es una cifra o un resultado de un
+// cliente: es lo que se ofrece a quien entra en esta etapa.
+const BENEFITS = [
   {
-    quote: "Redujimos nuestras desviaciones presupuestarias en un 18% el primer semestre. Los cierres de mes ahora toman la mitad del tiempo.",
-    metric: "−18% desviación",
-    metricColor: "#8B7A65", // hierro
-    name: "Carlos Romero",
-    role: "Gerente de Finanzas",
-    company: "Construmax",
-    initials: "CR",
+    icon: Rocket,
+    accentColor: "#6B7280",
+    title: "Acceso anticipado",
+    body: "Sé una de las primeras constructoras en Chile en operar con ObraPro, antes del lanzamiento comercial general.",
   },
   {
-    quote: "Los motores de cálculo normativo (RIC y RIDAA) nos ahorran horas de trabajo en cada memoria técnica. El auditor de licitaciones es invaluable.",
-    metric: "3× más rápido",
-    metricColor: "#8B7A65", // hierro
-    name: "Andrea Muñoz",
-    role: "Jefa de Ingeniería",
-    company: "Terratech Obras",
-    initials: "AM",
+    icon: Users,
+    accentColor: "#6B7280",
+    title: "El sistema se construye contigo",
+    body: "Lo que falta por afinar se prioriza según necesidades reales de obra, no según un roadmap genérico.",
   },
   {
-    quote: "El portal de trabajadores y Ley Karin nos ha dado tranquilidad total en el área de RRHH. La asistencia QR en terreno funciona perfecto.",
-    metric: "100% Ley Karin",
-    metricColor: "#C4783A", // rust
-    name: "Roberto Fuentes",
-    role: "Gerente General",
-    company: "Andescorp",
-    initials: "RF",
+    icon: Headphones,
+    accentColor: "#FF6B2B",
+    title: "Soporte directo con el equipo",
+    body: "Hablas con quienes construyen el sistema, no con un ticket en una cola de soporte.",
   },
 ]
 
 export function SocialProof() {
   const reduce = useReducedMotion()
-  // Duplicate logos for seamless loop
-  const logoSet = [...LOGOS, ...LOGOS]
+  // Duplicar para el loop continuo
+  const capabilitySet = [...CAPABILITIES, ...CAPABILITIES]
 
   return (
     <section
       className="py-24 overflow-hidden"
       style={{
-        background: "#C8BFB5", // light cement
-        borderTop: "1px solid rgba(26,24,21,0.06)",
-        borderBottom: "1px solid rgba(26,24,21,0.06)",
+        background: "#111827", // dark background
+        borderTop: "1px solid rgba(255,255,255,0.06)",
+        borderBottom: "1px solid rgba(255,255,255,0.06)",
       }}
     >
       <div className="mx-auto max-w-7xl px-4">
 
-        {/* Label */}
-        <motion.p
-          initial={reduce ? { opacity: 1 } : { opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="text-center text-[11.5px] font-bold tracking-[0.2em] uppercase mb-12"
-          style={{ color: "#8B7A65" }}
-        >
-          Confianza de líderes en construcción
-        </motion.p>
 
-        {/* Logo scroll strip */}
+        {/* Capability scroll strip */}
         <div
           className="overflow-hidden mb-24"
           style={{
@@ -91,71 +77,57 @@ export function SocialProof() {
               width: "max-content",
             }}
           >
-            {logoSet.map((logo, i) => (
+            {capabilitySet.map((cap, i) => (
               <div
-                key={`${logo.name}-${i}`}
-                className={`inline-flex mx-10 items-center justify-center h-9 opacity-35 hover:opacity-80 transition-opacity duration-300 cursor-default select-none ${logo.style}`}
-                style={{ color: "#1A1815", fontSize: "13px", minWidth: "max-content" }}
+                key={`${cap.name}-${i}`}
+                className={`inline-flex mx-10 items-center justify-center h-9 opacity-35 hover:opacity-80 transition-opacity duration-300 cursor-default select-none ${cap.style}`}
+                style={{ color: "#F4F6F9", fontSize: "13px", minWidth: "max-content" }}
               >
-                {logo.name}
+                {cap.name}
               </div>
             ))}
           </div>
         </div>
 
-        {/* Testimonials grid */}
+        {/* Beneficios de acceso anticipado */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {TESTIMONIALS.map((t, i) => (
+          {BENEFITS.map((b, i) => (
             <motion.div
-              key={t.name}
+              key={b.title}
               initial={reduce ? { opacity: 1 } : { opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-60px" }}
               transition={{ duration: 0.65, ease: EASE, delay: i * 0.1 }}
-              className="flex flex-col p-7 rounded-none" // sharp corners for brutalism
+              className="flex flex-col p-7 rounded-2xl"
               style={{
-                background: "#E8E2DA", // slightly lighter than base cement
-                border: "1px solid rgba(26,24,21,0.08)",
-                boxShadow: "4px 4px 0 rgba(26,24,21,0.05)",
+                background: i === 2
+                  ? "rgba(255,107,43,0.06)"
+                  : "rgba(255,255,255,0.04)",
+                border: i === 2
+                  ? "1px solid rgba(255,107,43,0.2)"
+                  : "1px solid rgba(255,255,255,0.08)",
               }}
             >
-              {/* Metric highlight */}
+              {/* Icono */}
               <div
-                className="inline-flex items-center gap-2 mb-5 px-3 py-1.5 rounded-none self-start text-[12px] font-bold"
+                className="inline-flex items-center justify-center w-10 h-10 mb-5 rounded-2xl self-start"
                 style={{
-                  background: `${t.metricColor}18`,
-                  color: t.metricColor,
-                  border: `1px solid ${t.metricColor}30`,
+                  background: `${b.accentColor}15`,
+                  border: `1px solid ${b.accentColor}25`,
                 }}
               >
-                {t.metric}
+                <b.icon size={18} style={{ color: b.accentColor }} strokeWidth={2.25} />
               </div>
 
-              {/* Quote */}
-              <blockquote
-                className="text-[15px] leading-relaxed mb-6 flex-1"
-                style={{ color: "#2D2926" }}
-              >
-                &quot;{t.quote}&quot;
-              </blockquote>
+              {/* Título */}
+              <div className="text-[15px] font-bold mb-2" style={{ color: "#F1F5F9" }}>
+                {b.title}
+              </div>
 
-              {/* Author */}
-              <figcaption className="flex items-center gap-3">
-                <div
-                  className="w-10 h-10 rounded-none flex items-center justify-center text-[12px] font-bold text-[#C8BFB5]"
-                  style={{ background: "#1A1815" }}
-                >
-                  {t.initials}
-                </div>
-                <div>
-                  <div className="text-[14px] font-semibold" style={{ color: "#1A1815" }}>
-                    {t.name}
-                  </div>
-                  <div className="text-[12.5px]" style={{ color: "rgba(26,24,21,0.6)" }}>
-                    {t.role}, {t.company}
-                  </div>
-                </div>
-              </figcaption>
+              {/* Cuerpo */}
+              <div className="text-[13.5px] leading-relaxed" style={{ color: "rgba(148,163,184,0.85)" }}>
+                {b.body}
+              </div>
             </motion.div>
           ))}
         </div>

@@ -100,7 +100,7 @@ function SectionHeaderContent({
     <div className="flex items-center gap-3 w-full">
       <div
         className={cn(
-          "w-8 h-8 rounded-none flex items-center justify-center border flex-shrink-0 transition-transform duration-300",
+          "w-8 h-8 rounded-2xl flex items-center justify-center border flex-shrink-0 transition-transform duration-300",
           a.iconBg,
           a.iconText,
           a.iconBorder,
@@ -318,7 +318,7 @@ function LogoObraPro({ onClose }: { onClose?: () => void }) {
     >
       <div className="flex items-center gap-3">
         {/* Isotipo brutalista tecnico */}
-        <div className="relative flex items-center justify-center w-10 h-10 rounded-none bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-[4px_4px_0px_var(--border-default)] flex-shrink-0 group overflow-hidden">
+        <div className="relative flex items-center justify-center w-10 h-10 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-sm flex-shrink-0 group overflow-hidden">
           <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-10 mix-blend-overlay"></div>
           <svg
             width="22"
@@ -353,11 +353,11 @@ function LogoObraPro({ onClose }: { onClose?: () => void }) {
             document.body.classList.toggle("sidebar-collapsed", !isCollapsed);
             try { localStorage.setItem("obrapro_sidebar_collapsed", String(!isCollapsed)); } catch {}
           }}
-          className="hidden lg:flex p-1.5 transition-colors rounded-none hover:bg-[var(--bg-subtle)]"
+          className="hidden lg:flex p-1.5 transition-colors rounded-2xl hover:bg-[var(--bg-subtle)]"
           style={{ color: "var(--text-muted)" }}
           onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text-primary)")}
           onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-muted)")}
-          title="Ocultar panel (como ChatGPT)"
+          title="Ocultar panel"
           id="btn-collapse-sidebar"
         >
           <ChevronLeft size={16} />
@@ -564,14 +564,14 @@ function MainNav({ onClose }: { onClose?: () => void }) {
               >
                 <div
                   className={cn(
-                    "relative flex items-center gap-3.5 px-4 py-3 rounded-none text-[13px] transition-all duration-300 overflow-hidden",
+                    "relative flex items-center gap-3.5 px-4 py-3 rounded-2xl text-[13px] transition-all duration-300 overflow-hidden",
                     active
                       ? "text-[var(--text-primary)] font-bold bg-gradient-to-r from-[var(--primary-muted)] to-transparent border border-[var(--primary-muted)]"
                       : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] border border-transparent hover:border-[var(--border-subtle)]",
                   )}
                 >
                   {active && (
-                    <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1.5 h-[50%] bg-[var(--primary)] rounded-none" />
+                    <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1.5 h-[50%] bg-[var(--primary)] rounded-2xl" />
                   )}
                   <item.icon
                     size={18}
@@ -600,7 +600,7 @@ function MainNav({ onClose }: { onClose?: () => void }) {
               <button
                 onClick={() => toggle(item.id)}
                 className={cn(
-                  "w-full flex items-center gap-3.5 px-4 py-3 rounded-none cursor-pointer transition-all duration-300 group",
+                  "w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl cursor-pointer transition-all duration-300 group",
                   groupActive
                     ? "text-[var(--text-primary)] bg-[var(--primary-muted)] font-bold shadow-sm"
                     : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]",
@@ -643,7 +643,7 @@ function MainNav({ onClose }: { onClose?: () => void }) {
                       >
                         <div
                           className={cn(
-                            "flex items-center gap-3 px-3 py-2.5 rounded-none text-[12px] transition-all duration-300",
+                            "flex items-center gap-3 px-3 py-2.5 rounded-2xl text-[12px] transition-all duration-300",
                             sa
                               ? "bg-[var(--primary-muted)] text-[var(--primary)] font-bold shadow-sm border border-[var(--primary-muted)]"
                               : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] border border-transparent",
@@ -724,7 +724,7 @@ function MainNav({ onClose }: { onClose?: () => void }) {
             <button
               onClick={() => setShowTheme(true)}
               title="Cambiar tema"
-              className="p-1.5 rounded-none transition-all duration-300 hover:bg-[var(--bg-subtle)] hover:shadow-none"
+              className="p-1.5 rounded-2xl transition-all duration-300 hover:bg-[var(--bg-subtle)] hover:shadow-none"
               style={{ color: "var(--text-muted)" }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.color = "var(--text-primary)";
@@ -861,7 +861,7 @@ export default function Sidebar() {
           "transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
           mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
           "w-[270px]",
-          "h-full rounded-none overflow-hidden border-r border-[var(--border-default)]",
+          "h-full rounded-2xl overflow-hidden border-r border-[var(--border-default)]",
           "shadow-none backdrop-blur-none",
           "",
         )}

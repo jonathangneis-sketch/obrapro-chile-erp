@@ -242,9 +242,21 @@ export async function enviarItemizadoAPresupuesto(
   // bloqueo F30-1) — leen todos de proyectos/{id}/presupuesto_partidas vía
   // presupuestoMaestroService. Sin este paso las partidas del itemizado
   // jamás llegaban al Presupuesto Maestro real ni eran facturables.
+  // ⚠ CORREGIDO 2026-09-16 — este reenvío se ejecuta cada vez que alguien
+  // resincroniza el itemizado con el Presupuesto Maestro, usando IDs
+  // deterministas (`it_${filaId}`) que SÍ pueden coincidir con una partida
+  // que ya existe y ya tiene avance físico registrado. Antes se mandaba
+  // `avancePct: 0` sin condición en cada reenvío, borrando ese avance con
+  // `merge: true` (que sí sobrescribe un valor explícito, aunque sea 0). Se
+  // consulta primero qué partidas ya existen para no volver a inicializarlas.
+  const partidasExistentes = new Set(
+    (await presupuestoMaestroService.listPartidas(proyectoId)).map((p) => p.id),
+  );
+
   let partidasEscritas = 0;
   for (const c of capitulos) {
     for (const p of c.partidas) {
+      const esNueva = !partidasExistentes.has(p.id);
       await presupuestoMaestroService.savePartida(proyectoId, {
         id: p.id,
         codigo: p.codigo,
@@ -254,7 +266,9 @@ export async function enviarItemizadoAPresupuesto(
         precioUnitario: p.precioUnitario,
         subtotal: p.totalNeto,
         itemId: "",
-        avancePct: 0,
+        // Solo se inicializa en 0 la PRIMERA vez — en un reenvío posterior
+        // se omite el campo para no pisar el avance físico ya registrado.
+        ...(esNueva ? { avancePct: 0 } : {}),
       });
       partidasEscritas++;
     }

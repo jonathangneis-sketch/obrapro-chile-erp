@@ -8,7 +8,24 @@ import {
   RATE_LIMIT_CONFIGS,
 } from "@/lib/infrastructure/rateLimiter";
 
-const resend = new Resend(process.env.RESEND_API_KEY || "re_123456789_dummy_for_build");
+/**
+ * Cliente de Resend, construido POR PETICIÓN y solo si hay clave real.
+ *
+ * Antes era `new Resend(process.env.RESEND_API_KEY || "re_123456789_dummy_for_build")`
+ * a nivel de módulo. La clave falsa estaba ahí para que el build no reventara,
+ * pero tenía un costo en operación: si `RESEND_API_KEY` faltaba en el entorno,
+ * el envío salía igual con una credencial inventada, Resend respondía 401, y
+ * en los logs quedaba un error de autenticación de Resend — que parece un
+ * problema del proveedor cuando en realidad es una variable sin configurar.
+ *
+ * Ahora la ausencia de clave se detecta antes de intentar nada y se registra
+ * como lo que es: un error de configuración de ESTE despliegue.
+ */
+function clienteResend(): Resend | null {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey || apiKey === "PENDIENTE") return null;
+  return new Resend(apiKey);
+}
 
 /**
  * SEGURIDAD — Prevención de enumeración de cuentas:
@@ -45,6 +62,20 @@ export async function POST(request: Request) {
     );
   }
   const cleanEmail = email.trim().toLowerCase();
+
+  const resend = clienteResend();
+  if (!resend) {
+    // No se genera el enlace siquiera: sin forma de enviarlo, hacerlo solo
+    // dejaría un token de recuperación válido flotando sin destinatario.
+    console.error(
+      "[Reset Password API] RESEND_API_KEY no está configurada en este entorno: " +
+        "la recuperación de contraseña está inoperativa hasta que se configure.",
+    );
+    return NextResponse.json(
+      { error: "No se pudo procesar la solicitud. Intenta más tarde." },
+      { status: 500 },
+    );
+  }
 
   try {
     const link = await adminAuth().generatePasswordResetLink(cleanEmail);

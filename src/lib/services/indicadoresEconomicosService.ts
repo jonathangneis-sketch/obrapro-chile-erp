@@ -1,0 +1,127 @@
+/**
+ * OBRAPRO CHILE — Indicadores Económicos de Chile, historizados
+ *
+ * Reemplaza dos cosas que existían por separado y no se hablaban entre sí:
+ *   1. `src/lib/precios/indicadoresChile.ts` — traía la UF/UTM "de hoy" en
+ *      vivo desde mindicador.cl, pero solo servía para el instante en que se
+ *      llamaba. Si una liquidación de un período PASADO se recalculaba, usaba
+ *      la UF de HOY, no la del período — auditoría 2026-09-16.
+ *   2. `dashboard/configuracion/parametros` — un formulario donde alguien
+ *      escribía la UF/UTM a mano. Nadie más en el código leía esos datos
+ *      (`ConfiguracionRepository.getParametros` solo lo llama esa misma
+ *      página): el valor tecleado no llegaba a ningún cálculo real.
+ *
+ * Este servicio es la ÚNICA fuente de verdad para UF/UTM en cálculos de
+ * RRHH/Previred de aquí en adelante. Los valores se escriben UNA vez al día
+ * por el cron `/api/cron/indicadores-chile` (Admin SDK — el cliente nunca
+ * escribe esta colección, ver firestore.rules) y se leen por fecha o por
+ * período. Nadie vuelve a escribir un valor a mano.
+ *
+ * Colección: `indicadores_economicos_chile/{YYYY-MM-DD}`
+ *   { uf, utm, usd, eur, ipc, fuente, actualizadoEn }
+ * La UTM es mensual por definición (Art. 43 LIR / Código Tributario): el
+ * mismo valor se repite en todos los días de un mes calendario. Guardarla
+ * dentro del doc diario evita una segunda colección y una segunda consulta
+ * para algo que en la práctica siempre se pide junto con la UF del día.
+ */
+
+import { db, isFirebaseReady } from "@/lib/firebase";
+import { doc, getDoc } from "firebase/firestore";
+import { UTM_VIGENTE } from "@/lib/domain/hr/previredIndicadores";
+import { formatFechaISO, ultimoDiaDelPeriodo } from "@/lib/domain/hr/fechaIndicadorPeriodo";
+
+export const COL_INDICADORES = "indicadores_economicos_chile";
+
+export interface IndicadorDiarioChile {
+  fecha: string; // YYYY-MM-DD
+  uf: number;
+  utm: number;
+  usd: number;
+  eur: number;
+  ipc: number;
+  fuente: string;
+  actualizadoEn: string; // ISO datetime de cuándo el cron lo escribió
+}
+
+/** Fallback si Firestore no tiene ningún dato — nunca debería usarse en
+ *  operación normal salvo el primer día antes de la primera corrida del
+ *  cron. Deja rastro explícito en consola para que no pase inadvertido. */
+function fallbackConAdvertencia(fecha: string): IndicadorDiarioChile {
+  console.warn(
+    `[indicadoresEconomicosService] Sin dato histórico para ${fecha} — usando ` +
+      `fallback UTM_VIGENTE (${UTM_VIGENTE}). Esto no debería pasar si el cron ` +
+      `/api/cron/indicadores-chile está corriendo: revisar logs de Vercel Cron.`,
+  );
+  return {
+    fecha,
+    uf: 0,
+    utm: UTM_VIGENTE,
+    usd: 0,
+    eur: 0,
+    ipc: 0,
+    fuente: "fallback-local (sin dato histórico)",
+    actualizadoEn: new Date().toISOString(),
+  };
+}
+
+export const indicadoresEconomicosService = {
+  /**
+   * Indicador del día exacto. Si no existe el doc de esa fecha (fin de
+   * semana en que el cron no corrió, feriado, o gap), retrocede hasta 5 días
+   * buscando el último valor conocido — la UF no varía tanto día a día como
+   * para que esto introduzca un error material, y es preferible a un `throw`
+   * duro en medio de un cierre de nómina.
+   */
+  async getDelDia(fecha: string): Promise<IndicadorDiarioChile | null> {
+    if (!isFirebaseReady) return null;
+    let cursor = new Date(fecha + "T00:00:00Z");
+    for (let intento = 0; intento < 6; intento++) {
+      const key = formatFechaISO(cursor);
+      try {
+        const snap = await getDoc(doc(db, COL_INDICADORES, key));
+        if (snap.exists()) return snap.data() as IndicadorDiarioChile;
+      } catch (e) {
+        console.error(`[indicadoresEconomicosService] Error leyendo ${key}:`, e);
+      }
+      cursor = new Date(cursor.getTime() - 24 * 60 * 60 * 1000);
+    }
+    return null;
+  },
+
+  /** Indicador de hoy (con el mismo retroceso de resiliencia que getDelDia). */
+  async getHoy(): Promise<IndicadorDiarioChile | null> {
+    return this.getDelDia(formatFechaISO(new Date()));
+  },
+
+  /**
+   * UF y UTM vigentes para un período de remuneración "YYYY-MM" — la UF que
+   * corresponde usar es la del último día del mes del período (convención
+   * estándar de liquidación de sueldo en Chile para aplicar topes
+   * imponibles), y la UTM es la de ese mismo mes (constante durante todo el
+   * mes). Usar SIEMPRE esto para calcular o recalcular una liquidación de un
+   * período — nunca el valor de "hoy" salvo que el período sea el actual.
+   */
+  async getDelPeriodo(
+    periodo: string,
+  ): Promise<{ uf: number; utm: number; fuente: string } | null> {
+    const fechaCorte = formatFechaISO(ultimoDiaDelPeriodo(periodo));
+    const indicador = await this.getDelDia(fechaCorte);
+    if (!indicador) return null;
+    return { uf: indicador.uf, utm: indicador.utm, fuente: indicador.fuente };
+  },
+
+  /**
+   * Igual que `getDelPeriodo`, pero nunca retorna `null`: si no hay dato
+   * histórico cae al fallback documentado (UTM fija, UF en 0 — el llamador
+   * de UF debe seguir bloqueando el cálculo si recibe 0, como ya hacía
+   * antes; nunca se inventa un valor de UF).
+   */
+  async getDelPeriodoOFallback(
+    periodo: string,
+  ): Promise<{ uf: number; utm: number; fuente: string }> {
+    const encontrado = await this.getDelPeriodo(periodo);
+    if (encontrado) return encontrado;
+    const fecha = formatFechaISO(ultimoDiaDelPeriodo(periodo));
+    return fallbackConAdvertencia(fecha);
+  },
+};

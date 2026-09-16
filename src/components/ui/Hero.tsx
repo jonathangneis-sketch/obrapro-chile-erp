@@ -20,15 +20,15 @@ function BlueprintCorner({ position }: { position: "tl" | "tr" | "bl" | "br" }) 
   return (
     <div className={`absolute ${corners[position]} w-8 h-8 pointer-events-none`}>
       <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-        <path d="M2 30 L2 2 L30 2" stroke="#C4783A" strokeWidth="1.5" opacity="0.6" />
-        <circle cx="2" cy="2" r="2" fill="#C4783A" opacity="0.6" />
+        <path d="M2 30 L2 2 L30 2" stroke="#FF6B2B" strokeWidth="1.5" opacity="0.6" />
+        <circle cx="2" cy="2" r="2" fill="#FF6B2B" opacity="0.6" />
       </svg>
     </div>
   )
 }
 
 // Etiqueta técnica estilo anotación de plano
-function TechBadge({ label, value, color = "#C4783A" }: { label: string; value: string; color?: string }) {
+function TechBadge({ label, value, color = "#FF6B2B" }: { label: string; value: string; color?: string }) {
   return (
     <div
       className="flex flex-col items-center"
@@ -57,7 +57,7 @@ export function Hero() {
   return (
     <section
       className="relative flex flex-col justify-center px-4 overflow-hidden min-h-[100dvh]"
-      style={{ background: "#1A1815" }}
+      style={{ background: "#111827" }}
     >
       {/* === FONDO: Foto de concreto =========================================== */}
       <div className="absolute inset-0 z-0">
@@ -80,7 +80,7 @@ export function Hero() {
         {/* Gradiente inferior para blend con la siguiente sección */}
         <div
           className="absolute bottom-0 left-0 right-0 h-48"
-          style={{ background: "linear-gradient(to top, #1A1815, transparent)" }}
+          style={{ background: "linear-gradient(to top, #111827, transparent)" }}
         />
       </div>
 
@@ -100,7 +100,7 @@ export function Hero() {
         className="absolute top-0 left-0 right-0 h-[3px] z-10"
         style={{
           background:
-            "repeating-linear-gradient(90deg, #C4783A 0px, #C4783A 32px, #1A1815 32px, #1A1815 64px)",
+            "repeating-linear-gradient(90deg, #FF6B2B 0px, #FF6B2B 32px, #111827 32px, #111827 64px)",
         }}
       />
 
@@ -118,7 +118,7 @@ export function Hero() {
           className="text-[9px] font-bold tracking-[0.25em] uppercase"
           style={{ color: "rgba(196,120,58,0.45)", fontFamily: "monospace" }}
         >
-          REF: OBR-2025-CL · ERP v3.1
+          REF: OBRAPRO-CL · GESTIÓN INTEGRAL
         </span>
       </div>
       <div className="absolute top-8 right-8 z-10 pointer-events-none text-right">
@@ -126,7 +126,7 @@ export function Hero() {
           className="text-[9px] font-bold tracking-[0.2em] uppercase"
           style={{ color: "rgba(255,255,255,0.2)", fontFamily: "monospace" }}
         >
-          ESCALA 1:1 · SISTEMA INTEGRAL
+          ESCALA 1:1 · CICLO COMPLETO DE OBRA
         </span>
       </div>
 
@@ -141,18 +141,18 @@ export function Hero() {
             transition={{ duration: 0.7, ease: EASE }}
           >
             <div
-              className="mb-8 inline-flex items-center gap-3 px-4 py-2 rounded-none"
+              className="mb-8 inline-flex items-center gap-3 px-4 py-2 rounded-2xl"
               style={{
                 background: "rgba(196,120,58,0.12)",
                 border: "1px solid rgba(196,120,58,0.35)",
               }}
             >
-              <HardHat size={13} style={{ color: "#C4783A" }} />
+              <HardHat size={13} style={{ color: "#FF6B2B" }} />
               <span
                 className="text-[11px] uppercase tracking-[0.22em] font-bold"
-                style={{ color: "#C4783A", fontFamily: "monospace" }}
+                style={{ color: "#FF6B2B", fontFamily: "monospace" }}
               >
-                ERP · Constructoras Chilenas
+                ERP Integral · Constructoras Chilenas
               </span>
             </div>
           </motion.div>
@@ -163,17 +163,17 @@ export function Hero() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.85, ease: EASE, delay: 0.1 }}
             className="font-black tracking-tight mb-6 leading-[1.0]"
-            style={{ fontSize: "clamp(2.5rem, 5vw, 4.5rem)", color: "#C8BFB5" }}
+            style={{ fontSize: "clamp(2.5rem, 5vw, 4.5rem)", color: "#F4F6F9" }}
           >
-            Construye con
+            Construye de cero
             <br />
             <span
               style={{
-                color: "#C4783A",
+                color: "#FF6B2B",
                 WebkitTextStroke: "0px",
               }}
             >
-              control total.
+              a la entrega de llaves.
             </span>
           </motion.h1>
 
@@ -185,7 +185,7 @@ export function Hero() {
             className="text-[17px] md:text-[19px] mb-10 max-w-[52ch] leading-relaxed"
             style={{ color: "rgba(200,191,181,0.7)" }}
           >
-            Sistema ERP diseñado para constructoras chilenas. Centraliza presupuestos APU, control de terreno, RRHH y normativa NCh en un solo lugar.{" "}
+            Sistema de gestión integral para constructoras chilenas: une estudio, terreno, RRHH, finanzas y normativa NCh en una sola plataforma, desde el primer plano hasta el cierre de obra.{" "}
             <span className="font-semibold" style={{ color: "rgba(200,191,181,0.9)" }}>Sin Excel. Sin carpetas. Sin sorpresas.</span>
           </motion.p>
 
@@ -194,11 +194,11 @@ export function Hero() {
             initial={reduce ? { opacity: 1 } : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease: EASE, delay: 0.25 }}
-            className="flex items-center gap-8 mb-10"
+            className="flex flex-wrap items-center gap-6 sm:gap-8 mb-10"
           >
-            <TechBadge label="Desviación" value="−18%" color="#8B7A65" />
-            <TechBadge label="Constructoras" value="+200" color="#8B7A65" />
-            <TechBadge label="Normativa" value="100%" color="#C4783A" />
+            <TechBadge label="Alcance" value="Estudio → Llave en mano" color="#6B7280" />
+            <TechBadge label="Normativa" value="RIC · RIDAA · NCh433" color="#FF6B2B" />
+            <TechBadge label="Gestión" value="Obra + RRHH + Finanzas" color="#6B7280" />
           </motion.div>
 
           {/* CTAs */}
@@ -210,10 +210,10 @@ export function Hero() {
           >
             <button
               onClick={() => setIsDemoModalOpen(true)}
-              className="group inline-flex items-center justify-center gap-3 text-[15px] font-bold px-8 py-4 rounded-none overflow-hidden transition-all duration-300 hover:brightness-110 active:scale-[0.98]"
+              className="group inline-flex items-center justify-center gap-3 text-[15px] font-bold px-8 py-4 rounded-2xl overflow-hidden transition-all duration-300 hover:brightness-110 active:scale-[0.98]"
               style={{
-                background: "#C4783A",
-                color: "#1A1815",
+                background: "#FF6B2B",
+                color: "#111827",
                 boxShadow: "0 0 0 1px rgba(196,120,58,0.5), 0 8px 32px rgba(196,120,58,0.25)",
               }}
             >
@@ -227,7 +227,7 @@ export function Hero() {
 
             <Link
               href="/login"
-              className="inline-flex items-center justify-center gap-3 text-[14px] font-semibold px-8 py-4 rounded-none transition-all duration-300 hover:bg-[#C8BFB5]/10"
+              className="inline-flex items-center justify-center gap-3 text-[14px] font-semibold px-8 py-4 rounded-2xl transition-all duration-300 hover:bg-[#F4F6F9]/10"
               style={{
                 background: "rgba(200,191,181,0.06)",
                 border: "1px solid rgba(200,191,181,0.2)",

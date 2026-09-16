@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   X, Map, Clock, Users, UploadCloud, Copy, ArrowRight,
@@ -8,13 +8,14 @@ import {
   CheckSquare, ShieldCheck, Calculator, AlertTriangle,
   ClipboardList, CreditCard, MessageSquare, BarChart2,
   TrendingUp, FileText, Target, Info, Plus, ChevronRight,
-  AlertOctagon, Star,
+  AlertOctagon, Star, Loader2, XCircle, RefreshCw,
 } from "lucide-react";
 import {
   Oportunidad,
   EtapaLicitacion,
   useLicitacionesStore,
 } from "@/lib/stores/useLicitacionesStore";
+import { useAuth } from "@/contexts/AuthContext";
 import SimuladorPrecio from "./SimuladorPrecio";
 import GarantiasPanel from "./GarantiasPanel";
 import TareasPanel from "./TareasPanel";
@@ -61,16 +62,73 @@ function diasHasta(fechaISO: string): number {
 }
 
 // ─── TAB: AUDITOR IA ─────────────────────────────────────────────────────────
+/**
+ * ⚠ CORREGIDO 2026-09-16 — auditoría del módulo de licitaciones vs.
+ * LicitaLab/LicitaBien: esta pestaña mostraba un `resumen`/`redFlags`
+ * PLANTILLA cuando `op.resumenIA`/`op.redFlags` venían vacíos, y el
+ * checklist de "Habilitantes" era una lista estática que jamás leía la
+ * licitación real — es decir, se mostraba como "Análisis LIA" un contenido
+ * que no analizaba nada. Ahora: si la licitación no tiene análisis IA real
+ * (`op.analisisIA`), se muestra un estado vacío honesto con el flujo para
+ * subir el PDF de bases y generarlo de verdad (ver
+ * /api/licitaciones/analizar-bases + licitacionBasesAiService.ts). La API
+ * pública de Mercado Público no expone los archivos de una licitación, por
+ * eso el PDF lo sube el usuario (lo descarga de mercadopublico.cl).
+ */
 function TabAuditor({ op }: { op: Oportunidad }) {
-  const redFlags = op.redFlags || [
-    "Garantía de seriedad ≥ 5% — Verificar capital disponible",
-    "Plazo de ejecución ≤ 60 días — Riesgo constructivo alto",
-    "Requiere Registro MOP vigente — Verificar categoría",
-  ];
+  const { user } = useAuth();
+  const { updateOportunidad } = useLicitacionesStore();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [analizando, setAnalizando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const resumen =
-    op.resumenIA ||
-    `La licitación ${op.id} requiere la ejecución de obras en la ${op.region}. El mandante (${op.organismo}) solicita experiencia mínima demostrable en obras similares. Se exige personal clave con título profesional. El plazo de ejecución es contractual y sujeto a multas por atraso (tipicamente 5 UTM/día). La garantía de seriedad de la oferta equivale al 5% del presupuesto referencial.`;
+  const tieneAnalisis = !!op.analisisIA;
+
+  const handleFile = async (file: File | null | undefined, forzar = false) => {
+    if (!file) return;
+    if (!user) {
+      setError("Debes iniciar sesión para analizar bases.");
+      return;
+    }
+    if (file.type !== "application/pdf") {
+      setError("Solo se aceptan archivos PDF.");
+      return;
+    }
+    setError(null);
+    setAnalizando(true);
+    try {
+      const idToken = await user.getIdToken();
+      const formData = new FormData();
+      formData.append("licitacionId", op.id);
+      formData.append("file", file);
+      if (forzar) formData.append("forzar", "true");
+
+      const res = await fetch("/api/licitaciones/analizar-bases", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${idToken}` },
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "No se pudo analizar el PDF.");
+      }
+      updateOportunidad(op.id, {
+        resumenIA: data.analisis.resumenIA,
+        redFlags: data.analisis.redFlags,
+        habilitantes: data.analisis.habilitantes,
+        ...(data.analisis.criteriosEvaluacion?.length > 0
+          ? { criteriosEvaluacion: data.analisis.criteriosEvaluacion }
+          : {}),
+        ...(data.analisisIA ? { analisisIA: data.analisisIA } : {}),
+        basesExtraidas: true,
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error al analizar el PDF.");
+    } finally {
+      setAnalizando(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
@@ -84,9 +142,11 @@ function TabAuditor({ op }: { op: Oportunidad }) {
             <Zap size={20} />
           </div>
           <div>
-            <h3 className="text-white font-black text-base">Análisis LIA</h3>
+            <h3 className="text-white font-black text-base">Análisis IA de Bases</h3>
             <p className="text-violet-200/60 text-[11px] font-mono">
-              Bases Técnicas y Administrativas Procesadas
+              {tieneAnalisis
+                ? `Generado ${new Date(op.analisisIA!.generadoEn).toLocaleString("es-CL", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}`
+                : "Aún no se han analizado las bases de esta licitación"}
             </p>
           </div>
           <div className="ml-auto flex items-center gap-2 bg-emerald-500/10 px-3 py-1.5 rounded-full border border-emerald-500/20">
@@ -97,13 +157,55 @@ function TabAuditor({ op }: { op: Oportunidad }) {
           </div>
         </div>
 
+        {/* Subir / re-analizar bases */}
+        <div className="relative z-10 mb-4">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/pdf"
+            className="hidden"
+            onChange={(e) => handleFile(e.target.files?.[0], tieneAnalisis)}
+          />
+          <button
+            type="button"
+            disabled={analizando}
+            onClick={() => fileInputRef.current?.click()}
+            className="w-full flex items-center justify-center gap-2 border border-dashed border-violet-500/40 hover:border-violet-400 bg-violet-500/5 hover:bg-violet-500/10 rounded-xl py-3 text-xs font-bold text-violet-300 transition-colors disabled:opacity-60"
+          >
+            {analizando ? (
+              <>
+                <Loader2 size={14} className="animate-spin" /> Analizando bases con IA…
+              </>
+            ) : tieneAnalisis ? (
+              <>
+                <RefreshCw size={14} /> Volver a analizar (subir otro PDF)
+              </>
+            ) : (
+              <>
+                <UploadCloud size={14} /> Subir PDF de bases (descargado de mercadopublico.cl)
+              </>
+            )}
+          </button>
+          {error && (
+            <p className="text-[11px] text-rose-400 mt-2 flex items-center gap-1.5">
+              <XCircle size={12} className="shrink-0" /> {error}
+            </p>
+          )}
+        </div>
+
         <div className="space-y-4 relative z-10">
           {/* Resumen ejecutivo */}
           <div className="bg-white/5 border border-white/10 rounded-xl p-4">
             <h4 className="text-[10px] font-bold text-violet-300 uppercase tracking-[0.2em] mb-2 flex items-center gap-2">
               <BookOpen size={11} /> Resumen Ejecutivo
             </h4>
-            <p className="text-sm text-zinc-300 leading-relaxed">{resumen}</p>
+            {op.resumenIA ? (
+              <p className="text-sm text-zinc-300 leading-relaxed">{op.resumenIA}</p>
+            ) : (
+              <p className="text-xs text-zinc-500 italic">
+                Sube el PDF de bases para generar un resumen real de esta licitación.
+              </p>
+            )}
           </div>
 
           {/* Grid habilitantes vs alertas */}
@@ -112,24 +214,47 @@ function TabAuditor({ op }: { op: Oportunidad }) {
               <h4 className="text-[10px] font-bold text-emerald-400 uppercase tracking-[0.2em] mb-3 flex items-center gap-2">
                 <CheckCircle size={11} /> Habilitantes
               </h4>
-              <ul className="text-xs text-zinc-300 space-y-2">
-                <li className="flex gap-2"><span className="text-emerald-500 mt-0.5">●</span> F30-1 Vigente</li>
-                <li className="flex gap-2"><span className="text-emerald-500 mt-0.5">●</span> Capacidad Económica OK</li>
-                <li className="flex gap-2"><span className="text-amber-400 mt-0.5">●</span> Patente Municipal (verificar)</li>
-                <li className="flex gap-2"><span className="text-emerald-500 mt-0.5">●</span> Vigencia Sociedad al día</li>
-              </ul>
+              {op.habilitantes && op.habilitantes.length > 0 ? (
+                <ul className="text-xs text-zinc-300 space-y-2">
+                  {op.habilitantes.map((h, i) => (
+                    <li key={i} className="flex gap-2">
+                      <span
+                        className={`mt-0.5 shrink-0 ${
+                          h.cumple === true
+                            ? "text-emerald-500"
+                            : h.cumple === false
+                            ? "text-rose-400"
+                            : "text-amber-400"
+                        }`}
+                      >
+                        {h.cumple === true ? "●" : h.cumple === false ? "✕" : "?"}
+                      </span>
+                      <span>
+                        {h.item}
+                        {h.nota && <span className="text-zinc-500"> — {h.nota}</span>}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-xs text-zinc-500 italic">Sin bases analizadas aún.</p>
+              )}
             </div>
             <div className="bg-rose-950/20 border border-rose-900/30 rounded-xl p-4">
               <h4 className="text-[10px] font-bold text-rose-400 uppercase tracking-[0.2em] mb-3 flex items-center gap-2">
                 <ShieldAlert size={11} /> Red Flags
               </h4>
-              <ul className="text-xs text-zinc-300 space-y-2">
-                {redFlags.map((f, i) => (
-                  <li key={i} className="flex gap-2">
-                    <span className="text-rose-400 mt-0.5 shrink-0">⚠</span> {f}
-                  </li>
-                ))}
-              </ul>
+              {op.redFlags && op.redFlags.length > 0 ? (
+                <ul className="text-xs text-zinc-300 space-y-2">
+                  {op.redFlags.map((f, i) => (
+                    <li key={i} className="flex gap-2">
+                      <span className="text-rose-400 mt-0.5 shrink-0">⚠</span> {f}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-xs text-zinc-500 italic">Sin bases analizadas aún.</p>
+              )}
             </div>
           </div>
 
@@ -334,6 +459,10 @@ function TabChecklist({ op }: { op: Oportunidad }) {
         </div>
         <p className="text-[10px] text-zinc-400 mt-1">
           {checked.size} de {total} documentos confirmados
+        </p>
+        <p className="text-[10px] text-zinc-400 mt-2 italic">
+          Checklist genérico de referencia (no específico de estas bases). Para el checklist
+          real generado desde el PDF de bases, sube el documento en la pestaña &quot;Auditor IA&quot;.
         </p>
       </div>
 

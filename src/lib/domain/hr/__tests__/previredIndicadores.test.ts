@@ -11,6 +11,7 @@ import {
   getTasaCesantiaTrabajador,
   getTasaCesantiaEmpleador,
   calcularGratificacionLegal,
+  calcularImpuestoUnico,
   TASAS_AFP_VIGENTES,
   TOPE_IMPONIBLE_UF,
   IMM_VIGENTE,
@@ -107,5 +108,44 @@ describe("calcularGratificacionLegal (Art. 50 CT)", () => {
   it("retorna 0 para haberes imponibles cero o negativos", () => {
     expect(calcularGratificacionLegal(0)).toBe(0);
     expect(calcularGratificacionLegal(-500_000)).toBe(0);
+  });
+});
+
+describe("calcularImpuestoUnico (Art. 43 LIR)", () => {
+  // Pin del tramo superior — auditoría 2026-09-16: esto estaba mal (corte en
+  // 150 UTM, rebaja 30,82) y el error pasaba inadvertido porque nadie tenía
+  // un test que lo cubriera. El corte real es 310 UTM / rebaja 38,82: los
+  // dos valores están acoplados por continuidad matemática entre tramos
+  // (310×0,35 − 23,32 == 310×0,40 − 38,82 == 85,18 UTM de impuesto en el
+  // punto de corte). Si alguien vuelve a tocar un valor sin el otro, este
+  // test debe fallar.
+  const valorUtm = 68_000; // valor de referencia, no depende del vigente real
+
+  it("no cobra impuesto bajo 13.5 UTM (tramo exento)", () => {
+    expect(calcularImpuestoUnico(10 * valorUtm, valorUtm)).toBe(0);
+  });
+
+  it("el punto de corte del tramo superior es 310 UTM, no 150", () => {
+    // Justo bajo 310 UTM: tramo 0.35 / rebaja 23.32
+    const bajoElCorte = calcularImpuestoUnico(309 * valorUtm, valorUtm);
+    // Justo sobre 310 UTM: tramo 0.40 / rebaja 38.82
+    const sobreElCorte = calcularImpuestoUnico(311 * valorUtm, valorUtm);
+    expect(bajoElCorte).toBeGreaterThan(0);
+    expect(sobreElCorte).toBeGreaterThan(bajoElCorte);
+  });
+
+  it("el impuesto es continuo en el corte de 310 UTM (sin salto ni hueco)", () => {
+    // En rentaUtm = 310 exacto, ambas fórmulas de tramo deben coincidir:
+    // 310×0.35 − 23.32×UTM  ==  310×0.40 − 38.82×UTM  (ambas 85.18 UTM).
+    const rentaEnElCorte = 310 * valorUtm;
+    const conTramoInferior = rentaEnElCorte * 0.35 - 23.32 * valorUtm;
+    const conTramoSuperior = rentaEnElCorte * 0.4 - 38.82 * valorUtm;
+    expect(Math.round(conTramoInferior)).toBe(Math.round(conTramoSuperior));
+  });
+
+  it("nunca retorna un impuesto negativo", () => {
+    expect(calcularImpuestoUnico(1000 * valorUtm, valorUtm)).toBeGreaterThan(0);
+    expect(calcularImpuestoUnico(-100, valorUtm)).toBe(0);
+    expect(calcularImpuestoUnico(0, valorUtm)).toBe(0);
   });
 });

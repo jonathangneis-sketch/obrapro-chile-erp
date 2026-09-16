@@ -18,6 +18,7 @@ import type { ItemLiquidacion, TipoItemLiquidacion } from "@/lib/domain/hr/items
 import type { EstadoLiquidacion } from "@/lib/domain/hr/remuneracionesTypes";
 import type { ResumenPeriodoAsistencia } from "@/lib/domain/hr/conciliacionJornada";
 import { rrhhApplicationService } from "@/lib/services/rrhhApplicationService";
+import { indicadoresEconomicosService } from "@/lib/services/indicadoresEconomicosService";
 
 const fmt = (n: number) =>
   new Intl.NumberFormat("es-CL", {
@@ -167,8 +168,24 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
   const [form, setForm] = useState<LiquidacionFormState>({ ...initialForm, diasTrabajados: 30, diasSinCotizar: 0, montoRebajado: false });
   const [mounted, setMounted] = useState(false);
   const [asistenciaPeriodo, setAsistenciaPeriodo] = useState<EstadoAsistenciaPeriodo>(ASISTENCIA_PERIODO_INICIAL);
+  // UF/UTM del PERÍODO seleccionado (form.periodo), no de hoy — auditoría
+  // 2026-09-16: emitir o recalcular la liquidación de un mes pasado usaba la
+  // UF del día en que se apretaba el botón, no la del período, y la UTM del
+  // impuesto único nunca se pasaba (siempre caía al fallback fijo del motor).
+  const [indicadorPeriodo, setIndicadorPeriodo] = useState<{ uf: number; utm: number } | null>(null);
 
   useEffect(() => setMounted(true), []);
+
+  useEffect(() => {
+    if (!isOpen || !form.periodo) return;
+    let cancelado = false;
+    indicadoresEconomicosService.getDelPeriodoOFallback(form.periodo).then((ind) => {
+      if (!cancelado) setIndicadorPeriodo({ uf: ind.uf, utm: ind.utm });
+    });
+    return () => {
+      cancelado = true;
+    };
+  }, [isOpen, form.periodo]);
   useEffect(() => {
     if (isOpen) {
       setForm({ ...initialForm, diasTrabajados: 30, diasSinCotizar: 0, montoRebajado: false });
@@ -253,6 +270,10 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
 
   const tasaAFPInfo = getTasaAFP(form.afp);
   const tasaCesantiaTrabajador = getTasaCesantiaTrabajador(form.tipoContrato);
+  // Único valor de UF que se usa de acá para abajo (cálculo, aviso de "no
+  // disponible" y el texto de la boleta) — así nunca queda una pantalla
+  // mostrando un valor y el cálculo usando otro.
+  const valorUFEfectivo = indicadorPeriodo?.uf || valorUF || 0;
   const calc = calcularLiquidacionCompleta({
     sueldoBase: form.sueldoBase,
     diasTrabajados: form.diasTrabajados,
@@ -263,7 +284,11 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
     itemsDescuentosAdicionales: form.itemsDescuentosAdicionales,
     tasaAFP: tasaAFPInfo,
     tipoContrato: form.tipoContrato,
-    valorUF: valorUF || 0, // El modal debe bloquear antes si es 0
+    // UF del período seleccionado si ya se cargó; si no, cae al valor "de
+    // hoy" que trae el padre mientras carga — el modal bloquea el envío
+    // antes si termina en 0 (ver el `disabled` del botón más abajo).
+    valorUF: valorUFEfectivo,
+    utmVigente: indicadorPeriodo?.utm,
     tasaMutualAdicional: form.tasaMutualAdicional,
     afiliadaCCAF: form.afiliadaCCAF,
     tasaCCAF: form.tasaCCAF,
@@ -627,7 +652,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                   <div className="mt-8 pt-6 border-t-2 border-[var(--primary)]/20 flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
                       <span className="text-xl md:text-2xl font-black tracking-tight text-[var(--text-primary)]">LÍQUIDO A PAGAR</span>
-                      {valorUF && <p className="text-[11px] font-bold text-[var(--text-muted)] mt-1">Valores UF utilizados: {fmt(valorUF)}</p>}
+                      {valorUFEfectivo > 0 && <p className="text-[11px] font-bold text-[var(--text-muted)] mt-1">UF del período {form.periodo || "actual"}: {fmt(valorUFEfectivo)}</p>}
                     </div>
                     <span className="text-4xl font-black font-sora text-emerald-500 tracking-tight">{fmt(calc.alcanceLiquido)}</span>
                   </div>
@@ -647,7 +672,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
               </button>
               
               <div className="flex items-center gap-3">
-                {!valorUF && (
+                {!valorUFEfectivo && (
                   <span className="text-xs font-semibold text-rose-500 mr-2 flex items-center gap-1">
                     <ShieldAlert size={14} /> UF no disponible — recarga la página
                   </span>
@@ -655,7 +680,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                 <button
                   type="button"
                   onClick={handleSubmit}
-                  disabled={saving || !valorUF || !form.trabajadorId || !tasaAFPInfo}
+                  disabled={saving || !valorUFEfectivo || !form.trabajadorId || !tasaAFPInfo}
                   className="px-8 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-bold rounded-xl shadow-[0_4px_12px_rgba(37,99,235,0.2)] hover:shadow-[0_4px_16px_rgba(37,99,235,0.3)] transition-all flex items-center gap-2"
                 >
                   {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}

@@ -24,7 +24,6 @@ import {
   type FilaPreviredInput,
 } from "@/lib/domain/hr/previredArchivo";
 import { resolverContratoVigentePorPeriodo } from "@/lib/domain/hr/contratoVigente";
-import { obtenerIndicadoresChile } from "@/lib/precios/indicadoresChile";
 
 /**
  * OBRAPRO CHILE — Generador REAL del archivo Previred (105 columnas).
@@ -101,11 +100,20 @@ export class PreviredService {
    * @param periodo Formato "YYYY-MM"
    * @param fuente Origen de los datos (ver `FuenteDatosPrevired`). La ruta de
    *   servidor inyecta el repositorio con Admin SDK.
+   * @param valorUF UF vigente del PERÍODO que se declara (no la de "hoy") —
+   *   ver `indicadoresEconomicosAdminService.getDelPeriodo(periodo)`. Se
+   *   recibe ya resuelta en vez de buscarla acá adentro: este método no sabe
+   *   si corre en un contexto con SDK cliente o Admin SDK, y las reglas de
+   *   Firestore de `indicadores_economicos_chile` solo permiten leer con
+   *   sesión de usuario autenticada — un proceso de servidor puro (como la
+   *   ruta que llama a este método) no la tiene. Ver
+   *   src/lib/services/indicadoresEconomicosAdminService.ts.
    */
   static async generarArchivoCSV(
     orgId: string,
     periodo: string,
     fuente: FuenteDatosPrevired,
+    valorUF: number,
   ): Promise<ResultadoArchivoPrevired> {
     const todasDelPeriodo = await fuente.listLiquidacionesPorPeriodo(orgId, periodo);
 
@@ -138,27 +146,22 @@ export class PreviredService {
     }
 
     /**
-     * ⚠ CORREGIDO 07-ago-2026 — antes esto era "best-effort": si
-     * mindicador.cl no respondía se seguía adelante con `valorUF = null`, y
-     * más abajo el cálculo caía a `base` SIN TOPE. Se mantiene el mismo
-     * comportamiento estricto tras la reescritura de 2026-08-21.
+     * ⚠ CORREGIDO 07-ago-2026, y de nuevo 2026-09-16 — antes esto era
+     * "best-effort": si mindicador.cl no respondía se seguía adelante con
+     * `valorUF = null`, y más abajo el cálculo caía a `base` SIN TOPE. Sigue
+     * siendo estricto: sin una UF válida del PERÍODO que se declara, no se
+     * genera el archivo. La diferencia con la versión anterior es que ya no
+     * se pide "la UF de hoy" en vivo acá adentro — se recibe como parámetro,
+     * resuelta por el llamador contra el historial del período (ver
+     * `indicadoresEconomicosAdminService`), que es la UF correcta a declarar
+     * aunque el archivo se genere días o semanas después de cerrado el mes.
      */
-    let valorUF: number;
-    try {
-      valorUF = (await obtenerIndicadoresChile()).uf;
-    } catch (e) {
-      console.error("[PreviredService] No se pudo obtener la UF del día:", e);
-      throw new Error(
-        "No se pudo obtener el valor de la UF, necesario para aplicar los topes " +
-          "imponibles legales (90 UF / 135,2 UF). No se genera el archivo: sin la UF " +
-          "las cotizaciones de las rentas altas quedarían mal calculadas. " +
-          "Reintenta en unos minutos.",
-      );
-    }
     if (!valorUF || valorUF <= 0) {
       throw new Error(
-        "El valor de la UF obtenido no es válido. No se genera el archivo Previred " +
-          "para no emitir cotizaciones mal calculadas.",
+        `No hay un valor de UF válido para el período ${periodo}. No se genera el ` +
+          "archivo Previred para no emitir cotizaciones mal calculadas. Si el período " +
+          "es reciente, puede que el cron de indicadores económicos todavía no lo haya " +
+          "capturado — reintenta en unas horas o revisa /api/cron/indicadores-chile.",
       );
     }
 

@@ -4,12 +4,11 @@ import { toast } from "sonner";
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { configuracionRepository } from "@/lib/repositories/ConfiguracionRepository";
-import { Settings2, Calculator, Save } from "lucide-react";
+import { indicadoresEconomicosService, type IndicadorDiarioChile } from "@/lib/services/indicadoresEconomicosService";
+import { Settings2, Calculator, Save, RefreshCw } from "lucide-react";
 
 interface Parametros {
   id: string;
-  uf: number;
-  utm: number;
   iva: number;
   sueldoMinimo: number;
   mutualBase: number;
@@ -22,9 +21,16 @@ export default function ParametrosPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
+  // UF y UTM YA NO se escriben a mano acá — auditoría 2026-09-16: nada en el
+  // sistema leía lo que se guardaba en este formulario (getParametros solo lo
+  // llama esta misma página), así que escribir un valor acá no cambiaba
+  // ningún cálculo real. Ahora se muestran de solo lectura, provistas por
+  // /api/cron/indicadores-chile (mindicador.cl / Banco Central), la misma
+  // fuente que usan las liquidaciones y el archivo Previred.
+  const [indicadorHoy, setIndicadorHoy] = useState<IndicadorDiarioChile | null>(null);
+  const [cargandoIndicador, setCargandoIndicador] = useState(true);
+
   const [paramData, setParamData] = useState<Partial<Parametros>>({
-    uf: 37500,
-    utm: 65000,
     iva: 19,
     sueldoMinimo: 500000,
     mutualBase: 0.93,
@@ -36,7 +42,7 @@ export default function ParametrosPage() {
   useEffect(() => {
     const isGuest = user?.isAnonymous || user?.uid?.startsWith("demo-");
 
-     
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (isGuest || !sesion?.organizationId) {
       setLoading(false);
       return;
@@ -49,8 +55,6 @@ export default function ParametrosPage() {
         if (data) {
           setDocId(data.id);
           setParamData({
-            uf: data.uf ?? 37500,
-            utm: data.utm ?? 65000,
             iva: data.iva ?? 19,
             sueldoMinimo: data.sueldoMinimo ?? 500000,
             mutualBase: data.mutualBase ?? 0.93,
@@ -66,6 +70,14 @@ export default function ParametrosPage() {
     };
     void fetchData();
   }, [user, sesion]);
+
+  useEffect(() => {
+    indicadoresEconomicosService
+      .getHoy()
+      .then(setIndicadorHoy)
+      .catch((e) => console.warn("[Parametros] No se pudo obtener el indicador del día:", e))
+      .finally(() => setCargandoIndicador(false));
+  }, []);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -198,6 +210,28 @@ export default function ParametrosPage() {
 
           <div
             style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              background: "var(--bg-base)",
+              border: "1px solid var(--border-default)",
+              borderRadius: "8px",
+              padding: "10px 14px",
+              marginBottom: "24px",
+              fontSize: "12px",
+              color: "var(--text-secondary)",
+            }}
+          >
+            <RefreshCw size={14} color="var(--text-muted)" />
+            {cargandoIndicador
+              ? "Actualizando UF y UTM..."
+              : indicadorHoy
+                ? `UF y UTM se actualizan solas todos los días (fuente: ${indicadorHoy.fuente}). Ya no hace falta escribirlas a mano.`
+                : "No se pudo cargar el valor del día — se sigue usando el último valor histórico guardado en los cálculos."}
+          </div>
+
+          <div
+            style={{
               display: "grid",
               gridTemplateColumns: "1fr 1fr",
               gap: "24px",
@@ -205,16 +239,10 @@ export default function ParametrosPage() {
             }}
           >
             <div>
-              <label style={labelStyle}>Valor UF (CLP)</label>
-              <input
-                type="number"
-                name="uf"
-                value={paramData.uf}
-                onChange={handleChange}
-                style={inputStyle}
-                required
-                step="0.01"
-              />
+              <label style={labelStyle}>Valor UF hoy (CLP)</label>
+              <div style={{ ...inputStyle, display: "flex", alignItems: "center", opacity: 0.85 }}>
+                {indicadorHoy ? indicadorHoy.uf.toLocaleString("es-CL") : "—"}
+              </div>
               <p
                 style={{
                   fontSize: "11px",
@@ -222,20 +250,23 @@ export default function ParametrosPage() {
                   marginTop: "4px",
                 }}
               >
-                Tope imponible 81.6 UF
+                Automático (mindicador.cl / Banco Central) · tope imponible 90 UF
               </p>
             </div>
             <div>
-              <label style={labelStyle}>Valor UTM (CLP)</label>
-              <input
-                type="number"
-                name="utm"
-                value={paramData.utm}
-                onChange={handleChange}
-                style={inputStyle}
-                required
-                step="0.01"
-              />
+              <label style={labelStyle}>Valor UTM del mes (CLP)</label>
+              <div style={{ ...inputStyle, display: "flex", alignItems: "center", opacity: 0.85 }}>
+                {indicadorHoy ? indicadorHoy.utm.toLocaleString("es-CL") : "—"}
+              </div>
+              <p
+                style={{
+                  fontSize: "11px",
+                  color: "var(--text-muted)",
+                  marginTop: "4px",
+                }}
+              >
+                Automático · usado para el impuesto único (Art. 43 LIR)
+              </p>
             </div>
             <div>
               <label style={labelStyle}>Sueldo Mínimo Nacional (CLP)</label>

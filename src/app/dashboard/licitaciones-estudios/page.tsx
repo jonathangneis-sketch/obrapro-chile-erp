@@ -362,7 +362,7 @@ function RadarRow({ op, onClick }: { op: Oportunidad; onClick: () => void }) {
 
 // ─── PAGE PRINCIPAL ───────────────────────────────────────────────────────────
 export default function LicitacionesEstudiosPage() {
-  const { sesion, isAnonymous } = useAuth();
+  const { user, sesion, isAnonymous } = useAuth();
   const { oportunidades, setOportunidades, filtros, setFiltros, updateEtapa } =
     useLicitacionesStore();
 
@@ -382,7 +382,14 @@ export default function LicitacionesEstudiosPage() {
   useEffect(() => {
     async function load() {
       setIsLoading(true);
-      const res = await getLicitaciones();
+      // getLicitaciones ahora exige sesión — auditoría 2026-09-16, antes era
+      // de lectura completamente abierta sin login.
+      if (!user) {
+        setIsLoading(false);
+        return;
+      }
+      const idToken = await user.getIdToken();
+      const res = await getLicitaciones(idToken);
       if (res.success && res.data.length > 0) setOportunidades(res.data);
 
       if (sesion?.organizationId && !isAnonymous) {
@@ -410,15 +417,18 @@ export default function LicitacionesEstudiosPage() {
       setIsLoading(false);
     }
     load();
-  }, [setOportunidades, sesion?.organizationId, isAnonymous]);
+  }, [setOportunidades, sesion?.organizationId, isAnonymous, user]);
 
   // ── Sincronizar MP ──
   const handleSyncAPI = async () => {
+    if (!user) return;
     setIsSyncing(true);
-    // Pasamos el organizacionId para que el servicio lea el ticket del cliente desde Firestore
-    const res = await sincronizarMercadoPublico(sesion?.organizationId);
+    // La organización se resuelve del token verificado en el servidor, no de
+    // un parámetro del cliente (auditoría 2026-09-16).
+    const idToken = await user.getIdToken();
+    const res = await sincronizarMercadoPublico(idToken);
     if (res.success) {
-      const current = await getLicitaciones();
+      const current = await getLicitaciones(idToken);
       if (current.success) setOportunidades(current.data);
     } else {
       console.error("Error de sincronización:", res.error);
@@ -429,9 +439,11 @@ export default function LicitacionesEstudiosPage() {
 
   // ── Adjudicar E2E ──
   const handlePasarEjecucion = () => {
-    if (!selectedOp) return;
+    if (!selectedOp || !user) return;
     startTransition(async () => {
+      const idToken = await user.getIdToken();
       const res = await pasarAEjecucionE2E({
+        idToken,
         licitacionId: selectedOp.id,
         objeto: selectedOp.objeto,
         monto: selectedOp.monto,
@@ -439,6 +451,8 @@ export default function LicitacionesEstudiosPage() {
       if (res.success) {
         updateEtapa(selectedOp.id, "Adjudicadas");
         setSelectedOp(null);
+      } else if (res.error) {
+        console.error("Error al pasar a ejecución:", res.error);
       }
     });
   };

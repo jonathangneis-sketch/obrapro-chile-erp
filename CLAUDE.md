@@ -23,6 +23,12 @@
 > sección documentaba módulos que nunca existieron (`biblioteca`, `construccion`,
 > `estudio`, `herramientas`, `normativas`, `perfil`, `permisos`, `programacion`
 > como rutas de `dashboard/`) y omitía la mitad de los módulos reales.
+>
+> Revisado de nuevo el 2026-09-10 contra el filesystem: desde agosto se
+> crearon de verdad `construccion/` y `perfil/` (la nota de arriba las daba por
+> inexistentes, hoy existen), y faltaban en la lista `apu/`, `catalogo/` y
+> `licitaciones-estudios/`. Corregido arriba. Total real hoy: 153 páginas de
+> dashboard y 79 rutas de API.
 
 ```
 src/
@@ -30,14 +36,19 @@ src/
 │   ├── dashboard/              # Todas las vistas protegidas
 │   │   ├── abastecimiento/     # Órdenes de compra, proveedores, bodega
 │   │   ├── activos/            # Maquinaria y flota
-│   │   ├── apus/               # Análisis de Precios Unitarios
+│   │   ├── apu/                # APU: creación y catálogo de recursos
+│   │   ├── apus/               # APU: listado y detalle por [id]
 │   │   ├── billing/            # Suscripción y facturación (Flow)
+│   │   ├── catalogo/           # Catálogo de partidas
 │   │   ├── configuracion/      # Equipo, roles, parámetros maestros
+│   │   ├── construccion/       # Parte diario de obra
 │   │   ├── crm/                # Clientes, pipeline comercial
 │   │   ├── empresa/            # Legal y societario
 │   │   ├── finanzas/           # Cuentas por pagar/cobrar, flujo de caja
-│   │   ├── ia/                 # Asistente / agente IA
+│   │   ├── ia/                 # Asistente IA (chat, BI, biblioteca)
 │   │   ├── licitacion/         # Licitaciones
+│   │   ├── licitaciones-estudios/  # Licitaciones y estudios (ruta del menú)
+│   │   ├── perfil/             # Mi cuenta
 │   │   ├── proyectos/          # Gestión de proyectos (incluye estudio,
 │   │   │                       #   cubicación, presupuesto, ingeniería por [id])
 │   │   ├── reportes/           # Reportería y BI
@@ -235,8 +246,108 @@ npm run status       # Reporte de estado del proyecto
 
 - **Un solo lugar para "cómo está construido"**: este archivo (`CLAUDE.md`).
 - **Un solo lugar para "cómo son los datos"**: `DATA_MODEL.md`.
+- **Un solo lugar para "qué cambió y cuándo"**: `CHANGELOG.md`.
 - **Nunca crear un nuevo documento de "estado del proyecto" / "auditoría final" / "plan maestro" en la raíz del repo o en `docs/`.** Actualizar `CLAUDE.md`/`DATA_MODEL.md` in situ. Si de verdad hace falta un documento nuevo (una auditoría puntual, un plan de un sprint), va directo a `docs/archivo/` desde el día 1 — nunca a la raíz.
 - Antes de escribir un `DESIGN.md`, `ARQUITECTURA_*.md`, `AUDITORIA_*.md` nuevo: revisar si ya existe uno vigente. Si existe pero está desactualizado, actualizarlo — no crear un segundo.
+
+---
+
+## Versionado y publicación de versiones
+
+Desde 2026-09-10 el proyecto lleva número de versión de verdad. Antes decía
+`1.0.0` en `package.json` sin que significara nada: sin etiquetas en git y sin
+registro de qué entraba en cada despliegue, era imposible saber qué hay
+realmente corriendo en producción.
+
+**Un solo lugar para "qué cambió y cuándo": `CHANGELOG.md`.** Ese archivo manda.
+
+- `PARCHE` (0.9.**1**) → se arregló algo roto, sin agregar nada.
+- `MENOR` (0.**9**.0) → funcionalidad nueva que no rompe lo anterior.
+- `MAYOR` (**1**.0.0) → reservado para el lanzamiento comercial real.
+
+Estamos en `0.9.x` a propósito: `1.0.0` significa "lanzado y estable", y hasta
+que el Portal del Trabajador funcione en producción y la facturación al SII
+esté operativa, no lo estamos.
+
+**El número en `package.json`, la etiqueta de git y el `CHANGELOG.md` dicen
+siempre lo mismo.** Si se desincronizan, se perdió la trazabilidad.
+
+```bash
+npm run build && npm run test     # ambos en verde, sin excepciones
+# subir el numero en package.json y escribir la entrada en CHANGELOG.md
+git add -A
+git commit -m "release: 0.9.1 — descripcion corta de que cambio"
+git tag v0.9.1
+git push && git push --tags       # Vercel despliega solo al recibir el push
+```
+
+**Nunca desplegar con cambios sin confirmar en git.** Los despliegues en Vercel
+vienen apareciendo marcados como `gitDirty`, es decir se publicó código que no
+estaba guardado en el repositorio. Cuando eso pasa el repo deja de describir lo
+que hay en producción y se pierde la posibilidad de volver atrás.
+
+### Una sola carpeta, una sola verdad
+
+`C:\Estudios MVP` es el proyecto. Punto. No hay una segunda carpeta "buena",
+ni una versión de respaldo que también cuente, ni un clon en otra máquina que
+sea igual de válido. Si un cambio no está en `C:\Estudios MVP`, no existe.
+
+Cualquier copia que exista fuera de ahí —un espacio de trabajo en la nube, una
+carpeta de respaldo, un clon para probar algo— es **temporal y desechable**.
+Un cambio hecho en una copia que no vuelve a esta carpeta en la misma sesión de
+trabajo es un cambio perdido: el 2026-09-10 se trabajó medio día sobre una copia
+en la nube mientras el servidor local seguía sirviendo la versión vieja, y el
+problema solo se notó al mirar el navegador.
+
+**Esto vale para cualquier herramienta, no solo para Claude.** Este proyecto se
+toca con más de una IA (Claude, Antigravity, y lo que se sume después) y con
+Claude Code corriendo localmente además de la sesión en la nube. El 2026-09-10
+el registro de Vercel mostró 10 de los últimos 14 despliegues a producción
+marcados `gitDirty` — código desplegado que no estaba guardado en el
+repositorio. No fue un caso aislado de una herramienta: viene pasando desde
+antes. Tres despliegues de un cambio de seguridad (roles y Firestore Rules)
+quedaron `BLOCKED` y nunca llegaron a producción, y nadie volvió a intentarlo.
+
+**Regla, para cualquier IA o persona que toque este repo:**
+
+1. Todo el trabajo pasa por `C:\Estudios MVP`. Ninguna otra carpeta, en ningún
+   equipo ni en la nube, es una fuente válida de verdad.
+2. Ningún despliegue a producción sin pasar antes por `git commit` en `main`.
+   Si el despliegue queda marcado `gitDirty` en Vercel, algo se saltó esta regla
+   — revisar qué quedó sin guardar antes de seguir.
+3. Antes de tocar código, `git status` y `git pull` — para saber si otra
+   herramienta dejó cambios sin confirmar o commits que no se han visto.
+4. Toda funcionalidad nueva entra por el flujo normal: código → build/test en
+   verde → commit → entrada en `CHANGELOG.md` → push a `main` → Vercel
+   despliega solo.
+5. Si un despliegue queda `BLOCKED`, no se abandona: se revisa por qué y se
+   resuelve, o se documenta acá por qué se decidió no insistir.
+6. Si dos herramientas trabajan el mismo día, que quede dicho qué tocó cada
+   una — aunque sea una frase en el chat de la otra herramienta. La carpeta es
+   una sola; el criterio de qué se guarda también tiene que serlo.
+7. **Al abrir este proyecto en cualquier editor o IA (Antigravity incluida),
+   la carpeta que se abre tiene que ser exactamente `C:\Estudios MVP`.** No un
+   clon, no una copia con nombre parecido, no un workspace que la herramienta
+   haya creado por su cuenta en otro lado. Si una herramienta guarda su
+   configuración o caché en una carpeta propia (por ejemplo `~/.antigravity`),
+   eso es aparte y no es el proyecto — el código y los cambios reales van
+   siempre en `C:\Estudios MVP`.
+
+### El producto no lleva marca de ninguna IA
+
+Ninguna herramienta con la que se construye este software puede aparecer en lo
+que el usuario ve, y menos en un documento que puede llegar a un ITO, a la DOM
+o a la SEC. Nada de "Antigravity", "ChatGPT", "Copilot", "Claude" ni "Gemini"
+en memorias PDF, tooltips, descripciones de temas o textos de la interfaz.
+
+La columna "Elaboró" de una memoria de ingeniería lleva el profesional real que
+la firma —nombre, RUT y registro— como ya lo hace `ElectricalMemoGenerator`; si
+ese dato no está disponible todavía, cae en "ObraPro Chile", nunca en el nombre
+de la herramienta que generó el archivo.
+
+Sí es legítimo que aparezca el proveedor de IA en el código de servidor y en
+variables de entorno (`GEMINI_API_KEY`, `/api/copiloto`): eso es una dependencia
+técnica, no una marca colándose en el producto.
 
 ---
 

@@ -1,3 +1,10 @@
+/**
+ * ⚠ DEPRECADO (2026-09-16) — ver comentario en
+ * `@/lib/services/mercadoPublicoService.ts`. Escribe en "oportunidades", una
+ * colección huérfana que ninguna pantalla de la app lee (el pipeline real
+ * escribe en "licitaciones" vía `mercadoPublicoSyncService`). Ya no lo llama
+ * ningún punto de la app.
+ */
 import { adminDb } from "@/lib/firebaseAdmin";
 import type { OportunidadLicitacion } from "@/lib/domain/licitaciones/LicitacionTypes";
 

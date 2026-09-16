@@ -195,8 +195,19 @@ export function calcularGratificacionLegal(
 // Impuesto Único de Segunda Categoría (Art. 42 y 43 LIR) - Tabla Agosto 2026
 // ---------------------------------------------------------------------------
 
-/** Valor UTM referencial Agosto 2026 */
-export const UTM_VIGENTE = 66000; 
+/**
+ * FALLBACK de último recurso — solo se usa si `indicadoresEconomicosService`
+ * no tiene ningún valor histórico disponible (p. ej. antes de la primera
+ * corrida del cron `/api/cron/indicadores-chile`). En operación normal el
+ * llamador SIEMPRE debe pasar `valorUtm` explícito (ver
+ * src/lib/services/indicadoresEconomicosService.ts) — este número queda
+ * congelado en el tiempo y NO se actualiza solo.
+ *
+ * ⚠ CORREGIDO 2026-09-16 — auditoría descubrió que ningún llamador real
+ * pasaba nunca `valorUtm`, así que TODA liquidación emitida por el sistema
+ * usaba este valor fijo para el impuesto único, sin que nadie lo supiera.
+ */
+export const UTM_VIGENTE = 66000;
 
 /**
  * Calcula el Impuesto Único de Segunda Categoría.
@@ -205,8 +216,12 @@ export const UTM_VIGENTE = 66000;
  */
 export function calcularImpuestoUnico(baseTributable: number, valorUtm: number = UTM_VIGENTE): number {
     if (baseTributable <= 0) return 0;
-    
-    // Tramos expresados en UTM según el SII
+
+    // Tramos expresados en UTM según el SII (verificados contra tabla oficial
+    // vigente — auditoría 2026-09-16: el tramo superior estaba mal, con el
+    // corte en 150 UTM y rebaja 30,82 en vez de 310 UTM / 38,82. Los dos
+    // valores están acoplados: si se corrige uno sin el otro, el impuesto
+    // queda discontinuo en el punto de corte real).
     const tramosUtm = [
         { hasta: 13.5, factor: 0.00, rebajaUtm: 0.00 },
         { hasta: 30.0, factor: 0.04, rebajaUtm: 0.54 },
@@ -214,8 +229,8 @@ export function calcularImpuestoUnico(baseTributable: number, valorUtm: number =
         { hasta: 70.0, factor: 0.135, rebajaUtm: 4.49 },
         { hasta: 90.0, factor: 0.23, rebajaUtm: 11.14 },
         { hasta: 120.0, factor: 0.304, rebajaUtm: 17.80 },
-        { hasta: 150.0, factor: 0.35, rebajaUtm: 23.32 },
-        { hasta: Infinity, factor: 0.40, rebajaUtm: 30.82 }
+        { hasta: 310.0, factor: 0.35, rebajaUtm: 23.32 },
+        { hasta: Infinity, factor: 0.40, rebajaUtm: 38.82 }
     ];
 
     const rentaUtm = baseTributable / valorUtm;

@@ -82,7 +82,7 @@ export class TermicoMemoGenerator extends BasePdfGenerator<ThermalMemoPayload> {
         [
           "A (Emisión Inicial)",
           data.date,
-          "Sistema Antigravity V3",
+          "ObraPro Chile",
           "Coordinador Especialidades",
           "ITO/RTO",
         ],

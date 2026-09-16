@@ -88,15 +88,16 @@ describe("no se apaga el compilador", () => {
    * `@ts-nocheck` desactiva TypeScript en todo el archivo. Fue la causa directa
    * de que la firma de facturas electrónicas quedara rota en silencio.
    *
-   * Los dos de esta lista son heredados y conocidos:
+   * Queda uno solo, heredado y acotado:
    *   · unify_users.ts — script de migración de un solo uso, no entra al build.
-   *   · invoiceProcessor.advanced.ts — pipeline de facturación. Éste sí importa
-   *     y debería salir de la lista: es el mismo archivo, el mismo pipeline y
-   *     el mismo mecanismo que ya produjo un incidente en signInvoice.ts.
+   *
+   * `invoiceProcessor.advanced.ts` salió de esta lista en sep-2026: era una
+   * segunda implementación del pipeline de facturación, sin llamadores, que
+   * simulaba firmar y enviar al SII y devolvía éxito. Se reemplazó por un stub
+   * que lanza excepción, con el chequeo de tipos encendido.
    */
   const HEREDADOS = [
     "src/scripts/migrations/unify_users.ts",
-    "src/workers/invoiceProcessor.advanced.ts",
   ];
 
   const conNoCheck = TODOS.filter((f) =>
@@ -216,5 +217,44 @@ describe("toda regla de negocio de RRHH tiene red", () => {
       ),
     );
     expect(modulos.filter((m) => !conTests.has(m))).toEqual([]);
+  });
+});
+
+describe("la facturación electrónica no simula", () => {
+  /**
+   * `invoiceProcessor.ts` —el procesador que SÍ está conectado al endpoint vía
+   * Cloud Tasks— tenía la firma del DTE y la llamada al SII comentadas y
+   * reemplazadas por literales: un `<mock>Signed XML</mock>` y un
+   * `{ ok: true, result: { trackId: "12345" } }`. Encima de eso, imprimía
+   * "✅ FACTURA PROCESADA Y FIRMADA CORRECTAMENTE" y devolvía `{ ok: true }`.
+   *
+   * Un ERP que declara haber emitido un documento tributario que nunca emitió
+   * es peor que uno que no factura: la empresa queda sin DTE, sin track ID y
+   * con una venta que para el SII no existe — y sin ninguna señal de que algo
+   * falló. Estas tres reglas fijan que el camino real esté enchufado.
+   */
+  const PROCESADOR = "src/workers/invoiceProcessor.ts";
+  const WORKER = "src/workers/invoiceWorker.ts";
+
+  const codigoDe = (ruta: string) =>
+    lineasDeCodigo(leer(ruta)).map((l) => l.texto).join("\n");
+
+  it("el procesador invoca la firma y el envío reales", () => {
+    const codigo = codigoDe(PROCESADOR);
+    expect(codigo).toMatch(/signInvoiceXml\s*\(/);
+    expect(codigo).toMatch(/callSiiApi\s*\(/);
+  });
+
+  it("no declara éxito con un XML ni un trackId simulados", () => {
+    const codigo = codigoDe(PROCESADOR);
+    expect(codigo).not.toMatch(/<mock>/i);
+    expect(codigo).not.toMatch(/trackId:\s*["'`][\w-]+["'`]/);
+    expect(codigo).not.toMatch(/MOCK_SECRET/);
+  });
+
+  it("el worker verifica la firma HMAC antes de emitir", () => {
+    // Sin esto, cualquiera que conozca la URL de la Cloud Function puede
+    // disparar la emisión de facturas a nombre de cualquier tenant.
+    expect(codigoDe(WORKER)).toMatch(/verifyHmacHeader\s*\(/);
   });
 });

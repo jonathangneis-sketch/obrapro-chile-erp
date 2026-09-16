@@ -118,7 +118,7 @@ export function WorkerPortal() {
                   className="flex items-start gap-5"
                 >
                   <div 
-                    className="w-12 h-12 rounded-none flex items-center justify-center shrink-0 border"
+                    className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border"
                     style={{ background: D.surface, borderColor: D.border, color: D.accent, backdropFilter: "blur(20px)" }}
                   >
                     {feat.icon}
@@ -153,7 +153,7 @@ export function WorkerPortal() {
                 
                 <div className="p-6 pt-16 flex flex-col h-full">
                   <div className="flex items-center gap-4 mb-8">
-                    <div className="w-12 h-12 rounded-none border flex items-center justify-center text-white font-bold text-lg" style={{ background: D.elevated, borderColor: D.border }}>
+                    <div className="w-12 h-12 rounded-2xl border flex items-center justify-center text-white font-bold text-lg" style={{ background: D.elevated, borderColor: D.border }}>
                       JD
                     </div>
                     <div>

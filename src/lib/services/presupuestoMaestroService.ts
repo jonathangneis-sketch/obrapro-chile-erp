@@ -94,7 +94,20 @@ export const presupuestoMaestroService = {
     return snap.docs.map((d) => d.data() as Partida);
   },
 
-  async savePartida(proyectoId: string, partida: Partida) {
+  /**
+   * `avancePct` es opcional a propósito (a diferencia del resto de `Partida`,
+   * que sigue siendo obligatorio): con `{ merge: true }`, un campo AUSENTE
+   * del objeto no se toca en Firestore, pero un campo presente con valor 0
+   * SÍ lo sobrescribe. `itemizadoService.reenviarAlPresupuesto` reenvía las
+   * mismas partidas cada vez que alguien resincroniza el itemizado — si
+   * `avancePct` fuera obligatorio acá, cada reenvío volvía a poner el avance
+   * físico en 0%, borrando el progreso real ya registrado (auditoría
+   * 2026-09-16). El llamador solo debe incluirlo al crear una partida nueva.
+   */
+  async savePartida(
+    proyectoId: string,
+    partida: Omit<Partida, "avancePct"> & { avancePct?: number },
+  ) {
     const docRef = doc(
       db,
       `proyectos/${proyectoId}/presupuesto_partidas`,

@@ -26,7 +26,7 @@ import {
   camposLegacyDesdeItems,
   type ResultadoLiquidacionCompleta,
 } from "@/lib/domain/hr/liquidacionEngine";
-import { obtenerIndicadoresChile } from "@/lib/precios/indicadoresChile";
+import { indicadoresEconomicosService } from "@/lib/services/indicadoresEconomicosService";
 import { registrarEventoLiquidacion } from "@/lib/services/ComplianceGate";
 import { Plus, Search, FileText, CheckCircle2, DollarSign, Download, Upload, Filter, AlertTriangle, X, CheckCircle, Users, Send } from "lucide-react";
 
@@ -407,12 +407,22 @@ function LiquidacionesInner() {
   );
   
   const [valorUF, setValorUF] = useState<number | null>(null);
+  const [utmVigente, setUtmVigente] = useState<number | null>(null);
 
+  // UF/UTM del período que se está viendo/cerrando (filtroPeriodo), no de
+  // "hoy" — auditoría 2026-09-16: cerrar la nómina de un mes pasado usaba la
+  // UF del día del clic, no la del período que se estaba cerrando.
   useEffect(() => {
-    obtenerIndicadoresChile()
-      .then((ind) => setValorUF(ind.uf))
-      .catch((e) => console.warn("[Liquidaciones] No se pudo obtener UF del día:", e));
-  }, []);
+    let cancelado = false;
+    indicadoresEconomicosService.getDelPeriodoOFallback(filtroPeriodo).then((ind) => {
+      if (cancelado) return;
+      setValorUF(ind.uf || null);
+      setUtmVigente(ind.utm || null);
+    });
+    return () => {
+      cancelado = true;
+    };
+  }, [filtroPeriodo]);
 
   const emptyForm: LiquidacionFormState = {
     trabajadorId: "", trabajadorNombre: "", rut: "", afp: "", isapre: "",
@@ -460,7 +470,7 @@ function LiquidacionesInner() {
     }
   }, [user, sesion, preselId, router]);
 
-   
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void fetchData(); }, [fetchData]);
 
   const handleSaveModal = async (formData: LiquidacionFormState, calcData: CalcLiquidacion, tasaAFPInfoParam: TasaAFP | null) => {
@@ -552,6 +562,7 @@ function LiquidacionesInner() {
           tasaAFP: tasaInfo,
           tipoContrato: t.tipoContrato,
           valorUF: uf,
+          utmVigente: utmVigente ?? undefined,
           tasaMutualAdicional: TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL,
         });
 

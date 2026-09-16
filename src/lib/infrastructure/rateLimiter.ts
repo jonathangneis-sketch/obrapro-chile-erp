@@ -55,6 +55,12 @@ export const RATE_LIMIT_CONFIGS = {
   AI: { maxRequests: 10, windowMs: 60_000 } satisfies RateLimitConfig,
   /** Subida de archivos: 5 archivos por minuto */
   UPLOAD: { maxRequests: 5, windowMs: 60_000 } satisfies RateLimitConfig,
+  /**
+   * Análisis IA de bases de licitación: parsear un PDF + 1 llamada a Gemini
+   * es notablemente más caro (tiempo y costo) que una consulta de chat corta
+   * — límite más estricto que AI/UPLOAD a propósito.
+   */
+  BASES_IA: { maxRequests: 5, windowMs: 60_000 } satisfies RateLimitConfig,
   /** RAG: 8 solicitudes por minuto */
   RAG: { maxRequests: 8, windowMs: 60_000 } satisfies RateLimitConfig,
   /** Auth endpoints (login): 10 intentos/min por IP — protección brute force */

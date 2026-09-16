@@ -1,138 +1,78 @@
 "use server";
 
-import { RemuneracionesEngine, ParametrosMensuales, InputLiquidacion } from "@/lib/engines/RemuneracionesEngine";
-import { PreviredParser } from "@/lib/engines/PreviredParser";
+/**
+ * ⛔ SERVER ACTIONS RETIRADAS (sep-2026) — no reconectar sin reescribir.
+ *
+ * Las tres funciones de este archivo eran simulaciones que respondían éxito
+ * sin hacer nada, y quedaron inalcanzables cuando se eliminó su única pantalla
+ * (`/dashboard/rrhh/directorio`). Se dejan como stubs que lanzan excepción, en
+ * vez de borrarlas, porque el riesgo real no era que se ejecutaran hoy sino
+ * que alguien las reconectara mañana creyendo que funcionaban:
+ *
+ *   · `crearTrabajador` validaba el RUT y el plan de Isapre —eso sí era real—
+ *     y después hacía `console.log("Insertando en Supabase...", data)` y
+ *     devolvía "Trabajador registrado exitosamente. Contrato generado". No
+ *     escribía en ninguna base. De paso, hablaba de Supabase: este proyecto
+ *     usa Firebase.
+ *
+ *   · `importarNominaPrevired` parseaba el archivo de verdad con
+ *     `PreviredParser` y luego recorría los registros con el upsert comentado
+ *     (`// await db.rrhh_empleados.upsert(...)`), incrementando un contador.
+ *     Respondía "Nómina importada: N trabajadores dados de alta" con N
+ *     trabajadores que no existían.
+ *
+ *   · `simularLiquidacion` recibía un `empleadoId`, lo ignoraba, y calculaba
+ *     sobre un trabajador ficticio fijo ("Carlos Soto", sueldo base 900.000,
+ *     250.000 en tratos, 12 horas extras). Alimentaba el "Simulador de
+ *     Liquidación" dentro de la ficha de CUALQUIER trabajador: el rótulo decía
+ *     simulador, pero los números eran de otra persona.
+ *
+ * ── Dónde vive lo real ──────────────────────────────────────────────────────
+ *   · Alta de trabajadores → `RRHHDocumentosRepository.crearTrabajador()`,
+ *     que es lo que ya usan el wizard de onboarding y el formulario de ficha.
+ *   · Liquidaciones        → `src/lib/domain/hr/liquidacionEngine.ts`
+ *     (`calcularLiquidacionCompleta`), el motor real y testeado.
+ *   · Importación Previred → falta implementarla de verdad. El parser
+ *     (`PreviredParser`) sirve y está probado; lo que nunca se escribió es la
+ *     persistencia.
+ *
+ * Con esto `RemuneracionesEngine.ts` queda también sin ninguna vía de acceso,
+ * tal como anticipa su propia nota de auditoría.
+ */
 
-// Parámetros quemados (Mock) para 2026. Idealmente vendrían de una DB (Tabla Parametros)
-const PARAMETROS_2026: ParametrosMensuales = {
-  uf: 38500, // UF aprox 2026
-  utm: 66000,
-  imm: 500000,
-  topePrevisionalUF: 85.7,
-  topeAfcUF: 128.5,
-};
+const RETIRADO =
+  "Esta acción fue retirada: simulaba el resultado sin escribir en la base de datos. " +
+  "Usa RRHHDocumentosRepository para el alta de trabajadores y liquidacionEngine para las liquidaciones.";
 
-// Utilidad: Validar RUT Chileno Módulo 11
-function validarRut(rutCompleto: string): boolean {
-  if (!/^[0-9]+-[0-9kK]{1}$/.test(rutCompleto)) return false;
-  const [numero, dv] = rutCompleto.split('-');
-  let M = 0, S = 1, T = parseInt(numero, 10);
-  for (; T; T = Math.floor(T / 10)) S = (S + T % 10 * (9 - M++ % 6)) % 11;
-  const dvCalculado = S ? (S - 1).toString() : 'K';
-  return dvCalculado === dv.toUpperCase();
+/**
+ * Forma de retorno que declaraban las funciones originales.
+ *
+ * Se conserva a propósito aunque en la práctica ninguna retorne: si se
+ * declararan como `Promise<never>`, cualquier componente que todavía las
+ * importe —como `ExpedienteDrawer.tsx`, que quedó huérfano cuando se eliminó
+ * `/dashboard/rrhh/directorio`— dejaría de compilar. Preferimos que el árbol
+ * siga compilando y que el fallo sea explícito en ejecución, no romper el
+ * build de alguien por un módulo que ya nadie invoca.
+ */
+interface ResultadoRetirado {
+  success: boolean;
+  error?: string;
+  message?: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  data?: any;
 }
 
-export async function crearTrabajador(data: any) {
-  // 1. Validar RUT
-  if (!validarRut(data.rut)) {
-    return { success: false, error: "RUT Inválido. Rechazo Previred inminente." };
-  }
-
-  // 2. Validar Isapre
-  if (data.saludTipo === 'isapre' && (!data.saludMontoUF || data.saludMontoUF <= 0)) {
-    return { success: false, error: "Debe ingresar el valor del plan Isapre en UF." };
-  }
-
-  // Simular inserción en rrhh_empleados y rrhh_contratos
-  console.log("Insertando en Supabase...", data);
-  
-  return { 
-    success: true, 
-    message: `Trabajador ${data.nombres} registrado exitosamente. Contrato generado con jornada de ${data.jornada} hrs.` 
-  };
+export async function crearTrabajador(_data: unknown): Promise<ResultadoRetirado> {
+  void _data;
+  throw new Error(RETIRADO);
 }
 
-export async function simularLiquidacion(empleadoId: string) {
-  // Simular consulta a Base de Datos (rrhh_empleados y rrhh_contratos)
-  // Cruzando con Partes Diarios para Tratos y Asistencia
-  
-  // MOCK de un trabajador sacado de la base de datos
-  const mockTrabajadorDB = {
-    id: empleadoId,
-    rut: "18.234.567-K",
-    nombres: "Carlos",
-    apellidos: "Soto",
-    contrato: {
-      id: "c-123",
-      sueldoBase: 900000,
-      tipoContrato: "indefinido" as const,
-      jornadaSemanalHoras: 42, // Ley 40 Horas (2026)
-      trabajoPesado: true,
-      porcentajeTrabajoPesado: 2,
-    },
-    // Tratos ganados en el mes (desde la faena)
-    tratosTerreno: 250000,
-    diasAsistidos: 30,
-    horasExtras: 12,
-    afpTasa: 11.44, // AFP Modelo
-    planIsapreUF: 0 // Usa Fonasa si es 0
-  };
-
-  const engine = new RemuneracionesEngine(PARAMETROS_2026);
-
-  const input: InputLiquidacion = {
-    contrato: {
-      id: mockTrabajadorDB.contrato.id,
-      empleadoId: mockTrabajadorDB.id,
-      sueldoBase: mockTrabajadorDB.contrato.sueldoBase,
-      tipoContrato: mockTrabajadorDB.contrato.tipoContrato,
-      tipoGratificacion: 'art_50_25_con_tope',
-      fechaInicio: new Date(),
-      jornadaSemanalHoras: mockTrabajadorDB.contrato.jornadaSemanalHoras,
-      trabajoPesado: mockTrabajadorDB.contrato.trabajoPesado,
-      porcentajeTrabajoPesado: mockTrabajadorDB.contrato.porcentajeTrabajoPesado
-    },
-    diasTrabajados: mockTrabajadorDB.diasAsistidos,
-    horasExtras: mockTrabajadorDB.horasExtras,
-    tratosTerreno: mockTrabajadorDB.tratosTerreno,
-    bonosImponibles: 0,
-    bonosNoImponibles: 50000, // Colación y Movilización
-    tasaAfp: mockTrabajadorDB.afpTasa,
-    planIsapreUF: mockTrabajadorDB.planIsapreUF
-  };
-
-  const liquidacion = engine.calcularLiquidacion(input);
-
-  return {
-    success: true,
-    data: {
-      trabajador: mockTrabajadorDB,
-      liquidacion
-    }
-  };
+export async function simularLiquidacion(_empleadoId: string): Promise<ResultadoRetirado> {
+  void _empleadoId;
+  throw new Error(RETIRADO);
 }
 
-export async function importarNominaPrevired(fileContent: string) {
-  // 1. Parsear archivo con el motor
-  const parseados = PreviredParser.parse(fileContent);
-  
-  if (parseados.length === 0) {
-    return { success: false, error: "El archivo está vacío o tiene un formato no soportado." };
-  }
-
-  // 2. Transacción de Upsert (Simulación BD)
-  let insertados = 0;
-  const actualizados = 0;
-  let errores = 0;
-
-  for (const t of parseados) {
-    if (!t.valido) {
-      errores++;
-      continue;
-    }
-    // Lógica Upsert: si el RUT existe, actualiza su sueldo y afp. Si no, lo crea.
-    // await db.rrhh_empleados.upsert(...)
-    insertados++; // Asumimos que todos son nuevos en esta demo
-  }
-
-  return {
-    success: true,
-    data: {
-      totalLeidos: parseados.length,
-      insertados,
-      actualizados,
-      errores
-    },
-    message: `Nómina importada: ${insertados} trabajadores dados de alta.`
-  };
+export async function importarNominaPrevired(_fileContent: string): Promise<ResultadoRetirado> {
+  void _fileContent;
+  throw new Error(RETIRADO);
 }

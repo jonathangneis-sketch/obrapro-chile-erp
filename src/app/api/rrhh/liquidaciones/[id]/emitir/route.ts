@@ -18,6 +18,7 @@ import {
   verificarSesionStaff,
   ROLES_NOMINA,
 } from "@/lib/auth/apiSession";
+import { verificarModuloDelPlan } from "@/lib/auth/moduloGuard";
 import { liquidacionEmisionService } from "@/lib/services/liquidacionEmisionService";
 import { checkRateLimit, getClientIp } from "@/lib/infrastructure/rateLimiter";
 import { resolverAppOrigin } from "@/lib/utils/appOrigin";
@@ -46,6 +47,17 @@ export async function POST(
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
   const { sesion } = auth;
+
+  // Candado de PLAN, no de rol: el rol ya se validó arriba. Son dos preguntas
+  // distintas ("¿puedes tú?" vs "¿lo contrató tu empresa?") y por eso esto
+  // responde 402 y no 403. Ver src/lib/auth/moduloGuard.ts.
+  const accesoModulo = await verificarModuloDelPlan(sesion.organizationId, "rrhh");
+  if (!accesoModulo.ok) {
+    return NextResponse.json(
+      { error: accesoModulo.error },
+      { status: accesoModulo.status },
+    );
+  }
 
   // La cuota se cuenta por usuario, no por IP: varias personas de RRHH en la
   // misma oficina comparten IP y no deben quitarse cuota entre sí.

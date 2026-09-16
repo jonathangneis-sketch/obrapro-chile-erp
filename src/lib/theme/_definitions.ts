@@ -39,7 +39,7 @@ export const THEMES: ReadonlyArray<ThemeDefinition> = [
   {
     id: "graphite",
     name: "Graphite",
-    description: "Negro puro + grises. Inspirado en Vercel y GitHub Copilot.",
+    description: "Negro puro + grises. Minimalismo de alto contraste.",
     preview: { bg: "#000000", primary: "#ffffff", accent: "#3b82f6" },
     mode: "dark",
     tags: ["Dark", "Minimal"],

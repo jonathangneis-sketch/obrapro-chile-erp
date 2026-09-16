@@ -4,6 +4,7 @@ import { nominaAdminRepository } from "@/lib/repositories/NominaAdminRepository"
 import { financeAdminRepository } from "@/lib/repositories/FinanzasAdminRepository";
 import { fechaVencimientoPrevired } from "@/lib/domain/hr/obligacionPrevisional";
 import { adminAuth } from "@/lib/firebaseAdmin";
+import { indicadoresEconomicosAdminService } from "@/lib/services/indicadoresEconomicosAdminService";
 
 export async function POST(req: NextRequest) {
   try {
@@ -37,6 +38,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // UF del PERÍODO que se está declarando (no la de hoy) — Admin SDK,
+    // mismo motivo que el comentario de abajo: acá no hay sesión de
+    // navegador para que el SDK cliente pase `isAuth()`.
+    const { uf: valorUF } = await indicadoresEconomicosAdminService.getDelPeriodo(periodo);
+
     // La fuente de datos se inyecta con Admin SDK: acá no hay sesión de
     // navegador, y los repositorios del SDK cliente salían sin autenticar
     // (PERMISSION_DENIED disfrazado de 500 genérico). Ver NominaAdminRepository.
@@ -44,6 +50,7 @@ export async function POST(req: NextRequest) {
       orgId,
       periodo,
       nominaAdminRepository,
+      valorUF,
     );
 
     // Puente nómina → finanzas (Fase 4): el archivo que se acaba de generar

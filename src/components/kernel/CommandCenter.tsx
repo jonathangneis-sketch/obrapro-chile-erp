@@ -260,7 +260,7 @@ export default function CommandCenter() {
         {/* Search Bar - Look Vercel/Linear */}
         <button
           onClick={() => setSearchOpen(true)}
-          className="w-10 h-10 md:w-auto md:h-auto md:flex-1 max-w-[420px] flex items-center justify-center md:justify-start gap-0 md:gap-3 p-0 md:px-4 md:py-2.5 rounded-none text-left transition-all duration-300 group shadow-none hover:shadow-[4px_4px_0px_var(--border-default)]"
+          className="w-10 h-10 md:w-auto md:h-auto md:flex-1 max-w-[420px] flex items-center justify-center md:justify-start gap-0 md:gap-3 p-0 md:px-4 md:py-2.5 rounded-2xl text-left transition-all duration-300 group shadow-none hover:shadow-sm"
           style={{
             background: "var(--bg-surface)",
             border: "1px solid var(--border-default)",
@@ -304,7 +304,7 @@ export default function CommandCenter() {
         <div className="flex items-center gap-2 lg:gap-4 ml-4">
           {/* Reloj Premium */}
           <div
-            className="hidden xl:flex items-center gap-2.5 px-4 py-2 rounded-none shadow-none"
+            className="hidden xl:flex items-center gap-2.5 px-4 py-2 rounded-2xl shadow-none"
             style={{
               background: "var(--bg-surface)",
               border: "1px solid var(--border-default)",
@@ -325,7 +325,7 @@ export default function CommandCenter() {
             {/* Notificaciones Premium */}
             <Popover>
               <PopoverTrigger
-                className="w-10 h-10 rounded-none flex items-center justify-center transition-all relative outline-none bg-transparent border border-transparent cursor-pointer hover:bg-[var(--bg-elevated)] hover:border-[var(--border-default)]"
+                className="w-10 h-10 rounded-2xl flex items-center justify-center transition-all relative outline-none bg-transparent border border-transparent cursor-pointer hover:bg-[var(--bg-elevated)] hover:border-[var(--border-default)]"
                 style={{ color: "var(--text-muted)" }}
               >
                 <Bell size={18} />
@@ -335,7 +335,7 @@ export default function CommandCenter() {
               </PopoverTrigger>
               <PopoverContent
                 align="end"
-                className="w-[340px] p-0 rounded-none overflow-hidden"
+                className="w-[340px] p-0 rounded-2xl overflow-hidden"
                 style={{
                   background: "var(--bg-surface)",
                   border: "1px solid var(--border-default)",
@@ -429,14 +429,14 @@ export default function CommandCenter() {
             {/* Ayuda Premium */}
             <Popover>
               <PopoverTrigger
-                className="w-10 h-10 rounded-none flex items-center justify-center transition-all outline-none bg-transparent border border-transparent cursor-pointer hover:bg-[var(--bg-elevated)] hover:border-[var(--border-default)]"
+                className="w-10 h-10 rounded-2xl flex items-center justify-center transition-all outline-none bg-transparent border border-transparent cursor-pointer hover:bg-[var(--bg-elevated)] hover:border-[var(--border-default)]"
                 style={{ color: "var(--text-muted)" }}
               >
                 <HelpCircle size={18} />
               </PopoverTrigger>
               <PopoverContent
                 align="end"
-                className="w-56 p-1.5 rounded-none"
+                className="w-56 p-1.5 rounded-2xl"
                 style={{
                   background: "var(--bg-surface)",
                   border: "1px solid var(--border-default)",
@@ -504,7 +504,7 @@ export default function CommandCenter() {
                 </p>
               </div>
               <div
-                className="w-10 h-10 rounded-none flex items-center justify-center transition-transform group-hover:scale-105 overflow-hidden shadow-none"
+                className="w-10 h-10 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-105 overflow-hidden shadow-none"
                 style={{
                   background: "var(--bg-surface)",
                   border: "1px solid var(--border-default)",
@@ -525,7 +525,7 @@ export default function CommandCenter() {
             </PopoverTrigger>
             <PopoverContent
               align="end"
-              className="w-64 p-1.5 rounded-none mt-2"
+              className="w-64 p-1.5 rounded-2xl mt-2"
               style={{
                 background: "var(--bg-surface)",
                 border: "1px solid var(--border-default)",

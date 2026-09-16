@@ -38,6 +38,17 @@ const ROLES_APLICACION_VALIDOS = new Set([
 /** Quién puede invitar: owner y editor. El lector es de solo lectura. */
 const ROLES_QUE_INVITAN = new Set(["owner", "editor"]);
 
+/**
+ * ⚠ CORREGIDO 2026-09-16 — auditoría de seguridad: `ROLES_QUE_INVITAN`
+ * controla QUIÉN puede invitar, pero nada controlaba QUÉ rol podía otorgar
+ * — un "editor" podía invitar a alguien con `rol: "owner"` o
+ * `rolAplicacion: "SUPER_ADMIN"`, escalando privilegios en la organización
+ * (un editor no debería poder crear un dueño). Techo: solo un "owner"
+ * existente puede otorgar el rol "owner" o el rolAplicacion "SUPER_ADMIN" a
+ * alguien nuevo.
+ */
+const ROL_APLICACION_TOPE_SOLO_OWNER = new Set(["SUPER_ADMIN"]);
+
 const DIAS_VALIDEZ = 7;
 
 /** RFC 5321 — max 254 chars, formato mínimo user@domain.tld */
@@ -133,6 +144,19 @@ export async function POST(request: NextRequest) {
       return forbidden("Solo owner o editor pueden invitar miembros");
     }
 
+    // ── 2b. Techo de privilegio: un editor no puede crear un owner ni
+    //        otorgar SUPER_ADMIN — solo un owner existente puede. Sin este
+    //        control, cualquier editor podía auto-promoverse invitando una
+    //        cuenta propia con rol "owner"/"SUPER_ADMIN".
+    if (rolSolicitante !== "owner") {
+      if (rol === "owner") {
+        return forbidden("Solo un owner puede invitar a alguien con rol owner");
+      }
+      if (ROL_APLICACION_TOPE_SOLO_OWNER.has(rolAplicacion)) {
+        return forbidden("Solo un owner puede otorgar el rol SUPER_ADMIN");
+      }
+    }
+
     // ── 3. Crear la invitación con token UUID y expiración a 7 días ──────
     const token = randomUUID();
     const expiresAt = new Date(
@@ -153,24 +177,16 @@ export async function POST(request: NextRequest) {
       expiresAt,
     });
 
-    // Escribir rolAplicacion en usuarios/{uid del invitado} si ya existe en Firestore.
-    // (Si el invitado aún no tiene cuenta, se asigna al aceptar en /api/org/join)
-    try {
-      const existingUsers = await adminDb()
-        .collection("usuarios")
-        .where("email", "==", email)
-        .limit(1)
-        .get();
-      if (!existingUsers.empty) {
-        const existingUserRef = existingUsers.docs[0].ref;
-        await existingUserRef.set(
-          { rolAplicacion, organizationId },
-          { merge: true },
-        );
-      }
-    } catch {
-      // No-fatal: el rolAplicacion se asignará al aceptar la invitación
-    }
+    // ⚠ CORREGIDO 2026-09-16 — antes, si el email invitado ya tenía una
+    // cuenta en Firestore, este bloque le sobrescribía `organizationId` y
+    // `rolAplicacion` de inmediato, ANTES de que aceptara nada: bastaba con
+    // conocer el correo de un usuario de OTRA organización para reasignarlo
+    // a la propia. `/api/org/join` (paso 5, más abajo en el flujo de
+    // aceptación) ya hace exactamente esta escritura, pero solo después de
+    // que el invitado verifica su sesión y confirma el token de invitación
+    // — ese es el único momento correcto para tocar su perfil. Se elimina el
+    // adelanto: no cumplía ninguna función que /api/org/join no cumpliera ya
+    // de forma segura.
 
     // ── 4. Generar link de invitación ────────────────────────────────────
     // Usar NEXT_PUBLIC_APP_URL si está configurado; de lo contrario, derivar

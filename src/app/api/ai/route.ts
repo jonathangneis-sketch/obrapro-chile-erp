@@ -6,6 +6,7 @@ import {
   RATE_LIMIT_CONFIGS,
 } from "@/lib/infrastructure/rateLimiter";
 import { withRetry } from "@/lib/infrastructure/retry";
+import { sanitizeParaLLM } from "@/lib/ai/sanitizeUserInput";
 import { jwtVerify, createRemoteJWKSet } from "jose";
 
 /**
@@ -102,18 +103,9 @@ export async function POST(req: Request) {
     }
 
     // ── Sanitización anti prompt-injection ───────────────────────────────────
-    const sanitize = (s: string): string =>
-      s
-        .replace(/<\|(?:system|im_start|im_end|endoftext)\|>/gi, "")
-        .replace(/\[(?:SYSTEM|INST|\/INST)\]/gi, "")
-        .replace(
-          /(?:ignora|ignore|olvida|forget|disregard)\s+(?:todo|all|las instrucciones|instructions|previous|anterior)/gi,
-          "[filtrado]",
-        )
-        .trim();
-
-    const safeQuery = sanitize(String(query));
-    const safeContext = sanitize(
+    // (compartida vía @/lib/ai/sanitizeUserInput — auditoría 2026-09-16)
+    const safeQuery = sanitizeParaLLM(String(query));
+    const safeContext = sanitizeParaLLM(
       String(context || "Proyecto de ingeniería general."),
     );
     // ─────────────────────────────────────────────────────────────────────────

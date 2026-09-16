@@ -84,6 +84,10 @@ export interface CPHSAcuerdo {
 export interface CPHSActa {
   id: string;
   cphsId: string;
+  /** Denormalizado desde el CPHS padre al crear el acta — permite validar
+   *  pertenencia a la organización sin un segundo `get()` al registro CPHS
+   *  (ver createActaCPHSAction / saveActaPDFAction en cphsActions.ts). */
+  organizacionId?: string;
   fechaReunion: Timestamp;
   tipo: 'ordinaria' | 'extraordinaria';
   asistentesIds: string[];

@@ -26,7 +26,7 @@ import {
   TOPE_IMPONIBLE_UF,
   type TipoContratoCesantia,
 } from "@/lib/domain/hr/previredIndicadores";
-import { obtenerIndicadoresChile } from "@/lib/precios/indicadoresChile";
+import { indicadoresEconomicosService } from "@/lib/services/indicadoresEconomicosService";
 import { PreviredService } from "@/lib/services/PreviredService";
 
 interface TrabajadorDetalle {
@@ -98,11 +98,19 @@ export default function PreviredMutualPage() {
       .catch(() => setActividadSII(null));
   }, [sesion?.organizationId]);
 
+  // UF del período que se está estimando (`periodo`), no la de "hoy" —
+  // auditoría 2026-09-16: esta pantalla proyecta el costo previsional de un
+  // período elegible, y usaba la UF del día en que se abría la pantalla en
+  // vez de la del período seleccionado.
   useEffect(() => {
-    obtenerIndicadoresChile()
-      .then((ind) => setValorUF(ind.uf))
-      .catch((e) => console.warn("[PreviredMutual] No se pudo obtener UF del día:", e));
-  }, []);
+    let cancelado = false;
+    indicadoresEconomicosService.getDelPeriodoOFallback(periodo).then((ind) => {
+      if (!cancelado) setValorUF(ind.uf || null);
+    });
+    return () => {
+      cancelado = true;
+    };
+  }, [periodo]);
 
   useEffect(() => {
     const isGuest = user?.isAnonymous || user?.uid?.startsWith("demo-");

@@ -3,6 +3,7 @@ import {
   doc,
   getDocs,
   addDoc,
+  updateDoc,
   query,
   where,
   serverTimestamp,
@@ -39,9 +40,15 @@ export class ConfiguracionRepository {
     data: T,
     docId: string | null,
   ) {
+    // ⚠ CORREGIDO 2026-09-16 — esto llamaba `addDoc` también cuando ya
+    // existía un `docId`, creando un documento NUEVO en cada "actualización"
+    // en vez de sobrescribir el existente. `getParametros` toma
+    // `snap.docs[0]` de una consulta sin orden explícito: con varios
+    // documentos por organización, cuál de ellos se lee de vuelta quedaba
+    // en manos del orden interno del índice de Firestore, no de cuál se
+    // guardó último. Ahora sí actualiza el documento existente.
     if (docId) {
-      // simulate override by addDoc for MVP as stated in original code (though updateDoc makes more sense, keeping original behavior)
-      await addDoc(collection(db, "configuracion_parametros"), {
+      await updateDoc(doc(db, "configuracion_parametros", docId), {
         ...data,
         organizationId: orgId,
         actualizadoEn: serverTimestamp(),

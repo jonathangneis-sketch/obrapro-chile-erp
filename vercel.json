@@ -1,7 +1,16 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "crons": [
     {
       "path": "/api/cron/vencimientos-rrhh",
+      "schedule": "0 11 * * 1-5"
+    },
+    {
+      "path": "/api/cron/mercado-publico/licitaciones",
+      "schedule": "0 14 * * *"
+    },
+    {
+      "path": "/api/cron/indicadores-chile",
       "schedule": "0 12 * * *"
     }
   ]

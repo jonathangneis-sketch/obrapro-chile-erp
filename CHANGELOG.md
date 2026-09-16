@@ -1,0 +1,349 @@
+# Registro de cambios — ObraPro Chile
+
+Todo cambio que llega a producción queda escrito acá, con su número de versión.
+Si algo se rompe, este archivo dice qué entró y cuándo.
+
+**Cómo leer los números** (`MAYOR.MENOR.PARCHE` — por ejemplo `0.9.3`):
+
+| Parte | Cuándo sube | Ejemplo |
+|---|---|---|
+| **PARCHE** (0.9.**3**) | Arreglaste algo que estaba roto, sin agregar nada nuevo | Se corrige el error del Portal del Trabajador |
+| **MENOR** (0.**9**.0) | Agregaste funcionalidad nueva que no rompe lo anterior | Se agrega cobro anual |
+| **MAYOR** (**1**.0.0) | Cambio grande que rompe compatibilidad, o el lanzamiento comercial | Salida a producción con clientes pagando |
+
+**Estamos en `0.x` a propósito.** En la industria, `1.0.0` significa "lanzado y
+estable". El `1.0.0` queda reservado para el día que ObraPro salga a vender de
+verdad, con el Portal del Trabajador funcionando y la facturación al SII
+operativa. Hasta entonces subimos `0.9.1`, `0.9.2`, `0.9.3`…
+
+**La regla de oro:** el número en `package.json`, la etiqueta en git y lo escrito
+acá tienen que decir siempre lo mismo. Si no coinciden, algo se hizo a mano y se
+perdió la trazabilidad.
+
+---
+
+## [0.10.0] — 2026-09-16
+
+Dos frentes de la misma auditoría: automatizar los indicadores económicos
+(UF/UTM) que hasta ahora se tecleaban a mano, y llevar el módulo de
+licitaciones a paridad real con competidores (LicitaLab, LicitaBien) en vez
+de la analítica IA decorativa que tenía.
+
+### Agregado
+
+- **UF y UTM se actualizan solas, todos los días** (`/api/cron/indicadores-chile`,
+  nuevo cron diario). Fuente: mindicador.cl / Banco Central, historizada en
+  `indicadores_economicos_chile/{YYYY-MM-DD}` (Admin SDK, solo lectura desde
+  el cliente). Reemplaza la UF "de hoy" traída en vivo en cada pantalla y el
+  formulario manual de `configuracion/parametros` — que además tenía un bug
+  (ver Corregido) que hacía que ni siquiera guardara bien lo que se tecleaba
+  ahí.
+- **Análisis IA real de las bases de una licitación**
+  (`POST /api/licitaciones/analizar-bases`, `licitacionBasesAiService.ts`). El
+  usuario sube el PDF de bases (descargado de mercadopublico.cl — la API
+  pública de Mercado Público no expone los adjuntos, verificado contra su
+  Diccionario de Datos oficial); el servidor extrae el texto (`pdf-parse`) y
+  llama a Gemini con `responseSchema` forzando JSON estructurado: resumen
+  ejecutivo, red flags, checklist de habilitantes y criterios de evaluación,
+  con validación estricta de la forma de la respuesta antes de guardar nada.
+  Cachea por hash del texto para no volver a pagar la llamada con el mismo
+  PDF. Nuevo rate limit `BASES_IA` (5/min).
+- `CopilotoDrawer.tsx` ("Auditor IA") tiene ahora un control real de subida y
+  muestra el análisis real, con fecha de generación y botón "volver a
+  analizar".
+- Extraído `sanitizeParaLLM` (`src/lib/ai/sanitizeUserInput.ts`) desde
+  `/api/ai/route.ts` para que cualquier ruta que arme un prompt con texto
+  externo use el mismo filtro anti prompt-injection, no uno reinventado.
+- **Catálogo de `documentos_empresa` ahora distingue F30 de F30-1**
+  (`src/types/documentosEmpresa.ts`). El tipo `"f30"` existente en realidad
+  correspondía al F30-1 (certificado por obra/faena/servicio, Ley 20.123) —
+  se corrigió su descripción para dejarlo claro — y se agregó un tipo nuevo
+  `"f30_general"` para el F30 propiamente dicho (prontuario general de la
+  empresa, Dirección del Trabajo), que no se trackeaba como documento
+  aparte. El resto del pipeline (repositorio, `storage.rules`, cálculo de
+  estado, la pantalla de Documentos de Empresa) es genérico sobre el tipo,
+  así que no requirió más cambios.
+
+### Corregido
+
+- **La UTM del impuesto único estaba 100% hardcodeada y nadie la pasaba
+  nunca** (`previredIndicadores.ts`, `UTM_VIGENTE = 66000`, "referencial
+  agosto 2026"). Ningún llamador real pasaba `valorUtm` explícito: toda
+  liquidación emitida por el sistema usaba ese número fijo, sin que nadie lo
+  supiera ni lo actualizara. Ahora se resuelve automáticamente desde el
+  indicador histórico del período.
+- **Tabla de tramos del impuesto único (Art. 43 LIR): el tramo superior tenía
+  el corte mal** — 150 UTM / rebaja 30,82 en vez de 310 UTM / rebaja 38,82.
+  Afectaba a cualquier trabajador con renta imponible sobre ~150 UTM. Test de
+  regresión agregado (`previredIndicadores.test.ts`).
+- **Liquidaciones, finiquitos y el archivo Previred de un período pasado
+  usaban la UF de HOY, no la del período** — al recalcular la nómina de un
+  mes anterior, el tope imponible (90 UF / 135,2 UF) se aplicaba con el valor
+  del día del clic, no el del mes que se estaba cerrando. Corregido en
+  `LiquidacionFormModal`, `liquidaciones/page`, `FiniquitoFormModal`,
+  `FiniquitoMasivoModal`, `previred-mutual/page`, `costos-por-obra/page` y
+  `PreviredService.generarArchivoCSV`.
+- **`configuracion/parametros` guardaba mal los cambios**:
+  `ConfiguracionRepository.saveParametros` llamaba `addDoc` también al
+  "actualizar", creando un documento nuevo cada vez en vez de sobrescribir el
+  existente. Corregido a `updateDoc`. Además `getParametros` nunca era
+  llamado por ningún cálculo real: el UF/UTM que alguien tecleaba ahí no
+  llegaba a ninguna liquidación. Esos dos campos se sacaron del formulario
+  (ahora de solo lectura, automáticos); quedan editables solo sueldo mínimo,
+  IVA, tasa mutual y SIS, que sí no tienen una fuente en vivo.
+- **La pestaña "Análisis LIA" no analizaba nada**: `resumenIA` y `redFlags`
+  mostraban un texto plantilla genérico cuando el campo real venía vacío (que
+  era siempre), y el checklist de "Habilitantes" era una lista estática
+  hardcodeada que ni siquiera leía la licitación — se mostraba como si fuera
+  IA sin serlo. Ahora, sin bases subidas, se muestra un estado vacío honesto
+  en vez de contenido inventado.
+- **Cron de sincronización de licitaciones sin autenticación**
+  (`/api/cron/mercado-publico/licitaciones`): cualquiera podía invocar el GET
+  público y disparar llamadas a la API de Mercado Público + escrituras batch
+  en Firestore. Se agregó el mismo patrón `CRON_SECRET` que ya usan
+  `vencimientos-rrhh` e `indicadores-chile`.
+- **Pipeline de sincronización de licitaciones duplicado**: esa misma ruta
+  usaba `mercadoPublicoService` + `LicitacionRepository`, que escriben en
+  `oportunidades` — una colección huérfana que ninguna pantalla lee —
+  mientras el pipeline real (`mercadoPublicoSyncService`, con retry/backoff,
+  dead-letter y dedup) es al que apunta el botón de sincronización manual de
+  la UI y escribe en `licitaciones`. Se consolidó todo a
+  `mercadoPublicoSyncService`; los archivos viejos quedan marcados
+  `@deprecated` en el código, no se borraron.
+- **Tres bugs de seguridad/tenancy encontrados en la misma auditoría**:
+  `actions/licitaciones.ts` (las tres Server Actions eran de acceso abierto
+  sin verificar sesión, y `pasarAEjecucionE2E` creaba proyectos/centros de
+  costo huérfanos sin `organizationId`), `actions/cphsActions.ts` (IDOR: se
+  verificaba el token pero no que el CPHS/acta perteneciera a la organización
+  del token — código sin ruta de acceso hoy, corregido igual), y
+  `/api/org/invite` (un editor podía invitar a alguien con rol `owner` o
+  `SUPER_ADMIN`, escalando privilegios; y el perfil de un usuario invitado se
+  sobrescribía antes de que aceptara la invitación).
+- **`itemizadoService.reenviarAlPresupuesto` borraba el avance físico
+  registrado**: cada resincronización del itemizado mandaba `avancePct: 0`
+  sin condición, y con `{ merge: true }` un valor explícito (aunque sea 0)
+  sobrescribe el existente. Ahora solo se inicializa en 0 la primera vez.
+- **`firestore.rules` no tenía regla explícita para `licitaciones`** (cerraba
+  por el fallback "denegar todo" — no explotable hoy porque nada la lee vía
+  SDK cliente, pero sí frágil). Se agregó `allow read: if isAuth(); allow
+  write: if false;`, más reglas de denegación explícita para
+  `licitaciones_dead_letter` y la colección huérfana `oportunidades`.
+
+### Pendiente conocido (no entra en esta versión)
+
+- `RemuneracionesEngine.ts` tiene una tercera copia duplicada (con el mismo
+  bug de tramos) del cálculo de impuesto único — código muerto confirmado,
+  candidato a borrar en una limpieza posterior.
+- La API de mindicador.cl es la única fuente de indicadores hoy. La CMF
+  (regulador financiero chileno) tiene una API oficial equivalente que
+  requiere una API key gratuita — quedaría como respaldo si mindicador.cl
+  fallara de forma sostenida.
+- El modelo de datos de `licitaciones` sigue mezclando catálogo público
+  (`objeto`, `monto`, `resumenIA`...) con seguimiento privado por
+  organización (`etapaLocal`, `tareas`, `foro`, `notasInternas`) en el MISMO
+  documento: dos organizaciones que siguen la misma licitación pública ven y
+  pisan las notas de seguimiento de la otra. Requiere separar en una
+  subcolección por organización — fuera de alcance de este parche.
+- El checklist de "Admisibilidad" (pestaña separada del Auditor IA) sigue
+  siendo un checklist genérico de referencia, no ligado a las bases reales —
+  ahora lo dice explícitamente en la UI.
+- PDFs de bases escaneados sin capa de texto (sin OCR) no se pueden analizar
+  — el endpoint lo detecta y devuelve un error claro, sin fallback de OCR.
+- "Adjuntos Privados" (subida de planos/AutoCAD en `CopilotoDrawer`) y
+  "Notas Internas" (sin handler de guardado) siguen siendo decorativos —
+  quedan para una iteración futura.
+- Requiere `npm install` (se agregó `pdf-parse` + `@types/pdf-parse`) y
+  `GEMINI_API_KEY` configurada (ya lo está para `/api/ai` y
+  `/api/gemini/chat`, se reutiliza la misma variable).
+
+## [0.9.0] — 2026-09-10
+
+Primera versión numerada bajo este sistema. Antes de esta fecha el proyecto
+decía `1.0.0` en `package.json` sin que ese número significara nada: no había
+etiquetas en git ni registro de qué entraba en cada despliegue.
+
+### Agregado
+
+- **Catálogo único de planes** (`src/types/billing.ts`). Antes existían **tres**
+  tablas de precios distintas y contradictorias: la landing pública mostraba
+  "Piloto / Profesional / Corporativo" en UF, el checkout real cobraba
+  "Gratuito / Estudio / Pro / Enterprise" en pesos, y el onboarding mostraba un
+  tercer juego donde el plan Pro aparecía a $49.990 cuando el sistema cobraba
+  $29.990. El cliente veía un precio al registrarse y otro al pagar. Ahora las
+  tres pantallas leen del mismo archivo.
+- **Candado de plan por módulo** (`src/lib/domain/billing/moduloAcceso.ts`,
+  `src/lib/auth/moduloGuard.ts`, `firestore.rules`). Hasta ahora el acceso a
+  Capital Humano y Finanzas dependía solo del rol del usuario, nunca del plan
+  contratado: una organización en plan gratuito podía operar nómina,
+  liquidaciones, cuentas por cobrar y tesorería completas. El candado vive en
+  `firestore.rules` —y no solo en la interfaz— porque esos módulos escriben a
+  Firestore directo desde el navegador, así que un control en la UI no habría
+  cerrado nada.
+- **Criterio explícito: se bloquea escribir, nunca leer.** Una empresa que baja
+  de plan sigue viendo y exportando sus liquidaciones, contratos y finiquitos.
+  Son documentos laborales que la Dirección del Trabajo puede exigir; retenerlos
+  detrás de un cobro sería indefendible.
+- **El plan viaja en el token** (`src/app/api/auth/claims/route.ts`) para que las
+  reglas de Firestore no tengan que consultar la suscripción en cada operación.
+- Tests del candado (`src/__tests__/moduloPlanGate.test.ts`) — 6 casos.
+- `docs/PLAN_ENFORCEMENT.md`: qué está cerrado, qué no, y qué verificar antes de
+  desplegar reglas.
+
+### Cambiado
+
+- Precio del plan **Estudio**: $19.990 → **$39.990**. A $19.990 quedaba muy por
+  debajo de todo el mercado local comparable (GestraCOO ~2,5 UF por usuario,
+  Nubox completo ~4 UF, Defontana PyME desde $30.000) sin que ese descuento
+  comprara nada a cambio.
+- Modelo de cobro del plan **Pro**: de precio plano por organización a **cobro
+  por dotación**, siguiendo el modelo de Buk, que es el que el comprador chileno
+  de este rubro ya conoce. El monto por trabajador está en cero hasta que se
+  defina, así que por ahora se cobra solo la base.
+- La landing ahora muestra los cuatro planes (antes escondía el gratuito) y en
+  pesos chilenos, no en UF.
+- **Landing sin cifras ni testimonios inventados** (`Hero.tsx`, `MetricsStrip.tsx`,
+  `SocialProof.tsx`). El sitio mostraba "+200 Constructoras activas", "ERP v3.1",
+  una franja de 10 logos de empresas que no existen y tres testimonios firmados
+  con nombre, cargo y empresa de personas que no existen. Para un producto que
+  recién va a lanzar, eso es más riesgo que beneficio: si un comprador serio lo
+  nota, desconfía del resto de la página. Se reemplazó por mensajes verificables
+  sobre el alcance real del producto ("de la primera partida a la entrega",
+  normativa NCh/RIC/RIDAA realmente incorporada) y una sección honesta de acceso
+  anticipado en vez de prueba social falsa.
+- **Sin marca de otras herramientas de IA en el producto.** Las memorias de gas
+  y térmica firmaban la columna "Elaboró" de la tabla de revisiones como
+  "Sistema Antigravity V3" — el nombre de una herramienta de IA, impreso en un
+  documento de ingeniería que puede llegar a un ITO o a la DOM. La de gas es la
+  que un usuario podía generar de verdad. Además el tooltip de la barra lateral
+  decía "como ChatGPT" y el tema Graphite se describía como "inspirado en Vercel
+  y GitHub Copilot". El generador de gas ahora acepta un campo `profesional`
+  opcional y cae en "ObraPro Chile" solo si no viene: el objetivo es que la
+  memoria se firme con el profesional real, su RUT y su registro, como ya lo
+  hace `ElectricalMemoGenerator`.
+- **La memoria térmica ahora guarda por proyecto** (`useThermalPersistence.ts`,
+  nuevo). Era la única de las cuatro especialidades grandes cuyo estado vivía
+  solo en memoria: recargar la página borraba todo el trabajo. Guarda en la
+  misma ubicación de Firestore y con el mismo `HerramientaId`
+  (`termico-proyecto`) que Gas, Sanitaria y Eléctrica, con autoguardado
+  debounced y respaldo local. De paso corrige que el store era global y no por
+  proyecto: al pasar del proyecto A al B se veían los elementos del A.
+
+### Pendiente conocido (no entra en esta versión)
+
+- **Producción tiene un error activo desde el 6 de agosto**: `firebase-admin` no
+  carga en las funciones de Vercel (`ERR_REQUIRE_ESM` vía `jwks-rsa` → `jose@6`).
+  Tumba el Portal del Trabajador completo y `/api/billing/status`. Es lo primero
+  que hay que arreglar.
+- La facturación electrónica al SII no puede salir a producción: falta conectar
+  la firma digital (el worker existe y está testeado, no está enchufado) y
+  corregir el tratamiento neto/bruto en boletas.
+- Tope de usuarios por plan declarado pero no verificado.
+- SSO corporativo, bitácora de auditoría y multi-organización se anuncian en
+  Enterprise sin existir.
+- Sin renovación automática ni aviso de vencimiento de suscripción.
+- **El botón de Copiloto IA del formulario de propuestas no llama a ninguna IA**
+  (`PropuestaForm.tsx`, `handleSimularIA`). Espera dos segundos con un
+  `setTimeout` e inserta cuatro partidas con precios fijos inventados —hormigón
+  H30 a $120.000/m³, acero A36 a $1.800/kg—, las marca `fuente: "IA"` y avisa
+  "Partidas sugeridas por Inteligencia Artificial". Esas partidas entran en una
+  propuesta real que se guarda y se puede enviar al cliente. El endpoint de
+  verdad ya existe (`/api/copiloto`) y `useProjectAI` sabe consumirlo: hay que
+  conectarlo o esconder el botón hasta conectarlo.
+- **Gas no soporta tubería multicapa y la norma ya lo exige.** El Decreto
+  N°13/2026, que modifica el DS 66, rige desde el 9 de septiembre de 2026 y
+  reconoce la multicapa con alma de aluminio para gases combustibles. El tipo de
+  material del motor es cerrado (`Cobre Tipo L | Cobre Tipo K | Acero Sch 40 |
+  PE SDR 11`) en `domain/gas/types.ts` y `domain/gas/validators.ts`. No basta
+  con agregar el string: los diámetros salen de `DIAMETROS_CANERIAS` filtrada
+  por material, y el decreto exige que la pérdida de carga venga del manual del
+  fabricante, más validar certificación para gas combustible, fittings del mismo
+  fabricante y prohibición de usarla como conexión directa a artefacto.
+- **`motor-nch433-2026.ts` no implementa la NCh 433:2026.** El nombre del archivo
+  dice 2026; su propia cabecera dice que implementa NCh433.Of1996 Mod.2009
+  (DS61/2011). La norma 2026 es oficial desde agosto de 2026 y rige desde febrero
+  de 2027: incorpora `Tg` (período de vibración del suelo) además de `Vs30`, y
+  obliga al sondaje de 30 m sin permitir degradar categoría. `Tg` no aparece en
+  ninguna parte del código. O se renombra el archivo a lo que implementa, o se
+  implementa lo que el nombre promete — pero no puede quedar prometiendo de más.
+- **El registro de normas está desactualizado** (`src/lib/data/normativaChilena2026.ts`):
+  dice `NCh 433:2009 mod.2012`, `DS N°66/2007 (mod.2013)` y `NCh 853:2007`,
+  cuando las vigentes son NCh 433:2026, DS 66 mod. Decreto 13/2026 y NCh 853:2021.
+  Como ese archivo declara qué norma usa cada motor, actualizarlo tiene que ser
+  parte obligatoria de cualquier cambio normativo.
+- **Dos generadores de memoria térmica en paralelo.** `ThermalMemoGenerator.ts`
+  es el que usa la interfaz real; `TermicoMemoGenerator.ts` solo lo llama
+  `/api/memorias/termico`, que no invoca nadie desde el frontend. Lo mismo pasa
+  con `/api/memorias/gas` y `/api/memorias/sanitario`, y con `useGasStore.ts`
+  (208 líneas que no importa ningún componente). Es código muerto que conviene
+  borrar: mientras exista, puede reactivarse sin que nadie lo note.
+- **Mecánica de Suelos y Topografía no guardan nada** y no están conectadas a
+  `WedgeSyncService`, que existe, funciona y escribe de verdad en los APUs. Las
+  calculadoras entregan el número correcto y alguien lo copia a mano.
+
+---
+
+## Hoja de ruta a 1.0.0
+
+Cada bloque de trabajo es una versión. No se empieza el siguiente sin cerrar el
+anterior: subir el número en `package.json`, escribir acá qué entró, confirmar en
+git y etiquetar. El orden no es un capricho — cada bloque depende del anterior.
+
+**0.9.1 — Producción de pie.** Arreglar la carga de `firebase-admin` en Vercel
+(`ERR_REQUIRE_ESM`) y verificarlo en un despliegue de preview antes de promover a
+producción. Enseguida, hacer que Sentry avise de verdad: el error del 6 de agosto
+estuvo un mes activo, con 27 ocurrencias, y nadie se enteró. Va primero porque
+mientras el Portal del Trabajador responde error, todo lo demás es decoración.
+
+**0.9.2 — Lo que se vende, existe.** SSO corporativo, bitácora de auditoría y
+multi-organización se anuncian en el plan Enterprise y no existen: se construyen
+o se sacan del catálogo. Definir el precio por trabajador del plan Pro, que hoy
+está en cero. Hacer valer el tope de usuarios por plan, declarado en el catálogo
+y verificado en ninguna parte.
+
+**0.9.3 — SII de verdad.** Conectar la firma digital al flujo de facturación (el
+worker existe y está testeado, falta enchufarlo), corregir el tratamiento
+neto/bruto en boletas y agregar los tipos de documento exentos. Es una promesa
+explícita del plan Pro: hoy se vende "Sincronización SII" y no puede emitir.
+
+**0.9.4 — Instalable y sin señal.** Corregir el `start_url` del manifiesto, que
+apunta a una ruta que no existe, y verificar el ciclo completo de instalación y
+trabajo sin conexión en Android, iPhone y PC. Está construido y nunca se ha visto
+funcionando de punta a cabo, porque el PWA está desactivado en desarrollo.
+
+**0.9.5 — Que aguante gente.** Poner `limit()` a las consultas que hoy traen
+colecciones completas (97 sin tope contra 19 con tope) y revisar los listeners en
+vivo. En Firestore cada documento leído se paga: una consulta sin tope con cien
+clientes es una cuenta sorpresa. Sacar la cuenta de Vercel del plan Hobby, que
+prohíbe el uso comercial.
+
+**1.0.0 — Lanzamiento.** Cuando lo de arriba esté cerrado y verificado, no antes.
+
+Después de 1.0.0 viene el modo mantenimiento, que es el objetivo. Pero
+mantenimiento no significa dejar de mirar: significa que cuando algo se rompa, la
+alerta llegue el mismo día. Sin eso, "mantenimiento" es exactamente lo que pasó
+el 6 de agosto.
+
+---
+
+## Cómo publicar una versión nueva
+
+1. Terminar el trabajo y confirmar que `npm run build` y `npm run test` pasan.
+2. Subir el número en `package.json` según la tabla de arriba.
+3. Escribir acá qué cambió, en español y en frases que se entiendan dentro de
+   seis meses. No "fix bug" — decir qué estaba roto y para quién.
+4. Confirmar los cambios en git y etiquetar:
+   ```bash
+   git add -A
+   git commit -m "release: 0.9.1 — arregla carga de firebase-admin en Vercel"
+   git tag v0.9.1
+   git push && git push --tags
+   ```
+5. Vercel despliega solo al recibir el push a `main`.
+6. Revisar en Vercel que el despliegue quedó `READY` y que no aparecieron
+   errores nuevos en runtime.
+
+> **Nunca desplegar con cambios sin confirmar en git.** Los despliegues actuales
+> aparecen marcados como `gitDirty` en Vercel, lo que significa que se publicó
+> código que no estaba guardado en el repositorio. Cuando eso pasa, el repo deja
+> de ser el registro de lo que hay en producción y se pierde la posibilidad de
+> volver atrás.

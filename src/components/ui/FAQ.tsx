@@ -49,10 +49,10 @@ function AccordionItem({
 
   return (
     <div
-      className="rounded-none overflow-hidden mb-3 transition-all duration-300"
+      className="rounded-2xl overflow-hidden mb-3 transition-all duration-300"
       style={{
-        background: isOpen ? "#E8E2DA" : "transparent",
-        border: isOpen ? "1px solid rgba(196,120,58,0.3)" : "1px solid rgba(26,24,21,0.1)",
+        background: isOpen ? "rgba(255,107,43,0.06)" : "rgba(255,255,255,0.02)",
+        border: isOpen ? "1px solid rgba(255,107,43,0.25)" : "1px solid rgba(255,255,255,0.08)",
       }}
     >
       <button
@@ -61,17 +61,17 @@ function AccordionItem({
       >
         <span
           className="text-[15px] font-semibold pr-4 leading-snug"
-          style={{ color: isOpen ? "#C4783A" : "#1A1815" }}
+          style={{ color: isOpen ? "#FF6B2B" : "#F4F6F9" }}
         >
           {faq.q}
         </span>
         <motion.div
           animate={{ rotate: isOpen ? 180 : 0 }}
           transition={{ duration: 0.25 }}
-          className="shrink-0 w-7 h-7 rounded-none flex items-center justify-center"
+          className="shrink-0 w-7 h-7 rounded-2xl flex items-center justify-center"
           style={{
-            background: isOpen ? "#C4783A" : "rgba(26,24,21,0.05)",
-            color: isOpen ? "#1A1815" : "#1A1815",
+            background: isOpen ? "#FF6B2B" : "rgba(255,255,255,0.05)",
+            color: isOpen ? "#111827" : "#F4F6F9",
           }}
         >
           <ChevronDown size={14} strokeWidth={2.5} />
@@ -88,7 +88,7 @@ function AccordionItem({
           >
             <p
               className="px-6 pb-6 text-[14.5px] leading-relaxed"
-              style={{ color: "rgba(26,24,21,0.7)" }}
+              style={{ color: "rgba(200,191,181,0.7)" }}
             >
               {faq.a}
             </p>
@@ -105,24 +105,18 @@ export function FAQ() {
   const toggle = (k: string) => setOpenKey(openKey === k ? null : k)
 
   return (
-    <section className="py-28 px-4" style={{ background: "#C8BFB5" }}>
+    <section className="py-28 px-4" style={{ background: "#111827" }}>
       <div className="mx-auto max-w-6xl">
 
         {/* Header */}
         <div className="text-center mb-16">
-          <p
-            className="text-[11.5px] font-bold tracking-[0.2em] uppercase mb-4"
-            style={{ color: "#C4783A" }}
-          >
-            Preguntas frecuentes
-          </p>
           <h2
             className="text-3xl md:text-5xl font-black tracking-tight mb-5 leading-none"
-            style={{ color: "#1A1815" }}
+            style={{ color: "#F4F6F9" }}
           >
             Respuestas directas
           </h2>
-          <p className="text-[16px] max-w-xl mx-auto" style={{ color: "rgba(26,24,21,0.7)" }}>
+          <p className="text-[16px] max-w-xl mx-auto" style={{ color: "rgba(200,191,181,0.7)" }}>
             Todo lo que el equipo de TI, Finanzas e Ingeniería necesita saber antes de implementar.
           </p>
         </div>

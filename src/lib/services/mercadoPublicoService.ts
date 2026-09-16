@@ -1,3 +1,14 @@
+/**
+ * ⚠ DEPRECADO (2026-09-16) — este servicio (junto a LicitacionRepository,
+ * que escribe en la colección huérfana "oportunidades") era un pipeline de
+ * sincronización DUPLICADO del real: `mercadoPublicoSyncService.ts`, que es
+ * el que usa tanto el Server Action `sincronizarMercadoPublico` (botón
+ * manual en la UI) como el cron `/api/cron/mercado-publico/licitaciones`
+ * desde este mismo fix. Ya no lo llama ningún punto de la app — se deja el
+ * código en el repo (no se elimina) por si algo externo aún lo referencia,
+ * pero no debe usarse para sincronizar licitaciones nuevas. Usar
+ * `syncMercadoPublico` de `@/lib/services/mercadoPublicoSyncService`.
+ */
 import type { MPLicitacionItem } from "@/lib/domain/licitaciones/LicitacionTypes";
 
 const MP_API_BASE = "https://api.mercadopublico.cl/servicios/v1/publico";

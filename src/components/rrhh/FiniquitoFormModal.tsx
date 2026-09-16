@@ -12,7 +12,7 @@ import {
   calcularFiniquitoSugerido,
   CAUSALES_CON_INDEMNIZACION,
 } from "@/lib/domain/hr/finiquitoCalculos";
-import { obtenerIndicadoresChile } from "@/lib/precios/indicadoresChile";
+import { indicadoresEconomicosService } from "@/lib/services/indicadoresEconomicosService";
 
 const CAUSALES: { value: Finiquito["causal"]; label: string }[] = [
   { value: "159_1", label: "Art. 159 N°1 — Mutuo acuerdo de las partes" },
@@ -64,10 +64,28 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
         toast.error("No se pudo cargar la lista de trabajadores activos.");
       })
       .finally(() => setLoadingTrabajadores(false));
-    obtenerIndicadoresChile()
-      .then((ind) => setValorUF(ind.uf))
-      .catch((err) => console.error("Error obteniendo valor UF:", err));
   }, [isOpen, organizationId]);
+
+  // UF del PERÍODO de término (fechaTermino), no la de "hoy" cuando se abre
+  // el modal — un finiquito muchas veces se registra días o semanas después
+  // de la fecha real de término. Mientras no se elija fecha, usa la UF de
+  // hoy como valor de partida razonable.
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelado = false;
+    const periodo = fechaTermino ? fechaTermino.slice(0, 7) : null;
+    const promesa = periodo
+      ? indicadoresEconomicosService.getDelPeriodoOFallback(periodo)
+      : indicadoresEconomicosService.getHoy();
+    promesa
+      .then((ind) => {
+        if (!cancelado && ind) setValorUF(ind.uf || null);
+      })
+      .catch((err) => console.error("Error obteniendo valor UF:", err));
+    return () => {
+      cancelado = true;
+    };
+  }, [isOpen, fechaTermino]);
 
   const trabajador = useMemo(
     () => trabajadores.find((t) => t.id === trabajadorId) ?? null,

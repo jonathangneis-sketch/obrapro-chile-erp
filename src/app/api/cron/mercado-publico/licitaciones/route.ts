@@ -1,68 +1,56 @@
-import { NextResponse } from "next/server";
-import { mercadoPublicoService } from "@/lib/services/mercadoPublicoService";
-import { licitacionRepository } from "@/lib/repositories/LicitacionRepository";
-import type { MPLicitacionItem, OportunidadLicitacion, TipoLicitacion } from "@/lib/domain/licitaciones/LicitacionTypes";
+import { NextRequest, NextResponse } from "next/server";
+import { syncMercadoPublico } from "@/lib/services/mercadoPublicoSyncService";
 
-export const maxDuration = 60; // Max execution time para este endpoint en Vercel (Cron)
+/**
+ * GET /api/cron/mercado-publico/licitaciones
+ *
+ * Tarea programada (Vercel Cron, ver vercel.json) que sincroniza licitaciones
+ * publicadas desde Mercado Público hacia Firestore.
+ *
+ * ⚠ CORREGIDO 2026-09-16 — auditoría del módulo de licitaciones. Esta ruta
+ * tenía DOS problemas reales:
+ *
+ *  1. SIN AUTENTICACIÓN: cualquiera podía invocar este GET público y disparar
+ *     llamadas a la API de Mercado Público + escrituras batch en Firestore
+ *     (vector de costo/DoS). Se agrega el mismo patrón CRON_SECRET que
+ *     /api/cron/vencimientos-rrhh e /api/cron/indicadores-chile.
+ *  2. PIPELINE DUPLICADO: usaba `mercadoPublicoService` +
+ *     `licitacionRepository`, que escriben en la colección "oportunidades"
+ *     — una colección HUÉRFANA que ninguna pantalla de la app lee. El
+ *     pipeline real (el que sí lee la UI, vía el Server Action
+ *     `sincronizarMercadoPublico` en actions/licitaciones.ts) es
+ *     `mercadoPublicoSyncService.syncMercadoPublico`, que escribe en
+ *     "licitaciones" con retry/backoff, dead-letter y deduplicación por
+ *     hash. Este cron corría a diario sin que nadie viera su resultado.
+ *     Se consolida a un solo pipeline. `mercadoPublicoService.ts` y
+ *     `LicitacionRepository.ts` quedan deprecados (ver comentario en esos
+ *     archivos) — no se eliminan por si algo más los referencia en el
+ *     futuro, pero ya no se llaman desde ningún punto de la app.
+ */
+export const runtime = "nodejs";
+export const maxDuration = 60;
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
+  const cronSecret = process.env.CRON_SECRET;
+  const authHeader = request.headers.get("authorization") ?? "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null;
+
+  if (!cronSecret || token !== cronSecret) {
+    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  }
+
   try {
-    // 1. Obtener licitaciones activas/publicadas desde MP API
     console.log("CRON: Iniciando sincronización de Licitaciones desde Mercado Público...");
-    const rawLicitaciones = await mercadoPublicoService.fetchLicitacionesActivas("publicada");
+    const result = await syncMercadoPublico("publicada", 3);
 
-    if (!rawLicitaciones || rawLicitaciones.length === 0) {
-      return NextResponse.json({ success: true, inserted: 0, message: "No hay licitaciones nuevas." });
-    }
-
-    // 2. Normalización de Datos y Match Score
-    const oportunidades: OportunidadLicitacion[] = rawLicitaciones.map((item: MPLicitacionItem) => {
-      
-      // Match Score Básico (MVP): Si el objeto contiene "reparación", "construcción", "asfalto"
-      // esto en la fase 1 se mejorará para compararse con la Ficha de Empresa real
-      let score = 0;
-      const lowerObjeto = item.Nombre.toLowerCase();
-      if (lowerObjeto.includes("construcción") || lowerObjeto.includes("obra") || lowerObjeto.includes("reparación") || lowerObjeto.includes("asfalto")) {
-        score += 80;
-      } else {
-        score += 20; // Default base
-      }
-
-      // Parse Tipo (L1, LE, LP) desde el CodigoExterno (ej: 1055-3-L126)
-      const tipoParseado = item.CodigoExterno.split("-")[2]?.substring(0, 2).toUpperCase() || "Otro";
-      const tipoF: TipoLicitacion = ["L1", "LE", "LP", "LR", "LS"].includes(tipoParseado) 
-        ? tipoParseado as TipoLicitacion 
-        : "Otro";
-
-      return {
-        id: item.CodigoExterno, // Usamos el código de licitación como PK
-        codigoLicitacion: item.CodigoExterno,
-        organismo: item.Comprador?.NombreOrganismo || "Desconocido",
-        objeto: item.Nombre,
-        tipo: tipoF,
-        monto: item.MontoEstimado || 0,
-        region: item.Comprador?.RegionUnidad || "No definida",
-        fechaCierre: item.FechaCierre || new Date().toISOString(),
-        estado: "Publicada",
-        matchScore: score,
-        fuente: "Licitaciones",
-        etapaLocal: "Prospecto", // Todas nacen como Prospecto en el Pipeline
-        createdAt: new Date().toISOString()
-      };
+    return NextResponse.json({
+      success: true,
+      ...result,
+      message: `Sincronización completada: ${result.nuevas} nuevas, ${result.actualizadas} actualizadas, ${result.sinCambios} sin cambios.`,
     });
-
-    // 3. Inyección a Firestore (Batch)
-    console.log(`CRON: Inyectando ${oportunidades.length} licitaciones normalizadas a Firestore...`);
-    const insertedCount = await licitacionRepository.upsertOportunidades(oportunidades);
-
-    return NextResponse.json({ 
-      success: true, 
-      inserted: insertedCount,
-      message: `Sincronización exitosa. Insertadas/Actualizadas: ${insertedCount}`
-    });
-
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error en CRON Licitaciones:", error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    const message = error instanceof Error ? error.message : String(error);
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }

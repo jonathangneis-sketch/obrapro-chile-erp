@@ -27,6 +27,7 @@ import {
   Maximize2,
 } from "lucide-react";
 import { useThermalStore } from "@/hooks/useThermalStore";
+import { useThermalPersistence } from "@/hooks/useThermalPersistence";
 import type {
   ZonaTermicaLetra,
   TipoElemento,
@@ -92,6 +93,10 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
     reset,
   } = useThermalStore();
 
+  // Persistencia por proyecto (Firestore via estadoHerramientaService).
+  // Sin esto el calculador pierde todo al recargar la pagina.
+  const { cargando, guardando } = useThermalPersistence(projectId);
+
   const comunasList = useMemo(
     () => [...new Set(zonasTermicas.map((z) => z.comuna))].sort(),
     [],
@@ -116,6 +121,23 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
     });
     doc.save(`memoria-termica-${zonaTermica}.pdf`);
   }, [resultado, zonaTermica, comuna, projectId]);
+
+  if (cargando)
+    return (
+      <div
+        style={{
+          background: "var(--bg-base)",
+          color: "var(--text-secondary)",
+          minHeight: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontSize: 13,
+        }}
+      >
+        Cargando memoria térmica del proyecto…
+      </div>
+    );
 
   return (
     <div
@@ -147,6 +169,17 @@ export default function MemoriaTermica({ projectId }: { projectId?: string }) {
           </p>
         </div>
         <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
+          {projectId && (
+            <span
+              style={{
+                alignSelf: "center",
+                fontSize: 11,
+                color: "var(--text-secondary)",
+              }}
+            >
+              {guardando ? "Guardando…" : "Guardado"}
+            </span>
+          )}
           <button
             onClick={calcular}
             style={{

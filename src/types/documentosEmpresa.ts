@@ -14,7 +14,7 @@
  */
 import { Timestamp } from "firebase/firestore";
 
-export type TipoDocumentoEmpresa = "f30" | "riohs" | "mutual";
+export type TipoDocumentoEmpresa = "f30" | "f30_general" | "riohs" | "mutual";
 
 export interface CatalogoDocumentoEmpresa {
   tipo: TipoDocumentoEmpresa;
@@ -35,7 +35,15 @@ export const CATALOGO_DOCUMENTOS_EMPRESA: CatalogoDocumentoEmpresa[] = [
     tipo: "f30",
     nombre: "Certificado F30-1 (Cumplimiento Laboral y Previsional)",
     entidad: "Dirección del Trabajo",
-    descripcion: "Vencido, impide participar en licitaciones públicas y facturar a mandantes que lo exijan.",
+    descripcion:
+      "Certifica el cumplimiento por OBRA/FAENA/SERVICIO específico (Ley 20.123). Es el que exige el mandante para pagos y devolución de garantía en una licitación puntual.",
+  },
+  {
+    tipo: "f30_general",
+    nombre: "Certificado F30 (Cumplimiento Laboral y Previsional General)",
+    entidad: "Dirección del Trabajo",
+    descripcion:
+      "Prontuario GENERAL de la empresa (todas sus obras/sucursales), no específico de una obra — distinto del F30-1. Vencido, igual puede impedir participar en licitaciones que lo exijan como requisito de admisibilidad.",
   },
   {
     tipo: "riohs",

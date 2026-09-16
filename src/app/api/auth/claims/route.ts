@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import { getActivePlan } from "@/lib/services/planService";
 
 /**
  * POST /api/auth/claims
@@ -181,11 +182,24 @@ export async function POST(request: NextRequest) {
       rolAplicacion = porDefecto;
     }
 
-    // 4. Setear claims: `role` para Firestore Rules, `rolAplicacion` para la UI.
+    // 4. Resolver el PLAN activo de la organización.
+    //
+    // Va en el token —y no se consulta desde firestore.rules con get()— porque
+    // las reglas se evalúan en cada operación: un get() por documento se cobra
+    // y se paga en latencia. El costo de llevarlo en el claim es que queda
+    // desactualizado hasta que el token se refresque (hasta 1 h, o de
+    // inmediato con getIdToken(true), que es lo que hace /dashboard/billing al
+    // volver del pago). Para un límite comercial ese desfase es aceptable;
+    // para uno de seguridad no lo sería.
+    const plan = await getActivePlan(organizationId);
+
+    // 5. Setear claims: `role` para Firestore Rules, `rolAplicacion` para la UI,
+    //    `plan` para el candado de módulos por suscripción.
     await adminAuth().setCustomUserClaims(uid, {
       organizationId,
       role: rolMiembro,
       rolAplicacion,
+      plan,
     });
 
     return NextResponse.json({
@@ -193,6 +207,7 @@ export async function POST(request: NextRequest) {
       organizationId,
       role: rolMiembro,
       rolAplicacion,
+      plan,
       message:
         "Custom claims verificados y actualizados. Refresca el ID token en el cliente con getIdToken(true).",
     });

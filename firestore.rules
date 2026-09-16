@@ -123,6 +123,77 @@ service cloud.firestore {
       return isAuth() && request.auth.uid == uid;
     }
 
+    // ── Candado de PLAN (suscripción) ─────────────────────────────────────────
+    /**
+     * Distinto del RBAC de más arriba, y hay que no confundirlos:
+     *   · `tieneRolAplicacion()` responde "¿puede ESTA PERSONA?"
+     *   · esto responde        "¿lo contrató ESTA EMPRESA?"
+     *
+     * Hasta sep-2026 solo existía lo primero, así que una organización en plan
+     * gratuito operaba nómina, liquidaciones, CxC/CxP y tesorería completas con
+     * solo asignarse el rol: los módulos que el catálogo vende como exclusivos
+     * de Pro venían, en los hechos, incluidos en el plan de $0. Y como estos
+     * repositorios escriben a Firestore DIRECTO desde el navegador
+     * (RRHHDocumentosRepository, FinanzasRepository usan el SDK cliente), un
+     * candado puesto solo en la UI o en las rutas de API no cerraría nada.
+     */
+    function planDelToken() {
+      return isAuth() ? request.auth.token.get('plan', '') : '';
+    }
+
+    /**
+     * Espejo intencional de `ModulosPlan` en src/types/billing.ts: hoy `free` y
+     * `estudio` no incluyen ningún módulo y `pro`/`enterprise` los incluyen
+     * todos. Si algún plan pasa a incluir SOLO algunos, esto deja de poder ser
+     * un booleano único y hay que abrirlo por módulo. Mantener sincronizado.
+     */
+    function planIncluyeModulo(modulo) {
+      return modulo == ''
+        // Claim ausente = token viejo todavía sin refrescar. Se deja pasar a
+        // propósito durante el despliegue: este es un límite COMERCIAL, y
+        // cerrarlo de golpe dejaría sin escribir a gente que ya pagó hasta que
+        // su token rote (hasta 1 h). Una vez que /api/auth/claims esté estampando
+        // `plan` en todos lados, cambiar este `true` por `false` lo vuelve
+        // fail-closed. Ojo: este criterio vale para un cobro, NO para seguridad.
+        || planDelToken() == ''
+        || planDelToken() in ['pro', 'enterprise'];
+    }
+
+    /** Colección → módulo que la cubre. Espejo de MODULO_POR_COLECCION. */
+    function moduloDeColeccion(collectionId) {
+      return collectionId in [
+        'liquidaciones_sueldo', 'contratos_trabajo', 'finiquitos',
+        'trabajadores', 'vacaciones', 'asistencia_diaria', 'rrhh_seguridad',
+        'rrhh_lre_exports', 'rrhh_tratos', 'sence_capacitaciones',
+        'documentos_empresa'
+      ] ? 'rrhh'
+      : collectionId in [
+        'finanzas_facturacion', 'finanzas_cuentas_bancarias',
+        'finanzas_movimientos_bancarios', 'finanzas_presupuestos',
+        'cuentas_por_cobrar'
+      ] ? 'finanzas'
+      : collectionId in [
+        'ordenes_compra', 'solicitudes_materiales', 'cotizaciones', 'subcontratos'
+      ] ? 'abastecimiento'
+      : collectionId in [
+        'activos_inventario', 'activos_maquinaria', 'activos_traslados', 'mantenciones'
+      ] ? 'activos'
+      : '';
+    }
+
+    /**
+     * Se bloquea ESCRITURA, nunca lectura.
+     *
+     * Una empresa que baja de plan o cuya suscripción vence tiene que seguir
+     * viendo y exportando lo suyo: liquidaciones, contratos y finiquitos son
+     * documentos laborales que la Dirección del Trabajo puede exigir, y
+     * retenerlos detrás de un cobro sería indefendible además de riesgoso. Lo
+     * que se corta es seguir OPERANDO el módulo sin pagarlo.
+     */
+    function planHabilitaEscritura(collectionId) {
+      return planIncluyeModulo(moduloDeColeccion(collectionId));
+    }
+
     // ── Organizaciones ────────────────────────────────────────────────────────
 
     match /organizaciones/{orgId} {
@@ -167,7 +238,12 @@ service cloud.firestore {
        */
       match /trabajadores/{rut} {
         allow read: if isMiembro(orgId);
-        allow write: if esOwnerOEditor(orgId);
+        // Ruta LEGACY: RRHHRepo migró a la colección plana `trabajadores` el
+        // 04-ago-2026, pero este match siguió abierto. Sin el candado de plan
+        // acá, la nómina se podía seguir escribiendo por la puerta vieja aunque
+        // la nueva estuviera cerrada. Lectura se mantiene (la usa el QR de
+        // asistencia y no se le retienen datos a nadie).
+        allow write: if esOwnerOEditor(orgId) && planIncluyeModulo('rrhh');
       }
 
       // ── ASISTENCIA ─────────────────────────────────────────────────────────
@@ -544,12 +620,14 @@ service cloud.firestore {
           ('empresaId' in resource.data && isMiembro(resource.data.empresaId))
         );
       allow create: if esColeccionSensibleConRol(collectionId)
+        && planHabilitaEscritura(collectionId)
         && tieneRolAplicacion(rolesPermitidos(collectionId))
         && (
           ('organizationId' in request.resource.data && esOwnerOEditor(request.resource.data.organizationId)) ||
           ('empresaId' in request.resource.data && esOwnerOEditor(request.resource.data.empresaId))
         );
       allow update: if esColeccionSensibleConRol(collectionId)
+        && planHabilitaEscritura(collectionId)
         && tieneRolAplicacion(rolesPermitidos(collectionId))
         && (
           ('organizationId' in resource.data && esOwnerOEditor(resource.data.organizationId)) ||
@@ -562,6 +640,7 @@ service cloud.firestore {
       // Nunca se borra un documento cerrado (firmado, emitido, pagado o
       // anulado) — ver esDocumentoCerrado() más abajo.
       allow delete: if esColeccionSensibleConRol(collectionId)
+        && planHabilitaEscritura(collectionId)
         && tieneRolAplicacion(rolesPermitidos(collectionId))
         && !esDocumentoCerrado()
         && (
@@ -583,6 +662,7 @@ service cloud.firestore {
           ('empresaId' in resource.data && isMiembro(resource.data.empresaId))
         );
       allow create: if esColeccionPlanaConTenancy(collectionId)
+        && planHabilitaEscritura(collectionId)
         && (
           ('organizationId' in request.resource.data && esOwnerOEditor(request.resource.data.organizationId)) ||
           ('empresaId' in request.resource.data && esOwnerOEditor(request.resource.data.empresaId))
@@ -593,6 +673,7 @@ service cloud.firestore {
       // `audit_log_asistencia` (allow update/delete: if false); esta
       // colección plana se había quedado fuera.
       allow update: if esColeccionPlanaConTenancy(collectionId)
+        && planHabilitaEscritura(collectionId)
         && collectionId != 'audit_logs'
         && (
           ('organizationId' in resource.data && esOwnerOEditor(resource.data.organizationId)) ||
@@ -605,6 +686,7 @@ service cloud.firestore {
       // Misma guarda: contratos_trabajo, finiquitos y asistencia_diaria caen
       // acá y son documentos laborales que la DT puede exigir.
       allow delete: if esColeccionPlanaConTenancy(collectionId)
+        && planHabilitaEscritura(collectionId)
         && collectionId != 'audit_logs'
         && !esDocumentoCerrado()
         && (
@@ -705,6 +787,48 @@ service cloud.firestore {
     match /configuracion_economica/{docId} {
       allow read: if isAuth();
       allow write: if false;
+    }
+
+    // ── indicadores_economicos_chile/{YYYY-MM-DD} — UF/UTM/USD/EUR/IPC ──────
+    //  historizados por día. Escritura EXCLUSIVA de /api/cron/indicadores-chile
+    //  vía Admin SDK (auditoría 2026-09-16: reemplaza el valor "de hoy" traído
+    //  en vivo desde el cliente, que hacía que un cálculo de un período pasado
+    //  usara el valor equivocado). No son datos sensibles — cualquier usuario
+    //  autenticado puede leerlos, igual que configuracion_economica/global.
+    match /indicadores_economicos_chile/{fecha} {
+      allow read: if isAuth();
+      allow write: if false;
+    }
+
+    // ── Licitaciones (catálogo público de Mercado Público) ──────────────────
+    // ⚠ AGREGADO 2026-09-16 — auditoría del módulo de licitaciones: esta
+    // colección no tenía regla explícita (caía en el fallback "denegar todo"
+    // al final del archivo). Hoy nada la lee vía SDK cliente — todo pasa por
+    // los Server Actions de actions/licitaciones.ts (Admin SDK, bypassa
+    // reglas) — pero se deja explícita por dos razones: (1) documentar la
+    // intención (lectura pública para cualquier usuario autenticado, es un
+    // catálogo compartido entre organizaciones, no dato privado), y (2) que
+    // si en el futuro se agrega una lectura realtime desde el cliente
+    // (ej. onSnapshot para el kanban), funcione de forma segura sin tener
+    // que recordar agregar esta regla entonces. Las escrituras (sync desde
+    // Mercado Público, análisis IA de bases) son SIEMPRE server-side vía
+    // Admin SDK — un cliente nunca debe poder escribir directamente aquí
+    // (evita que alguien falsifique matchScore/resumenIA/redFlags).
+    match /licitaciones/{licitacionId} {
+      allow read: if isAuth();
+      allow write: if false;
+    }
+
+    // Dead-letter de sincronización con Mercado Público — solo Admin SDK.
+    match /licitaciones_dead_letter/{licitacionId} {
+      allow read, write: if false;
+    }
+
+    // ⚠ Colección HUÉRFANA del pipeline de sync duplicado ya deprecado (ver
+    // mercadoPublicoService.ts / LicitacionRepository.ts) — nada la lee ni
+    // debería escribirla ya, se deja explícitamente denegada.
+    match /oportunidades/{oportunidadId} {
+      allow read, write: if false;
     }
 
     // ── Domain Events (Event Sourcing) ──────────────────────────────────────

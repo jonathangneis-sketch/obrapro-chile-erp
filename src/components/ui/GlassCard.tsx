@@ -41,7 +41,7 @@ export function GlassCard({
     ? "backdrop-blur-md bg-black/60"
     : "backdrop-blur-2xl bg-black/35";
 
-  const radiusClass = device.mobile ? "rounded-none" : "rounded-[32px]";
+  const radiusClass = device.mobile ? "rounded-2xl" : "rounded-[32px]";
   const borderClass = device.mobile
     ? "border-y border-white/5"
     : "border border-white/15";

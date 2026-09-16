@@ -1,6 +1,6 @@
 {
   "name": "obrapro-chile",
-  "version": "1.0.0",
+  "version": "0.10.0",
   "type": "module",
   "private": true,
   "scripts": {
@@ -61,6 +61,7 @@
     "next": "16.3.0",
     "node-forge": "^1.4.0",
     "papaparse": "^5.6.0",
+    "pdf-parse": "^1.1.4",
     "pdfmake": "^0.3.11",
     "react": "19.2.4",
     "react-dom": "19.2.4",
@@ -101,6 +102,7 @@
     "@types/leaflet": "^1.9.21",
     "@types/node": "^20.19.43",
     "@types/node-forge": "^1.3.14",
+    "@types/pdf-parse": "^1.1.5",
     "@types/pdfmake": "^0.3.3",
     "@types/react": "^19",
     "@types/react-dom": "^19",
@@ -115,5 +117,10 @@
     "tailwindcss": "^4",
     "typescript": "^5.9.3",
     "vitest": "^1.6.0"
+  },
+  "overrides": {
+    "jwks-rsa": {
+      "jose": "^5.10.0"
+    }
   }
 }

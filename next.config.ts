@@ -85,7 +85,9 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  serverExternalPackages: ["@google-cloud/tasks", "firebase-admin"],
+  // pdf-parse: usa fs/módulos Node reales para leer el PDF — igual criterio
+  // que @google-cloud/tasks, se excluye del bundling de webpack/turbopack.
+  serverExternalPackages: ["@google-cloud/tasks", "pdf-parse"],
   turbopack: {
     root: process.cwd(),
   },

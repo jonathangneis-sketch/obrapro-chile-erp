@@ -41,7 +41,7 @@ import {
   type CausalFiniquito,
   type FiniquitoSugerido,
 } from "@/lib/domain/hr/finiquitoCalculos";
-import { obtenerIndicadoresChile } from "@/lib/precios/indicadoresChile";
+import { indicadoresEconomicosService } from "@/lib/services/indicadoresEconomicosService";
 
 const fmt = (n: number) =>
   new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
@@ -93,10 +93,27 @@ export default function FiniquitoMasivoModal({ isOpen, organizationId, onClose, 
         console.error("Error cargando proyectos:", err);
         toast.error("No se pudo cargar la lista de obras.");
       });
-    obtenerIndicadoresChile()
-      .then((ind) => setValorUF(ind.uf))
-      .catch((err) => console.error("Error obteniendo valor UF:", err));
   }, [isOpen, organizationId]);
+
+  // UF del período de término, no la de "hoy" al abrir el modal — mismo
+  // motivo que en FiniquitoFormModal (auditoría 2026-09-16). Mientras no se
+  // elija fecha, usa la UF de hoy como valor de partida.
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelado = false;
+    const periodo = fechaTermino ? fechaTermino.slice(0, 7) : null;
+    const promesa = periodo
+      ? indicadoresEconomicosService.getDelPeriodoOFallback(periodo)
+      : indicadoresEconomicosService.getHoy();
+    promesa
+      .then((ind) => {
+        if (!cancelado && ind) setValorUF(ind.uf || null);
+      })
+      .catch((err) => console.error("Error obteniendo valor UF:", err));
+    return () => {
+      cancelado = true;
+    };
+  }, [isOpen, fechaTermino]);
 
   // Al elegir la obra, carga su dotación activa y pre-selecciona 159 N°5 para todos.
   useEffect(() => {
