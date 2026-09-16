@@ -28,7 +28,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
 
 export const runtime = "nodejs";
-export const maxDuration = 30;
+// maxDuration: 30 solo funciona en plan Pro+. En Hobby el límite es 10s.
+// El handler está optimizado para no superar ese límite: Firestore check primero,
+// mindicador.cl en paralelo, backfill máximo de 1 día.
+export const dynamic = "force-dynamic";
 
 const COL_INDICADORES = "indicadores_economicos_chile";
 
@@ -90,29 +93,32 @@ export async function GET(req: NextRequest) {
 
   const hoy = new Date();
   const resultados: Record<string, "ok" | string> = {};
+  const db = adminDb();
 
-  // 1. Día de hoy — es el que casi siempre importa.
+  // 1. Día de hoy — verificar si ya existe antes de llamar a mindicador.cl.
+  //    En ejecuciones manuales o reintentos evita llamadas externas redundantes.
   const fechaHoy = formatFecha(hoy);
   try {
-    await capturarYGuardarDia(fechaHoy);
+    const existeHoy = (await db.collection(COL_INDICADORES).doc(fechaHoy).get()).exists;
+    if (!existeHoy) {
+      await capturarYGuardarDia(fechaHoy);
+    }
     resultados[fechaHoy] = "ok";
   } catch (e) {
     resultados[fechaHoy] = String(e);
   }
 
-  // 2. Backfill de hasta 3 días atrás, solo si el doc de ese día no existe
-  //    todavía — para no dejar un hueco permanente si el cron falló un día.
-  const db = adminDb();
-  for (let i = 1; i <= 3; i++) {
-    const fecha = formatFecha(new Date(hoy.getTime() - i * 24 * 60 * 60 * 1000));
-    try {
-      const existe = (await db.collection(COL_INDICADORES).doc(fecha).get()).exists;
-      if (existe) continue;
-      await capturarYGuardarDia(fecha);
-      resultados[fecha] = "ok (backfill)";
-    } catch (e) {
-      resultados[fecha] = `backfill falló: ${String(e)}`;
+  // 2. Backfill de 1 día atrás (plan Hobby: límite 10s, no hay margen para más).
+  //    Solo rellena si el doc no existe — hueco por incidente de Vercel.
+  const fechaAyer = formatFecha(new Date(hoy.getTime() - 24 * 60 * 60 * 1000));
+  try {
+    const existeAyer = (await db.collection(COL_INDICADORES).doc(fechaAyer).get()).exists;
+    if (!existeAyer) {
+      await capturarYGuardarDia(fechaAyer);
+      resultados[fechaAyer] = "ok (backfill)";
     }
+  } catch (e) {
+    resultados[fechaAyer] = `backfill falló: ${String(e)}`;
   }
 
   const huboExito = Object.values(resultados).some((r) => r.toString().startsWith("ok"));
