@@ -1,164 +1,224 @@
-﻿# ObraPro Chile — Backlog Consolidado
+# ObraPro Chile — Backlog Consolidado
 
-> **Fuente de verdad unica para deuda tecnica, seguridad y funcionalidad pendiente.**
-> Construido el 2026-09-16 consolidando 36 informes de auditoria de subagentes
-> (sesiones de julio-septiembre 2026) + verificacion directa contra el codigo real.
+> **Fuente de verdad única para deuda técnica, seguridad y funcionalidad pendiente.**
 >
-> **Regla de uso:** Antes de iniciar cualquier tarea, abrir este archivo.
-> Al cerrar un item, marcarlo `[x]` y anotar la version y fecha de cierre.
-> No crear nuevos documentos de "estado" ni "auditoria" - actualizar este.
+> Construido el 2026-09-16 consolidando 36 informes de auditoría de subagentes
+> (sesiones de julio–septiembre 2026) y **reverificado el mismo día leyendo el
+> código real** de `C:\Estudios MVP`, archivo por archivo.
+>
+> **Regla de uso:** antes de iniciar cualquier tarea, abrir este archivo. Al
+> cerrar un ítem, marcarlo `[x]`, anotar versión y fecha, y agregar la entrada
+> en `CHANGELOG.md`. No crear nuevos documentos de "estado" ni "auditoría" —
+> actualizar este.
 
 ---
 
-## Indice
+## Cómo leer el estado de cada ítem
 
-- [CRITICO - Seguridad y Tenancy](#critico--seguridad-y-tenancy)
-- [ALTO - Infraestructura Operativa](#alto--infraestructura-operativa)
-- [MEDIO - Logica de Negocio y Calculo](#medio--logica-de-negocio-y-calculo)
-- [MEDIO - Funcionalidades Inertes o Simuladas](#medio--funcionalidades-inertes-o-simuladas)
-- [BAJO - Calidad y Deuda Tecnica](#bajo--calidad-y-deuda-tecnica)
-- [ARQUITECTURA - Riesgos Estructurales](#arquitectura--riesgos-estructurales)
-- [BILLING - Plan y Comercial](#billing--plan-y-comercial)
-- [Cerrado en v0.10.0](#cerrado-en-v0100)
-- [Protocolo de escritura](#protocolo-de-escritura)
+La primera versión de este backlog (commit `22eb843`) se construyó leyendo los
+informes de auditoría **sin contrastarlos contra el código actual**. Resultado:
+la mayoría de sus ítems ya estaban arreglados. Un backlog que sobredeclara
+trabajo pendiente es tan inútil como uno que lo subdeclara — desperdicia el
+tiempo de quien lo usa para priorizar y, peor, hace desconfiar del documento
+entero.
 
----
+Por eso cada ítem lleva ahora su nivel de verificación:
 
-## CRITICO - Seguridad y Tenancy
+| Marca | Significa |
+|---|---|
+| **VERIFICADO ABIERTO** | Se leyó el archivo real el 2026-09-16 y el defecto sigue ahí, con línea. |
+| **VERIFICADO CERRADO** | Se leyó el archivo real y ya está resuelto. Se deja registrado para no volver a levantarlo. |
+| **SIN REVERIFICAR** | Viene de un informe de auditoría y no se contrastó contra el código actual. **Tratar como sospecha, no como hecho.** |
 
-| # | Item | Archivo/Ruta | Estado | Notas |
-|---|------|-------------|--------|-------|
-| C1 | **QR de asistencia: marcaje por terceros** | `api/portal/asistencia/marcar/route.ts` | Abierto | `trabajadorId` viene del body sin relacion con el token autenticado. Cualquier portador del QR puede marcar entrada/salida de cualquier companero del proyecto. Afecta liquidaciones. |
-| C2 | **Rutas RRHH sin chequeo de tenancy** | `api/rrhh/notificar`, `api/rrhh/vencimientos` | Abierto | No verifican que el recurso solicitado pertenezca a la organizacion del token. Auditoria Capital Humano (27k chars). |
-| C3 | **Ruta billing/cancel sin tenancy** | `api/billing/cancel` | Abierto | Sin verificacion de que la suscripcion a cancelar corresponda al org del solicitante. |
-| C4 | **Comprobante de vacaciones sin tenancy** | Ruta comprobante vacaciones | Abierto | Misma clase de bug que C2/C3. |
-| C5 | **`maxUsuarios` no se verifica** | `api/org/invite` | Abierto | El alta de miembros no mira el limite de asientos del plan. Documentado en PLAN_ENFORCEMENT.md. |
-| C6 | **`unsafe-inline` activo en CSP** | `next.config.ts` | Abierto | Comentario en el archivo dice "documentado pero no resuelto". Abre XSS stored. |
-| C7 | **SDK cliente Firebase en rutas de servidor** | Varias rutas `api/` | Abierto | Rutas de API que usan `firebase/firestore` (cliente) en vez de `firebase-admin`. Bypasea las reglas de seguridad del servidor. |
-| C8 | **`planIncluyeModulo()` fail-open** | `firestore.rules` | Temporal | Token sin claim `plan` pasa como permisivo. Intencional hasta confirmar que `/api/auth/claims` estampa el claim en todos los flujos. |
+Y para lo que se da por cerrado, el nivel de prueba:
+
+- **Nivel 1 — compila:** `tsc` limpio y tests unitarios en verde. Necesario, no suficiente.
+- **Nivel 2 — funciona:** ejercitado en producción con datos reales.
 
 ---
 
-## ALTO - Infraestructura Operativa
+## CRÍTICO — Seguridad y Tenancy
 
-| # | Item | Archivo/Ruta | Estado | Notas |
-|---|------|-------------|--------|-------|
-| A1 | **PITR de Firestore desactivado** | Consola Firebase | Abierto | Requiere accion manual en la consola (no se puede hacer por CLI). Sin PITR, una escritura erronea masiva es irrecuperable. |
-| A2 | **Desajuste de variables en rate limiter** | `rateLimitRedis.ts` vs `rateLimiterFactory.ts` | Abierto | Las dos implementaciones usan nombres de env vars distintos. Una siempre falla silenciosamente. |
-| A3 | **Sentry sin configurar** | `next.config.ts`, env vars | Abierto | SDK instalado pero sin DSN real. Los errores de produccion se pierden. |
-| A4 | **Crons muertos si `CRON_SECRET` ausente** | `vercel.json`, handlers de cron | CERRADO 2026-09-16 | `CRON_SECRET` inyectado en Vercel prod+dev. |
-| A5 | **Renovacion automatica de suscripcion** | `api/billing/webhook` | Abierto | El webhook activa por 30 dias fijos. Al vencer, `getActivePlan()` degrada a `free` en silencio sin notificar al cliente. |
-| A6 | **`npm audit` - 39 vulnerabilidades** | `package.json` | Pendiente revision | 4 low / 25 moderate / 7 high / 3 critical. Revisar cuales son transitivas antes de `npm audit fix --force`. |
-| A7 | **Next.js desactualizado** | `package.json` | Pendiente | Proyecto en Next.js 16.3.0. |
+| # | Ítem | Archivo | Estado |
+|---|------|---------|--------|
+| C1 | **Marcaje de asistencia por terceros (rama QR)** — ver detalle abajo | `src/app/api/asistencia/marcar/route.ts:129-147` | **VERIFICADO ABIERTO** |
+| C6 | **`unsafe-inline` activo en CSP de producción** | `next.config.ts:32` | **VERIFICADO ABIERTO** |
+| C7 | **SDK cliente de Firebase alcanzable desde ruta de servidor** | `src/lib/repositories/APURepository.ts:1` vía `src/app/api/apus/route.ts:36` | **VERIFICADO ABIERTO** |
+| C5 | `maxUsuarios` del plan no se verifica al invitar | `src/app/api/org/invite` | SIN REVERIFICAR |
+| C8 | `planIncluyeModulo()` fail-open | `firestore.rules` | Temporal por diseño |
 
----
+### C1 — detalle (corrige la ficha anterior, que apuntaba al archivo equivocado)
 
-## MEDIO - Logica de Negocio y Calculo
+La ficha original decía `api/portal/asistencia/marcar/route.ts`. **Esa ruta no
+existe.** Son dos rutas distintas y solo una tiene el problema:
 
-| # | Item | Archivo/Ruta | Estado | Notas |
-|---|------|-------------|--------|-------|
-| M1 | **Modelo de datos licitaciones mezcla catalogo y seguimiento** | coleccion `licitaciones` | Abierto | Dos constructoras siguiendo la misma licitacion publica se pisan las notas internas. El fix requiere separar `licitaciones_catalogo` (global) de `seguimiento_licitaciones` (por org). |
-| M2 | **Tercera copia del calculo de impuesto unico** | `RemuneracionesEngine.ts` | Abierto | Codigo muerto con la tercera implementacion de los tramos del Art. 43 LIR. La version corregida esta en `lib/domain/hr/`. |
-| M3 | **Alertas de vencimiento solo al abrir el dashboard** | Dashboard, stores Zustand | Abierto | Si nadie abre el dashboard un viernes, nadie recibe la alerta. Requiere worker serverless nocturno. |
-| M4 | **`iaConsultasMes` no se mide** | `api/ia/`, `api/billing/` | Abierto | El acceso IA es booleano; el volumen no se cuenta. |
-| M5 | **Cobro por dotacion Pro en ** | `src/types/billing.ts` | Abierto | `modeloCobro: "dotacion"` declarado pero `precioPorTrabajadorCLP: 0`. |
+- `src/app/api/portal/asistencia/route.ts:42` — `const trabajadorId = sesion.trabajadorId;`
+  El trabajador marca su propia asistencia y la identidad sale del token. **Correcto.**
+- `src/app/api/asistencia/marcar/route.ts` — ruta de staff/kiosko. Aquí
+  `body.trabajadorId` (validado en :116) **no tiene ninguna relación con el
+  llamador autenticado**.
 
----
+Lo que **sí** está cerrado en esa ruta: el marcaje entre organizaciones y entre
+obras. Las líneas 182-188 validan `trabajador.organizationId === organizationId`
+y `trabajador.proyectoId === proyectoId` contra los datos del QR.
 
-## MEDIO - Funcionalidades Inertes o Simuladas
+Lo que queda abierto es acotado pero real: en la rama `qr_scan` (:129-147) el
+`organizationId` sale del documento `qr_tokens`, `rolUsuario` se fija en
+`"trabajador"` y **no se aplica `denyIfReadOnly`**. Cualquiera que tenga el QR
+—que está pegado a la vista en la obra— puede marcar entrada o salida **por
+cualquier compañero del mismo proyecto**. En un ERP que liquida sueldos con esos
+marcajes, eso es falsificación de asistencia.
 
-> Estas son las "cosas que se ven terminadas y no lo estan". El patron que v0.10.0
-> empezo a eliminar. Cada item aca es un riesgo de mostrar al cliente algo falso.
+Las ramas `capataz` y `manual_supervisor` (:148-166) marcan por otro trabajador
+**a propósito** y están bien: exigen `claimOrgId` y pasan por `denyIfReadOnly`.
 
-| # | Item | Modulo | Estado | Notas |
-|---|------|--------|--------|-------|
-| F1 | **QR de asistencia en portal** | Portal | Abierto | Ver C1. No probado end-to-end. |
-| F2 | **Modulo Finanzas y Tesoreria - hallazgos de auditoria** | `dashboard/finanzas/` | Sin revisar | Informe de 28k chars sin procesar. No se sabe que porcentaje es funcional vs simulado. |
-| F3 | **Capital Humano - hallazgos completos** | `dashboard/rrhh/` | Sin revisar | Informe de 27k chars. Los bugs C2/C4 salieron de aca, pueden quedar mas. |
-| F4 | **Portal del Trabajador - hallazgos completos** | `app/portal/` | Sin revisar | Informe de 26k chars. C1 salio de aca. El portal es la funcionalidad que bloquea `v1.0.0`. |
-| F5 | **SSO Corporativo, Auditoria, MultiOrg** | Plan Enterprise | No existe | Estan en `true` en el catalogo pero no existen como funcionalidad. No vender hasta construirlos. |
-| F6 | **Iconos PWA** | `public/` | Abierto | PWA sin iconos correctos. |
-| F7 | **Modulo IA (chat, BI, biblioteca)** | `dashboard/ia/` | Parcial | El copiloto de licitaciones tiene IA real (v0.10.0). El resto no se ha verificado. |
+**No se arregló todavía a propósito.** Hay dos caminos y elegir mal rompe el
+marcaje en obras activas:
 
----
+- (a) Rechazar `qr_scan` en la ruta de staff y derivar al cliente a
+  `/api/portal/asistencia`, que ya liga la identidad correctamente.
+- (b) Exigir sesión de portal en la rama `qr_scan` y tomar el `trabajadorId` de
+  ahí. Requiere que `verifyRequestAuth` (`src/lib/auth/apiAuth.ts`) aprenda a
+  modelar la identidad de portal, cosa que hoy no hace.
 
-## BAJO - Calidad y Deuda Tecnica
-
-| # | Item | Estado | Notas |
-|---|------|--------|-------|
-| D1 | **Codigo muerto `RemuneracionesEngine.ts`** | Abierto | Ver M2. |
-| D2 | **Engines sin interfaz `IEngine` base** | Abierto | `electric.ts`, `sanitary.ts`, `gas.ts`, `thermal.ts` comparten base matematica. Corregir un redondeo exige tocar N motores. |
-| D3 | **Inconsistencia de tipos dominio vs globales** | Abierto | El patron puede repetirse (`AsistenciaDiaria` ya se resolvio). |
-| D4 | **`npm run build` no en CI** | Proceso | La regla existe en `CLAUDE.md` pero no hay GitHub Action de enforcement. |
+Antes de tocarlo hay que determinar **qué cliente llama hoy a `qr_scan`** —
+el kiosko de obra, la app del trabajador, o nadie.
 
 ---
 
-## ARQUITECTURA - Riesgos Estructurales
+## ALTO — Infraestructura operativa
 
-| # | Item | Estado | Notas |
-|---|------|--------|-------|
-| AR1 | **Firestore lock-in y costo a escala** | ADR pendiente | ADR-001 ya documentado. Evaluar sincronizar dominio Financiero/APU a PostgreSQL. |
-| AR2 | **Ausencia de background workers / queues** | Urgente para licitaciones | El analisis IA de bases corre en el request del usuario. Si tarda >10s, Vercel timeout. Requiere Inngest, Upstash QStash, o Cloud Tasks. |
-| AR3 | **Operaciones cross-domain sin batch global** | Abierto | Si un servicio olvida `db.batch()`, el ERP puede quedar en estado inconsistente. |
-| AR4 | **Desnormalizaciones manuales en NoSQL** | Estructural | Dificil de mantener sin enforcement del compilador a medida que crece el equipo. |
-
----
-
-## BILLING - Plan y Comercial
-
-Referencia completa en `docs/PLAN_ENFORCEMENT.md`. Solo se listan los gaps.
-
-| # | Gap | Estado |
-|---|-----|--------|
-| B1 | `maxUsuarios` - no verificado en `api/org/invite` | Abierto |
-| B2 | `iaConsultasMes` - no se mide | Abierto |
-| B3 | `ssoCorporativo` - no existe | No construido |
-| B4 | `auditoria` (Enterprise) - no existe | No construido |
-| B5 | `multiOrg` - no existe | No construido |
-| B6 | Cobro por dotacion Pro: `precioPorTrabajadorCLP: 0` | Abierto |
-| B7 | Renovacion automatica: no existe, degrada a free en silencio | Abierto |
-| B8 | `planIncluyeModulo()` fail-open en Firestore Rules | Temporal - ver C8 |
+| # | Ítem | Estado |
+|---|------|--------|
+| A1 | **PITR de Firestore desactivado.** Requiere acción manual en la consola; no se puede por CLI. Sin PITR, una escritura errónea masiva es irrecuperable. | **VERIFICADO ABIERTO** |
+| A2 | Desajuste de variables de entorno entre `rateLimitRedis.ts` y `rateLimiterFactory.ts` | SIN REVERIFICAR |
+| A3 | Sentry sin DSN real — los errores de producción se pierden | SIN REVERIFICAR |
+| A6 | `npm audit` — 39 vulnerabilidades (3 críticas). Revisar cuáles son transitivas antes de `--force` | SIN REVERIFICAR |
+| A7 | Next.js desactualizado | SIN REVERIFICAR |
+| A5 | Renovación automática de suscripción: el webhook activa 30 días fijos y al vencer degrada a `free` en silencio | SIN REVERIFICAR |
 
 ---
 
-## Cerrado en v0.10.0
+## MEDIO — Integración RRHH ↔ Finanzas
 
-Desplegado 2026-09-16. Commit `1e4a4b4`. Tag `v0.10.0`.
+Los tres ítems de esta sección están **verificados abiertos** y son la deuda
+estructural más grande que queda.
 
-- [x] UTM hardcodeada en 66.000 -> cron diario real (mindicador.cl)
-- [x] UF hardcodeada -> 7 puntos de calculo actualizados al periodo correcto
-- [x] `addDoc` en vez de `updateDoc` en `configuracion/parametros` (datos se perdian)
-- [x] Tramo impuesto unico Art. 43 LIR mal aplicado -> corregido en `lib/domain/hr/`
-- [x] Formulario `configuracion/parametros` no alimentaba ningun calculo -> conectado
-- [x] Pestana "Analisis LIA" mostraba texto plantilla como output IA -> IA real (Gemini)
-- [x] Cron licitaciones escribia en coleccion que nadie leia -> pipeline consolidado + auth
-- [x] 3 bugs tenancy/escalada de privilegios: `licitaciones.ts`, `cphsActions.ts`, `api/org/invite`
-- [x] Borrado de avance fisico en `itemizadoService` -> corregido
-- [x] Catalogo F30 (general) vs F30-1 (por obra) - separados en `documentosEmpresa.ts`
-- [x] `api/auth/claims` - trabajador podia autoelevarse a owner/SUPER_ADMIN -> cerrado
-- [x] `proxy.ts` - token de portal pasaba el guard de `/dashboard/**` -> cerrado
-- [x] Desajuste de rutas en `vercel.json`
-- [x] Cron Mercado Publico sin autenticacion
-- [x] `CRON_SECRET` ausente en Vercel -> inyectado (2026-09-16)
-- [x] Reglas Firestore (licitaciones, oportunidades, dead_letter) -> desplegadas a Firebase (2026-09-16)
-- [x] F30-1 como check decorativo en licitaciones -> eliminado (antes de v0.10.0)
+| # | Ítem | Archivo | Estado |
+|---|------|---------|--------|
+| M6 | **Emitir una liquidación no genera ninguna obligación en Finanzas.** `liquidacionEmisionService` importa solo PDF, email, repo de liquidaciones y auditoría. El mayor costo de la constructora no aparece en CxP, Tesorería ni flujo de caja. | `src/lib/services/liquidacionEmisionService.ts:13-21` | **VERIFICADO ABIERTO** |
+| M7 | **El costo de mano de obra cae en una partida mágica y se pierde en silencio.** `payload.partidaId \|\| "mo_general"`; el payload nunca trae `partidaId`, la partida no existe en el presupuesto, y el fallo muere en un `console.warn`. | `src/lib/events/handlers/CostControlSubscriber.ts:31,67` | **VERIFICADO ABIERTO** |
+| M1 | **Modelo de datos de licitaciones mezcla catálogo público y seguimiento privado.** Dos constructoras siguiendo la misma licitación se pisan las notas internas. Requiere separar catálogo global de subcolección por organización. | colección `licitaciones` | **VERIFICADO ABIERTO** |
+
+---
+
+## ARQUITECTURA
+
+| # | Ítem | Estado |
+|---|------|--------|
+| AR2 | **Sin background workers / colas.** El análisis IA de bases corre dentro del request del usuario; con un PDF grande, timeout de Vercel. Bloquea licitaciones en producción. | **VERIFICADO ABIERTO** |
+| AR1 | Firestore lock-in y costo a escala — ADR-001 documentado, evaluación pendiente | Abierto |
+| AR3 | Operaciones cross-domain sin batch global | SIN REVERIFICAR |
+
+---
+
+## BILLING
+
+Referencia completa en `docs/PLAN_ENFORCEMENT.md`. Ninguno reverificado contra
+el código actual.
+
+- B1 `maxUsuarios` no verificado en `api/org/invite`
+- B2 `iaConsultasMes` no se mide
+- B3/B4/B5 `ssoCorporativo`, `auditoria`, `multiOrg` — declarados en el catálogo de planes, **no construidos**. No vender hasta que existan.
+- B6 Cobro por dotación Pro en `precioPorTrabajadorCLP: 0`
+- B7 Renovación automática inexistente
+
+---
+
+## Cerrado
+
+### Arreglado el 2026-09-16 en esta pasada de verificación
+
+- [x] **El tablero de Asistencia nunca mostró nada real.** `asistencia/page.tsx:65`
+      cruzaba `resumen.trabajadorId` (id de documento) contra `trabajador.rut`.
+      El join no acertaba nunca: toda la obra salía "pendiente", los KPIs de
+      presentes/ausentes en cero y las horas extra reales no aparecían. Corregido
+      a `t.id`. *(Nivel 1 pendiente: falta `tsc` y prueba en pantalla.)*
+
+### Verificado cerrado — estaba en el backlog como abierto o sin revisar
+
+Todo lo siguiente se levantó en los informes de auditoría y **ya estaba resuelto**
+al leer el código real. Queda registrado para no volver a levantarlo.
+
+- [x] `api/v1/finance/invoices` con auth mockeada (`organizationId: 'empresa-mock'`) → usa `verificarSesionStaff` con roles reales
+- [x] Portal Ley Karin: formulario que simulaba el envío con `setTimeout` y afirmaba haber enviado la denuncia cifrada a RRHH → ahora deriva al canal oficial de la DT, sin recibir ni almacenar nada
+- [x] RRHH Ley Karin: sin bandeja para las denuncias → canal interno real vía `createDenunciaAction`
+- [x] `TabRemuneraciones.tsx`: liquidación inventada ($553.553 / $460.500) en la ficha de cada trabajador → lee `listLiquidacionesPorTrabajador` real
+- [x] Finanzas Control Center: maqueta con `@/mocks/finance` presentada como "CFO Level" → página honesta de "Próximamente"
+- [x] Flujo de caja: nómina proyectada como `sueldoBase * 1.25` → usa `calcularCostoEmpleador` y avisa cuántos trabajadores no tienen sueldo cargado
+- [x] `HrAlertsPanel`: `MOCK_ALERTS` / cumpleaños inventados → datos reales
+- [x] Hub RRHH: KPIs literales ("142 dotación", "98% presentes") → eliminados
+- [x] RRHH Conciliación: maqueta con `DATA_HORAS` y `setTimeout` que fingía guardar → `/api/rrhh/conciliacion` real
+- [x] RRHH Vacaciones: maqueta con `DATA_SOLICITUDES` → `listVacaciones` / `actualizarEstadoVacaciones` reales (las solicitudes del portal ahora sí llegan a RRHH)
+- [x] RRHH Contratos: "Crear Contrato" era solo un `toast` → `ContratoFormModal` conectado
+- [x] Portal: `/portal/historial`, `/portal/solicitudes` y `/portal/mas` eran enlaces muertos (2 de los 4 tabs móviles) → las tres páginas existen
+- [x] Portal: `/api/portal/empresa/directorio` no existía y el 404 se disfrazaba de estado vacío → el endpoint existe
+- [x] RRHH: 5 páginas placeholder con botón que solo hacía `toast.info` → eliminadas
+- [x] `api/integraciones/previred/generate` roto por SDK cliente en ruta de servidor → migrado a repos Admin
+- [x] `api/portal/perfil` roto por la misma causa → usa `liquidacionAdminRepository`
+- [x] `HRRepository.saveLiquidacion` sobrescribía con `set()` y borraba `pdfStoragePath` / `firmadaEn` de liquidaciones ya firmadas → ahora lanza si la liquidación está cerrada
+
+### Cerrado antes de v0.10.0 (commit ARCOP, 2026-09-10)
+
+Corrige la atribución de la versión anterior de este backlog, que los listaba
+dentro de v0.10.0.
+
+- [x] `api/auth/claims`: un trabajador podía autoelevarse a `owner` / `SUPER_ADMIN` enviando `organizationId: "org_<su-uid>"` → rechaza `decoded.portal === true` (`route.ts:64`)
+- [x] `proxy.ts`: un token de portal pasaba el guard de `/dashboard/**` → lee los claims y redirige a `/portal`
+
+### Cerrado en v0.10.0 (commit `1e4a4b4`, tag `v0.10.0`, 2026-09-16)
+
+- [x] UTM hardcodeada en 66.000 → cron diario real (mindicador.cl)
+- [x] UF de hoy aplicada a períodos pasados → 7 puntos de cálculo corregidos al período
+- [x] `addDoc` en vez de `updateDoc` en `configuracion/parametros` (los datos se perdían)
+- [x] Tramo superior del impuesto único (Art. 43 LIR) mal aplicado
+- [x] `configuracion/parametros` no alimentaba ningún cálculo
+- [x] Pestaña "Análisis LIA" mostraba texto plantilla como salida de IA → IA real sobre el PDF de bases
+- [x] Cron de licitaciones sin autenticación y escribiendo en una colección huérfana → consolidado con `CRON_SECRET`
+- [x] Tres bugs de tenancy / escalada: `actions/licitaciones.ts`, `actions/cphsActions.ts`, `api/org/invite`
+- [x] `itemizadoService` borraba el avance físico registrado
+- [x] Catálogo F30 (general) vs F30-1 (por obra) separados
+
+### Infraestructura, 2026-09-16 (no son código de v0.10.0)
+
+- [x] `CRON_SECRET` ausente en Vercel — los crons habrían devuelto 401 en silencio para siempre → inyectado en producción
+- [x] Reglas de Firestore nunca desplegadas (`git push` a Vercel no toca Firebase) → `firebase deploy --only firestore:rules`
+
+---
+
+## Correcciones a la versión anterior de este documento
+
+1. **C1 apuntaba a un archivo inexistente** (`api/portal/asistencia/marcar/route.ts`) y describía como abierto el marcaje entre organizaciones, que ya está cerrado. Corregido arriba.
+2. **C2 acusaba a `api/rrhh/vencimientos` de no verificar tenancy.** El propio informe de Capital Humano lo lista entre los aciertos: toma `organizationId` del claim JWT e ignora el body. Ítem retirado.
+3. **`api/auth/claims` y `proxy.ts` estaban atribuidos a v0.10.0.** Se cerraron el 10-sep con el commit de ARCOP. Reubicados.
+4. **F2, F3 y F4 estaban marcados "Sin revisar".** Ya se leyeron los tres informes completos (28k + 27k + 26k caracteres) y se contrastaron contra el código. Marcas retiradas; sus hallazgos vivos están repartidos en las secciones de arriba.
 
 ---
 
 ## Protocolo de escritura
 
-Acordado 2026-09-16 para evitar deriva entre escritores:
+Acordado 2026-09-16 para evitar deriva entre escritores.
 
-1. **`C:\Estudios MVP` es la unica fuente de verdad.** Ninguna copia en la nube es un escritor valido. (Ya esta en `CLAUDE.md`.)
-2. **`git status` antes de empezar cualquier batch.** Si hay archivos modificados que no corresponden a la tarea, detener y reconciliar.
+1. **`C:\Estudios MVP` es la única fuente de verdad.** Ninguna copia en la nube es un escritor válido, ni una referencia de lectura confiable: la copia en la nube de la sesión de Claude quedó desactualizada y por eso los informes de auditoría describen un estado que ya no existe.
+2. **`git status` antes de empezar cualquier batch.** Si hay archivos modificados ajenos a la tarea, detener y reconciliar. El commit de v0.10.0 llevó 94 archivos cuando el trabajo planificado eran 40.
 3. **Working tree limpio al iniciar.** Commit o stash antes de empezar.
-4. **Al cerrar un item:** marcar `[x]`, anotar version y fecha, agregar entrada en `CHANGELOG.md`.
-5. **"Verificado" tiene dos niveles:**
-   - `tsc + tests`: el codigo compila y las unidades pasan. Necesario, no suficiente.
-   - `integracion`: la funcionalidad funciona en produccion con datos reales.
-   Reportar siempre cual de los dos se verifico.
-6. **Proxima prioridad recomendada:**
-   - C1 (QR asistencia) -> afecta liquidaciones reales
-   - C2/C3/C4 (tenancy RRHH/billing) -> riesgo de datos entre orgs
-   - F2/F3/F4 (revisar informes sin procesar) -> pueden quedar bugs criticos ocultos
-   - AR2 (background workers) -> bloquea licitaciones con bases grandes en produccion
+4. **Al cerrar un ítem:** marcar `[x]`, anotar versión y fecha, agregar entrada en `CHANGELOG.md`.
+5. **Declarar siempre el nivel de verificación** (1 compila / 2 funciona). No presentar "compila" como "funciona".
+6. **Un hallazgo de auditoría no es un hecho hasta releer el archivo.** Los informes envejecen más rápido que el código.
+
+## Próxima prioridad recomendada
+
+1. **C1** — determinar qué cliente usa `qr_scan` y cerrarlo. Afecta datos que terminan en liquidaciones.
+2. **M6 + M7** — la integración RRHH↔Finanzas es el hueco funcional más grande que queda: el sueldo no llega a Tesorería y el costo de mano de obra no llega a la obra.
+3. **AR2** — background workers, que bloquea licitaciones con bases grandes.
+4. **A1** — PITR, que es una acción de consola de cinco minutos y hoy no hay red de seguridad ante un borrado masivo.

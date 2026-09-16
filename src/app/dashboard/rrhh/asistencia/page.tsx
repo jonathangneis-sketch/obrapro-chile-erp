@@ -62,7 +62,14 @@ export default function AsistenciaPage() {
 
   // Combinar datos para la vista
   const asistenciaDisplay = trabajadores.map(t => {
-    const res = resumenes.find(r => r.trabajadorId === t.rut);
+    // El resumen de jornada guarda el ID de documento del trabajador, no su RUT:
+    // `/api/asistencia/marcar` resuelve al trabajador con
+    // `db.collection("trabajadores").doc(body.trabajadorId)` y `AsistenciaRepository`
+    // persiste ese mismo id en `resumen_jornada.trabajadorId`. Cruzar contra `t.rut`
+    // (como hacía antes, con el comentario "Asumiendo trabajadorId = rut") no acertaba
+    // NUNCA: el tablero mostraba a toda la obra en "pendiente", los KPIs de
+    // presentes/ausentes en cero y las horas extra reales no aparecían jamás.
+    const res = resumenes.find(r => r.trabajadorId === t.id);
     return {
       ...t,
       estadoJornada: res?.estadoJornada || "pendiente",
