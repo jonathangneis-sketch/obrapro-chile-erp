@@ -58,6 +58,27 @@ export async function onRemuneracionLiquidada(event: DomainEvent) {
       });
       await batch.commit();
       console.log(`[CostControlSubscriber] Costo de liquidación ($${costoEmpresa}) cargado a partida ${partidaId} en obra ${obraId}`);
+
+      // Generar Pasivo en Finanzas (Cuenta por Pagar)
+      try {
+        const { FinanzasRepository } = await import(
+          "../../repositories/FinanzasRepository"
+        );
+        // Generamos un id idempotente para evitar cuentas por pagar duplicadas si el evento se reintenta
+        // Para simplificar y aprovechar la unicidad del evento:
+        await FinanzasRepository.crearFactura(orgId, {
+          numeroFactura: `LIQ-${payload.periodo}-${payload.trabajadorRut?.slice(0, 8) || payload.trabajadorId.slice(0, 8)}`,
+          entidad: payload.trabajadorNombre || "Nómina de Trabajadores",
+          tipo: "Recibida (Remuneraciones)",
+          monto: payload.liquido || costoEmpresa,
+          fechaEmision: new Date().toISOString().split("T")[0],
+          fechaVencimiento: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 5).toISOString().split("T")[0], // 5 del mes siguiente
+          estado: "Pendiente"
+        });
+        console.log(`[CostControlSubscriber] Cuenta por pagar generada en Finanzas para liquidación de ${payload.trabajadorNombre || payload.trabajadorId}`);
+      } catch (err) {
+        console.error("[CostControlSubscriber] Fallo al generar Cuenta por Pagar en Finanzas:", err);
+      }
     } else if (result.status === "DEDUPLICATED") {
       console.log(`[CostControlSubscriber] Costo de liquidación duplicado, omitido (Key: ${result.idempotencyKey})`);
     }

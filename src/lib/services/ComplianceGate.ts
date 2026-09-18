@@ -305,13 +305,42 @@ export async function registrarEventoLiquidacion(params: {
     console.error("[ComplianceGate] No se pudo evaluar compliance para el evento de liquidación:", e)
   }
 
+  let partidaId = "mo_general"
+  try {
+    const hrRepo = new HRRepository();
+    const asis = await hrRepo.getAsistenciaPorTrabajadorYPeriodo(liquidacion.trabajadorId, liquidacion.periodo);
+    
+    // Contar días por partida
+    const conteos = {} as Record<string, number>;
+    let maxPartida = "mo_general";
+    let maxCount = -1;
+    
+    for (const a of asis) {
+      if (a.partidaId) {
+        conteos[a.partidaId] = (conteos[a.partidaId] || 0) + 1;
+        if (conteos[a.partidaId] > maxCount) {
+          maxCount = conteos[a.partidaId];
+          maxPartida = a.partidaId;
+        }
+      }
+    }
+    if (maxCount > 0) {
+      partidaId = maxPartida;
+    }
+  } catch (err) {
+    console.error("[ComplianceGate] Error al resolver partidaId para liquidación:", err);
+  }
+
   let eventoPublicado = false
   try {
     await publishEvent("rrhh.remuneracion.liquidada.v1", {
       liquidacionId: liquidacion.id,
       trabajadorId: liquidacion.trabajadorId,
+      trabajadorNombre: liquidacion.trabajadorNombre,
+      trabajadorRut: liquidacion.trabajadorRut,
       obraId: liquidacion.proyectoId,
       periodo: liquidacion.periodo,
+      partidaId,
       costoEmpresa: liquidacion.costoEmpleador?.costoTotalEmpleador ?? liquidacion.totalHaberes,
       liquido: liquidacion.alcanceLiquido,
     }, {

@@ -15,6 +15,7 @@ import {
   forbidden,
   tooManyRequests,
 } from "@/lib/infrastructure/apiError";
+import { planLimits } from "@/types/billing";
 
 // ── Constantes de validación ─────────────────────────────────────────────────
 
@@ -157,7 +158,37 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // ── 3. Crear la invitación con token UUID y expiración a 7 días ──────
+    // ── 3. Verificar que no se supere el límite de usuarios del plan ──────
+    const suscripcionSnap = await adminDb()
+      .collection("subscriptions")
+      .doc(organizationId)
+      .get();
+    const plan = (suscripcionSnap.data()?.plan as string) ?? "free";
+    const limites = planLimits(plan);
+    const miembrosActuales = Object.keys(members).length;
+    // ⚠ AJUSTADO 18-sep-2026: sumar también las invitaciones PENDIENTES, no
+    // solo miembros ya aceptados — si no, una organización puede mandar N
+    // invitaciones antes de que se acepten y terminar con más miembros que
+    // los que su plan permite en cuanto las acepten todas.
+    const invitacionesPendientesSnap = await adminDb()
+      .collection("invitaciones")
+      .where("organizationId", "==", organizationId)
+      .where("estado", "==", "pendiente")
+      .get();
+    const ocupados = miembrosActuales + invitacionesPendientesSnap.size;
+    if (limites.maxUsuarios !== Infinity && ocupados >= limites.maxUsuarios) {
+      return NextResponse.json(
+        {
+          error: `Tu plan "${plan}" permite un máximo de ${limites.maxUsuarios} usuario${
+            limites.maxUsuarios === 1 ? "" : "s"
+          } (miembros + invitaciones pendientes). Actualiza tu plan para agregar más miembros.`,
+          code: "PLAN_LIMIT_REACHED",
+        },
+        { status: 403 },
+      );
+    }
+
+    // ── 4. Crear la invitación con token UUID y expiración a 7 días ──────
     const token = randomUUID();
     const expiresAt = new Date(
       Date.now() + DIAS_VALIDEZ * 24 * 60 * 60 * 1000,

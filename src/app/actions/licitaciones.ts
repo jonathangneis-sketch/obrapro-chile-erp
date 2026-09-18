@@ -97,25 +97,26 @@ export async function pasarAEjecucionE2E({
 
     // Ejecutar Transacción Atómica
     await db.runTransaction(async (transaction) => {
-      // Todas las lecturas van ANTES que cualquier escritura (regla de
-      // Firestore transactions). Evita que dos organizaciones distintas
-      // conviertan la misma licitación compartida en dos proyectos
-      // duplicados — la primera en llegar gana, la segunda ve un error claro
-      // en vez de pisar silenciosamente el proyecto ya creado.
-      const licitacionSnap = await transaction.get(licitacionRef);
-      if (licitacionSnap.exists && licitacionSnap.data()?.proyectoRefId) {
+      // Ya no leemos licitacionRef para verificar si fue adjudicada por otra org,
+      // porque ahora la adjudicación es PRIVADA por organización.
+      const seguimientoRef = db
+        .collection("organizaciones")
+        .doc(orgId)
+        .collection("oportunidades_seguimiento")
+        .doc(licitacionId);
+
+      const seguimientoSnap = await transaction.get(seguimientoRef);
+      if (seguimientoSnap.exists && seguimientoSnap.data()?.proyectoRefId) {
         throw new Error(
-          "Esta licitación ya fue adjudicada y convertida en proyecto anteriormente.",
+          "Tu organización ya adjudicó y convirtió esta licitación en proyecto anteriormente.",
         );
       }
 
-      // 1. Marcar Licitación como Adjudicada y enlazar IDs
-      transaction.set(licitacionRef, {
-        estadoMP: "Adjudicada",
-        etapaLocal: "Adjudicado",
+      // 1. Guardar etapaLocal e IDs de proyectos de forma PRIVADA para esta org.
+      transaction.set(seguimientoRef, {
+        etapaLocal: "Adjudicadas", // Alineado con la constante del store
         proyectoRefId: proyectoRef.id,
         centroCostoRefId: centroCostoRef.id,
-        organizationId: orgId,
         fechaAdjudicacion: new Date().toISOString(),
       }, { merge: true });
 

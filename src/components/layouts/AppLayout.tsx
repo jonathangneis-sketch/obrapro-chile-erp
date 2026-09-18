@@ -198,7 +198,7 @@ function Sidebar({ collapsed, onToggle, onClose, isMobileOpen, role }: {
     );
   }
 
-  return <div className="fixed inset-y-0 left-0 z-30 h-screen">{sidebarContent}</div>;
+  return <div className="fixed inset-y-0 left-0 z-30 h-[100dvh]">{sidebarContent}</div>;
 }
 
 // ─── Topbar ──────────────────────────────────────────────────────────────────
@@ -256,7 +256,7 @@ export function AppLayout({ children, role = "admin" }: AppLayoutProps) {
   const sidebarW = device.mobile ? 0 : sidebarCollapsed ? spacing.sidebarCollapsed : spacing.sidebarWidth;
 
   return (
-    <div className="min-h-screen font-sans" style={{ backgroundColor: colors.backgroundCard, color: colors.text }}>
+    <div className="min-h-[100dvh] font-sans" style={{ backgroundColor: colors.backgroundCard, color: colors.text }}>
       <Sidebar
         collapsed={sidebarCollapsed}
         onToggle={() => setSidebarCollapsed((c) => !c)}

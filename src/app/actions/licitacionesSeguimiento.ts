@@ -1,0 +1,93 @@
+"use server";
+
+import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
+import type { 
+  EtapaLicitacion, 
+  TareaLicitacion, 
+  ForoPregunta, 
+  GarantiaLicitacion, 
+  PagoTracking 
+} from "@/lib/stores/useLicitacionesStore";
+
+export interface SeguimientoLicitacion {
+  etapaLocal?: EtapaLicitacion;
+  tareas?: TareaLicitacion[];
+  foro?: ForoPregunta[];
+  garantias?: GarantiaLicitacion[];
+  pagos?: PagoTracking[];
+  notasInternas?: string;
+  responsableTecnico?: string;
+  responsableEconomico?: string;
+  responsableLegal?: string;
+  updatedAt?: string;
+}
+
+/**
+ * Obtiene todo el seguimiento privado de las licitaciones para la organización actual.
+ * Retorna un diccionario: { [licitacionId]: SeguimientoLicitacion }
+ */
+export async function getSeguimientos(idToken: string) {
+  try {
+    const decodedToken = await adminAuth().verifyIdToken(idToken);
+    const orgId = decodedToken.organizationId as string | undefined;
+    
+    if (!orgId) {
+      return { success: false, data: {} };
+    }
+
+    const snapshot = await adminDb()
+      .collection("organizaciones")
+      .doc(orgId)
+      .collection("oportunidades_seguimiento")
+      .get();
+
+    const data: Record<string, SeguimientoLicitacion> = {};
+    snapshot.docs.forEach((doc) => {
+      data[doc.id] = doc.data() as SeguimientoLicitacion;
+    });
+
+    return { success: true, data };
+  } catch (error) {
+    console.error("Error getSeguimientos:", error);
+    return { success: false, data: {} };
+  }
+}
+
+/**
+ * Guarda o actualiza (upsert) datos del seguimiento privado de una licitación.
+ */
+export async function upsertSeguimiento({
+  idToken,
+  licitacionId,
+  datos,
+}: {
+  idToken: string;
+  licitacionId: string;
+  datos: Partial<SeguimientoLicitacion>;
+}) {
+  try {
+    const decodedToken = await adminAuth().verifyIdToken(idToken);
+    const orgId = decodedToken.organizationId as string | undefined;
+    
+    if (!orgId) {
+      return { success: false, error: "Token sin organizationId." };
+    }
+
+    const docRef = adminDb()
+      .collection("organizaciones")
+      .doc(orgId)
+      .collection("oportunidades_seguimiento")
+      .doc(licitacionId);
+
+    // Guardar con merge para no sobreescribir otros campos (como si solo mandamos etapaLocal)
+    await docRef.set({
+      ...datos,
+      updatedAt: new Date().toISOString()
+    }, { merge: true });
+
+    return { success: true };
+  } catch (error: any) {
+    console.error("Error upsertSeguimiento:", error);
+    return { success: false, error: error.message };
+  }
+}

@@ -189,7 +189,36 @@ interface LicitacionesState {
   setPAC: (pac: OportunidadPAC[]) => void;
 }
 
-export const useLicitacionesStore = create<LicitacionesState>((set) => ({
+// Función auxiliar para despachar el guardado a Firebase
+async function syncSeguimiento(id: string, opActualizada: Oportunidad) {
+  try {
+    const { auth } = await import("@/lib/firebase");
+    const currentUser = auth.currentUser;
+    if (!currentUser) return; // No hay usuario autenticado
+
+    const idToken = await currentUser.getIdToken();
+    const { upsertSeguimiento } = await import("@/app/actions/licitacionesSeguimiento");
+    await upsertSeguimiento({
+      idToken,
+      licitacionId: id,
+      datos: {
+        etapaLocal: opActualizada.etapaLocal,
+        tareas: opActualizada.tareas,
+        foro: opActualizada.foro,
+        garantias: opActualizada.garantias,
+        pagos: opActualizada.pagos,
+        notasInternas: opActualizada.notasInternas,
+        responsableTecnico: opActualizada.responsableTecnico,
+        responsableEconomico: opActualizada.responsableEconomico,
+        responsableLegal: opActualizada.responsableLegal,
+      }
+    });
+  } catch (error) {
+    console.error("Error sincronizando seguimiento privado:", error);
+  }
+}
+
+export const useLicitacionesStore = create<LicitacionesState>((set, get) => ({
   oportunidades: [],
   oportunidadesPAC: [],
   filtros: {
@@ -203,27 +232,36 @@ export const useLicitacionesStore = create<LicitacionesState>((set) => ({
   },
   setFiltros: (nuevos) =>
     set((state) => ({ filtros: { ...state.filtros, ...nuevos } })),
-  updateEtapa: (id, nuevaEtapa) =>
+  updateEtapa: (id, nuevaEtapa) => {
     set((state) => ({
       oportunidades: state.oportunidades.map((op) =>
         op.id === id ? { ...op, etapaLocal: nuevaEtapa } : op
       ),
-    })),
-  updateOportunidad: (id, patch) =>
+    }));
+    const op = get().oportunidades.find((o) => o.id === id);
+    if (op) syncSeguimiento(id, op);
+  },
+  updateOportunidad: (id, patch) => {
     set((state) => ({
       oportunidades: state.oportunidades.map((op) =>
         op.id === id ? { ...op, ...patch } : op
       ),
-    })),
-  addTarea: (id, tarea) =>
+    }));
+    const op = get().oportunidades.find((o) => o.id === id);
+    if (op) syncSeguimiento(id, op);
+  },
+  addTarea: (id, tarea) => {
     set((state) => ({
       oportunidades: state.oportunidades.map((op) =>
         op.id === id
           ? { ...op, tareas: [...(op.tareas || []), tarea] }
           : op
       ),
-    })),
-  toggleTarea: (opId, tareaId) =>
+    }));
+    const op = get().oportunidades.find((o) => o.id === id);
+    if (op) syncSeguimiento(id, op);
+  },
+  toggleTarea: (opId, tareaId) => {
     set((state) => ({
       oportunidades: state.oportunidades.map((op) =>
         op.id === opId
@@ -235,16 +273,22 @@ export const useLicitacionesStore = create<LicitacionesState>((set) => ({
             }
           : op
       ),
-    })),
-  addForoPregunta: (id, pregunta) =>
+    }));
+    const op = get().oportunidades.find((o) => o.id === opId);
+    if (op) syncSeguimiento(opId, op);
+  },
+  addForoPregunta: (id, pregunta) => {
     set((state) => ({
       oportunidades: state.oportunidades.map((op) =>
         op.id === id
           ? { ...op, foro: [...(op.foro || []), pregunta] }
           : op
       ),
-    })),
-  updateGarantia: (id, garantia) =>
+    }));
+    const op = get().oportunidades.find((o) => o.id === id);
+    if (op) syncSeguimiento(id, op);
+  },
+  updateGarantia: (id, garantia) => {
     set((state) => ({
       oportunidades: state.oportunidades.map((op) => {
         if (op.id !== id) return op;
@@ -256,8 +300,11 @@ export const useLicitacionesStore = create<LicitacionesState>((set) => ({
             : [...existentes, garantia];
         return { ...op, garantias: nuevas };
       }),
-    })),
-  updatePago: (id, pago) =>
+    }));
+    const op = get().oportunidades.find((o) => o.id === id);
+    if (op) syncSeguimiento(id, op);
+  },
+  updatePago: (id, pago) => {
     set((state) => ({
       oportunidades: state.oportunidades.map((op) => {
         if (op.id !== id) return op;
@@ -271,7 +318,10 @@ export const useLicitacionesStore = create<LicitacionesState>((set) => ({
             : [...existentes, pago];
         return { ...op, pagos: nuevos };
       }),
-    })),
+    }));
+    const op = get().oportunidades.find((o) => o.id === id);
+    if (op) syncSeguimiento(id, op);
+  },
   addOportunidad: (op) =>
     set((state) => ({ oportunidades: [...state.oportunidades, op] })),
   setOportunidades: (ops) => set({ oportunidades: ops }),

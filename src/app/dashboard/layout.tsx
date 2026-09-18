@@ -37,7 +37,7 @@ export default function DashboardLayout({
       <WorkspaceProvider>
         <ProjectProvider>
           {/* El contenedor principal exterior, fondo blanco/claro absoluto */}
-          <div className="flex flex-col lg:flex-row h-screen w-full overflow-hidden bg-[var(--bg-base)] text-[var(--text-primary)] transition-colors duration-300">
+          <div className="flex flex-col lg:flex-row h-[100dvh] w-full overflow-hidden bg-[var(--bg-base)] text-[var(--text-primary)] transition-colors duration-300">
             {/* Sidebar: se auto-gestiona (bottom nav en mobile, sidebar en desktop) */}
             <Sidebar />
 

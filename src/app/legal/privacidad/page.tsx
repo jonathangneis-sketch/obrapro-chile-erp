@@ -125,6 +125,24 @@ export default function PrivacidadPage() {
 
           <section>
             <h2 className="text-xl font-semibold text-[var(--text-primary)] mb-3">
+              3bis. Terceros que procesan información (subencargados)
+            </h2>
+            <p>
+              Para las funciones de análisis inteligente de documentos (por
+              ejemplo, la revisión automática de bases de licitación), ObraPro
+              envía el contenido del documento a Anthropic PBC, proveedor del
+              modelo de lenguaje utilizado, para su procesamiento. Anthropic
+              actúa como subencargado del tratamiento bajo instrucciones de
+              ObraPro y, conforme a sus términos de servicio para uso vía API,
+              no utiliza el contenido enviado para entrenar sus modelos. Esta
+              transferencia internacional de datos se realiza únicamente para
+              prestar la funcionalidad solicitada por el usuario, con las
+              medidas de seguridad contractuales correspondientes.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold text-[var(--text-primary)] mb-3">
               4. Derechos ARCOP y Borrado de Datos
             </h2>
             <p>
@@ -132,19 +150,29 @@ export default function PrivacidadPage() {
               derechos de Acceso, Rectificación, Cancelación, Oposición y
               Portabilidad (ARCOP).
             </p>
+            {/* ⚠ CORREGIDO 18-sep-2026: esta sección prometía un botón
+                "Eliminar Cuenta y Datos" en Configuración → Perfil de
+                Empresa. Verificado contra el código real
+                (dashboard/empresa/perfil/page.tsx): ese botón NO existe, solo
+                hay "Guardar Cambios". Publicar un derecho legal que no se
+                puede ejercer con un clic es peor que no tenerlo — se
+                reemplaza por el canal que sí existe hoy (soporte), y la
+                construcción del botón de autoservicio queda como tarea
+                aparte, con confirmación explícita antes de ejecutar un
+                borrado irreversible. */}
             <p className="mt-2">
-              <strong>Derecho al Olvido:</strong> El Cliente puede ejercer su
-              derecho de eliminación de datos utilizando la opción “Eliminar
-              Cuenta y Datos” disponible en el panel de Configuración {"->"}{" "}
-              Perfil de Empresa de ObraPro. Si el Cliente es el único miembro
-              de su organización, esta acción elimina de forma irreversible
-              todos los datos de la organización (proyectos, trabajadores,
-              liquidaciones, documentos) además de la cuenta de acceso. Si la
-              organización tiene otros miembros, se elimina únicamente la
-              cuenta y membresía de quien ejerce el derecho — los datos
-              compartidos con el resto del equipo no se destruyen, por
-              pertenecer también a otras personas responsables de esos
-              mismos datos.
+              <strong>Derecho al Olvido:</strong> El Cliente puede solicitar la
+              eliminación de sus datos y los de su organización escribiendo a{" "}
+              <a href="mailto:contacto@obrapro.cl" className="underline">
+                contacto@obrapro.cl
+              </a>
+              . Verificaremos su identidad y le confirmaremos por escrito antes
+              de ejecutar el borrado, dado su carácter irreversible. Si el
+              Cliente es el único miembro de su organización, la eliminación
+              alcanza todos los datos de la organización (proyectos,
+              trabajadores, liquidaciones, documentos) además de la cuenta de
+              acceso; si tiene otros miembros, se elimina únicamente la cuenta
+              y membresía de quien ejerce el derecho.
             </p>
           </section>
 

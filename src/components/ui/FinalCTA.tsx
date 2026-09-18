@@ -84,12 +84,15 @@ export function FinalCTA() {
             <div className="h-px w-16" style={{ background: "rgba(196,120,58,0.4)" }} />
           </div>
 
+          {/* ⚠ CORREGIDO 18-sep-2026: "80% de los sobrecostos..." era una
+              cifra sin fuente citable. Reemplazada por una afirmación que no
+              necesita estadística externa para sostenerse. */}
           <h2 className="text-4xl md:text-6xl font-black tracking-tight mb-7 leading-[1.04] text-[#F4F6F9]">
-            El 80% de los sobrecostos
+            Un error de cubicación
             <br className="hidden md:block" />
-            ocurren por falta de
+            no se paga en la planilla:
             <br className="hidden md:block" />
-            <span style={{ color: "#FF6B2B" }}>control en terreno.</span>
+            se paga en <span style={{ color: "#FF6B2B" }}>la obra, tres meses después.</span>
           </h2>
 
           <p className="text-[18px] mb-10 max-w-2xl mx-auto" style={{ color: "rgba(200,191,181,0.55)" }}>
@@ -118,7 +121,7 @@ export function FinalCTA() {
               }}
             >
               <HardHat size={18} />
-              <span>Solicitar Demo VIP</span>
+              <span>Agendar una demo</span>
               <ArrowRight
                 size={17}
                 strokeWidth={2.5}

@@ -52,7 +52,13 @@ export function Footer() {
               <li><a href="#" onClick={handleComingSoon} className="hover:opacity-70 transition-opacity">Quiénes Somos</a></li>
               <li><a href="#" onClick={handleComingSoon} className="hover:opacity-70 transition-opacity">Casos de Éxito</a></li>
               <li><a href="#" onClick={handleComingSoon} className="hover:opacity-70 transition-opacity">Blog Técnico</a></li>
-              <li><a href="#" onClick={handleComingSoon} className="hover:opacity-70 transition-opacity">Soporte y Ayuda</a></li>
+              {/* ⚠ CORREGIDO 18-sep-2026: a diferencia de las 3 de arriba
+                  (contenido que de verdad no existe todavía), Soporte SÍ
+                  tiene un canal real — el mismo correo que ya se muestra en
+                  la columna de Contacto. Un "próximamente" acá era peor que
+                  un link roto: le niega ayuda inmediata a alguien que la
+                  está pidiendo. */}
+              <li><a href="mailto:contacto@obrapro.cl" className="hover:opacity-70 transition-opacity">Soporte y Ayuda</a></li>
             </ul>
           </div>
 

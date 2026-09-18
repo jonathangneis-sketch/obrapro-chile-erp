@@ -51,7 +51,7 @@ export function AuthLayout({
   const device = useDevice();
 
   return (
-    <div className="relative min-h-screen w-full flex flex-col items-center justify-center sm:py-10 sm:px-4 font-sans bg-black">
+    <div className="relative min-h-[100dvh] w-full flex flex-col items-center justify-center sm:py-10 sm:px-4 font-sans bg-black">
       {/* Capas de fondo centralizadas */}
       <PageBackground imageSrc={backgroundImage} overlayOpacity={55} vignette />
 

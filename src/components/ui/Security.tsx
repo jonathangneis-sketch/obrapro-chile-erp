@@ -39,8 +39,13 @@ export function Security() {
               Grado Empresarial
             </div>
             <h2 className="text-3xl font-bold tracking-tight mb-4" style={{ color: D.textPri }}>Seguridad sin concesiones.</h2>
+            {/* ⚠ CORREGIDO 18-sep-2026: "redundancia geográfica" implicaba
+                multi-región activa que no existe (PITR de Firestore está
+                apagado). Se reemplaza por lo que sí es verificable en el
+                código: cifrado, control de acceso por rol y aislamiento de
+                datos probado con tests automatizados (firestore.rules.test.ts). */}
             <p className="text-[15px] leading-relaxed" style={{ color: D.textMut }}>
-              Sabemos que los presupuestos y contratos de tus obras son el activo más crítico. Operamos sobre infraestructura aislada con redundancia geográfica para garantizar que tu información financiera esté siempre segura.
+              Sabemos que los presupuestos y contratos de tus obras son el activo más crítico. Cifrado en tránsito y en reposo, control de acceso por rol y organización, y aislamiento estricto de datos entre empresas verificado con pruebas automatizadas sobre las reglas de seguridad.
             </p>
           </motion.div>
 

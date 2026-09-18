@@ -2,6 +2,10 @@ import { Metadata } from "next";
 import HighEndLanding from "./page-client";
 import Script from "next/script";
 
+// Ver layout.tsx (18-sep-2026): mismo fallback, mismo motivo — no hardcodear
+// un dominio que todavía no se posee.
+const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://obrapro-chile.vercel.app";
+
 export const metadata: Metadata = {
   title: "ObraPro Chile | ERP de Construcción — Cubicación, Presupuesto NCh 1156 y Gantt",
   description:
@@ -19,7 +23,7 @@ export const metadata: Metadata = {
     title: "ObraPro Chile | De la cubicación a la propuesta",
     description:
       "Cubicación, presupuesto con cierre NCh 1156, programación Gantt y propuesta exportable — la cadena completa de una obra en un solo sistema, calculando con la normativa chilena.",
-    url: "https://obrapro.cl",
+    url: siteUrl,
     siteName: "ObraPro",
     locale: "es_CL",
     type: "website",

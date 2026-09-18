@@ -7,10 +7,11 @@ import {
   type Oportunidad,
 } from "@/lib/stores/useLicitacionesStore";
 import {
-  pasarAEjecucionE2E,
   getLicitaciones,
   sincronizarMercadoPublico,
+  pasarAEjecucionE2E,
 } from "@/app/actions/licitaciones";
+import { getSeguimientos } from "@/app/actions/licitacionesSeguimiento";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -390,7 +391,18 @@ export default function LicitacionesEstudiosPage() {
       }
       const idToken = await user.getIdToken();
       const res = await getLicitaciones(idToken);
-      if (res.success && res.data.length > 0) setOportunidades(res.data);
+      const resPrivado = await getSeguimientos(idToken);
+      
+      if (res.success && res.data.length > 0) {
+        let merged = res.data;
+        if (resPrivado.success && resPrivado.data) {
+          merged = res.data.map((op) => ({
+            ...op,
+            ...resPrivado.data[op.id] // Sobrescribe con datos privados (etapaLocal, tareas, etc.)
+          }));
+        }
+        setOportunidades(merged);
+      }
 
       if (sesion?.organizationId && !isAnonymous) {
         try {
@@ -429,7 +441,17 @@ export default function LicitacionesEstudiosPage() {
     const res = await sincronizarMercadoPublico(idToken);
     if (res.success) {
       const current = await getLicitaciones(idToken);
-      if (current.success) setOportunidades(current.data);
+      const currentPrivado = await getSeguimientos(idToken);
+      if (current.success) {
+        let merged = current.data;
+        if (currentPrivado.success && currentPrivado.data) {
+          merged = current.data.map((op) => ({
+            ...op,
+            ...currentPrivado.data[op.id]
+          }));
+        }
+        setOportunidades(merged);
+      }
     } else {
       console.error("Error de sincronización:", res.error);
     }

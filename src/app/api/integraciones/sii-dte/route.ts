@@ -101,7 +101,7 @@ interface DetalleItem {
 }
 
 interface DatosDTE {
-  tipo: 33 | 39 | 61; // 33=Factura, 39=Boleta, 61=Nota de crédito
+  tipo: 33 | 34 | 39 | 41 | 61; // 33=Factura, 34=FacturaExenta, 39=Boleta, 41=BoletaExenta, 61=Nota de crédito
   folio: number;
   fecha?: string;
   emisor: DatosEmisor;
@@ -126,39 +126,46 @@ function generarXMLDTE(datos: DatosDTE): string {
   } = datos;
 
   /**
-   * ⚠ BUG TRIBUTARIO CORREGIDO (07-ago-2026): antes esta línea era
-   *     const esExento = tipo === 39;
-   * y el tipo 39 es la BOLETA ELECTRÓNICA **AFECTA** — lleva IVA 19%. La
-   * boleta EXENTA es el tipo 41 (y la factura exenta, el 34); ninguno de los
-   * dos está soportado por esta ruta, que solo acepta 33/39/61.
-   *
-   * Consecuencia del bug: toda boleta emitida declaraba el monto completo en
-   * <MntExe> con <IVA>0</IVA>, es decir subdeclaraba el IVA de cada venta a
-   * consumidor final. Ninguno de los tres tipos soportados es exento, así que
-   * el flag queda en false hasta que se agregue soporte real para 34/41.
-   *
-   * ⚠ PENDIENTE — NO USAR ESTA RUTA EN PRODUCCIÓN SIN RESOLVER ESTO:
-   * en la boleta 39 el precio que ve el consumidor es BRUTO (IVA incluido),
-   * mientras que en la factura 33 el precio es NETO. Este generador trata
-   * `precioUnitario` como neto en ambos casos, así que para boletas suma un
-   * 19% sobre un precio que ya lo contenía. Corregirlo exige decidir la
-   * semántica de `precioUnitario` por tipo de documento y confirmarla con
-   * contador — no se resuelve adivinando aquí.
+   * BUG TRIBUTARIO CORREGIDO:
+   * 1. 34 y 41 son exentos.
+   * 2. 39 y 41 son boletas, lo que significa que el precio unitario ingresado YA incluye IVA (es Bruto),
+   *    y no se debe calcular IVA adicional sobre el subtotal.
+   * 3. 33 y 61 asumen precios NETOS.
    */
-  const esExento = false;
+  const esExento = tipo === 34 || tipo === 41;
+  const esBoleta = tipo === 39 || tipo === 41;
+
   const subtotal = detalle.reduce(
     (s, i) =>
       s + i.cantidad * i.precioUnitario * (1 - (i.descuento ?? 0) / 100),
     0,
   );
   const descGlobal = subtotal * (descuentoGlobal / 100);
-  const netoOAfecto = Math.round(subtotal - descGlobal);
-  const iva = esExento ? 0 : Math.round(netoOAfecto * IVA_TASA);
-  const total = netoOAfecto + iva;
+  const montoBase = Math.round(subtotal - descGlobal);
+
+  let neto = 0;
+  let exento = 0;
+  let iva = 0;
+  let total = 0;
+
+  if (esExento) {
+    exento = montoBase;
+    total = exento;
+  } else if (esBoleta) {
+    // 39: El monto ingresado ya es Bruto (con IVA)
+    total = montoBase;
+  } else {
+    // 33, 61: El monto ingresado es Neto
+    neto = montoBase;
+    iva = Math.round(neto * IVA_TASA);
+    total = neto + iva;
+  }
 
   const tipoNombre: Record<number, string> = {
     33: "FACTURA ELECTRÓNICA",
+    34: "FACTURA NO AFECTA O EXENTA ELECTRÓNICA",
     39: "BOLETA ELECTRÓNICA",
+    41: "BOLETA NO AFECTA O EXENTA ELECTRÓNICA",
     61: "NOTA DE CRÉDITO ELECTRÓNICA",
   };
 
@@ -221,10 +228,10 @@ function generarXMLDTE(datos: DatosDTE): string {
         ${receptor.ciudad ? `<CiudadRecep>${sanitizeString(receptor.ciudad, 20)}</CiudadRecep>` : ""}
       </Receptor>
       <Totales>
-        ${!esExento ? `<MntNeto>${netoOAfecto}</MntNeto>` : ""}
-        ${esExento ? `<MntExe>${netoOAfecto}</MntExe>` : ""}
-        ${!esExento ? `<TasaIVA>19</TasaIVA>` : ""}
-        ${!esExento ? `<IVA>${iva}</IVA>` : ""}
+        ${neto > 0 && !esBoleta ? `<MntNeto>${neto}</MntNeto>` : ""}
+        ${exento > 0 ? `<MntExe>${exento}</MntExe>` : ""}
+        ${neto > 0 && !esBoleta ? `<TasaIVA>${IVA_TASA * 100}</TasaIVA>` : ""}
+        ${neto > 0 && !esBoleta ? `<IVA>${iva}</IVA>` : ""}
         <MntTotal>${total}</MntTotal>
       </Totales>
     </Encabezado>
@@ -259,9 +266,9 @@ export async function POST(req: NextRequest) {
   }
 
   const b = body as Partial<DatosDTE>;
-  if (!b.tipo || ![33, 39, 61].includes(b.tipo))
+  if (!b.tipo || ![33, 34, 39, 41, 61].includes(b.tipo))
     return badRequestResponse(
-      "tipo DTE inválido. Use 33 (Factura), 39 (Boleta) o 61 (Nota Crédito).",
+      "tipo DTE inválido. Use 33 (Factura), 34 (Factura Exenta), 39 (Boleta), 41 (Boleta Exenta) o 61 (Nota Crédito).",
     );
   if (!b.folio || b.folio < 1) return badRequestResponse("folio inválido.");
   if (!b.emisor?.rut) return badRequestResponse("RUT emisor requerido.");

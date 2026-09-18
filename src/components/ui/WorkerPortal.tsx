@@ -49,8 +49,14 @@ const FEATURES = [
     icon: <Clock size={20} strokeWidth={1.5} />,
   },
   {
-    title: "Canal de Denuncias Seguro",
-    desc: "Portal confidencial para cumplimiento de Ley Karin, sugerencias al Comité Paritario y solicitudes directas a RRHH.",
+    // ⚠ CORREGIDO 18-sep-2026: decía "canal de denuncias" y "solicitudes
+    // directas a RRHH" para Ley Karin, pero la pantalla real
+    // (portal/ley-karin) declara textualmente que ObraPro NO recibe ni
+    // almacena esas denuncias — deriva al canal oficial de la Dirección del
+    // Trabajo. Vender lo contrario de lo que el producto hace es el tipo de
+    // promesa que revienta en la primera demo.
+    title: "Ley Karín, por el canal que corresponde",
+    desc: "El portal informa al trabajador sus derechos bajo la Ley 21.643 y lo deriva al canal oficial de la Dirección del Trabajo — sin simular una recepción que ObraPro no hace.",
     icon: <ShieldCheck size={20} strokeWidth={1.5} />,
   },
 ];

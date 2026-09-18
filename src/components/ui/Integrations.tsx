@@ -2,6 +2,15 @@
 
 import { motion, useReducedMotion } from "framer-motion"
 
+/**
+ * ⚠ CORREGIDO 18-sep-2026: esta sección vendía SII, SAP, Softland, BIM 360 y
+ * MS Project como integraciones reales, además de "Sincronización
+ * Bidireccional" y "Webhooks en tiempo real". Ninguna existe en el código —
+ * la CSP de `next.config.ts` (`connect-src`) ni siquiera lista un dominio
+ * del SII. Se reemplaza por lo que el sistema exporta hoy de verdad:
+ * Previred, Libro de Remuneraciones (DT) y Excel/CSV/PDF.
+ */
+
 const D = {
   bg: "#111827",
   surface: "#F0F3F8",
@@ -12,12 +21,11 @@ const D = {
 }
 
 const INTEGRATIONS = [
-  { name: "Servicio de Impuestos Internos", short: "SII", type: "Facturación" },
-  { name: "Microsoft Excel", short: "Excel", type: "Importación" },
-  { name: "SAP ERP", short: "SAP", type: "Finanzas" },
-  { name: "Softland", short: "Softland", type: "Contabilidad" },
-  { name: "BIM 360", short: "BIM", type: "Modelado" },
-  { name: "Microsoft Project", short: "Project", type: "Programación" },
+  { name: "Archivo Previred", short: "Previred", type: "RRHH" },
+  { name: "Libro de Remuneraciones (DT)", short: "LRE", type: "Cumplimiento" },
+  { name: "Microsoft Excel", short: "Excel", type: "Exportación" },
+  { name: "Exportación CSV", short: "CSV", type: "Exportación" },
+  { name: "Exportación PDF", short: "PDF", type: "Reportes" },
 ]
 
 export function Integrations() {
@@ -44,20 +52,20 @@ export function Integrations() {
             transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
           >
             <h2 className="text-3xl md:text-5xl font-bold tracking-tight mb-6 leading-[1.1]" style={{ color: D.textPri }}>
-              Ecosistema Abierto.<br/>
-              <span className="opacity-50">Conecta tu oficina.</span>
+              Sale de ObraPro,<br/>
+              <span className="opacity-50">listo para donde lo necesites.</span>
             </h2>
             <p className="text-[17px] leading-relaxed mb-10 max-w-lg" style={{ color: D.textMut }}>
-              Un ERP cerrado es un problema. ObraPro está diseñado con una arquitectura API-first para integrarse nativamente con el ecosistema contable y técnico que tu constructora ya utiliza.
+              Los archivos que tu constructora ya sabe entregar — Previred, Libro de Remuneraciones, planillas y reportes — salen de ObraPro en el formato correcto, sin retipear nada.
             </p>
-            
+
             <div className="flex flex-col gap-4">
               <div className="flex items-center gap-4">
                 <div className="h-px flex-1" style={{ background: D.border }} />
-                <span className="text-[11px] font-bold uppercase tracking-[0.2em]" style={{ color: D.textPri }}>Infraestructura de datos</span>
+                <span className="text-[11px] font-bold uppercase tracking-[0.2em]" style={{ color: D.textPri }}>Exportación de datos</span>
               </div>
               <ul className="grid grid-cols-2 gap-x-8 gap-y-4 mt-4">
-                {["Sincronización Bidireccional", "Webhooks en tiempo real", "API REST documentada", "Exportación CSV/PDF"].map((item, i) => (
+                {["Archivo Previred (105 campos)", "Libro de Remuneraciones DT", "Exportación a Excel", "Exportación CSV/PDF"].map((item, i) => (
                   <li key={i} className="flex items-center gap-3 text-[14px] font-medium" style={{ color: D.textMut }}>
                     <div className="w-1 h-1 rounded-full" style={{ background: D.accent }} />
                     {item}

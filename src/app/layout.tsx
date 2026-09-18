@@ -66,20 +66,26 @@ export const viewport: Viewport = {
 /**
  * generateMetadata — condicional por entorno.
  *
- * En staging / preview (NEXT_PUBLIC_APP_URL != obrapro.cl) se inyecta
- * robots: noindex/nofollow para que Googlebot no indexe URLs de prueba.
- * En producción se indexa normalmente.
+ * ⚠ CORREGIDO 18-sep-2026: la detección de "producción" comparaba
+ * NEXT_PUBLIC_APP_URL contra el string "obrapro.cl" — un dominio que
+ * todavía no se compra (ver docs del proyecto). Como el tráfico real de
+ * producción corre hoy en *.vercel.app, esa comparación SIEMPRE daba
+ * `false`, y el sitio quedaba con `noindex` en producción real, no solo en
+ * preview — exactamente lo que este bloque dice que NO debía pasar.
  *
- * Se usa generateMetadata() (función) en vez del objeto estático `metadata`
- * porque process.env se evalúa en build-time en el objeto estático y no
- * permite condicionales dinámicas basadas en variables de entorno del servidor.
+ * Ahora "¿es producción?" se responde con `VERCEL_ENV` (la variable que
+ * Vercel inyecta automáticamente: "production" | "preview" |
+ * "development"), que no depende de qué dominio esté conectado. Y la URL
+ * canónica se lee de `NEXT_PUBLIC_APP_URL` con un fallback al dominio real
+ * actual — así, el día que se compre obrapro.cl, basta con cambiar esa
+ * variable de entorno en Vercel, sin tocar código.
  */
 export async function generateMetadata(): Promise<Metadata> {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
-  const isProduction = appUrl.includes("obrapro.cl");
+  const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://obrapro-chile.vercel.app";
+  const isProduction = process.env.VERCEL_ENV === "production";
 
   return {
-    metadataBase: new URL("https://obrapro.cl"),
+    metadataBase: new URL(siteUrl),
     title: { template: "%s — ObraPro Chile", default: "ObraPro Chile — El ERP de Ingeniería y Construcción" },
     description:
       "Sistema Operativo de la Construcción — ERP integral para proyectos de ingeniería, cálculo estructural, instalaciones (SEC/RIDDA) y presupuestos en Chile.",
@@ -88,7 +94,7 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       type: "website",
       locale: "es_CL",
-      url: "https://obrapro.cl",
+      url: siteUrl,
       siteName: "ObraPro Chile",
       title: "ObraPro Chile — El ERP de Ingeniería y Construcción",
       description: "Cálculo de instalaciones, presupuestos integrados y gestión BIM en un solo lugar.",
@@ -115,7 +121,7 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     formatDetection: { telephone: false },
     // SECURITY: Staging/preview deployments are NOT indexed by search engines.
-    // Production: indexed normally.
+    // Production: indexed normalmente (ver corrección arriba: VERCEL_ENV, no dominio).
     robots: {
       index: isProduction,
       follow: isProduction,
@@ -125,6 +131,8 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+const jsonLdSiteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://obrapro-chile.vercel.app";
+
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
@@ -133,7 +141,7 @@ const jsonLd = {
       name: "ObraPro Chile",
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
-      url: "https://obrapro.cl",
+      url: jsonLdSiteUrl,
       description: "ERP integral para gestion de proyectos.",
       offers: { "@type": "Offer", price: "0", priceCurrency: "CLP" },
       inLanguage: "es-CL",
@@ -141,7 +149,7 @@ const jsonLd = {
     {
       "@type": "Organization",
       name: "ObraPro Chile",
-      url: "https://obrapro.cl",
+      url: jsonLdSiteUrl,
       description: "Software ERP para construccion.",
       areaServed: { "@type": "Country", name: "Chile" },
     },

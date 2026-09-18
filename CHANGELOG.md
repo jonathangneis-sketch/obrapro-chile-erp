@@ -22,6 +22,60 @@ perdió la trazabilidad.
 
 ---
 
+## [0.10.1] — 2026-09-18
+
+Auditoría de landing, legal y precios contra el código real (no contra el
+HTML de producción, que estaba desactualizado). Parche — arregla cosas
+rotas, no agrega funcionalidad nueva.
+
+### Corregido
+
+- **Escalera de precios invertida**: `pro` ($29.990) quedó por debajo de
+  `estudio` ($39.990) después de subir `estudio` por benchmark de mercado —
+  nadie subió `pro` en consecuencia. Ahora `pro` = $119.990 (`types/billing.ts`).
+- **Enterprise vendía 3 features no construidas** (SSO/SAML, bitácora de
+  auditoría, integración SAP/Softland) en su lista de `features` pública —
+  el propio código ya las marcaba `NO CONSTRUIDO` en `limits`. Se sacan de
+  la lista visible; las flags técnicas quedan igual para cuando se construyan.
+- **`/api/org/invite` no verificaba el tope de usuarios del plan** — se
+  agregó el chequeo (en paralelo con otro trabajo en curso sobre el mismo
+  archivo) y se sumó el conteo de invitaciones pendientes, no solo miembros
+  aceptados.
+- **SEO bloqueado en producción real, no solo en preview**: `layout.tsx` y
+  `robots.ts` comparaban `NEXT_PUBLIC_APP_URL` contra `obrapro.cl` — dominio
+  que aún no se compra. Como el tráfico real corre en `*.vercel.app`, la
+  comparación daba `false` SIEMPRE y el sitio quedaba `noindex` en
+  producción. Ahora usan `VERCEL_ENV === "production"`. `og-image.png` (no
+  existía) se agrega a `public/`.
+- **`Integrations.tsx` vendía SII, SAP, Softland, BIM 360 y MS Project** sin
+  evidencia en el código (la CSP no lista ningún dominio del SII). Se
+  reemplaza por lo que sí exporta el sistema: Previred, Libro de
+  Remuneraciones DT, Excel/CSV/PDF.
+- **`WorkerPortal.tsx` prometía un "canal de denuncias" para Ley Karín**
+  que contradice la pantalla real (`portal/ley-karin`, que deriva a la DT y
+  no recibe denuncias). Copy corregido para decir lo que el producto
+  realmente hace.
+- **`Security.tsx` afirmaba "infraestructura aislada con redundancia
+  geográfica"** sin que exista (PITR de Firestore sigue apagado). Reemplazado
+  por lo verificable: cifrado, RBAC, aislamiento probado con tests.
+- **Cifra sin fuente** ("80% de los sobrecostos...") y CTA "Solicitar Demo
+  VIP" reemplazados en `Hero.tsx` / `FinalCTA.tsx`.
+- **Footer**: "Soporte y Ayuda" apuntaba a un toast de "próximamente" en vez
+  de un canal real — ahora es `mailto:` directo.
+- **Términos** seguía reservándose el derecho a "entrenar IA" con datos de
+  proyectos, sin evidencia de un pipeline de entrenamiento (solo inferencia
+  vía API externa). Se borra esa cláusula.
+- **Privacidad prometía un botón "Eliminar Cuenta y Datos"** en
+  Configuración → Perfil de Empresa que no existe en el código
+  (`dashboard/empresa/perfil/page.tsx` solo tiene "Guardar Cambios"). Se
+  reemplaza por el canal real (solicitud por correo, con confirmación antes
+  de un borrado irreversible) y se agrega la sección de subencargados de
+  tratamiento (Anthropic, para análisis de licitaciones) que la ley exige
+  declarar y que no estaba en ningún documento.
+- **Next.js 16.3.0 → 16.3.3**: parcha RCE no autenticado crítico en la API
+  de optimización de imágenes AVIF (agosto 2026, GHSA-2xp9-vwfh-vxw4). El
+  segundo CVE de ese release es exclusivo de Windows y no aplica a Vercel.
+
 ## [0.10.0] — 2026-09-16
 
 Dos frentes de la misma auditoría: automatizar los indicadores económicos

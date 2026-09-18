@@ -8,13 +8,17 @@ import type { MetadataRoute } from "next";
  *
  * PRODUCCIÓN: permite la landing y bloquea dashboard y API.
  *
- * La detección se basa en NEXT_PUBLIC_APP_URL: si contiene el dominio canónico
- * de producción (obrapro.cl) se asume producción; cualquier otro valor (ej.
- * localhost, vercel.app, obrapro-staging.vercel.app) se trata como staging.
+ * ⚠ CORREGIDO 18-sep-2026 (mismo bug que `layout.tsx`): la detección
+ * comparaba NEXT_PUBLIC_APP_URL contra "obrapro.cl", dominio que aún no se
+ * posee — el tráfico real corre en *.vercel.app, así que esto SIEMPRE se
+ * trataba como staging y bloqueaba producción de verdad. Ahora usa
+ * `VERCEL_ENV` (inyectada por Vercel, no depende del dominio conectado) y
+ * el sitemap usa la URL canónica real (env var con fallback al dominio
+ * *.vercel.app actual).
  */
 export default function robots(): MetadataRoute.Robots {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
-  const isProduction = appUrl.includes("obrapro.cl");
+  const isProduction = process.env.VERCEL_ENV === "production";
+  const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://obrapro-chile.vercel.app";
 
   if (!isProduction) {
     // Staging / Preview: bloquear completamente a todos los crawlers
@@ -32,6 +36,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ["/dashboard/", "/api/"],
       },
     ],
-    sitemap: "https://obrapro.cl/sitemap.xml",
+    sitemap: `${siteUrl}/sitemap.xml`,
   };
 }

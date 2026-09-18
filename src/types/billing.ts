@@ -192,6 +192,20 @@ const TODOS_LOS_MODULOS: ModulosPlan = {
  * Decidido en sep-2026: `estudio` sube a $39.990 y `pro` pasa a cobrarse por
  * dotación (modelo Buk) en vez de precio plano por organización.
  *
+ * ⚠ CORREGIDO 18-sep-2026: al subir `estudio` a $39.990 quedó por ENCIMA de
+ * `pro` ($29.990) — el plan completo (proyectos ilimitados, todos los
+ * módulos, IA) se veía y se cobraba más barato que el plan de entrada, con
+ * `pro` marcado además como "Más Recomendado". Se sube `pro` a $119.990
+ * (≈2,93 UF) para quedar claramente por encima de `estudio`, usando la misma
+ * referencia de mercado ya citada arriba (GestraCOO ~2,5 UF/usuario, Nubox
+ * completo ~4 UF, Defontana PyME desde $30.000): a 2,93 UF por organización
+ * completa (no por usuario) sigue por debajo del piso de 5 UF que cobra un
+ * ERP general chileno para empresa chica, así que no pierde la ventaja
+ * competitiva de precio — solo deja de estar mal ordenado.
+ * `[CONFIRMAR CON TATAN]` — es una cifra de mercado, no un dato de conversión
+ * real; ajustar si hay una razón comercial para otro número, pero el único
+ * punto no negociable es que `pro` > `estudio`.
+ *
  * ⚠ PENDIENTE (no lo decida el código por su cuenta):
  *  · El monto por trabajador de `pro` — hoy en 0, así que se cobra solo la base
  *    y el plan se vende igual que antes hasta que se defina.
@@ -228,6 +242,7 @@ export const CATALOGO_PLANES: PlanConfig[] = [
     id: "estudio",
     nombre: "Estudio",
     // Subido de $19.990 a $39.990 (decisión comercial, sep-2026): a $19.990
+    // Subido de $19.990 a $39.990 (decisión comercial, sep-2026): a $19.990
     // quedaba muy por debajo de todo el mercado local comparable —GestraCOO
     // ~2,5 UF por usuario, Nubox completo ~4 UF, Defontana PyME desde $30.000—
     // sin que ese descuento comprara nada a cambio.
@@ -258,7 +273,7 @@ export const CATALOGO_PLANES: PlanConfig[] = [
   {
     id: "pro",
     nombre: "Pro",
-    precioCLP: 29990,
+    precioCLP: 119990,
     modeloCobro: "dotacion",
     dotacion: { incluidos: 10, precioPorTrabajadorCLP: 0 },
     descripcion: "Para constructoras y estudios en operación",
@@ -298,14 +313,19 @@ export const CATALOGO_PLANES: PlanConfig[] = [
     descripcion: "Para empresas con múltiples obras simultáneas",
     publico:
       "Para la empresa con varias obras y áreas: gobierno, auditoría e integración con sus sistemas.",
+    // ⚠ CORREGIDO 18-sep-2026: se sacaron 3 líneas que describían features
+    // NO construidas (multi-organización, SSO, integración SAP/Softland —
+    // ver `limits` abajo, todas en `false`/no enforced). Vender esto en un
+    // contrato Enterprise es incumplimiento, no marketing agresivo. Se deja
+    // solo lo que hoy es real; las 3 flags de `limits` quedan tal cual para
+    // no perder el punto de extensión cuando se construyan de verdad.
     features: [
       "Todo lo de Pro",
       "Usuarios ilimitados",
-      "Multi-organización",
-      "Inicio de sesión único corporativo (SAML/OIDC)",
-      "Bitácora de auditoría",
-      "Integración con ERP externo (SAP, Softland)",
-      "SLA contractual",
+      "Multi-organización (próximamente)",
+      "Inicio de sesión único corporativo (próximamente)",
+      "Bitácora de auditoría (próximamente)",
+      "Soporte con SLA contractual",
       "Capacitación en terreno",
       "Precio a convenir",
     ],

@@ -217,7 +217,7 @@ export function Hero() {
                 boxShadow: "0 0 0 1px rgba(196,120,58,0.5), 0 8px 32px rgba(196,120,58,0.25)",
               }}
             >
-              <span>Solicitar Demo VIP</span>
+              <span>Agendar una demo</span>
               <ArrowRight
                 size={16}
                 strokeWidth={2.5}

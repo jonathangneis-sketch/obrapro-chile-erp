@@ -869,6 +869,48 @@ export default function Sidebar() {
       >
         <SidebarContent onClose={() => setMobileOpen(false)} />
       </aside>
+
+      {/* Mobile Bottom Navigation Bar */}
+      <nav
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-[60] flex items-center justify-around border-t"
+        style={{
+          background: "var(--bg-surface)",
+          borderColor: "var(--border-default)",
+          paddingBottom: "env(safe-area-inset-bottom, 8px)",
+          paddingTop: "8px",
+          backdropFilter: "blur(12px)",
+        }}
+      >
+        <Link href="/dashboard" className="flex flex-col items-center gap-1 text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors w-16">
+          <Home size={20} />
+          <span className="text-[9px] font-bold tracking-wide">Inicio</span>
+        </Link>
+        <Link href="/dashboard/proyectos" className="flex flex-col items-center gap-1 text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors w-16">
+          <LayoutGrid size={20} />
+          <span className="text-[9px] font-bold tracking-wide">Obras</span>
+        </Link>
+        <Link href="/dashboard/rrhh" className="flex flex-col items-center gap-1 text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors w-16">
+          <Users size={20} />
+          <span className="text-[9px] font-bold tracking-wide">RRHH</span>
+        </Link>
+        <Link href="/dashboard/finanzas" className="flex flex-col items-center gap-1 text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors w-16">
+          <DollarSign size={20} />
+          <span className="text-[9px] font-bold tracking-wide">Pagos</span>
+        </Link>
+        <button
+          onClick={() => {
+            setMobileOpen(true);
+            if (document.body.classList.contains("sidebar-collapsed")) {
+              document.body.classList.remove("sidebar-collapsed");
+              try { localStorage.setItem("obrapro_sidebar_collapsed", "false"); } catch {}
+            }
+          }}
+          className="flex flex-col items-center gap-1 text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors w-16"
+        >
+          <Menu size={20} />
+          <span className="text-[9px] font-bold tracking-wide">Menú</span>
+        </button>
+      </nav>
     </>
   );
 }

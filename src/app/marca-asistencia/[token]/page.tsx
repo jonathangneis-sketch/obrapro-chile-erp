@@ -282,6 +282,13 @@ export default function MarcaAsistenciaPage() {
       // ver comentario de cabecera en /api/asistencia/marcar/route.ts. El
       // timestamp de la cadena de hashes ahora lo pone el reloj del servidor,
       // no el del celular del trabajador.
+      // Security fix: deviceId to prevent spoofing multiple workers from one phone
+      let deviceId = localStorage.getItem("op_device_id");
+      if (!deviceId) {
+        deviceId = crypto.randomUUID();
+        localStorage.setItem("op_device_id", deviceId);
+      }
+
       const idToken = await auth.currentUser?.getIdToken();
       const res = await fetch("/api/asistencia/marcar", {
         method: "POST",
@@ -295,6 +302,7 @@ export default function MarcaAsistenciaPage() {
           trabajadorId: trabajadorSel.id,
           tipo: tipoSel,
           geolocalizacion: geo,
+          deviceId,
         }),
       });
       const marcaje = await res.json();

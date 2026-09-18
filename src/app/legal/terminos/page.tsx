@@ -102,12 +102,20 @@ export default function TerminosPage() {
               <h2 className="text-lg font-bold text-[var(--text-primary)] mb-2">
                 5. Privacidad y Datos de Proyectos
               </h2>
+              {/* ⚠ CORREGIDO 18-sep-2026: se borra "ObraPro se reserva el
+                  derecho de utilizar metadatos anonimizados para el
+                  entrenamiento de nuestras herramientas de IA..." — no hay
+                  evidencia de un pipeline de entrenamiento en el código, solo
+                  llamadas de inferencia a una API externa (ver Política de
+                  Privacidad, sección de subencargados, para lo que sí es
+                  cierto). Dejar una cláusula así, sin ejercerla, es una
+                  promesa que no se puede demostrar que no se ejerce si
+                  alguien audita. */}
               <p>
                 Los datos ingresados en sus proyectos son almacenados de forma
-                segura y no serán compartidos con terceros sin su consentimiento.
-                ObraPro se reserva el derecho de utilizar metadatos anonimizados
-                para el entrenamiento de nuestras herramientas de IA y mejora del
-                sistema.
+                segura y no serán compartidos con terceros sin su consentimiento,
+                salvo con los subencargados de tratamiento descritos en la
+                Política de Privacidad, necesarios para prestar el servicio.
               </p>
             </section>
           </div>

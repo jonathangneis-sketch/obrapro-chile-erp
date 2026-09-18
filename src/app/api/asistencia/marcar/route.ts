@@ -53,6 +53,7 @@ interface MarcarBody {
   tipo?: TipoMarcaje;
   geolocalizacion?: GeoPoint | null;
   motivoManual?: string | null;
+  deviceId?: string | null;
 }
 
 const TIPOS_VALIDOS: TipoMarcaje[] = [
@@ -144,6 +145,28 @@ export async function POST(req: Request) {
     if (!organizationId || !proyectoId) {
       return NextResponse.json({ error: "El QR está mal formado." }, { status: 422 });
     }
+    
+    // Security Fix: Prevent one phone from marking attendance for multiple workers in a single day
+    if (!body.deviceId) {
+      return NextResponse.json({ error: "Falta identificación de dispositivo." }, { status: 400 });
+    }
+    const hoyISO = new Date().toISOString().slice(0, 10);
+    const deviceRef = await db.collection(`organizaciones/${organizationId}/marcajes_asistencia`)
+      .where("metodo", "==", "qr_scan")
+      .where("deviceId", "==", body.deviceId)
+      .where("fechaISO", "==", hoyISO)
+      .get();
+      
+    if (!deviceRef.empty) {
+      const otroTrabajador = deviceRef.docs.find(d => d.data().trabajadorId !== body.trabajadorId);
+      if (otroTrabajador) {
+        return NextResponse.json(
+          { error: "Este dispositivo ya registró asistencia para otro trabajador hoy. Cada trabajador debe usar su propio teléfono." },
+          { status: 403 }
+        );
+      }
+    }
+    
     rolUsuario = "trabajador";
   } else {
     // capataz / manual_supervisor — requiere sesión real con organización asignada.
@@ -250,6 +273,7 @@ export async function POST(req: Request) {
         estado: "valido",
         motivoManual,
         marcajeCorregidoId: null,
+        deviceId: body.deviceId ?? null,
       };
 
       tx.set(docRef, { ...marcajePayload, _serverTimestamp: FieldValue.serverTimestamp() });
