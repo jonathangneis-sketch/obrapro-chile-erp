@@ -117,6 +117,7 @@ describe("resumenCotizacionesPorObra", () => {
           ccaf: 0,
           totalLeyesSocialesEmpleador: 45_150,
           costoTotalEmpleador: 795_150,
+          reformaPrevisional: { capitalizacionIndividual: 0, rentabilidadProtegida: 0, seguroSocial: 0, total: 0, tasaTotal: 0 },
         },
       }),
       liq({
@@ -132,6 +133,7 @@ describe("resumenCotizacionesPorObra", () => {
           ccaf: 0,
           totalLeyesSocialesEmpleador: 45_150,
           costoTotalEmpleador: 795_150,
+          reformaPrevisional: { capitalizacionIndividual: 0, rentabilidadProtegida: 0, seguroSocial: 0, total: 0, tasaTotal: 0 },
         },
       }),
       liq({ trabajadorId: "t-3", proyectoId: "obra-B", periodo: "2026-06" }),

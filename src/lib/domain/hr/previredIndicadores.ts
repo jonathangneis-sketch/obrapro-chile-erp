@@ -166,10 +166,136 @@ export const TASA_MUTUAL_BASICA = 0.0093;
 export const TASA_SIS_EMPLEADOR = 0.0162;
 
 // ---------------------------------------------------------------------------
+// Reforma previsional (Ley 21.735) — cotización adicional de cargo del EMPLEADOR
+// ---------------------------------------------------------------------------
+
+/**
+ * Cotización creada por la Ley 21.735, OBLIGATORIA desde las remuneraciones
+ * de agosto de 2026 y de 100% cargo del empleador. Sube por calendario legal
+ * durante ~9 años hasta llegar al 7%.
+ *
+ * Agregada el 2026-09-20: hasta esa fecha el sistema NO la consideraba en
+ * ninguna parte (cero referencias en todo el código), así que el costo
+ * empleador de cada liquidación venía subestimado en 3,5% del imponible y la
+ * empresa no veía esa obligación por ningún lado.
+ *
+ * Fuente verificada el 2026-09-20 — Superintendencia de Pensiones,
+ * "Cotización de cargo del empleador":
+ * https://www.spensiones.cl/portal/institucional/594/w3-propertyvalue-10906.html
+ */
+export interface TramoReformaPrevisional {
+  /** Primer periodo de remuneraciones ("YYYY-MM") en que rige este tramo. */
+  desdePeriodo: string;
+  /** A la cuenta de capitalización individual del trabajador. */
+  capitalizacionIndividual: number;
+  /** Aporte de Rentabilidad Protegida (CRP). */
+  rentabilidadProtegida: number;
+  /** Seguro Social Previsional (SSP). */
+  seguroSocial: number;
+}
+
+/**
+ * Tramos vigentes conocidos, del más nuevo al más antiguo. Cuando entre en
+ * vigencia el tramo siguiente hay que agregar su fila ACÁ y mover
+ * `REFORMA_VERIFICADA_HASTA_PERIODO` — no hay forma de deducir el calendario
+ * completo desde el código, y publicar una tasa inventada sería peor que no
+ * tenerla.
+ */
+export const REFORMA_TASAS_POR_PERIODO: TramoReformaPrevisional[] = [
+  {
+    desdePeriodo: "2026-08",
+    capitalizacionIndividual: 0.001,
+    rentabilidadProtegida: 0.009,
+    seguroSocial: 0.025,
+  },
+];
+
+/**
+ * Último periodo para el que la tabla de arriba fue verificada contra la
+ * fuente oficial. Más allá de esta fecha las tasas siguen aplicándose, pero
+ * `periodoPosteriorAUltimaTasaVerificada()` devuelve true para que la UI o un
+ * test puedan avisar en vez de dejar que el valor envejezca en silencio.
+ */
+export const REFORMA_VERIFICADA_HASTA_PERIODO = "2026-09";
+
+export interface AporteReformaPrevisional {
+  capitalizacionIndividual: number;
+  rentabilidadProtegida: number;
+  seguroSocial: number;
+  /** Suma de los tres componentes, en pesos. */
+  total: number;
+  /** Tasa total aplicada (decimal). 0 si el periodo es anterior a la vigencia. */
+  tasaTotal: number;
+}
+
+/** Periodo "YYYY-MM" del mes en curso según el reloj del sistema. */
+export function periodoActualYYYYMM(hoy: Date = new Date()): string {
+  const mes = String(hoy.getMonth() + 1).padStart(2, "0");
+  return `${hoy.getFullYear()}-${mes}`;
+}
+
+/** Tramo aplicable a un periodo "YYYY-MM", o null si es anterior a la vigencia. */
+export function getTramoReformaPrevisional(periodo: string): TramoReformaPrevisional | null {
+  const aplicables = REFORMA_TASAS_POR_PERIODO.filter((t) => periodo >= t.desdePeriodo);
+  if (aplicables.length === 0) return null;
+  // El tramo con la fecha de inicio más alta entre los ya vigentes.
+  return aplicables.reduce((a, b) => (b.desdePeriodo > a.desdePeriodo ? b : a));
+}
+
+/** true si el periodo va más allá de lo verificado — la tasa podría estar vencida. */
+export function periodoPosteriorAUltimaTasaVerificada(periodo: string): boolean {
+  return periodo > REFORMA_VERIFICADA_HASTA_PERIODO;
+}
+
+/**
+ * Aporte previsional del empleador (Ley 21.735) sobre la base imponible YA
+ * topada (mismo tope de 90 UF que AFP y salud). Devuelve el desglose porque
+ * los tres componentes van a destinos distintos y Previred los declara por
+ * separado.
+ */
+export function calcularAporteReformaEmpleador(
+  baseImponibleTopeada: number,
+  periodo: string = periodoActualYYYYMM(),
+): AporteReformaPrevisional {
+  const base = Math.max(0, baseImponibleTopeada || 0);
+  const tramo = getTramoReformaPrevisional(periodo);
+  if (!tramo || base <= 0) {
+    return {
+      capitalizacionIndividual: 0,
+      rentabilidadProtegida: 0,
+      seguroSocial: 0,
+      total: 0,
+      tasaTotal: tramo
+        ? tramo.capitalizacionIndividual + tramo.rentabilidadProtegida + tramo.seguroSocial
+        : 0,
+    };
+  }
+  const capitalizacionIndividual = Math.round(base * tramo.capitalizacionIndividual);
+  const rentabilidadProtegida = Math.round(base * tramo.rentabilidadProtegida);
+  const seguroSocial = Math.round(base * tramo.seguroSocial);
+  return {
+    capitalizacionIndividual,
+    rentabilidadProtegida,
+    seguroSocial,
+    total: capitalizacionIndividual + rentabilidadProtegida + seguroSocial,
+    tasaTotal:
+      tramo.capitalizacionIndividual + tramo.rentabilidadProtegida + tramo.seguroSocial,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Ingreso MÃ­nimo Mensual y GratificaciÃ³n Legal (Art. 50 CÃ³digo del Trabajo)
 // ---------------------------------------------------------------------------
 
-/** Vigente desde el 01-05-2026 (Ley 21.751), trabajadores 18â€“65 aÃ±os. */
+/**
+ * Vigente desde el 01-05-2026, trabajadores de 18 a 65 años.
+ *
+ * Corregido 2026-09-20: la cita legal decía "Ley 21.751", que es la ley
+ * ANTERIOR (fijó $529.000 en mayo 2025 y $539.000 en enero 2026). El monto
+ * de $553.553 lo fija la Ley 21.830 (D.O. 22-06-2026). El número estaba
+ * bien; la referencia normativa no.
+ * Fuente: https://www.dt.gob.cl/portal/1628/w3-article-60141.html
+ */
 export const IMM_VIGENTE = 553_553;
 
 /** Tope de la gratificaciÃ³n legal: 4,75 Ingresos MÃ­nimos Mensuales al aÃ±o. */
@@ -203,11 +329,16 @@ export function calcularGratificacionLegal(
  * src/lib/services/indicadoresEconomicosService.ts) — este número queda
  * congelado en el tiempo y NO se actualiza solo.
  *
+ * Actualizado 2026-09-20: estaba en 66.000, un valor ya vencido (~8% bajo
+ * el real). UTM de septiembre 2026 = $71.721 (SII). Si el cron de
+ * indicadores falla, este fallback ahora al menos queda cerca del valor
+ * vigente en vez de subestimar el impuesto de todos.
+ *
  * ⚠ CORREGIDO 2026-09-16 — auditoría descubrió que ningún llamador real
  * pasaba nunca `valorUtm`, así que TODA liquidación emitida por el sistema
  * usaba este valor fijo para el impuesto único, sin que nadie lo supiera.
  */
-export const UTM_VIGENTE = 66000;
+export const UTM_VIGENTE = 71_721;
 
 /**
  * Calcula el Impuesto Único de Segunda Categoría.

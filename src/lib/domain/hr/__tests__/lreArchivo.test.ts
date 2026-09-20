@@ -46,6 +46,7 @@ const liquidacionBase: LiquidacionSueldo = {
     ccaf: 0,
     totalLeyesSocialesEmpleador: 50_490,
     costoTotalEmpleador: 1_140_490,
+    reformaPrevisional: { capitalizacionIndividual: 0, rentabilidadProtegida: 0, seguroSocial: 0, total: 0, tasaTotal: 0 },
   },
   estado: "emitida",
   organizationId: "org-1",

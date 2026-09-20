@@ -22,6 +22,41 @@ perdió la trazabilidad.
 
 ---
 
+## [0.11.0] — 2026-09-20
+
+Auditoría del motor de remuneraciones y finiquitos contra las fuentes
+oficiales (Superintendencia de Pensiones, Dirección del Trabajo, SII).
+Siete defectos reales corregidos, todos verificados con casos ejecutados.
+
+### Agregado
+
+- **Cotización de la reforma previsional (Ley 21.735)** — 3,5% del
+  imponible, 100% cargo del empleador, obligatoria desde las
+  remuneraciones de agosto de 2026. No existía en ninguna parte del
+  código: el costo empleador venía subestimado en ese 3,5%.
+- **`vigenciaIndicadores.ts`** — registro con la fecha de verificación y
+  la fuente oficial de cada valor legal, más un test que falla cuando
+  alguno se vence. El envejecimiento silencioso de un valor legal ahora
+  es un build rojo, no una liquidación mal calculada.
+
+### Corregido
+
+- **Finiquito: fracción de año mal redondeada** (Art. 163) — una fracción
+  de 6 meses y días no sumaba el año. Le quitaba un mes completo de
+  indemnización al trabajador.
+- **Finiquito: feriado proporcional** valorizaba días hábiles al precio
+  del día corrido — ~30% menos de lo que corresponde según la DT.
+- **Finiquito: base indemnizatoria** usaba solo el sueldo base en vez de
+  la remuneración del Art. 172; ahora se informa y el resultado declara
+  cuál base usó. El aviso previo sustitutivo dejó de sumarse siempre.
+- **Costo empleador no aplicaba los topes imponibles** — sobrestimaba
+  todo sueldo sobre 90 UF.
+- **UTM de respaldo** estaba en $66.000; la vigente es $71.721.
+- **Cita legal del IMM** apuntaba a la Ley 21.751 (derogada); los
+  $553.553 los fija la Ley 21.830.
+
+---
+
 ## [0.10.1] — 2026-09-18
 
 Auditoría de landing, legal y precios contra el código real (no contra el

@@ -60,7 +60,18 @@ export function calcularAniosServicioIndemnizables(
 
   const aniosCompletos = Math.floor(meses / 12);
   const mesesResto = meses % 12;
-  const anios = mesesResto > 6 ? aniosCompletos + 1 : aniosCompletos;
+
+  // Art. 163 exige fracción "superior a seis meses", no "de seis meses o
+  // más": seis meses justos NO suman año, seis meses y un día SÍ. Antes se
+  // comparaba solo `mesesResto > 6`, así que una fracción de 6 meses y 19
+  // días se redondeaba hacia abajo y el trabajador perdía un año entero de
+  // indemnización. Como `meses` ya descontó el mes incompleto más arriba,
+  // hay días por sobre los meses exactos cuando el día del término es mayor
+  // que el día de ingreso.
+  const hayDiasSobreLosMesesExactos = fechaTermino.getDate() > fechaIngreso.getDate();
+  const fraccionSuperaSeisMeses =
+    mesesResto > 6 || (mesesResto === 6 && hayDiasSobreLosMesesExactos);
+  const anios = fraccionSuperaSeisMeses ? aniosCompletos + 1 : aniosCompletos;
 
   return Math.min(anios, 11); // Tope Art. 163 CT: 11 años (330 días)
 }
@@ -109,17 +120,74 @@ export function calcularIndemnizacionAvisoPrevio(
 }
 
 /**
- * Feriado proporcional (Art. 73 CT) — SIMPLIFICADO: 1,25 días hábiles por
- * mes trabajado desde el último aniversario laboral (15 días hábiles / 12
- * meses), sin considerar feriado ya tomado ni feriado progresivo (Art. 68,
- * +1 día cada 3 años en la misma empresa tras 10 años). Si el trabajador
- * tiene un historial de `PeriodoVacacion` registrado, ese historial debe
- * primar sobre esta estimación.
+ * Art. 69 CT: para efectos del feriado, el día sábado se considera SIEMPRE
+ * inhábil. Los festivos se pasan por `esFestivo` porque este módulo no tiene
+ * calendario de feriados legales — sin ese callback el resultado es un piso,
+ * nunca un valor inflado.
+ */
+export function esDiaHabilParaFeriado(
+  dia: Date,
+  esFestivo?: (fecha: Date) => boolean,
+): boolean {
+  const diaSemana = dia.getDay(); // 0 domingo, 6 sábado
+  if (diaSemana === 0 || diaSemana === 6) return false;
+  return !(esFestivo?.(dia) ?? false);
+}
+
+/**
+ * Convierte días HÁBILES de feriado a días CORRIDOS, que es lo que se paga.
+ *
+ * Criterio de la Dirección del Trabajo (Art. 73 CT): los días hábiles se
+ * cuentan en el calendario a partir del día siguiente al término del
+ * contrato, y el período comprende además los sábados, domingos y festivos
+ * que caigan dentro. Por eso 7,5 días hábiles NO se pagan como 7,5 días de
+ * sueldo: ocupan más días corridos.
+ *
+ * La parte fraccionaria de día hábil se paga como fracción de un día.
+ */
+export function diasHabilesFeriadoADiasCorridos(
+  diasHabiles: number,
+  fechaTermino: Date,
+  esFestivo?: (fecha: Date) => boolean,
+): number {
+  if (diasHabiles <= 0) return 0;
+  const habilesEnteros = Math.floor(diasHabiles);
+  const fraccion = diasHabiles - habilesEnteros;
+
+  let diasCorridos = 0;
+  let habilesContados = 0;
+  const cursor = new Date(fechaTermino.getTime());
+  // Tope de seguridad: ni el feriado acumulado máximo (30 hábiles) llega a
+  // 100 días corridos; evita un bucle infinito si `esFestivo` marcara todo.
+  const MAX_DIAS_CORRIDOS = 400;
+  while (habilesContados < habilesEnteros && diasCorridos < MAX_DIAS_CORRIDOS) {
+    cursor.setDate(cursor.getDate() + 1);
+    diasCorridos += 1;
+    if (esDiaHabilParaFeriado(cursor, esFestivo)) habilesContados += 1;
+  }
+
+  return diasCorridos + fraccion;
+}
+
+/**
+ * Feriado proporcional (Art. 73 CT): 1,25 días hábiles por mes trabajado
+ * desde el último aniversario laboral (15 días hábiles / 12 meses),
+ * convertidos a días corridos para pagarlos.
+ *
+ * Corregido 2026-09-20: antes multiplicaba los días HÁBILES por el valor del
+ * día CORRIDO (sueldo/30), mezclando dos unidades distintas y pagando de
+ * menos alrededor de un 30%. Ahora los hábiles se llevan a corridos según el
+ * criterio de la DT antes de valorizarlos.
+ *
+ * Sigue sin considerar feriado ya tomado ni feriado progresivo (Art. 68). Si
+ * el trabajador tiene historial de `PeriodoVacacion` registrado, ese
+ * historial debe primar sobre esta estimación.
  */
 export function calcularFeriadoProporcional(
   sueldoBase: number,
   fechaIngreso: Date,
   fechaTermino: Date,
+  esFestivo?: (fecha: Date) => boolean,
 ): number {
   if (fechaTermino <= fechaIngreso || sueldoBase <= 0) return 0;
 
@@ -147,10 +215,15 @@ export function calcularFeriadoProporcional(
     ),
   );
   const mesesProporcionales = diasDesdeAniversario / 30;
-  const diasFeriado = 1.25 * mesesProporcionales; // 15 días hábiles / 12 meses
+  const diasHabiles = 1.25 * mesesProporcionales; // 15 días hábiles / 12 meses
+  const diasCorridos = diasHabilesFeriadoADiasCorridos(
+    diasHabiles,
+    fechaTermino,
+    esFestivo,
+  );
 
   const valorDiario = sueldoBase / 30;
-  return Math.round(valorDiario * diasFeriado);
+  return Math.round(valorDiario * diasCorridos);
 }
 
 export interface FiniquitoSugerido {
@@ -160,6 +233,15 @@ export interface FiniquitoSugerido {
   feriado: number;
   /** indemnizacion + aviso + feriado. */
   total: number;
+  /**
+   * Qué base se usó para las indemnizaciones. "solo_sueldo_base" significa
+   * que el llamador no informó la última remuneración mensual del Art. 172 y
+   * se cayó al sueldo base — el monto queda SUBESTIMADO, porque el Art. 172
+   * manda incluir gratificación y todo lo demás que se perciba mensualmente
+   * (excluye horas extra y lo esporádico). La UI debe advertirlo en vez de
+   * mostrar la cifra como si fuera definitiva.
+   */
+  baseUsada: "art172" | "solo_sueldo_base";
 }
 
 /**
@@ -178,17 +260,43 @@ export function calcularFiniquitoSugerido(params: {
   fechaTermino: Date;
   causal: CausalFiniquito;
   valorUF: number | null;
+  /**
+   * Última remuneración mensual del Art. 172 CT: sueldo + gratificación +
+   * toda cantidad percibida mensualmente, EXCLUYENDO horas extraordinarias,
+   * asignación familiar y beneficios esporádicos o anuales. Si no se informa
+   * se usa el sueldo base y el resultado lo declara en `baseUsada`.
+   */
+  remuneracionMensualArt172?: number;
+  /**
+   * true si el empleador dio el aviso de 30 días del Art. 162. En ese caso NO
+   * corresponde la indemnización sustitutiva. Por defecto false, que es el
+   * caso más común en término por necesidades de la empresa.
+   */
+  avisoPrevioOtorgado?: boolean;
+  /** Marca los festivos legales al convertir el feriado a días corridos. */
+  esFestivo?: (fecha: Date) => boolean;
 }): FiniquitoSugerido {
   const { sueldoBase, fechaIngreso, fechaTermino, causal, valorUF } = params;
   const tieneDerechoIndemnizacion = CAUSALES_CON_INDEMNIZACION.includes(causal);
 
-  const feriado = calcularFeriadoProporcional(sueldoBase, fechaIngreso, fechaTermino);
+  const art172 = params.remuneracionMensualArt172;
+  const baseRemuneracion = art172 && art172 > 0 ? art172 : sueldoBase;
+  const baseUsada: FiniquitoSugerido["baseUsada"] =
+    art172 && art172 > 0 ? "art172" : "solo_sueldo_base";
+
+  const feriado = calcularFeriadoProporcional(
+    sueldoBase,
+    fechaIngreso,
+    fechaTermino,
+    params.esFestivo,
+  );
   const indemnizacion = tieneDerechoIndemnizacion
-    ? calcularIndemnizacionAniosServicio(sueldoBase, fechaIngreso, fechaTermino, valorUF)
+    ? calcularIndemnizacionAniosServicio(baseRemuneracion, fechaIngreso, fechaTermino, valorUF)
     : 0;
-  const aviso = tieneDerechoIndemnizacion
-    ? calcularIndemnizacionAvisoPrevio(sueldoBase, valorUF)
-    : 0;
+  const aviso =
+    tieneDerechoIndemnizacion && !params.avisoPrevioOtorgado
+      ? calcularIndemnizacionAvisoPrevio(baseRemuneracion, valorUF)
+      : 0;
 
   return {
     tieneDerechoIndemnizacion,
@@ -196,5 +304,6 @@ export function calcularFiniquitoSugerido(params: {
     aviso,
     feriado,
     total: indemnizacion + aviso + feriado,
+    baseUsada,
   };
 }

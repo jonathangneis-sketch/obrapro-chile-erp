@@ -9,6 +9,9 @@ import {
   calcularIndemnizacionAniosServicio,
   calcularIndemnizacionAvisoPrevio,
   calcularFeriadoProporcional,
+  diasHabilesFeriadoADiasCorridos,
+  esDiaHabilParaFeriado,
+  calcularFiniquitoSugerido,
 } from "../finiquitoCalculos";
 
 describe("calcularAniosServicioIndemnizables (Art. 163 CT)", () => {
@@ -30,6 +33,20 @@ describe("calcularAniosServicioIndemnizables (Art. 163 CT)", () => {
         new Date(2023, 8, 15),
       ),
     ).toBe(4);
+  });
+
+  it("suma 1 año con fracción de 6 meses y días (Art. 163: superior a seis meses)", () => {
+    // Regresión: 3 años, 6 meses y 19 días. Antes devolvía 3 porque comparaba
+    // solo meses enteros, y el trabajador perdía un año entero de indemnización.
+    expect(
+      calcularAniosServicioIndemnizables(new Date(2022, 0, 1), new Date(2025, 6, 20)),
+    ).toBe(4);
+  });
+
+  it("6 meses EXACTOS no suman año (la fracción debe ser superior)", () => {
+    expect(
+      calcularAniosServicioIndemnizables(new Date(2022, 0, 1), new Date(2025, 6, 1)),
+    ).toBe(3);
   });
 
   it("NO suma si la fracción final es de 6 meses o menos", () => {
@@ -120,23 +137,79 @@ describe("calcularFeriadoProporcional (Art. 73 CT, simplificado)", () => {
     expect(calcularFeriadoProporcional(1_500_000, ingreso, ingreso)).toBe(0);
   });
 
-  it("calcula proporcional a 6 meses desde el aniversario (~7.5 días)", () => {
+  it("calcula proporcional a 6 meses y lo paga en días corridos, no hábiles", () => {
     // Ingreso 15-ene-2024; término 15-jul-2026 → último aniversario 15-ene-2026,
-    // ~181 días después → 1.25 * (181/30) ≈ 7.54 días.
-    const monto = calcularFeriadoProporcional(
-      1_500_000,
-      new Date(2024, 0, 15),
-      new Date(2026, 6, 15),
-    );
+    // ~181 días después → 1.25 * (181/30) ≈ 7.54 días HÁBILES. Contados en el
+    // calendario desde el día siguiente al término abarcan un fin de semana,
+    // así que se pagan más días corridos (criterio DT, Art. 73 CT).
+    const termino = new Date(2026, 6, 15);
+    const monto = calcularFeriadoProporcional(1_500_000, new Date(2024, 0, 15), termino);
     const valorDiario = 1_500_000 / 30;
-    const diasEsperados = 1.25 * (181 / 30);
-    expect(monto).toBe(Math.round(valorDiario * diasEsperados));
-    expect(monto).toBeGreaterThan(0);
+    const diasHabiles = 1.25 * (181 / 30);
+    const diasCorridos = diasHabilesFeriadoADiasCorridos(diasHabiles, termino);
+
+    expect(diasCorridos).toBeGreaterThan(diasHabiles);
+    expect(monto).toBe(Math.round(valorDiario * diasCorridos));
+    // Regresión: antes se pagaban los hábiles como si fueran corridos y el
+    // trabajador quedaba ~$100.000 abajo en este mismo caso.
+    expect(monto).toBeGreaterThan(Math.round(valorDiario * diasHabiles));
+  });
+
+  it("el sábado es inhábil para el feriado (Art. 69 CT)", () => {
+    expect(esDiaHabilParaFeriado(new Date(2026, 6, 18))).toBe(false); // sábado
+    expect(esDiaHabilParaFeriado(new Date(2026, 6, 19))).toBe(false); // domingo
+    expect(esDiaHabilParaFeriado(new Date(2026, 6, 20))).toBe(true); // lunes
+  });
+
+  it("los festivos informados alargan los días corridos a pagar", () => {
+    const termino = new Date(2026, 6, 15);
+    const sinFestivos = diasHabilesFeriadoADiasCorridos(5, termino);
+    const conFestivo = diasHabilesFeriadoADiasCorridos(5, termino, (f) =>
+      f.getMonth() === 6 && f.getDate() === 16);
+    expect(conFestivo).toBe(sinFestivos + 1);
   });
 
   it("retorna 0 para sueldo base cero", () => {
     expect(
       calcularFeriadoProporcional(0, new Date(2024, 0, 1), new Date(2025, 0, 1)),
     ).toBe(0);
+  });
+});
+
+describe("calcularFiniquitoSugerido — base del Art. 172 y aviso previo", () => {
+  const comun = {
+    sueldoBase: 1_000_000,
+    fechaIngreso: new Date(2020, 0, 15),
+    fechaTermino: new Date(2026, 6, 15),
+    causal: "161" as const,
+    valorUF: 41_000,
+  };
+
+  it("declara cuando cayó al sueldo base por falta de la remuneración del Art. 172", () => {
+    const r = calcularFiniquitoSugerido(comun);
+    expect(r.baseUsada).toBe("solo_sueldo_base");
+  });
+
+  it("usa la remuneración del Art. 172 cuando se informa, y da un monto mayor", () => {
+    const soloBase = calcularFiniquitoSugerido(comun);
+    const conArt172 = calcularFiniquitoSugerido({ ...comun, remuneracionMensualArt172: 1_300_000 });
+    expect(conArt172.baseUsada).toBe("art172");
+    expect(conArt172.indemnizacion).toBeGreaterThan(soloBase.indemnizacion);
+  });
+
+  it("no cobra aviso previo sustitutivo si el aviso sí se dio", () => {
+    const sinAviso = calcularFiniquitoSugerido(comun);
+    const conAviso = calcularFiniquitoSugerido({ ...comun, avisoPrevioOtorgado: true });
+    expect(sinAviso.aviso).toBeGreaterThan(0);
+    expect(conAviso.aviso).toBe(0);
+    expect(conAviso.total).toBeLessThan(sinAviso.total);
+  });
+
+  it("sin derecho a indemnización (renuncia) solo paga feriado proporcional", () => {
+    const r = calcularFiniquitoSugerido({ ...comun, causal: "159_2" });
+    expect(r.tieneDerechoIndemnizacion).toBe(false);
+    expect(r.indemnizacion).toBe(0);
+    expect(r.aviso).toBe(0);
+    expect(r.total).toBe(r.feriado);
   });
 });

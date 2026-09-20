@@ -84,6 +84,13 @@ export interface InputLiquidacionCompleta {
   valorUF: number;
   utmVigente?: number;
   immMensual?: number;
+  /**
+   * Periodo de la remuneración, "YYYY-MM". Define qué tramo de la reforma
+   * previsional (Ley 21.735) se aplica al costo empleador. Si no se informa
+   * se usa el mes en curso, que es lo correcto para una liquidación que se
+   * está emitiendo ahora.
+   */
+  periodo?: string;
 
   /** Tasa adicional diferenciada de mutualidad (DS 67) de la empresa — para el costo empleador, nunca para el descuento del trabajador (la mutual es 100% cargo empleador). */
   tasaMutualAdicional?: number;
@@ -227,6 +234,10 @@ export function calcularLiquidacionCompleta(
     tasaMutualAdicional: input.tasaMutualAdicional,
     afiliadaCCAF: input.afiliadaCCAF,
     tasaCCAF: input.tasaCCAF,
+    // El motor ya tiene la UF y el periodo: se los pasa para que el costo
+    // empleador salga topado y con la cotización de la Ley 21.735 incluida.
+    valorUF: input.valorUF,
+    periodo: input.periodo,
   });
 
   return {

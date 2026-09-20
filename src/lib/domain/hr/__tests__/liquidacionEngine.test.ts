@@ -21,6 +21,11 @@ describe("calcularLiquidacionCompleta — escenario completo verificado", () => 
     tasaAFP: AFP_HABITAT,
     tipoContrato: "indefinido",
     valorUF: 38_000,
+    // UTM y periodo explícitos: antes el test caía en el fallback interno
+    // UTM_VIGENTE, así que al actualizar esa constante el test se rompía sin
+    // que hubiera ningún cambio de lógica.
+    utmVigente: 71_721,
+    periodo: "2026-09",
   });
 
   it("calcula las horas extra sobre la fórmula legal, no un monto libre", () => {
@@ -36,9 +41,9 @@ describe("calcularLiquidacionCompleta — escenario completo verificado", () => 
     expect(resultado.descuentoAFP.monto).toBe(174_961);
     expect(resultado.descuentoSalud.monto).toBe(108_671);
     expect(resultado.descuentoSeguroCesantia).toBe(9_315);
-    expect(resultado.impuestoUnico).toBe(14_740);
-    expect(resultado.totalDescuentos).toBe(307_687);
-    expect(resultado.alcanceLiquido).toBe(1_244_761);
+    expect(resultado.impuestoUnico).toBe(11_651);
+    expect(resultado.totalDescuentos).toBe(304_598);
+    expect(resultado.alcanceLiquido).toBe(1_247_850);
   });
 
   it("expone el costo empleador junto al resultado, reusando costoEmpleador.ts", () => {

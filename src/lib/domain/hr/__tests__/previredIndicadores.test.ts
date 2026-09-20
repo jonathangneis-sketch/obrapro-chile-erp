@@ -6,6 +6,14 @@
  */
 import { describe, it, expect } from "vitest";
 import {
+  calcularAporteReformaEmpleador,
+  getTramoReformaPrevisional,
+  periodoPosteriorAUltimaTasaVerificada,
+  REFORMA_VERIFICADA_HASTA_PERIODO,
+  UTM_VIGENTE,
+  IMM_VIGENTE,
+} from "../previredIndicadores";
+import {
   getTasaAFP,
   aplicarTopeImponible,
   getTasaCesantiaTrabajador,
@@ -14,7 +22,6 @@ import {
   calcularImpuestoUnico,
   TASAS_AFP_VIGENTES,
   TOPE_IMPONIBLE_UF,
-  IMM_VIGENTE,
 } from "../previredIndicadores";
 
 describe("getTasaAFP", () => {
@@ -147,5 +154,50 @@ describe("calcularImpuestoUnico (Art. 43 LIR)", () => {
     expect(calcularImpuestoUnico(1000 * valorUtm, valorUtm)).toBeGreaterThan(0);
     expect(calcularImpuestoUnico(-100, valorUtm)).toBe(0);
     expect(calcularImpuestoUnico(0, valorUtm)).toBe(0);
+  });
+});
+
+describe("Reforma previsional Ley 21.735 — cotización del empleador", () => {
+  it("no rige para remuneraciones anteriores a agosto de 2026", () => {
+    expect(getTramoReformaPrevisional("2026-07")).toBeNull();
+    expect(calcularAporteReformaEmpleador(1_000_000, "2026-07").total).toBe(0);
+  });
+
+  it("aplica 3,5% desglosado en sus tres destinos desde agosto de 2026", () => {
+    const r = calcularAporteReformaEmpleador(1_000_000, "2026-08");
+    expect(r.capitalizacionIndividual).toBe(1_000);
+    expect(r.rentabilidadProtegida).toBe(9_000);
+    expect(r.seguroSocial).toBe(25_000);
+    expect(r.total).toBe(35_000);
+    expect(r.tasaTotal).toBeCloseTo(0.035, 6);
+  });
+
+  it("los tres componentes suman exactamente el total (no se pierde un peso al redondear)", () => {
+    for (const base of [333_333, 1_234_567, 2_999_999, 87_654]) {
+      const r = calcularAporteReformaEmpleador(base, "2026-09");
+      expect(r.capitalizacionIndividual + r.rentabilidadProtegida + r.seguroSocial).toBe(r.total);
+    }
+  });
+
+  it("avisa cuando el periodo va más allá de la última tasa verificada", () => {
+    // Guardia contra el envejecimiento silencioso: cuando la reforma suba de
+    // tramo, este flag se enciende y obliga a revisar la tabla.
+    expect(periodoPosteriorAUltimaTasaVerificada(REFORMA_VERIFICADA_HASTA_PERIODO)).toBe(false);
+    expect(periodoPosteriorAUltimaTasaVerificada("2027-01")).toBe(true);
+  });
+
+  it("no cotiza sobre base cero o negativa", () => {
+    expect(calcularAporteReformaEmpleador(0, "2026-09").total).toBe(0);
+    expect(calcularAporteReformaEmpleador(-5_000, "2026-09").total).toBe(0);
+  });
+});
+
+describe("Indicadores con fecha de vencimiento", () => {
+  it("UTM de respaldo corresponde a la vigente verificada (septiembre 2026)", () => {
+    expect(UTM_VIGENTE).toBe(71_721);
+  });
+
+  it("IMM vigente es el de la Ley 21.830 (desde 01-05-2026)", () => {
+    expect(IMM_VIGENTE).toBe(553_553);
   });
 });
