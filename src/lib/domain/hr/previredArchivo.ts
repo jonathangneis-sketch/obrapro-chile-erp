@@ -124,6 +124,16 @@ export interface FilaPreviredInput {
   rentaImponibleCesantia: number;
   cotizacionCesantiaTrabajador: number;
   cotizacionCesantiaEmpleador: number;
+  /**
+   * Cotización adicional del empleador — Ley 21.735 (reforma previsional).
+   * Obligatoria desde las remuneraciones de agosto de 2026.
+   * Se omite (cero) si el periodo es anterior a la vigencia de la reforma.
+   * Columna 103 = renta imponible, columna 104 = monto aporte total.
+   */
+  aporteReformaPrevisionalEmpleador?: {
+    rentaImponible: number;
+    montoTotal: number;
+  };
   /** Columna 105 — RUT de obra o código interno del proyecto/faena. */
   centroCostosObra?: string;
 }
@@ -204,6 +214,12 @@ export function construirFilaPrevired105(input: FilaPreviredInput): string[] {
   col[99] = redondear(input.rentaImponibleCesantia); // 100. Renta Imponible Seguro Cesantía
   col[100] = redondear(input.cotizacionCesantiaTrabajador); // 101. Aporte Trabajador Cesantía
   col[101] = redondear(input.cotizacionCesantiaEmpleador); // 102. Aporte Empleador Cesantía
+
+  // Reforma previsional Ley 21.735 (cargo 100% empleador, desde agosto 2026)
+  if (input.aporteReformaPrevisionalEmpleador && input.aporteReformaPrevisionalEmpleador.montoTotal > 0) {
+    col[102] = redondear(input.aporteReformaPrevisionalEmpleador.rentaImponible); // 103. Renta imponible reforma
+    col[103] = redondear(input.aporteReformaPrevisionalEmpleador.montoTotal);     // 104. Monto aporte reforma
+  }
 
   col[104] = (input.centroCostosObra || "").substring(0, 20); // 105. Centro de Costos / Obra
 

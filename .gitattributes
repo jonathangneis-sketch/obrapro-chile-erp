@@ -1,0 +1,43 @@
+# ObraPro Chile — normalización de finales de línea
+# Sin este archivo, el repo muestra ~800 archivos "modificados" cuando se
+# alterna entre una máquina Linux (puente Claude) y Windows con CRLF.
+# Regla general: Git almacena LF, el checkout convierte según la plataforma.
+
+* text=auto
+
+# Código fuente — siempre LF en el repo
+*.ts   text eol=lf
+*.tsx  text eol=lf
+*.js   text eol=lf
+*.jsx  text eol=lf
+*.mjs  text eol=lf
+*.cjs  text eol=lf
+
+# Configuración y datos
+*.json text eol=lf
+*.md   text eol=lf
+*.yaml text eol=lf
+*.yml  text eol=lf
+*.env* text eol=lf
+*.sh   text eol=lf
+*.css  text eol=lf
+*.html text eol=lf
+
+# Scripts Windows — necesitan CRLF para cmd.exe / powershell
+*.bat  text eol=crlf
+*.ps1  text eol=crlf
+
+# Binarios — nunca tocar
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.woff binary
+*.woff2 binary
+*.ttf  binary
+*.otf  binary
+*.pdf  binary
+*.zip  binary
+*.xlsx binary
+*.docx binary

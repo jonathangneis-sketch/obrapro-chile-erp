@@ -1,4 +1,5 @@
 import { Contrato } from "../db/schema_rrhh";
+import { calcularImpuestoUnico } from "../domain/hr/previredIndicadores";
 
 /**
  * ⚠ LEGACY — NO USADO en el flujo real de liquidaciones (auditoría 2026-08-21).
@@ -113,7 +114,7 @@ export class RemuneracionesEngine {
     // 7. Base Tributable e Impuesto Único de Segunda Categoría (SII)
     // Tributable = Imponible - (AFP + Salud + Seguro Cesantía + Trabajo Pesado)
     const baseTributable = totalImponible - totalDescuentosLegales;
-    const impuestoUnico = this.calcularImpuestoUnicoSII(baseTributable, this.p.utm);
+    const impuestoUnico = calcularImpuestoUnico(baseTributable, this.p.utm);
 
     // 8. Alcance Líquido Final
     const totalNoImponible = Math.round(bonosNoImponibles); // Movilización, Colación, etc.
@@ -141,29 +142,7 @@ export class RemuneracionesEngine {
     };
   }
 
-  /**
-   * Cálculo Impuesto Único 2da Categoría - Tramos SII
-   * Los valores límite de los tramos se fijan en UTM mensuales.
-   */
-  private calcularImpuestoUnicoSII(base: number, utm: number): number {
-    const bUtm = base / utm;
-    let factor = 0;
-    let rebajaUtm = 0;
-
-    // Tramos Vigentes (Referenciales del SII)
-    if (bUtm <= 13.5) { factor = 0.00; rebajaUtm = 0; }
-    else if (bUtm <= 30) { factor = 0.04; rebajaUtm = 0.54; }
-    else if (bUtm <= 50) { factor = 0.08; rebajaUtm = 1.74; }
-    else if (bUtm <= 70) { factor = 0.135; rebajaUtm = 4.49; }
-    else if (bUtm <= 90) { factor = 0.23; rebajaUtm = 11.14; }
-    else if (bUtm <= 120) { factor = 0.304; rebajaUtm = 17.80; }
-    else if (bUtm <= 150) { factor = 0.35; rebajaUtm = 23.32; }
-    else { factor = 0.40; rebajaUtm = 30.82; }
-
-    if (factor === 0) return 0;
-    
-    // (Base * Factor) - Cantidad a Rebajar
-    const impuestoMonto = (base * factor) - (rebajaUtm * utm);
-    return Math.round(Math.max(0, impuestoMonto));
-  }
+  // calcularImpuestoUnicoSII eliminado 2026-09-20: tenía la tabla de tramos
+  // con el corte en 150 UTM / rebaja 30.82 en vez de 310 / 38.82 (bug auditado
+  // en previredIndicadores.test.ts). Se delega directamente al motor canónico.
 }

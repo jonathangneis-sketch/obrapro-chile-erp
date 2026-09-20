@@ -150,7 +150,7 @@ export default function DashboardPage() {
   const nombreUsuario = user?.displayName?.split(' ')[0] || 'Operador';
 
   return (
-    <div className="px-4 py-8 md:px-12 md:py-10 pb-20 max-w-[1600px] mx-auto space-y-8">
+    <div className="px-4 py-6 sm:px-6 md:px-12 md:py-10 pb-20 max-w-[1600px] mx-auto space-y-8">
       
       {/* ── Header ──────────────────────────────────────────────────────── */}
       <motion.div initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
@@ -163,7 +163,7 @@ export default function DashboardPage() {
               Centro Operacional Conectado
             </span>
           </div>
-          <h1 className="text-[clamp(2.25rem,4vw,3.5rem)] font-black text-[var(--text-primary)] tracking-tight leading-none mb-4">
+          <h1 className="text-[clamp(1.75rem,6vw,3.5rem)] font-black text-[var(--text-primary)] tracking-tight leading-none mb-4">
             {saludo},{' '}
             <span className="italic font-normal text-[var(--accent)] font-serif">{nombreUsuario}</span>
           </h1>
@@ -257,12 +257,12 @@ export default function DashboardPage() {
 
       {/* ── Grid Principal (Elite B2B Layout) ────────────────────────────────────────────── */}
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.15 }}
-        className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start"
+        className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start"
       >
         
         {/* ── ROW 1: Resumen Ejecutivo (KPIs) ── */}
-        <div className="xl:col-span-3">
-          <BentoGrid className="grid-cols-1 md:grid-cols-3">
+        <div className="lg:col-span-3">
+          <BentoGrid className="grid-cols-1 sm:grid-cols-2 md:grid-cols-3">
             <BentoGridItem>
               <KPIBento label="Portafolio" value={fmtM(presupuestoTotal)} sub="Presupuesto activos" color="#10b981" icon={DollarSign} />
             </BentoGridItem>
@@ -276,12 +276,12 @@ export default function DashboardPage() {
         </div>
 
         {/* ── ROW 2: El Núcleo (Finanzas y Operaciones) ── */}
-        <div className="xl:col-span-2 flex flex-col h-full gap-6">
+        <div className="lg:col-span-2 flex flex-col h-full gap-6">
           <div className="bg-[var(--bg-surface)] rounded-3xl border border-[var(--border-subtle)] overflow-hidden shadow-sm flex-1">
             <FinancialSnapshotWidget />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             {/* CxC */}
             <div className="bg-[var(--bg-surface)] rounded-3xl border border-[var(--border-subtle)] p-8 flex flex-col justify-between shadow-sm">
               <div className="flex justify-between items-start mb-6">
@@ -351,7 +351,7 @@ export default function DashboardPage() {
         </div>
 
         {/* ── ROW 3: Sidebar Derecha (Proyectos y Accesos) ── */}
-        <div className="xl:col-span-1 flex flex-col gap-6">
+        <div className="lg:col-span-1 flex flex-col gap-6">
           
           <div className="bg-[var(--bg-surface)] rounded-3xl border border-[var(--border-subtle)] p-6 shadow-sm flex-1">
             <div className="flex items-center justify-between mb-5">
