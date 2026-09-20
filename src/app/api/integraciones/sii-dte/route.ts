@@ -1,36 +1,27 @@
 /**
  * OBRAPRO CHILE — API: borrador de XML DTE (NO APTO PARA EMISIÓN)
  * POST /api/integraciones/sii-dte
- * Body: { tipo: 33|39|61, datos: DatosFactura }
  *
- * ⚠ ESTO NO EMITE DOCUMENTOS TRIBUTARIOS. LEER ANTES DE USAR.
+ * Body: {
+ *   tipo: 33|34|39|41|61, folio, fecha?, emisor, receptor, detalle[],
+ *   descuentoGlobal?, referenciaFolio?, referenciaTipo?, referenciaCodigo?,
+ *   referenciaRazon?, referenciaFecha?
+ * }
  *
- * La cabecera anterior decía "Genera el XML DTE según SII Chile (Resolución
- * Ex. SII N°45 de 2003)". Esa afirmación era falsa y se corrige aquí
- * (07-ago-2026): un DTE conforme a esa resolución exige seis piezas, y de
- * las seis hay CERO implementadas:
+ * ⚠ ESTO NO EMITE DOCUMENTOS TRIBUTARIOS. La advertencia completa, la lista de
+ * las seis piezas que faltan (CAF, TED, firma, envío, acuse, RCV) y la
+ * convención de precios bruto/neto por tipo de documento están en el módulo
+ * generador: `src/lib/services/sii/dteXml.ts`. Léelo antes de tocar esto.
  *
- *   1. CAF (Código de Autorización de Folios)  → no existe
- *   2. TED (Timbre Electrónico del Documento)  → no existe
- *   3. Firma digital con certificado           → no existe
- *   4. Envío al SII (maullin/palena)           → no existe
- *   5. Acuse de recibo / estado del documento  → no existe
- *   6. Registro de Compras y Ventas (RCV)      → no existe
+ * La matemática tributaria y la construcción del XML viven en ese módulo, no
+ * acá, por dos razones: son lógica pura y testeable (ver `dteXml.test.ts`), y
+ * Next.js restringe qué se puede exportar desde un archivo `route.ts`.
  *
- * Lo que esta ruta produce es un XML **con la forma** de un DTE: encabezado,
- * emisor, receptor, totales y detalle. Sirve como borrador o para desarrollo
- * del formato. Un documento sin timbre ni firma no tiene ninguna validez
- * tributaria y el SII lo rechaza.
+ * Esta ruta se queda con lo suyo: auth, rate limit y validación/sanitización
+ * de la entrada.
  *
- * Además, ningún componente de la aplicación llama a esta ruta hoy
- * (verificado por grep, ago-2026): existe, pero está desconectada.
- *
- * Para emitir de verdad hay dos caminos, y ambos son proyecto aparte:
- *   a) integrar un proveedor DTE ya certificado, o
- *   b) certificar ObraPro ante el SII (set de pruebas → simulación →
- *      intercambio → muestras de impresión → registro como emisor).
- *
- * ✅ Lo que sí tiene: Auth + rate limit + sanitización de entradas.
+ * ✅ Verificado 18-sep-2026: ningún componente de la aplicación llama a esta
+ * ruta. Existe, pero está desconectada.
  */
 
 import { NextRequest, NextResponse } from "next/server";
@@ -50,198 +41,16 @@ import {
   badRequestResponse,
 } from "@/lib/security/apiAuth";
 import { verifyRequestAuth, denyIfReadOnly } from "@/lib/auth/apiAuth";
-import { IVA_TASA } from "@/lib/kernel/constants/tributario";
+import {
+  generarXMLDTE,
+  TIPOS_DTE,
+  CODIGOS_REFERENCIA,
+  type DatosDTE,
+  type DetalleItem,
+  type TipoDTE,
+} from "@/lib/services/sii/dteXml";
 
-function rutSinDV(rut: string): string {
-  return rut.replace(/[^0-9kK]/g, "").slice(0, -1);
-}
-
-function dvRut(rut: string): string {
-  const clean = rut.replace(/[^0-9kK]/g, "");
-  return clean.slice(-1).toUpperCase();
-}
-
-function formatRutSII(rut: string): string {
-  const clean = rut.replace(/[^0-9kK]/g, "");
-  const nums = clean.slice(0, -1);
-  const dv = clean.slice(-1).toUpperCase();
-  return `${nums}-${dv}`;
-}
-
-function isoDate(d?: string): string {
-  return d ? d.slice(0, 10) : new Date().toISOString().slice(0, 10);
-}
-
-interface DatosEmisor {
-  rut: string;
-  razonSocial: string;
-  giro: string;
-  telefono?: string;
-  email?: string;
-  direccion: string;
-  comuna: string;
-  ciudad: string;
-}
-
-interface DatosReceptor {
-  rut: string;
-  razonSocial: string;
-  giro?: string;
-  direccion?: string;
-  comuna?: string;
-  ciudad?: string;
-}
-
-interface DetalleItem {
-  nombre: string;
-  cantidad: number;
-  unidad: string;
-  precioUnitario: number;
-  descuento?: number;
-}
-
-interface DatosDTE {
-  tipo: 33 | 34 | 39 | 41 | 61; // 33=Factura, 34=FacturaExenta, 39=Boleta, 41=BoletaExenta, 61=Nota de crédito
-  folio: number;
-  fecha?: string;
-  emisor: DatosEmisor;
-  receptor: DatosReceptor;
-  detalle: DetalleItem[];
-  descuentoGlobal?: number; // %
-  referenciaFolio?: number; // Para NC
-  referenciaTipo?: number; // Tipo doc referenciado
-}
-
-function generarXMLDTE(datos: DatosDTE): string {
-  const {
-    tipo,
-    folio,
-    fecha,
-    emisor,
-    receptor,
-    detalle,
-    descuentoGlobal = 0,
-    referenciaFolio,
-    referenciaTipo,
-  } = datos;
-
-  /**
-   * BUG TRIBUTARIO CORREGIDO:
-   * 1. 34 y 41 son exentos.
-   * 2. 39 y 41 son boletas, lo que significa que el precio unitario ingresado YA incluye IVA (es Bruto),
-   *    y no se debe calcular IVA adicional sobre el subtotal.
-   * 3. 33 y 61 asumen precios NETOS.
-   */
-  const esExento = tipo === 34 || tipo === 41;
-  const esBoleta = tipo === 39 || tipo === 41;
-
-  const subtotal = detalle.reduce(
-    (s, i) =>
-      s + i.cantidad * i.precioUnitario * (1 - (i.descuento ?? 0) / 100),
-    0,
-  );
-  const descGlobal = subtotal * (descuentoGlobal / 100);
-  const montoBase = Math.round(subtotal - descGlobal);
-
-  let neto = 0;
-  let exento = 0;
-  let iva = 0;
-  let total = 0;
-
-  if (esExento) {
-    exento = montoBase;
-    total = exento;
-  } else if (esBoleta) {
-    // 39: El monto ingresado ya es Bruto (con IVA)
-    total = montoBase;
-  } else {
-    // 33, 61: El monto ingresado es Neto
-    neto = montoBase;
-    iva = Math.round(neto * IVA_TASA);
-    total = neto + iva;
-  }
-
-  const tipoNombre: Record<number, string> = {
-    33: "FACTURA ELECTRÓNICA",
-    34: "FACTURA NO AFECTA O EXENTA ELECTRÓNICA",
-    39: "BOLETA ELECTRÓNICA",
-    41: "BOLETA NO AFECTA O EXENTA ELECTRÓNICA",
-    61: "NOTA DE CRÉDITO ELECTRÓNICA",
-  };
-
-  const detalleXML = detalle
-    .map(
-      (item, i) => `
-      <Detalle>
-        <NroLinDet>${i + 1}</NroLinDet>
-        <NmbItem>${sanitizeString(item.nombre, 80)}</NmbItem>
-        <QtyItem>${item.cantidad}</QtyItem>
-        <UnmdItem>${sanitizeString(item.unidad ?? "UN", 20)}</UnmdItem>
-        <PrcItem>${Math.round(item.precioUnitario)}</PrcItem>
-        ${item.descuento ? `<DescuentoPct>${item.descuento}</DescuentoPct>` : ""}
-        <MontoItem>${Math.round(item.cantidad * item.precioUnitario * (1 - (item.descuento ?? 0) / 100))}</MontoItem>
-      </Detalle>`,
-    )
-    .join("\n");
-
-  const referenciaXML = referenciaFolio
-    ? `
-    <Referencia>
-      <NroLinRef>1</NroLinRef>
-      <TpoDocRef>${referenciaTipo ?? 33}</TpoDocRef>
-      <FolioRef>${referenciaFolio}</FolioRef>
-      <FchRef>${isoDate(fecha)}</FchRef>
-      <CodRef>1</CodRef>
-      <RazonRef>Anulación de documento</RazonRef>
-    </Referencia>`
-    : "";
-
-  return `<?xml version="1.0" encoding="ISO-8859-1"?>
-<DTE version="1.0">
-  <Documento ID="DTE-${tipo}F${folio}">
-    <Encabezado>
-      <IdDoc>
-        <TipoDTE>${tipo}</TipoDTE>
-        <Folio>${folio}</Folio>
-        <FchEmis>${isoDate(fecha)}</FchEmis>
-        <IndTraslado>0</IndTraslado>
-        <TpoTranCompra>1</TpoTranCompra>
-        <TpoTranVenta>1</TpoTranVenta>
-        <FmaPago>1</FmaPago>
-      </IdDoc>
-      <Emisor>
-        <RUTEmisor>${formatRutSII(emisor.rut)}</RUTEmisor>
-        <RznSoc>${sanitizeString(emisor.razonSocial, 100)}</RznSoc>
-        <GiroEmis>${sanitizeString(emisor.giro, 80)}</GiroEmis>
-        ${emisor.telefono ? `<Telefono>${sanitizeString(emisor.telefono, 20)}</Telefono>` : ""}
-        ${emisor.email ? `<CorreoEmisor>${sanitizeString(emisor.email, 80)}</CorreoEmisor>` : ""}
-        <DirOrigen>${sanitizeString(emisor.direccion, 70)}</DirOrigen>
-        <CmnaOrigen>${sanitizeString(emisor.comuna, 20)}</CmnaOrigen>
-        <CiudadOrigen>${sanitizeString(emisor.ciudad, 20)}</CiudadOrigen>
-      </Emisor>
-      <Receptor>
-        <RUTRecep>${formatRutSII(receptor.rut)}</RUTRecep>
-        <RznSocRecep>${sanitizeString(receptor.razonSocial, 100)}</RznSocRecep>
-        ${receptor.giro ? `<GiroRecep>${sanitizeString(receptor.giro, 40)}</GiroRecep>` : ""}
-        ${receptor.direccion ? `<DirRecep>${sanitizeString(receptor.direccion, 70)}</DirRecep>` : ""}
-        ${receptor.comuna ? `<CmnaRecep>${sanitizeString(receptor.comuna, 20)}</CmnaRecep>` : ""}
-        ${receptor.ciudad ? `<CiudadRecep>${sanitizeString(receptor.ciudad, 20)}</CiudadRecep>` : ""}
-      </Receptor>
-      <Totales>
-        ${neto > 0 && !esBoleta ? `<MntNeto>${neto}</MntNeto>` : ""}
-        ${exento > 0 ? `<MntExe>${exento}</MntExe>` : ""}
-        ${neto > 0 && !esBoleta ? `<TasaIVA>${IVA_TASA * 100}</TasaIVA>` : ""}
-        ${neto > 0 && !esBoleta ? `<IVA>${iva}</IVA>` : ""}
-        <MntTotal>${total}</MntTotal>
-      </Totales>
-    </Encabezado>
-    ${detalleXML}
-    ${referenciaXML}
-  </Documento>
-</DTE>
-<!-- ${tipoNombre[tipo]} N° ${folio} | ObraPro Chile | Ambiente: ${process.env.SII_AMBIENTE ?? "certificacion"} -->
-<!-- PENDIENTE FIRMA DIGITAL: aplicar xmlsec1 o sii-firma con certificado .pfx -->`;
-}
+const TIPOS_VALIDOS: ReadonlySet<number> = new Set(TIPOS_DTE);
 
 export async function POST(req: NextRequest) {
   const authResult = await verifyRequestAuth(req);
@@ -266,7 +75,9 @@ export async function POST(req: NextRequest) {
   }
 
   const b = body as Partial<DatosDTE>;
-  if (!b.tipo || ![33, 34, 39, 41, 61].includes(b.tipo))
+
+  // ── Validación ─────────────────────────────────────────────────────────
+  if (!b.tipo || !TIPOS_VALIDOS.has(b.tipo))
     return badRequestResponse(
       "tipo DTE inválido. Use 33 (Factura), 34 (Factura Exenta), 39 (Boleta), 41 (Boleta Exenta) o 61 (Nota Crédito).",
     );
@@ -276,9 +87,41 @@ export async function POST(req: NextRequest) {
   if (!b.detalle?.length)
     return badRequestResponse("Se requiere al menos un ítem de detalle.");
 
-  // Sanitizar entradas
+  // ⚠ AGREGADO 18-sep-2026: una nota de crédito SIN referencia al documento
+  // que corrige es rechazada por el SII. Antes no se exigía, y además el
+  // `referenciaTipo` es lo que determina si la NC es afecta o exenta (una NC
+  // contra una factura exenta no lleva IVA), así que sin él la NC se emitía
+  // siempre afecta, inventando un crédito fiscal inexistente.
+  if (b.tipo === 61) {
+    if (!b.referenciaFolio || b.referenciaFolio < 1)
+      return badRequestResponse(
+        "Una nota de crédito (61) requiere referenciaFolio: el folio del documento que corrige.",
+      );
+    if (!b.referenciaTipo || !TIPOS_VALIDOS.has(b.referenciaTipo))
+      return badRequestResponse(
+        "Una nota de crédito (61) requiere referenciaTipo válido: el tipo del documento que corrige.",
+      );
+  }
+
+  // ⚠ CORREGIDO 18-sep-2026: `referenciaFolio` y `referenciaTipo` pasaban del
+  // body al XML SIN sanitizar, a diferencia de todos los demás campos, y se
+  // interpolaban crudos en <FolioRef> y <TpoDocRef> — inyección de XML
+  // directa desde el cliente.
+  if (b.referenciaTipo !== undefined && !TIPOS_VALIDOS.has(b.referenciaTipo))
+    return badRequestResponse(
+      `referenciaTipo inválido. Valores aceptados: ${[...TIPOS_DTE].join(", ")}.`,
+    );
+  if (
+    b.referenciaCodigo !== undefined &&
+    !CODIGOS_REFERENCIA.has(b.referenciaCodigo)
+  )
+    return badRequestResponse(
+      "referenciaCodigo inválido. Use 1 (anula), 2 (corrige texto) o 3 (corrige montos).",
+    );
+
+  // ── Sanitización ───────────────────────────────────────────────────────
   const datos: DatosDTE = {
-    tipo: b.tipo,
+    tipo: b.tipo as TipoDTE,
     folio: sanitizeNumber(b.folio, 1, 9_999_999),
     fecha: b.fecha,
     emisor: {
@@ -321,8 +164,19 @@ export async function POST(req: NextRequest) {
         : undefined,
     })),
     descuentoGlobal: sanitizeNumber(b.descuentoGlobal, 0, 100),
-    referenciaFolio: b.referenciaFolio,
-    referenciaTipo: b.referenciaTipo,
+    referenciaFolio: b.referenciaFolio
+      ? sanitizeNumber(b.referenciaFolio, 1, 9_999_999)
+      : undefined,
+    referenciaTipo: b.referenciaTipo
+      ? sanitizeNumber(b.referenciaTipo, 33, 61)
+      : undefined,
+    referenciaCodigo: b.referenciaCodigo
+      ? sanitizeNumber(b.referenciaCodigo, 1, 3)
+      : undefined,
+    referenciaRazon: b.referenciaRazon
+      ? sanitizeString(b.referenciaRazon, 90)
+      : undefined,
+    referenciaFecha: b.referenciaFecha,
   };
 
   try {
@@ -331,7 +185,10 @@ export async function POST(req: NextRequest) {
       status: 200,
       headers: {
         ...rateLimitHeaders(rl),
-        "Content-Type": "application/xml; charset=ISO-8859-1",
+        // El charset debe coincidir con la declaración del XML y con los bytes
+        // que Next.js realmente emite (UTF-8). Ver la nota de encoding en
+        // dteXml.ts: antes acá decía ISO-8859-1 y producía mojibake.
+        "Content-Type": "application/xml; charset=utf-8",
         "Content-Disposition": `attachment; filename="DTE_${datos.tipo}_${datos.folio}.xml"`,
       },
     });

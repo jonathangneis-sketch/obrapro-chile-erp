@@ -2,9 +2,9 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { 
-  Lock, Mail, ShieldAlert, ArrowRight, Eye, EyeOff, 
-  ShieldCheck, FileText, FolderOpen, Users, User, HardHat, 
+import {
+  Lock, ShieldAlert, ArrowRight, Eye, EyeOff,
+  ShieldCheck, FileText, FolderOpen, Users, User,
   Headphones, HelpCircle, Layers, ArrowLeft
 } from "lucide-react";
 import { usePortalSession } from "@/hooks/usePortalSession";
@@ -14,6 +14,22 @@ import { motion } from "framer-motion";
 export default function PortalLogin() {
   const router = useRouter();
   const { user, cargando, disponible, entrar, recuperarClave } = usePortalSession();
+
+  /**
+   * Convierte un RUT ingresado por el usuario al formato de email interno que
+   * espera Firebase Auth. Si ya viene como email, lo devuelve tal cual.
+   * Centralizado para que `handleLogin` y `handleRecuperar` no dupliquen la
+   * heurística.
+   */
+  function resolverLoginEmail(input: string): string {
+    const trimmed = input.trim().toLowerCase();
+    const soloNumerosYK = input.replace(/[^0-9Kk]/g, "").toUpperCase();
+    const pareceRut =
+      soloNumerosYK.length >= 7 &&
+      soloNumerosYK.length <= 9 &&
+      (input.includes("-") || !input.includes("@"));
+    return pareceRut ? `${soloNumerosYK}@portal.obrapro.cl` : trimmed;
+  }
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -32,16 +48,7 @@ export default function PortalLogin() {
     setAvisoRecuperacion(null);
     setEnviando(true);
     try {
-      let loginEmail = email.trim().toLowerCase();
-      
-      // Heurística simple: si ingresa algo que parece un RUT (ej. 12.345.678-9 o 123456789),
-      // lo convertimos al formato interno que espera Firebase Auth.
-      const soloNumerosYK = email.replace(/[^0-9Kk]/g, "").toUpperCase();
-      if (soloNumerosYK.length >= 7 && soloNumerosYK.length <= 9 && (email.includes("-") || !email.includes("@"))) {
-        loginEmail = `${soloNumerosYK}@portal.obrapro.cl`.toLowerCase();
-      }
-
-      await entrar(loginEmail, password);
+      await entrar(resolverLoginEmail(email), password);
       router.replace("/portal");
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo iniciar sesión.");
@@ -57,13 +64,7 @@ export default function PortalLogin() {
       return;
     }
     try {
-      let loginEmail = email.trim().toLowerCase();
-      const soloNumerosYK = email.replace(/[^0-9Kk]/g, "").toUpperCase();
-      if (soloNumerosYK.length >= 7 && soloNumerosYK.length <= 9 && (email.includes("-") || !email.includes("@"))) {
-        loginEmail = `${soloNumerosYK}@portal.obrapro.cl`.toLowerCase();
-      }
-      
-      await recuperarClave(loginEmail);
+      await recuperarClave(resolverLoginEmail(email));
       setAvisoRecuperacion(
         "Si ese RUT tiene una cuenta en el portal, te llegará un enlace para crear una contraseña nueva a tu correo personal."
       );
@@ -214,7 +215,7 @@ export default function PortalLogin() {
             </div>
 
             {/* RIGHT COLUMN: LOGIN FORM */}
-            <div className="w-full lg:w-1/2 flex items-center justify-center p-4 sm:p-6 lg:p-8 relative z-10 overflow-y-auto overflow-x-hidden">
+            <div className="w-full flex-1 lg:flex-none lg:w-1/2 flex items-center justify-center p-4 sm:p-6 lg:p-8 relative z-10 overflow-y-auto overflow-x-hidden">
               <motion.div
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
