@@ -1,0 +1,39 @@
+openapi: 3.0.0
+info:
+  title: API RRHH - ObraPro Chile ERP
+  version: 1.0.0
+  description: Endpoints para el módulo de Recursos Humanos, Liquidaciones y Previred.
+servers:
+  - url: http://localhost:3000/api/rrhh
+    description: Desarrollo
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    EmployeeCreate:
+      type: object
+      required: [organizationId, rut, nombres, apellidos, sueldoBase]
+      properties:
+        organizationId: { type: string, format: uuid }
+        rut: { type: string, description: "RUT válido con guión y dígito verificador" }
+        nombres: { type: string }
+        apellidos: { type: string }
+        sueldoBase: { type: number, minimum: 500000 }
+        tipoContrato: { type: string, enum: ['indefinido', 'plazo_fijo', 'obra_faena'] }
+paths:
+  /empleados:
+    post:
+      summary: Crear nuevo empleado
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeCreate'
+      responses:
+        '201':
+          description: Empleado creado
