@@ -97,8 +97,6 @@ export class HRRepository {
 
     batch.set(docRef, { ...payload, _syncedAt: serverTimestamp() });
 
-
-
     await batch.commit();
 
     return payload;
@@ -202,11 +200,14 @@ export class HRRepository {
     // limita el batch a 500 operaciones.
     for (const [partidaId, delta] of acumuladoPorPartida) {
       if (delta === 0) continue;
-      batch.update(doc(db, "proyectos", proyectoId, "presupuesto_partidas", partidaId), {
-        costoIncurridoManoObra: increment(delta),
-        costoIncurridoTotal: increment(delta),
-        actualizadoEn: serverTimestamp(),
-      });
+      batch.update(
+        doc(db, "proyectos", proyectoId, "presupuesto_partidas", partidaId),
+        {
+          costoIncurridoManoObra: increment(delta),
+          costoIncurridoTotal: increment(delta),
+          actualizadoEn: serverTimestamp(),
+        },
+      );
     }
 
     await batch.commit();
@@ -217,20 +218,25 @@ export class HRRepository {
   async getAsistencia(
     trabajadorId: string,
     fecha: string,
+    organizationId: string,
   ): Promise<AsistenciaDiaria | null> {
     const docRef = doc(db, ASISTENCIA_COLLECTION, `${trabajadorId}_${fecha}`);
     const snap = await getDoc(docRef);
     if (!snap.exists()) return null;
-    return snap.data() as AsistenciaDiaria;
+    const data = snap.data() as AsistenciaDiaria;
+    if (data.organizationId !== organizationId) return null; // Previene lectura cruzada
+    return data;
   }
 
   /** Lista la asistencia de un trabajador dentro de un periodo "YYYY-MM" (para liquidar el mes). */
   async getAsistenciaPorTrabajadorYPeriodo(
     trabajadorId: string,
     periodo: string,
+    organizationId: string,
   ): Promise<AsistenciaDiaria[]> {
     const q = query(
       collection(db, ASISTENCIA_COLLECTION),
+      where("organizationId", "==", organizationId),
       where("trabajadorId", "==", trabajadorId),
       where("fecha", ">=", `${periodo}-01`),
       where("fecha", "<=", `${periodo}-31`),
@@ -267,11 +273,16 @@ export class HRRepository {
     user: User,
   ): Promise<LiquidacionSueldo> {
     const organizationId = await getOrganizationId(user);
-    
+
     // Validar que el período no esté cerrado
-    const cerrado = await this.isPeriodoCerrado(organizationId, liquidacion.periodo);
+    const cerrado = await this.isPeriodoCerrado(
+      organizationId,
+      liquidacion.periodo,
+    );
     if (cerrado) {
-      throw new Error(`El período ${liquidacion.periodo} está cerrado. No se pueden generar ni modificar liquidaciones.`);
+      throw new Error(
+        `El período ${liquidacion.periodo} está cerrado. No se pueden generar ni modificar liquidaciones.`,
+      );
     }
 
     const id =
@@ -396,7 +407,9 @@ export class HRRepository {
     const contrato = contratoSnap.data() as ContratoTrabajo;
 
     if (trabajador.organizationId !== organizationId) {
-       throw new Error("ComplianceError: Permisos insuficientes para activar trabajador.");
+      throw new Error(
+        "ComplianceError: Permisos insuficientes para activar trabajador.",
+      );
     }
 
     RrhhComplianceService.validateWorkerBeforeActivation(trabajador, contrato);
@@ -414,42 +427,75 @@ export class HRRepository {
     registro: RegistroAsistenciaInput,
     proyectoId: string,
     user: User,
-    geocercaRequerida?: { lat: number; lng: number; radio: number }
+    geocercaRequerida?: { lat: number; lng: number; radio: number },
   ): Promise<AsistenciaDiaria> {
     const trabajadorRef = doc(db, "trabajadores", registro.trabajadorId);
     const trabajadorSnap = await getDoc(trabajadorRef);
     if (!trabajadorSnap.exists()) {
-      throw new Error("ComplianceError: Trabajador no encontrado para marcar asistencia.");
+      throw new Error(
+        "ComplianceError: Trabajador no encontrado para marcar asistencia.",
+      );
     }
-    
+
     const trabajador = trabajadorSnap.data() as Trabajador;
-    
+
     // Si viene desde móvil puede traer la lat/lng en el registro
     const lat = (registro as any).geocerca?.lat;
     const lng = (registro as any).geocerca?.lng;
 
-    RrhhComplianceService.validateAttendanceBeforeMark(trabajador, proyectoId, lat, lng, geocercaRequerida);
+    RrhhComplianceService.validateAttendanceBeforeMark(
+      trabajador,
+      proyectoId,
+      lat,
+      lng,
+      geocercaRequerida,
+    );
 
     return await this.registrarAsistencia(registro, proyectoId, user);
   }
 
   // ─── Control de Cierres de Período ───────────────────────────────────────
 
-  async isPeriodoCerrado(organizationId: string, periodo: string): Promise<boolean> {
+  async isPeriodoCerrado(
+    organizationId: string,
+    periodo: string,
+  ): Promise<boolean> {
     if (!periodo) return false;
-    const docRef = doc(db, PERIODOS_CERRADOS_COLLECTION, `${organizationId}_${periodo}`);
+    const docRef = doc(
+      db,
+      PERIODOS_CERRADOS_COLLECTION,
+      `${organizationId}_${periodo}`,
+    );
     const snapshot = await getDoc(docRef);
     return snapshot.exists() && snapshot.data().cerrado === true;
   }
 
-  async toggleCierrePeriodo(periodo: string, cerrado: boolean, user: User): Promise<void> {
+  async toggleCierrePeriodo(
+    periodo: string,
+    cerrado: boolean,
+    user: User,
+  ): Promise<void> {
     const organizationId = await getOrganizationId(user);
-    const docRef = doc(db, PERIODOS_CERRADOS_COLLECTION, `${organizationId}_${periodo}`);
+    const docRef = doc(
+      db,
+      PERIODOS_CERRADOS_COLLECTION,
+      `${organizationId}_${periodo}`,
+    );
     try {
-      await updateDoc(docRef, { cerrado, actualizadoPor: user.uid, actualizadoEn: new Date().toISOString() });
+      await updateDoc(docRef, {
+        cerrado,
+        actualizadoPor: user.uid,
+        actualizadoEn: new Date().toISOString(),
+      });
     } catch (err: any) {
       if (err.code === "not-found") {
-        await setDoc(docRef, { organizationId, periodo, cerrado, actualizadoPor: user.uid, actualizadoEn: new Date().toISOString() });
+        await setDoc(docRef, {
+          organizationId,
+          periodo,
+          cerrado,
+          actualizadoPor: user.uid,
+          actualizadoEn: new Date().toISOString(),
+        });
       } else {
         throw err;
       }

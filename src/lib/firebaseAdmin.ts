@@ -12,6 +12,7 @@ import { getApps, initializeApp, cert, type App } from "firebase-admin/app";
 import { getAuth as adminGetAuth } from "firebase-admin/auth";
 import { getFirestore as adminGetFirestore } from "firebase-admin/firestore";
 import { getStorage as adminGetStorage } from "firebase-admin/storage";
+import { env } from "@/env";
 
 const SENTINEL = "PENDIENTE";
 
@@ -19,22 +20,24 @@ function ensureAdminApp(): App {
   const existing = getApps();
   if (existing.length) return existing[0];
 
-  // 1. JSON completo del service account
+  // 1. JSON completo del service account (Opcional, legacy)
   const sdkKey = process.env.FIREBASE_ADMIN_SDK_KEY;
   if (sdkKey && sdkKey !== SENTINEL) {
     try {
       return initializeApp({ credential: cert(JSON.parse(sdkKey)) });
     } catch {
       console.warn(
-        "[firebaseAdmin] FIREBASE_ADMIN_SDK_KEY no es JSON válido, probando vars individuales...",
+        "[firebaseAdmin] FIREBASE_ADMIN_SDK_KEY no es JSON válido, probando vars validadas por env...",
       );
     }
   }
 
-  // 2. Variables individuales (extraídas del JSON del service account)
-  const privateKey = process.env.FIREBASE_PRIVATE_KEY;
-  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
-  const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+  // 2. Variables validadas (Fail-fast a través de env.ts)
+  // Como env.ts lanza error si faltan en arranque, aquí estamos seguros de que existen en prod.
+  const privateKey = env.FIREBASE_PRIVATE_KEY;
+  const clientEmail = env.FIREBASE_CLIENT_EMAIL;
+  const projectId = env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+
   if (
     privateKey &&
     privateKey !== SENTINEL &&
@@ -51,15 +54,17 @@ function ensureAdminApp(): App {
         }),
       });
     } catch (e) {
-      console.warn("[firebaseAdmin] Credenciales individuales inválidas:", e);
+      console.error(
+        "[firebaseAdmin] Fallo crítico al inicializar con credenciales validadas:",
+        e,
+      );
     }
   }
 
   // 3. Application Default Credentials (GCP / emulador / gcloud ADC)
   console.warn(
     "[firebaseAdmin] Sin credenciales explícitas — usando ADC. " +
-      "Si estás en local, descarga el JSON del service account desde Firebase Console " +
-      "y configura FIREBASE_PRIVATE_KEY + FIREBASE_CLIENT_EMAIL en .env.local",
+      "Si estás en local, asegúrate de proveer FIREBASE_PRIVATE_KEY y FIREBASE_CLIENT_EMAIL en .env.local",
   );
   return initializeApp();
 }

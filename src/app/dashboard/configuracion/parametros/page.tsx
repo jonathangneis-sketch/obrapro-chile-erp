@@ -4,7 +4,10 @@ import { toast } from "sonner";
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { configuracionRepository } from "@/lib/repositories/ConfiguracionRepository";
-import { indicadoresEconomicosService, type IndicadorDiarioChile } from "@/lib/services/indicadoresEconomicosService";
+import {
+  indicadoresEconomicosService,
+  type IndicadorDiarioChile,
+} from "@/lib/services/indicadoresEconomicosService";
 import { Settings2, Calculator, Save, RefreshCw } from "lucide-react";
 
 interface Parametros {
@@ -27,7 +30,9 @@ export default function ParametrosPage() {
   // ningún cálculo real. Ahora se muestran de solo lectura, provistas por
   // /api/cron/indicadores-chile (mindicador.cl / Banco Central), la misma
   // fuente que usan las liquidaciones y el archivo Previred.
-  const [indicadorHoy, setIndicadorHoy] = useState<IndicadorDiarioChile | null>(null);
+  const [indicadorHoy, setIndicadorHoy] = useState<IndicadorDiarioChile | null>(
+    null,
+  );
   const [cargandoIndicador, setCargandoIndicador] = useState(true);
 
   const [paramData, setParamData] = useState<Partial<Parametros>>({
@@ -42,7 +47,6 @@ export default function ParametrosPage() {
   useEffect(() => {
     const isGuest = user?.isAnonymous || user?.uid?.startsWith("demo-");
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (isGuest || !sesion?.organizationId) {
       setLoading(false);
       return;
@@ -51,7 +55,8 @@ export default function ParametrosPage() {
     const fetchData = async () => {
       try {
         const orgId = sesion.organizationId;
-        const data = await configuracionRepository.getParametros<Parametros>(orgId);
+        const data =
+          await configuracionRepository.getParametros<Parametros>(orgId);
         if (data) {
           setDocId(data.id);
           setParamData({
@@ -75,7 +80,12 @@ export default function ParametrosPage() {
     indicadoresEconomicosService
       .getHoy()
       .then(setIndicadorHoy)
-      .catch((e) => console.warn("[Parametros] No se pudo obtener el indicador del día:", e))
+      .catch((e) =>
+        console.warn(
+          "[Parametros] No se pudo obtener el indicador del día:",
+          e,
+        ),
+      )
       .finally(() => setCargandoIndicador(false));
   }, []);
 
@@ -240,7 +250,14 @@ export default function ParametrosPage() {
           >
             <div>
               <label style={labelStyle}>Valor UF hoy (CLP)</label>
-              <div style={{ ...inputStyle, display: "flex", alignItems: "center", opacity: 0.85 }}>
+              <div
+                style={{
+                  ...inputStyle,
+                  display: "flex",
+                  alignItems: "center",
+                  opacity: 0.85,
+                }}
+              >
                 {indicadorHoy ? indicadorHoy.uf.toLocaleString("es-CL") : "—"}
               </div>
               <p
@@ -250,12 +267,20 @@ export default function ParametrosPage() {
                   marginTop: "4px",
                 }}
               >
-                Automático (mindicador.cl / Banco Central) · tope imponible 90 UF
+                Automático (mindicador.cl / Banco Central) · tope imponible 90
+                UF
               </p>
             </div>
             <div>
               <label style={labelStyle}>Valor UTM del mes (CLP)</label>
-              <div style={{ ...inputStyle, display: "flex", alignItems: "center", opacity: 0.85 }}>
+              <div
+                style={{
+                  ...inputStyle,
+                  display: "flex",
+                  alignItems: "center",
+                  opacity: 0.85,
+                }}
+              >
                 {indicadorHoy ? indicadorHoy.utm.toLocaleString("es-CL") : "—"}
               </div>
               <p

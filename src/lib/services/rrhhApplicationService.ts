@@ -2,7 +2,10 @@ import { RRHHRepository } from "@/lib/repositories/RRHHRepo";
 import { HRRepository } from "@/lib/repositories/HRRepository";
 import { AsistenciaRepository } from "@/lib/repositories/AsistenciaRepository";
 import type { Trabajador } from "@/types/rrhh";
-import type { AsistenciaDiaria, LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
+import type {
+  AsistenciaDiaria,
+  LiquidacionSueldo,
+} from "@/lib/domain/hr/remuneracionesTypes";
 import type { ResumenJornada } from "@/types/asistencia";
 import {
   conciliarJornada,
@@ -75,7 +78,7 @@ function aJornadaManual(registro: AsistenciaDiaria): JornadaManual {
 
 /**
  * RRHH Application Service
- * 
+ *
  * Responsabilidades:
  * - Orquestar las lecturas y escrituras de RRHH
  * - Encapsular las reglas de negocio y validaciones
@@ -89,12 +92,24 @@ export class RRHHApplicationService {
   /**
    * Carga la nómina de trabajadores activos y su asistencia (si existe) para una fecha específica.
    */
-  async getNominaConAsistencia(organizationId: string, proyectoId: string, fecha: string): Promise<{ activos: Trabajador[], existentes: (AsistenciaDiaria | null)[] }> {
-    const lista = await this.rrhhRepo.listTrabajadores(organizationId, proyectoId);
+  async getNominaConAsistencia(
+    organizationId: string,
+    proyectoId: string,
+    fecha: string,
+  ): Promise<{
+    activos: Trabajador[];
+    existentes: (AsistenciaDiaria | null)[];
+  }> {
+    const lista = await this.rrhhRepo.listTrabajadores(
+      organizationId,
+      proyectoId,
+    );
     const activos = lista.filter((t) => t.estado !== "finiquitado");
 
     const existentes = await Promise.all(
-      activos.map((t) => this.hrRepo.getAsistencia(t.id, fecha))
+      activos.map((t) =>
+        this.hrRepo.getAsistencia(t.id, fecha, organizationId),
+      ),
     );
 
     return { activos, existentes };
@@ -104,15 +119,22 @@ export class RRHHApplicationService {
     return await this.hrRepo.listLiquidaciones(orgId);
   }
 
-  async listLiquidacionesPorTrabajador(trabajadorId: string, orgId: string): Promise<LiquidacionSueldo[]> {
+  async listLiquidacionesPorTrabajador(
+    trabajadorId: string,
+    orgId: string,
+  ): Promise<LiquidacionSueldo[]> {
     const all = await this.hrRepo.listLiquidaciones(orgId);
-    return all.filter(l => l.trabajadorId === trabajadorId);
+    return all.filter((l) => l.trabajadorId === trabajadorId);
   }
 
   /**
    * Guarda la asistencia del día aplicando reglas de negocio y delegando al repositorio canónico.
    */
-  async guardarAsistenciaDelDia(proyectoId: string, registros: any[], user: User): Promise<AsistenciaDiaria[]> {
+  async guardarAsistenciaDelDia(
+    proyectoId: string,
+    registros: any[],
+    user: User,
+  ): Promise<AsistenciaDiaria[]> {
     // Regla de Negocio: Trabajadores 'Presentes' deben tener partidaId asignado
     const faltanPartidas = registros.filter(
       (r) => r.estado === "presente" && !r.partidaId,
@@ -123,7 +145,11 @@ export class RRHHApplicationService {
       );
     }
 
-    return await this.hrRepo.registrarAsistenciaDiaMasivo(proyectoId, registros, user);
+    return await this.hrRepo.registrarAsistenciaDiaMasivo(
+      proyectoId,
+      registros,
+      user,
+    );
   }
 
   /**
@@ -172,11 +198,14 @@ export class RRHHApplicationService {
     // `asistencia_diaria` del día. Los marcajes aportan además a quien marcó en
     // esta obra sin figurar en su nómina (traslado entre faenas, por ejemplo).
     const trabajadorIds = Array.from(
-      new Set<string>([...resumenPorTrabajador.keys(), ...trabajadorPorId.keys()]),
+      new Set<string>([
+        ...resumenPorTrabajador.keys(),
+        ...trabajadorPorId.keys(),
+      ]),
     );
 
     const registrosManuales = await Promise.all(
-      trabajadorIds.map((id) => this.hrRepo.getAsistencia(id, fecha)),
+      trabajadorIds.map((id) => this.hrRepo.getAsistencia(id, fecha, orgId)),
     );
 
     const jornadas: JornadaConciliadaTrabajador[] = [];
@@ -243,12 +272,13 @@ export class RRHHApplicationService {
     const desde = `${periodoYYYYMM}-01`;
     const hasta = ultimoDiaDelPeriodo(periodoYYYYMM);
 
-    const resumenes = await this.asistenciaRepo.getResumenesPorTrabajadorEnPeriodo(
-      orgId,
-      trabajadorId,
-      desde,
-      hasta,
-    );
+    const resumenes =
+      await this.asistenciaRepo.getResumenesPorTrabajadorEnPeriodo(
+        orgId,
+        trabajadorId,
+        desde,
+        hasta,
+      );
 
     const dias: DiaJornadaPeriodo[] = resumenes.map((r) => ({
       fecha: r.fecha,

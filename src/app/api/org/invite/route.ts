@@ -17,24 +17,44 @@ import {
 } from "@/lib/infrastructure/apiError";
 import { planLimits } from "@/types/billing";
 
-// ── Constantes de validación ─────────────────────────────────────────────────
+// ── Zod Schema para Validación ────────────────────────────────────────────────
+import { z } from "zod";
 
-const ROLES_VALIDOS = new Set(["owner", "editor", "lector"]);
-
-/** Roles granulares de aplicación (RolObrasPro) válidos para invitación */
-const ROLES_APLICACION_VALIDOS = new Set([
-  "SUPER_ADMIN",
-  "ADMIN",
-  "GERENTE_PROYECTO",
-  "JEFE_TERRENO",
-  "PRESUPUESTADOR",
-  "RRHH",
-  "CONTADOR",
-  "BODEGUERO",
-  "ITO",
-  "CLIENTE",
-  "SUBCONTRATISTA",
-]);
+const InviteBodySchema = z
+  .object({
+    idToken: z.string().min(1, "Falta idToken").max(4096),
+    email: z
+      .string()
+      .email("Formato de email inválido")
+      .max(254)
+      .transform((e) => e.toLowerCase().trim()),
+    rol: z.enum(["owner", "editor", "lector"]).default("editor"),
+    rolAplicacion: z
+      .enum([
+        "SUPER_ADMIN",
+        "ADMIN",
+        "GERENTE_PROYECTO",
+        "JEFE_TERRENO",
+        "PRESUPUESTADOR",
+        "RRHH",
+        "CONTADOR",
+        "BODEGUERO",
+        "ITO",
+        "CLIENTE",
+        "SUBCONTRATISTA",
+      ])
+      .optional(),
+  })
+  .transform((data) => ({
+    ...data,
+    rolAplicacion:
+      data.rolAplicacion ||
+      (data.rol === "owner"
+        ? "SUPER_ADMIN"
+        : data.rol === "lector"
+          ? "CLIENTE"
+          : "ADMIN"),
+  }));
 
 /** Quién puede invitar: owner y editor. El lector es de solo lectura. */
 const ROLES_QUE_INVITAN = new Set(["owner", "editor"]);
@@ -51,18 +71,6 @@ const ROLES_QUE_INVITAN = new Set(["owner", "editor"]);
 const ROL_APLICACION_TOPE_SOLO_OWNER = new Set(["SUPER_ADMIN"]);
 
 const DIAS_VALIDEZ = 7;
-
-/** RFC 5321 — max 254 chars, formato mínimo user@domain.tld */
-const EMAIL_REGEX = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{1,63}$/;
-
-// ── Helpers de sanitización ───────────────────────────────────────────────────
-
-/** Limpia un string de caracteres de control y lo trunca al máximo permitido. */
-function sanitizeString(value: unknown, maxLen: number): string {
-  if (typeof value !== "string") return "";
-  // Eliminar caracteres de control (NUL, BEL, DEL, etc.) excepto whitespace normal
-  return value.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, "").slice(0, maxLen).trim();
-}
 
 /**
  * POST /api/org/invite
@@ -82,40 +90,28 @@ function sanitizeString(value: unknown, maxLen: number): string {
 export async function POST(request: NextRequest) {
   // ── Rate limiting ────────────────────────────────────────────────────────
   const ip = getClientIp(request);
-  const rl = await checkRateLimit(`invite:create:${ip}`, RATE_LIMIT_CONFIGS.AUTH);
+  const rl = await checkRateLimit(
+    `invite:create:${ip}`,
+    RATE_LIMIT_CONFIGS.AUTH,
+  );
   if (!rl.allowed) {
     return tooManyRequests(Math.ceil(rl.resetInMs / 1000));
   }
 
   try {
-    const rawBody = (await request.json()) as Record<string, unknown>;
+    const rawBody = await request.json();
 
-    // ── Sanitización de inputs ───────────────────────────────────────────
-    const idToken = sanitizeString(rawBody.idToken, 4096);
-    const email = sanitizeString(rawBody.email, 254).toLowerCase();
-    const rol = sanitizeString(rawBody.rol, 30) || "editor";
-    const rolAplicacion =
-      sanitizeString(rawBody.rolAplicacion, 30) ||
-      (rol === "owner" ? "SUPER_ADMIN" : rol === "lector" ? "CLIENTE" : "ADMIN");
-
-    // ── Validación de campos obligatorios ────────────────────────────────
-    if (!idToken) {
-      return badRequest("Falta idToken");
-    }
-    if (!email) {
-      return badRequest("Falta email");
-    }
-    if (!EMAIL_REGEX.test(email)) {
-      return badRequest("Formato de email inválido");
-    }
-    if (!ROLES_VALIDOS.has(rol)) {
-      return badRequest(`Rol inválido. Valores aceptados: ${[...ROLES_VALIDOS].join(", ")}`);
-    }
-    if (!ROLES_APLICACION_VALIDOS.has(rolAplicacion)) {
-      return badRequest(
-        `rolAplicacion inválido. Valores aceptados: ${[...ROLES_APLICACION_VALIDOS].join(", ")}`,
+    // ── Validación de inputs (Zod) ─────────────────────────────────────────
+    const parsedBody = InviteBodySchema.safeParse(rawBody);
+    if (!parsedBody.success) {
+      return NextResponse.json(
+        {
+          error: `Input inválido: ${parsedBody.error.issues.map((e) => e.message).join(", ")}`,
+        },
+        { status: 400 },
       );
     }
+    const { idToken, email, rol, rolAplicacion } = parsedBody.data;
 
     // ── 1. Verificar token y obtener uid + organizationId del claim ──────
     let uid: string;
@@ -136,7 +132,10 @@ export async function POST(request: NextRequest) {
     const orgRef = adminDb().collection("organizaciones").doc(organizationId);
     const orgSnap = await orgRef.get();
     if (!orgSnap.exists) {
-      return NextResponse.json({ error: "Organización no encontrada" }, { status: 404 });
+      return NextResponse.json(
+        { error: "Organización no encontrada" },
+        { status: 404 },
+      );
     }
     const orgData = orgSnap.data() ?? {};
     const members = (orgData.members ?? {}) as Record<string, string>;

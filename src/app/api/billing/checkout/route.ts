@@ -2,8 +2,29 @@ import { NextRequest, NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
 import { adminAuth } from "@/lib/firebaseAdmin";
 import { getClientIP, rateLimitedResponse } from "@/lib/security/apiAuth";
-import { checkRateLimitAsync, EXPORT_RATE_LIMIT } from "@/lib/security/rateLimit";
+import {
+  checkRateLimitAsync,
+  EXPORT_RATE_LIMIT,
+} from "@/lib/security/rateLimit";
 import { PLANES } from "@/types/billing";
+import { z } from "zod";
+
+const CheckoutSchema = z
+  .object({
+    token: z.string().optional(),
+    idToken: z.string().optional(),
+    plan: z.string().default("pro"),
+    rut: z.string().optional(),
+    razonSocial: z.string().optional(),
+  })
+  .transform((data) => ({
+    ...data,
+    authToken: data.token || data.idToken || "",
+  }))
+  .refine((data) => data.authToken !== "", {
+    message: "Faltan datos requeridos (token o idToken).",
+    path: ["authToken"],
+  });
 
 export async function POST(req: NextRequest) {
   const ip = getClientIP(req);
@@ -11,16 +32,19 @@ export async function POST(req: NextRequest) {
   if (!rl.allowed) return rateLimitedResponse(Math.ceil(rl.resetIn / 1000));
 
   try {
-    const body = await req.json();
-    const { token, plan, rut, razonSocial } = body;
+    const rawBody = await req.json();
+    const parsedBody = CheckoutSchema.safeParse(rawBody);
 
-    // Aceptamos idToken o token para compatibilidad
-    const authToken = token || body.idToken;
-    const planId = plan || "pro";
-
-    if (!authToken) {
-      return NextResponse.json({ error: "Faltan datos requeridos (token)." }, { status: 400 });
+    if (!parsedBody.success) {
+      return NextResponse.json(
+        {
+          error: `Input inválido: ${parsedBody.error.issues.map((e) => e.message).join(", ")}`,
+        },
+        { status: 400 },
+      );
     }
+
+    const { authToken, plan: planId, rut, razonSocial } = parsedBody.data;
 
     const planConfig = PLANES.find((p) => p.id === planId);
     if (!planConfig) {
@@ -33,7 +57,10 @@ export async function POST(req: NextRequest) {
     const email = decodedToken.email || "";
 
     // Crear la sesión de Checkout
-    const origin = req.headers.get("origin") || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+    const origin =
+      req.headers.get("origin") ||
+      process.env.NEXT_PUBLIC_APP_URL ||
+      "http://localhost:3000";
 
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
@@ -43,7 +70,7 @@ export async function POST(req: NextRequest) {
         uid, // El usuario que se va a volver Admin
         rutEmpresa: rut || "",
         razonSocial: razonSocial || "",
-        plan: planId
+        plan: planId,
       },
       line_items: [
         {
@@ -70,7 +97,7 @@ export async function POST(req: NextRequest) {
     console.error("Error creating Stripe checkout session:", error);
     return NextResponse.json(
       { error: "No se pudo crear la sesión de pago con Stripe." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

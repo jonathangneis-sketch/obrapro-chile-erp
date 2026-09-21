@@ -32,7 +32,15 @@ jobs:
 
       # ── Tests unitarios ──────────────────────────────────────────────────────
       - name: Unit tests (Vitest)
-        run: npm run test -- --run
+        run: npm run test -- --coverage --run
+
+      - name: Upload Coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage/
+          retention-days: 7
 
       # ── Tests de Firestore Security Rules ────────────────────────────────────
       # Requieren el emulador de Firestore, que a su vez requiere Java 21+

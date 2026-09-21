@@ -1,20 +1,21 @@
-import { RrhhComplianceService } from "./RrhhComplianceService"
-import { publishEvent } from "../events/eventBus"
-import { HRRepository } from "../repositories/HRRepository"
-import type { LiquidacionSueldo } from "../domain/hr/remuneracionesTypes"
+import { RrhhComplianceService } from "./RrhhComplianceService";
+import { publishEvent } from "../events/eventBus";
+import { HRRepository } from "../repositories/HRRepository";
+import type { LiquidacionSueldo } from "../domain/hr/remuneracionesTypes";
+import type { User } from "firebase/auth";
 
 export type ComplianceCheck = {
-  codigo: string
-  ok: boolean
-  mensaje?: string
-  obligatorio: boolean
-}
+  codigo: string;
+  ok: boolean;
+  mensaje?: string;
+  obligatorio: boolean;
+};
 
 export type ComplianceResult = {
-  ok: boolean
-  checks: ComplianceCheck[]
-  faltantes: string[]
-}
+  ok: boolean;
+  checks: ComplianceCheck[];
+  faltantes: string[];
+};
 
 /**
  * Valida que un trabajador cumpla con los requisitos mínimos
@@ -22,10 +23,10 @@ export type ComplianceResult = {
  */
 export async function validarComplianceTrabajador(
   trabajadorId: string,
-  organizationId: string
+  organizationId: string,
 ): Promise<ComplianceResult> {
   // Usamos el servicio que ya existe
-  const resultado = await RrhhComplianceService.validar(trabajadorId)
+  const resultado = await RrhhComplianceService.validar(trabajadorId);
 
   // Normalizamos y forzamos los checks críticos según normativa chilena
   const checksCriticos: ComplianceCheck[] = [
@@ -77,23 +78,25 @@ export async function validarComplianceTrabajador(
       mensaje: "RUT inválido o no validado",
       obligatorio: true,
     },
-  ]
+  ];
 
   // Si el servicio original ya trae checks, los fusionamos
   const checksFinales = checksCriticos.map((critico) => {
-    const existente = resultado.checks?.find((c: any) => c.codigo === critico.codigo)
-    return existente ? { ...critico, ...existente } : critico
-  })
+    const existente = resultado.checks?.find(
+      (c: ComplianceCheck) => c.codigo === critico.codigo,
+    );
+    return existente ? { ...critico, ...existente } : critico;
+  });
 
   const faltantes = checksFinales
     .filter((c) => c.obligatorio && !c.ok)
-    .map((c) => c.codigo)
+    .map((c) => c.codigo);
 
   return {
     ok: faltantes.length === 0,
     checks: checksFinales,
     faltantes,
-  }
+  };
 }
 
 /**
@@ -101,37 +104,52 @@ export async function validarComplianceTrabajador(
  * Solo permite activar si el compliance está 100% OK.
  */
 export async function activarTrabajadorConGate(params: {
-  trabajadorId: string
-  organizationId: string
-  userId: string
-  contratoId: string // Requerido por HRRepository
-  obraId?: string
-  centroCostoId?: string
-  user: any // Usuario autenticado de Firebase
+  trabajadorId: string;
+  organizationId: string;
+  userId: string;
+  contratoId: string; // Requerido por HRRepository
+  obraId?: string;
+  centroCostoId?: string;
+  user: User; // Usuario autenticado de Firebase
 }) {
-  const { trabajadorId, organizationId, userId, contratoId, obraId, centroCostoId, user } = params
+  const {
+    trabajadorId,
+    organizationId,
+    userId,
+    contratoId,
+    obraId,
+    centroCostoId,
+    user,
+  } = params;
 
-  const compliance = await validarComplianceTrabajador(trabajadorId, organizationId)
+  const compliance = await validarComplianceTrabajador(
+    trabajadorId,
+    organizationId,
+  );
 
   if (!compliance.ok) {
     try {
-      await publishEvent("rrhh.compliance.fallido.v1", {
-        trabajadorId,
-        resultado: "fallido",
-        checks: compliance.checks,
-        faltantes: compliance.faltantes,
-      }, {
-        tenantId: organizationId,
-        obraId,
-        actor: { userId, source: "ui" },
-      })
+      await publishEvent(
+        "rrhh.compliance.fallido.v1",
+        {
+          trabajadorId,
+          resultado: "fallido",
+          checks: compliance.checks,
+          faltantes: compliance.faltantes,
+        },
+        {
+          tenantId: organizationId,
+          obraId,
+          actor: { userId, source: "ui" },
+        },
+      );
     } catch (e) {
-      console.error("No se pudo publicar evento de compliance fallido", e)
+      console.error("No se pudo publicar evento de compliance fallido", e);
     }
 
     throw new Error(
-      `No se puede activar al trabajador. Faltan requisitos obligatorios: ${compliance.faltantes.join(", ")}`
-    )
+      `No se puede activar al trabajador. Faltan requisitos obligatorios: ${compliance.faltantes.join(", ")}`,
+    );
   }
 
   // Activación real mediante el repositorio existente
@@ -140,32 +158,40 @@ export async function activarTrabajadorConGate(params: {
 
   // Eventos de éxito
   try {
-    await publishEvent("rrhh.compliance.validado.v1", {
-      trabajadorId,
-      resultado: "ok",
-      checks: compliance.checks,
-    }, {
-      tenantId: organizationId,
-      obraId,
-      actor: { userId, source: "system" },
-    })
+    await publishEvent(
+      "rrhh.compliance.validado.v1",
+      {
+        trabajadorId,
+        resultado: "ok",
+        checks: compliance.checks,
+      },
+      {
+        tenantId: organizationId,
+        obraId,
+        actor: { userId, source: "system" },
+      },
+    );
 
-    await publishEvent("rrhh.trabajador.activado.v1", {
-      trabajadorId,
-      obraId,
-      centroCostoId,
-      fechaActivacion: new Date().toISOString(),
-    }, {
-      tenantId: organizationId,
-      obraId,
-      centroCostoId,
-      actor: { userId, source: "ui" },
-    })
+    await publishEvent(
+      "rrhh.trabajador.activado.v1",
+      {
+        trabajadorId,
+        obraId,
+        centroCostoId,
+        fechaActivacion: new Date().toISOString(),
+      },
+      {
+        tenantId: organizationId,
+        obraId,
+        centroCostoId,
+        actor: { userId, source: "ui" },
+      },
+    );
   } catch (e) {
-    console.error("No se pudo publicar eventos de activación", e)
+    console.error("No se pudo publicar eventos de activación", e);
   }
 
-  return { success: true, compliance }
+  return { success: true, compliance };
 }
 
 /**
@@ -173,35 +199,43 @@ export async function activarTrabajadorConGate(params: {
  * No permite liquidar si el trabajador no cumple compliance.
  */
 export async function liquidarConGate(params: {
-  trabajadorId: string
-  organizationId: string
-  userId: string
-  liquidacionData: any
-  user: any // Usuario autenticado de Firebase
+  trabajadorId: string;
+  organizationId: string;
+  userId: string;
+  liquidacionData: any; // Mantener momentáneamente si no tenemos LiquidacionInput exportado, pero user sí
+  user: User; // Usuario autenticado de Firebase
 }) {
-  const { trabajadorId, organizationId, userId, liquidacionData, user } = params
+  const { trabajadorId, organizationId, userId, liquidacionData, user } =
+    params;
 
-  const compliance = await validarComplianceTrabajador(trabajadorId, organizationId)
+  const compliance = await validarComplianceTrabajador(
+    trabajadorId,
+    organizationId,
+  );
 
   if (!compliance.ok) {
     try {
-      await publishEvent("rrhh.compliance.fallido.v1", {
-        trabajadorId,
-        resultado: "fallido",
-        checks: compliance.checks,
-        faltantes: compliance.faltantes,
-        contexto: "liquidacion",
-      }, {
-        tenantId: organizationId,
-        actor: { userId, source: "ui" },
-      })
+      await publishEvent(
+        "rrhh.compliance.fallido.v1",
+        {
+          trabajadorId,
+          resultado: "fallido",
+          checks: compliance.checks,
+          faltantes: compliance.faltantes,
+          contexto: "liquidacion",
+        },
+        {
+          tenantId: organizationId,
+          actor: { userId, source: "ui" },
+        },
+      );
     } catch (e) {
-      console.error(e)
+      console.error(e);
     }
 
     throw new Error(
-      `No se puede liquidar. El trabajador tiene requisitos pendientes: ${compliance.faltantes.join(", ")}`
-    )
+      `No se puede liquidar. El trabajador tiene requisitos pendientes: ${compliance.faltantes.join(", ")}`,
+    );
   }
 
   // Liquidación real mediante el repositorio existente
@@ -210,23 +244,28 @@ export async function liquidarConGate(params: {
 
   // Evento de liquidación
   try {
-    await publishEvent("rrhh.remuneracion.liquidada.v1", {
-      liquidacionId: liquidacion.id || liquidacionData.id || "temp-id",
-      trabajadorId,
-      obraId: liquidacionData.obraId || liquidacionData.proyectoId,
-      periodo: liquidacionData.periodo,
-      costoEmpresa: liquidacionData.costoEmpresa || liquidacionData.totalHaberes,
-      liquido: liquidacionData.liquido || liquidacionData.alcanceLiquido,
-    }, {
-      tenantId: organizationId,
-      obraId: liquidacionData.obraId || liquidacionData.proyectoId,
-      actor: { userId, source: "ui" },
-    })
+    await publishEvent(
+      "rrhh.remuneracion.liquidada.v1",
+      {
+        liquidacionId: liquidacion.id || liquidacionData.id || "temp-id",
+        trabajadorId,
+        obraId: liquidacionData.obraId || liquidacionData.proyectoId,
+        periodo: liquidacionData.periodo,
+        costoEmpresa:
+          liquidacionData.costoEmpresa || liquidacionData.totalHaberes,
+        liquido: liquidacionData.liquido || liquidacionData.alcanceLiquido,
+      },
+      {
+        tenantId: organizationId,
+        obraId: liquidacionData.obraId || liquidacionData.proyectoId,
+        actor: { userId, source: "ui" },
+      },
+    );
   } catch (e) {
-    console.error(e)
+    console.error(e);
   }
 
-  return liquidacion
+  return liquidacion;
 }
 
 /**
@@ -272,49 +311,63 @@ export async function liquidarConGate(params: {
  * pueda confirmar que el dato de ODI/EPP está poblado en la dotación real.
  */
 export interface RegistroEventoLiquidacionResult {
-  compliance: ComplianceResult | null
-  eventoPublicado: boolean
+  compliance: ComplianceResult | null;
+  eventoPublicado: boolean;
 }
 
 export async function registrarEventoLiquidacion(params: {
-  liquidacion: LiquidacionSueldo
-  organizationId: string
-  userId: string
+  liquidacion: LiquidacionSueldo;
+  organizationId: string;
+  userId: string;
 }): Promise<RegistroEventoLiquidacionResult> {
-  const { liquidacion, organizationId, userId } = params
+  const { liquidacion, organizationId, userId } = params;
 
-  let compliance: ComplianceResult | null = null
+  let compliance: ComplianceResult | null = null;
   try {
-    compliance = await validarComplianceTrabajador(liquidacion.trabajadorId, organizationId)
+    compliance = await validarComplianceTrabajador(
+      liquidacion.trabajadorId,
+      organizationId,
+    );
     if (!compliance.ok) {
-      await publishEvent("rrhh.compliance.fallido.v1", {
-        trabajadorId: liquidacion.trabajadorId,
-        resultado: "fallido",
-        checks: compliance.checks,
-        faltantes: compliance.faltantes,
-        contexto: "liquidacion",
-      }, {
-        tenantId: organizationId,
-        obraId: liquidacion.proyectoId,
-        actor: { userId, source: "ui" },
-      })
+      await publishEvent(
+        "rrhh.compliance.fallido.v1",
+        {
+          trabajadorId: liquidacion.trabajadorId,
+          resultado: "fallido",
+          checks: compliance.checks,
+          faltantes: compliance.faltantes,
+          contexto: "liquidacion",
+        },
+        {
+          tenantId: organizationId,
+          obraId: liquidacion.proyectoId,
+          actor: { userId, source: "ui" },
+        },
+      );
     }
   } catch (e) {
     // El compliance check es informativo: si Firestore falla o el trabajador
     // no existe, no debe impedir que el evento de liquidación se publique.
-    console.error("[ComplianceGate] No se pudo evaluar compliance para el evento de liquidación:", e)
+    console.error(
+      "[ComplianceGate] No se pudo evaluar compliance para el evento de liquidación:",
+      e,
+    );
   }
 
-  let partidaId = "mo_general"
+  let partidaId = "mo_general";
   try {
     const hrRepo = new HRRepository();
-    const asis = await hrRepo.getAsistenciaPorTrabajadorYPeriodo(liquidacion.trabajadorId, liquidacion.periodo);
-    
+    const asis = await hrRepo.getAsistenciaPorTrabajadorYPeriodo(
+      liquidacion.trabajadorId,
+      liquidacion.periodo,
+      organizationId,
+    );
+
     // Contar días por partida
     const conteos = {} as Record<string, number>;
     let maxPartida = "mo_general";
     let maxCount = -1;
-    
+
     for (const a of asis) {
       if (a.partidaId) {
         conteos[a.partidaId] = (conteos[a.partidaId] || 0) + 1;
@@ -328,32 +381,52 @@ export async function registrarEventoLiquidacion(params: {
       partidaId = maxPartida;
     }
   } catch (err) {
-    console.error("[ComplianceGate] Error al resolver partidaId para liquidación:", err);
+    console.error(
+      "[ComplianceGate] Error al resolver partidaId para liquidación:",
+      err,
+    );
   }
 
-  let eventoPublicado = false
+  let eventoPublicado = false;
   try {
-    await publishEvent("rrhh.remuneracion.liquidada.v1", {
-      liquidacionId: liquidacion.id,
-      trabajadorId: liquidacion.trabajadorId,
-      trabajadorNombre: liquidacion.trabajadorNombre,
-      trabajadorRut: liquidacion.trabajadorRut,
-      obraId: liquidacion.proyectoId,
-      periodo: liquidacion.periodo,
-      partidaId,
-      costoEmpresa: liquidacion.costoEmpleador?.costoTotalEmpleador ?? liquidacion.totalHaberes,
-      liquido: liquidacion.alcanceLiquido,
-      previredTrabajador: (liquidacion.descuentoAFP?.monto || 0) + (liquidacion.descuentoSalud?.monto || 0) + (liquidacion.descuentoSeguroCesantia || 0),
-      previredEmpleador: liquidacion.costoEmpleador ? (liquidacion.costoEmpleador.sis + liquidacion.costoEmpleador.mutual + liquidacion.costoEmpleador.afcEmpleador + liquidacion.costoEmpleador.ccaf) : 0,
-    }, {
-      tenantId: organizationId,
-      obraId: liquidacion.proyectoId,
-      actor: { userId, source: "ui" },
-    })
-    eventoPublicado = true
+    await publishEvent(
+      "rrhh.remuneracion.liquidada.v1",
+      {
+        liquidacionId: liquidacion.id,
+        trabajadorId: liquidacion.trabajadorId,
+        trabajadorNombre: liquidacion.trabajadorNombre,
+        trabajadorRut: liquidacion.trabajadorRut,
+        obraId: liquidacion.proyectoId,
+        periodo: liquidacion.periodo,
+        partidaId,
+        costoEmpresa:
+          liquidacion.costoEmpleador?.costoTotalEmpleador ??
+          liquidacion.totalHaberes,
+        liquido: liquidacion.alcanceLiquido,
+        previredTrabajador:
+          (liquidacion.descuentoAFP?.monto || 0) +
+          (liquidacion.descuentoSalud?.monto || 0) +
+          (liquidacion.descuentoSeguroCesantia || 0),
+        previredEmpleador: liquidacion.costoEmpleador
+          ? liquidacion.costoEmpleador.sis +
+            liquidacion.costoEmpleador.mutual +
+            liquidacion.costoEmpleador.afcEmpleador +
+            liquidacion.costoEmpleador.ccaf
+          : 0,
+      },
+      {
+        tenantId: organizationId,
+        obraId: liquidacion.proyectoId,
+        actor: { userId, source: "ui" },
+      },
+    );
+    eventoPublicado = true;
   } catch (e) {
-    console.error("[ComplianceGate] No se pudo publicar rrhh.remuneracion.liquidada.v1:", e)
+    console.error(
+      "[ComplianceGate] No se pudo publicar rrhh.remuneracion.liquidada.v1:",
+      e,
+    );
   }
 
-  return { compliance, eventoPublicado }
+  return { compliance, eventoPublicado };
 }

@@ -1,13 +1,14 @@
-import Stripe from 'stripe';
+import Stripe from "stripe";
+import { env } from "@/env";
 
-if (!process.env.STRIPE_SECRET_KEY) {
-  console.warn("⚠️ STRIPE_SECRET_KEY no está configurada.");
+if (!env.STRIPE_SECRET_KEY) {
+  console.warn("⚠️ STRIPE_SECRET_KEY no está configurada. Usando mock local.");
 }
 
-export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_test_mock', {
-  apiVersion: '2025-01-27.acacia' as any,
+export const stripe = new Stripe(env.STRIPE_SECRET_KEY || "sk_test_mock", {
+  apiVersion: "2025-01-27.acacia" as any,
   appInfo: {
-    name: 'ObraPro Chile SaaS',
-    version: '1.0.0'
-  }
+    name: "ObraPro Chile SaaS",
+    version: "1.0.0",
+  },
 });

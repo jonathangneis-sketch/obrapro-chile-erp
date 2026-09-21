@@ -1,0 +1,14 @@
+# Propietarios de código por módulo
+
+# CTO (Antigravity / Infraestructura / Seguridad / Backend)
+src/lib/finance/*       @Antigravity
+src/app/api/finance/*   @Antigravity
+src/lib/domain/*        @Antigravity
+
+# Lead Frontend (Claude / UX / UI)
+src/app/(finanzas)/*    @Claude
+src/components/*        @Claude
+src/app/dashboard/*     @Claude
+
+# CEO (Validación de Negocio)
+*                       @CEO

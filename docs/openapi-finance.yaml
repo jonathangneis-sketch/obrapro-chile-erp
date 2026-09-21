@@ -1,0 +1,101 @@
+openapi: 3.0.0
+info:
+  title: API Finanzas - ObraPro Chile ERP
+  version: 1.0.0
+  description: Endpoints para el módulo de Facturación y Finanzas
+servers:
+  - url: http://localhost:3000/api
+    description: Entorno de Desarrollo Local
+  - url: https://staging.obrapro.cl/api
+    description: Staging Environment
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    InvoiceCreateRequest:
+      type: object
+      required:
+        - organizationId
+        - montoNeto
+      properties:
+        organizationId:
+          type: string
+          format: uuid
+          description: Tenant ID aislando la información por organización
+          example: 123e4567-e89b-12d3-a456-426614174000
+        montoNeto:
+          type: number
+          description: Monto neto de la factura sin IVA ni retenciones
+          example: 100000
+        tasaIva:
+          type: number
+          description: "Tasa de IVA aplicada. 0.19 para Afecta, 0 para Exenta."
+          example: 0.19
+          default: 0.19
+        retencion:
+          type: number
+          description: "Retención de 2da categoría. 0.1375 para honorarios 2024, 0 para factura normal."
+          example: 0
+          default: 0
+
+    InvoiceResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "inv_123abc"
+        organizationId:
+          type: string
+          format: uuid
+        montoNeto:
+          type: number
+        tasaIva:
+          type: number
+        montoIva:
+          type: number
+        retencion:
+          type: number
+        montoRetencion:
+          type: number
+        montoTotal:
+          type: number
+        estado:
+          type: string
+          example: "EMITIDA"
+        createdAt:
+          type: string
+          format: date-time
+
+paths:
+  /finance/invoices:
+    post:
+      summary: Emitir nueva factura o boleta
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoiceCreateRequest'
+      responses:
+        '201':
+          description: Factura creada exitosamente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  invoice:
+                    $ref: '#/components/schemas/InvoiceResponse'
+        '400':
+          description: Error de validación Zod
+        '401':
+          description: Token no provisto o inválido
+        '403':
+          description: No pertenece a la organización

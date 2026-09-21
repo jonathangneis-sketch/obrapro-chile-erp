@@ -18,7 +18,7 @@ describe("RRHHApplicationService (Characterization Tests)", () => {
     service = new RRHHApplicationService();
     mockRRHHRepo = vi.mocked(new RRHHRepository());
     mockHRRepo = vi.mocked(new HRRepository());
-    
+
     // Inyectar mocks (en TypeScript podemos forzar el acceso a propiedades privadas para tests)
     (service as any).rrhhRepo = mockRRHHRepo;
     (service as any).hrRepo = mockHRRepo;
@@ -27,19 +27,40 @@ describe("RRHHApplicationService (Characterization Tests)", () => {
   describe("getNominaConAsistencia", () => {
     it("debe retornar activos y sus asistencias existentes", async () => {
       mockRRHHRepo.listTrabajadores.mockResolvedValue([
-        { id: "1", nombres: "Juan", apellidos: "Perez", estado: "activo" } as any,
-        { id: "2", nombres: "Ana", apellidos: "Gomez", estado: "finiquitado" } as any,
+        {
+          id: "1",
+          nombres: "Juan",
+          apellidos: "Perez",
+          estado: "activo",
+        } as any,
+        {
+          id: "2",
+          nombres: "Ana",
+          apellidos: "Gomez",
+          estado: "finiquitado",
+        } as any,
       ]);
 
       mockHRRepo.getAsistencia.mockResolvedValue({ estado: "presente" } as any);
 
-      const result = await service.getNominaConAsistencia("org1", "proj1", "2026-08-11");
+      const result = await service.getNominaConAsistencia(
+        "org1",
+        "proj1",
+        "2026-08-11",
+      );
 
-      expect(mockRRHHRepo.listTrabajadores).toHaveBeenCalledWith("org1", "proj1");
+      expect(mockRRHHRepo.listTrabajadores).toHaveBeenCalledWith(
+        "org1",
+        "proj1",
+      );
       // Solo el trabajador "1" es activo, el "2" es finiquitado
       expect(mockHRRepo.getAsistencia).toHaveBeenCalledTimes(1);
-      expect(mockHRRepo.getAsistencia).toHaveBeenCalledWith("1", "2026-08-11");
-      
+      expect(mockHRRepo.getAsistencia).toHaveBeenCalledWith(
+        "1",
+        "2026-08-11",
+        "org1",
+      );
+
       expect(result.activos.length).toBe(1);
       expect(result.activos[0].id).toBe("1");
       expect(result.existentes.length).toBe(1);
@@ -51,7 +72,7 @@ describe("RRHHApplicationService (Characterization Tests)", () => {
     it("debe delegar el guardado si todos los presentes tienen partidaId", async () => {
       const registros = [
         { estado: "presente", partidaId: "partida1" },
-        { estado: "ausente" }
+        { estado: "ausente" },
       ];
       const mockUser = { uid: "user1" } as any;
 
@@ -59,7 +80,11 @@ describe("RRHHApplicationService (Characterization Tests)", () => {
 
       await service.guardarAsistenciaDelDia("proj1", registros, mockUser);
 
-      expect(mockHRRepo.registrarAsistenciaDiaMasivo).toHaveBeenCalledWith("proj1", registros, mockUser);
+      expect(mockHRRepo.registrarAsistenciaDiaMasivo).toHaveBeenCalledWith(
+        "proj1",
+        registros,
+        mockUser,
+      );
     });
 
     it("debe rechazar si un trabajador presente no tiene partidaId asignada", async () => {
@@ -68,9 +93,11 @@ describe("RRHHApplicationService (Characterization Tests)", () => {
       ];
       const mockUser = { uid: "user1" } as any;
 
-      await expect(service.guardarAsistenciaDelDia("proj1", registros, mockUser))
-        .rejects
-        .toThrow("Trabajadores 'Presentes' deben tener un Centro de Costo / Partida asignada.");
+      await expect(
+        service.guardarAsistenciaDelDia("proj1", registros, mockUser),
+      ).rejects.toThrow(
+        "Trabajadores 'Presentes' deben tener un Centro de Costo / Partida asignada.",
+      );
 
       expect(mockHRRepo.registrarAsistenciaDiaMasivo).not.toHaveBeenCalled();
     });

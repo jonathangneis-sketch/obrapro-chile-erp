@@ -13,7 +13,8 @@
     "test:watch": "vitest",
     "test:rules": "firebase emulators:exec --only firestore \"vitest run -c vitest.rules.config.ts\"",
     "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui"
+    "test:e2e:ui": "playwright test --ui",
+    "prepare": "husky install"
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",
@@ -114,14 +115,32 @@
     "eslint-config-next": "16.2.4",
     "firebase-admin": "^14.1.0",
     "firebase-tools": "^15.19.1",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.5.1",
     "playwright": "^1.60.0",
+    "prettier": "^3.9.8",
     "tailwindcss": "^4",
     "typescript": "^5.9.3",
-    "vitest": "^1.6.0"
+    "vite-tsconfig-paths": "^6.1.1",
+    "vitest": "^1.6.1"
   },
   "overrides": {
     "jwks-rsa": {
       "jose": "^5.10.0"
+    }
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,jsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md}": [
+      "prettier --write"
+    ]
+  },
+  "husky": {
+    "hooks": {
+      "pre-commit": "npx lint-staged && npm test --silent"
     }
   }
 }
