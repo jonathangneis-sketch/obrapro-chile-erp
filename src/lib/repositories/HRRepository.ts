@@ -19,7 +19,7 @@ import type {
   AsistenciaDiaria,
   LiquidacionSueldo,
 } from "@/lib/domain/hr/remuneracionesTypes";
-import { updateDoc } from "firebase/firestore";
+import { updateDoc, setDoc } from "firebase/firestore";
 import type { Trabajador, ContratoTrabajo } from "@/types/rrhh";
 import { RrhhComplianceService } from "@/lib/services/RrhhComplianceService";
 import {
@@ -29,6 +29,7 @@ import {
 
 const ASISTENCIA_COLLECTION = "asistencia_diaria";
 const LIQUIDACIONES_COLLECTION = "liquidaciones_sueldo";
+const PERIODOS_CERRADOS_COLLECTION = "rrhh_periodos_cerrados";
 
 /** Datos de entrada para registrar asistencia — el resto lo completa el repositorio. */
 type RegistroAsistenciaInput = Omit<
@@ -266,6 +267,13 @@ export class HRRepository {
     user: User,
   ): Promise<LiquidacionSueldo> {
     const organizationId = await getOrganizationId(user);
+    
+    // Validar que el período no esté cerrado
+    const cerrado = await this.isPeriodoCerrado(organizationId, liquidacion.periodo);
+    if (cerrado) {
+      throw new Error(`El período ${liquidacion.periodo} está cerrado. No se pueden generar ni modificar liquidaciones.`);
+    }
+
     const id =
       liquidacion.id || `${liquidacion.trabajadorId}_${liquidacion.periodo}`;
 
@@ -423,5 +431,28 @@ export class HRRepository {
     RrhhComplianceService.validateAttendanceBeforeMark(trabajador, proyectoId, lat, lng, geocercaRequerida);
 
     return await this.registrarAsistencia(registro, proyectoId, user);
+  }
+
+  // ─── Control de Cierres de Período ───────────────────────────────────────
+
+  async isPeriodoCerrado(organizationId: string, periodo: string): Promise<boolean> {
+    if (!periodo) return false;
+    const docRef = doc(db, PERIODOS_CERRADOS_COLLECTION, `${organizationId}_${periodo}`);
+    const snapshot = await getDoc(docRef);
+    return snapshot.exists() && snapshot.data().cerrado === true;
+  }
+
+  async toggleCierrePeriodo(periodo: string, cerrado: boolean, user: User): Promise<void> {
+    const organizationId = await getOrganizationId(user);
+    const docRef = doc(db, PERIODOS_CERRADOS_COLLECTION, `${organizationId}_${periodo}`);
+    try {
+      await updateDoc(docRef, { cerrado, actualizadoPor: user.uid, actualizadoEn: new Date().toISOString() });
+    } catch (err: any) {
+      if (err.code === "not-found") {
+        await setDoc(docRef, { organizationId, periodo, cerrado, actualizadoPor: user.uid, actualizadoEn: new Date().toISOString() });
+      } else {
+        throw err;
+      }
+    }
   }
 }

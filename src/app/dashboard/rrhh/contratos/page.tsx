@@ -2,9 +2,10 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { BackLink } from "@/components/kernel/BackLink";
-import { AlertCircle, Clock, FileSignature, FileWarning, Search, ChevronRight, PenTool } from "lucide-react";
+import { AlertCircle, Clock, FileSignature, FileWarning, PenTool, RefreshCw, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
+import { useRouter } from "next/navigation";
 import { RRHHDocumentosRepository } from "@/lib/repositories/RRHHDocumentosRepository";
 import { Trabajador } from "@/types/rrhh";
 import ContratoFormModal from "@/components/rrhh/ContratoFormModal";
@@ -19,6 +20,7 @@ export default function ContratosPage() {
    * siempre, sin ningún error visible en consola.
    */
   const { sesion } = useAuth();
+  const router = useRouter();
   const organizationId = sesion?.organizationId;
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
@@ -95,15 +97,12 @@ export default function ContratosPage() {
   const contratosVencimiento = trabajadores.filter(t => {
     if (t.tipoContrato !== "plazo_fijo" && t.tipoContrato !== "por_faena") return false;
     if (!t.fechaTermino) return false;
-    
     const msTermino = getMillis(t.fechaTermino);
     const diasRestantes = Math.floor((msTermino - Date.now()) / (1000 * 60 * 60 * 24));
-    
-    return diasRestantes <= 30; // Mostrar vencimientos a 30 días
+    return diasRestantes <= 30;
   }).map(t => {
     const msTermino = getMillis(t.fechaTermino);
     const diasRestantes = Math.floor((msTermino - Date.now()) / (1000 * 60 * 60 * 24));
-
     return {
       id: t.id,
       rut: t.rut,
@@ -115,8 +114,37 @@ export default function ContratosPage() {
     };
   }).sort((a, b) => a.diasRestantes - b.diasRestantes);
 
-  const handleRenovar = (contrato: any) => {
-    toast.info(`Flujo de anexo de renovación en construcción para ${contrato.name}`);
+  /**
+   * 3. Alerta Legal: Contratos plazo fijo que superan (o están a punto de superar)
+   * los 90 días corridos — Código del Trabajo Art. 159 N°4.
+   * Después de 2 renovaciones o más de 1 año de servicios continuos,
+   * el contrato se entiende por tiempo indefinido (se muestra alerta preventiva).
+   * Aquí mostramos una alerta temprana a los 75 días para dar margen al empleador.
+   */
+  const alertasConversionIndefinido = trabajadores.filter(t => {
+    if (t.tipoContrato !== "plazo_fijo") return false;
+    const msIngreso = getMillis(t.fechaIngreso);
+    if (!msIngreso) return false;
+    const diasTranscurridos = Math.floor((Date.now() - msIngreso) / (1000 * 60 * 60 * 24));
+    return diasTranscurridos >= 75; // Alerta a 75 días (margen de 15 días antes de los 90)
+  }).map(t => {
+    const msIngreso = getMillis(t.fechaIngreso);
+    const diasTranscurridos = Math.floor((Date.now() - msIngreso) / (1000 * 60 * 60 * 24));
+    const yaConvertido = diasTranscurridos >= 90;
+    return {
+      id: t.id,
+      rut: t.rut,
+      name: `${t.nombres} ${t.apellidos}`,
+      cargo: t.cargoId || "Sin Cargo",
+      diasTranscurridos,
+      yaConvertido,
+    };
+  }).sort((a, b) => b.diasTranscurridos - a.diasTranscurridos);
+
+  /** FIX: Renovar navega a la ficha del trabajador para crear el anexo desde ahí */
+  const handleRenovar = (contrato: { id: string; name: string }) => {
+    router.push(`/dashboard/rrhh/trabajadores/${contrato.id}`);
+    toast.info(`Abriendo ficha de ${contrato.name} para generar el Anexo de Renovación`);
   };
 
   return (
@@ -149,7 +177,7 @@ export default function ContratosPage() {
         {isLoading ? (
           <div className="py-20 text-center text-zinc-500 font-medium">Cargando nómina de trabajadores...</div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
             
             {/* PANEL 1: ONBOARDING Y FIRMAS PENDIENTES */}
             <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden shadow-sm flex flex-col h-[600px]">
@@ -236,6 +264,59 @@ export default function ContratosPage() {
                         Liquidar / Finiquitar
                       </button>
                     </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* PANEL 3: ALERTA LEGAL — CONVERSIÓN A INDEFINIDO (Art. 159 N°4) */}
+            <div className="bg-white dark:bg-zinc-900 border border-amber-300 dark:border-amber-800/60 rounded-xl overflow-hidden shadow-sm flex flex-col h-[600px]">
+              <div className="p-4 border-b border-amber-200 dark:border-amber-800/50 flex justify-between items-center bg-amber-50 dark:bg-amber-900/10 shrink-0">
+                <h3 className="font-bold text-zinc-900 dark:text-white flex items-center gap-2">
+                  <ShieldAlert size={18} className="text-amber-500" /> Riesgo Legal: Indefinido
+                </h3>
+                <span className="text-xs font-bold px-2 py-1 bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 rounded-lg">{alertasConversionIndefinido.length} Alertas</span>
+              </div>
+              <div className="p-3 bg-amber-50/70 dark:bg-amber-900/5 border-b border-amber-100 dark:border-amber-800/30 shrink-0">
+                <p className="text-[11px] text-amber-700 dark:text-amber-400 font-medium leading-relaxed">
+                  Art. 159 N°4 CT: Un contrato plazo fijo que supera los 90 días continuos se convierte <strong>automáticamente en indefinido</strong> por ley. Alerta preventiva a los 75 días.
+                </p>
+              </div>
+              <div className="p-4 flex-1 overflow-y-auto space-y-3">
+                {alertasConversionIndefinido.length === 0 && (
+                  <div className="text-center p-6 text-zinc-500 text-sm">
+                    No hay contratos plazo fijo próximos a convertirse en indefinidos.
+                  </div>
+                )}
+                {alertasConversionIndefinido.map((item) => (
+                  <div
+                    key={item.id}
+                    className={`p-3 border rounded-xl flex flex-col gap-2 ${
+                      item.yaConvertido
+                        ? 'bg-red-50 border-red-300 dark:bg-red-950/20 dark:border-red-800/50'
+                        : 'bg-amber-50 border-amber-200 dark:bg-amber-900/10 dark:border-amber-800/40'
+                    }`}
+                  >
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <h4 className="font-bold text-zinc-900 dark:text-white text-sm">{item.name}</h4>
+                        <p className="text-xs text-zinc-500">{item.rut} • {item.cargo}</p>
+                      </div>
+                      <div className={`px-2.5 py-1 rounded-md text-xs font-bold ${
+                        item.yaConvertido
+                          ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
+                          : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
+                      }`}>
+                        {item.yaConvertido ? `⚠ ${item.diasTranscurridos} días — Ya es Indefinido` : `${item.diasTranscurridos}/90 días`}
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => router.push(`/dashboard/rrhh/trabajadores/${item.id}`)}
+                      className="w-full flex items-center justify-center gap-1.5 text-xs font-bold bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 py-1.5 rounded-lg hover:scale-[1.02] transition-transform"
+                    >
+                      <RefreshCw size={12} />
+                      {item.yaConvertido ? "Formalizar como Indefinido" : "Renovar antes del límite"}
+                    </button>
                   </div>
                 ))}
               </div>

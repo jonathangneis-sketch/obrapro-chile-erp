@@ -268,15 +268,7 @@ function FiniquitosModule() {
                             ? <Loader2 size={16} className="animate-spin" />
                             : <Download size={16} />}
                         </button>
-                        {!f.firmado && !f.firmadaEn && (
-                          <button
-                            disabled
-                            title="Envío para firma no disponible: aún no hay integración de firma electrónica. Descarga el PDF y ratifícalo ante ministro de fe (Art. 177 CT)."
-                            className="p-1.5 rounded-md text-[var(--text-muted)] opacity-40 cursor-not-allowed"
-                          >
-                            <Send size={16}/>
-                          </button>
-                        )}
+
                         {(f.firmado || f.firmadaEn) && (
                           <span title={`Firmado el ${f.firmadaEn ? new Date(f.firmadaEn).toLocaleDateString() : 'N/A'}`} className="p-1.5 text-emerald-500">
                             <CheckCircle2 size={16}/>

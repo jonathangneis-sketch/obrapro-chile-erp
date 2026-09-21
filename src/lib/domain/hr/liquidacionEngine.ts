@@ -69,6 +69,16 @@ export interface InputLiquidacionCompleta {
   horasExtras: number;
   jornadaSemanalHoras?: number;
 
+  /**
+   * Días de feriado legal (vacaciones) que el trabajador tomó en este período.
+   * Art. 71 CT: durante el feriado el trabajador tiene derecho a remuneración
+   * íntegra — no se rebaja el imponible ni se descuenta. El motor los convierte
+   * en un ítem NO IMPONIBLE ("Feriado Legal" — monto = sueldo_pactado / 30 × días)
+   * que fluye por el mismo pipe que colación/movilización y queda trazado.
+   * Dejar en 0 o undefined si no hubo vacaciones en el período.
+   */
+  diasVacacionesPeriodo?: number;
+
   /** Bonos/haberes imponibles adicionales (bono término de obra, trato, etc.) — YA en su monto final del periodo. */
   itemsHaberesImponibles?: ItemLiquidacion[];
   /** Haberes NO imponibles (movilización, colación, viáticos, bonos no imponibles). */
@@ -118,6 +128,11 @@ export interface ResultadoLiquidacionCompleta {
   gratificacionLegal: number;
   /** sueldoBaseEfectivo + horasExtra.monto + totalItemsImponibles + gratificacionLegal. */
   totalImponible: number;
+
+  /** Días de feriado en el período (0 si no hubo vacaciones). Trazabilidad del ítem de vacaciones. */
+  diasVacacionesPeriodo: number;
+  /** Monto pagado por concepto de feriado legal en el período (Art. 71 CT). Incluido en totalNoImponible. */
+  montoVacaciones: number;
 
   itemsHaberesNoImponibles: ItemLiquidacion[];
   totalNoImponible: number;
@@ -182,7 +197,29 @@ export function calcularLiquidacionCompleta(
   const gratificacionLegal = calcularGratificacionLegal(imponibleBruto, input.immMensual);
   const totalImponible = imponibleBruto + gratificacionLegal;
 
-  const itemsHaberesNoImponibles = input.itemsHaberesNoImponibles ?? [];
+  // ── Feriado legal (Art. 71 CT) ─────────────────────────────────────────
+  // Los días de vacaciones se pagan con goce de remuneraciones íntegras.
+  // Se registran como ítem NO imponible (no cotizan previsión social por
+  // ser un concepto exento — la cotización ya la generó el imponible base).
+  // El monto diario = sueldo base pactado / 30 (criterio uniforme con
+  // finiquitoCalculos.ts para no tener dos fórmulas distintas del mismo valor).
+  const diasVacacionesPeriodo = Math.max(0, Math.floor(input.diasVacacionesPeriodo ?? 0));
+  const montoVacaciones = diasVacacionesPeriodo > 0
+    ? Math.round((input.sueldoBase / 30) * diasVacacionesPeriodo)
+    : 0;
+
+  // Construir el ítem de vacaciones y mezclarlo con los NO imponibles del llamador.
+  // Se antepone al array para que aparezca primero en el desglose del PDF.
+  const itemVacaciones: ItemLiquidacion[] = diasVacacionesPeriodo > 0
+    ? [{
+        id: "vac-feriado-legal",
+        tipo: "haber_no_imponible" as const,
+        concepto: "Feriado Legal",
+        monto: montoVacaciones,
+      }]
+    : [];
+
+  const itemsHaberesNoImponibles = [...itemVacaciones, ...(input.itemsHaberesNoImponibles ?? [])];
   const totalNoImponible = sumarHaberesNoImponibles(itemsHaberesNoImponibles);
   const totalHaberes = totalImponible + totalNoImponible;
 
@@ -248,6 +285,8 @@ export function calcularLiquidacionCompleta(
     totalItemsImponibles,
     gratificacionLegal,
     totalImponible,
+    diasVacacionesPeriodo,
+    montoVacaciones,
     itemsHaberesNoImponibles,
     totalNoImponible,
     totalHaberes,

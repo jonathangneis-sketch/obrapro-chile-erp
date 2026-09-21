@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Save, Calculator, User, DollarSign, CalendarDays, TrendingDown, Loader2, Plus, Trash2, Building2, Satellite, ShieldAlert } from "lucide-react";
+import { X, Save, Calculator, User, DollarSign, CalendarDays, TrendingDown, Loader2, Plus, Trash2, Building2, Satellite, ShieldAlert, Umbrella } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -18,6 +18,7 @@ import type { ItemLiquidacion, TipoItemLiquidacion } from "@/lib/domain/hr/items
 import type { EstadoLiquidacion } from "@/lib/domain/hr/remuneracionesTypes";
 import type { ResumenPeriodoAsistencia } from "@/lib/domain/hr/conciliacionJornada";
 import { rrhhApplicationService } from "@/lib/services/rrhhApplicationService";
+import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { indicadoresEconomicosService } from "@/lib/services/indicadoresEconomicosService";
 
 const fmt = (n: number) =>
@@ -71,6 +72,12 @@ export interface LiquidacionFormState {
   afiliadaCCAF: boolean;
   tasaCCAF: number;
   estado: EstadoLiquidacion;
+  /**
+   * Días de feriado legal (Art. 71 CT) del trabajador en el período.
+   * Se carga automáticamente desde la colección `vacaciones` al seleccionar
+   * un trabajador, pero puede ajustarse manualmente. 0 si no hubo vacaciones.
+   */
+  diasVacacionesPeriodo: number;
 }
 
 /** Filas de haberes no imponibles con las que parte un formulario nuevo — nombres reconocidos por `camposLegacyDesdeItems` para compatibilidad con lectores antiguos. */
@@ -173,6 +180,8 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
   // UF del día en que se apretaba el botón, no la del período, y la UTM del
   // impuesto único nunca se pasaba (siempre caía al fallback fijo del motor).
   const [indicadorPeriodo, setIndicadorPeriodo] = useState<{ uf: number; utm: number } | null>(null);
+  /** Vacaciones del trabajador en el período, cargadas desde Firestore al seleccionar trabajador+período. */
+  const [loadingVacaciones, setLoadingVacaciones] = useState(false);
 
   useEffect(() => setMounted(true), []);
 
@@ -188,16 +197,61 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
   }, [isOpen, form.periodo]);
   useEffect(() => {
     if (isOpen) {
-      setForm({ ...initialForm, diasTrabajados: 30, diasSinCotizar: 0, montoRebajado: false });
+      setForm({ ...initialForm, diasTrabajados: 30, diasSinCotizar: 0, montoRebajado: false, diasVacacionesPeriodo: initialForm.diasVacacionesPeriodo ?? 0 });
       // Cada apertura del modal parte sin sugerencia cargada: evita mostrar
       // el resultado de un trabajador/periodo distinto al recién seleccionado.
       setAsistenciaPeriodo(ASISTENCIA_PERIODO_INICIAL);
     }
   }, [isOpen, initialForm]);
 
+  /** Busca en la colección `vacaciones` las solicitudes aprobadas del trabajador en el período. */
+  const cargarVacacionesPeriodo = async (trabajadorId: string, periodo: string, orgId: string) => {
+    if (!trabajadorId || !periodo || !orgId) return;
+    setLoadingVacaciones(true);
+    try {
+      type VacRaw = { trabajadorId?: string; estado?: string; fechaInicio?: string; fechaFin?: string; diasSolicitados?: number; organizationId?: string };
+      const todas = await rrhhDocumentosApplicationService.listVacaciones<VacRaw>(orgId);
+      const [anio, mes] = periodo.split('-').map(Number);
+      const inicioMes = new Date(anio, mes - 1, 1);
+      const finMes = new Date(anio, mes, 0);
+
+      const aprobadas = todas.filter((v) => {
+        if (v.trabajadorId !== trabajadorId) return false;
+        if ((v.estado ?? '').toLowerCase() !== 'aprobado') return false;
+        // Verifica que la solicitud de vacaciones se traslape con el mes de la liquidación
+        if (!v.fechaInicio || !v.fechaFin) return false;
+        const inicio = new Date(v.fechaInicio);
+        const fin = new Date(v.fechaFin);
+        return inicio <= finMes && fin >= inicioMes;
+      });
+
+      const totalDias = aprobadas.reduce((acc, v) => {
+        // Si tiene `diasSolicitados` úsalo; si no, calcularlo por solapamiento real
+        if (v.diasSolicitados && v.diasSolicitados > 0) return acc + v.diasSolicitados;
+        const inicio = new Date(Math.max(new Date(v.fechaInicio!).getTime(), inicioMes.getTime()));
+        const fin = new Date(Math.min(new Date(v.fechaFin!).getTime(), finMes.getTime()));
+        const dias = Math.round((fin.getTime() - inicio.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+        return acc + Math.max(0, dias);
+      }, 0);
+
+      setForm((p) => ({ ...p, diasVacacionesPeriodo: totalDias }));
+    } catch (err) {
+      console.error('[LiquidacionFormModal] Error cargando vacaciones:', err);
+      // No bloquear el flujo — el usuario puede ingresar los días manualmente
+    } finally {
+      setLoadingVacaciones(false);
+    }
+  };
+
   const handleTrabajadorSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const t = trabajadores.find((x) => x.id === e.target.value);
-    if (t) setForm((p) => ({ ...p, trabajadorId: t.id, trabajadorNombre: t.nombre, rut: t.rut, sueldoBase: t.sueldoBase, afp: t.afp, isapre: t.isapre, tipoContrato: t.tipoContrato, proyectoId: t.proyectoId }));
+    if (t) {
+      setForm((p) => ({ ...p, trabajadorId: t.id, trabajadorNombre: t.nombre, rut: t.rut, sueldoBase: t.sueldoBase, afp: t.afp, isapre: t.isapre, tipoContrato: t.tipoContrato, proyectoId: t.proyectoId }));
+      // Cargar vacaciones aprobadas del nuevo trabajador para el período actual
+      if (organizationId) {
+        void cargarVacacionesPeriodo(t.id, form.periodo, organizationId);
+      }
+    }
     // Cambiar de trabajador invalida cualquier sugerencia de asistencia ya cargada.
     setAsistenciaPeriodo(ASISTENCIA_PERIODO_INICIAL);
   };
@@ -208,10 +262,16 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
       setForm((p) => ({ ...p, [name]: (e.target as HTMLInputElement).checked }));
       return;
     }
-    const nums = ["sueldoBase", "horasExtra", "diasTrabajados", "diasSinCotizar", "tasaMutualAdicional", "tasaCCAF"];
+    const nums = ["sueldoBase", "horasExtra", "diasTrabajados", "diasSinCotizar", "tasaMutualAdicional", "tasaCCAF", "diasVacacionesPeriodo"];
     setForm((p) => ({ ...p, [name]: nums.includes(name) ? Number(value) : value }));
     // Cambiar de periodo invalida la sugerencia: sería del mes equivocado.
-    if (name === "periodo") setAsistenciaPeriodo(ASISTENCIA_PERIODO_INICIAL);
+    if (name === "periodo") {
+      setAsistenciaPeriodo(ASISTENCIA_PERIODO_INICIAL);
+      // Recargar vacaciones del mismo trabajador en el nuevo período
+      if (form.trabajadorId && organizationId) {
+        void cargarVacacionesPeriodo(form.trabajadorId, value, organizationId);
+      }
+    }
   };
 
   /**
@@ -279,6 +339,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
     diasTrabajados: form.diasTrabajados,
     montosYaRebajados: form.montoRebajado,
     horasExtras: form.horasExtra,
+    diasVacacionesPeriodo: form.diasVacacionesPeriodo,
     itemsHaberesImponibles: form.itemsHaberesImponibles,
     itemsHaberesNoImponibles: form.itemsHaberesNoImponibles,
     itemsDescuentosAdicionales: form.itemsDescuentosAdicionales,
@@ -369,7 +430,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                       </div>
                     )}
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2 border-t border-[var(--border-subtle)]">
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-6 pt-2 border-t border-[var(--border-subtle)]">
                       <div className="space-y-2">
                         <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase flex items-center gap-1.5"><CalendarDays size={14}/> Días Trabajados</label>
                         <input type="number" name="diasTrabajados" min={1} max={30} value={form.diasTrabajados} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm font-bold outline-none focus:border-blue-500" />
@@ -378,10 +439,29 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                         <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase text-rose-500">Días sin cotizar</label>
                         <input type="number" name="diasSinCotizar" min={0} max={30} value={form.diasSinCotizar} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm font-bold outline-none focus:border-rose-500 text-rose-600" />
                       </div>
+                      <div className="space-y-2">
+                        <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase flex items-center gap-1.5">
+                          {loadingVacaciones ? <Loader2 size={13} className="animate-spin text-teal-500" /> : <Umbrella size={13} className="text-teal-500" />}
+                          Días Vacaciones <span className="text-[10px] normal-case font-normal text-[var(--text-muted)]">(Art. 71 CT)</span>
+                        </label>
+                        <input
+                          type="number"
+                          name="diasVacacionesPeriodo"
+                          min={0}
+                          max={30}
+                          value={form.diasVacacionesPeriodo}
+                          onChange={handleChange}
+                          title="Días de feriado legal aprobados en este período. Se carga automáticamente desde las vacaciones aprobadas. Art. 71 CT: goce de remuneración íntegra."
+                          className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2.5 text-sm font-bold outline-none focus:border-teal-500 text-teal-700 dark:text-teal-400"
+                        />
+                        {form.diasVacacionesPeriodo > 0 && (
+                          <p className="text-[10px] text-teal-600 font-semibold">{fmt(Math.round(form.sueldoBase / 30 * form.diasVacacionesPeriodo))} como haber no imponible</p>
+                        )}
+                      </div>
                       <div className="flex items-center">
                         <label className="flex items-center gap-2 cursor-pointer text-sm font-semibold text-[var(--text-primary)] mt-6">
                           <input type="checkbox" name="montoRebajado" checked={form.montoRebajado} onChange={handleChange} className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500" />
-                          Montos brutos ya rebajados a mano
+                          Montos brutos ya rebajados
                         </label>
                       </div>
                     </div>
@@ -390,6 +470,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
                         ⚠️ Alerta Legal: Los {form.diasSinCotizar} días sin cotizar obligan al ajuste de los topes imponibles.
                       </div>
                     )}
+
 
                     {form.trabajadorId && form.periodo && (
                       <div className="pt-3 border-t border-[var(--border-subtle)] space-y-3">

@@ -1,123 +1,76 @@
 import { NextRequest, NextResponse } from "next/server";
-import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
-import { createFlowPayment, flowConfigured } from "@/lib/services/flowService";
+import { stripe } from "@/lib/stripe";
+import { adminAuth } from "@/lib/firebaseAdmin";
+import { getClientIP, rateLimitedResponse } from "@/lib/security/apiAuth";
+import { checkRateLimitAsync, EXPORT_RATE_LIMIT } from "@/lib/security/rateLimit";
 import { PLANES } from "@/types/billing";
-import type { Plan } from "@/types/billing";
 
-/**
- * POST /api/billing/checkout
- *
- * Inicia una sesión de pago en Flow para suscribir una organización al plan Pro.
- * Requiere autenticación (idToken en body). Retorna la URL de redirección a Flow.
- *
- * Body: { idToken: string, plan: "pro" }
- */
-export async function POST(request: NextRequest) {
-  if (!flowConfigured()) {
-    return NextResponse.json(
-      {
-        error:
-          "Pasarela de pago no configurada. Configura FLOW_API_KEY y FLOW_SECRET_KEY.",
+export async function POST(req: NextRequest) {
+  const ip = getClientIP(req);
+  const rl = await checkRateLimitAsync(`checkout:${ip}`, EXPORT_RATE_LIMIT);
+  if (!rl.allowed) return rateLimitedResponse(Math.ceil(rl.resetIn / 1000));
+
+  try {
+    const body = await req.json();
+    const { token, plan, rut, razonSocial } = body;
+
+    // Aceptamos idToken o token para compatibilidad
+    const authToken = token || body.idToken;
+    const planId = plan || "pro";
+
+    if (!authToken) {
+      return NextResponse.json({ error: "Faltan datos requeridos (token)." }, { status: 400 });
+    }
+
+    const planConfig = PLANES.find((p) => p.id === planId);
+    if (!planConfig) {
+      return NextResponse.json({ error: "Plan inválido." }, { status: 400 });
+    }
+
+    // Verificar quién está comprando
+    const decodedToken = await adminAuth().verifyIdToken(authToken);
+    const uid = decodedToken.uid;
+    const email = decodedToken.email || "";
+
+    // Crear la sesión de Checkout
+    const origin = req.headers.get("origin") || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+
+    const session = await stripe.checkout.sessions.create({
+      payment_method_types: ["card"],
+      mode: "subscription",
+      customer_email: email,
+      metadata: {
+        uid, // El usuario que se va a volver Admin
+        rutEmpresa: rut || "",
+        razonSocial: razonSocial || "",
+        plan: planId
       },
-      { status: 503 },
-    );
-  }
-
-  let body: { idToken?: string; plan?: string };
-  try {
-    body = (await request.json()) as { idToken?: string; plan?: string };
-  } catch {
-    return NextResponse.json({ error: "Body inválido" }, { status: 400 });
-  }
-
-  const { idToken, plan = "pro" } = body;
-
-  if (!idToken) {
-    return NextResponse.json(
-      { error: "Token de sesión requerido" },
-      { status: 401 },
-    );
-  }
-
-  const planConfig = PLANES.find((p) => p.id === plan);
-  if (!planConfig || planConfig.precioCLP <= 0) {
-    return NextResponse.json(
-      { error: "Plan no válido para pago online" },
-      { status: 400 },
-    );
-  }
-
-  // Verificar token y obtener datos del usuario.
-  let uid: string;
-  let email: string;
-  let organizationId: string;
-  try {
-    const decoded = await adminAuth().verifyIdToken(idToken);
-    uid = decoded.uid;
-    email = decoded.email ?? "";
-    organizationId =
-      (decoded.organizationId as string | undefined) ?? `org_${uid}`;
-  } catch {
-    return NextResponse.json(
-      { error: "Token inválido o expirado" },
-      { status: 401 },
-    );
-  }
-
-  // Verificar que el usuario pertenece a la organización.
-  const orgSnap = await adminDb()
-    .collection("organizaciones")
-    .doc(organizationId)
-    .get();
-  if (!orgSnap.exists) {
-    return NextResponse.json(
-      { error: "Organización no encontrada" },
-      { status: 404 },
-    );
-  }
-
-  // Generar order ID único y reproducible para esta org + mes.
-  const now = new Date();
-  const periodo = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}`;
-  const commerceOrder = `OP-${organizationId.slice(-8)}-${periodo}-${Date.now()}`;
-
-  const origin =
-    request.headers.get("origin") ?? process.env.NEXT_PUBLIC_APP_URL ?? "";
-
-  try {
-    const payment = await createFlowPayment({
-      commerceOrder,
-      subject: `ObraPro ${planConfig.nombre} — ${periodo}`,
-      amount: planConfig.precioCLP,
-      email,
-      urlConfirmation: `${origin}/api/billing/webhook`,
-      urlReturn: `${origin}/dashboard/billing?status=pendiente`,
+      line_items: [
+        {
+          price_data: {
+            currency: "clp",
+            product_data: {
+              name: `ObraPro Chile - ${planConfig.nombre}`,
+              description: `Suscripción mensual al software ERP de construcción.`,
+            },
+            unit_amount: planConfig.precioCLP,
+            recurring: {
+              interval: "month",
+            },
+          },
+          quantity: 1,
+        },
+      ],
+      success_url: `${origin}/dashboard/billing?checkout_success=true&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${origin}/unirse?checkout_canceled=true`,
     });
 
-    // Guardar la orden pendiente para verificarla en el webhook.
-    await adminDb()
-      .collection("billing_orders")
-      .doc(commerceOrder)
-      .set({
-        commerceOrder,
-        orgId: organizationId,
-        uid,
-        plan: plan as Plan,
-        amount: planConfig.precioCLP,
-        flowToken: payment.token,
-        estado: "pending",
-        creadoEn: new Date().toISOString(),
-      });
-
-    return NextResponse.json({
-      redirectUrl: payment.redirectUrl,
-      token: payment.token,
-    });
-  } catch (error) {
-    console.error("[billing/checkout] Error Flow:", error);
+    return NextResponse.json({ url: session.url, redirectUrl: session.url });
+  } catch (error: any) {
+    console.error("Error creating Stripe checkout session:", error);
     return NextResponse.json(
-      { error: "Error al iniciar el pago. Intenta nuevamente." },
-      { status: 502 },
+      { error: "No se pudo crear la sesión de pago con Stripe." },
+      { status: 500 }
     );
   }
 }

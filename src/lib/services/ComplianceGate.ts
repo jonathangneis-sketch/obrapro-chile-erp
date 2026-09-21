@@ -343,6 +343,8 @@ export async function registrarEventoLiquidacion(params: {
       partidaId,
       costoEmpresa: liquidacion.costoEmpleador?.costoTotalEmpleador ?? liquidacion.totalHaberes,
       liquido: liquidacion.alcanceLiquido,
+      previredTrabajador: (liquidacion.descuentoAFP?.monto || 0) + (liquidacion.descuentoSalud?.monto || 0) + (liquidacion.descuentoSeguroCesantia || 0),
+      previredEmpleador: liquidacion.costoEmpleador ? (liquidacion.costoEmpleador.sis + liquidacion.costoEmpleador.mutual + liquidacion.costoEmpleador.afcEmpleador + liquidacion.costoEmpleador.ccaf) : 0,
     }, {
       tenantId: organizationId,
       obraId: liquidacion.proyectoId,

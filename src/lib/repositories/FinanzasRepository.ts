@@ -42,6 +42,10 @@ export interface FacturaFinanzas {
   fechaPago?: string;
   /** Discriminador de colección origen (solo en CxC) */
   _fuente?: "finanzas_facturacion" | "cuentas_por_cobrar";
+  /**
+   * URL del DTE (PDF o XML) adjunto
+   */
+  archivoURL?: string;
 }
 
 export interface FacturaCxC extends FacturaFinanzas {

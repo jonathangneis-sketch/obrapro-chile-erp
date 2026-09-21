@@ -12,6 +12,7 @@ import LiquidacionFormModal, {
   itemsNoImponiblesPorDefecto,
 } from "@/components/rrhh/LiquidacionFormModal";
 import { useProGate } from "@/hooks/useProGate";
+import ImportarCSVLiquidacionesModal, { type DatoVariableCSV } from "@/components/rrhh/ImportarCSVLiquidacionesModal";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { HRRepository } from "@/lib/repositories/HRRepository";
 import type { LiquidacionSueldo, EstadoLiquidacion } from "@/lib/domain/hr/remuneracionesTypes";
@@ -28,7 +29,7 @@ import {
 } from "@/lib/domain/hr/liquidacionEngine";
 import { indicadoresEconomicosService } from "@/lib/services/indicadoresEconomicosService";
 import { registrarEventoLiquidacion } from "@/lib/services/ComplianceGate";
-import { Plus, Search, FileText, CheckCircle2, DollarSign, Download, Upload, Filter, AlertTriangle, X, CheckCircle, Users, Send } from "lucide-react";
+import { Plus, Search, FileText, CheckCircle2, DollarSign, Download, Upload, Filter, AlertTriangle, X, CheckCircle, Users, Send, Lock, Unlock } from "lucide-react";
 
 const hrRepo = new HRRepository();
 
@@ -141,6 +142,9 @@ function construirPayloadLiquidacion(params: {
     tasaMutualAdicional: params.tasaMutualAdicional,
     afiliadaCCAF: params.afiliadaCCAF,
     estado: params.estado,
+    // Snapshot de vacaciones — trazabilidad del día legal (Art. 71 CT)
+    diasVacacionesPeriodo: resultado.diasVacacionesPeriodo > 0 ? resultado.diasVacacionesPeriodo : undefined,
+    montoVacaciones: resultado.montoVacaciones > 0 ? resultado.montoVacaciones : undefined,
   };
 }
 
@@ -293,10 +297,34 @@ function LiquidacionesInner() {
   const [saving, setSaving] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [showPreCierre, setShowPreCierre] = useState(false);
+  const [showImportCSV, setShowImportCSV] = useState(false);
   const [filtroPeriodo, setFiltroPeriodo] = useState(() => new Date().toISOString().slice(0,7)); // YYYY-MM
   const [filtroEstado, setFiltroEstado] = useState<EstadoLiquidacion | "todas">("todas");
   const [search, setSearch] = useState("");
   const [exporting, setExporting] = useState<string | null>(null);
+  const [periodoCerrado, setPeriodoCerrado] = useState(false);
+
+  useEffect(() => {
+    let cancel = false;
+    if (sesion?.organizationId && filtroPeriodo) {
+      hrRepo.isPeriodoCerrado(sesion.organizationId, filtroPeriodo).then((isClosed) => {
+        if (!cancel) setPeriodoCerrado(isClosed);
+      });
+    }
+    return () => { cancel = true; };
+  }, [sesion?.organizationId, filtroPeriodo]);
+
+  const handleToggleCierrePeriodo = async () => {
+    if (!sesion?.organizationId || !user) return;
+    try {
+      const nuevoCerrado = !periodoCerrado;
+      await hrRepo.toggleCierrePeriodo(filtroPeriodo, nuevoCerrado, user);
+      setPeriodoCerrado(nuevoCerrado);
+      toast.success(nuevoCerrado ? "Período cerrado exitosamente" : "Período reabierto exitosamente");
+    } catch (err: any) {
+      toast.error("Error al cambiar estado del período: " + err.message);
+    }
+  };
 
   const [emitiendo, setEmitiendo] = useState<string | null>(null);
 
@@ -432,6 +460,7 @@ function LiquidacionesInner() {
     itemsHaberesImponibles: [], itemsHaberesNoImponibles: itemsNoImponiblesPorDefecto(), itemsDescuentosAdicionales: [],
     tasaMutualAdicional: TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL, afiliadaCCAF: false, tasaCCAF: 0,
     estado: "borrador" as EstadoLiquidacion,
+    diasVacacionesPeriodo: 0,
   };
   const [form, setForm] = useState(emptyForm);
 
@@ -473,7 +502,7 @@ function LiquidacionesInner() {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void fetchData(); }, [fetchData]);
 
-  const handleSaveModal = async (formData: LiquidacionFormState, calcData: CalcLiquidacion, tasaAFPInfoParam: TasaAFP | null) => {
+  const handleSaveModal = async (formData: LiquidacionFormState, calcData: CalcLiquidacion, tasaAFPInfoParam: TasaAFP | null, _tasaCesantia?: number) => {
     if (!sesion?.organizationId || !formData.trabajadorId || !user || !tasaAFPInfoParam) return;
     setSaving(true);
     try {
@@ -621,6 +650,101 @@ function LiquidacionesInner() {
     setSaving(false);
   };
 
+  const handleImportarCSV = async (filas: DatoVariableCSV[]) => {
+    if (!sesion?.organizationId || !user) return;
+    setSaving(true);
+    const toastId = toast.loading(`Calculando liquidaciones masivas desde CSV para ${filas.length} trabajadores...`);
+
+    if (!valorUF) {
+      toast.error("No se puede importar: UF del día no disponible.", { id: toastId });
+      setSaving(false);
+      return;
+    }
+
+    const uf = valorUF;
+    const organizationId = sesion.organizationId;
+    const fallidos: { trabajador: string; motivo: string }[] = [];
+    let count = 0;
+
+    for (const fila of filas) {
+      const t = fila.trabajador;
+      try {
+        const tasaInfo = getTasaAFP(t.afp);
+        if (!tasaInfo) {
+          fallidos.push({ trabajador: t.nombre, motivo: "AFP no reconocida o sin definir" });
+          continue;
+        }
+
+        const itemsHaberesImponibles: import("@/lib/domain/hr/itemsLiquidacion").ItemLiquidacion[] = fila.bonoImponible > 0 
+          ? [{ id: `bono-imp-${t.id}`, tipo: "haber_imponible" as const, concepto: "Bono Imponible", monto: fila.bonoImponible }] 
+          : [];
+          
+        const itemsHaberesNoImponibles: import("@/lib/domain/hr/itemsLiquidacion").ItemLiquidacion[] = [];
+        if (fila.colacion > 0) itemsHaberesNoImponibles.push({ id: `col-${t.id}`, tipo: "haber_no_imponible" as const, concepto: "Asignación de Colación", monto: fila.colacion });
+        if (fila.movilizacion > 0) itemsHaberesNoImponibles.push({ id: `mov-${t.id}`, tipo: "haber_no_imponible" as const, concepto: "Asignación de Movilización", monto: fila.movilizacion });
+        if (fila.viaticos > 0) itemsHaberesNoImponibles.push({ id: `via-${t.id}`, tipo: "haber_no_imponible" as const, concepto: "Viáticos", monto: fila.viaticos });
+
+        const itemsDescuentosAdicionales: import("@/lib/domain/hr/itemsLiquidacion").ItemLiquidacion[] = fila.otrosDescuentos > 0 
+          ? [{ id: `desc-${t.id}`, tipo: "descuento" as const, concepto: "Otros Descuentos", monto: fila.otrosDescuentos }]
+          : [];
+
+        const resultado = calcularLiquidacionCompleta({
+          sueldoBase: t.sueldoBase,
+          diasTrabajados: fila.diasTrabajados,
+          horasExtras: fila.horasExtras,
+          itemsHaberesImponibles,
+          itemsHaberesNoImponibles,
+          itemsDescuentosAdicionales,
+          tasaAFP: tasaInfo,
+          tipoContrato: t.tipoContrato,
+          valorUF: uf,
+          utmVigente: utmVigente ?? undefined,
+          tasaMutualAdicional: TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL,
+        });
+
+        const payload = construirPayloadLiquidacion({
+          trabajadorId: t.id,
+          trabajadorNombre: t.nombre,
+          trabajadorRut: t.rut,
+          tipoContrato: t.tipoContrato,
+          periodo: filtroPeriodo,
+          estado: "borrador",
+          sueldoBaseInput: t.sueldoBase,
+          resultado,
+          tasaMutualAdicional: TASA_MUTUAL_ADICIONAL_CONSTRUCCION_REFERENCIAL,
+          afiliadaCCAF: false,
+          diasTrabajados: fila.diasTrabajados,
+          proyectoId: t.proyectoId,
+          institucionSalud: t.isapre,
+        });
+
+        const saved = await hrRepo.saveLiquidacion(payload, user);
+        count++;
+
+        try {
+          await registrarEventoLiquidacion({ liquidacion: saved, organizationId, userId: user.uid });
+        } catch (eventoErr) {
+          console.error(`[Liquidaciones] Fallo evento para ${t.nombre}:`, eventoErr);
+        }
+      } catch (err) {
+        console.error(`[Liquidaciones] Fallo CSV para ${t.nombre}:`, err);
+        fallidos.push({ trabajador: t.nombre, motivo: err instanceof Error ? err.message : "Error desconocido" });
+      }
+    }
+
+    if (fallidos.length === 0) {
+      toast.success(`Importación completada. ${count} liquidaciones generadas.`, { id: toastId });
+    } else if (count > 0) {
+      toast.warning(`Importación parcial: ${count} generadas, ${fallidos.length} fallaron.`, { id: toastId, duration: 10000 });
+    } else {
+      toast.error(`Falló importación: 0 generadas, ${fallidos.length} errores.`, { id: toastId });
+    }
+    
+    setShowImportCSV(false);
+    void fetchData();
+    setSaving(false);
+  };
+
   const filtered = items.filter((it) => {
     const matchSearch = it.trabajadorNombre.toLowerCase().includes(search.toLowerCase()) || it.trabajadorRut.includes(search);
     const matchPeriod = filtroPeriodo ? it.periodo === filtroPeriodo : true;
@@ -645,13 +769,13 @@ function LiquidacionesInner() {
           <p className="text-[14px] text-[var(--text-secondary)] mt-1 font-medium">Cálculo y archivo de liquidaciones · Normativa laboral chilena</p>
         </div>
         <div className="flex gap-3">
-          <button onClick={() => requirePro(() => toast("Próximamente..."), "pro")} className="flex items-center gap-2 bg-[var(--bg-elevated)] hover:bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[13px] font-bold shadow-sm transition-all">
+          <button disabled={periodoCerrado} onClick={() => requirePro(() => setShowImportCSV(true), "pro")} className="flex items-center gap-2 bg-[var(--bg-elevated)] hover:bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-[13px] font-bold shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed">
             <Upload size={16} /> Importar CSV
           </button>
-          <button onClick={() => requirePro(() => setShowPreCierre(true), "pro")} className="flex items-center gap-2 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 hover:bg-blue-200 dark:hover:bg-blue-900/50 rounded-xl px-4 py-2.5 text-[13px] font-bold shadow-sm transition-all">
+          <button disabled={periodoCerrado} onClick={() => requirePro(() => setShowPreCierre(true), "pro")} className="flex items-center gap-2 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 hover:bg-blue-200 dark:hover:bg-blue-900/50 rounded-xl px-4 py-2.5 text-[13px] font-bold shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed">
             <CheckCircle2 size={16} /> Pre-cierre
           </button>
-          <button onClick={() => { setShowModal(true); setForm(emptyForm); }} className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 py-2.5 text-[13px] font-bold shadow-[0_4px_12px_rgba(37,99,235,0.3)] transition-all">
+          <button disabled={periodoCerrado} onClick={() => { setShowModal(true); setForm(emptyForm); }} className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 py-2.5 text-[13px] font-bold shadow-[0_4px_12px_rgba(37,99,235,0.3)] transition-all disabled:opacity-50 disabled:cursor-not-allowed">
             <Plus size={16} strokeWidth={2.5} /> Nueva Liquidación
           </button>
         </div>
@@ -664,6 +788,17 @@ function LiquidacionesInner() {
             <Filter size={14} className="text-[var(--text-muted)]"/>
             <input type="month" value={filtroPeriodo} onChange={e => setFiltroPeriodo(e.target.value)} className="bg-transparent text-sm font-bold text-[var(--text-primary)] outline-none" />
           </div>
+          <button 
+            onClick={() => requirePro(handleToggleCierrePeriodo, "pro")}
+            className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-[13px] font-bold transition-all ${
+              periodoCerrado 
+                ? "bg-rose-500/10 text-rose-600 border-rose-500/30 hover:bg-rose-500/20" 
+                : "bg-emerald-500/10 text-emerald-600 border-emerald-500/30 hover:bg-emerald-500/20"
+            }`}
+          >
+            {periodoCerrado ? <Lock size={14} /> : <Unlock size={14} />}
+            {periodoCerrado ? "Período Cerrado" : "Período Abierto"}
+          </button>
           <div className="flex items-center gap-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] px-3 py-2 rounded-xl">
             <select value={filtroEstado} onChange={e => setFiltroEstado(e.target.value as any)} className="bg-transparent text-sm font-bold text-[var(--text-primary)] outline-none appearance-none pr-2">
               <option value="todas">Estado: Todas</option>
@@ -694,8 +829,8 @@ function LiquidacionesInner() {
           <h3 className="text-lg font-bold text-[var(--text-primary)] mb-2">Comienza emitiendo la primera liquidación del mes</h3>
           <p className="text-sm text-[var(--text-secondary)] mb-6 max-w-md mx-auto">Inicia generando la nómina de {filtroPeriodo} manualmente, importa el histórico o haz un pre-cierre para calcular a todos los trabajadores de una vez.</p>
           <div className="flex justify-center gap-3">
-            <button onClick={() => { setShowModal(true); setForm({...emptyForm, periodo: filtroPeriodo}); }} className="px-6 py-2.5 text-sm font-bold bg-[var(--primary)] text-white rounded-xl hover:bg-blue-600 shadow-md">Nueva liquidación</button>
-            <button onClick={() => requirePro(() => setShowPreCierre(true), "pro")} className="px-6 py-2.5 text-sm font-bold bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-xl hover:bg-[var(--bg-surface)]">Pre-cierre mensual</button>
+            <button disabled={periodoCerrado} onClick={() => { setShowModal(true); setForm({...emptyForm, periodo: filtroPeriodo}); }} className="px-6 py-2.5 text-sm font-bold bg-[var(--primary)] text-white rounded-xl hover:bg-blue-600 shadow-md disabled:opacity-50 disabled:cursor-not-allowed">Nueva liquidación</button>
+            <button disabled={periodoCerrado} onClick={() => requirePro(() => setShowPreCierre(true), "pro")} className="px-6 py-2.5 text-sm font-bold bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-xl hover:bg-[var(--bg-surface)] disabled:opacity-50 disabled:cursor-not-allowed">Pre-cierre mensual</button>
           </div>
         </motion.div>
       ) : (
@@ -731,7 +866,7 @@ function LiquidacionesInner() {
                       <div className="flex items-center justify-end gap-2">
                         <button
                           onClick={() => requirePro(() => handleEmitir(item), "pro")}
-                          disabled={emitiendo === item.id || Boolean(item.firmadaEn)}
+                          disabled={emitiendo === item.id || Boolean(item.firmadaEn) || periodoCerrado}
                           title={
                             item.firmadaEn
                               ? "Ya firmada por el trabajador: para corregir, emite un documento nuevo"
@@ -766,6 +901,7 @@ function LiquidacionesInner() {
 
       <LiquidacionFormModal isOpen={showModal} onClose={() => setShowModal(false)} onSave={handleSaveModal} trabajadores={trabajadores} valorUF={valorUF} initialForm={form} saving={saving} organizationId={sesion?.organizationId} />
       <PreCierreModal isOpen={showPreCierre} onClose={() => setShowPreCierre(false)} trabajadores={trabajadores} liquidacionesEnMes={liquidacionesEnFiltro} onCerrarNomina={handleCerrarNomina} saving={saving} />
+      <ImportarCSVLiquidacionesModal isOpen={showImportCSV} onClose={() => setShowImportCSV(false)} trabajadores={trabajadores} onImportar={handleImportarCSV} saving={saving} />
     </div>
   );
 }

@@ -153,6 +153,28 @@ export default function OnboardingPage() {
     try {
       setLoading(true);
       const idToken = await user.getIdToken();
+
+      if (plan.precioCLP > 0) {
+        // Redirigir a checkout de Stripe para planes de pago (Frente B)
+        const res = await fetch("/api/billing/checkout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            token: idToken,
+            plan: planKey,
+            razonSocial: nombreOrg,
+            rut: "Por definir"
+          })
+        });
+        const data = await res.json();
+        if (data.redirectUrl) {
+           window.location.assign(data.redirectUrl);
+           return; 
+        } else {
+           throw new Error(data.error || "No se pudo iniciar el checkout.");
+        }
+      }
+
       await createWorkspaceAction(idToken, {
         nombreOrg,
         actor,
@@ -171,7 +193,6 @@ export default function OnboardingPage() {
       window.location.href = "/dashboard";
     } catch (error) {
       toast.error("Error al crear la organización. Por favor reintenta.");
-    } finally {
       setLoading(false);
     }
   };

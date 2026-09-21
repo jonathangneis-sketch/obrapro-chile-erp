@@ -268,6 +268,19 @@ export interface LiquidacionSueldo {
   /** ISO-8601 — cuándo se emitió el PDF oficial (transición borrador → emitida). */
   emitidaEn?: string;
 
+  /**
+   * Días de feriado legal (Art. 71 CT) que el trabajador tomó en este período.
+   * 0 cuando no hubo vacaciones. Snapshot trazable: si el registro de vacaciones
+   * se modifica después de emitir la liquidación, el dato aquí no muta.
+   */
+  diasVacacionesPeriodo?: number;
+  /**
+   * Monto pagado por concepto de feriado legal = sueldoPactado / 30 × días.
+   * Incluido en `totalNoImponible` y visible en el ítem "Feriado Legal" de
+   * `itemsHaberesNoImponibles`. Ausente en liquidaciones anteriores a esta versión.
+   */
+  montoVacaciones?: number;
+
   /** Multi-tenancy — inyectado server-side por HRRepository, nunca por el cliente. */
   organizationId: string;
   /** ISO-8601 — fecha de generación/emisión de la liquidación. */

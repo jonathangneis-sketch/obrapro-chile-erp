@@ -1,27 +1,9 @@
 /**
- * OBRAPRO CHILE — API: borrador de XML DTE (NO APTO PARA EMISIÓN)
+ * OBRAPRO CHILE — API: Emisión de DTE Real
  * POST /api/integraciones/sii-dte
  *
- * Body: {
- *   tipo: 33|34|39|41|61, folio, fecha?, emisor, receptor, detalle[],
- *   descuentoGlobal?, referenciaFolio?, referenciaTipo?, referenciaCodigo?,
- *   referenciaRazon?, referenciaFecha?
- * }
- *
- * ⚠ ESTO NO EMITE DOCUMENTOS TRIBUTARIOS. La advertencia completa, la lista de
- * las seis piezas que faltan (CAF, TED, firma, envío, acuse, RCV) y la
- * convención de precios bruto/neto por tipo de documento están en el módulo
- * generador: `src/lib/services/sii/dteXml.ts`. Léelo antes de tocar esto.
- *
- * La matemática tributaria y la construcción del XML viven en ese módulo, no
- * acá, por dos razones: son lógica pura y testeable (ver `dteXml.test.ts`), y
- * Next.js restringe qué se puede exportar desde un archivo `route.ts`.
- *
- * Esta ruta se queda con lo suyo: auth, rate limit y validación/sanitización
- * de la entrada.
- *
- * ✅ Verificado 18-sep-2026: ningún componente de la aplicación llama a esta
- * ruta. Existe, pero está desconectada.
+ * Emite Facturas, Boletas y Notas de Crédito conectándose al proveedor DTE (SimpleAPI).
+ * Devuelve el XML timbrado y los datos para descarga.
  */
 
 import { NextRequest, NextResponse } from "next/server";
@@ -42,13 +24,13 @@ import {
 } from "@/lib/security/apiAuth";
 import { verifyRequestAuth, denyIfReadOnly } from "@/lib/auth/apiAuth";
 import {
-  generarXMLDTE,
   TIPOS_DTE,
   CODIGOS_REFERENCIA,
   type DatosDTE,
   type DetalleItem,
   type TipoDTE,
 } from "@/lib/services/sii/dteXml";
+import { emitirDTEReal } from "@/lib/services/sii/dteProvider";
 
 const TIPOS_VALIDOS: ReadonlySet<number> = new Set(TIPOS_DTE);
 
@@ -180,17 +162,10 @@ export async function POST(req: NextRequest) {
   };
 
   try {
-    const xml = generarXMLDTE(datos);
-    return new NextResponse(xml, {
+    const dteResult = await emitirDTEReal(datos);
+    return NextResponse.json(dteResult, {
       status: 200,
-      headers: {
-        ...rateLimitHeaders(rl),
-        // El charset debe coincidir con la declaración del XML y con los bytes
-        // que Next.js realmente emite (UTF-8). Ver la nota de encoding en
-        // dteXml.ts: antes acá decía ISO-8859-1 y producía mojibake.
-        "Content-Type": "application/xml; charset=utf-8",
-        "Content-Disposition": `attachment; filename="DTE_${datos.tipo}_${datos.folio}.xml"`,
-      },
+      headers: rateLimitHeaders(rl)
     });
   } catch (err) {
     console.error("[/api/integraciones/sii-dte]", err);

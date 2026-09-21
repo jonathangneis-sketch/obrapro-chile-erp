@@ -1,16 +1,14 @@
 /**
  * POST /api/portal/finiquitos/[id]/firmar
  *
- * Registra el "recibí conforme" del trabajador sobre su finiquito (firma
- * electrónica simple: identidad autenticada + fecha + IP, Ley 19.799) —
- * mismo patrón exacto que `/api/portal/liquidaciones/[id]/firmar/route.ts`.
+ * Registra el "recibí conforme" del trabajador sobre su finiquito de trabajo
+ * (firma electrónica simple: identidad autenticada + fecha + IP, Ley
+ * 19.799) — mismo patrón exacto que
+ * `/api/portal/liquidaciones/[id]/firmar/route.ts`.
  *
- * La fecha y la IP las pone el SERVIDOR, nunca el cliente.
- *
- * ⚠ Esto NO reemplaza la ratificación ante ministro de fe que exige el Art.
- * 177 CT cuando el finiquito da derecho a indemnización — ver la nota en
- * `DocumentosLaboralesAdminRepository.firmarFiniquito`. La UI del portal
- * debe dejar esa salvedad explícita al trabajador.
+ * La fecha y la IP las pone el SERVIDOR, nunca el cliente. Solo se puede
+ * firmar un finiquito que ya salió de "borrador": uno en borrador es trabajo
+ * interno de RRHH que todavía puede cambiar.
  *
  * Exige además el PIN de Firma Electrónica del trabajador (ver
  * `@/lib/auth/pinFirma`), verificado server-side — no comparado en el
@@ -62,6 +60,7 @@ export async function POST(
       return NextResponse.json({ error: "Documento no encontrado." }, { status: 404 });
     }
 
+
     const firmadaEn = new Date().toISOString();
     const firmaIp = getClientIp(request);
 
@@ -79,12 +78,18 @@ export async function POST(
           { status: 409 },
         );
       }
+      if (resultado.motivo === "no_disponible_para_firma") {
+        return NextResponse.json(
+          { error: "Este finiquito todavía no está disponible para firma." },
+          { status: 409 },
+        );
+      }
       return NextResponse.json({ error: "Documento no encontrado." }, { status: 404 });
     }
 
     await registrarAuditoria({
       organizationId: sesion.organizationId,
-      entidad: "finiquito",
+      entidad: "finiquito_trabajo",
       entidadId: id,
       accion: "firmado_por_trabajador",
       realizadoPor: sesion.uid,

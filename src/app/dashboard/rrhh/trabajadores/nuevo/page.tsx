@@ -1,22 +1,58 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/navigation";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
-import { ChevronLeft, Save, UserPlus, Briefcase, FileText, Loader2, Phone, CreditCard, HeartPulse } from "lucide-react";
+import { Save, UserPlus, Briefcase, FileText, Loader2, Phone, CreditCard, HeartPulse, Building2 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { Timestamp } from "firebase/firestore";
 import { BackLink } from "@/components/kernel/BackLink";
 import { validarRut, formatearRut } from "@/lib/utils";
+import { ProyectoRepository } from "@/lib/repositories/ProyectoRepository";
+import type { Proyecto } from "@/lib/domain/proyectos/models";
+
+// ── Catálogos previsionales Chile 2025 ─────────────────────────────────────
+const AFPS = [
+  { value: "capital",   label: "AFP Capital",    tasa: 11.44 },
+  { value: "cuprum",    label: "AFP Cuprum",     tasa: 11.44 },
+  { value: "habitat",   label: "AFP Habitat",    tasa: 11.27 },
+  { value: "modelo",    label: "AFP Modelo",     tasa: 10.58 },
+  { value: "planvital", label: "AFP PlanVital",  tasa: 11.16 },
+  { value: "provida",   label: "AFP ProVida",    tasa: 11.45 },
+  { value: "uno",       label: "AFP Uno",        tasa: 10.65 },
+];
+
+const ISAPRES = [
+  { value: "banmedica",  label: "Banmédica" },
+  { value: "colmena",    label: "Colmena" },
+  { value: "consalud",   label: "Consalud" },
+  { value: "cruzblanca", label: "Cruz Blanca" },
+  { value: "mas_vida",   label: "Más Vida" },
+  { value: "nueva_mas_vida", label: "Nueva Más Vida" },
+  { value: "esencial",   label: "Esencial" },
+];
+
+const BANCOS = [
+  "BancoEstado", "Banco de Chile", "Santander", "BCI", "Scotiabank",
+  "BICE", "Itaú", "Security", "Ripley", "Falabella",
+  "Coopeuch", "Tenpo", "MACH",
+];
 
 export default function NuevoTrabajadorPage() {
   const { sesion } = useAuth();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [proyectos, setProyectos] = useState<Proyecto[]>([]);
 
-  // Form State super completo
+  useEffect(() => {
+    ProyectoRepository.getAll().then(setProyectos).catch(() => {
+      // No bloqueante — el campo de proyecto es opcional
+    });
+  }, []);
+
+  // Form State completo
   const [formData, setFormData] = useState({
     // Identificación
     rut: "", nombres: "", apellidos: "",
@@ -33,10 +69,12 @@ export default function NuevoTrabajadorPage() {
     cargoId: "", tipoContrato: "indefinido" as any, sueldoBase: "",
     colacion: "0", movilizacion: "0",
     fechaIngreso: new Date().toISOString().split("T")[0], estado: "activo" as any,
+    proyectoId: "", // 🔧 FIX: asignación a obra para Dotación en Terreno
     
     // Previsión e Instituciones
     afp: "habitat", prevision: "fonasa", mutual: "achs",
-    planSalud: "No tiene plan de salud", valorPlanSalud: "0.00000000",
+    nombreIsapre: "",          // solo cuando prevision === "isapre"
+    valorPlanSalud: "0",
     numeroCargas: "0",
     
     // Bancario
@@ -69,6 +107,22 @@ export default function NuevoTrabajadorPage() {
 
     try {
       setLoading(true);
+
+      // 🔧 FIX #2: Validación de RUT duplicado — evita crear el mismo trabajador dos veces
+      const trabajadoresExistentes = await rrhhDocumentosApplicationService.listTrabajadores(sesion.organizationId);
+      const rutNormalizado = formData.rut.trim().toLowerCase();
+      const duplicado = trabajadoresExistentes.find(
+        (t) => t.rut?.trim().toLowerCase() === rutNormalizado
+      );
+      if (duplicado) {
+        toast.error("RUT ya registrado", {
+          description: `${duplicado.nombres} ${duplicado.apellidos} ya existe con este RUT. Busca su ficha en el directorio.`,
+        });
+        setLoading(false);
+        return;
+      }
+
+      const afpSeleccionada = AFPS.find((a) => a.value === formData.afp);
       const dataToSave = {
         rut: formData.rut,
         nombres: formData.nombres,
@@ -104,11 +158,14 @@ export default function NuevoTrabajadorPage() {
         estado: formData.estado,
 
         afp: formData.afp,
+        tasaAfp: afpSeleccionada?.tasa ?? 11.27, // tasa vigente 2025
         prevision: formData.prevision,
         mutual: formData.mutual,
-        planSalud: formData.planSalud,
+        // Si es Isapre, guardamos nombre de la institución; si es Fonasa, vacío
+        planSalud: formData.prevision === "isapre" ? (formData.nombreIsapre || "Isapre") : "Fonasa",
         valorPlanSalud: Number(formData.valorPlanSalud) || 0,
         asignacionFamiliar: { tramo: "NO", numeroCargas: Number(formData.numeroCargas) || 0 },
+        proyectoId: formData.proyectoId || null, // 🔧 FIX #3: asignación a obra
 
         datosBancarios: {
           banco: formData.banco,
@@ -296,6 +353,25 @@ export default function NuevoTrabajadorPage() {
                 <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Bono Movilización ($)</label>
                 <input type="number" name="movilizacion" placeholder="0" value={formData.movilizacion} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors" />
               </div>
+
+              {/* 🔧 FIX #3: Asignación a proyecto/obra — activa el contador de Dotación en Terreno */}
+              <div className="md:col-span-4">
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">
+                  <Building2 size={12} className="inline mr-1" />
+                  Obra / Proyecto Asignado <span className="text-[var(--text-muted)] font-normal">(opcional)</span>
+                </label>
+                <select
+                  name="proyectoId"
+                  value={formData.proyectoId}
+                  onChange={handleChange}
+                  className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors appearance-none"
+                >
+                  <option value="">Sin asignación a obra específica</option>
+                  {proyectos.map((p) => (
+                    <option key={p.id} value={p.id}>{p.nombre}</option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
 
@@ -309,7 +385,10 @@ export default function NuevoTrabajadorPage() {
               <div className="p-6 space-y-4">
                 <div>
                   <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Banco</label>
-                  <input type="text" name="banco" placeholder="Tenpo, BancoEstado..." value={formData.banco} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors" />
+                  <select name="banco" value={formData.banco} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors appearance-none">
+                    <option value="">Seleccionar banco…</option>
+                    {BANCOS.map((b) => <option key={b} value={b}>{b}</option>)}
+                  </select>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Tipo de Cuenta</label>
@@ -333,28 +412,49 @@ export default function NuevoTrabajadorPage() {
                 <h2 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">5. Previsión y Salud</h2>
               </div>
               <div className="p-6 grid grid-cols-2 gap-4">
+
+                {/* 🔧 FIX #1: AFP con tasa vigente 2025 visible */}
                 <div>
                   <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">AFP</label>
                   <select name="afp" value={formData.afp} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors appearance-none">
-                    <option value="modelo">Modelo</option><option value="habitat">Habitat</option>
-                    <option value="provida">ProVida</option><option value="capital">Capital</option>
-                    <option value="cuprum">Cuprum</option><option value="uno">Uno</option>
+                    {AFPS.map((a) => (
+                      <option key={a.value} value={a.value}>{a.label} ({a.tasa}%)</option>
+                    ))}
                   </select>
+                  <p className="text-[10px] text-[var(--text-muted)] mt-1">
+                    Tasa cotización: {AFPS.find(a => a.value === formData.afp)?.tasa ?? "—"}% + SIS empleador
+                  </p>
                 </div>
+
+                {/* 🔧 FIX #1: Salud — Fonasa o selector de Isapre real */}
                 <div>
-                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Salud</label>
+                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Sistema de Salud</label>
                   <select name="prevision" value={formData.prevision} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors appearance-none">
-                    <option value="fonasa">Fonasa</option><option value="isapre">Isapre</option>
+                    <option value="fonasa">Fonasa (7% del sueldo imponible)</option>
+                    <option value="isapre">Isapre (cotización pactada)</option>
                   </select>
                 </div>
-                <div className="col-span-2">
-                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Plan de Salud</label>
-                  <input type="text" name="planSalud" placeholder="No tiene plan de salud" value={formData.planSalud} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors" />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Valor plan</label>
-                  <input type="text" name="valorPlanSalud" placeholder="0.00000000" value={formData.valorPlanSalud} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors" />
-                </div>
+
+                {/* Selector de Isapre — aparece solo si elige Isapre */}
+                {formData.prevision === "isapre" && (
+                  <div className="col-span-2">
+                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Isapre</label>
+                    <select name="nombreIsapre" value={formData.nombreIsapre} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors appearance-none">
+                      <option value="">Seleccionar Isapre…</option>
+                      {ISAPRES.map((i) => <option key={i.value} value={i.value}>{i.label}</option>)}
+                    </select>
+                  </div>
+                )}
+
+                {/* Valor del plan solo relevante en Isapre */}
+                {formData.prevision === "isapre" && (
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Valor cotización pactada ($)</label>
+                    <input type="number" name="valorPlanSalud" placeholder="0" value={formData.valorPlanSalud} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors" />
+                    <p className="text-[10px] text-[var(--text-muted)] mt-1">Monto mensual que el trabajador paga a la Isapre</p>
+                  </div>
+                )}
+
                 <div>
                   <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">Cargas Familiares</label>
                   <input type="number" name="numeroCargas" value={formData.numeroCargas} onChange={handleChange} className="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-4 py-2 text-sm focus:border-blue-500 transition-colors" />
