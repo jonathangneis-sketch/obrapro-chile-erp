@@ -5,8 +5,6 @@ import type { BOMItemV1 } from "@/types/engineering";
 import type { GasAuditResult } from "@/lib/engines/gas";
 import type { GasNetworkResult } from "@/lib/domain/gas/types";
 
-const ORANGE: [number, number, number] = [234, 88, 12];
-const DARK: [number, number, number] = [15, 23, 42];
 const WARN: [number, number, number] = [220, 38, 38];
 const OK: [number, number, number] = [22, 163, 74];
 
@@ -61,59 +59,83 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
   }
 
   private renderCoverPage(docCode: string, data: GasMemoPayload) {
-    this.doc.setFillColor(15, 23, 42);
-    this.doc.rect(0, 0, 210, 297, "F");
+    // Brutalist shadow box — matches ElectricalMemoGenerator portada
+    this.doc.setFillColor(17, 24, 39); // shadow
+    this.doc.rect(24, 34, 166, 230, "F");
+    this.doc.setFillColor(255, 255, 255); // main box
+    this.doc.rect(20, 30, 166, 230, "F");
+    this.doc.setDrawColor(0, 0, 0);
+    this.doc.setLineWidth(1);
+    this.doc.rect(20, 30, 166, 230, "S");
 
-    this.doc.setTextColor(255, 255, 255);
-    this.doc.setFont("helvetica", "bold");
-    this.doc.setFontSize(24);
-    this.doc.text("MEMORIA TÉCNICA DE GAS", 105, 100, { align: "center" });
-
-    this.doc.setFontSize(14);
-    this.doc.setTextColor(249, 115, 22); // Orange for Gas
-    this.doc.text("CUMPLIMIENTO ESTRICTO DS N°66/2007 SEC", 105, 110, {
-      align: "center",
-    });
-
-    this.doc.setTextColor(200, 200, 200);
+    // Orange "OBRAPRO /" prefix
+    this.doc.setFont("courier", "bold");
     this.doc.setFontSize(10);
-    this.doc.text(`CÓDIGO DE DOCUMENTO: ${docCode}`, 105, 130, {
+    this.doc.setTextColor(249, 115, 22);
+    this.doc.text("OBRAPRO /", 30, 50);
+    this.doc.setTextColor(0, 0, 0);
+    this.doc.text("MEMORIA TÉCNICA DE GAS", 55, 50);
+
+    this.doc.setDrawColor(0, 0, 0);
+    this.doc.setLineWidth(1);
+    this.doc.line(30, 54, 176, 54);
+
+    this.doc.setFont("courier", "bold");
+    this.doc.setFontSize(20);
+    this.doc.setTextColor(0, 0, 0);
+    this.doc.text("MEMORIA TÉCNICA DE GAS", 103, 80, { align: "center" });
+
+    this.doc.setFontSize(11);
+    this.doc.setTextColor(249, 115, 22);
+    this.doc.text("CUMPLIMIENTO ESTRICTO DS N°66/2007 SEC", 103, 92, {
       align: "center",
     });
 
-    this.doc.setFontSize(12);
-    this.doc.setTextColor(255, 255, 255);
-    this.doc.text(`Proyecto: ${data.projectName}`, 105, 150, {
-      align: "center",
-    });
-    this.doc.text(`Mandante: ${data.clientName}`, 105, 160, {
-      align: "center",
-    });
-    this.doc.text(`Fecha de Emisión: ${data.date}`, 105, 170, {
-      align: "center",
-    });
+    this.doc.setTextColor(0, 0, 0);
+    this.doc.setFont("courier", "normal");
+    this.doc.setFontSize(9);
+    this.doc.text(`CÓDIGO: ${docCode}`, 103, 106, { align: "center" });
 
     this.doc.setFontSize(10);
+    this.doc.text(`PROYECTO: ${data.projectName.toUpperCase()}`, 103, 125, {
+      align: "center",
+    });
+    this.doc.text(`MANDANTE: ${data.clientName.toUpperCase()}`, 103, 135, {
+      align: "center",
+    });
+    this.doc.text(`FECHA DE EMISIÓN: ${data.date}`, 103, 145, {
+      align: "center",
+    });
+
     autoTable(this.doc, {
-      startY: 230,
-      head: [["Revisión", "Fecha", "Elaboró", "Revisó", "Aprobó"]],
+      startY: 210,
+      head: [["REVISIÓN", "FECHA", "ELABORÓ", "REVISÓ", "APROBÓ"]],
       body: [
         [
-          "A (Emisión Inicial)",
+          "A (EMISIÓN INICIAL)",
           data.date,
           data.profesional ?? "ObraPro Chile",
-          "Coordinador Especialidades",
+          "COORDINADOR ESPECIALIDADES",
           "ITO/RTO",
         ],
       ],
       theme: "grid",
       headStyles: {
-        fillColor: [249, 115, 22],
+        font: "courier",
+        fillColor: [0, 0, 0],
         textColor: 255,
         fontStyle: "bold",
+        fontSize: 8,
       },
-      bodyStyles: { fillColor: [30, 41, 59], textColor: 200 },
-      margin: { left: 20, right: 20 },
+      styles: {
+        font: "courier",
+        fontSize: 8,
+        cellPadding: 3,
+        lineWidth: 1,
+        lineColor: [0, 0, 0],
+        textColor: [0, 0, 0],
+      },
+      margin: { left: 25, right: 25 },
     });
   }
 
@@ -134,11 +156,11 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
     ];
     autoTable(this.doc, {
       startY: 40,
-      head: [["Cap.", "Contenido", "Pág."]],
+      head: [["CAP.", "CONTENIDO", "PÁG."]],
       body: items,
-      theme: "striped",
-      headStyles: { fillColor: ORANGE, textColor: 255, fontSize: 9 },
-      styles: { fontSize: 9 },
+      theme: "grid",
+      headStyles: { font: "courier", fillColor: [0, 0, 0], textColor: 255, fontStyle: "bold", fontSize: 9 },
+      styles: { font: "courier", fontSize: 9, cellPadding: 3, lineWidth: 1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
       columnStyles: {
         0: { cellWidth: 12 },
         2: { cellWidth: 12, halign: "center" },
@@ -167,13 +189,13 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
   private renderIntroduction(data: GasMemoPayload) {
     this.doc.addPage();
     this.header("1. INTRODUCCIÓN Y ANTECEDENTES");
-    this.doc.setFont("helvetica", "normal");
+    this.doc.setFont("courier", "normal");
     this.doc.setFontSize(10);
     const nr = data.networkResult;
     const lines = [
-      `Proyecto: ${data.projectName}`,
-      `Mandante: ${data.clientName}`,
-      `Dirección: ${data.location.address}`,
+      `PROYECTO: ${data.projectName.toUpperCase()}`,
+      `MANDANTE: ${data.clientName.toUpperCase()}`,
+      `DIRECCIÓN: ${data.location.address.toUpperCase()}`,
       `Coordenadas: Lat ${data.location.lat}  Lng ${data.location.lng}`,
       nr
         ? `Tipo de gas: ${nr.gasType === "GLP" ? "Gas Licuado de Petróleo (GLP)" : nr.gasType === "GN" ? "Gas Natural (GN)" : "Gas de Ciudad (GC)"}`
@@ -242,8 +264,8 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
         ],
       ],
       theme: "grid",
-      headStyles: { fillColor: ORANGE, textColor: 255, fontSize: 9 },
-      styles: { fontSize: 8.5 },
+      headStyles: { font: "courier", fillColor: [0, 0, 0], textColor: 255, fontStyle: "bold", fontSize: 9 },
+      styles: { font: "courier", fontSize: 8.5, cellPadding: 3, lineWidth: 1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
       margin: { left: 20, right: 20 },
     });
   }
@@ -281,8 +303,8 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
         ],
       ],
       theme: "grid",
-      headStyles: { fillColor: DARK, textColor: 255, fontSize: 9 },
-      styles: { fontSize: 9 },
+      headStyles: { font: "courier", fillColor: [0, 0, 0], textColor: 255, fontStyle: "bold", fontSize: 9 },
+      styles: { font: "courier", fontSize: 9, cellPadding: 3, lineWidth: 1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
       margin: { left: 20, right: 20 },
     });
   }
@@ -299,10 +321,11 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
     }
     const { artefactosOrdenados, factoresPorArtefacto, caudalSimultaneoM3h } =
       nr.qmsResult;
+    this.doc.setFont("courier", "normal");
     this.doc.setFontSize(8.5);
     this.doc.setTextColor(60, 60, 60);
     this.doc.text(
-      "Método: Σ(Q_i × f_i), f₁=1.00 · f₂=0.75 · f₃=0.50 · f₄+=0.25 — DS N°66",
+      "MÉTODO: Σ(Q_I × F_I), F₁=1.00 · F₂=0.75 · F₃=0.50 · F₄+=0.25 — DS N°66",
       20,
       40,
     );
@@ -329,14 +352,15 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
       body: rows,
       foot: [["", "", "", "QMS TOTAL:", caudalSimultaneoM3h.toFixed(4)]],
       theme: "grid",
-      headStyles: { fillColor: DARK, textColor: 255, fontSize: 8 },
+      headStyles: { font: "courier", fillColor: [0, 0, 0], textColor: 255, fontStyle: "bold", fontSize: 8 },
       footStyles: {
-        fillColor: ORANGE,
+        font: "courier",
+        fillColor: [0, 0, 0],
         textColor: 255,
         fontStyle: "bold",
         fontSize: 8.5,
       },
-      styles: { fontSize: 8.5 },
+      styles: { font: "courier", fontSize: 8.5, cellPadding: 3, lineWidth: 1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
       margin: { left: 20, right: 20 },
     });
     this.doc.setTextColor(0, 0, 0);
@@ -353,10 +377,11 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
       return;
     }
 
+    this.doc.setFont("courier", "normal");
     this.doc.setFontSize(8);
     this.doc.setTextColor(60, 60, 60);
     this.doc.text(
-      `ΔP acumulada: ${(nr.deltaPTotalMbar * 100).toFixed(1)} Pa / Límite: ${nr.deltaPMaxPermitidoPa} Pa   |   Tramo crítico: ${nr.tramoCriticoId ?? "—"}`,
+      `ΔP ACUMULADA: ${(nr.deltaPTotalMbar * 100).toFixed(1)} PA / LÍMITE: ${nr.deltaPMaxPermitidoPa} PA   |   TRAMO CRÍTICO: ${nr.tramoCriticoId ?? "—"}`,
       20,
       40,
     );
@@ -401,8 +426,8 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
       ],
       body: rows,
       theme: "grid",
-      headStyles: { fillColor: DARK, textColor: 255, fontSize: 7 },
-      styles: { fontSize: 7.5 },
+      headStyles: { font: "courier", fillColor: [0, 0, 0], textColor: 255, fontStyle: "bold", fontSize: 7 },
+      styles: { font: "courier", fontSize: 7.5, cellPadding: 3, lineWidth: 1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
       didParseCell: (hook) => {
         if (hook.section === "body" && hook.column.index === 9) {
           hook.cell.styles.textColor =
@@ -468,8 +493,8 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
         ],
       ],
       theme: "grid",
-      headStyles: { fillColor: ORANGE, textColor: 255, fontSize: 9 },
-      styles: { fontSize: 9 },
+      headStyles: { font: "courier", fillColor: [0, 0, 0], textColor: 255, fontStyle: "bold", fontSize: 9 },
+      styles: { font: "courier", fontSize: 9, cellPadding: 3, lineWidth: 1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
       margin: { left: 20, right: 20 },
     });
 
@@ -494,8 +519,8 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
         s.isValid ? "CUMPLE" : "NO CUMPLE",
       ]),
       theme: "grid",
-      headStyles: { fillColor: DARK, textColor: 255, fontSize: 9 },
-      styles: { fontSize: 9 },
+      headStyles: { font: "courier", fillColor: [0, 0, 0], textColor: 255, fontStyle: "bold", fontSize: 9 },
+      styles: { font: "courier", fontSize: 9, cellPadding: 3, lineWidth: 1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
       margin: { left: 20, right: 20 },
     });
   }
@@ -520,8 +545,8 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
         String(i.quantity),
       ]),
       theme: "grid",
-      headStyles: { fillColor: DARK, textColor: 255, fontSize: 9 },
-      styles: { fontSize: 9 },
+      headStyles: { font: "courier", fillColor: [0, 0, 0], textColor: 255, fontStyle: "bold", fontSize: 9 },
+      styles: { font: "courier", fontSize: 9, cellPadding: 3, lineWidth: 1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
       margin: { left: 20, right: 20 },
     });
   }
@@ -529,9 +554,10 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
   private renderIsometrico(dataUri: string) {
     this.doc.addPage();
     this.header("ESQUEMA ISOMÉTRICO");
+    this.doc.setFont("courier", "normal");
     this.doc.setFontSize(9);
     this.doc.text(
-      "Diagrama referencial generado a partir de la memoria de cálculo:",
+      "DIAGRAMA REFERENCIAL GENERADO A PARTIR DE LA MEMORIA DE CÁLCULO:",
       20,
       38,
     );
@@ -574,8 +600,8 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
         ["Estado global", isValid ? "CUMPLE" : "NO CUMPLE", "DS N°66/2007"],
       ],
       theme: "grid",
-      headStyles: { fillColor: ORANGE, textColor: 255, fontSize: 9 },
-      styles: { fontSize: 9 },
+      headStyles: { font: "courier", fillColor: [0, 0, 0], textColor: 255, fontStyle: "bold", fontSize: 9 },
+      styles: { font: "courier", fontSize: 9, cellPadding: 3, lineWidth: 1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
       didParseCell: (hook) => {
         if (
           hook.section === "body" &&
@@ -599,13 +625,13 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
       this.doc.addPage();
       y = 30;
     }
-    this.doc.setFont("helvetica", "normal");
+    this.doc.setFont("courier", "normal");
     this.doc.setFontSize(8.5);
     this.doc.setTextColor(60, 60, 60);
     [
-      "Los cálculos han sido realizados conforme al DS N°66/2007 de la SEC Chile usando la Fórmula 2 de Renouard para baja presión.",
-      "Debe ser revisado y suscrito por un Instalador de Gas Clase A o B habilitado ante la SEC antes de su ejecución.",
-      "Las pruebas de hermeticidad (ensayo de presión) deben realizarse conforme al DS N°66 Art. 86 antes de poner en servicio.",
+      "LOS CÁLCULOS HAN SIDO REALIZADOS CONFORME AL DS N°66/2007 DE LA SEC CHILE USANDO LA FÓRMULA 2 DE RENOUARD PARA BAJA PRESIÓN.",
+      "DEBE SER REVISADO Y SUSCRITO POR UN INSTALADOR DE GAS CLASE A O B HABILITADO ANTE LA SEC ANTES DE SU EJECUCIÓN.",
+      "LAS PRUEBAS DE HERMETICIDAD (ENSAYO DE PRESIÓN) DEBEN REALIZARSE CONFORME AL DS N°66 ART. 86 ANTES DE PONER EN SERVICIO.",
     ].forEach((c) => {
       const lines = this.doc.splitTextToSize(`• ${c}`, 170);
       this.doc.text(lines, 20, y);
@@ -621,13 +647,15 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
   // ── Helpers ───────────────────────────────────────────────────────────────────
 
   private header(title: string) {
-    this.doc.setFillColor(...ORANGE);
-    this.doc.rect(0, 0, 210, 28, "F");
-    this.doc.setTextColor(255, 255, 255);
-    this.doc.setFont("helvetica", "bold");
-    this.doc.setFontSize(13);
-    this.doc.text(title, 20, 19);
+    this.doc.setFont("courier", "bold");
+    this.doc.setFontSize(10);
+    this.doc.setTextColor(249, 115, 22);
+    this.doc.text("OBRAPRO /", 20, 20);
     this.doc.setTextColor(0, 0, 0);
+    this.doc.text(title.toUpperCase(), 45, 20);
+    this.doc.setDrawColor(0, 0, 0);
+    this.doc.setLineWidth(1);
+    this.doc.line(20, 24, 190, 24);
   }
 
   private renderWarnings(warnings: string[]) {
@@ -640,12 +668,12 @@ export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
       this.doc.addPage();
       y = 30;
     }
-    this.doc.setFont("helvetica", "bold");
+    this.doc.setFont("courier", "bold");
     this.doc.setFontSize(8.5);
     this.doc.setTextColor(...WARN);
-    this.doc.text("Advertencias normativas:", 20, y);
+    this.doc.text("ADVERTENCIAS NORMATIVAS:", 20, y);
     y += 6;
-    this.doc.setFont("helvetica", "normal");
+    this.doc.setFont("courier", "normal");
     this.doc.setFontSize(8);
     warnings.forEach((w) => {
       if (y > 270) {

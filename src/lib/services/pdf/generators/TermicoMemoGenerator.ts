@@ -40,69 +40,80 @@ export class TermicoMemoGenerator extends BasePdfGenerator<ThermalMemoPayload> {
   }
 
   private renderCoverPage(docCode: string, data: ThermalMemoPayload) {
-    this.doc.setFillColor(15, 23, 42);
-    this.doc.rect(0, 0, 210, 297, "F");
+    // Shadow box (brutalist)
+    this.doc.setFillColor(17, 24, 39);
+    this.doc.rect(22, 32, 170, 140, "F");
+    // White main box
+    this.doc.setFillColor(255, 255, 255);
+    this.doc.rect(18, 28, 170, 140, "F");
+    this.doc.setDrawColor(0, 0, 0);
+    this.doc.setLineWidth(1);
+    this.doc.rect(18, 28, 170, 140, "S");
 
-    this.doc.setTextColor(255, 255, 255);
-    this.doc.setFont("helvetica", "bold");
-    this.doc.setFontSize(24);
-    this.doc.text("MEMORIA DE EFICIENCIA ENERGÉTICA", 105, 100, {
-      align: "center",
-    });
-
-    this.doc.setFontSize(14);
-    this.doc.setTextColor(34, 197, 94); // Green for Thermal/EE
-    this.doc.text("CUMPLIMIENTO ESTRICTO OGUC ART. 4.1.10", 105, 110, {
-      align: "center",
-    });
-
-    this.doc.setTextColor(200, 200, 200);
+    // OBRAPRO / prefix
+    this.doc.setFont("courier", "bold");
     this.doc.setFontSize(10);
-    this.doc.text(`CÓDIGO DE DOCUMENTO: ${docCode}`, 105, 130, {
+    this.doc.setTextColor(249, 115, 22);
+    this.doc.text("OBRAPRO /", 105, 50, { align: "center" });
+
+    this.doc.setTextColor(0, 0, 0);
+    this.doc.setFontSize(20);
+    this.doc.text("MEMORIA DE EFICIENCIA ENERGÉTICA", 105, 65, {
       align: "center",
     });
 
-    this.doc.setFontSize(12);
-    this.doc.setTextColor(255, 255, 255);
-    this.doc.text(`Proyecto: ${data.projectName}`, 105, 150, {
+    this.doc.setFontSize(11);
+    this.doc.text("CUMPLIMIENTO ESTRICTO OGUC ART. 4.1.10", 105, 78, {
       align: "center",
     });
-    this.doc.text(`Mandante: ${data.clientName}`, 105, 160, {
-      align: "center",
-    });
-    this.doc.text(`Fecha de Emisión: ${data.date}`, 105, 170, {
+
+    this.doc.setFont("courier", "normal");
+    this.doc.setFontSize(9);
+    this.doc.setTextColor(80, 80, 80);
+    this.doc.text(`CÓDIGO DE DOCUMENTO: ${docCode}`, 105, 95, {
       align: "center",
     });
 
     this.doc.setFontSize(10);
+    this.doc.setTextColor(0, 0, 0);
+    this.doc.text(`PROYECTO: ${data.projectName.toUpperCase()}`, 105, 115, {
+      align: "center",
+    });
+    this.doc.text(`MANDANTE: ${data.clientName.toUpperCase()}`, 105, 125, {
+      align: "center",
+    });
+    this.doc.text(`FECHA DE EMISIÓN: ${data.date.toUpperCase()}`, 105, 135, {
+      align: "center",
+    });
+
     autoTable(this.doc, {
-      startY: 230,
-      head: [["Revisión", "Fecha", "Elaboró", "Revisó", "Aprobó"]],
+      startY: 200,
+      head: [["REVISIÓN", "FECHA", "ELABORÓ", "REVISÓ", "APROBÓ"]],
       body: [
         [
-          "A (Emisión Inicial)",
+          "A (EMISIÓN INICIAL)",
           data.date,
-          "ObraPro Chile",
-          "Coordinador Especialidades",
+          "OBRAPRO CHILE",
+          "COORDINADOR ESPECIALIDADES",
           "ITO/RTO",
         ],
       ],
       theme: "grid",
+      styles: { font: "courier", fontSize: 8, cellPadding: 3, lineWidth: 0.5, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
       headStyles: {
-        fillColor: [34, 197, 94],
+        fillColor: [0, 0, 0],
         textColor: 255,
         fontStyle: "bold",
       },
-      bodyStyles: { fillColor: [30, 41, 59], textColor: 200 },
       margin: { left: 20, right: 20 },
     });
   }
 
   private renderIndex() {
     this.doc.addPage();
-    this.applyStandardHeader("ÍNDICE DEL DOCUMENTO", [34, 197, 94]);
+    this.applyStandardHeader("ÍNDICE DEL DOCUMENTO");
 
-    this.doc.setFont("helvetica", "normal");
+    this.doc.setFont("courier", "normal");
     this.doc.setFontSize(12);
     const indexItems = [
       "1. Introducción ..................................................................... 3",
@@ -124,11 +135,11 @@ export class TermicoMemoGenerator extends BasePdfGenerator<ThermalMemoPayload> {
 
   private renderIntroduction(data: ThermalMemoPayload) {
     this.doc.addPage();
-    this.applyStandardHeader("1. INTRODUCCIÓN", [34, 197, 94]);
-    this.doc.setFont("helvetica", "normal");
+    this.applyStandardHeader("1. INTRODUCCIÓN");
+    this.doc.setFont("courier", "normal");
     this.doc.setFontSize(11);
 
-    const intro = `La presente Memoria Técnica corresponde al diseño de acondicionamiento térmico y eficiencia energética para el proyecto "${data.projectName}". \n\nEl objetivo técnico es justificar el cumplimiento de los límites de transmitancia térmica (U) de los complejos estructurales, previniendo el riesgo de condensación y asegurando las condiciones de habitabilidad. \n\nUbicación de referencia: ${data.location.address} \nCoordenadas: Latitud ${data.location.lat}, Longitud ${data.location.lng}.`;
+    const intro = `LA PRESENTE MEMORIA TÉCNICA CORRESPONDE AL DISEÑO DE ACONDICIONAMIENTO TÉRMICO Y EFICIENCIA ENERGÉTICA PARA EL PROYECTO "${data.projectName.toUpperCase()}". \n\nEL OBJETIVO TÉCNICO ES JUSTIFICAR EL CUMPLIMIENTO DE LOS LÍMITES DE TRANSMITANCIA TÉRMICA (U) DE LOS COMPLEJOS ESTRUCTURALES, PREVINIENDO EL RIESGO DE CONDENSACIÓN Y ASEGURANDO LAS CONDICIONES DE HABITABILIDAD. \n\nUBICACIÓN DE REFERENCIA: ${data.location.address.toUpperCase()} \nCOORDENADAS: LATITUD ${data.location.lat}, LONGITUD ${data.location.lng}.`;
 
     const splitText = this.doc.splitTextToSize(intro, 170);
     this.doc.text(splitText, 20, 50);
@@ -137,14 +148,13 @@ export class TermicoMemoGenerator extends BasePdfGenerator<ThermalMemoPayload> {
   private renderMarcoNormativo() {
     this.applyStandardHeader(
       "2. MARCO NORMATIVO APLICABLE",
-      [34, 197, 94],
       120,
     );
-    this.doc.setFont("helvetica", "normal");
+    this.doc.setFont("courier", "normal");
     this.doc.setFontSize(11);
 
     const marco =
-      "El presente proyecto ha sido diseñado en estricto cumplimiento con la siguiente normativa chilena:\n\n- Ordenanza General de Urbanismo y Construcciones (OGUC), Artículo 4.1.10 (Actualización Zonificación Climática de 9 Zonas).\n- Norma Chilena NCh 853: Acondicionamiento térmico - Envolvente térmica de edificios.\n- Norma Chilena NCh 3117: Comportamiento térmico - Condensación superficial e intersticial.\n- Ley N°21.305 sobre Eficiencia Energética (Blower Door / Calificación Energética de Viviendas CEV).";
+      "EL PRESENTE PROYECTO HA SIDO DISEÑADO EN ESTRICTO CUMPLIMIENTO CON LA SIGUIENTE NORMATIVA CHILENA:\n\n- ORDENANZA GENERAL DE URBANISMO Y CONSTRUCCIONES (OGUC), ARTÍCULO 4.1.10 (ACTUALIZACIÓN ZONIFICACIÓN CLIMÁTICA DE 9 ZONAS).\n- NORMA CHILENA NCH 853: ACONDICIONAMIENTO TÉRMICO - ENVOLVENTE TÉRMICA DE EDIFICIOS.\n- NORMA CHILENA NCH 3117: COMPORTAMIENTO TÉRMICO - CONDENSACIÓN SUPERFICIAL E INTERSTICIAL.\n- LEY N°21.305 SOBRE EFICIENCIA ENERGÉTICA (BLOWER DOOR / CALIFICACIÓN ENERGÉTICA DE VIVIENDAS CEV).";
 
     const splitText = this.doc.splitTextToSize(marco, 170);
     this.doc.text(splitText, 20, 140);
@@ -154,13 +164,12 @@ export class TermicoMemoGenerator extends BasePdfGenerator<ThermalMemoPayload> {
     this.doc.addPage();
     this.applyStandardHeader(
       "3. DESCRIPCIÓN TÉCNICA DEL PROYECTO",
-      [34, 197, 94],
     );
-    this.doc.setFont("helvetica", "normal");
+    this.doc.setFont("courier", "normal");
     this.doc.setFontSize(11);
 
     const desc =
-      "El proyecto contempla una envolvente térmica optimizada multicapa. Se especifican soluciones constructivas que incorporan aislación continua para evitar puentes térmicos. Además, se asumen sellos perimetrales y ventanas de altas prestaciones para asegurar el cumplimiento del estándar de infiltración mediante ensayo de hermeticidad (Blower Door).";
+      "EL PROYECTO CONTEMPLA UNA ENVOLVENTE TÉRMICA OPTIMIZADA MULTICAPA. SE ESPECIFICAN SOLUCIONES CONSTRUCTIVAS QUE INCORPORAN AISLACIÓN CONTINUA PARA EVITAR PUENTES TÉRMICOS. ADEMÁS, SE ASUMEN SELLOS PERIMETRALES Y VENTANAS DE ALTAS PRESTACIONES PARA ASEGURAR EL CUMPLIMIENTO DEL ESTÁNDAR DE INFILTRACIÓN MEDIANTE ENSAYO DE HERMETICIDAD (BLOWER DOOR).";
 
     const splitText = this.doc.splitTextToSize(desc, 170);
     this.doc.text(splitText, 20, 50);
@@ -169,14 +178,13 @@ export class TermicoMemoGenerator extends BasePdfGenerator<ThermalMemoPayload> {
   private renderBasesDiseno() {
     this.applyStandardHeader(
       "4. BASES Y CRITERIOS DE DISEÑO",
-      [34, 197, 94],
       100,
     );
-    this.doc.setFont("helvetica", "normal");
+    this.doc.setFont("courier", "normal");
     this.doc.setFontSize(11);
 
     const bases =
-      "Parámetros y criterios de diseño normativo asumidos:\n\n1. Resistencia Térmica: Calculada como Rt = Rsi + Sum(e / lambda) + Rse.\n2. Transmitancia Térmica: U = 1 / Rt.\n3. Límites Exigibles: Sujetos a la Zona Climática respectiva según MINVU, evaluando independientemente Techumbre, Muros Perimetrales, Pisos Ventilados y Puertas Opacas.\n4. Hermeticidad: Preparación para ensayo de despresurización a 50 Pa.";
+      "PARÁMETROS Y CRITERIOS DE DISEÑO NORMATIVO ASUMIDOS:\n\n1. RESISTENCIA TÉRMICA: CALCULADA COMO RT = RSI + SUM(E / LAMBDA) + RSE.\n2. TRANSMITANCIA TÉRMICA: U = 1 / RT.\n3. LÍMITES EXIGIBLES: SUJETOS A LA ZONA CLIMÁTICA RESPECTIVA SEGÚN MINVU, EVALUANDO INDEPENDIENTEMENTE TECHUMBRE, MUROS PERIMETRALES, PISOS VENTILADOS Y PUERTAS OPACAS.\n4. HERMETICIDAD: PREPARACIÓN PARA ENSAYO DE DESPRESURIZACIÓN A 50 PA.";
 
     const splitText = this.doc.splitTextToSize(bases, 170);
     this.doc.text(splitText, 20, 120);
@@ -184,23 +192,25 @@ export class TermicoMemoGenerator extends BasePdfGenerator<ThermalMemoPayload> {
 
   private renderCalculos(audit: ThermalAuditResult | null) {
     this.doc.addPage();
-    this.applyStandardHeader("5. DESARROLLO TÉCNICO Y CÁLCULOS", [34, 197, 94]);
+    this.applyStandardHeader("5. DESARROLLO TÉCNICO Y CÁLCULOS");
 
     if (!audit) {
+      this.doc.setFont("courier", "normal");
       this.doc.setFontSize(11);
-      this.doc.text("No hay datos de ingeniería disponibles.", 20, 50);
+      this.doc.text("NO HAY DATOS DE INGENIERÍA DISPONIBLES.", 20, 50);
       return;
     }
 
+    this.doc.setFont("courier", "normal");
     this.doc.setFontSize(11);
     this.doc.text(
-      `Zona Climática Aplicada: ZONA ${audit.zonaClimatica}`,
+      `ZONA CLIMÁTICA APLICADA: ZONA ${audit.zonaClimatica}`,
       20,
       50,
     );
 
     const tableData: string[][] = audit.complexResults.map((sec) => [
-      String(sec.id),
+      String(sec.id).toUpperCase(),
       String(sec.uMaxAllowed.toFixed(2)),
       String(sec.rtTotal.toFixed(2)),
       String(sec.uValue.toFixed(2)),
@@ -211,16 +221,17 @@ export class TermicoMemoGenerator extends BasePdfGenerator<ThermalMemoPayload> {
       startY: 65,
       head: [
         [
-          "Complejo",
-          "U Máx (W/m²K)",
-          "Rt (m²K/W)",
-          "U Calc (W/m²K)",
-          "Status OGUC",
+          "COMPLEJO",
+          "U MÁX (W/M²K)",
+          "RT (M²K/W)",
+          "U CALC (W/M²K)",
+          "STATUS OGUC",
         ],
       ],
       body: tableData,
       theme: "grid",
-      headStyles: { fillColor: [15, 23, 42], textColor: 255 },
+      styles: { font: "courier", fontSize: 8, cellPadding: 3, lineWidth: 0.5, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
+      headStyles: { fillColor: [0, 0, 0], textColor: 255, fontStyle: "bold" },
     });
   }
 
@@ -228,49 +239,54 @@ export class TermicoMemoGenerator extends BasePdfGenerator<ThermalMemoPayload> {
     this.doc.addPage();
     this.applyStandardHeader(
       "6. TABLAS TÉCNICAS OBLIGATORIAS (BOM)",
-      [34, 197, 94],
     );
 
     if (!bomData || bomData.length === 0) {
-      this.doc.text("No se registraron materiales aislantes.", 20, 50);
+      this.doc.setFont("courier", "italic");
+      this.doc.setFontSize(9);
+      this.doc.text("NO SE REGISTRARON MATERIALES AISLANTES.", 20, 50);
       return;
     }
 
     const tableData: string[][] = bomData.map((item) => [
-      String(item.code),
-      String(item.description),
-      String(item.unit),
+      String(item.code).toUpperCase(),
+      String(item.description).toUpperCase(),
+      String(item.unit).toUpperCase(),
       String(item.quantity),
     ]);
 
     autoTable(this.doc, {
       startY: 50,
-      head: [["Ítem", "Descripción Técnica", "Unidad", "Cantidad Base"]],
+      head: [["ÍTEM", "DESCRIPCIÓN TÉCNICA", "UNIDAD", "CANTIDAD BASE"]],
       body: tableData,
       theme: "grid",
-      headStyles: { fillColor: [15, 23, 42], textColor: 255 },
+      styles: { font: "courier", fontSize: 8, cellPadding: 3, lineWidth: 0.5, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
+      headStyles: { fillColor: [0, 0, 0], textColor: 255, fontStyle: "bold" },
     });
   }
 
   private renderValidacion(audit: ThermalAuditResult | null) {
     this.doc.addPage();
-    this.applyStandardHeader("7. VALIDACIÓN NORMATIVA", [34, 197, 94]);
-    this.doc.setFont("helvetica", "normal");
+    this.applyStandardHeader("7. VALIDACIÓN NORMATIVA");
+    this.doc.setFont("courier", "normal");
     this.doc.setFontSize(11);
 
     if (!audit) return;
 
     if (audit.isValid) {
-      this.doc.setTextColor(22, 163, 74); // Green
+      this.doc.setFont("courier", "bold");
+      this.doc.setTextColor(22, 163, 74);
       this.doc.text("ESTADO: CUMPLE NORMATIVA OGUC 4.1.10", 20, 50);
     } else {
-      this.doc.setTextColor(220, 38, 38); // Red
+      this.doc.setFont("courier", "bold");
+      this.doc.setTextColor(220, 38, 38);
       this.doc.text("ESTADO: NO CUMPLE NORMATIVA", 20, 50);
 
       let y = 60;
+      this.doc.setFont("courier", "normal");
       this.doc.setTextColor(0, 0, 0);
       audit.globalWarnings.forEach((w) => {
-        const splitText = this.doc.splitTextToSize(`- ${w}`, 170);
+        const splitText = this.doc.splitTextToSize(`- ${w.toUpperCase()}`, 170);
         this.doc.text(splitText, 20, y);
         y += 10 * splitText.length;
       });
@@ -278,15 +294,15 @@ export class TermicoMemoGenerator extends BasePdfGenerator<ThermalMemoPayload> {
   }
 
   private renderConclusiones(audit: ThermalAuditResult | null) {
-    this.applyStandardHeader("8. CONCLUSIONES TÉCNICAS", [34, 197, 94], 120);
-    this.doc.setFont("helvetica", "normal");
+    this.applyStandardHeader("8. CONCLUSIONES TÉCNICAS", 120);
+    this.doc.setFont("courier", "normal");
     this.doc.setFontSize(11);
     this.doc.setTextColor(0, 0, 0);
 
     if (!audit) return;
 
-    const status = audit.isValid ? "satisfactorio" : "deficiente";
-    const conclusion = `Tras el análisis térmico según NCh 853, se concluye que el diseño de la envolvente térmica presenta un estado ${status}. Todos los complejos estructurales evalúan correctamente su transmitancia (U) contra los límites de la Zona Climática ${audit.zonaClimatica}.\n\nSe recomienda emitir los planos constructivos y programar el ensayo de Blower Door a 50 Pa para la acreditación final de hermeticidad y Etiqueta CEV.`;
+    const status = audit.isValid ? "SATISFACTORIO" : "DEFICIENTE";
+    const conclusion = `TRAS EL ANÁLISIS TÉRMICO SEGÚN NCH 853, SE CONCLUYE QUE EL DISEÑO DE LA ENVOLVENTE TÉRMICA PRESENTA UN ESTADO ${status}. TODOS LOS COMPLEJOS ESTRUCTURALES EVALÚAN CORRECTAMENTE SU TRANSMITANCIA (U) CONTRA LOS LÍMITES DE LA ZONA CLIMÁTICA ${audit.zonaClimatica}.\n\nSE RECOMIENDA EMITIR LOS PLANOS CONSTRUCTIVOS Y PROGRAMAR EL ENSAYO DE BLOWER DOOR A 50 PA PARA LA ACREDITACIÓN FINAL DE HERMETICIDAD Y ETIQUETA CEV.`;
 
     const splitText = this.doc.splitTextToSize(conclusion, 170);
     this.doc.text(splitText, 20, 140);
@@ -294,15 +310,17 @@ export class TermicoMemoGenerator extends BasePdfGenerator<ThermalMemoPayload> {
 
   private applyStandardHeader(
     title: string,
-    color: [number, number, number],
     customY = 0,
   ) {
-    this.doc.setFillColor(color[0], color[1], color[2]);
-    this.doc.rect(0, customY, 210, 30, "F");
-    this.doc.setTextColor(255, 255, 255);
-    this.doc.setFont("helvetica", "bold");
-    this.doc.setFontSize(14);
-    this.doc.text(title, 20, customY + 20);
+    const y = customY > 0 ? customY : 0;
+    this.doc.setFont("courier", "bold");
+    this.doc.setFontSize(10);
+    this.doc.setTextColor(249, 115, 22); // #F97316
+    this.doc.text("OBRAPRO /", 20, y + 20);
     this.doc.setTextColor(0, 0, 0);
+    this.doc.text(title.toUpperCase(), 45, y + 20);
+    this.doc.setDrawColor(0, 0, 0);
+    this.doc.setLineWidth(1);
+    this.doc.line(20, y + 28, 190, y + 28);
   }
 }

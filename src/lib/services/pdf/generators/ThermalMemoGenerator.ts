@@ -12,8 +12,6 @@ import type {
   VidriazaFachadaResult,
 } from "@/lib/domain/thermal/types";
 
-const GREEN: [number, number, number] = [34, 197, 94];
-const NAVY: [number, number, number] = [15, 23, 42];
 const RED: [number, number, number] = [220, 38, 38];
 const AMBER: [number, number, number] = [217, 119, 6];
 
@@ -54,96 +52,106 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
       ? "CUMPLE NORMATIVA"
       : "OBSERVACIONES TÉCNICAS";
     const estadoColor: [number, number, number] = resultado.isValid
-      ? GREEN
+      ? [22, 163, 74]
       : RED;
 
-    this.doc.setFillColor(...NAVY);
-    this.doc.rect(0, 0, 210, 297, "F");
+    // Brutalist shadow box
+    this.doc.setFillColor(17, 24, 39);
+    this.doc.rect(24, 34, 166, 230, "F");
+    this.doc.setFillColor(255, 255, 255);
+    this.doc.rect(20, 30, 166, 230, "F");
+    this.doc.setDrawColor(0, 0, 0);
+    this.doc.setLineWidth(1);
+    this.doc.rect(20, 30, 166, 230, "S");
 
-    this.doc.setTextColor(255, 255, 255);
-    this.doc.setFont("helvetica", "bold");
-    this.doc.setFontSize(9);
+    // Orange "OBRAPRO /" prefix
+    this.doc.setFont("courier", "bold");
+    this.doc.setFontSize(10);
+    this.doc.setTextColor(249, 115, 22);
+    this.doc.text("OBRAPRO /", 30, 50);
+    this.doc.setTextColor(0, 0, 0);
+    this.doc.text("MEMORIA TÉCNICA DE EFICIENCIA ENERGÉTICA", 55, 50);
+
+    this.doc.setDrawColor(0, 0, 0);
+    this.doc.setLineWidth(1);
+    this.doc.line(30, 54, 176, 54);
+
+    this.doc.setFont("courier", "bold");
+    this.doc.setFontSize(8);
+    this.doc.setTextColor(0, 0, 0);
     this.doc.text(
       "REPÚBLICA DE CHILE — MINISTERIO DE VIVIENDA Y URBANISMO",
-      105,
-      22,
-      { align: "center" },
-    );
-    this.doc.text(
-      "SECRETARÍA MINISTERIAL METROPOLITANA DE VIVIENDA Y URBANISMO",
-      105,
-      28,
+      103,
+      65,
       { align: "center" },
     );
 
-    this.doc.setFontSize(22);
-    this.doc.text("MEMORIA TÉCNICA DE EFICIENCIA ENERGÉTICA", 105, 65, {
+    this.doc.setFontSize(16);
+    this.doc.text("MEMORIA TÉCNICA DE EFICIENCIA ENERGÉTICA", 103, 82, {
       align: "center",
     });
-    this.doc.setFontSize(13);
-    this.doc.setTextColor(...GREEN);
+    this.doc.setFontSize(10);
+    this.doc.setTextColor(249, 115, 22);
     this.doc.text(
-      "Envolvente Térmica — NCh 853 / Res. Exenta MINVU N°1636/2019",
-      105,
-      75,
+      "ENVOLVENTE TÉRMICA — NCh 853 / RES. EXENTA MINVU N°1636/2019",
+      103,
+      92,
       { align: "center" },
     );
+
+    this.doc.setTextColor(0, 0, 0);
+    this.doc.setFont("courier", "normal");
+    this.doc.setFontSize(9);
+    this.doc.text(`CÓDIGO: ${docCode}`, 103, 106, { align: "center" });
 
     this.doc.setFontSize(10);
-    this.doc.setTextColor(180, 180, 180);
-    this.doc.text(`Código de Documento: ${docCode}`, 105, 92, {
-      align: "center",
-    });
-
-    this.doc.setFontSize(12);
-    this.doc.setTextColor(255, 255, 255);
     const proyInfo = [
-      `Proyecto: ${data.projectName}`,
-      `Mandante: ${data.clientName}`,
-      `Profesional: ${data.profesional}`,
-      `Ubicación: ${data.location.address}`,
-      `Zona Térmica: ${resultado.zonaTermica}${resultado.isPDA ? " (PDA)" : ""}  —  Comuna: ${resultado.comuna}`,
-      `Fecha de Emisión: ${data.date}`,
+      `PROYECTO: ${data.projectName.toUpperCase()}`,
+      `MANDANTE: ${data.clientName.toUpperCase()}`,
+      `PROFESIONAL: ${data.profesional.toUpperCase()}`,
+      `UBICACIÓN: ${data.location.address.toUpperCase()}`,
+      `ZONA TÉRMICA: ${resultado.zonaTermica}${resultado.isPDA ? " (PDA)" : ""}  —  COMUNA: ${resultado.comuna}`,
+      `FECHA DE EMISIÓN: ${data.date}`,
     ];
     proyInfo.forEach((line, i) =>
-      this.doc.text(line, 105, 115 + i * 10, { align: "center" }),
+      this.doc.text(line, 103, 120 + i * 9, { align: "center" }),
     );
 
-    this.doc.setFontSize(14);
+    this.doc.setFont("courier", "bold");
+    this.doc.setFontSize(12);
     this.doc.setTextColor(...estadoColor);
-    this.doc.text(`ESTADO NORMATIVO: ${estado}`, 105, 190, { align: "center" });
+    this.doc.text(`ESTADO NORMATIVO: ${estado}`, 103, 190, { align: "center" });
 
     autoTable(this.doc, {
-      startY: 225,
-      head: [["Rev.", "Fecha", "Elaboró", "Revisó", "Aprobó"]],
+      startY: 210,
+      head: [["REV.", "FECHA", "ELABORÓ", "REVISÓ", "APROBÓ"]],
       body: [
         [
           "A",
           data.date,
           data.profesional,
-          "Coord. Especialidades",
-          "ITO / Profesional Resp.",
+          "COORD. ESPECIALIDADES",
+          "ITO / PROFESIONAL RESP.",
         ],
       ],
       theme: "grid",
       headStyles: {
-        fillColor: GREEN,
+        font: "courier",
+        fillColor: [0, 0, 0],
         textColor: 255,
         fontStyle: "bold",
-        fontSize: 9,
+        fontSize: 8,
       },
-      bodyStyles: { fillColor: [30, 41, 59], textColor: 200, fontSize: 9 },
-      margin: { left: 20, right: 20 },
+      styles: {
+        font: "courier",
+        fontSize: 8,
+        cellPadding: 3,
+        lineWidth: 1,
+        lineColor: [0, 0, 0],
+        textColor: [0, 0, 0],
+      },
+      margin: { left: 25, right: 25 },
     });
-
-    this.doc.setFontSize(7);
-    this.doc.setTextColor(120, 120, 120);
-    this.doc.text(
-      "Documento generado por ObraPro Chile — Sistema de Ingeniería de Construcción",
-      105,
-      285,
-      { align: "center" },
-    );
   }
 
   // ── 1. Índice ──────────────────────────────────────────────────────────────
@@ -161,7 +169,7 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
       "6. Conclusiones Técnicas .................................................... 7",
     ];
     let y = 55;
-    this.doc.setFont("helvetica", "normal");
+    this.doc.setFont("courier", "normal");
     this.doc.setFontSize(11);
     this.doc.setTextColor(0, 0, 0);
     items.forEach((it) => {
@@ -217,14 +225,15 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
             ]
           : []),
       ],
-      theme: "striped",
+      theme: "grid",
       headStyles: {
-        fillColor: NAVY,
+        font: "courier",
+        fillColor: [0, 0, 0],
         textColor: 255,
         fontStyle: "bold",
         fontSize: 9,
       },
-      bodyStyles: { fontSize: 8 },
+      styles: { font: "courier", fontSize: 8, cellPadding: 3, lineWidth: 1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
       columnStyles: {
         0: { cellWidth: 60, fontStyle: "bold" },
         1: { cellWidth: 115 },
@@ -239,7 +248,7 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
     this.doc.addPage();
     this.header("2. BASES Y CRITERIOS DE DISEÑO");
 
-    this.doc.setFont("helvetica", "normal");
+    this.doc.setFont("courier", "normal");
     this.doc.setFontSize(10);
     this.doc.setTextColor(0, 0, 0);
 
@@ -298,7 +307,7 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
         VENTANA: "VENTANAS / VIDRIADO",
       }[tipo];
 
-      this.doc.setFont("helvetica", "bold");
+      this.doc.setFont("courier", "bold");
       this.doc.setFontSize(9);
       this.doc.setTextColor(0, 0, 0);
       this.doc.text(label, 15, startY);
@@ -307,20 +316,20 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
         startY: startY + 4,
         head: [
           [
-            "Elemento",
-            "Sup. (m²)",
-            "Solución",
-            "RT (m²K/W)",
-            "U Calc. (W/m²K)",
-            "U Exig. (W/m²K)",
-            "Eficiencia (%)",
-            "Estado",
+            "ELEMENTO",
+            "SUP. (M²)",
+            "SOLUCIÓN",
+            "RT (M²K/W)",
+            "U CALC. (W/M²K)",
+            "U EXIG. (W/M²K)",
+            "EFICIENCIA (%)",
+            "ESTADO",
           ],
         ],
         body: grupo.map((r) => [
-          r.elemento.nombre,
+          r.elemento.nombre.toUpperCase(),
           r.elemento.superficieM2.toFixed(1),
-          r.elemento.solucion === "HOMOGENEA" ? "Homogénea" : "Heterogénea",
+          r.elemento.solucion === "HOMOGENEA" ? "HOMOGÉNEA" : "HETEROGÉNEA",
           r.rtM2KW > 0 ? r.rtM2KW.toFixed(3) : "—",
           r.uCalculadoWm2K > 0 ? r.uCalculadoWm2K.toFixed(3) : "—",
           r.uExigidoWm2K.toFixed(3),
@@ -329,12 +338,13 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
         ]),
         theme: "grid",
         headStyles: {
-          fillColor: NAVY,
+          font: "courier",
+          fillColor: [0, 0, 0],
           textColor: 255,
           fontStyle: "bold",
           fontSize: 7,
         },
-        bodyStyles: { fontSize: 7.5 },
+        styles: { font: "courier", fontSize: 7.5, cellPadding: 3, lineWidth: 1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
         didParseCell: (hookData) => {
           if (hookData.column.index === 7 && hookData.section === "body") {
             const val = String(hookData.cell.raw);
@@ -366,29 +376,30 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
           r.elemento.capas &&
           r.elemento.capas.length > 0
         ) {
-          this.doc.setFont("helvetica", "italic");
+          this.doc.setFont("courier", "italic");
           this.doc.setFontSize(7);
           this.doc.setTextColor(80, 80, 80);
-          this.doc.text(`  Capas (${r.elemento.nombre}):`, 15, afterY + 4);
+          this.doc.text(`  CAPAS (${r.elemento.nombre.toUpperCase()}):`, 15, afterY + 4);
 
           autoTable(this.doc, {
             startY: afterY + 7,
-            head: [["#", "Capa", "Espesor (m)", "λ (W/mK)", "R_capa (m²K/W)"]],
+            head: [["#", "CAPA", "ESPESOR (M)", "λ (W/MK)", "R_CAPA (M²K/W)"]],
             body: (r.elemento.capas ?? []).map((c, i) => [
               String(i + 1),
-              c.nombre,
+              c.nombre.toUpperCase(),
               c.espesormM.toFixed(3),
               c.lambdaWmK.toFixed(4),
               c.lambdaWmK > 0 ? (c.espesormM / c.lambdaWmK).toFixed(3) : "—",
             ]),
-            theme: "plain",
+            theme: "grid",
             headStyles: {
-              fillColor: [240, 240, 240],
-              textColor: 60,
+              font: "courier",
+              fillColor: [0, 0, 0],
+              textColor: 255,
               fontSize: 7,
               fontStyle: "bold",
             },
-            bodyStyles: { fontSize: 7, textColor: 60 },
+            styles: { font: "courier", fontSize: 7, cellPadding: 2, lineWidth: 0.5, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
             margin: { left: 25, right: 25 },
           });
         }
@@ -398,11 +409,11 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
           r.elemento.secciones &&
           r.elemento.secciones.length > 0
         ) {
-          this.doc.setFont("helvetica", "italic");
+          this.doc.setFont("courier", "italic");
           this.doc.setFontSize(7);
-          this.doc.setTextColor(80, 80, 80);
+          this.doc.setTextColor(0, 0, 0);
           this.doc.text(
-            `  Secciones paralelas (${r.elemento.nombre}):`,
+            `  SECCIONES PARALELAS (${r.elemento.nombre.toUpperCase()}):`,
             15,
             afterY + 4,
           );
@@ -410,7 +421,7 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
           autoTable(this.doc, {
             startY: afterY + 7,
             head: [
-              ["Sección", "Fracción", "e (m)", "λ (W/mK)", "U_sección (W/m²K)"],
+              ["SECCIÓN", "FRACCIÓN", "E (M)", "λ (W/MK)", "U_SECCIÓN (W/M²K)"],
             ],
             body: (r.elemento.secciones ?? []).map((s) => {
               const uSec =
@@ -418,21 +429,22 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
                   ? (1 / (0.13 + s.espesormM / s.lambdaWmK + 0.04)).toFixed(3)
                   : "—";
               return [
-                s.nombre,
+                s.nombre.toUpperCase(),
                 `${(s.fraccion * 100).toFixed(0)}%`,
                 s.espesormM.toFixed(3),
                 s.lambdaWmK.toFixed(4),
                 uSec,
               ];
             }),
-            theme: "plain",
+            theme: "grid",
             headStyles: {
-              fillColor: [240, 240, 240],
-              textColor: 60,
+              font: "courier",
+              fillColor: [0, 0, 0],
+              textColor: 255,
               fontSize: 7,
               fontStyle: "bold",
             },
-            bodyStyles: { fontSize: 7, textColor: 60 },
+            styles: { font: "courier", fontSize: 7, cellPadding: 2, lineWidth: 0.5, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
             margin: { left: 25, right: 25 },
           });
         }
@@ -461,11 +473,11 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
     this.doc.addPage();
     this.header("4. AUDITORÍA DE SUPERFICIE VIDRIADA");
 
-    this.doc.setFont("helvetica", "normal");
+    this.doc.setFont("courier", "normal");
     this.doc.setFontSize(9);
     this.doc.setTextColor(0, 0, 0);
     this.doc.text(
-      `Zona ${res.zonaTermica}${res.isPDA ? " (PDA)" : ""} — Res. Exenta MINVU N°1636/2019`,
+      `ZONA ${res.zonaTermica}${res.isPDA ? " (PDA)" : ""} — RES. EXENTA MINVU N°1636/2019`,
       15,
       46,
     );
@@ -474,20 +486,20 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
       startY: 52,
       head: [
         [
-          "Fachada",
-          "A_muro (m²)",
-          "A_ventana (m²)",
-          "% Real",
-          "% Máx Res.1636",
+          "FACHADA",
+          "A_MURO (M²)",
+          "A_VENTANA (M²)",
+          "% REAL",
+          "% MÁX RES.1636",
           "¿%OK?",
-          "U_prom (W/m²K)",
-          "U_max zona",
+          "U_PROM (W/M²K)",
+          "U_MAX ZONA",
           "¿U_OK?",
-          "Estado",
+          "ESTADO",
         ],
       ],
       body: res.vidriazoPorFachada.map((v) => [
-        v.orientacion.replace("_", "/"),
+        v.orientacion.replace("_", "/").toUpperCase(),
         v.superficieMuroM2.toFixed(1),
         v.superficieVentanasM2.toFixed(1),
         `${v.porcentajeReal.toFixed(1)}%`,
@@ -499,13 +511,13 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
         v.cumple ? "CUMPLE" : "NO CUMPLE",
       ]),
       theme: "grid",
+      styles: { font: "courier", fontSize: 8, cellPadding: 3, lineWidth: 0.5, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
       headStyles: {
-        fillColor: NAVY,
+        fillColor: [0, 0, 0],
         textColor: 255,
         fontStyle: "bold",
         fontSize: 7.5,
       },
-      bodyStyles: { fontSize: 8 },
       didParseCell: (hookData) => {
         if (hookData.column.index === 9 && hookData.section === "body") {
           const val = String(hookData.cell.raw);
@@ -529,12 +541,12 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
     if (warns.length > 0) {
       const tbl = this.doc as unknown as { lastAutoTable: { finalY: number } };
       let y = (tbl.lastAutoTable?.finalY ?? 100) + 10;
-      this.doc.setFont("helvetica", "bold");
+      this.doc.setFont("courier", "bold");
       this.doc.setFontSize(9);
       this.doc.setTextColor(...RED);
       this.doc.text("INFRACCIONES DETECTADAS:", 15, y);
       y += 7;
-      this.doc.setFont("helvetica", "normal");
+      this.doc.setFont("courier", "normal");
       this.doc.setFontSize(8);
       warns.forEach((w) => {
         const lines = this.doc.splitTextToSize(`• ${w}`, 175);
@@ -550,7 +562,7 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
     this.doc.addPage();
     this.header("5. VALIDACIÓN NORMATIVA");
 
-    const color = res.isValid ? GREEN : RED;
+    const color: [number, number, number] = res.isValid ? [22, 163, 74] : RED;
     // NORMATIVA CORREGIDA 07-ago-2026: citaba la Res. Exenta MINVU
     // N°1636/2019, que fue REEMPLAZADA por el DS N°15/2024 MINVU (D.O.
     // 27-may-2024, vigente desde el 28-nov-2025). El propio código lo
@@ -562,9 +574,9 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
       : `NO CUMPLE — Existen observaciones técnicas en la envolvente (Zona ${res.zonaTermica}${res.isPDA ? " PDA" : ""})`;
 
     this.doc.setFontSize(12);
-    this.doc.setFont("helvetica", "bold");
+    this.doc.setFont("courier", "bold");
     this.doc.setTextColor(...color);
-    const lines = this.doc.splitTextToSize(text, 175);
+    const lines = this.doc.splitTextToSize(text.toUpperCase(), 175);
     this.doc.text(lines, 15, 50);
 
     const allWarnings = [
@@ -574,13 +586,13 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
     ].filter((w, i, a) => a.indexOf(w) === i);
 
     if (allWarnings.length > 0) {
-      this.doc.setFont("helvetica", "bold");
+      this.doc.setFont("courier", "bold");
       this.doc.setFontSize(9);
       this.doc.setTextColor(0, 0, 0);
       let y = 50 + 7 * lines.length + 6;
-      this.doc.text("Observaciones y acciones requeridas:", 15, y);
+      this.doc.text("OBSERVACIONES Y ACCIONES REQUERIDAS:", 15, y);
       y += 6;
-      this.doc.setFont("helvetica", "normal");
+      this.doc.setFont("courier", "normal");
       this.doc.setFontSize(8);
       allWarnings.forEach((w) => {
         const wLines = this.doc.splitTextToSize(`• ${w}`, 175);
@@ -648,7 +660,7 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
     ];
 
     let y = 50;
-    this.doc.setFont("helvetica", "normal");
+    this.doc.setFont("courier", "normal");
     this.doc.setFontSize(10);
     this.doc.setTextColor(0, 0, 0);
     texto.forEach((l) => {
@@ -656,7 +668,7 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
         y += 4;
         return;
       }
-      const ls = this.doc.splitTextToSize(l, 175);
+      const ls = this.doc.splitTextToSize(l.toUpperCase(), 175);
       this.doc.text(ls, 15, y);
       y += 6 * ls.length;
     });
@@ -664,25 +676,29 @@ export class ThermalMemoGenerator extends BasePdfGenerator<ThermalMemoPayloadV2>
     // Pie de firma
     y += 20;
     this.doc.setDrawColor(0, 0, 0);
+    this.doc.setLineWidth(1);
     this.doc.line(15, y, 90, y);
     this.doc.line(115, y, 195, y);
     y += 5;
+    this.doc.setFont("courier", "normal");
     this.doc.setFontSize(8);
-    this.doc.text(`${data.profesional}`, 52, y, { align: "center" });
-    this.doc.text("Profesional Responsable", 52, y + 5, { align: "center" });
-    this.doc.text("Revisado — ITO / Coordinador", 155, y, { align: "center" });
-    this.doc.text("Fecha: " + data.date, 155, y + 5, { align: "center" });
+    this.doc.text(`${data.profesional.toUpperCase()}`, 52, y, { align: "center" });
+    this.doc.text("PROFESIONAL RESPONSABLE", 52, y + 5, { align: "center" });
+    this.doc.text("REVISADO — ITO / COORDINADOR", 155, y, { align: "center" });
+    this.doc.text("FECHA: " + data.date.toUpperCase(), 155, y + 5, { align: "center" });
   }
 
   // ── Helpers ────────────────────────────────────────────────────────────────
 
   private header(title: string) {
-    this.doc.setFillColor(...GREEN);
-    this.doc.rect(0, 0, 210, 34, "F");
-    this.doc.setTextColor(255, 255, 255);
-    this.doc.setFont("helvetica", "bold");
-    this.doc.setFontSize(13);
-    this.doc.text(title, 15, 23);
+    this.doc.setFont("courier", "bold");
+    this.doc.setFontSize(10);
+    this.doc.setTextColor(249, 115, 22); // #F97316
+    this.doc.text("OBRAPRO /", 20, 20);
     this.doc.setTextColor(0, 0, 0);
+    this.doc.text(title.toUpperCase(), 45, 20);
+    this.doc.setDrawColor(0, 0, 0);
+    this.doc.setLineWidth(1);
+    this.doc.line(20, 28, 190, 28);
   }
 }

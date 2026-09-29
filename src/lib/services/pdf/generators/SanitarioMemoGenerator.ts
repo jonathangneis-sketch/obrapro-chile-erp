@@ -28,8 +28,6 @@ export interface SanitarioMemoPayload {
 
 type Row = string[];
 
-const BLUE: [number, number, number] = [29, 78, 216]; // Sanitario azul
-const DARK: [number, number, number] = [15, 23, 42];
 const WARN: [number, number, number] = [220, 38, 38];
 const OK: [number, number, number] = [22, 163, 74];
 
@@ -58,66 +56,88 @@ export class SanitarioMemoGenerator extends BasePdfGenerator<SanitarioMemoPayloa
   // ── Portada ──────────────────────────────────────────────────────────────
 
   private renderCover(docCode: string, data: SanitarioMemoPayload) {
-    this.doc.setFillColor(...DARK);
-    this.doc.rect(0, 0, 210, 297, "F");
+    // Brutalist shadow box — matches ElectricalMemoGenerator portada
+    this.doc.setFillColor(17, 24, 39);
+    this.doc.rect(24, 34, 166, 230, "F");
+    this.doc.setFillColor(255, 255, 255);
+    this.doc.rect(20, 30, 166, 230, "F");
+    this.doc.setDrawColor(0, 0, 0);
+    this.doc.setLineWidth(1);
+    this.doc.rect(20, 30, 166, 230, "S");
 
-    this.doc.setTextColor(255, 255, 255);
-    this.doc.setFont("helvetica", "bold");
-    this.doc.setFontSize(22);
-    this.doc.text("MEMORIA EXPLICATIVA SANITARIA", 105, 95, {
+    // Orange "OBRAPRO /" prefix
+    this.doc.setFont("courier", "bold");
+    this.doc.setFontSize(10);
+    this.doc.setTextColor(249, 115, 22);
+    this.doc.text("OBRAPRO /", 30, 50);
+    this.doc.setTextColor(0, 0, 0);
+    this.doc.text("MEMORIA EXPLICATIVA SANITARIA", 55, 50);
+
+    this.doc.setDrawColor(0, 0, 0);
+    this.doc.setLineWidth(1);
+    this.doc.line(30, 54, 176, 54);
+
+    this.doc.setFont("courier", "bold");
+    this.doc.setFontSize(18);
+    this.doc.setTextColor(0, 0, 0);
+    this.doc.text("MEMORIA EXPLICATIVA SANITARIA", 103, 80, {
       align: "center",
     });
 
-    this.doc.setFontSize(11);
-    this.doc.setTextColor(...BLUE);
+    this.doc.setFontSize(10);
+    this.doc.setTextColor(249, 115, 22);
     this.doc.text(
       "CUMPLIMIENTO NORMATIVO RIDAA · NCh 2485 · NCh 2702",
-      105,
-      105,
+      103,
+      92,
       { align: "center" },
     );
 
-    this.doc.setTextColor(180, 180, 180);
+    this.doc.setTextColor(0, 0, 0);
+    this.doc.setFont("courier", "normal");
     this.doc.setFontSize(9);
-    this.doc.text(`CÓDIGO: ${docCode}`, 105, 118, { align: "center" });
+    this.doc.text(`CÓDIGO: ${docCode}`, 103, 106, { align: "center" });
 
-    this.doc.setFontSize(11);
-    this.doc.setTextColor(255, 255, 255);
-    this.doc.text(`Proyecto: ${data.projectName}`, 105, 138, {
+    this.doc.setFontSize(10);
+    this.doc.text(`PROYECTO: ${data.projectName.toUpperCase()}`, 103, 125, {
       align: "center",
     });
-    this.doc.text(`Mandante: ${data.clientName}`, 105, 148, {
+    this.doc.text(`MANDANTE: ${data.clientName.toUpperCase()}`, 103, 135, {
       align: "center",
     });
-    this.doc.text(`Dirección: ${data.location.address}`, 105, 158, {
+    this.doc.text(`DIRECCIÓN: ${data.location.address.toUpperCase()}`, 103, 145, {
       align: "center",
     });
-    this.doc.text(`Fecha: ${data.date}`, 105, 168, { align: "center" });
+    this.doc.text(`FECHA: ${data.date}`, 103, 155, { align: "center" });
 
     autoTable(this.doc, {
-      startY: 225,
-      head: [["Revisión", "Fecha", "Elaboró", "Revisó"]],
+      startY: 210,
+      head: [["REVISIÓN", "FECHA", "ELABORÓ", "REVISÓ"]],
       body: [
         [
-          "A — Emisión Inicial",
+          "A — EMISIÓN INICIAL",
           data.date,
           "ObraPro Chile",
-          "Profesional Responsable",
+          "PROFESIONAL RESPONSABLE",
         ],
       ],
       theme: "grid",
       headStyles: {
-        fillColor: BLUE,
+        font: "courier",
+        fillColor: [0, 0, 0],
         textColor: 255,
         fontStyle: "bold",
         fontSize: 8,
       },
-      bodyStyles: {
-        fillColor: [30, 41, 59],
-        textColor: [180, 180, 180],
+      styles: {
+        font: "courier",
         fontSize: 8,
+        cellPadding: 3,
+        lineWidth: 1,
+        lineColor: [0, 0, 0],
+        textColor: [0, 0, 0],
       },
-      margin: { left: 20, right: 20 },
+      margin: { left: 25, right: 25 },
     });
   }
 
@@ -138,11 +158,11 @@ export class SanitarioMemoGenerator extends BasePdfGenerator<SanitarioMemoPayloa
     ];
     autoTable(this.doc, {
       startY: 40,
-      head: [["Cap.", "Contenido", "Pág."]],
+      head: [["CAP.", "CONTENIDO", "PÁG."]],
       body: items,
-      theme: "striped",
-      headStyles: { fillColor: BLUE, textColor: 255, fontSize: 9 },
-      styles: { fontSize: 9 },
+      theme: "grid",
+      headStyles: { font: "courier", fillColor: [0, 0, 0], textColor: 255, fontStyle: "bold", fontSize: 9 },
+      styles: { font: "courier", fontSize: 9, cellPadding: 3, lineWidth: 1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
       columnStyles: {
         0: { cellWidth: 12 },
         2: { cellWidth: 12, halign: "center" },
@@ -177,10 +197,10 @@ export class SanitarioMemoGenerator extends BasePdfGenerator<SanitarioMemoPayloa
     this.doc.addPage();
     this.header("1. ANTECEDENTES DE DISEÑO Y ENTORNO");
     let y = 40;
-    this.doc.setFont("helvetica", "normal");
+    this.doc.setFont("courier", "normal");
     this.doc.setFontSize(10);
     this.doc.setTextColor(0, 0, 0);
-    this.doc.text(`Dirección del proyecto: ${data.location.address}`, 20, y);
+    this.doc.text(`DIRECCIÓN DEL PROYECTO: ${data.location.address.toUpperCase()}`, 20, y);
     y += 8;
     this.doc.text(
       `Coordenadas: Lat ${data.location.lat}  Lng ${data.location.lng}`,
@@ -226,7 +246,7 @@ export class SanitarioMemoGenerator extends BasePdfGenerator<SanitarioMemoPayloa
     const { qmpResult, medidorJmapMm, method } = data.redAPResult;
 
     // Normative basis
-    this.doc.setFont("helvetica", "normal");
+    this.doc.setFont("courier", "normal");
     this.doc.setFontSize(9);
     this.doc.setTextColor(60, 60, 60);
     const formula =
@@ -278,8 +298,8 @@ export class SanitarioMemoGenerator extends BasePdfGenerator<SanitarioMemoPayloa
         ],
       ],
       theme: "grid",
-      headStyles: { fillColor: BLUE, textColor: 255, fontSize: 9 },
-      styles: { fontSize: 9 },
+      headStyles: { font: "courier", fillColor: [0, 0, 0], textColor: 255, fontStyle: "bold", fontSize: 9 },
+      styles: { font: "courier", fontSize: 9, cellPadding: 3, lineWidth: 1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
       margin: { left: 20, right: 20 },
     });
   }
@@ -328,12 +348,13 @@ export class SanitarioMemoGenerator extends BasePdfGenerator<SanitarioMemoPayloa
       body: rows,
       theme: "grid",
       headStyles: {
-        fillColor: DARK,
+        font: "courier",
+        fillColor: [0, 0, 0],
         textColor: 255,
         fontSize: 7.5,
         fontStyle: "bold",
       },
-      styles: { fontSize: 7.5 },
+      styles: { font: "courier", fontSize: 7.5, cellPadding: 3, lineWidth: 1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
       didParseCell: (hook) => {
         if (hook.section === "body" && hook.column.index === 9) {
           const val = hook.cell.raw as string;
@@ -364,11 +385,11 @@ export class SanitarioMemoGenerator extends BasePdfGenerator<SanitarioMemoPayloa
     }
 
     // Normative note
-    this.doc.setFont("helvetica", "italic");
+    this.doc.setFont("courier", "italic");
     this.doc.setFontSize(8);
     this.doc.setTextColor(80, 80, 80);
     this.doc.text(
-      "Límites: V mín 0.6 m/s (autolimpieza) · V máx 3.0 m/s (erosión) — NCh 2702 · Pendiente 1%–15% — RIDAA Art. 5.4",
+      "LÍMITES: V MÍN 0.6 M/S (AUTOLIMPIEZA) · V MÁX 3.0 M/S (EROSIÓN) — NCh 2702 · PENDIENTE 1%–15% — RIDAA ART. 5.4",
       20,
       40,
     );
@@ -404,8 +425,8 @@ export class SanitarioMemoGenerator extends BasePdfGenerator<SanitarioMemoPayloa
       ],
       body: rows,
       theme: "grid",
-      headStyles: { fillColor: DARK, textColor: 255, fontSize: 7.5 },
-      styles: { fontSize: 7.5 },
+      headStyles: { font: "courier", fillColor: [0, 0, 0], textColor: 255, fontStyle: "bold", fontSize: 7.5 },
+      styles: { font: "courier", fontSize: 7.5, cellPadding: 3, lineWidth: 1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
       didParseCell: (hook) => {
         if (hook.section === "body" && hook.column.index === 9) {
           hook.cell.styles.textColor =
@@ -434,11 +455,11 @@ export class SanitarioMemoGenerator extends BasePdfGenerator<SanitarioMemoPayloa
       return;
     }
 
-    this.doc.setFont("helvetica", "italic");
+    this.doc.setFont("courier", "italic");
     this.doc.setFontSize(8);
     this.doc.setTextColor(80, 80, 80);
     this.doc.text(
-      "Algoritmo: CRE = CRS anterior − L × pend/100  ·  CRS = CRE − salto (2–4 cm)  ·  Altura = cotaTerreno − CRS — RIDAA",
+      "ALGORITMO: CRE = CRS ANTERIOR − L × PEND/100  ·  CRS = CRE − SALTO (2–4 CM)  ·  ALTURA = COTATERRENO − CRS — RIDAA",
       20,
       40,
     );
@@ -472,8 +493,8 @@ export class SanitarioMemoGenerator extends BasePdfGenerator<SanitarioMemoPayloa
       ],
       body: rows,
       theme: "grid",
-      headStyles: { fillColor: DARK, textColor: 255, fontSize: 7.5 },
-      styles: { fontSize: 7.5 },
+      headStyles: { font: "courier", fillColor: [0, 0, 0], textColor: 255, fontStyle: "bold", fontSize: 7.5 },
+      styles: { font: "courier", fontSize: 7.5, cellPadding: 3, lineWidth: 1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
       didParseCell: (hook) => {
         if (hook.section === "body" && hook.column.index === 8) {
           hook.cell.styles.textColor =
@@ -514,8 +535,8 @@ export class SanitarioMemoGenerator extends BasePdfGenerator<SanitarioMemoPayloa
       head: [["Código", "Descripción Técnica", "Unidad", "Cantidad"]],
       body: rows,
       theme: "grid",
-      headStyles: { fillColor: DARK, textColor: 255, fontSize: 9 },
-      styles: { fontSize: 9 },
+      headStyles: { font: "courier", fillColor: [0, 0, 0], textColor: 255, fontStyle: "bold", fontSize: 9 },
+      styles: { font: "courier", fontSize: 9, cellPadding: 3, lineWidth: 1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
       margin: { left: 20, right: 20 },
     });
   }
@@ -567,12 +588,13 @@ export class SanitarioMemoGenerator extends BasePdfGenerator<SanitarioMemoPayloa
       body: resumen,
       theme: "grid",
       headStyles: {
-        fillColor: BLUE,
+        font: "courier",
+        fillColor: [0, 0, 0],
         textColor: 255,
         fontSize: 10,
         fontStyle: "bold",
       },
-      styles: { fontSize: 9 },
+      styles: { font: "courier", fontSize: 9, cellPadding: 3, lineWidth: 1, lineColor: [0, 0, 0], textColor: [0, 0, 0] },
       didParseCell: (hook) => {
         if (hook.section === "body" && hook.column.index === 1) {
           hook.cell.styles.textColor =
@@ -586,7 +608,7 @@ export class SanitarioMemoGenerator extends BasePdfGenerator<SanitarioMemoPayloa
     let y =
       (this.doc as unknown as { lastAutoTable: { finalY: number } })
         .lastAutoTable.finalY + 14;
-    this.doc.setFont("helvetica", "normal");
+    this.doc.setFont("courier", "normal");
     this.doc.setFontSize(8.5);
     this.doc.setTextColor(60, 60, 60);
     const clausulas = [
@@ -608,13 +630,15 @@ export class SanitarioMemoGenerator extends BasePdfGenerator<SanitarioMemoPayloa
   // ── Helpers ───────────────────────────────────────────────────────────────
 
   private header(title: string) {
-    this.doc.setFillColor(...BLUE);
-    this.doc.rect(0, 0, 210, 28, "F");
-    this.doc.setTextColor(255, 255, 255);
-    this.doc.setFont("helvetica", "bold");
-    this.doc.setFontSize(13);
-    this.doc.text(title, 20, 19);
+    this.doc.setFont("courier", "bold");
+    this.doc.setFontSize(10);
+    this.doc.setTextColor(249, 115, 22);
+    this.doc.text("OBRAPRO /", 20, 20);
     this.doc.setTextColor(0, 0, 0);
+    this.doc.text(title.toUpperCase(), 45, 20);
+    this.doc.setDrawColor(0, 0, 0);
+    this.doc.setLineWidth(1);
+    this.doc.line(20, 24, 190, 24);
   }
 
   private renderWarnings(warnings: string[]) {
@@ -627,12 +651,12 @@ export class SanitarioMemoGenerator extends BasePdfGenerator<SanitarioMemoPayloa
       this.doc.addPage();
       y = 30;
     }
-    this.doc.setFont("helvetica", "bold");
+    this.doc.setFont("courier", "bold");
     this.doc.setFontSize(8.5);
     this.doc.setTextColor(...WARN);
-    this.doc.text("Advertencias normativas:", 20, y);
+    this.doc.text("ADVERTENCIAS NORMATIVAS:", 20, y);
     y += 6;
-    this.doc.setFont("helvetica", "normal");
+    this.doc.setFont("courier", "normal");
     this.doc.setFontSize(8);
     warnings.forEach((w) => {
       if (y > 270) {
