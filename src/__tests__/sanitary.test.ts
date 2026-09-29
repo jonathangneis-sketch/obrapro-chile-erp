@@ -1,7 +1,9 @@
 /**
  * Tests unitarios — Motor Sanitario (NCh 2485 / RIDAA)
  * Verifica límites normativos críticos:
- *   - Fórmula QMP = 1.7391 × UEH^0.6891  (NCh 2485 Art. 5.2.1 / RIDAA)
+ *   - Fórmula QMP = curva de Hunter (1.7391 × UEH^0.6891) para UEH > 3,
+ *     con caudales de excepción NCh 2485 para 1, 2 y 3 UEH (8/12/15 L/min
+ *     — actualizado 29-sep-2026, ver src/lib/engines/sanitary.test.ts)
  *   - Velocidades máximas: interior ≤ 2.0 m/s  (DS N°50 Art. 52)
  *   - Diámetros mínimos comerciales (NCh 2485)
  *   - Medidor sugerido MAP según caudal
@@ -23,11 +25,14 @@ describe("SanitaryEngine — Fórmula QMP y Límites NCh 2485 / RIDAA", () => {
   });
 
   // ────────────────────────────────────────────────────────────────────────────
-  // TEST 2: QMP(1) = 1.7391 × 1^0.6891 = 1.7391 L/min
+  // TEST 2: QMP(1 UEH) — caudal de excepción NCh 2485 = 8.0 L/min.
+  // La curva de Hunter continua (1.7391 × UEH^0.6891 ≈ 1.74 L/min) subestima
+  // groseramente cargas tan bajas, por eso la norma fuerza un mínimo de
+  // excepción para 1, 2 y 3 UEH (corregido 29-sep-2026).
   // ────────────────────────────────────────────────────────────────────────────
-  it("QMP(1 UEH) ≈ 1.74 L/min (NCh 2485 Art. 5.2.1 / RIDAA)", () => {
+  it("QMP(1 UEH) = 8.0 L/min — caudal de excepción (NCh 2485 Art. 5.2.1 / RIDAA)", () => {
     const qmp = SanitaryEngine.calculateQMP(1);
-    expect(qmp).toBeCloseTo(1.7391, 2);
+    expect(qmp).toBeCloseTo(8.0, 2);
   });
 
   // ────────────────────────────────────────────────────────────────────────────
