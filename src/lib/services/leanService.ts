@@ -88,6 +88,25 @@ export async function moverTarjetaLean(
   await sincronizarGantt(proyectoId, tareaGanttId);
 }
 
+/**
+ * Asigna (o quita, con `null`) el responsable de una tarjeta Lean.
+ *
+ * Agregado 24-sep-2026: antes las tarjetas no tenían ningún campo de
+ * responsable — no había forma de decir "esta tarea es de Juan" dentro del
+ * tablero de Plan Semanal.
+ */
+export async function asignarResponsableTarjeta(
+  proyectoId: string,
+  tarjetaId: string,
+  asignadoA: { uid: string; nombre: string } | null,
+): Promise<void> {
+  const ref = doc(db, "proyectos", proyectoId, "plan_semanal", tarjetaId);
+  await updateDoc(ref, {
+    asignadoA: asignadoA ?? null,
+    actualizadoEn: new Date().toISOString(),
+  });
+}
+
 // ── SINCRONIZADOR MATEMÁTICO (Lean ↔ Gantt) ──────────────────────────────────
 
 /**
