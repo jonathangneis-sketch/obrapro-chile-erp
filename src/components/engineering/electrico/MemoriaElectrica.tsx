@@ -34,8 +34,13 @@ import {
 } from "@/hooks/useElectricalState";
 import { useProject } from "@/contexts/ProjectContext";
 import { ElectricalMemoGenerator } from "@/lib/services/pdf/generators/ElectricalMemoGenerator";
+import { AlimentadorMemoGenerator } from "@/lib/services/pdf/generators/AlimentadorMemoGenerator";
+import { GroundingMemoGenerator } from "@/lib/services/pdf/generators/GroundingMemoGenerator";
 import { SecDeclaradorCompiler } from "@/lib/services/sec/SecDeclaradorCompiler";
 import { importarBOMElectricoAPresupuesto } from "@/lib/services/presupuestoMaestroBridge";
+import { estadoHerramientaService } from "@/lib/services/estadoHerramientaService";
+import { ElectricalEngine, AlimentadorInput } from "@/lib/engines/electric";
+import { GroundingEngine, GroundingInput } from "@/lib/engines/grounding";
 import SecImageUploader from "./SecImageUploader";
 const STATUS_COLOR: Record<ComplianceStatus, string> = {
   [ComplianceStatus.OK]: "#10b981",
@@ -204,7 +209,7 @@ export default function MemoriaElectrica({ projectId, licencia = "D" }: { projec
       });
       zip.file(`TE1_${activeProject.nombre.replace(/\s+/g, "_")}.json`, JSON.stringify(json, null, 2));
 
-      // 2. Añadir Memoria PDF
+      // 2. Añadir Memoria PDF (Cargas)
       const generator = new ElectricalMemoGenerator();
       const doc = generator.generate({
         projectId: activeProject.id,
@@ -221,7 +226,43 @@ export default function MemoriaElectrica({ projectId, licencia = "D" }: { projec
         bomData: rawAudit.bom,
       });
       const pdfBlob = doc.output("blob");
-      zip.file(`Memoria_TE1_${activeProject.nombre.replace(/\s+/g, "_")}.pdf`, pdfBlob);
+      zip.file(`Memoria_TE1_Cargas_${activeProject.nombre.replace(/\s+/g, "_")}.pdf`, pdfBlob);
+
+      // 2.1 Añadir Memoria PDF (Alimentador)
+      try {
+        const { estado: alimEstado } = await estadoHerramientaService.cargar<AlimentadorInput>(activeProject.id, "alimentador" as any);
+        if (alimEstado?.data) {
+          const alimResult = ElectricalEngine.auditAlimentador(alimEstado.data);
+          const alimGen = new AlimentadorMemoGenerator();
+          const alimDoc = alimGen.generate({
+            projectName: activeProject.nombre,
+            date: new Date().toLocaleDateString("es-CL"),
+            input: alimEstado.data,
+            result: alimResult
+          });
+          zip.file(`Memoria_TE1_Alimentador_${activeProject.nombre.replace(/\s+/g, "_")}.pdf`, alimDoc.output("blob"));
+        }
+      } catch (e) {
+        console.warn("No se pudo agregar Memoria Alimentador", e);
+      }
+
+      // 2.2 Añadir Memoria PDF (Puesta a Tierra)
+      try {
+        const { estado: tierraEstado } = await estadoHerramientaService.cargar<GroundingInput>(activeProject.id, "puesta_tierra" as any);
+        if (tierraEstado?.data) {
+          const tierraResult = GroundingEngine.calcularMallaLaurent(tierraEstado.data);
+          const tierraGen = new GroundingMemoGenerator();
+          const tierraDoc = tierraGen.generate({
+            projectName: activeProject.nombre,
+            date: new Date().toLocaleDateString("es-CL"),
+            input: tierraEstado.data,
+            result: tierraResult
+          });
+          zip.file(`Memoria_TE1_PuestaTierra_${activeProject.nombre.replace(/\s+/g, "_")}.pdf`, tierraDoc.output("blob"));
+        }
+      } catch (e) {
+        console.warn("No se pudo agregar Memoria Puesta a Tierra", e);
+      }
 
       // 3. Añadir Imágenes en carpetas ordenadas
       const imgFolder = zip.folder("Anexos_Fotograficos");
