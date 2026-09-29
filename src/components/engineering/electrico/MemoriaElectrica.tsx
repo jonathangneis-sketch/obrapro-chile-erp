@@ -58,7 +58,10 @@ const STATUS_LABEL: Record<ComplianceStatus, string> = {
 
 const fmt = (n: number, d = 0) =>
   Number.isFinite(n)
-    ? n.toLocaleString("es-CL", { maximumFractionDigits: d, minimumFractionDigits: d })
+    ? n.toLocaleString("es-CL", {
+        maximumFractionDigits: d,
+        minimumFractionDigits: d,
+      })
     : "—";
 
 function KpiCard({
@@ -130,7 +133,13 @@ const inputStyle: React.CSSProperties = {
   transition: "all 0.2s",
 };
 
-export default function MemoriaElectrica({ projectId, licencia = "D" }: { projectId?: string, licencia?: "A" | "B" | "C" | "D" }) {
+export default function MemoriaElectrica({
+  projectId,
+  licencia = "D",
+}: {
+  projectId?: string;
+  licencia?: "A" | "B" | "C" | "D";
+}) {
   const { activeProject } = useProject();
   const {
     rows,
@@ -149,7 +158,7 @@ export default function MemoriaElectrica({ projectId, licencia = "D" }: { projec
   }, [calculatedCircuits]);
 
   const overall = summary.overallStatus;
-  
+
   // Validación de Licencia según potencia (RIC SEC N°01)
   const totalPowerKW = summary.totalInstalledW / 1000;
   const maxKwPorLicencia = { D: 10, C: 100, B: 500, A: Infinity };
@@ -181,10 +190,12 @@ export default function MemoriaElectrica({ projectId, licencia = "D" }: { projec
     const json = SecDeclaradorCompiler.compile(activeProject, rawAudit, {
       coordenadasWgs84: { lat, lng },
       puestaTierraOhms,
-      metodoPuestaTierra: "Schlumberger"
+      metodoPuestaTierra: "Schlumberger",
     });
-    
-    const blob = new Blob([JSON.stringify(json, null, 2)], { type: "application/json" });
+
+    const blob = new Blob([JSON.stringify(json, null, 2)], {
+      type: "application/json",
+    });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -207,7 +218,10 @@ export default function MemoriaElectrica({ projectId, licencia = "D" }: { projec
         puestaTierraOhms,
         metodoPuestaTierra: "Schlumberger",
       });
-      zip.file(`TE1_${activeProject.nombre.replace(/\s+/g, "_")}.json`, JSON.stringify(json, null, 2));
+      zip.file(
+        `TE1_${activeProject.nombre.replace(/\s+/g, "_")}.json`,
+        JSON.stringify(json, null, 2),
+      );
 
       // 2. Añadir Memoria PDF (Cargas)
       const generator = new ElectricalMemoGenerator();
@@ -215,22 +229,33 @@ export default function MemoriaElectrica({ projectId, licencia = "D" }: { projec
         projectId: activeProject.id,
         projectName: activeProject.nombre,
         clientName: activeProject.cliente || "Cliente sin registrar",
-        location: { lat: String(lat), lng: String(lng), address: activeProject.direccion || "Dirección no especificada" },
+        location: {
+          lat: String(lat),
+          lng: String(lng),
+          address: activeProject.direccion || "Dirección no especificada",
+        },
         date: new Date().toLocaleDateString("es-CL"),
         auditResult: rawAudit,
         sptData: {
           tipo: "Malla o Electrodo (según terreno)",
           resistividad: 100, // Valor referencial, se debe medir con telurómetro
-          resistenciaEsperada: puestaTierraOhms
+          resistenciaEsperada: puestaTierraOhms,
         },
         bomData: rawAudit.bom,
       });
       const pdfBlob = doc.output("blob");
-      zip.file(`Memoria_TE1_Cargas_${activeProject.nombre.replace(/\s+/g, "_")}.pdf`, pdfBlob);
+      zip.file(
+        `Memoria_TE1_Cargas_${activeProject.nombre.replace(/\s+/g, "_")}.pdf`,
+        pdfBlob,
+      );
 
       // 2.1 Añadir Memoria PDF (Alimentador)
       try {
-        const { estado: alimEstado } = await estadoHerramientaService.cargar<AlimentadorInput>(activeProject.id, "alimentador" as any);
+        const { estado: alimEstado } =
+          await estadoHerramientaService.cargar<AlimentadorInput>(
+            activeProject.id,
+            "alimentador" as any,
+          );
         if (alimEstado?.data) {
           const alimResult = ElectricalEngine.auditAlimentador(alimEstado.data);
           const alimGen = new AlimentadorMemoGenerator();
@@ -238,9 +263,12 @@ export default function MemoriaElectrica({ projectId, licencia = "D" }: { projec
             projectName: activeProject.nombre,
             date: new Date().toLocaleDateString("es-CL"),
             input: alimEstado.data,
-            result: alimResult
+            result: alimResult,
           });
-          zip.file(`Memoria_TE1_Alimentador_${activeProject.nombre.replace(/\s+/g, "_")}.pdf`, alimDoc.output("blob"));
+          zip.file(
+            `Memoria_TE1_Alimentador_${activeProject.nombre.replace(/\s+/g, "_")}.pdf`,
+            alimDoc.output("blob"),
+          );
         }
       } catch (e) {
         console.warn("No se pudo agregar Memoria Alimentador", e);
@@ -248,17 +276,27 @@ export default function MemoriaElectrica({ projectId, licencia = "D" }: { projec
 
       // 2.2 Añadir Memoria PDF (Puesta a Tierra)
       try {
-        const { estado: tierraEstado } = await estadoHerramientaService.cargar<GroundingInput>(activeProject.id, "puesta_tierra" as any);
+        const { estado: tierraEstado } =
+          await estadoHerramientaService.cargar<GroundingInput>(
+            activeProject.id,
+            "puesta_tierra" as any,
+          );
         if (tierraEstado?.data) {
-          const tierraResult = GroundingEngine.calcularMallaLaurent(tierraEstado.data);
+          const tierraResult = GroundingEngine.calcularMallaLaurent(
+            tierraEstado.data,
+          );
           const tierraGen = new GroundingMemoGenerator();
           const tierraDoc = tierraGen.generate({
             projectName: activeProject.nombre,
+            clientName: activeProject.cliente || "Cliente sin registrar",
             date: new Date().toLocaleDateString("es-CL"),
             input: tierraEstado.data,
-            result: tierraResult
+            result: tierraResult,
           });
-          zip.file(`Memoria_TE1_PuestaTierra_${activeProject.nombre.replace(/\s+/g, "_")}.pdf`, tierraDoc.output("blob"));
+          zip.file(
+            `Memoria_TE1_PuestaTierra_${activeProject.nombre.replace(/\s+/g, "_")}.pdf`,
+            tierraDoc.output("blob"),
+          );
         }
       } catch (e) {
         console.warn("No se pudo agregar Memoria Puesta a Tierra", e);
@@ -272,7 +310,10 @@ export default function MemoriaElectrica({ projectId, licencia = "D" }: { projec
           const stepFolder = imgFolder.folder(stepFolderName);
           if (stepFolder) {
             step.files.forEach((file: File, index: number) => {
-              stepFolder.file(`${step.id}_${index + 1}${file.name.substring(file.name.lastIndexOf("."))}`, file);
+              stepFolder.file(
+                `${step.id}_${index + 1}${file.name.substring(file.name.lastIndexOf("."))}`,
+                file,
+              );
             });
           }
         }
@@ -296,7 +337,6 @@ export default function MemoriaElectrica({ projectId, licencia = "D" }: { projec
     }
   };
 
-
   const handleExportPDF = () => {
     if (!activeProject) return;
 
@@ -306,17 +346,17 @@ export default function MemoriaElectrica({ projectId, licencia = "D" }: { projec
         projectId: activeProject.id,
         projectName: activeProject.nombre,
         clientName: activeProject.cliente || "Cliente sin registrar",
-        location: { 
-          lat: String(lat || "0"), 
-          lng: String(lng || "0"), 
-          address: activeProject.direccion || "Dirección no especificada" 
+        location: {
+          lat: String(lat || "0"),
+          lng: String(lng || "0"),
+          address: activeProject.direccion || "Dirección no especificada",
         },
         date: new Date().toLocaleDateString("es-CL"),
         auditResult: rawAudit,
         sptData: {
           tipo: "Malla o Electrodo (según terreno)",
           resistividad: 100, // Valor referencial, se debe medir con telurómetro
-          resistenciaEsperada: puestaTierraOhms
+          resistenciaEsperada: puestaTierraOhms,
         },
         bomData: rawAudit.bom,
       });
@@ -342,10 +382,11 @@ export default function MemoriaElectrica({ projectId, licencia = "D" }: { projec
             Cuadro de Cargas y Empalme
           </h1>
           <p className="font-mono text-xs text-gray-600 leading-relaxed max-w-2xl font-bold">
-            CÁLCULO DE CONDUCTORES, PROTECCIONES Y CAÍDA DE TENSIÓN SEGÚN PLIEGOS RIC SEC N°01 AL N°19.
+            CÁLCULO DE CONDUCTORES, PROTECCIONES Y CAÍDA DE TENSIÓN SEGÚN
+            PLIEGOS RIC SEC N°01 AL N°19.
           </p>
         </div>
-        
+
         {/* Status Box */}
         <div className="border-2 border-gray-900 bg-white p-5 flex flex-col md:flex-row items-stretch md:items-center gap-6 shadow-[4px_4px_0_0_#111827] xl:w-auto w-full">
           <div className="flex items-center gap-4 md:border-r-2 md:border-gray-900 md:pr-6">
@@ -358,24 +399,34 @@ export default function MemoriaElectrica({ projectId, licencia = "D" }: { projec
               <div className="font-mono text-[10px] uppercase font-black tracking-wider text-gray-500">
                 Sistema {summary.systemType} · {summary.systemVoltage}V
               </div>
-              <div className={`font-mono text-sm font-black uppercase mt-1 ${overall === ComplianceStatus.OK ? 'text-emerald-600' : 'text-amber-600'}`}>
+              <div
+                className={`font-mono text-sm font-black uppercase mt-1 ${overall === ComplianceStatus.OK ? "text-emerald-600" : "text-amber-600"}`}
+              >
                 {STATUS_LABEL[overall]}
-                {summary.activeAlerts > 0 && ` · ${summary.activeAlerts} alerta(s)`}
+                {summary.activeAlerts > 0 &&
+                  ` · ${summary.activeAlerts} alerta(s)`}
               </div>
             </div>
           </div>
-          
+
           <div className="flex flex-col gap-3 md:min-w-[200px]">
             <button
               onClick={handleExportPDF}
-              disabled={overall === ComplianceStatus.CRITICAL || overall === ComplianceStatus.INCOMPLETE}
+              disabled={
+                overall === ComplianceStatus.CRITICAL ||
+                overall === ComplianceStatus.INCOMPLETE
+              }
               className="flex items-center justify-center gap-2 bg-[#F97316] text-white px-3 py-3 font-mono text-[10px] font-black uppercase tracking-widest hover:bg-orange-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed border-2 border-gray-900 shadow-[2px_2px_0_0_#111827] w-full"
             >
               Generar Memoria (PDF)
             </button>
             <button
               onClick={handleSyncBOM}
-              disabled={syncingBOM || overall === ComplianceStatus.CRITICAL || overall === ComplianceStatus.INCOMPLETE}
+              disabled={
+                syncingBOM ||
+                overall === ComplianceStatus.CRITICAL ||
+                overall === ComplianceStatus.INCOMPLETE
+              }
               className="flex items-center justify-center gap-2 bg-gray-900 text-white px-3 py-3 font-mono text-[10px] font-black uppercase tracking-widest hover:bg-gray-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed border-2 border-gray-900 shadow-[2px_2px_0_0_#F97316] w-full"
             >
               {syncingBOM ? "Sincronizando..." : "Enviar BOM a APU"}
@@ -391,9 +442,27 @@ export default function MemoriaElectrica({ projectId, licencia = "D" }: { projec
 
       {/* KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <KpiCard label="Potencia Instalada" value={fmt(summary.totalInstalledW)} unit="W" icon={Zap} accent="#3b82f6" />
-        <KpiCard label="Demanda Máxima" value={fmt(summary.maxDemandW)} unit="W" icon={Gauge} accent="#a855f7" />
-        <KpiCard label="Corriente Total" value={fmt(summary.totalCurrentA, 1)} unit="A" icon={Zap} accent="#f59e0b" />
+        <KpiCard
+          label="Potencia Instalada"
+          value={fmt(summary.totalInstalledW)}
+          unit="W"
+          icon={Zap}
+          accent="#3b82f6"
+        />
+        <KpiCard
+          label="Demanda Máxima"
+          value={fmt(summary.maxDemandW)}
+          unit="W"
+          icon={Gauge}
+          accent="#a855f7"
+        />
+        <KpiCard
+          label="Corriente Total"
+          value={fmt(summary.totalCurrentA, 1)}
+          unit="A"
+          icon={Zap}
+          accent="#f59e0b"
+        />
         <KpiCard
           label="Circuitos Conformes"
           value={`${rawAudit.complianceSummary.compliantCircuits}/${rawAudit.complianceSummary.totalCircuits}`}
@@ -403,47 +472,53 @@ export default function MemoriaElectrica({ projectId, licencia = "D" }: { projec
       </div>
 
       {/* Evaluación Normativa RIC Global */}
-      {rawAudit.complianceSummary.ricRules && rawAudit.complianceSummary.ricRules.length > 0 && (
-        <section className="border-2 border-gray-900 bg-white">
-          <div className="flex items-center justify-between px-6 py-4 border-b-2 border-gray-900 bg-gray-900">
-            <h2 className="font-mono text-[13px] font-black uppercase tracking-widest text-white">
-              Evaluación Normativa (Auditoría RIC)
-            </h2>
-          </div>
-          <div className="p-6 grid grid-cols-1 gap-4">
-            {rawAudit.complianceSummary.ricRules.map((rule: any) => {
-              if (rule.estado === "conforme") return null;
-              
-              const isError = rule.estado === "no_conforme";
-              return (
-                <div key={rule.id} className={`flex items-start gap-4 p-4 border-2 border-gray-900 bg-white shadow-[4px_4px_0_0_#111827]`}>
-                  <div className={`shrink-0 w-8 h-8 flex items-center justify-center font-bold text-lg border-2 border-gray-900 ${isError ? 'bg-red-500 text-white' : 'bg-[#F97316] text-white'}`}>
-                    {isError ? '✗' : '!'}
-                  </div>
-                  <div>
-                    <div className="text-gray-900 font-medium mb-1">
-                      {rule.res.msg}
+      {rawAudit.complianceSummary.ricRules &&
+        rawAudit.complianceSummary.ricRules.length > 0 && (
+          <section className="border-2 border-gray-900 bg-white">
+            <div className="flex items-center justify-between px-6 py-4 border-b-2 border-gray-900 bg-gray-900">
+              <h2 className="font-mono text-[13px] font-black uppercase tracking-widest text-white">
+                Evaluación Normativa (Auditoría RIC)
+              </h2>
+            </div>
+            <div className="p-6 grid grid-cols-1 gap-4">
+              {rawAudit.complianceSummary.ricRules.map((rule: any) => {
+                if (rule.estado === "conforme") return null;
+
+                const isError = rule.estado === "no_conforme";
+                return (
+                  <div
+                    key={rule.id}
+                    className={`flex items-start gap-4 p-4 border-2 border-gray-900 bg-white shadow-[4px_4px_0_0_#111827]`}
+                  >
+                    <div
+                      className={`shrink-0 w-8 h-8 flex items-center justify-center font-bold text-lg border-2 border-gray-900 ${isError ? "bg-red-500 text-white" : "bg-[#F97316] text-white"}`}
+                    >
+                      {isError ? "✗" : "!"}
                     </div>
-                    <div className="flex items-center gap-2 mt-2">
-                      <span className="font-mono text-[10px] bg-gray-200 text-gray-700 px-2 py-1 rounded">
-                        {rule.ref}
-                      </span>
-                      <span className="font-mono text-[9px] uppercase tracking-widest text-gray-500 border border-gray-300 px-2 py-1 rounded">
-                        {rule.ambito}
-                      </span>
-                    </div>
-                    {rule.res.det && (
-                      <div className="mt-2 text-sm text-gray-500 font-mono">
-                        {rule.res.det}
+                    <div>
+                      <div className="text-gray-900 font-medium mb-1">
+                        {rule.res.msg}
                       </div>
-                    )}
+                      <div className="flex items-center gap-2 mt-2">
+                        <span className="font-mono text-[10px] bg-gray-200 text-gray-700 px-2 py-1 rounded">
+                          {rule.ref}
+                        </span>
+                        <span className="font-mono text-[9px] uppercase tracking-widest text-gray-500 border border-gray-300 px-2 py-1 rounded">
+                          {rule.ambito}
+                        </span>
+                      </div>
+                      {rule.res.det && (
+                        <div className="mt-2 text-sm text-gray-500 font-mono">
+                          {rule.res.det}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
+                );
+              })}
+            </div>
+          </section>
+        )}
 
       {/* Inputs Obligatorios RIC 18 y RIC 06 */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-6 border-2 border-gray-900 bg-white p-6 shadow-[4px_4px_0_0_#111827]">
@@ -479,7 +554,9 @@ export default function MemoriaElectrica({ projectId, licencia = "D" }: { projec
             <input
               type="number"
               value={puestaTierraOhms}
-              onChange={(e) => setPuestaTierraOhms(parseFloat(e.target.value) || 0)}
+              onChange={(e) =>
+                setPuestaTierraOhms(parseFloat(e.target.value) || 0)
+              }
               className="w-full p-2 font-mono text-sm outline-none border-none rounded-none"
               placeholder="15.5"
             />
@@ -499,63 +576,240 @@ export default function MemoriaElectrica({ projectId, licencia = "D" }: { projec
         </div>
         <div style={{ overflowX: "auto" }}>
           <div className="overflow-x-auto">
-            <table style={{ width: "100%", borderCollapse: "collapse", minWidth: "1200px" }}>
+            <table
+              style={{
+                width: "100%",
+                borderCollapse: "collapse",
+                minWidth: "1200px",
+              }}
+            >
               <thead>
-                <tr style={{ borderBottom: "2px solid #111827", background: "#f3f4f6" }}>
-                  <th style={{...TH, textAlign: "center", borderRight: "2px solid #111827"}} colSpan={6}>
+                <tr
+                  style={{
+                    borderBottom: "2px solid #111827",
+                    background: "#f3f4f6",
+                  }}
+                >
+                  <th
+                    style={{
+                      ...TH,
+                      textAlign: "center",
+                      borderRight: "2px solid #111827",
+                    }}
+                    colSpan={6}
+                  >
                     DATOS DEL CIRCUITO (ENTRADA)
                   </th>
-                  <th style={{...TH, textAlign: "center", background: "#111827", color: "#F97316"}} colSpan={6}>
+                  <th
+                    style={{
+                      ...TH,
+                      textAlign: "center",
+                      background: "#111827",
+                      color: "#F97316",
+                    }}
+                    colSpan={6}
+                  >
                     CÁLCULO AUTOMÁTICO (SALIDA)
                   </th>
-                  <th style={{...TH, textAlign: "center", borderLeft: "2px solid #111827"}}></th>
+                  <th
+                    style={{
+                      ...TH,
+                      textAlign: "center",
+                      borderLeft: "2px solid #111827",
+                    }}
+                  ></th>
                 </tr>
                 <tr style={{ borderBottom: "2px solid #111827" }}>
-                  <th style={{ ...TH, verticalAlign: "middle" }} rowSpan={2}>CTO N° / Tipo</th>
-                  <th style={{ ...TH, verticalAlign: "middle" }} rowSpan={2}>Ubicación</th>
-                  <th style={{ ...TH, textAlign: "center", verticalAlign: "middle" }} rowSpan={2}>DETALLE (PORT/ENCH/OTR)</th>
-                  <th style={{ ...TH, textAlign: "center", verticalAlign: "middle" }} rowSpan={2}>POTENCIA W</th>
-                  <th style={{ ...TH, textAlign: "center", verticalAlign: "middle" }} rowSpan={2}>LARGO (m)</th>
-                  <th style={{ ...TH, textAlign: "center", verticalAlign: "middle", borderRight: "2px solid #111827" }} rowSpan={2}>FASE</th>
-                  
+                  <th style={{ ...TH, verticalAlign: "middle" }} rowSpan={2}>
+                    CTO N° / Tipo
+                  </th>
+                  <th style={{ ...TH, verticalAlign: "middle" }} rowSpan={2}>
+                    Ubicación
+                  </th>
+                  <th
+                    style={{
+                      ...TH,
+                      textAlign: "center",
+                      verticalAlign: "middle",
+                    }}
+                    rowSpan={2}
+                  >
+                    DETALLE (PORT/ENCH/OTR)
+                  </th>
+                  <th
+                    style={{
+                      ...TH,
+                      textAlign: "center",
+                      verticalAlign: "middle",
+                    }}
+                    rowSpan={2}
+                  >
+                    POTENCIA W
+                  </th>
+                  <th
+                    style={{
+                      ...TH,
+                      textAlign: "center",
+                      verticalAlign: "middle",
+                    }}
+                    rowSpan={2}
+                  >
+                    LARGO (m)
+                  </th>
+                  <th
+                    style={{
+                      ...TH,
+                      textAlign: "center",
+                      verticalAlign: "middle",
+                      borderRight: "2px solid #111827",
+                    }}
+                    rowSpan={2}
+                  >
+                    FASE
+                  </th>
+
                   {/* Salidas */}
-                  <th style={{ ...TH, textAlign: "center", borderBottom: "2px solid #111827", background: "#f3f4f6" }} colSpan={2}>PROTECCIONES</th>
-                  <th style={{ ...TH, textAlign: "center", borderBottom: "2px solid #111827", background: "#f3f4f6" }} colSpan={2}>CANALIZACIÓN</th>
-                  <th style={{ ...TH, textAlign: "right", verticalAlign: "middle", background: "#f3f4f6" }} rowSpan={2}>ΔV (%)</th>
-                  <th style={{ ...TH, textAlign: "center", verticalAlign: "middle", background: "#f3f4f6" }} rowSpan={2}>ESTADO</th>
-                  
-                  <th style={{ ...TH, textAlign: "center", verticalAlign: "middle", borderLeft: "2px solid #111827" }} rowSpan={2}></th>
+                  <th
+                    style={{
+                      ...TH,
+                      textAlign: "center",
+                      borderBottom: "2px solid #111827",
+                      background: "#f3f4f6",
+                    }}
+                    colSpan={2}
+                  >
+                    PROTECCIONES
+                  </th>
+                  <th
+                    style={{
+                      ...TH,
+                      textAlign: "center",
+                      borderBottom: "2px solid #111827",
+                      background: "#f3f4f6",
+                    }}
+                    colSpan={2}
+                  >
+                    CANALIZACIÓN
+                  </th>
+                  <th
+                    style={{
+                      ...TH,
+                      textAlign: "right",
+                      verticalAlign: "middle",
+                      background: "#f3f4f6",
+                    }}
+                    rowSpan={2}
+                  >
+                    ΔV (%)
+                  </th>
+                  <th
+                    style={{
+                      ...TH,
+                      textAlign: "center",
+                      verticalAlign: "middle",
+                      background: "#f3f4f6",
+                    }}
+                    rowSpan={2}
+                  >
+                    ESTADO
+                  </th>
+
+                  <th
+                    style={{
+                      ...TH,
+                      textAlign: "center",
+                      verticalAlign: "middle",
+                      borderLeft: "2px solid #111827",
+                    }}
+                    rowSpan={2}
+                  ></th>
                 </tr>
                 <tr style={{ borderBottom: "2px solid #111827" }}>
-                  <th style={{ ...TH, textAlign: "center", background: "#f3f4f6" }}>DIF.</th>
-                  <th style={{ ...TH, textAlign: "center", background: "#f3f4f6" }}>DISY.</th>
-                  <th style={{ ...TH, textAlign: "center", background: "#f3f4f6" }}>COND. mm²</th>
-                  <th style={{ ...TH, textAlign: "center", background: "#f3f4f6" }}>DUCTO Ø</th>
+                  <th
+                    style={{
+                      ...TH,
+                      textAlign: "center",
+                      background: "#f3f4f6",
+                    }}
+                  >
+                    DIF.
+                  </th>
+                  <th
+                    style={{
+                      ...TH,
+                      textAlign: "center",
+                      background: "#f3f4f6",
+                    }}
+                  >
+                    DISY.
+                  </th>
+                  <th
+                    style={{
+                      ...TH,
+                      textAlign: "center",
+                      background: "#f3f4f6",
+                    }}
+                  >
+                    COND. mm²
+                  </th>
+                  <th
+                    style={{
+                      ...TH,
+                      textAlign: "center",
+                      background: "#f3f4f6",
+                    }}
+                  >
+                    DUCTO Ø
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {rows.length === 0 && (
                   <tr>
-                    <td colSpan={13} style={{ ...CELL, textAlign: "center", padding: "32px", color: "var(--text-muted)" }}>
-                      Sin circuitos. Agrega el primero para calcular el cuadro de cargas.
+                    <td
+                      colSpan={13}
+                      style={{
+                        ...CELL,
+                        textAlign: "center",
+                        padding: "32px",
+                        color: "var(--text-muted)",
+                      }}
+                    >
+                      Sin circuitos. Agrega el primero para calcular el cuadro
+                      de cargas.
                     </td>
                   </tr>
                 )}
                 {rows.map((r) => {
                   const c = calcById.get(r.id);
-                  const st = c?.validation.status ?? ComplianceStatus.INCOMPLETE;
+                  const st =
+                    c?.validation.status ?? ComplianceStatus.INCOMPLETE;
                   const dv = c?.voltageDrop?.dropPct ?? 0;
                   const dvExceeds = c?.voltageDrop?.exceeds ?? false;
-                  
+
                   return (
                     <React.Fragment key={r.id}>
-                      <tr style={{ borderBottom: c?.validation.alerts.length ? "none" : "1px solid var(--border-subtle)" }}>
+                      <tr
+                        style={{
+                          borderBottom: c?.validation.alerts.length
+                            ? "none"
+                            : "1px solid var(--border-subtle)",
+                        }}
+                      >
                         <td style={{ ...CELL, width: 140 }}>
-                          <div className="text-xs font-mono font-bold text-gray-500 mb-1">CTO {r.id.slice(-4).toUpperCase()}</div>
+                          <div className="text-xs font-mono font-bold text-gray-500 mb-1">
+                            CTO {r.id.slice(-4).toUpperCase()}
+                          </div>
                           <select
                             value={r.type}
-                            onChange={(e) => handleUpdateRow(r.id, "type", e.target.value)}
-                            style={{ ...inputStyle, marginBottom: 4, fontWeight: "bold" }}
+                            onChange={(e) =>
+                              handleUpdateRow(r.id, "type", e.target.value)
+                            }
+                            style={{
+                              ...inputStyle,
+                              marginBottom: 4,
+                              fontWeight: "bold",
+                            }}
                           >
                             {Object.values(CircuitType).map((t) => (
                               <option key={t} value={t}>
@@ -568,20 +822,37 @@ export default function MemoriaElectrica({ projectId, licencia = "D" }: { projec
                           <input
                             type="text"
                             value={r.ubicacion || ""}
-                            onChange={(e) => handleUpdateRow(r.id, "ubicacion", e.target.value)}
-                            style={{ ...inputStyle, fontSize: "11px", padding: "8px 10px" }}
+                            onChange={(e) =>
+                              handleUpdateRow(r.id, "ubicacion", e.target.value)
+                            }
+                            style={{
+                              ...inputStyle,
+                              fontSize: "11px",
+                              padding: "8px 10px",
+                            }}
                             placeholder="Ubicación"
                             className="hover:bg-gray-100 focus:bg-orange-50 focus:ring-1 focus:ring-orange-500"
                           />
                         </td>
                         <td style={{ ...CELL, width: 200 }}>
-                          {r.type === CircuitType.Iluminacion || r.type === CircuitType.EnchufesNormales ? (
+                          {r.type === CircuitType.Iluminacion ||
+                          r.type === CircuitType.EnchufesNormales ? (
                             <div className="grid grid-cols-3 gap-1 px-1">
                               <input
                                 type="number"
                                 value={r.centrosPort || ""}
-                                onChange={(e) => handleUpdateRow(r.id, "centrosPort", e.target.value)}
-                                style={{ ...inputStyle, textAlign: "center", fontSize: "10px" }}
+                                onChange={(e) =>
+                                  handleUpdateRow(
+                                    r.id,
+                                    "centrosPort",
+                                    e.target.value,
+                                  )
+                                }
+                                style={{
+                                  ...inputStyle,
+                                  textAlign: "center",
+                                  fontSize: "10px",
+                                }}
                                 placeholder="PORT"
                                 title="Portalámparas"
                                 className="hover:bg-gray-100 focus:bg-orange-50 focus:ring-1 focus:ring-orange-500 border-b border-gray-200"
@@ -589,8 +860,18 @@ export default function MemoriaElectrica({ projectId, licencia = "D" }: { projec
                               <input
                                 type="number"
                                 value={r.centrosEnch || ""}
-                                onChange={(e) => handleUpdateRow(r.id, "centrosEnch", e.target.value)}
-                                style={{ ...inputStyle, textAlign: "center", fontSize: "10px" }}
+                                onChange={(e) =>
+                                  handleUpdateRow(
+                                    r.id,
+                                    "centrosEnch",
+                                    e.target.value,
+                                  )
+                                }
+                                style={{
+                                  ...inputStyle,
+                                  textAlign: "center",
+                                  fontSize: "10px",
+                                }}
                                 placeholder="ENCH"
                                 title="Enchufes"
                                 className="hover:bg-gray-100 focus:bg-orange-50 focus:ring-1 focus:ring-orange-500 border-b border-gray-200"
@@ -598,8 +879,18 @@ export default function MemoriaElectrica({ projectId, licencia = "D" }: { projec
                               <input
                                 type="number"
                                 value={r.centrosOtros || ""}
-                                onChange={(e) => handleUpdateRow(r.id, "centrosOtros", e.target.value)}
-                                style={{ ...inputStyle, textAlign: "center", fontSize: "10px" }}
+                                onChange={(e) =>
+                                  handleUpdateRow(
+                                    r.id,
+                                    "centrosOtros",
+                                    e.target.value,
+                                  )
+                                }
+                                style={{
+                                  ...inputStyle,
+                                  textAlign: "center",
+                                  fontSize: "10px",
+                                }}
                                 placeholder="OTR"
                                 title="Otros centros"
                                 className="hover:bg-gray-100 focus:bg-orange-50 focus:ring-1 focus:ring-orange-500 border-b border-gray-200"
@@ -610,14 +901,34 @@ export default function MemoriaElectrica({ projectId, licencia = "D" }: { projec
                               <input
                                 type="number"
                                 value={r.motorHp || ""}
-                                onChange={(e) => handleUpdateRow(r.id, "motorHp", e.target.value)}
-                                style={{ ...inputStyle, textAlign: "center", fontSize: "10px" }}
+                                onChange={(e) =>
+                                  handleUpdateRow(
+                                    r.id,
+                                    "motorHp",
+                                    e.target.value,
+                                  )
+                                }
+                                style={{
+                                  ...inputStyle,
+                                  textAlign: "center",
+                                  fontSize: "10px",
+                                }}
                                 placeholder="HP"
                               />
                               <select
                                 value={r.partida || "Directa"}
-                                onChange={(e) => handleUpdateRow(r.id, "partida", e.target.value)}
-                                style={{ ...inputStyle, fontSize: "10px", padding: "0 4px" }}
+                                onChange={(e) =>
+                                  handleUpdateRow(
+                                    r.id,
+                                    "partida",
+                                    e.target.value,
+                                  )
+                                }
+                                style={{
+                                  ...inputStyle,
+                                  fontSize: "10px",
+                                  padding: "0 4px",
+                                }}
                               >
                                 <option value="Directa">Dir.</option>
                                 <option value="Indirecta">Indir.</option>
@@ -627,7 +938,13 @@ export default function MemoriaElectrica({ projectId, licencia = "D" }: { projec
                             <input
                               type="number"
                               value={r.quantity}
-                              onChange={(e) => handleUpdateRow(r.id, "quantity", e.target.value)}
+                              onChange={(e) =>
+                                handleUpdateRow(
+                                  r.id,
+                                  "quantity",
+                                  e.target.value,
+                                )
+                              }
                               style={{ ...inputStyle, textAlign: "center" }}
                               placeholder="CANT."
                               className="hover:bg-gray-100 focus:bg-orange-50 focus:ring-1 focus:ring-orange-500"
@@ -638,8 +955,14 @@ export default function MemoriaElectrica({ projectId, licencia = "D" }: { projec
                           <input
                             type="number"
                             value={r.powerW}
-                            onChange={(e) => handleUpdateRow(r.id, "powerW", e.target.value)}
-                            style={{ ...inputStyle, textAlign: "center", fontWeight: "bold" }}
+                            onChange={(e) =>
+                              handleUpdateRow(r.id, "powerW", e.target.value)
+                            }
+                            style={{
+                              ...inputStyle,
+                              textAlign: "center",
+                              fontWeight: "bold",
+                            }}
                             placeholder="1200"
                             className="hover:bg-gray-100 focus:bg-orange-50 focus:ring-1 focus:ring-orange-500"
                           />
@@ -648,62 +971,141 @@ export default function MemoriaElectrica({ projectId, licencia = "D" }: { projec
                           <input
                             type="number"
                             value={r.lengthM}
-                            onChange={(e) => handleUpdateRow(r.id, "lengthM", e.target.value)}
+                            onChange={(e) =>
+                              handleUpdateRow(r.id, "lengthM", e.target.value)
+                            }
                             style={{ ...inputStyle, textAlign: "center" }}
                             placeholder="15"
                             className="hover:bg-gray-100 focus:bg-orange-50 focus:ring-1 focus:ring-orange-500"
                           />
                         </td>
-                        <td style={{ ...CELL, width: 90, borderRight: "2px solid #e5e7eb" }}>
+                        <td
+                          style={{
+                            ...CELL,
+                            width: 90,
+                            borderRight: "2px solid #e5e7eb",
+                          }}
+                        >
                           <select
                             value={r.phases}
-                            onChange={(e) => handleUpdateRow(r.id, "phases", e.target.value)}
+                            onChange={(e) =>
+                              handleUpdateRow(r.id, "phases", e.target.value)
+                            }
                             style={inputStyle}
                           >
                             <option value={1}>1~ (220V)</option>
                             <option value={3}>3~ (380V)</option>
                           </select>
                         </td>
-                        
+
                         {/* OUTPUTS */}
                         {c ? (
                           <>
-                            <td style={{ ...CELL, textAlign: "center", background: "#fff7ed" }}>
+                            <td
+                              style={{
+                                ...CELL,
+                                textAlign: "center",
+                                background: "#fff7ed",
+                              }}
+                            >
                               {c.spec.diferencialLabel || "N/A"}
                             </td>
-                            <td style={{ ...CELL, textAlign: "center", background: "#fff7ed" }}>
-                              <span className="font-bold text-gray-900">{c.spec.breakerLabel}</span>
+                            <td
+                              style={{
+                                ...CELL,
+                                textAlign: "center",
+                                background: "#fff7ed",
+                              }}
+                            >
+                              <span className="font-bold text-gray-900">
+                                {c.spec.breakerLabel}
+                              </span>
                             </td>
-                            <td style={{ ...CELL, textAlign: "center", background: "#fff7ed" }}>
-                              <span style={{ fontWeight: 700 }}>{fmt(c.spec.sectionMm2, 1)}</span>
-                              <span className="text-[10px] text-gray-500 ml-1">mm² {c.spec.conductorTipo}</span>
+                            <td
+                              style={{
+                                ...CELL,
+                                textAlign: "center",
+                                background: "#fff7ed",
+                              }}
+                            >
+                              <span style={{ fontWeight: 700 }}>
+                                {fmt(c.spec.sectionMm2, 1)}
+                              </span>
+                              <span className="text-[10px] text-gray-500 ml-1">
+                                mm² {c.spec.conductorTipo}
+                              </span>
                             </td>
-                            <td style={{ ...CELL, textAlign: "center", background: "#fff7ed" }}>
+                            <td
+                              style={{
+                                ...CELL,
+                                textAlign: "center",
+                                background: "#fff7ed",
+                              }}
+                            >
                               {c.spec.canalizacionId?.toUpperCase() || "PVC"}
                             </td>
-                            <td style={{ ...CELL, textAlign: "right", background: "#fff7ed", color: dvExceeds ? "#ef4444" : "var(--text-secondary)", fontWeight: dvExceeds ? 700 : 400 }}>
+                            <td
+                              style={{
+                                ...CELL,
+                                textAlign: "right",
+                                background: "#fff7ed",
+                                color: dvExceeds
+                                  ? "#ef4444"
+                                  : "var(--text-secondary)",
+                                fontWeight: dvExceeds ? 700 : 400,
+                              }}
+                            >
                               {fmt(dv, 2)}
                             </td>
-                            <td style={{ ...CELL, textAlign: "center", background: "#fff7ed" }}>
+                            <td
+                              style={{
+                                ...CELL,
+                                textAlign: "center",
+                                background: "#fff7ed",
+                              }}
+                            >
                               <span
                                 className="inline-block text-[10px] font-bold px-2 py-1 rounded-md"
-                                style={{ background: `${STATUS_COLOR[st]}1a`, color: STATUS_COLOR[st] }}
+                                style={{
+                                  background: `${STATUS_COLOR[st]}1a`,
+                                  color: STATUS_COLOR[st],
+                                }}
                               >
                                 {STATUS_LABEL[st]}
                               </span>
                             </td>
                           </>
                         ) : (
-                          <td colSpan={6} style={{ ...CELL, textAlign: "center", background: "#fff7ed", color: "#9ca3af" }}>
+                          <td
+                            colSpan={6}
+                            style={{
+                              ...CELL,
+                              textAlign: "center",
+                              background: "#fff7ed",
+                              color: "#9ca3af",
+                            }}
+                          >
                             Incompleto
                           </td>
                         )}
-                        
-                        <td style={{ ...CELL, width: 44, textAlign: "center", borderLeft: "2px solid #e5e7eb" }}>
+
+                        <td
+                          style={{
+                            ...CELL,
+                            width: 44,
+                            textAlign: "center",
+                            borderLeft: "2px solid #e5e7eb",
+                          }}
+                        >
                           <button
                             onClick={() => handleRemoveRow(r.id)}
                             aria-label="Eliminar circuito"
-                            style={{ color: "#ef4444", background: "none", border: "none", cursor: "pointer" }}
+                            style={{
+                              color: "#ef4444",
+                              background: "none",
+                              border: "none",
+                              cursor: "pointer",
+                            }}
                           >
                             <Trash2 size={16} />
                           </button>
@@ -711,12 +1113,31 @@ export default function MemoriaElectrica({ projectId, licencia = "D" }: { projec
                       </tr>
                       {c && c.validation.alerts.length > 0 && (
                         <tr style={{ borderBottom: "2px solid #111827" }}>
-                          <td colSpan={6} style={{ borderRight: "2px solid #111827" }}></td>
-                          <td colSpan={7} style={{ padding: "8px 12px", background: "#fef2f2", borderLeft: "2px solid #111827" }}>
+                          <td
+                            colSpan={6}
+                            style={{ borderRight: "2px solid #111827" }}
+                          ></td>
+                          <td
+                            colSpan={7}
+                            style={{
+                              padding: "8px 12px",
+                              background: "#fef2f2",
+                              borderLeft: "2px solid #111827",
+                            }}
+                          >
                             {c.validation.alerts.map((a, i) => (
-                              <div key={i} className="flex items-start gap-1.5 text-[11px]" style={{ color: STATUS_COLOR[st] }}>
-                                <AlertTriangle size={12} style={{ marginTop: 2, flexShrink: 0 }} />
-                                <span className="font-mono">{typeof a === 'string' ? a : a}</span>
+                              <div
+                                key={i}
+                                className="flex items-start gap-1.5 text-[11px]"
+                                style={{ color: STATUS_COLOR[st] }}
+                              >
+                                <AlertTriangle
+                                  size={12}
+                                  style={{ marginTop: 2, flexShrink: 0 }}
+                                />
+                                <span className="font-mono">
+                                  {typeof a === "string" ? a : a}
+                                </span>
                               </div>
                             ))}
                           </td>
@@ -748,12 +1169,16 @@ export default function MemoriaElectrica({ projectId, licencia = "D" }: { projec
           <div className="flex items-center gap-3 mb-4">
             <ShieldAlert size={20} className="text-red-600" />
             <h2 className="font-mono text-[13px] font-black uppercase tracking-widest text-red-900">
-              Infracciones normativas detectadas ({rawAudit.complianceSummary.infractions.length})
+              Infracciones normativas detectadas (
+              {rawAudit.complianceSummary.infractions.length})
             </h2>
           </div>
           <ul className="space-y-3">
             {rawAudit.complianceSummary.infractions.map((inf, i) => (
-              <li key={i} className="flex items-start gap-2 font-mono text-[12px] text-red-900 border-b border-red-200 pb-2">
+              <li
+                key={i}
+                className="flex items-start gap-2 font-mono text-[12px] text-red-900 border-b border-red-200 pb-2"
+              >
                 <span className="font-bold">{inf.circuitName}:</span>
                 <span>{inf.infraction}</span>
                 <span className="ml-auto font-mono text-[10px] font-bold px-2 py-0.5 border-2 border-red-900 text-white bg-red-600">
@@ -765,15 +1190,21 @@ export default function MemoriaElectrica({ projectId, licencia = "D" }: { projec
         </section>
       )}
 
-      <p className="text-[11px] text-center" style={{ color: "var(--text-muted)", marginBottom: "2rem" }}>
-        Cálculo automático según Pliegos RIC SEC vigentes. Los cambios se guardan
-        en el proyecto a medida que editas.
+      <p
+        className="text-[11px] text-center"
+        style={{ color: "var(--text-muted)", marginBottom: "2rem" }}
+      >
+        Cálculo automático según Pliegos RIC SEC vigentes. Los cambios se
+        guardan en el proyecto a medida que editas.
       </p>
 
       {/* SEC IMAGE UPLOADER */}
-      <SecImageUploader 
-        onCompile={handleCompileZIP} 
-        disabled={overall === ComplianceStatus.CRITICAL || overall === ComplianceStatus.INCOMPLETE} 
+      <SecImageUploader
+        onCompile={handleCompileZIP}
+        disabled={
+          overall === ComplianceStatus.CRITICAL ||
+          overall === ComplianceStatus.INCOMPLETE
+        }
       />
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} />
     </div>
