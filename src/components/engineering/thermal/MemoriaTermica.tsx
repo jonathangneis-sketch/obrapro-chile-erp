@@ -900,222 +900,224 @@ function CapasTable({
       >
         Capas en serie (exterior → interior)
       </div>
-      <table
-        style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}
-      >
-        <thead>
-          <tr style={{ background: "var(--bg-elevated)" }}>
-            <th
-              style={{
-                padding: "4px 6px",
-                textAlign: "left",
-                fontSize: 9,
-                color: "var(--text-muted)",
-                fontWeight: 600,
-              }}
-            >
-              #
-            </th>
-            <th
-              style={{
-                padding: "4px 6px",
-                textAlign: "left",
-                fontSize: 9,
-                color: "var(--text-muted)",
-                fontWeight: 600,
-                width: "40%",
-              }}
-            >
-              MATERIAL
-            </th>
-            <th
-              style={{
-                padding: "4px 6px",
-                textAlign: "right",
-                fontSize: 9,
-                color: "var(--text-muted)",
-                fontWeight: 600,
-              }}
-            >
-              e (m)
-            </th>
-            <th
-              style={{
-                padding: "4px 6px",
-                textAlign: "right",
-                fontSize: 9,
-                color: "var(--text-muted)",
-                fontWeight: 600,
-              }}
-            >
-              λ (W/mK)
-            </th>
-            <th
-              style={{
-                padding: "4px 6px",
-                textAlign: "right",
-                fontSize: 9,
-                color: "var(--text-muted)",
-                fontWeight: 600,
-              }}
-            >
-              R (m²K/W)
-            </th>
-            <th style={{ padding: "4px 6px", width: 60 }} />
-          </tr>
-        </thead>
-        <tbody>
-          {capas.map((c, i) => {
-            const R =
-              c.lambdaWmK > 0 && c.espesormM > 0
-                ? c.espesormM / c.lambdaWmK
-                : 0;
-            return (
-              <tr
-                key={c.id}
-                style={{ borderBottom: "1px solid var(--border-subtle)" }}
+      <div className="overflow-x-auto">
+        <table
+          style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}
+        >
+          <thead>
+            <tr style={{ background: "var(--bg-elevated)" }}>
+              <th
+                style={{
+                  padding: "4px 6px",
+                  textAlign: "left",
+                  fontSize: 9,
+                  color: "var(--text-muted)",
+                  fontWeight: 600,
+                }}
               >
-                <td
-                  style={{
-                    padding: "4px 6px",
-                    color: "var(--text-muted)",
-                    fontFamily: "monospace",
-                  }}
+                #
+              </th>
+              <th
+                style={{
+                  padding: "4px 6px",
+                  textAlign: "left",
+                  fontSize: 9,
+                  color: "var(--text-muted)",
+                  fontWeight: 600,
+                  width: "40%",
+                }}
+              >
+                MATERIAL
+              </th>
+              <th
+                style={{
+                  padding: "4px 6px",
+                  textAlign: "right",
+                  fontSize: 9,
+                  color: "var(--text-muted)",
+                  fontWeight: 600,
+                }}
+              >
+                e (m)
+              </th>
+              <th
+                style={{
+                  padding: "4px 6px",
+                  textAlign: "right",
+                  fontSize: 9,
+                  color: "var(--text-muted)",
+                  fontWeight: 600,
+                }}
+              >
+                λ (W/mK)
+              </th>
+              <th
+                style={{
+                  padding: "4px 6px",
+                  textAlign: "right",
+                  fontSize: 9,
+                  color: "var(--text-muted)",
+                  fontWeight: 600,
+                }}
+              >
+                R (m²K/W)
+              </th>
+              <th style={{ padding: "4px 6px", width: 60 }} />
+            </tr>
+          </thead>
+          <tbody>
+            {capas.map((c, i) => {
+              const R =
+                c.lambdaWmK > 0 && c.espesormM > 0
+                  ? c.espesormM / c.lambdaWmK
+                  : 0;
+              return (
+                <tr
+                  key={c.id}
+                  style={{ borderBottom: "1px solid var(--border-subtle)" }}
                 >
-                  {i + 1}
-                </td>
-                <td style={{ padding: "4px 6px" }}>
-                  <div style={{ display: "flex", gap: 4 }}>
+                  <td
+                    style={{
+                      padding: "4px 6px",
+                      color: "var(--text-muted)",
+                      fontFamily: "monospace",
+                    }}
+                  >
+                    {i + 1}
+                  </td>
+                  <td style={{ padding: "4px 6px" }}>
+                    <div style={{ display: "flex", gap: 4 }}>
+                      <input
+                        value={c.nombre}
+                        onChange={(e) =>
+                          onUpdate(c.id, { nombre: e.target.value })
+                        }
+                        style={{
+                          flex: 1,
+                          background: "transparent",
+                          border: "none",
+                          outline: "none",
+                          fontSize: 11,
+                          color: "var(--text-primary)",
+                        }}
+                        placeholder="Material..."
+                      />
+                      <select
+                        onChange={(e) => {
+                          const mat = mats.find(
+                            (m) => m.nombre === e.target.value,
+                          );
+                          if (mat)
+                            onUpdate(c.id, {
+                              nombre: mat.nombre,
+                              lambdaWmK: mat.lambdaWmK,
+                            });
+                        }}
+                        value=""
+                        style={{
+                          background: "var(--bg-elevated)",
+                          color: "var(--text-muted)",
+                          border: "1px solid var(--border-subtle)",
+                          borderRadius: 3,
+                          padding: "2px 4px",
+                          fontSize: 9,
+                        }}
+                      >
+                        <option value="" disabled>
+                          Catálogo
+                        </option>
+                        {mats.map((m) => (
+                          <option key={m.nombre} value={m.nombre}>
+                            {m.nombre} (λ={m.lambdaWmK})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </td>
+                  <td style={{ padding: "4px 6px" }}>
                     <input
-                      value={c.nombre}
+                      type="number"
+                      min={0}
+                      step={0.001}
+                      value={c.espesormM}
                       onChange={(e) =>
-                        onUpdate(c.id, { nombre: e.target.value })
+                        onUpdate(c.id, {
+                          espesormM: parseFloat(e.target.value) || 0,
+                        })
                       }
                       style={{
-                        flex: 1,
-                        background: "transparent",
-                        border: "none",
-                        outline: "none",
-                        fontSize: 11,
-                        color: "var(--text-primary)",
-                      }}
-                      placeholder="Material..."
-                    />
-                    <select
-                      onChange={(e) => {
-                        const mat = mats.find(
-                          (m) => m.nombre === e.target.value,
-                        );
-                        if (mat)
-                          onUpdate(c.id, {
-                            nombre: mat.nombre,
-                            lambdaWmK: mat.lambdaWmK,
-                          });
-                      }}
-                      value=""
-                      style={{
+                        width: 64,
                         background: "var(--bg-elevated)",
-                        color: "var(--text-muted)",
+                        color: "var(--text-primary)",
                         border: "1px solid var(--border-subtle)",
                         borderRadius: 3,
-                        padding: "2px 4px",
-                        fontSize: 9,
+                        padding: "3px 5px",
+                        fontSize: 11,
+                        fontFamily: "monospace",
+                        textAlign: "right",
                       }}
-                    >
-                      <option value="" disabled>
-                        Catálogo
-                      </option>
-                      {mats.map((m) => (
-                        <option key={m.nombre} value={m.nombre}>
-                          {m.nombre} (λ={m.lambdaWmK})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </td>
-                <td style={{ padding: "4px 6px" }}>
-                  <input
-                    type="number"
-                    min={0}
-                    step={0.001}
-                    value={c.espesormM}
-                    onChange={(e) =>
-                      onUpdate(c.id, {
-                        espesormM: parseFloat(e.target.value) || 0,
-                      })
-                    }
+                    />
+                  </td>
+                  <td style={{ padding: "4px 6px" }}>
+                    <input
+                      type="number"
+                      min={0}
+                      step={0.001}
+                      value={c.lambdaWmK}
+                      onChange={(e) =>
+                        onUpdate(c.id, {
+                          lambdaWmK: parseFloat(e.target.value) || 0,
+                        })
+                      }
+                      style={{
+                        width: 68,
+                        background: "var(--bg-elevated)",
+                        color: "var(--text-primary)",
+                        border: "1px solid var(--border-subtle)",
+                        borderRadius: 3,
+                        padding: "3px 5px",
+                        fontSize: 11,
+                        fontFamily: "monospace",
+                        textAlign: "right",
+                      }}
+                    />
+                  </td>
+                  <td
                     style={{
-                      width: 64,
-                      background: "var(--bg-elevated)",
-                      color: "var(--text-primary)",
-                      border: "1px solid var(--border-subtle)",
-                      borderRadius: 3,
-                      padding: "3px 5px",
-                      fontSize: 11,
-                      fontFamily: "monospace",
+                      padding: "4px 6px",
                       textAlign: "right",
-                    }}
-                  />
-                </td>
-                <td style={{ padding: "4px 6px" }}>
-                  <input
-                    type="number"
-                    min={0}
-                    step={0.001}
-                    value={c.lambdaWmK}
-                    onChange={(e) =>
-                      onUpdate(c.id, {
-                        lambdaWmK: parseFloat(e.target.value) || 0,
-                      })
-                    }
-                    style={{
-                      width: 68,
-                      background: "var(--bg-elevated)",
-                      color: "var(--text-primary)",
-                      border: "1px solid var(--border-subtle)",
-                      borderRadius: 3,
-                      padding: "3px 5px",
-                      fontSize: 11,
                       fontFamily: "monospace",
-                      textAlign: "right",
+                      fontSize: 11,
+                      color: "var(--text-secondary)",
                     }}
-                  />
-                </td>
-                <td
-                  style={{
-                    padding: "4px 6px",
-                    textAlign: "right",
-                    fontFamily: "monospace",
-                    fontSize: 11,
-                    color: "var(--text-secondary)",
-                  }}
-                >
-                  {R > 0 ? R.toFixed(3) : "—"}
-                </td>
-                <td style={{ padding: "4px 6px" }}>
-                  <div style={{ display: "flex", gap: 2 }}>
-                    <button onClick={() => onMove(c.id, "UP")} style={btnSmall}>
-                      <ChevronUp size={10} />
-                    </button>
-                    <button
-                      onClick={() => onMove(c.id, "DOWN")}
-                      style={btnSmall}
-                    >
-                      <ChevronDown size={10} />
-                    </button>
-                    <button
-                      onClick={() => onRemove(c.id)}
-                      style={{ ...btnSmall, color: "#dc2626" }}
-                    >
-                      <Trash2 size={10} />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                  >
+                    {R > 0 ? R.toFixed(3) : "—"}
+                  </td>
+                  <td style={{ padding: "4px 6px" }}>
+                    <div style={{ display: "flex", gap: 2 }}>
+                      <button onClick={() => onMove(c.id, "UP")} style={btnSmall}>
+                        <ChevronUp size={10} />
+                      </button>
+                      <button
+                        onClick={() => onMove(c.id, "DOWN")}
+                        style={btnSmall}
+                      >
+                        <ChevronDown size={10} />
+                      </button>
+                      <button
+                        onClick={() => onRemove(c.id)}
+                        style={{ ...btnSmall, color: "#dc2626" }}
+                      >
+                        <Trash2 size={10} />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
       <button onClick={onAdd} style={addRowBtn}>
         <Plus size={11} /> Agregar capa
       </button>
@@ -1163,226 +1165,228 @@ function SeccionesTable({
           {Math.abs(sumaFracciones - 1) > 0.01 && " ⚠ debe ser 100%"}
         </span>
       </div>
-      <table
-        style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}
-      >
-        <thead>
-          <tr style={{ background: "var(--bg-elevated)" }}>
-            <th
-              style={{
-                padding: "4px 6px",
-                textAlign: "left",
-                fontSize: 9,
-                color: "var(--text-muted)",
-                fontWeight: 600,
-                width: "35%",
-              }}
-            >
-              SECCIÓN
-            </th>
-            <th
-              style={{
-                padding: "4px 6px",
-                textAlign: "right",
-                fontSize: 9,
-                color: "var(--text-muted)",
-                fontWeight: 600,
-              }}
-            >
-              Fracción (%)
-            </th>
-            <th
-              style={{
-                padding: "4px 6px",
-                textAlign: "right",
-                fontSize: 9,
-                color: "var(--text-muted)",
-                fontWeight: 600,
-              }}
-            >
-              e (m)
-            </th>
-            <th
-              style={{
-                padding: "4px 6px",
-                textAlign: "right",
-                fontSize: 9,
-                color: "var(--text-muted)",
-                fontWeight: 600,
-              }}
-            >
-              λ (W/mK)
-            </th>
-            <th
-              style={{
-                padding: "4px 6px",
-                textAlign: "right",
-                fontSize: 9,
-                color: "var(--text-muted)",
-                fontWeight: 600,
-              }}
-            >
-              U_sec
-            </th>
-            <th style={{ padding: "4px 6px", width: 32 }} />
-          </tr>
-        </thead>
-        <tbody>
-          {secciones.map((s) => {
-            const uSec =
-              s.lambdaWmK > 0 && s.espesormM > 0
-                ? 1 / (0.13 + s.espesormM / s.lambdaWmK + 0.04)
-                : 0;
-            return (
-              <tr
-                key={s.id}
-                style={{ borderBottom: "1px solid var(--border-subtle)" }}
+      <div className="overflow-x-auto">
+        <table
+          style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}
+        >
+          <thead>
+            <tr style={{ background: "var(--bg-elevated)" }}>
+              <th
+                style={{
+                  padding: "4px 6px",
+                  textAlign: "left",
+                  fontSize: 9,
+                  color: "var(--text-muted)",
+                  fontWeight: 600,
+                  width: "35%",
+                }}
               >
-                <td style={{ padding: "4px 6px" }}>
-                  <div style={{ display: "flex", gap: 4 }}>
+                SECCIÓN
+              </th>
+              <th
+                style={{
+                  padding: "4px 6px",
+                  textAlign: "right",
+                  fontSize: 9,
+                  color: "var(--text-muted)",
+                  fontWeight: 600,
+                }}
+              >
+                Fracción (%)
+              </th>
+              <th
+                style={{
+                  padding: "4px 6px",
+                  textAlign: "right",
+                  fontSize: 9,
+                  color: "var(--text-muted)",
+                  fontWeight: 600,
+                }}
+              >
+                e (m)
+              </th>
+              <th
+                style={{
+                  padding: "4px 6px",
+                  textAlign: "right",
+                  fontSize: 9,
+                  color: "var(--text-muted)",
+                  fontWeight: 600,
+                }}
+              >
+                λ (W/mK)
+              </th>
+              <th
+                style={{
+                  padding: "4px 6px",
+                  textAlign: "right",
+                  fontSize: 9,
+                  color: "var(--text-muted)",
+                  fontWeight: 600,
+                }}
+              >
+                U_sec
+              </th>
+              <th style={{ padding: "4px 6px", width: 32 }} />
+            </tr>
+          </thead>
+          <tbody>
+            {secciones.map((s) => {
+              const uSec =
+                s.lambdaWmK > 0 && s.espesormM > 0
+                  ? 1 / (0.13 + s.espesormM / s.lambdaWmK + 0.04)
+                  : 0;
+              return (
+                <tr
+                  key={s.id}
+                  style={{ borderBottom: "1px solid var(--border-subtle)" }}
+                >
+                  <td style={{ padding: "4px 6px" }}>
+                    <div style={{ display: "flex", gap: 4 }}>
+                      <input
+                        value={s.nombre}
+                        onChange={(e) =>
+                          onUpdate(s.id, { nombre: e.target.value })
+                        }
+                        style={{
+                          flex: 1,
+                          background: "transparent",
+                          border: "none",
+                          outline: "none",
+                          fontSize: 11,
+                          color: "var(--text-primary)",
+                        }}
+                      />
+                      <select
+                        onChange={(e) => {
+                          const mat = mats.find(
+                            (m) => m.nombre === e.target.value,
+                          );
+                          if (mat)
+                            onUpdate(s.id, {
+                              nombre: mat.nombre,
+                              lambdaWmK: mat.lambdaWmK,
+                            });
+                        }}
+                        value=""
+                        style={{
+                          background: "var(--bg-elevated)",
+                          color: "var(--text-muted)",
+                          border: "1px solid var(--border-subtle)",
+                          borderRadius: 3,
+                          padding: "2px 4px",
+                          fontSize: 9,
+                        }}
+                      >
+                        <option value="" disabled>
+                          Catálogo
+                        </option>
+                        {mats.map((m) => (
+                          <option key={m.nombre} value={m.nombre}>
+                            {m.nombre}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </td>
+                  <td style={{ padding: "4px 6px" }}>
                     <input
-                      value={s.nombre}
+                      type="number"
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={Math.round(s.fraccion * 100)}
                       onChange={(e) =>
-                        onUpdate(s.id, { nombre: e.target.value })
+                        onUpdate(s.id, {
+                          fraccion: (parseFloat(e.target.value) || 0) / 100,
+                        })
                       }
                       style={{
-                        flex: 1,
-                        background: "transparent",
-                        border: "none",
-                        outline: "none",
-                        fontSize: 11,
-                        color: "var(--text-primary)",
-                      }}
-                    />
-                    <select
-                      onChange={(e) => {
-                        const mat = mats.find(
-                          (m) => m.nombre === e.target.value,
-                        );
-                        if (mat)
-                          onUpdate(s.id, {
-                            nombre: mat.nombre,
-                            lambdaWmK: mat.lambdaWmK,
-                          });
-                      }}
-                      value=""
-                      style={{
+                        width: 56,
                         background: "var(--bg-elevated)",
-                        color: "var(--text-muted)",
+                        color: "var(--text-primary)",
                         border: "1px solid var(--border-subtle)",
                         borderRadius: 3,
-                        padding: "2px 4px",
-                        fontSize: 9,
+                        padding: "3px 5px",
+                        fontSize: 11,
+                        fontFamily: "monospace",
+                        textAlign: "right",
                       }}
-                    >
-                      <option value="" disabled>
-                        Catálogo
-                      </option>
-                      {mats.map((m) => (
-                        <option key={m.nombre} value={m.nombre}>
-                          {m.nombre}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </td>
-                <td style={{ padding: "4px 6px" }}>
-                  <input
-                    type="number"
-                    min={0}
-                    max={100}
-                    step={1}
-                    value={Math.round(s.fraccion * 100)}
-                    onChange={(e) =>
-                      onUpdate(s.id, {
-                        fraccion: (parseFloat(e.target.value) || 0) / 100,
-                      })
-                    }
+                    />
+                  </td>
+                  <td style={{ padding: "4px 6px" }}>
+                    <input
+                      type="number"
+                      min={0}
+                      step={0.001}
+                      value={s.espesormM}
+                      onChange={(e) =>
+                        onUpdate(s.id, {
+                          espesormM: parseFloat(e.target.value) || 0,
+                        })
+                      }
+                      style={{
+                        width: 64,
+                        background: "var(--bg-elevated)",
+                        color: "var(--text-primary)",
+                        border: "1px solid var(--border-subtle)",
+                        borderRadius: 3,
+                        padding: "3px 5px",
+                        fontSize: 11,
+                        fontFamily: "monospace",
+                        textAlign: "right",
+                      }}
+                    />
+                  </td>
+                  <td style={{ padding: "4px 6px" }}>
+                    <input
+                      type="number"
+                      min={0}
+                      step={0.001}
+                      value={s.lambdaWmK}
+                      onChange={(e) =>
+                        onUpdate(s.id, {
+                          lambdaWmK: parseFloat(e.target.value) || 0,
+                        })
+                      }
+                      style={{
+                        width: 68,
+                        background: "var(--bg-elevated)",
+                        color: "var(--text-primary)",
+                        border: "1px solid var(--border-subtle)",
+                        borderRadius: 3,
+                        padding: "3px 5px",
+                        fontSize: 11,
+                        fontFamily: "monospace",
+                        textAlign: "right",
+                      }}
+                    />
+                  </td>
+                  <td
                     style={{
-                      width: 56,
-                      background: "var(--bg-elevated)",
-                      color: "var(--text-primary)",
-                      border: "1px solid var(--border-subtle)",
-                      borderRadius: 3,
-                      padding: "3px 5px",
-                      fontSize: 11,
-                      fontFamily: "monospace",
+                      padding: "4px 6px",
                       textAlign: "right",
-                    }}
-                  />
-                </td>
-                <td style={{ padding: "4px 6px" }}>
-                  <input
-                    type="number"
-                    min={0}
-                    step={0.001}
-                    value={s.espesormM}
-                    onChange={(e) =>
-                      onUpdate(s.id, {
-                        espesormM: parseFloat(e.target.value) || 0,
-                      })
-                    }
-                    style={{
-                      width: 64,
-                      background: "var(--bg-elevated)",
-                      color: "var(--text-primary)",
-                      border: "1px solid var(--border-subtle)",
-                      borderRadius: 3,
-                      padding: "3px 5px",
-                      fontSize: 11,
                       fontFamily: "monospace",
-                      textAlign: "right",
-                    }}
-                  />
-                </td>
-                <td style={{ padding: "4px 6px" }}>
-                  <input
-                    type="number"
-                    min={0}
-                    step={0.001}
-                    value={s.lambdaWmK}
-                    onChange={(e) =>
-                      onUpdate(s.id, {
-                        lambdaWmK: parseFloat(e.target.value) || 0,
-                      })
-                    }
-                    style={{
-                      width: 68,
-                      background: "var(--bg-elevated)",
-                      color: "var(--text-primary)",
-                      border: "1px solid var(--border-subtle)",
-                      borderRadius: 3,
-                      padding: "3px 5px",
                       fontSize: 11,
-                      fontFamily: "monospace",
-                      textAlign: "right",
+                      color: "var(--text-secondary)",
                     }}
-                  />
-                </td>
-                <td
-                  style={{
-                    padding: "4px 6px",
-                    textAlign: "right",
-                    fontFamily: "monospace",
-                    fontSize: 11,
-                    color: "var(--text-secondary)",
-                  }}
-                >
-                  {uSec > 0 ? uSec.toFixed(3) : "—"}
-                </td>
-                <td style={{ padding: "4px 6px" }}>
-                  <button
-                    onClick={() => onRemove(s.id)}
-                    style={{ ...btnSmall, color: "#dc2626" }}
                   >
-                    <Trash2 size={10} />
-                  </button>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                    {uSec > 0 ? uSec.toFixed(3) : "—"}
+                  </td>
+                  <td style={{ padding: "4px 6px" }}>
+                    <button
+                      onClick={() => onRemove(s.id)}
+                      style={{ ...btnSmall, color: "#dc2626" }}
+                    >
+                      <Trash2 size={10} />
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
       <button onClick={onAdd} style={addRowBtn}>
         <Plus size={11} /> Agregar sección
       </button>
@@ -1471,139 +1475,141 @@ function TablaVidriazo({
         <Sun size={14} style={{ color: "var(--accent)" }} />
         Superficie Vidriada — Res. 1636
       </div>
-      <table
-        style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}
-      >
-        <thead>
-          <tr style={{ background: "var(--bg-elevated)" }}>
-            {[
-              "Fachada",
-              "A_muro (m²)",
-              "A_vent (m²)",
-              "% Real",
-              "% Máx",
-              "¿%OK?",
-              "U_prom",
-              "U_max",
-              "¿U_OK?",
-              "Estado",
-            ].map((h) => (
-              <th
-                key={h}
-                style={{
-                  padding: "5px 7px",
-                  fontSize: 9,
-                  color: "var(--text-muted)",
-                  fontWeight: 600,
-                  textAlign: "right",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {vidriazos.map((v) => (
-            <tr
-              key={v.orientacion}
-              style={{ borderBottom: "1px solid var(--border-subtle)" }}
-            >
-              <td style={{ padding: "5px 7px", fontSize: 11 }}>
-                {ORIENTACION_LABELS[v.orientacion]}
-              </td>
-              <td
-                style={{
-                  padding: "5px 7px",
-                  textAlign: "right",
-                  fontFamily: "monospace",
-                }}
-              >
-                {v.superficieMuroM2.toFixed(1)}
-              </td>
-              <td
-                style={{
-                  padding: "5px 7px",
-                  textAlign: "right",
-                  fontFamily: "monospace",
-                }}
-              >
-                {v.superficieVentanasM2.toFixed(1)}
-              </td>
-              <td
-                style={{
-                  padding: "5px 7px",
-                  textAlign: "right",
-                  fontFamily: "monospace",
-                }}
-              >
-                {v.porcentajeReal.toFixed(1)}%
-              </td>
-              <td
-                style={{
-                  padding: "5px 7px",
-                  textAlign: "right",
-                  fontFamily: "monospace",
-                }}
-              >
-                {v.porcentajeMaximoPct}%
-              </td>
-              <td
-                style={{
-                  padding: "5px 7px",
-                  textAlign: "right",
-                  fontWeight: 700,
-                  color: v.cumplePorcentaje ? "#16a34a" : "#dc2626",
-                }}
-              >
-                {v.cumplePorcentaje ? "SÍ" : "NO"}
-              </td>
-              <td
-                style={{
-                  padding: "5px 7px",
-                  textAlign: "right",
-                  fontFamily: "monospace",
-                }}
-              >
-                {v.superficieVentanasM2 > 0
-                  ? v.uVentanaPromedio.toFixed(2)
-                  : "—"}
-              </td>
-              <td
-                style={{
-                  padding: "5px 7px",
-                  textAlign: "right",
-                  fontFamily: "monospace",
-                }}
-              >
-                {v.uVentanaMaximaZona.toFixed(2)}
-              </td>
-              <td
-                style={{
-                  padding: "5px 7px",
-                  textAlign: "right",
-                  fontWeight: 700,
-                  color: v.cumpleU ? "#16a34a" : "#dc2626",
-                }}
-              >
-                {v.cumpleU ? "SÍ" : "NO"}
-              </td>
-              <td
-                style={{
-                  padding: "5px 7px",
-                  textAlign: "right",
-                  fontWeight: 700,
-                  color: v.cumple ? "#16a34a" : "#dc2626",
-                  fontSize: 10,
-                }}
-              >
-                {v.cumple ? "CUMPLE" : "NO CUMPLE"}
-              </td>
+      <div className="overflow-x-auto">
+        <table
+          style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}
+        >
+          <thead>
+            <tr style={{ background: "var(--bg-elevated)" }}>
+              {[
+                "Fachada",
+                "A_muro (m²)",
+                "A_vent (m²)",
+                "% Real",
+                "% Máx",
+                "¿%OK?",
+                "U_prom",
+                "U_max",
+                "¿U_OK?",
+                "Estado",
+              ].map((h) => (
+                <th
+                  key={h}
+                  style={{
+                    padding: "5px 7px",
+                    fontSize: 9,
+                    color: "var(--text-muted)",
+                    fontWeight: 600,
+                    textAlign: "right",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {h}
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {vidriazos.map((v) => (
+              <tr
+                key={v.orientacion}
+                style={{ borderBottom: "1px solid var(--border-subtle)" }}
+              >
+                <td style={{ padding: "5px 7px", fontSize: 11 }}>
+                  {ORIENTACION_LABELS[v.orientacion]}
+                </td>
+                <td
+                  style={{
+                    padding: "5px 7px",
+                    textAlign: "right",
+                    fontFamily: "monospace",
+                  }}
+                >
+                  {v.superficieMuroM2.toFixed(1)}
+                </td>
+                <td
+                  style={{
+                    padding: "5px 7px",
+                    textAlign: "right",
+                    fontFamily: "monospace",
+                  }}
+                >
+                  {v.superficieVentanasM2.toFixed(1)}
+                </td>
+                <td
+                  style={{
+                    padding: "5px 7px",
+                    textAlign: "right",
+                    fontFamily: "monospace",
+                  }}
+                >
+                  {v.porcentajeReal.toFixed(1)}%
+                </td>
+                <td
+                  style={{
+                    padding: "5px 7px",
+                    textAlign: "right",
+                    fontFamily: "monospace",
+                  }}
+                >
+                  {v.porcentajeMaximoPct}%
+                </td>
+                <td
+                  style={{
+                    padding: "5px 7px",
+                    textAlign: "right",
+                    fontWeight: 700,
+                    color: v.cumplePorcentaje ? "#16a34a" : "#dc2626",
+                  }}
+                >
+                  {v.cumplePorcentaje ? "SÍ" : "NO"}
+                </td>
+                <td
+                  style={{
+                    padding: "5px 7px",
+                    textAlign: "right",
+                    fontFamily: "monospace",
+                  }}
+                >
+                  {v.superficieVentanasM2 > 0
+                    ? v.uVentanaPromedio.toFixed(2)
+                    : "—"}
+                </td>
+                <td
+                  style={{
+                    padding: "5px 7px",
+                    textAlign: "right",
+                    fontFamily: "monospace",
+                  }}
+                >
+                  {v.uVentanaMaximaZona.toFixed(2)}
+                </td>
+                <td
+                  style={{
+                    padding: "5px 7px",
+                    textAlign: "right",
+                    fontWeight: 700,
+                    color: v.cumpleU ? "#16a34a" : "#dc2626",
+                  }}
+                >
+                  {v.cumpleU ? "SÍ" : "NO"}
+                </td>
+                <td
+                  style={{
+                    padding: "5px 7px",
+                    textAlign: "right",
+                    fontWeight: 700,
+                    color: v.cumple ? "#16a34a" : "#dc2626",
+                    fontSize: 10,
+                  }}
+                >
+                  {v.cumple ? "CUMPLE" : "NO CUMPLE"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

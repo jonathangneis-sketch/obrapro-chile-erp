@@ -83,7 +83,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(
       soloResumen ? { resumen, cumpleanos } : { resumen, alertas, cumpleanos },
     );
-  } catch {
+  } catch (err) {
+    console.error("Error in /api/rrhh/vencimientos:", err);
     return NextResponse.json(
       { error: "No se pudieron calcular los vencimientos." },
       { status: 500 },

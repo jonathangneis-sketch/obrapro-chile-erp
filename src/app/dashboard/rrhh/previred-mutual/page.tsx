@@ -26,7 +26,11 @@ import {
   TOPE_IMPONIBLE_UF,
   type TipoContratoCesantia,
 } from "@/lib/domain/hr/previredIndicadores";
-import { indicadoresEconomicosService } from "@/lib/services/indicadoresEconomicosService";
+import {
+  indicadoresEconomicosService,
+  esIndicadorDeRespaldo,
+} from "@/lib/services/indicadoresEconomicosService";
+import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
 import { PreviredService } from "@/lib/services/PreviredService";
 
 interface TrabajadorDetalle {
@@ -66,6 +70,8 @@ interface PreviredSummary {
 export default function PreviredMutualPage() {
   const { user, sesion } = useAuth();
   const [loading, setLoading] = useState(true);
+  /** true si la UF/UTM del período vinieron del respaldo local y no del cron. */
+  const [indicadoresEnRespaldo, setIndicadoresEnRespaldo] = useState(false);
   const [periodo, setPeriodo] = useState(() =>
     new Date().toISOString().slice(0, 7),
   ); // AAAA-MM
@@ -105,7 +111,9 @@ export default function PreviredMutualPage() {
   useEffect(() => {
     let cancelado = false;
     indicadoresEconomicosService.getDelPeriodoOFallback(periodo).then((ind) => {
-      if (!cancelado) setValorUF(ind.uf || null);
+      if (cancelado) return;
+      setValorUF(ind.uf || null);
+      setIndicadoresEnRespaldo(esIndicadorDeRespaldo(ind.fuente));
     });
     return () => {
       cancelado = true;
@@ -284,6 +292,7 @@ export default function PreviredMutualPage() {
 
   return (
     <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      {indicadoresEnRespaldo && <AvisoIndicadoresRespaldo periodo={periodo} />}
       <div className="flex flex-wrap items-end justify-between gap-6 mb-8">
         <div className="flex items-center gap-5">
           <div className="w-14 h-14 rounded-2xl bg-[var(--primary)]/10 flex items-center justify-center border border-[var(--primary)]/20 shadow-inner shrink-0">
@@ -346,7 +355,7 @@ export default function PreviredMutualPage() {
       </div>
 
       {!summary || summary.totalTrabajadores === 0 ? (
-        <div className="p-16 text-center bg-[var(--bg-surface)] border-2 border-dashed border-[var(--border-subtle)] rounded-[2rem] flex flex-col items-center">
+        <div className="p-16 text-center bg-[var(--bg-surface)] border-2 border-dashed border-[var(--border-subtle)] rounded-none flex flex-col items-center">
           <div className="w-16 h-16 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center mb-4">
             <ShieldAlert size={28} className="text-[var(--text-muted)]" strokeWidth={2} />
           </div>
@@ -366,7 +375,7 @@ export default function PreviredMutualPage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2 space-y-6">
               {/* Panel Principal */}
-              <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[2rem] p-8 shadow-sm">
+              <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-none p-8 shadow-sm">
                 <div className="flex justify-between items-center mb-8">
                   <h2 className="text-[16px] font-extrabold uppercase tracking-[0.1em] text-[var(--primary)] flex items-center gap-3">
                     <TrendingUp size={20} strokeWidth={2.5} /> Resumen Periodo
@@ -418,7 +427,7 @@ export default function PreviredMutualPage() {
 
             <div className="space-y-6">
               {/* Mutual Card */}
-              <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[2rem] p-6 shadow-sm">
+              <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-none p-6 shadow-sm">
                 <h3 className="text-[12px] font-extrabold uppercase tracking-[0.1em] text-[var(--status-warning)] mb-4 flex items-center gap-2">
                   <ShieldAlert size={16} strokeWidth={2.5} /> Detalle Mutual
                 </h3>
@@ -451,7 +460,7 @@ export default function PreviredMutualPage() {
               </div>
 
               {/* Pasos Card */}
-              <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[2rem] p-6 shadow-sm">
+              <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-none p-6 shadow-sm">
                 <h3 className="text-[12px] font-extrabold uppercase tracking-[0.1em] text-[var(--text-primary)] mb-4">
                   Instrucciones
                 </h3>
@@ -473,7 +482,7 @@ export default function PreviredMutualPage() {
               </div>
 
               {/* Actividad Económica SII */}
-              <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[2rem] p-6 shadow-sm">
+              <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-none p-6 shadow-sm">
                 <h3 className="text-[12px] font-extrabold uppercase tracking-[0.1em] text-[var(--text-primary)] mb-3">
                   Actividad Económica (SII)
                 </h3>
@@ -498,7 +507,7 @@ export default function PreviredMutualPage() {
           </div>
 
           {/* Tabla de Detalle de Trabajadores */}
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[2rem] overflow-hidden shadow-2xl shadow-black/5 mt-8">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-none overflow-hidden shadow-2xl shadow-black/5 mt-8">
             <div className="px-8 py-6 border-b border-[var(--border-subtle)] flex justify-between items-center bg-[var(--bg-elevated)]">
               <h3 className="text-[15px] font-black tracking-tight text-[var(--text-primary)] font-sora">
                 Detalle por Trabajador

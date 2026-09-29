@@ -12,7 +12,11 @@ import {
   calcularFiniquitoSugerido,
   CAUSALES_CON_INDEMNIZACION,
 } from "@/lib/domain/hr/finiquitoCalculos";
-import { indicadoresEconomicosService } from "@/lib/services/indicadoresEconomicosService";
+import {
+  indicadoresEconomicosService,
+  esIndicadorDeRespaldo,
+} from "@/lib/services/indicadoresEconomicosService";
+import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
 
 const CAUSALES: { value: Finiquito["causal"]; label: string }[] = [
   { value: "159_1", label: "Art. 159 N°1 — Mutuo acuerdo de las partes" },
@@ -40,6 +44,8 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
   const [trabajadores, setTrabajadores] = useState<Trabajador[]>([]);
   const [loadingTrabajadores, setLoadingTrabajadores] = useState(false);
   const [valorUF, setValorUF] = useState<number | null>(null);
+  /** true si la UF vino del respaldo local (o no hubo dato) y no del cron diario. */
+  const [indicadoresEnRespaldo, setIndicadoresEnRespaldo] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const [trabajadorId, setTrabajadorId] = useState("");
@@ -79,7 +85,11 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
       : indicadoresEconomicosService.getHoy();
     promesa
       .then((ind) => {
-        if (!cancelado && ind) setValorUF(ind.uf || null);
+        if (cancelado) return;
+        if (ind) setValorUF(ind.uf || null);
+        // Sin indicador del todo se trata igual que un respaldo: la UF no es
+        // confiable y el tope del Art. 172 no se puede aplicar.
+        setIndicadoresEnRespaldo(!ind || esIndicadorDeRespaldo(ind.fuente));
       })
       .catch((err) => console.error("Error obteniendo valor UF:", err));
     return () => {
@@ -182,7 +192,7 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: "spring", damping: 30, stiffness: 400, mass: 0.8 }}
-            className="relative w-full max-w-2xl max-h-[90vh] bg-[var(--bg-surface)] rounded-[2rem] shadow-2xl border border-[var(--border-subtle)] flex flex-col overflow-hidden"
+            className="relative w-full max-w-2xl max-h-[90vh] bg-[var(--bg-surface)] rounded-none shadow-2xl border border-[var(--border-subtle)] flex flex-col overflow-hidden"
           >
             <div className="flex items-center justify-between px-8 py-6 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
               <div className="flex items-center gap-4">
@@ -201,6 +211,11 @@ export default function FiniquitoFormModal({ isOpen, organizationId, onClose, on
 
             <form onSubmit={handleSave} className="flex-1 overflow-y-auto flex flex-col">
               <div className="p-8 space-y-6">
+                {indicadoresEnRespaldo && (
+                  <AvisoIndicadoresRespaldo
+                    periodo={fechaTermino ? fechaTermino.slice(0, 7) : null}
+                  />
+                )}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div className="space-y-2 md:col-span-2">
                     <label className="text-[12px] font-bold text-[var(--text-secondary)]">Trabajador</label>

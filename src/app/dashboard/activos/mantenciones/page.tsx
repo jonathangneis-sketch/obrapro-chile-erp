@@ -460,183 +460,185 @@ export default function MantencionesPage() {
             overflow: "hidden",
           }}
         >
-          <table style={{ width: "100%", borderCollapse: "collapse" }}>
-            <thead>
-              <tr style={{ background: "var(--bg-elevated)" }}>
-                {[
-                  "Equipo",
-                  "Tipo",
-                  "Técnico",
-                  "F. Programada",
-                  "F. Ejecución",
-                  "Costo Est.",
-                  "Estado",
-                  "Días",
-                ].map((h) => (
-                  <th
-                    key={h}
-                    style={{
-                      padding: "9px 13px",
-                      textAlign: "left",
-                      fontSize: 9.5,
-                      fontWeight: 900,
-                      color: "var(--text-muted)",
-                      textTransform: "uppercase",
-                      letterSpacing: "0.07em",
-                    }}
-                  >
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {filtrados.map((item, i) => {
-                const cfg = estadoCfg[item.estado];
-                const StatusIcon = cfg.icon;
-                const dias = diasHasta(item.fechaProgramada);
-                const diasColor =
-                  dias < 0
-                    ? "var(--status-error)"
-                    : dias <= 7
-                      ? "var(--status-warning)"
-                      : "var(--text-muted)";
-                return (
-                  <motion.tr
-                    key={item.id}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: i * 0.025 }}
-                    style={{
-                      borderTop: "1px solid var(--border-subtle)",
-                      background:
-                        i % 2 === 0 ? "var(--bg-surface)" : "var(--bg-base)",
-                    }}
-                  >
-                    <td style={{ padding: "10px 13px" }}>
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 7,
-                        }}
-                      >
-                        <Truck size={13} color="var(--text-muted)" />
-                        <div>
-                          <div
-                            style={{
-                              fontSize: 12,
-                              fontWeight: 600,
-                              color: "var(--text-primary)",
-                            }}
-                          >
-                            {item.maquinariaNombre || "—"}
-                          </div>
-                          {item.descripcion && (
+          <div className="overflow-x-auto">
+            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+              <thead>
+                <tr style={{ background: "var(--bg-elevated)" }}>
+                  {[
+                    "Equipo",
+                    "Tipo",
+                    "Técnico",
+                    "F. Programada",
+                    "F. Ejecución",
+                    "Costo Est.",
+                    "Estado",
+                    "Días",
+                  ].map((h) => (
+                    <th
+                      key={h}
+                      style={{
+                        padding: "9px 13px",
+                        textAlign: "left",
+                        fontSize: 9.5,
+                        fontWeight: 900,
+                        color: "var(--text-muted)",
+                        textTransform: "uppercase",
+                        letterSpacing: "0.07em",
+                      }}
+                    >
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {filtrados.map((item, i) => {
+                  const cfg = estadoCfg[item.estado];
+                  const StatusIcon = cfg.icon;
+                  const dias = diasHasta(item.fechaProgramada);
+                  const diasColor =
+                    dias < 0
+                      ? "var(--status-error)"
+                      : dias <= 7
+                        ? "var(--status-warning)"
+                        : "var(--text-muted)";
+                  return (
+                    <motion.tr
+                      key={item.id}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ delay: i * 0.025 }}
+                      style={{
+                        borderTop: "1px solid var(--border-subtle)",
+                        background:
+                          i % 2 === 0 ? "var(--bg-surface)" : "var(--bg-base)",
+                      }}
+                    >
+                      <td style={{ padding: "10px 13px" }}>
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 7,
+                          }}
+                        >
+                          <Truck size={13} color="var(--text-muted)" />
+                          <div>
                             <div
                               style={{
-                                fontSize: 10.5,
-                                color: "var(--text-muted)",
-                                marginTop: 1,
+                                fontSize: 12,
+                                fontWeight: 600,
+                                color: "var(--text-primary)",
                               }}
                             >
-                              {item.descripcion}
+                              {item.maquinariaNombre || "—"}
                             </div>
-                          )}
+                            {item.descripcion && (
+                              <div
+                                style={{
+                                  fontSize: 10.5,
+                                  color: "var(--text-muted)",
+                                  marginTop: 1,
+                                }}
+                              >
+                                {item.descripcion}
+                              </div>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    </td>
-                    <td style={{ padding: "10px 13px" }}>
-                      <span
+                      </td>
+                      <td style={{ padding: "10px 13px" }}>
+                        <span
+                          style={{
+                            fontSize: 10,
+                            fontWeight: 700,
+                            padding: "3px 8px",
+                            borderRadius: 4,
+                            background: "var(--bg-elevated)",
+                            color: "var(--text-secondary)",
+                          }}
+                        >
+                          {item.tipo}
+                        </span>
+                      </td>
+                      <td
                         style={{
-                          fontSize: 10,
-                          fontWeight: 700,
-                          padding: "3px 8px",
-                          borderRadius: 4,
-                          background: "var(--bg-elevated)",
+                          padding: "10px 13px",
+                          fontSize: 12,
                           color: "var(--text-secondary)",
                         }}
                       >
-                        {item.tipo}
-                      </span>
-                    </td>
-                    <td
-                      style={{
-                        padding: "10px 13px",
-                        fontSize: 12,
-                        color: "var(--text-secondary)",
-                      }}
-                    >
-                      {item.tecnico || "—"}
-                    </td>
-                    <td
-                      style={{
-                        padding: "10px 13px",
-                        fontSize: 12,
-                        color: "var(--text-secondary)",
-                      }}
-                    >
-                      {fmt(item.fechaProgramada)}
-                    </td>
-                    <td
-                      style={{
-                        padding: "10px 13px",
-                        fontSize: 12,
-                        color: "var(--text-secondary)",
-                      }}
-                    >
-                      {fmt(item.fechaEjecucion)}
-                    </td>
-                    <td
-                      style={{
-                        padding: "10px 13px",
-                        fontSize: 12,
-                        fontFamily: "var(--font-mono)",
-                        color: "var(--text-primary)",
-                      }}
-                    >
-                      {fmtCLP(item.costoEstimado)}
-                    </td>
-                    <td style={{ padding: "10px 13px" }}>
-                      <span
+                        {item.tecnico || "—"}
+                      </td>
+                      <td
                         style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 5,
-                          fontSize: 10,
-                          fontWeight: 800,
-                          padding: "3px 9px",
-                          borderRadius: 4,
-                          background: `${cfg.color}18`,
-                          color: cfg.color,
+                          padding: "10px 13px",
+                          fontSize: 12,
+                          color: "var(--text-secondary)",
                         }}
                       >
-                        <StatusIcon size={11} />
-                        {item.estado}
-                      </span>
-                    </td>
-                    <td
-                      style={{
-                        padding: "10px 13px",
-                        fontSize: 11,
-                        fontWeight: 700,
-                        fontFamily: "var(--font-mono)",
-                        color: diasColor,
-                      }}
-                    >
-                      {item.estado === "Completada"
-                        ? "✓"
-                        : dias < 0
-                          ? `${Math.abs(dias)}d venc.`
-                          : dias === 0
-                            ? "HOY"
-                            : `${dias}d`}
-                    </td>
-                  </motion.tr>
-                );
-              })}
-            </tbody>
-          </table>
+                        {fmt(item.fechaProgramada)}
+                      </td>
+                      <td
+                        style={{
+                          padding: "10px 13px",
+                          fontSize: 12,
+                          color: "var(--text-secondary)",
+                        }}
+                      >
+                        {fmt(item.fechaEjecucion)}
+                      </td>
+                      <td
+                        style={{
+                          padding: "10px 13px",
+                          fontSize: 12,
+                          fontFamily: "var(--font-mono)",
+                          color: "var(--text-primary)",
+                        }}
+                      >
+                        {fmtCLP(item.costoEstimado)}
+                      </td>
+                      <td style={{ padding: "10px 13px" }}>
+                        <span
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 5,
+                            fontSize: 10,
+                            fontWeight: 800,
+                            padding: "3px 9px",
+                            borderRadius: 4,
+                            background: `${cfg.color}18`,
+                            color: cfg.color,
+                          }}
+                        >
+                          <StatusIcon size={11} />
+                          {item.estado}
+                        </span>
+                      </td>
+                      <td
+                        style={{
+                          padding: "10px 13px",
+                          fontSize: 11,
+                          fontWeight: 700,
+                          fontFamily: "var(--font-mono)",
+                          color: diasColor,
+                        }}
+                      >
+                        {item.estado === "Completada"
+                          ? "✓"
+                          : dias < 0
+                            ? `${Math.abs(dias)}d venc.`
+                            : dias === 0
+                              ? "HOY"
+                              : `${dias}d`}
+                      </td>
+                    </motion.tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 

@@ -119,87 +119,89 @@ export function MappingStep({
         className="rounded-xl overflow-hidden"
         style={{ border: "1px solid var(--border-default)" }}
       >
-        <table className="w-full text-sm">
-          <thead
-            style={{
-              background: "var(--bg-elevated)",
-              borderBottom: "1px solid var(--border-subtle)",
-            }}
-          >
-            <tr>
-              <th
-                className="text-left p-3 font-semibold"
-                style={{ color: "var(--text-secondary)" }}
-              >
-                Columna Excel
-              </th>
-              <th
-                className="text-left p-3 font-semibold"
-                style={{ color: "var(--text-secondary)" }}
-              >
-                Vista Previa
-              </th>
-              <th
-                className="text-left p-3 font-semibold"
-                style={{ color: "var(--text-secondary)" }}
-              >
-                Mapear a Campo
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {currentMapping.columns.map((col) => (
-              <tr
-                key={col.excelColumn}
-                style={{ borderBottom: "1px solid var(--border-subtle)" }}
-              >
-                <td
-                  className="p-3"
-                  style={{
-                    fontFamily: "JetBrains Mono, monospace",
-                    color: "var(--text-primary)",
-                    fontSize: 12.5,
-                  }}
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead
+              style={{
+                background: "var(--bg-elevated)",
+                borderBottom: "1px solid var(--border-subtle)",
+              }}
+            >
+              <tr>
+                <th
+                  className="text-left p-3 font-semibold"
+                  style={{ color: "var(--text-secondary)" }}
                 >
-                  {col.excelColumn}
-                </td>
-                <td
-                  className="p-3 text-xs"
-                  style={{ color: "var(--text-muted)" }}
+                  Columna Excel
+                </th>
+                <th
+                  className="text-left p-3 font-semibold"
+                  style={{ color: "var(--text-secondary)" }}
                 >
-                  {col.sampleValues.slice(0, 2).map((v, i) => (
-                    <div key={i} className="truncate max-w-[200px]">
-                      {String(v)}
-                    </div>
-                  ))}
-                </td>
-                <td className="p-3">
-                  <Select
-                    value={col.systemField || "ignore"}
-                    onValueChange={(value) =>
-                      handleFieldChange(
-                        col.excelColumn,
-                        value === "ignore" ? null : value,
-                      )
-                    }
-                  >
-                    <SelectTrigger className="w-[220px]">
-                      <SelectValue placeholder="Ignorar columna" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="ignore">Ignorar</SelectItem>
-                      {systemFields.map((field) => (
-                        <SelectItem key={field.value} value={field.value}>
-                          {field.label} {field.required && "*"}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </td>
+                  Vista Previa
+                </th>
+                <th
+                  className="text-left p-3 font-semibold"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  Mapear a Campo
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {currentMapping.columns.map((col) => (
+                <tr
+                  key={col.excelColumn}
+                  style={{ borderBottom: "1px solid var(--border-subtle)" }}
+                >
+                  <td
+                    className="p-3"
+                    style={{
+                      fontFamily: "JetBrains Mono, monospace",
+                      color: "var(--text-primary)",
+                      fontSize: 12.5,
+                    }}
+                  >
+                    {col.excelColumn}
+                  </td>
+                  <td
+                    className="p-3 text-xs"
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    {col.sampleValues.slice(0, 2).map((v, i) => (
+                      <div key={i} className="truncate max-w-[200px]">
+                        {String(v)}
+                      </div>
+                    ))}
+                  </td>
+                  <td className="p-3">
+                    <Select
+                      value={col.systemField || "ignore"}
+                      onValueChange={(value) =>
+                        handleFieldChange(
+                          col.excelColumn,
+                          value === "ignore" ? null : value,
+                        )
+                      }
+                    >
+                      <SelectTrigger className="w-[220px]">
+                        <SelectValue placeholder="Ignorar columna" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="ignore">Ignorar</SelectItem>
+                        {systemFields.map((field) => (
+                          <SelectItem key={field.value} value={field.value}>
+                            {field.label} {field.required && "*"}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {!validation.valid && (

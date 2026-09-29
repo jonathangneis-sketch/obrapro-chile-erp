@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { FinanceRepository } from "@/lib/finance/financeRepository";
-import { getAuth } from "firebase-admin/auth";
-import { app } from "@/lib/firebaseAdmin";
+import { adminAuth } from "@/lib/firebaseAdmin";
 
 // Esquema Zod para creación de facturas
 const CreateInvoiceSchema = z.object({

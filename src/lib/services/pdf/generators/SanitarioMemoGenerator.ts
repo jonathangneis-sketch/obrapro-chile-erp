@@ -36,7 +36,7 @@ const OK: [number, number, number] = [22, 163, 74];
 // ── Generator ───────────────────────────────────────────────────────────────
 
 export class SanitarioMemoGenerator extends BasePdfGenerator<SanitarioMemoPayload> {
-  public generate(data: SanitarioMemoPayload): InstanceType<typeof jsPDF> {
+  public generate(data: SanitarioMemoPayload): jsPDF {
     const year = new Date().getFullYear();
     const docCode = data.projectId
       ? `PROY-${year}-SAN-${data.projectId.toUpperCase()}`

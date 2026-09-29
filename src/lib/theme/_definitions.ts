@@ -6,6 +6,7 @@
  */
 
 export type ThemeId =
+  | "obrapro-canvas"
   | "graphite"
   | "midnight"
   | "ingenieria-clasica"
@@ -29,12 +30,23 @@ export interface ThemeDefinition {
 
 export const THEMES: ReadonlyArray<ThemeDefinition> = [
   {
+    // Diseño oficial (canvas). No tiene bloque [data-theme] propio: usa los
+    // tokens de `:root` en globals.css (papel #F4F4F0, tinta #050505,
+    // naranja #F97316), que es contra lo que están diseñadas las pantallas.
+    id: "obrapro-canvas",
+    name: "ObraPro",
+    description: "Diseño oficial: papel, tinta y naranja de seguridad.",
+    preview: { bg: "#F4F4F0", primary: "#050505", accent: "#F97316" },
+    mode: "light",
+    tags: ["Light", "Oficial", "Default"],
+  },
+  {
     id: "obrapro-industrial",
     name: "ObraPro Industrial",
     description: "Identidad oficial Dark Tech. OLED Black, Acero y Safety Orange.",
     preview: { bg: "#050505", primary: "#3f3f46", accent: "#FF4500" },
     mode: "dark",
-    tags: ["Dark", "Tech", "Default"],
+    tags: ["Dark", "Tech"],
   },
   {
     id: "graphite",
@@ -102,7 +114,7 @@ export const THEMES: ReadonlyArray<ThemeDefinition> = [
   },
 ] as const;
 
-export const DEFAULT_THEME: ThemeId = "obrapro-industrial";
+export const DEFAULT_THEME: ThemeId = "obrapro-canvas";
 export const THEME_STORAGE_KEY = "obrapro:theme";
 export const THEME_FIRESTORE_FIELD = "preferences.theme";
 
@@ -155,9 +167,7 @@ export function getSystemColorScheme(): ThemeMode {
 }
 
 export function resolveInitialTheme(): ThemeId {
-  const stored = readThemeFromStorage();
-  if (stored) return stored;
-  return getSystemColorScheme() === "light"
-    ? "light-enterprise"
-    : DEFAULT_THEME;
+  // Sin preferencia guardada: siempre el diseño oficial, sin mirar el modo
+  // del SO (debe coincidir con el script inline de layout.tsx).
+  return readThemeFromStorage() ?? DEFAULT_THEME;
 }

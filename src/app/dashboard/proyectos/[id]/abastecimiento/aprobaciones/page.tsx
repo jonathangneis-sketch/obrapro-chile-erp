@@ -249,39 +249,41 @@ export default function BandejaAprobacionesPage({
               )}
 
               <div className="bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg overflow-hidden">
-                <table className="w-full text-sm text-left">
-                  <thead className="bg-[var(--bg-subtle)] border-b border-[var(--border-subtle)] text-xs uppercase text-[var(--text-muted)]">
-                    <tr>
-                      <th className="px-4 py-2 font-medium">Descripción</th>
-                      <th className="px-4 py-2 font-medium">Cant.</th>
-                      <th className="px-4 py-2 font-medium">P. Unitario</th>
-                      <th className="px-4 py-2 font-medium text-right">
-                        Total
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--border-subtle)]">
-                    {ocSeleccionada.items.map((item, idx) => (
-                      <tr
-                        key={idx}
-                        className="hover:bg-[var(--bg-subtle)] transition-colors"
-                      >
-                        <td className="px-4 py-2 text-[var(--text-primary)]">
-                          {item.descripcion}
-                        </td>
-                        <td className="px-4 py-2 text-[var(--text-secondary)]">
-                          {item.cantidad} {item.unidad}
-                        </td>
-                        <td className="px-4 py-2 text-[var(--text-secondary)]">
-                          ${item.precioUnitario.toLocaleString("es-CL")}
-                        </td>
-                        <td className="px-4 py-2 text-right font-medium text-[var(--text-primary)]">
-                          ${item.total.toLocaleString("es-CL")}
-                        </td>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm text-left">
+                    <thead className="bg-[var(--bg-subtle)] border-b border-[var(--border-subtle)] text-xs uppercase text-[var(--text-muted)]">
+                      <tr>
+                        <th className="px-4 py-2 font-medium">Descripción</th>
+                        <th className="px-4 py-2 font-medium">Cant.</th>
+                        <th className="px-4 py-2 font-medium">P. Unitario</th>
+                        <th className="px-4 py-2 font-medium text-right">
+                          Total
+                        </th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--border-subtle)]">
+                      {ocSeleccionada.items.map((item, idx) => (
+                        <tr
+                          key={idx}
+                          className="hover:bg-[var(--bg-subtle)] transition-colors"
+                        >
+                          <td className="px-4 py-2 text-[var(--text-primary)]">
+                            {item.descripcion}
+                          </td>
+                          <td className="px-4 py-2 text-[var(--text-secondary)]">
+                            {item.cantidad} {item.unidad}
+                          </td>
+                          <td className="px-4 py-2 text-[var(--text-secondary)]">
+                            ${item.precioUnitario.toLocaleString("es-CL")}
+                          </td>
+                          <td className="px-4 py-2 text-right font-medium text-[var(--text-primary)]">
+                            ${item.total.toLocaleString("es-CL")}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
 
               <div className="flex justify-end text-lg font-bold">

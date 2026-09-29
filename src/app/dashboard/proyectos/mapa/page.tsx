@@ -94,8 +94,8 @@ export default function MapaProyectosPage() {
         </div>
 
         {/* MAP CONTAINER */}
-        <div className="mt-4 flex flex-grow flex-col rounded-[2rem] border border-black/[0.04] bg-black/[0.02] p-2 dark:border-white/[0.05] dark:bg-white/[0.02]">
-          <div className="relative h-full min-h-[600px] w-full overflow-hidden rounded-[calc(2rem-0.5rem)] border border-black/[0.03] bg-white shadow-sm dark:border-white/[0.02] dark:bg-zinc-900/50">
+        <div className="mt-4 flex flex-grow flex-col rounded-none border border-black/[0.04] bg-black/[0.02] p-2 dark:border-white/[0.05] dark:bg-white/[0.02]">
+          <div className="relative h-full min-h-[600px] w-full overflow-hidden rounded-none border border-black/[0.03] bg-white shadow-sm dark:border-white/[0.02] dark:bg-zinc-900/50">
             <MapComponent proyectos={items} />
           </div>
         </div>

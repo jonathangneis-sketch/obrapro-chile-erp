@@ -1,15 +1,14 @@
 "use client";
 
-import { useMemo, useRef } from "react";
-import {
-  useTable as useReactTable,
-  createCoreRowModel as getCoreRowModel,
-  flexRender,
-  ColumnDef,
-} from "@tanstack/react-table";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import React, { useRef, useMemo, useEffect } from "react";
+import { HotTable, HotTableClass } from "@handsontable/react";
+import { registerAllModules } from "handsontable/registry";
+import "handsontable/styles/handsontable.min.css";
+import { HyperFormula } from "hyperformula";
 import type { LineaCubicacion, ReferenciaPlanimetrica } from "@/types/cubicacion";
-import { Check, X } from "lucide-react";
+
+// Registrar todos los módulos de Handsontable
+registerAllModules();
 
 interface CubicacionGridProps {
   lineas: LineaCubicacion[];
@@ -21,224 +20,108 @@ interface CubicacionGridProps {
   setCamposBorrador: (val: Record<string, number | string>) => void;
   plantillaActiva: any;
   onAddRow: () => void;
+  onDataChange?: (newData: any[]) => void;
 }
 
 export function CubicacionGrid({
   lineas,
-  onLineaSelected,
-  onDeleteLinea,
-  refBorrador,
-  setRefBorrador,
-  camposBorrador,
-  setCamposBorrador,
-  plantillaActiva,
-  onAddRow
+  onDataChange,
+  onLineaSelected
 }: CubicacionGridProps) {
-  const tableContainerRef = useRef<HTMLDivElement>(null);
+  const hotRef = useRef<HotTableClass>(null);
 
-  const columns = useMemo<any[]>(() => {
-    const baseCols: any[] = [
-      {
-        accessorKey: "index",
-        header: "Nº",
-        cell: (info: any) => (
-          <span className="text-[10px] font-mono text-[#a19f9d]">
-            {String(info.row.index + 1).padStart(3, "0")}
-          </span>
-        ),
-        size: 40,
-      },
-      {
-        accessorFn: (row: LineaCubicacion) => row.referencia.codigoDocumentoSnapshot,
-        id: "plano",
-        header: "Plano",
-        size: 70,
-      },
-      {
-        accessorFn: (row: LineaCubicacion) => row.referencia.revisionSnapshot,
-        id: "revision",
-        header: "Rev.",
-        size: 50,
-      },
-      {
-        accessorFn: (row: LineaCubicacion) => row.referencia.nivelId || "-",
-        id: "nivel",
-        header: "Nivel",
-        size: 60,
-      },
-      {
-        accessorFn: (row: LineaCubicacion) => row.referencia.ejesSnapshot,
-        id: "ejes",
-        header: "Ejes",
-        size: 60,
-      },
-      {
-        accessorFn: (row: LineaCubicacion) => row.referencia.tagElemento,
-        id: "elemento",
-        header: "Tag",
-        size: 60,
-      },
-      {
-        accessorKey: "cantidadElementos",
-        header: "Cant.",
-        size: 50,
-      },
-      {
-        accessorFn: (row: LineaCubicacion) => row.camposGeometria.largo ?? "-",
-        id: "largo",
-        header: "L",
-        size: 50,
-      },
-      {
-        accessorFn: (row: LineaCubicacion) => row.camposGeometria.ancho ?? "-",
-        id: "ancho",
-        header: "A",
-        size: 50,
-      },
-      {
-        accessorFn: (row: LineaCubicacion) => row.camposGeometria.alto ?? row.camposGeometria.profundidad ?? "-",
-        id: "alto",
-        header: "H",
-        size: 50,
-      },
-      {
-        accessorKey: "formulaSnapshot",
-        header: "Fórmula",
-        size: 150,
-        cell: (info: any) => (
-          <div className="font-mono text-[10px] text-[#107c41] truncate px-1">
-            {info.getValue() as string}
-          </div>
-        ),
-      },
-      {
-        accessorFn: (row: LineaCubicacion) => row.resultadoNeto.cantidadNeta,
-        id: "neto",
-        header: "Neto",
-        size: 70,
-        cell: (info: any) => (
-          <div className="font-mono font-bold text-[11px] text-right">
-            {Number(info.getValue()).toLocaleString("es-CL")}
-          </div>
-        ),
-      },
-      {
-        accessorFn: (row: LineaCubicacion) => row.resultadoNeto.unidadNormativa,
-        id: "unidad",
-        header: "Un",
-        size: 40,
-        cell: (info: any) => (
-          <div className="text-[10px] text-center text-[#605e5c]">
-            {info.getValue() as string}
-          </div>
-        ),
-      },
-    ];
+  // Mapeamos los datos de las lineas al formato que usará Handsontable
+  // Si las líneas cambian desde fuera, actualizamos el estado inicial, pero HT mantiene su propio estado interno
+  const data = useMemo(() => {
+    if (lineas.length === 0) {
+      // Filas vacías por defecto si no hay data
+      return Array(50).fill(0).map(() => ({
+        plano: "",
+        revision: "",
+        nivel: "",
+        ejes: "",
+        tag: "",
+        cantidad: 1,
+        largo: null,
+        ancho: null,
+        alto: null,
+        formula: "",
+        neto: "=IF(ISBLANK(J$ROW),0,J$ROW)", // Placeholder o la fórmula misma
+        unidad: "m3"
+      }));
+    }
 
-    return baseCols;
+    return lineas.map((l) => ({
+      plano: l.referencia.codigoDocumentoSnapshot,
+      revision: l.referencia.revisionSnapshot,
+      nivel: l.referencia.nivelId || "",
+      ejes: l.referencia.ejesSnapshot || "",
+      tag: l.referencia.tagElemento || "",
+      cantidad: l.cantidadElementos || 1,
+      largo: l.camposGeometria.largo || null,
+      ancho: l.camposGeometria.ancho || null,
+      alto: l.camposGeometria.alto || l.camposGeometria.profundidad || null,
+      formula: l.formulaSnapshot || "",
+      neto: l.resultadoNeto.cantidadNeta,
+      unidad: l.resultadoNeto.unidadNormativa
+    }));
+  }, [lineas]);
+
+  // Configuración de columnas
+  const columns = [
+    { data: "plano", title: "Plano", type: "text" },
+    { data: "revision", title: "Rev.", type: "text" },
+    { data: "nivel", title: "Nivel", type: "text" },
+    { data: "ejes", title: "Ejes", type: "text" },
+    { data: "tag", title: "Tag", type: "text" },
+    { data: "cantidad", title: "Cant.", type: "numeric" },
+    { data: "largo", title: "L", type: "numeric", numericFormat: { pattern: "0,0.00" } },
+    { data: "ancho", title: "A", type: "numeric", numericFormat: { pattern: "0,0.00" } },
+    { data: "alto", title: "H", type: "numeric", numericFormat: { pattern: "0,0.00" } },
+    { data: "formula", title: "Fórmula (ej: =F1*G1*H1)", type: "text" },
+    { data: "neto", title: "Neto", type: "numeric", numericFormat: { pattern: "0,0.00" }, readOnly: true },
+    { data: "unidad", title: "Un", type: "text", readOnly: true },
+  ];
+
+  useEffect(() => {
+    if (hotRef.current?.hotInstance) {
+      // Inicializar fórmulas si es necesario o manejar eventos complejos
+    }
   }, []);
 
-  const table = useReactTable({
-    data: lineas,
-    columns: columns as any,
-    getCoreRowModel: getCoreRowModel(),
-  } as any);
-
-  const { rows } = table.getRowModel();
-
-  const rowVirtualizer = useVirtualizer({
-    count: rows.length,
-    getScrollElement: () => tableContainerRef.current,
-    estimateSize: () => 24, // High density row height
-    overscan: 15,
-  });
-
   return (
-    <div
-      ref={tableContainerRef}
-      className="flex-1 overflow-auto border-t border-[#c8c6c4]"
-    >
-      <table className="w-full text-left border-collapse table-fixed bg-white">
-        <thead className="sticky top-0 z-20 bg-[#f3f2f1] shadow-sm">
-          {table.getHeaderGroups().map((headerGroup: any) => (
-            <tr key={headerGroup.id}>
-              {headerGroup.headers.map((header: any) => (
-                <th
-                  key={header.id}
-                  className="px-2 py-1 text-[10px] font-bold text-[#605e5c] uppercase border-r border-b border-[#c8c6c4] truncate"
-                >
-                  {flexRender(header.column.columnDef.header, header.getContext())}
-                </th>
-              ))}
-            </tr>
-          ))}
-          {/* THE MASTER ROW FOR DATA ENTRY */}
-          <tr className="bg-[#e1dfdd] border-b border-[#c8c6c4] h-[26px]">
-            <td className="border-r border-[#c8c6c4] text-center bg-[#d2d0ce]">
-              <button onClick={onAddRow} className="text-[#107c41] hover:text-[#0b5c30]" title="Agregar Fila (Enter)">
-                <Check size={14} />
-              </button>
-            </td>
-            <td className="border-r border-[#c8c6c4]">
-              <input type="text" className="w-full h-full bg-white border-none outline-none text-[11px] px-1 font-mono uppercase focus:ring-1 focus:ring-[#107c41] inset-0" placeholder="Plano" value={refBorrador.documentoId || ''} onChange={e => setRefBorrador({...refBorrador, documentoId: e.target.value})} />
-            </td>
-            <td className="border-r border-[#c8c6c4]">
-              <input type="text" className="w-full h-full bg-white border-none outline-none text-[11px] px-1 focus:ring-1 focus:ring-[#107c41] inset-0" placeholder="Rev." value={refBorrador.revisionId || ''} onChange={e => setRefBorrador({...refBorrador, revisionId: e.target.value})} />
-            </td>
-            <td className="border-r border-[#c8c6c4]">
-              <input type="text" className="w-full h-full bg-white border-none outline-none text-[11px] px-1 focus:ring-1 focus:ring-[#107c41] inset-0" placeholder="Niv." value={refBorrador.nivelId || ''} onChange={e => setRefBorrador({...refBorrador, nivelId: e.target.value})} />
-            </td>
-            <td className="border-r border-[#c8c6c4]">
-              <input type="text" className="w-full h-full bg-white border-none outline-none text-[11px] px-1 focus:ring-1 focus:ring-[#107c41] inset-0" placeholder="Ejes" value={refBorrador.ejeDesde || ''} onChange={e => setRefBorrador({...refBorrador, ejeDesde: e.target.value})} />
-            </td>
-            <td className="border-r border-[#c8c6c4]">
-              <input type="text" className="w-full h-full bg-white border-none outline-none text-[11px] px-1 font-mono font-bold uppercase focus:ring-1 focus:ring-[#107c41] inset-0" placeholder="Tag" value={refBorrador.tagElemento || ''} onChange={e => setRefBorrador({...refBorrador, tagElemento: e.target.value})} />
-            </td>
-            <td className="border-r border-[#c8c6c4]">
-              <input type="number" className="w-full h-full bg-white border-none outline-none text-[11px] px-1 focus:ring-1 focus:ring-[#107c41] inset-0 text-right" placeholder="1" value={camposBorrador.cantidad ?? 1} onChange={e => setCamposBorrador({...camposBorrador, cantidad: Number(e.target.value)})} />
-            </td>
-            <td className="border-r border-[#c8c6c4]">
-              <input type="number" className="w-full h-full bg-white border-none outline-none text-[11px] px-1 focus:ring-1 focus:ring-[#107c41] inset-0 text-right" placeholder="L" value={camposBorrador.largo ?? ''} onChange={e => setCamposBorrador({...camposBorrador, largo: Number(e.target.value)})} />
-            </td>
-            <td className="border-r border-[#c8c6c4]">
-              <input type="number" className="w-full h-full bg-white border-none outline-none text-[11px] px-1 focus:ring-1 focus:ring-[#107c41] inset-0 text-right" placeholder="A" value={camposBorrador.ancho ?? ''} onChange={e => setCamposBorrador({...camposBorrador, ancho: Number(e.target.value)})} />
-            </td>
-            <td className="border-r border-[#c8c6c4]">
-              <input type="number" className="w-full h-full bg-white border-none outline-none text-[11px] px-1 focus:ring-1 focus:ring-[#107c41] inset-0 text-right" placeholder="H" value={camposBorrador.alto ?? ''} onChange={e => setCamposBorrador({...camposBorrador, alto: Number(e.target.value)})} />
-            </td>
-            <td className="border-r border-[#c8c6c4] bg-[#d2d0ce] text-[#605e5c] text-[9px] px-1 flex items-center h-[26px]">
-              Calculado auto.
-            </td>
-            <td className="border-r border-[#c8c6c4] bg-[#d2d0ce] text-[#605e5c]"></td>
-            <td className="border-r border-[#c8c6c4] bg-[#d2d0ce] text-[#605e5c]"></td>
-          </tr>
-        </thead>
-        <tbody style={{ height: `${rowVirtualizer.getTotalSize()}px`, position: "relative" }}>
-          {rowVirtualizer.getVirtualItems().map((virtualRow) => {
-            const row = rows[virtualRow.index];
-            return (
-              <tr
-                key={row.id}
-                onClick={() => onLineaSelected(row.original as any)}
-                className="absolute w-full flex hover:bg-[#e1dfdd] cursor-pointer transition-colors border-b border-[#edebe9]"
-                style={{
-                  height: `${virtualRow.size}px`,
-                  transform: `translateY(${virtualRow.start}px)`,
-                }}
-              >
-                {row.getVisibleCells().map((cell: any) => (
-                  <td
-                    key={cell.id}
-                    className="px-2 border-r border-[#edebe9] truncate flex items-center text-[11px] text-[#323130]"
-                  >
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </td>
-                ))}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+    <div className="flex-1 w-full h-full relative" style={{ overflow: "hidden" }}>
+      <HotTable
+        ref={hotRef}
+        data={data}
+        columns={columns}
+        colHeaders={true}
+        rowHeaders={true}
+        contextMenu={true}
+        autoWrapRow={true}
+        autoWrapCol={true}
+        formulas={{
+          engine: HyperFormula,
+        }}
+        manualColumnResize={true}
+        manualRowResize={true}
+        licenseKey="non-commercial-and-evaluation"
+        width="100%"
+        height="100%"
+        className="text-[11px] font-mono htRight"
+        afterChange={(changes, source) => {
+          if (source !== "loadData" && onDataChange && hotRef.current?.hotInstance) {
+            const rawData = hotRef.current.hotInstance.getSourceData();
+            onDataChange(rawData as any[]);
+          }
+        }}
+        afterSelectionEnd={(r) => {
+           // Notificamos si se selecciona una fila para ver el snapshot de fórmula
+           if (onLineaSelected && lineas[r]) {
+             onLineaSelected(lineas[r]);
+           }
+        }}
+      />
     </div>
   );
 }

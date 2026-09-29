@@ -340,32 +340,48 @@ export default function RolesRBACPage() {
         }}
       >
         <div style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse" }}>
-            <thead>
-              <tr style={{ background: "var(--bg-elevated)" }}>
-                <th
-                  style={{
-                    textAlign: "left",
-                    padding: "10px 14px",
-                    fontSize: "9.5px",
-                    fontWeight: 800,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.08em",
-                    color: "var(--text-muted)",
-                    borderBottom: "1px solid var(--border-subtle)",
-                    position: "sticky",
-                    left: 0,
-                    background: "var(--bg-elevated)",
-                    minWidth: "230px",
-                  }}
-                >
-                  Rol
-                </th>
-                {MODULOS.map((m) => (
+          <div className="overflow-x-auto">
+            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+              <thead>
+                <tr style={{ background: "var(--bg-elevated)" }}>
                   <th
-                    key={m}
                     style={{
-                      padding: "10px 8px",
+                      textAlign: "left",
+                      padding: "10px 14px",
+                      fontSize: "9.5px",
+                      fontWeight: 800,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.08em",
+                      color: "var(--text-muted)",
+                      borderBottom: "1px solid var(--border-subtle)",
+                      position: "sticky",
+                      left: 0,
+                      background: "var(--bg-elevated)",
+                      minWidth: "230px",
+                    }}
+                  >
+                    Rol
+                  </th>
+                  {MODULOS.map((m) => (
+                    <th
+                      key={m}
+                      style={{
+                        padding: "10px 8px",
+                        fontSize: "9.5px",
+                        fontWeight: 800,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.06em",
+                        color: "var(--text-muted)",
+                        borderBottom: "1px solid var(--border-subtle)",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {MODULO_LABEL[m] ?? m}
+                    </th>
+                  ))}
+                  <th
+                    style={{
+                      padding: "10px 14px",
                       fontSize: "9.5px",
                       fontWeight: 800,
                       textTransform: "uppercase",
@@ -373,95 +389,81 @@ export default function RolesRBACPage() {
                       color: "var(--text-muted)",
                       borderBottom: "1px solid var(--border-subtle)",
                       whiteSpace: "nowrap",
+                      textAlign: "left",
                     }}
                   >
-                    {MODULO_LABEL[m] ?? m}
+                    Cómo se invita
                   </th>
-                ))}
-                <th
-                  style={{
-                    padding: "10px 14px",
-                    fontSize: "9.5px",
-                    fontWeight: 800,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.06em",
-                    color: "var(--text-muted)",
-                    borderBottom: "1px solid var(--border-subtle)",
-                    whiteSpace: "nowrap",
-                    textAlign: "left",
-                  }}
-                >
-                  Cómo se invita
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {ROLES.map((rol) => (
-                <tr key={rol.id} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
-                  <td
-                    style={{
-                      padding: "10px 14px",
-                      position: "sticky",
-                      left: 0,
-                      background: "var(--bg-surface)",
-                    }}
-                  >
-                    <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                      <div
-                        style={{
-                          width: "28px",
-                          height: "28px",
-                          borderRadius: "7px",
-                          background: rol.color + "18",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          flexShrink: 0,
-                        }}
-                      >
-                        <rol.icon size={14} color={rol.color} />
-                      </div>
-                      <div style={{ minWidth: 0 }}>
+                </tr>
+              </thead>
+              <tbody>
+                {ROLES.map((rol) => (
+                  <tr key={rol.id} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
+                    <td
+                      style={{
+                        padding: "10px 14px",
+                        position: "sticky",
+                        left: 0,
+                        background: "var(--bg-surface)",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                         <div
                           style={{
-                            fontSize: "12px",
-                            fontWeight: 600,
-                            color: "var(--text-primary)",
+                            width: "28px",
+                            height: "28px",
+                            borderRadius: "7px",
+                            background: rol.color + "18",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            flexShrink: 0,
                           }}
                         >
-                          {rol.nombre}
+                          <rol.icon size={14} color={rol.color} />
                         </div>
-                        <code
-                          style={{
-                            fontSize: "9.5px",
-                            color: rol.color,
-                            fontFamily: "ui-monospace, monospace",
-                          }}
-                        >
-                          {rol.id}
-                        </code>
+                        <div style={{ minWidth: 0 }}>
+                          <div
+                            style={{
+                              fontSize: "12px",
+                              fontWeight: 600,
+                              color: "var(--text-primary)",
+                            }}
+                          >
+                            {rol.nombre}
+                          </div>
+                          <code
+                            style={{
+                              fontSize: "9.5px",
+                              color: rol.color,
+                              fontFamily: "ui-monospace, monospace",
+                            }}
+                          >
+                            {rol.id}
+                          </code>
+                        </div>
                       </div>
-                    </div>
-                  </td>
-                  {MODULOS.map((m) => (
-                    <td key={m} style={{ padding: "10px 8px", textAlign: "center" }}>
-                      <CeldaAcceso nivel={nivelAcceso(m, rol.id)} />
                     </td>
-                  ))}
-                  <td
-                    style={{
-                      padding: "10px 14px",
-                      fontSize: "10.5px",
-                      color: "var(--text-secondary)",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {TENANCY_LABEL[TENANCY_DE_ROL[rol.id]]}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                    {MODULOS.map((m) => (
+                      <td key={m} style={{ padding: "10px 8px", textAlign: "center" }}>
+                        <CeldaAcceso nivel={nivelAcceso(m, rol.id)} />
+                      </td>
+                    ))}
+                    <td
+                      style={{
+                        padding: "10px 14px",
+                        fontSize: "10.5px",
+                        color: "var(--text-secondary)",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {TENANCY_LABEL[TENANCY_DE_ROL[rol.id]]}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 

@@ -38,6 +38,7 @@ export default function CubicacionExcelPage() {
   const { sesion } = useAuth();
 
   const [lineas, setLineas] = useState<LineaCubicacion[]>([]);
+  const [rawData, setRawData] = useState<any[]>([]); // Data cruda de Handsontable
   const [nombrePresupuesto, setNombrePresupuesto] = useState("Estudio_01_Base");
   const [isSaving, setIsSaving] = useState(false);
   const [lineaSeleccionada, setLineaSeleccionada] = useState<LineaCubicacion | null>(null);
@@ -48,85 +49,37 @@ export default function CubicacionExcelPage() {
   const [partidaId, setPartidaId] = useState<EspecialidadId>("hormigon_pilares");
   const [metodo, setMetodo] = useState<"PARAMETRICO" | "DESPIECE">("PARAMETRICO");
 
-  // New Row state (Fila Maestra)
-  const [refBorrador, setRefBorrador] = useState<Partial<ReferenciaPlanimetrica>>({});
+  // Spec Técnica
   const [specBorrador, setSpecBorrador] = useState<Partial<EspecificacionHormigon>>({
     tipo: "HORMIGON",
     gradoResistencia: "G30",
     docilidad: "S3",
     tamanoMaximoAridoMm: 20
   });
-  const [camposBorrador, setCamposBorrador] = useState<Record<string, number | string>>({});
 
   const total: TotalCubicacion = useMemo(() => calcularTotalCubicacion(lineas), [lineas]);
 
   const handlePartidaChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const esp = e.target.value as EspecialidadId;
     setPartidaId(esp);
-    setCamposBorrador({});
   };
 
-  const agregarLinea = () => {
-    if (!refBorrador.documentoId || !refBorrador.revisionId || !refBorrador.tagElemento) {
-      toast.error("Plano, Revisión y Tag son obligatorios.");
-      return;
-    }
-
-    const referencia: ReferenciaPlanimetrica = {
-      documentoId: refBorrador.documentoId,
-      revisionId: refBorrador.revisionId,
-      ubicacionId: refBorrador.ubicacionId,
-      nivelId: refBorrador.nivelId,
-      ejeDesde: refBorrador.ejeDesde,
-      tagElemento: refBorrador.tagElemento,
-      codigoDocumentoSnapshot: refBorrador.documentoId,
-      revisionSnapshot: refBorrador.revisionId,
-      ubicacionSnapshot: refBorrador.ubicacionId || "S/N",
-      ejesSnapshot: refBorrador.ejeDesde || "S/N",
-    };
-
-    const isHormigon = partidaId.includes("hormigon");
-    const spec = isHormigon ? (specBorrador as EspecificacionHormigon) : undefined;
-
-    try {
-      const newLinea = calcularLineaEspecializada(
-        crypto.randomUUID(),
-        proyectoId,
-        "Borrador",
-        especialidadGral,
-        partidaId,
-        referencia,
-        camposBorrador,
-        spec
-      );
-
-      const lineaFinal: LineaCubicacion = {
-        ...newLinea,
-        estado: "BORRADOR",
-        calculistaId: sesion?.uid || "unknown",
-        cantidadElementos: 1,
-        descuentos: [],
-        intersecciones: []
-      };
-
-      setLineas((prev) => [...prev, lineaFinal]);
-      toast.success("Línea añadida con éxito");
-      
-      // Limpiar geometría para la siguiente línea pero mantener ref documental
-      setCamposBorrador({});
-    } catch (err: any) {
-      toast.error("Error al calcular línea: " + err.message);
-    }
-  };
-
-  const eliminarLinea = (id: string) => {
-    setLineas(prev => prev.filter(l => l.id !== id));
+  const handleDataChange = (newData: any[]) => {
+    setRawData(newData);
+    // Podríamos recalcular el 'total' basado en newData aquí
   };
 
   const handleSave = async () => {
     setIsSaving(true);
     try {
-      await guardarCubicacion({ organizationId: "default", proyectoId, nombre: nombrePresupuesto, lineas, total } as any);
+      // Guardar el rawData tal cual JSON como pidió el experto para re-inyectarlo luego
+      await guardarCubicacion({ 
+        organizationId: "default", 
+        proyectoId, 
+        nombre: nombrePresupuesto, 
+        lineas: rawData as any, // Bypass por ahora para guardar el JSON crudo
+        total 
+      } as any);
       toast.success("ERP actualizado correctamente");
     } catch (err) {
       toast.error("Error guardando en la base de datos");
@@ -252,14 +205,14 @@ export default function CubicacionExcelPage() {
         <CubicacionGrid 
           lineas={lineas} 
           onLineaSelected={setLineaSeleccionada}
-          onDeleteLinea={eliminarLinea}
-          // The "Top Row" injection logic
-          refBorrador={refBorrador}
-          setRefBorrador={setRefBorrador}
-          camposBorrador={camposBorrador}
-          setCamposBorrador={setCamposBorrador}
+          onDeleteLinea={() => {}}
+          refBorrador={{}}
+          setRefBorrador={() => {}}
+          camposBorrador={{}}
+          setCamposBorrador={() => {}}
           plantillaActiva={PLANTILLAS[partidaId]}
-          onAddRow={agregarLinea}
+          onAddRow={() => {}}
+          onDataChange={handleDataChange}
         />
       </div>
 
@@ -267,7 +220,7 @@ export default function CubicacionExcelPage() {
       <div className="bg-[#f3f2f1] border-t border-[#c8c6c4] flex items-center px-3 py-1 text-[11px] text-[#605e5c] shrink-0 justify-between h-[24px]">
         <div className="flex items-center gap-4">
           <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-green-500"></div> Listo</span>
-          <span>Registros: {lineas.length}</span>
+          <span>Registros: {rawData.length > 0 ? rawData.filter(r => r.plano || r.tag).length : lineas.length}</span>
         </div>
         <div className="flex items-center gap-4 font-mono font-bold">
           <span>{total.unidad}: {total.subtotalNeto.toLocaleString("es-CL")}</span>

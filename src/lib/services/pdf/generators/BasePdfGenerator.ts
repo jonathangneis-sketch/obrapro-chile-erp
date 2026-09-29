@@ -14,33 +14,33 @@ export abstract class BasePdfGenerator<TPayload = unknown> {
   }
 
   protected applyHeader(payload: PDFPayloadV1): void {
-    this.doc.setFont("helvetica", "bold");
-    this.doc.setFontSize(18);
-    this.doc.text(payload.title, 14, 20);
+    this.doc.setFont("courier", "bold");
+    this.doc.setFontSize(16);
+    this.doc.text(payload.title.toUpperCase(), 14, 20);
 
     if (payload.subtitle) {
-      this.doc.setFont("helvetica", "normal");
-      this.doc.setFontSize(12);
-      this.doc.text(payload.subtitle, 14, 28);
+      this.doc.setFont("courier", "normal");
+      this.doc.setFontSize(10);
+      this.doc.text(payload.subtitle.toUpperCase(), 14, 28);
     }
 
-    this.doc.setFont("helvetica", "italic");
-    this.doc.setFontSize(10);
-    this.doc.text(`Fecha: ${payload.date}`, 14, payload.subtitle ? 36 : 28);
+    this.doc.setFont("courier", "italic");
+    this.doc.setFontSize(9);
+    this.doc.text(`FECHA: ${payload.date}`, 14, payload.subtitle ? 36 : 28);
   }
 
   protected renderSections(payload: PDFPayloadV1, startY: number): void {
     let currentY = startY;
 
     payload.sections.forEach((section) => {
-      this.doc.setFont("helvetica", "bold");
-      this.doc.setFontSize(14);
-      this.doc.text(section.heading, 14, currentY);
-      currentY += 8;
+      this.doc.setFont("courier", "bold");
+      this.doc.setFontSize(12);
+      this.doc.text(section.heading.toUpperCase(), 14, currentY);
+      currentY += 6;
 
       if (section.type === "text") {
-        this.doc.setFont("helvetica", "normal");
-        this.doc.setFontSize(10);
+        this.doc.setFont("courier", "normal");
+        this.doc.setFontSize(9);
         const lines = this.doc.splitTextToSize(String(section.content), 180);
         this.doc.text(lines, 14, currentY);
         currentY += lines.length * 5 + 10;
@@ -61,16 +61,17 @@ export abstract class BasePdfGenerator<TPayload = unknown> {
             head: [keys.map((k) => k.toUpperCase())],
             body: data,
             theme: "grid",
-            styles: { fontSize: 8, cellPadding: 2 },
-            headStyles: { fillColor: [41, 128, 185], textColor: 255 },
+            styles: { font: "courier", fontSize: 8, cellPadding: 3, lineColor: [0, 0, 0], lineWidth: 0.5, textColor: [0, 0, 0] },
+            headStyles: { fillColor: [0, 0, 0], textColor: 255, fontStyle: "bold", halign: "center" },
+            alternateRowStyles: { fillColor: [249, 250, 251] }, // gray-50
           });
           currentY =
             (this.doc as unknown as { lastAutoTable: { finalY: number } })
               .lastAutoTable.finalY + 15;
         } else {
-          this.doc.setFont("helvetica", "italic");
-          this.doc.setFontSize(10);
-          this.doc.text("Sin datos registrados.", 14, currentY);
+          this.doc.setFont("courier", "italic");
+          this.doc.setFontSize(9);
+          this.doc.text("SIN DATOS REGISTRADOS.", 14, currentY);
           currentY += 10;
         }
       }
@@ -107,23 +108,25 @@ export abstract class BasePdfGenerator<TPayload = unknown> {
       const pageWidth = this.doc.internal.pageSize.getWidth();
       const pageHeight = this.doc.internal.pageSize.getHeight();
 
-      // Línea separadora
-      this.doc.setDrawColor(200, 200, 200);
+      // Línea separadora naranja
+      this.doc.setDrawColor(249, 115, 22); // Orange #F97316
+      this.doc.setLineWidth(1);
       this.doc.line(14, pageHeight - 28, pageWidth - 14, pageHeight - 28);
 
       // Versión del motor + página
-      this.doc.setFont("helvetica", "normal");
+      this.doc.setFont("courier", "bold");
       this.doc.setFontSize(6.5);
-      this.doc.setTextColor(120, 120, 120);
-      this.doc.text(ENGINE_VERSION, 14, pageHeight - 24);
+      this.doc.setTextColor(0, 0, 0);
+      this.doc.text(ENGINE_VERSION.toUpperCase(), 14, pageHeight - 24);
       this.doc.text(
-        `Generado: ${fecha}  |  Pag. ${i} de ${totalPages}`,
+        `GENERADO: ${fecha.toUpperCase()}  |  PÁG. ${i} DE ${totalPages}`,
         pageWidth - 14,
         pageHeight - 24,
         { align: "right" },
       );
 
       // Disclaimer en dos líneas
+      this.doc.setFont("courier", "normal");
       this.doc.setFontSize(6);
       this.doc.setTextColor(150, 150, 150);
       const lines = this.doc.splitTextToSize(disclaimer, pageWidth - 28);
@@ -134,7 +137,7 @@ export abstract class BasePdfGenerator<TPayload = unknown> {
     this.doc.setTextColor(0, 0, 0);
   }
 
-  public abstract generate(data: TPayload): InstanceType<typeof jsPDF>;
+  public abstract generate(data: TPayload): jsPDF;
 
   public save(filename: string): void {
     this.applyDisclaimerFooter();

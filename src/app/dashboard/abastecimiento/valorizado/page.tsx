@@ -479,199 +479,201 @@ export default function InventarioValorizadoPage() {
         </div>
 
         <div style={{ overflowX: "auto" }}>
-          <table
-            style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}
-          >
-            <thead>
-              <tr
-                style={{
-                  background: "var(--bg-elevated)",
-                  borderBottom: "1px solid var(--border-default)",
-                }}
-              >
-                {[
-                  "Ítem",
-                  "Categoría",
-                  "Unidad",
-                  "Stock",
-                  "Costo Unitario",
-                  "Valor Total",
-                  "Estado",
-                ].map((h) => (
-                  <th
-                    key={h}
-                    style={{
-                      ...TH_BASE,
-                      textAlign:
-                        h === "Stock" || h === "Costo Unitario" || h === "Valor Total"
-                          ? "right"
-                          : "left",
-                    }}
-                  >
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {(sinProyecto || loading || lineasFiltradas.length === 0) && (
-                <tr>
-                  <td
-                    colSpan={7}
-                    style={{
-                      padding: "48px 16px",
-                      textAlign: "center",
-                      color: "var(--text-muted)",
-                      fontSize: "13px",
-                    }}
-                  >
-                    {sinProyecto
-                      ? "Selecciona un proyecto activo para ver su inventario valorizado."
-                      : loading
-                        ? "Calculando valorización…"
-                        : inventario.lineas.length === 0
-                          ? "Bodega sin ítems. Registra el primer ingreso de material."
-                          : "Ningún ítem coincide con la búsqueda."}
-                  </td>
+          <div className="overflow-x-auto">
+            <table
+              style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}
+            >
+              <thead>
+                <tr
+                  style={{
+                    background: "var(--bg-elevated)",
+                    borderBottom: "1px solid var(--border-default)",
+                  }}
+                >
+                  {[
+                    "Ítem",
+                    "Categoría",
+                    "Unidad",
+                    "Stock",
+                    "Costo Unitario",
+                    "Valor Total",
+                    "Estado",
+                  ].map((h) => (
+                    <th
+                      key={h}
+                      style={{
+                        ...TH_BASE,
+                        textAlign:
+                          h === "Stock" || h === "Costo Unitario" || h === "Valor Total"
+                            ? "right"
+                            : "left",
+                      }}
+                    >
+                      {h}
+                    </th>
+                  ))}
                 </tr>
-              )}
-              {!sinProyecto &&
-                !loading &&
-                lineasFiltradas.map((l) => (
-                  <tr
-                    key={l.id}
-                    style={{ borderBottom: "1px solid var(--border-subtle)" }}
-                  >
+              </thead>
+              <tbody>
+                {(sinProyecto || loading || lineasFiltradas.length === 0) && (
+                  <tr>
                     <td
+                      colSpan={7}
                       style={{
-                        padding: "12px 16px",
-                        fontSize: "13px",
-                        fontWeight: 600,
-                        color: "var(--text-primary)",
-                      }}
-                    >
-                      {l.nombre}
-                    </td>
-                    <td
-                      style={{
-                        padding: "12px 16px",
-                        fontSize: "13px",
-                        color: "var(--text-secondary)",
-                      }}
-                    >
-                      {l.categoria}
-                    </td>
-                    <td
-                      style={{
-                        padding: "12px 16px",
-                        fontSize: "13px",
+                        padding: "48px 16px",
+                        textAlign: "center",
                         color: "var(--text-muted)",
-                      }}
-                    >
-                      {l.unidad}
-                    </td>
-                    <td
-                      style={{
-                        padding: "12px 16px",
                         fontSize: "13px",
-                        fontFamily: "monospace",
-                        fontWeight: 700,
-                        textAlign: "right",
-                        color: l.bajoMinimo ? "var(--accent)" : "var(--text-primary)",
                       }}
                     >
-                      {l.stockActual.toLocaleString("es-CL")}
-                    </td>
-                    <td
-                      style={{
-                        padding: "12px 16px",
-                        fontSize: "13px",
-                        fontFamily: "monospace",
-                        textAlign: "right",
-                        color: "var(--text-secondary)",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      {fmtCosto(l.costoUnitario)}
-                      {l.costoEstimado && (
-                        <span
-                          // `title` nativo: tooltip accesible sin dependencias.
-                          title="Costo estimado con el precio de la última compra, no con costo promedio ponderado real."
-                          style={{
-                            color: "var(--accent)",
-                            fontWeight: 800,
-                            cursor: "help",
-                            marginLeft: "2px",
-                          }}
-                        >
-                          *
-                        </span>
-                      )}
-                    </td>
-                    <td
-                      style={{
-                        padding: "12px 16px",
-                        fontSize: "13px",
-                        fontFamily: "monospace",
-                        fontWeight: 700,
-                        textAlign: "right",
-                        color: "var(--text-primary)",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      {fmtCLP(l.valorTotal)}
-                    </td>
-                    <td style={{ padding: "12px 16px" }}>
-                      <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-                        {l.bajoMinimo && (
-                          <StatusBadge status="Bajo Mínimo" variant="orange" />
-                        )}
-                        {l.costoEstimado && (
-                          <StatusBadge status="Costo Estimado" variant="red" />
-                        )}
-                        {!l.bajoMinimo && !l.costoEstimado && (
-                          <StatusBadge status="Costo Real" variant="green" />
-                        )}
-                      </div>
+                      {sinProyecto
+                        ? "Selecciona un proyecto activo para ver su inventario valorizado."
+                        : loading
+                          ? "Calculando valorización…"
+                          : inventario.lineas.length === 0
+                            ? "Bodega sin ítems. Registra el primer ingreso de material."
+                            : "Ningún ítem coincide con la búsqueda."}
                     </td>
                   </tr>
-                ))}
-            </tbody>
-            {!sinProyecto && !loading && inventario.lineas.length > 0 && (
-              <tfoot>
-                <tr style={{ background: "var(--bg-elevated)" }}>
-                  <td
-                    colSpan={5}
-                    style={{
-                      padding: "14px 16px",
-                      fontSize: "12px",
-                      fontWeight: 800,
-                      textTransform: "uppercase",
-                      letterSpacing: "0.1em",
-                      color: "var(--text-secondary)",
-                      textAlign: "right",
-                    }}
-                  >
-                    Valor total del inventario
-                  </td>
-                  <td
-                    style={{
-                      padding: "14px 16px",
-                      fontSize: "14px",
-                      fontFamily: "monospace",
-                      fontWeight: 900,
-                      textAlign: "right",
-                      color: "var(--text-primary)",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {fmtCLP(inventario.valorTotal)}
-                  </td>
-                  <td />
-                </tr>
-              </tfoot>
-            )}
-          </table>
+                )}
+                {!sinProyecto &&
+                  !loading &&
+                  lineasFiltradas.map((l) => (
+                    <tr
+                      key={l.id}
+                      style={{ borderBottom: "1px solid var(--border-subtle)" }}
+                    >
+                      <td
+                        style={{
+                          padding: "12px 16px",
+                          fontSize: "13px",
+                          fontWeight: 600,
+                          color: "var(--text-primary)",
+                        }}
+                      >
+                        {l.nombre}
+                      </td>
+                      <td
+                        style={{
+                          padding: "12px 16px",
+                          fontSize: "13px",
+                          color: "var(--text-secondary)",
+                        }}
+                      >
+                        {l.categoria}
+                      </td>
+                      <td
+                        style={{
+                          padding: "12px 16px",
+                          fontSize: "13px",
+                          color: "var(--text-muted)",
+                        }}
+                      >
+                        {l.unidad}
+                      </td>
+                      <td
+                        style={{
+                          padding: "12px 16px",
+                          fontSize: "13px",
+                          fontFamily: "monospace",
+                          fontWeight: 700,
+                          textAlign: "right",
+                          color: l.bajoMinimo ? "var(--accent)" : "var(--text-primary)",
+                        }}
+                      >
+                        {l.stockActual.toLocaleString("es-CL")}
+                      </td>
+                      <td
+                        style={{
+                          padding: "12px 16px",
+                          fontSize: "13px",
+                          fontFamily: "monospace",
+                          textAlign: "right",
+                          color: "var(--text-secondary)",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {fmtCosto(l.costoUnitario)}
+                        {l.costoEstimado && (
+                          <span
+                            // `title` nativo: tooltip accesible sin dependencias.
+                            title="Costo estimado con el precio de la última compra, no con costo promedio ponderado real."
+                            style={{
+                              color: "var(--accent)",
+                              fontWeight: 800,
+                              cursor: "help",
+                              marginLeft: "2px",
+                            }}
+                          >
+                            *
+                          </span>
+                        )}
+                      </td>
+                      <td
+                        style={{
+                          padding: "12px 16px",
+                          fontSize: "13px",
+                          fontFamily: "monospace",
+                          fontWeight: 700,
+                          textAlign: "right",
+                          color: "var(--text-primary)",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {fmtCLP(l.valorTotal)}
+                      </td>
+                      <td style={{ padding: "12px 16px" }}>
+                        <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                          {l.bajoMinimo && (
+                            <StatusBadge status="Bajo Mínimo" variant="orange" />
+                          )}
+                          {l.costoEstimado && (
+                            <StatusBadge status="Costo Estimado" variant="red" />
+                          )}
+                          {!l.bajoMinimo && !l.costoEstimado && (
+                            <StatusBadge status="Costo Real" variant="green" />
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+              {!sinProyecto && !loading && inventario.lineas.length > 0 && (
+                <tfoot>
+                  <tr style={{ background: "var(--bg-elevated)" }}>
+                    <td
+                      colSpan={5}
+                      style={{
+                        padding: "14px 16px",
+                        fontSize: "12px",
+                        fontWeight: 800,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.1em",
+                        color: "var(--text-secondary)",
+                        textAlign: "right",
+                      }}
+                    >
+                      Valor total del inventario
+                    </td>
+                    <td
+                      style={{
+                        padding: "14px 16px",
+                        fontSize: "14px",
+                        fontFamily: "monospace",
+                        fontWeight: 900,
+                        textAlign: "right",
+                        color: "var(--text-primary)",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {fmtCLP(inventario.valorTotal)}
+                    </td>
+                    <td />
+                  </tr>
+                </tfoot>
+              )}
+            </table>
+          </div>
         </div>
 
         {!sinProyecto && !loading && inventario.itemsConCostoEstimado > 0 && (

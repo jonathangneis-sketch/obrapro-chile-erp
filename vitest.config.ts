@@ -1,15 +1,29 @@
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 import tsconfigPaths from "vite-tsconfig-paths";
 
 export default defineConfig({
   plugins: [tsconfigPaths()],
   test: {
     globals: true,
-    exclude: ["node_modules", ".claude/**", "dist", ".next"],
+    // Se parte de configDefaults.exclude: definir `exclude` REEMPLAZA los
+    // defaults de Vitest en vez de sumarse a ellos.
+    exclude: [
+      ...configDefaults.exclude,
+      ".claude/**",
+      ".next/**",
+      "_to_delete/**",
+      // Playwright: se corren con `npm run test:e2e`, no con Vitest.
+      "e2e/**",
+      // Necesita el emulador de Firestore: `npm run test:rules`
+      // (vitest.rules.config.ts). Sacarlo de aquí NO lo exime de correrse.
+      "src/__tests__/firestore.rules.test.ts",
+    ],
     coverage: {
       provider: "v8",
       reporter: ["text", "lcov"],
-      lines: 80,
+      thresholds: {
+        lines: 80,
+      },
     },
   },
 });

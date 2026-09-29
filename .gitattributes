@@ -1,43 +1,52 @@
+# ─────────────────────────────────────────────────────────────────────────────
 # ObraPro Chile — normalización de finales de línea
-# Sin este archivo, el repo muestra ~800 archivos "modificados" cuando se
-# alterna entre una máquina Linux (puente Claude) y Windows con CRLF.
-# Regla general: Git almacena LF, el checkout convierte según la plataforma.
+#
+# POR QUÉ EXISTE (20-sep-2026): el repo tenía finales de línea mezclados (hay
+# .ts con CRLF y .ts con LF, a veces dentro del mismo módulo) y ningún
+# .gitattributes. Consecuencia real: al inspeccionar el repo desde una
+# plataforma distinta a Windows, git reportaba ~800 archivos "modificados" que
+# nadie había tocado, y un `git add .` desde la máquina equivocada mete un
+# commit de ruido que sepulta los cambios de verdad.
+#
+# `text=auto` deja que git guarde LF en el repositorio y entregue a cada
+# sistema lo que le corresponde al hacer checkout.
+#
+# ⚠ Agregar este archivo NO reescribe nada por sí solo. La normalización del
+# histórico se hace aparte, con `git add --renormalize .` en un commit
+# dedicado y sin nada más mezclado — nunca junto a cambios de código, porque
+# toca medio repositorio y vuelve ilegible cualquier revisión.
+# ─────────────────────────────────────────────────────────────────────────────
 
 * text=auto
 
-# Código fuente — siempre LF en el repo
-*.ts   text eol=lf
-*.tsx  text eol=lf
-*.js   text eol=lf
-*.jsx  text eol=lf
-*.mjs  text eol=lf
-*.cjs  text eol=lf
+# Archivos que siempre llevan LF, aunque se editen en Windows: los consumen
+# herramientas o entornos Unix.
+*.sh            text eol=lf
+*.yml           text eol=lf
+*.yaml          text eol=lf
+Dockerfile      text eol=lf
+.gitattributes  text eol=lf
+.gitignore      text eol=lf
 
-# Configuración y datos
-*.json text eol=lf
-*.md   text eol=lf
-*.yaml text eol=lf
-*.yml  text eol=lf
-*.env* text eol=lf
-*.sh   text eol=lf
-*.css  text eol=lf
-*.html text eol=lf
-
-# Scripts Windows — necesitan CRLF para cmd.exe / powershell
-*.bat  text eol=crlf
-*.ps1  text eol=crlf
-
-# Binarios — nunca tocar
-*.png  binary
-*.jpg  binary
-*.jpeg binary
-*.gif  binary
-*.ico  binary
-*.woff binary
+# Binarios: git no debe tocarles un solo byte.
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.webp  binary
+*.ico   binary
+*.pdf   binary
+*.xlsx  binary
+*.docx  binary
+*.woff  binary
 *.woff2 binary
-*.ttf  binary
-*.otf  binary
-*.pdf  binary
-*.zip  binary
-*.xlsx binary
-*.docx binary
+*.ttf   binary
+*.otf   binary
+*.mp4   binary
+*.webm  binary
+*.zip   binary
+
+# Certificados de firma electrónica (DTE / SII). Nunca deberían llegar al
+# repositorio, pero si alguno entra por error que al menos no se corrompa.
+*.p12   binary
+*.pfx   binary

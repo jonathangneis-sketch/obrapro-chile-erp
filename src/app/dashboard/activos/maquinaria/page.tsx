@@ -431,234 +431,236 @@ export default function MaquinariaPage() {
               overflow: "hidden",
             }}
           >
-            <table style={{ width: "100%", borderCollapse: "collapse" }}>
-              <thead>
-                <tr style={{ background: "#0F172A" }}>
-                  {[
-                    "Patente",
-                    "Vehículo / Marca",
-                    "Tipo",
-                    "Próxima Mantención",
-                    "Estado Actual",
-                    "Cambiar Estado",
-                  ].map((h) => (
-                    <th
-                      key={h}
-                      style={{
-                        padding: "10px 14px",
-                        textAlign: "left",
-                        fontSize: "9.5px",
-                        fontWeight: 900,
-                        color: "#64748B",
-                        textTransform: "uppercase",
-                        letterSpacing: "0.08em",
-                      }}
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {filteredItems.map((item, i) => {
-                  const diasFaltantes = Math.ceil(
-                    (new Date(item.proximaMantencion).getTime() - Date.now()) /
-                      (1000 * 60 * 60 * 24),
-                  );
-                  const alertaMantencion = diasFaltantes <= 15;
-
-                  return (
-                    <tr
-                      key={item.id}
-                      style={{
-                        borderTop: "1px solid var(--border-subtle)",
-                        background:
-                          alertaMantencion && item.estado === "Operativo"
-                            ? "rgba(243, 156, 18, 0.05)"
-                            : i % 2 === 0
-                              ? "#FAFBFC"
-                              : "#ffffff",
-                        opacity: item.estado === "Dado de Baja" ? 0.5 : 1,
-                      }}
-                    >
-                      <td
+            <div className="overflow-x-auto">
+              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <thead>
+                  <tr style={{ background: "#0F172A" }}>
+                    {[
+                      "Patente",
+                      "Vehículo / Marca",
+                      "Tipo",
+                      "Próxima Mantención",
+                      "Estado Actual",
+                      "Cambiar Estado",
+                    ].map((h) => (
+                      <th
+                        key={h}
                         style={{
                           padding: "10px 14px",
-                          fontSize: "13px",
-                          color: "var(--text-primary)",
-                          fontWeight: 700,
-                          fontFamily: "monospace",
-                          letterSpacing: "1px",
+                          textAlign: "left",
+                          fontSize: "9.5px",
+                          fontWeight: 900,
+                          color: "#64748B",
+                          textTransform: "uppercase",
+                          letterSpacing: "0.08em",
                         }}
                       >
-                        <span
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredItems.map((item, i) => {
+                    const diasFaltantes = Math.ceil(
+                      (new Date(item.proximaMantencion).getTime() - Date.now()) /
+                        (1000 * 60 * 60 * 24),
+                    );
+                    const alertaMantencion = diasFaltantes <= 15;
+  
+                    return (
+                      <tr
+                        key={item.id}
+                        style={{
+                          borderTop: "1px solid var(--border-subtle)",
+                          background:
+                            alertaMantencion && item.estado === "Operativo"
+                              ? "rgba(243, 156, 18, 0.05)"
+                              : i % 2 === 0
+                                ? "#FAFBFC"
+                                : "#ffffff",
+                          opacity: item.estado === "Dado de Baja" ? 0.5 : 1,
+                        }}
+                      >
+                        <td
                           style={{
-                            border: "1px solid var(--border-default)",
-                            background: "var(--bg-base)",
-                            padding: "2px 6px",
-                            borderRadius: "4px",
-                          }}
-                        >
-                          {item.patente.toUpperCase()}
-                        </span>
-                      </td>
-                      <td
-                        style={{
-                          padding: "10px 14px",
-                          fontSize: "13px",
-                          color: "var(--text-primary)",
-                          fontWeight: 600,
-                        }}
-                      >
-                        {item.marcaModelo}
-                      </td>
-                      <td
-                        style={{
-                          padding: "10px 14px",
-                          fontSize: "12px",
-                          color: "var(--text-secondary)",
-                        }}
-                      >
-                        {item.tipo}
-                      </td>
-                      <td style={{ padding: "10px 14px" }}>
-                        <div
-                          style={{
-                            display: "flex",
-                            flexDirection: "column",
-                            gap: "2px",
+                            padding: "10px 14px",
+                            fontSize: "13px",
+                            color: "var(--text-primary)",
+                            fontWeight: 700,
+                            fontFamily: "monospace",
+                            letterSpacing: "1px",
                           }}
                         >
                           <span
                             style={{
-                              fontSize: "12px",
-                              color: "var(--text-primary)",
-                              fontWeight: alertaMantencion ? 700 : 400,
+                              border: "1px solid var(--border-default)",
+                              background: "var(--bg-base)",
+                              padding: "2px 6px",
+                              borderRadius: "4px",
                             }}
                           >
-                            {new Date(
-                              item.proximaMantencion,
-                            ).toLocaleDateString("es-CL")}
+                            {item.patente.toUpperCase()}
                           </span>
-                          {alertaMantencion && item.estado === "Operativo" && (
+                        </td>
+                        <td
+                          style={{
+                            padding: "10px 14px",
+                            fontSize: "13px",
+                            color: "var(--text-primary)",
+                            fontWeight: 600,
+                          }}
+                        >
+                          {item.marcaModelo}
+                        </td>
+                        <td
+                          style={{
+                            padding: "10px 14px",
+                            fontSize: "12px",
+                            color: "var(--text-secondary)",
+                          }}
+                        >
+                          {item.tipo}
+                        </td>
+                        <td style={{ padding: "10px 14px" }}>
+                          <div
+                            style={{
+                              display: "flex",
+                              flexDirection: "column",
+                              gap: "2px",
+                            }}
+                          >
                             <span
                               style={{
-                                fontSize: "10px",
-                                color: "#e74c3c",
-                                fontWeight: 700,
-                                display: "flex",
-                                alignItems: "center",
-                                gap: "2px",
+                                fontSize: "12px",
+                                color: "var(--text-primary)",
+                                fontWeight: alertaMantencion ? 700 : 400,
                               }}
                             >
-                              <AlertOctagon size={10} /> Mantención Urgente
+                              {new Date(
+                                item.proximaMantencion,
+                              ).toLocaleDateString("es-CL")}
+                            </span>
+                            {alertaMantencion && item.estado === "Operativo" && (
+                              <span
+                                style={{
+                                  fontSize: "10px",
+                                  color: "#e74c3c",
+                                  fontWeight: 700,
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: "2px",
+                                }}
+                              >
+                                <AlertOctagon size={10} /> Mantención Urgente
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td style={{ padding: "10px 14px" }}>
+                          {item.estado === "Operativo" && (
+                            <span
+                              style={{
+                                padding: "4px 8px",
+                                background: "rgba(46, 204, 113, 0.1)",
+                                color: "#2ecc71",
+                                borderRadius: "4px",
+                                fontSize: "10px",
+                                fontWeight: 700,
+                                textTransform: "uppercase",
+                              }}
+                            >
+                              <CheckCircle2
+                                size={10}
+                                style={{
+                                  display: "inline",
+                                  marginBottom: "-2px",
+                                }}
+                              />{" "}
+                              Operativo
                             </span>
                           )}
-                        </div>
-                      </td>
-                      <td style={{ padding: "10px 14px" }}>
-                        {item.estado === "Operativo" && (
-                          <span
-                            style={{
-                              padding: "4px 8px",
-                              background: "rgba(46, 204, 113, 0.1)",
-                              color: "#2ecc71",
-                              borderRadius: "4px",
-                              fontSize: "10px",
-                              fontWeight: 700,
-                              textTransform: "uppercase",
-                            }}
-                          >
-                            <CheckCircle2
-                              size={10}
+                          {item.estado === "En Taller" && (
+                            <span
                               style={{
-                                display: "inline",
-                                marginBottom: "-2px",
+                                padding: "4px 8px",
+                                background: "rgba(243, 156, 18, 0.1)",
+                                color: "#f39c12",
+                                borderRadius: "4px",
+                                fontSize: "10px",
+                                fontWeight: 700,
+                                textTransform: "uppercase",
                               }}
-                            />{" "}
-                            Operativo
-                          </span>
-                        )}
-                        {item.estado === "En Taller" && (
-                          <span
-                            style={{
-                              padding: "4px 8px",
-                              background: "rgba(243, 156, 18, 0.1)",
-                              color: "#f39c12",
-                              borderRadius: "4px",
-                              fontSize: "10px",
-                              fontWeight: 700,
-                              textTransform: "uppercase",
-                            }}
-                          >
-                            <Settings
-                              size={10}
+                            >
+                              <Settings
+                                size={10}
+                                style={{
+                                  display: "inline",
+                                  marginBottom: "-2px",
+                                }}
+                              />{" "}
+                              En Taller
+                            </span>
+                          )}
+                          {item.estado === "Dado de Baja" && (
+                            <span
                               style={{
-                                display: "inline",
-                                marginBottom: "-2px",
+                                padding: "4px 8px",
+                                background: "var(--bg-elevated)",
+                                color: "var(--text-muted)",
+                                borderRadius: "4px",
+                                fontSize: "10px",
+                                fontWeight: 700,
+                                textTransform: "uppercase",
+                                border: "1px solid var(--border-subtle)",
                               }}
-                            />{" "}
-                            En Taller
-                          </span>
-                        )}
-                        {item.estado === "Dado de Baja" && (
-                          <span
-                            style={{
-                              padding: "4px 8px",
-                              background: "var(--bg-elevated)",
-                              color: "var(--text-muted)",
-                              borderRadius: "4px",
-                              fontSize: "10px",
-                              fontWeight: 700,
-                              textTransform: "uppercase",
-                              border: "1px solid var(--border-subtle)",
-                            }}
-                          >
-                            Dado de Baja
-                          </span>
-                        )}
-                      </td>
-                      <td style={{ padding: "10px 14px" }}>
-                        {item.estado === "Operativo" && (
-                          <button
-                            onClick={() => updateEstado(item.id, "En Taller")}
-                            style={{
-                              background: "transparent",
-                              border: "1px solid #f39c12",
-                              color: "#f39c12",
-                              borderRadius: "4px",
-                              padding: "4px 8px",
-                              fontSize: "11px",
-                              fontWeight: 600,
-                              cursor: "pointer",
-                            }}
-                          >
-                            Enviar a Taller
-                          </button>
-                        )}
-                        {item.estado === "En Taller" && (
-                          <button
-                            onClick={() => updateEstado(item.id, "Operativo")}
-                            style={{
-                              background: "transparent",
-                              border: "1px solid #2ecc71",
-                              color: "#2ecc71",
-                              borderRadius: "4px",
-                              padding: "4px 8px",
-                              fontSize: "11px",
-                              fontWeight: 600,
-                              cursor: "pointer",
-                            }}
-                          >
-                            Dar Alta (Operativo)
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                            >
+                              Dado de Baja
+                            </span>
+                          )}
+                        </td>
+                        <td style={{ padding: "10px 14px" }}>
+                          {item.estado === "Operativo" && (
+                            <button
+                              onClick={() => updateEstado(item.id, "En Taller")}
+                              style={{
+                                background: "transparent",
+                                border: "1px solid #f39c12",
+                                color: "#f39c12",
+                                borderRadius: "4px",
+                                padding: "4px 8px",
+                                fontSize: "11px",
+                                fontWeight: 600,
+                                cursor: "pointer",
+                              }}
+                            >
+                              Enviar a Taller
+                            </button>
+                          )}
+                          {item.estado === "En Taller" && (
+                            <button
+                              onClick={() => updateEstado(item.id, "Operativo")}
+                              style={{
+                                background: "transparent",
+                                border: "1px solid #2ecc71",
+                                color: "#2ecc71",
+                                borderRadius: "4px",
+                                padding: "4px 8px",
+                                fontSize: "11px",
+                                fontWeight: 600,
+                                cursor: "pointer",
+                              }}
+                            >
+                              Dar Alta (Operativo)
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         )
       )}

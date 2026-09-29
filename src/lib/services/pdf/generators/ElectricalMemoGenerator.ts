@@ -109,7 +109,7 @@ export interface ElectricalMemoPayload {
 export class ElectricalMemoGenerator extends BasePdfGenerator<ElectricalMemoPayload> {
   private pageCount = 0;
 
-  public generate(data: ElectricalMemoPayload): InstanceType<typeof jsPDF> {
+  public generate(data: ElectricalMemoPayload): jsPDF {
     this.renderPortada(data);
     this.renderIndice(data);
     this.renderCapitulo1(data);
@@ -122,18 +122,26 @@ export class ElectricalMemoGenerator extends BasePdfGenerator<ElectricalMemoPayl
 
   private drawHeader(data: ElectricalMemoPayload) {
     this.pageCount++;
-    this.doc.setFont("helvetica", "bold");
+    this.doc.setFont("courier", "bold");
     this.doc.setFontSize(10);
-    this.doc.text("MEMORIA EXPLICATIVA INSTALACIÓN ELÉCTRICA", 20, 20);
-    this.doc.setFont("helvetica", "normal");
+    this.doc.setTextColor(249, 115, 22); // #F97316
+    this.doc.text("OBRAPRO /", 20, 20);
+    this.doc.setTextColor(0, 0, 0);
+    this.doc.text("MEMORIA EXPLICATIVA INSTALACIÓN ELÉCTRICA", 45, 20);
+    
+    this.doc.setFont("courier", "normal");
+    this.doc.setFontSize(8);
     this.doc.text(
-      `PROYECTO: ${data.projectName.substring(0, 40)} | TRÁMITE: TE-1`,
+      `PROYECTO: ${data.projectName.substring(0, 50).toUpperCase()} | TRÁMITE: TE-1`,
       20,
       25,
     );
-    this.doc.text(`Página ${this.pageCount}`, 170, 20);
+    this.doc.setFont("courier", "bold");
+    this.doc.text(`PAG. ${this.pageCount}`, 175, 20);
     this.doc.setDrawColor(0, 0, 0);
+    this.doc.setLineWidth(1);
     this.doc.line(20, 28, 190, 28);
+    this.doc.setLineWidth(0.2); // reset
   }
 
   private renderPortada(data: ElectricalMemoPayload) {
@@ -160,42 +168,54 @@ export class ElectricalMemoGenerator extends BasePdfGenerator<ElectricalMemoPayl
     }
 
     this.doc.setFontSize(16);
-    this.doc.setFont("helvetica", "bold");
+    this.doc.setFont("courier", "bold");
     this.doc.text(`PROYECTO: ${data.projectName.toUpperCase()}`, 105, startY, {
       align: "center",
     });
-    this.doc.text("TRÁMITE: Declaración SEC TE-1", 105, startY + 10, {
+    this.doc.setFontSize(12);
+    this.doc.text("TRÁMITE: DECLARACIÓN SEC TE-1", 105, startY + 10, {
       align: "center",
     });
 
-    this.doc.setFontSize(22);
+    this.doc.setFontSize(26);
+    this.doc.setTextColor(0, 0, 0);
     this.doc.text("MEMORIA EXPLICATIVA", 105, startY + 30, { align: "center" });
-    this.doc.text("INSTALACIÓN ELÉCTRICA DE CONSUMO", 105, startY + 40, {
+    this.doc.text("INSTALACIÓN ELÉCTRICA", 105, startY + 40, {
       align: "center",
     });
 
     if (data.empresaData?.razonSocial) {
-      this.doc.setFontSize(12);
-      this.doc.setFont("helvetica", "italic");
+      this.doc.setFontSize(10);
+      this.doc.setFont("courier", "bold");
       this.doc.text(
-        `Elaborado por: ${data.empresaData.razonSocial}`,
+        `ELABORADO POR: ${data.empresaData.razonSocial.toUpperCase()}`,
         105,
         startY + 52,
         { align: "center" },
       );
     }
 
-    this.doc.setDrawColor(200);
-    this.doc.setFillColor(245, 245, 245);
+    // Shadow for Brutalist box
+    this.doc.setFillColor(17, 24, 39);
+    this.doc.rect(22, startY + 67, 170, 115, "F");
+    
+    // Main Box
+    this.doc.setDrawColor(0, 0, 0);
+    this.doc.setLineWidth(1);
+    this.doc.setFillColor(255, 255, 255);
     this.doc.rect(20, startY + 65, 170, 115, "FD");
 
     this.doc.setFontSize(10);
-    this.doc.setFont("helvetica", "bold");
-    this.doc.text("ANTECEDENTES GENERALES", 25, startY + 75);
+    this.doc.setFont("courier", "bold");
+    this.doc.setTextColor(255, 255, 255);
+    this.doc.setFillColor(0, 0, 0);
+    this.doc.rect(20, startY + 65, 170, 8, "FD");
+    this.doc.text("ANTECEDENTES GENERALES", 25, startY + 71);
+    this.doc.setTextColor(0, 0, 0);
 
-    this.doc.setFont("helvetica", "bold");
-    this.doc.text("EMPLAZAMIENTO Y UBICACIÓN", 25, startY + 90);
-    this.doc.setFont("helvetica", "normal");
+    this.doc.setFont("courier", "bold");
+    this.doc.text("EMPLAZAMIENTO Y UBICACIÓN", 25, startY + 85);
+    this.doc.setFont("courier", "normal");
     this.doc.text(
       `Dirección: ${data.emplazamiento?.calle || data.location.address || "N/A"}`,
       25,
@@ -289,14 +309,14 @@ export class ElectricalMemoGenerator extends BasePdfGenerator<ElectricalMemoPayl
     yPos: number,
     isSub: boolean = false,
   ): number {
-    this.doc.setFont("helvetica", "bold");
+    this.doc.setFont("courier", "bold");
     this.doc.setFontSize(isSub ? 11 : 14);
-    this.doc.text(title, 20, yPos);
-    this.doc.setFont("helvetica", "normal");
+    this.doc.text(title.toUpperCase(), 20, yPos);
+    this.doc.setFont("courier", "normal");
     this.doc.setFontSize(10);
 
     // Process markdown-like bold for formulas
-    const lines = this.doc.splitTextToSize(content, 170);
+    const lines = this.doc.splitTextToSize(content.toUpperCase(), 170);
     this.doc.text(lines, 20, yPos + (isSub ? 6 : 8));
     return yPos + (isSub ? 10 : 12) + lines.length * 4.5;
   }
@@ -526,54 +546,288 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
     y = this.writeSection("CAPÍTULO 4: CUBICACIÓN Y CUADRO DE CARGAS", "", y);
 
     // Cuadro de cargas
-    this.doc.setFont("helvetica", "bold");
+    this.doc.setFont("courier", "bold");
     this.doc.setFontSize(11);
-    this.doc.text("4.1. CUADRO DE CARGAS NORMATIVO", 20, y);
+    this.doc.text("4.1. CUADRO DE CARGAS DE ALUMBRADO (Figura 18.4.1)", 20, y);
     y += 5;
 
     if (
       data.auditResult &&
       data.auditResult.computedTablero.circuits.length > 0
     ) {
-      const rows = data.auditResult.computedTablero.circuits.map((c, i) => {
-        return [
-          String(i + 1),
-          c.type,
-          `${c.powerWatts} W`,
-          c.phases === 3 ? "380 V" : "220 V",
-          `${(c.powerWatts / (c.phases === 3 ? 380 * Math.sqrt(3) : 220)).toFixed(1)} A`,
-          `${c.disyuntorAmp} A`,
-          `${c.sectionMm2} mm²`,
-          c.canalizacionId.toUpperCase(),
-        ];
-      });
+      const alumbradoCircuits = data.auditResult.computedTablero.circuits.filter(c => c.type === "ALUMBRADO" || c.type === "ENCHUFES");
+      const fuerzaCircuits = data.auditResult.computedTablero.circuits.filter(c => c.type === "FUERZA" || c.type === "INDUSTRIAL");
+
+      if (alumbradoCircuits.length > 0) {
+        const rows = alumbradoCircuits.map((c, i) => {
+          const diff = data.auditResult?.computedTablero.diferenciales.find(d => d.circuitIds.includes(c.id));
+          const diffStr = diff ? `${c.phases === 3 ? "4" : "2"}x${diff.capacidadAmp}A, ${diff.sensibilidadMa}mA` : "—";
+          const disyStr = `${c.phases === 3 ? "3" : "1"}x${c.disyuntorAmp}A, C, 6kA`;
+          const faseStr = c.phases === 3 ? "380 V (3F)" : "220 V (1F)";
+          const condStr = `${c.sectionMm2} mm² ${c.conductorTipo}`;
+          
+          return [
+            data.auditResult!.computedTablero.name || "TDA",
+            String(c.id),
+            String(c.centrosPort || 0),
+            String(c.centrosEnch || 0),
+            String(c.centrosOtros || 0),
+            String((c.centrosPort || 0) + (c.centrosEnch || 0) + (c.centrosOtros || 0)),
+            `${c.powerWatts} W`,
+            faseStr,
+            diffStr,
+            disyStr,
+            condStr,
+            c.canalizacionId.toUpperCase(),
+            c.name,
+          ];
+        });
+        autoTable(this.doc, {
+          startY: y,
+          head: [
+            [{ content: "CUADRO DE CARGAS DE ALUMBRADO", colSpan: 13, styles: { halign: "center", fillColor: [255, 255, 255], textColor: [0,0,0], fontSize: 9 } }],
+            [
+              { content: "TDA", rowSpan: 2, styles: { halign: "center", valign: "middle" } },
+              { content: "CTO\nN°", rowSpan: 2, styles: { halign: "center", valign: "middle" } },
+              { content: "PORT.", rowSpan: 2, styles: { halign: "center", valign: "middle" } },
+              { content: "ENCH", rowSpan: 2, styles: { halign: "center", valign: "middle" } },
+              { content: "OTROS", rowSpan: 2, styles: { halign: "center", valign: "middle" } },
+              { content: "TOTAL\nCENTROS", rowSpan: 2, styles: { halign: "center", valign: "middle" } },
+              { content: "POTENCIA\nW", rowSpan: 2, styles: { halign: "center", valign: "middle" } },
+              { content: "FASE", rowSpan: 2, styles: { halign: "center", valign: "middle" } },
+              { content: "PROTECCIONES", colSpan: 2, styles: { halign: "center" } },
+              { content: "CANALIZACION", colSpan: 2, styles: { halign: "center" } },
+              { content: "UBICACION", rowSpan: 2, styles: { halign: "center", valign: "middle" } }
+            ],
+            [
+              "DIF.", "DISY.", "COND. mm", "DUCTO Ø"
+            ]
+          ],
+          body: rows,
+          theme: "grid",
+          styles: { font: "courier", fontSize: 7, halign: "center", cellPadding: 2, valign: "middle", lineWidth: 1, lineColor: [0,0,0], textColor: [0,0,0] },
+          headStyles: { font: "courier", fillColor: [0, 0, 0], textColor: 255, fontSize: 6, halign: "center", fontStyle: "bold" },
+          columnStyles: {
+            12: { halign: "left" } // Ubicación left aligned
+          }
+        });
+        y =
+          (this.doc as unknown as { lastAutoTable: { finalY: number } })
+            .lastAutoTable.finalY + 15;
+      }
+
+      if (fuerzaCircuits.length > 0) {
+        if (y > 220) {
+          this.doc.addPage();
+          this.drawHeader(data);
+          y = 40;
+        }
+        
+        this.doc.setFont("courier", "bold");
+        this.doc.setFontSize(11);
+        this.doc.text("CUADRO DE CARGAS DE FUERZA (Figura 18.4.2)", 20, y);
+        y += 5;
+
+        const fRows = fuerzaCircuits.map((c, i) => {
+          const diff = data.auditResult?.computedTablero.diferenciales.find(d => d.circuitIds.includes(c.id));
+          const diffStr = diff ? `${c.phases === 3 ? "4" : "2"}x${diff.capacidadAmp}A, ${diff.sensibilidadMa}mA` : "—";
+          const disyStr = `${c.phases === 3 ? "3" : "1"}x${c.disyuntorAmp}A, D, 10kA`; // Default a D y 10kA para fuerza por ser industrial
+          const faseStr = c.phases === 3 ? "380 V (3F)" : "220 V (1F)";
+          const condStr = `${c.sectionMm2} mm² ${c.conductorTipo}`;
+          
+          return [
+            "TDF",
+            String(c.id),
+            condStr,
+            c.canalizacionId.toUpperCase(),
+            diffStr,
+            disyStr,
+            "-", // Term
+            "1", // Motor N
+            String(c.motorIn || "-"), // In
+            faseStr,
+            String(c.motorHp || "-"),
+            (c.powerWatts / 1000).toFixed(2),
+            c.partida === "Directa" ? "X" : "",
+            c.partida === "Indirecta" ? "X" : "",
+            (c.powerWatts / 1000).toFixed(2),
+            c.name,
+          ];
+        });
+
+        autoTable(this.doc, {
+          startY: y,
+          head: [
+            [{ content: "CUADRO DE CARGAS DE FUERZA", colSpan: 16, styles: { halign: "center", fillColor: [255, 255, 255], textColor: [0,0,0], fontSize: 9 } }],
+            [
+              { content: "TDF", rowSpan: 2, styles: { halign: "center", valign: "middle" } },
+              { content: "CTO\nN°", rowSpan: 2, styles: { halign: "center", valign: "middle" } },
+              { content: "CANALIZACION", colSpan: 2, styles: { halign: "center" } },
+              { content: "TAB. DE COMANDOS PROTEC", colSpan: 3, styles: { halign: "center" } },
+              { content: "MOTOR\nN°", rowSpan: 2, styles: { halign: "center", valign: "middle" } },
+              { content: "In\nA", rowSpan: 2, styles: { halign: "center", valign: "middle" } },
+              { content: "FASE", rowSpan: 2, styles: { halign: "center", valign: "middle" } },
+              { content: "POTENCIA", colSpan: 2, styles: { halign: "center" } },
+              { content: "PARTIDA", colSpan: 2, styles: { halign: "center" } },
+              { content: "TOTAL", rowSpan: 2, styles: { halign: "center", valign: "middle" } },
+              { content: "UBICACION", rowSpan: 2, styles: { halign: "center", valign: "middle" } }
+            ],
+            [
+              "COND. mm", "DUCTO Ø",
+              "DIF.", "DISY.", "TERM.",
+              "H.P.", "KW.",
+              "DIRECTA", "INDIRECTA"
+            ]
+          ],
+          body: fRows,
+          theme: "grid",
+          styles: { font: "courier", fontSize: 6, halign: "center", cellPadding: 2, valign: "middle", lineWidth: 1, lineColor: [0,0,0], textColor: [0,0,0] },
+          headStyles: { font: "courier", fillColor: [0, 0, 0], textColor: 255, fontSize: 5, halign: "center", fontStyle: "bold" },
+          columnStyles: {
+            15: { halign: "left" } // Ubicación left aligned
+          }
+        });
+        y =
+          (this.doc as unknown as { lastAutoTable: { finalY: number } })
+            .lastAutoTable.finalY + 15;
+      }
+    } else {
+      this.doc.setFont("courier", "bold");
+      this.doc.setFontSize(10);
+      this.doc.text("NO SE HA DEFINIDO EL CUADRO DE CARGAS.", 20, y);
+      y += 15;
+    }
+
+    // 4.1.2 Cuadro Resumen de Cargas
+    this.doc.setFont("courier", "bold");
+    this.doc.setFontSize(11);
+    this.doc.text("4.2. CUADRO RESUMEN DE CARGAS (Figura 18.4.4)", 20, y);
+    y += 5;
+    
+    if (data.auditResult) {
+       const circuits = data.auditResult.computedTablero.circuits;
+       const alumbradoCtos = circuits.filter(c => c.type === "ALUMBRADO" || c.type === "ENCHUFES").length;
+       const alumbradoW = circuits.filter(c => c.type === "ALUMBRADO" || c.type === "ENCHUFES").reduce((acc, c) => acc + c.powerWatts, 0);
+       
+       const fuerzaCtos = circuits.filter(c => c.type === "FUERZA" || c.type === "INDUSTRIAL").length;
+       const fuerzaW = circuits.filter(c => c.type === "FUERZA" || c.type === "INDUSTRIAL").reduce((acc, c) => acc + c.powerWatts, 0);
+       
+       const climaCtos = circuits.filter(c => c.type === "CLIMATIZACION" || c.type === "IRVE").length;
+       const climaW = circuits.filter(c => c.type === "CLIMATIZACION" || c.type === "IRVE").reduce((acc, c) => acc + c.powerWatts, 0);
+
+       autoTable(this.doc, {
+        startY: y,
+        head: [
+          [{ content: "CUADRO RESUMEN DE CARGAS", colSpan: 9, styles: { halign: "center", fillColor: [255, 255, 255], textColor: [0,0,0] } }],
+          [
+            { content: "T.D.A.", colSpan: 3, styles: { halign: "center" } },
+            { content: "T.D.F.", colSpan: 3, styles: { halign: "center" } },
+            { content: "T.D.C.", colSpan: 3, styles: { halign: "center" } },
+          ],
+          [
+            "DESIGNACION", "CANTIDAD CTOS.", "POTENCIA kW",
+            "DESIGNACION", "CANTIDAD MOTORES U OTROS", "POTENCIA kW",
+            "DESIGNACION", "CANTIDAD CTOS.", "POTENCIA kW"
+          ]
+        ],
+        body: [
+          [
+            data.auditResult.computedTablero.name || "TDA",
+            String(alumbradoCtos),
+            (alumbradoW / 1000).toFixed(2),
+            fuerzaCtos > 0 ? "TDF" : "-",
+            String(fuerzaCtos),
+            (fuerzaW / 1000).toFixed(2),
+            climaCtos > 0 ? "TDC" : "-",
+            String(climaCtos),
+            (climaW / 1000).toFixed(2)
+          ],
+          [
+            "TOTALES", "", "",
+            "", "", "",
+            "POTENCIA TOTAL", "", ((alumbradoW + fuerzaW + climaW)/1000).toFixed(2)
+          ]
+        ],
+        theme: "grid",
+        styles: { fontSize: 7, halign: "center", cellPadding: 1, valign: "middle" },
+        headStyles: { fillColor: [30, 41, 59], textColor: 255, fontSize: 6, halign: "center" },
+       });
+       
+       y = (this.doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 15;
+    }
+
+    // 4.1.3 Cuadro Resumen de Alimentadores
+    if (data.auditResult && data.auditResult.computedTablero.circuits.length > 0) {
+      if (y > 220) {
+        this.doc.addPage();
+        this.drawHeader(data);
+        y = 40;
+      }
+
+      this.doc.setFont("courier", "bold");
+      this.doc.setFontSize(11);
+      this.doc.text("4.3. CUADRO DE RESUMEN DE ALIMENTADORES (Figura 18.4.5)", 20, y);
+      y += 5;
+
+      const empalmeAmp = data.auditResult.computedTablero.empalmeAmp;
+      const totalW = data.auditResult.potenciaDemandadaWatts;
+      const tension = data.auditResult.computedTablero.phases === 3 ? 380 : 220;
+      const current = totalW / (tension === 380 ? (1.732 * tension * 0.93) : (tension * 0.93));
+      
+      let secPhase = 4;
+      if (current > 20) secPhase = 6;
+      if (current > 30) secPhase = 10;
+      if (current > 45) secPhase = 16;
+      if (current > 65) secPhase = 25;
+      if (current > 85) secPhase = 35;
+      
+      let secTierra = secPhase;
+      if (secPhase > 16 && secPhase <= 35) secTierra = 16;
+      if (secPhase > 35) secTierra = secPhase / 2;
+      
+      const feederLength = 15; // default 15m
+      const K = tension === 380 ? 1.732 : 2;
+      const feederDropV = (K * 0.0171 * feederLength * current) / secPhase;
+      
       autoTable(this.doc, {
         startY: y,
         head: [
+          [{ content: "CUADRO DE RESUMEN DE ALIMENTADORES", colSpan: 11, styles: { halign: "center", fillColor: [255, 255, 255], textColor: [0,0,0] } }],
           [
-            "Cto",
-            "Tipo",
-            "Potencia",
-            "Voltaje",
-            "In",
-            "Disyuntor",
-            "Cable",
-            "Canalización",
+            { content: "ALIMENTADOR O SUB ALIMENTADOR", colSpan: 3, styles: { halign: "center" } },
+            { content: "CONDUCTORES", colSpan: 3, styles: { halign: "center" } },
+            { content: "TIPO AISLACION", rowSpan: 2, styles: { halign: "center", valign: "middle" } },
+            { content: "LONG.\n(mts)", rowSpan: 2, styles: { halign: "center", valign: "middle" } },
+            { content: "POTENCIA\n(kW)", rowSpan: 2, styles: { halign: "center", valign: "middle" } },
+            { content: "PROT.\nASIGNADA\n(A)", rowSpan: 2, styles: { halign: "center", valign: "middle" } },
+            { content: "Vp (V)", rowSpan: 2, styles: { halign: "center", valign: "middle" } }
           ],
+          [
+            "NOMBRE", "DESDE", "HASTA",
+            "FASE mm²", "NEUTRO mm²", "T.P. mm²"
+          ]
         ],
-        body: rows,
+        body: [
+          [
+            "Alimentador General",
+            "Empalme",
+            data.auditResult.computedTablero.name || "TDA",
+            String(secPhase),
+            String(secPhase),
+            String(secTierra),
+            "EVA (Libre Halógenos)",
+            String(feederLength),
+            (totalW / 1000).toFixed(2),
+            String(empalmeAmp),
+            feederDropV.toFixed(2)
+          ]
+        ],
         theme: "grid",
-        styles: { fontSize: 8, halign: "center" },
-        headStyles: { fillColor: [30, 41, 59], textColor: 255 },
+        styles: { font: "courier", fontSize: 7, halign: "center", cellPadding: 2, valign: "middle", lineWidth: 1, lineColor: [0,0,0], textColor: [0,0,0] },
+        headStyles: { font: "courier", fillColor: [0, 0, 0], textColor: 255, fontSize: 6, halign: "center", fontStyle: "bold" },
       });
-      y =
-        (this.doc as unknown as { lastAutoTable: { finalY: number } })
-          .lastAutoTable.finalY + 15;
-    } else {
-      this.doc.setFont("helvetica", "normal");
-      this.doc.setFontSize(10);
-      this.doc.text("No se ha definido el Cuadro de Cargas.", 20, y);
-      y += 15;
+      
+      y = (this.doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 15;
     }
 
     if (y > 200) {
@@ -582,9 +836,9 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
       y = 40;
     }
 
-    this.doc.setFont("helvetica", "bold");
+    this.doc.setFont("courier", "bold");
     this.doc.setFontSize(11);
-    this.doc.text("4.2. CUBICACIÓN DE MATERIALES", 20, y);
+    this.doc.text("4.4. CUBICACIÓN DE MATERIALES", 20, y);
     y += 5;
 
     if (data.bomData && data.bomData.length > 0) {
@@ -600,16 +854,16 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
         head: [["ÍTEM", "DESCRIPCIÓN DEL MATERIAL", "UNIDAD", "CANTIDAD"]],
         body: tableData,
         theme: "grid",
-        headStyles: { fillColor: [220, 220, 220], textColor: 0 },
-        styles: { fontSize: 8 },
+        headStyles: { font: "courier", fillColor: [0, 0, 0], textColor: 255, fontStyle: "bold" },
+        styles: { font: "courier", fontSize: 8, lineWidth: 1, lineColor: [0,0,0], textColor: [0,0,0] },
       });
       y =
         (this.doc as unknown as { lastAutoTable: { finalY: number } })
           .lastAutoTable.finalY + 15;
     } else {
-      this.doc.setFont("helvetica", "normal");
+      this.doc.setFont("courier", "bold");
       this.doc.setFontSize(10);
-      this.doc.text("No se registraron materiales en el proyecto.", 20, y);
+      this.doc.text("NO SE REGISTRARON MATERIALES EN EL PROYECTO.", 20, y);
       y += 15;
     }
 
@@ -619,9 +873,9 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
         this.drawHeader(data);
         y = 40;
       }
-      this.doc.setFont("helvetica", "bold");
+      this.doc.setFont("courier", "bold");
       this.doc.setFontSize(11);
-      this.doc.text("4.3. DIAGRAMA UNILINEAL", 20, y);
+      this.doc.text("4.5. DIAGRAMA UNILINEAL", 20, y);
       y += 10;
       this.doc.addImage(
         data.unilinealDataUri,
@@ -642,9 +896,9 @@ Los empalmes de cables en cajas de derivación se realizarán exclusivamente med
       y = 40;
     }
 
-    this.doc.setFont("helvetica", "bold");
+    this.doc.setFont("courier", "bold");
     this.doc.setFontSize(11);
-    this.doc.text("4.4. FIRMA DEL INSTALADOR", 20, y);
+    this.doc.text("4.6. FIRMA DEL INSTALADOR", 20, y);
     y += 10;
 
     const firma = `El instalador autorizado que suscribe declara que el diseño, los cálculos matemáticos y las especificaciones técnicas presentadas en esta memoria explicativa se ajustan estrictamente a las exigencias normativas vigentes en el territorio nacional.
@@ -655,9 +909,100 @@ Instalador Eléctrico Autorizado SEC
 Licencia Clase y N°: ${data.profesional?.reg || "XXXXXX"}
 RUT: ${data.profesional?.rut || "XX.XXX.XXX-X"}`;
 
-    this.doc.setFont("helvetica", "normal");
+    this.doc.setFont("courier", "normal");
     this.doc.setFontSize(10);
-    this.doc.text(this.doc.splitTextToSize(firma, 170), 20, y);
+    this.doc.text(this.doc.splitTextToSize(firma.toUpperCase(), 170), 20, y);
+    
+    // Only generate if no custom image was provided
+    if (!data.unilinealDataUri) {
+      this.renderDiagramaUnilineal(data);
+    }
+  }
+
+  private renderDiagramaUnilineal(data: ElectricalMemoPayload) {
+    if (!data.auditResult || data.auditResult.computedTablero.circuits.length === 0) return;
+    
+    this.doc.addPage();
+    this.drawHeader(data);
+    this.doc.setFont("courier", "bold");
+    this.doc.setFontSize(12);
+    this.doc.text("ANEXO 18.5: DIAGRAMA UNILINEAL (GENERADO AUTOMÁTICAMENTE)", 105, 40, { align: "center" });
+
+    // Cajas y líneas principales
+    this.doc.setFont("courier", "bold");
+    this.doc.setFontSize(8);
+    this.doc.rect(70, 50, 60, 50); // Empalme
+    this.doc.text("EMPALME", 100, 55, { align: "center" });
+    
+    // Medidor
+    this.doc.rect(95, 60, 10, 10);
+    this.doc.text("M", 100, 67, { align: "center" });
+    this.doc.line(100, 70, 100, 80); // Linea a disyuntor empalme
+    
+    // Disyuntor General Empalme (simbolo)
+    this.doc.circle(100, 82, 2);
+    this.doc.line(100, 84, 100, 100);
+
+    // Texto Empalme (derecha)
+    this.doc.text(`Tensión: ${data.auditResult.computedTablero.phases === 3 ? '380V Trifásico' : '220V Monofásico'}`, 132, 65);
+    this.doc.text(`Capacidad: ${data.auditResult.computedTablero.empalmeAmp}A`, 132, 70);
+
+    // Alimentador al TDA
+    this.doc.line(100, 100, 100, 120);
+    this.doc.text(`Alimentador principal`, 105, 110);
+    
+    // TDA Box
+    this.doc.rect(20, 120, 170, 100);
+    this.doc.setFont("helvetica", "bold");
+    this.doc.text(data.auditResult.computedTablero.name || "T.D.A.", 25, 128);
+    this.doc.setFont("helvetica", "normal");
+    
+    // Barra de distribución
+    this.doc.setLineWidth(1.5);
+    this.doc.line(30, 140, 180, 140);
+    this.doc.setLineWidth(0.2); // reset
+
+    // Circuitos
+    const circuits = data.auditResult.computedTablero.circuits;
+    const spacing = 140 / Math.max(circuits.length, 1);
+    
+    circuits.forEach((c, i) => {
+      const x = 35 + (i * spacing);
+      // Bajada desde barra
+      this.doc.line(x, 140, x, 150);
+      // Disyuntor
+      this.doc.circle(x, 152, 2);
+      this.doc.text(`${c.disyuntorAmp}A`, x + 3, 154);
+      
+      // Diferencial
+      const diff = data.auditResult?.computedTablero.diferenciales.find(d => d.circuitIds.includes(c.id));
+      if (diff) {
+        this.doc.line(x, 154, x, 164);
+        this.doc.rect(x - 3, 164, 6, 8); // caja dif
+        this.doc.text(`${diff.sensibilidadMa}mA`, x + 4, 169);
+        this.doc.line(x, 172, x, 185);
+      } else {
+        this.doc.line(x, 154, x, 185);
+      }
+      
+      // Carga final
+      this.doc.circle(x, 187, 2);
+      this.doc.setFontSize(7);
+      this.doc.text(c.name || String(c.id), x, 192, { align: "center" });
+      
+      this.doc.setFontSize(6);
+      this.doc.text(c.type.substring(0, 6), x, 195, { align: "center" });
+      this.doc.setFontSize(8);
+    });
+
+    // Puesta a tierra
+    // TP goes down from TDA
+    this.doc.line(30, 140, 25, 140);
+    this.doc.line(25, 140, 25, 230);
+    this.doc.line(15, 230, 35, 230);
+    this.doc.line(18, 233, 32, 233);
+    this.doc.line(22, 236, 28, 236);
+    this.doc.text("Puesta a Tierra", 10, 242);
   }
 
   private renderAnexos(data: ElectricalMemoPayload) {

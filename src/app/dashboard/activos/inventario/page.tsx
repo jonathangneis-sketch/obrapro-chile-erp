@@ -441,171 +441,173 @@ export default function InventarioPage() {
               overflow: "hidden",
             }}
           >
-            <table style={{ width: "100%", borderCollapse: "collapse" }}>
-              <thead>
-                <tr style={{ background: "#0F172A" }}>
-                  {[
-                    "Código",
-                    "Descripción",
-                    "Bodega / Ubicación",
-                    "Stock Actual",
-                    "Medida",
-                    "Estado",
-                    "Ajuste Rápido",
-                  ].map((h) => (
-                    <th
-                      key={h}
-                      style={{
-                        padding: "10px 14px",
-                        textAlign: "left",
-                        fontSize: "9.5px",
-                        fontWeight: 900,
-                        color: "#64748B",
-                        textTransform: "uppercase",
-                        letterSpacing: "0.08em",
-                      }}
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {filteredItems.map((item, i) => {
-                  const quiebre = item.stockActual <= item.stockMinimo;
-                  return (
-                    <tr
-                      key={item.id}
-                      style={{
-                        borderTop: "1px solid var(--border-subtle)",
-                        background: quiebre
-                          ? "rgba(231, 76, 60, 0.03)"
-                          : i % 2 === 0
-                            ? "#FAFBFC"
-                            : "#ffffff",
-                      }}
-                    >
-                      <td
+            <div className="overflow-x-auto">
+              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <thead>
+                  <tr style={{ background: "#0F172A" }}>
+                    {[
+                      "Código",
+                      "Descripción",
+                      "Bodega / Ubicación",
+                      "Stock Actual",
+                      "Medida",
+                      "Estado",
+                      "Ajuste Rápido",
+                    ].map((h) => (
+                      <th
+                        key={h}
                         style={{
                           padding: "10px 14px",
-                          fontSize: "12px",
-                          color: "var(--text-secondary)",
-                          fontFamily: "monospace",
+                          textAlign: "left",
+                          fontSize: "9.5px",
+                          fontWeight: 900,
+                          color: "#64748B",
+                          textTransform: "uppercase",
+                          letterSpacing: "0.08em",
                         }}
                       >
-                        {item.codigo}
-                      </td>
-                      <td
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredItems.map((item, i) => {
+                    const quiebre = item.stockActual <= item.stockMinimo;
+                    return (
+                      <tr
+                        key={item.id}
                         style={{
-                          padding: "10px 14px",
-                          fontSize: "13px",
-                          color: "var(--text-primary)",
-                          fontWeight: 600,
+                          borderTop: "1px solid var(--border-subtle)",
+                          background: quiebre
+                            ? "rgba(231, 76, 60, 0.03)"
+                            : i % 2 === 0
+                              ? "#FAFBFC"
+                              : "#ffffff",
                         }}
                       >
-                        {item.descripcion}
-                      </td>
-                      <td
-                        style={{
-                          padding: "10px 14px",
-                          fontSize: "12px",
-                          color: "var(--text-primary)",
-                        }}
-                      >
-                        {item.bodega}
-                      </td>
-                      <td
-                        style={{
-                          padding: "10px 14px",
-                          fontSize: "14px",
-                          color: quiebre ? "#e74c3c" : "var(--text-primary)",
-                          fontWeight: 800,
-                        }}
-                      >
-                        {item.stockActual}
-                      </td>
-                      <td
-                        style={{
-                          padding: "10px 14px",
-                          fontSize: "12px",
-                          color: "var(--text-secondary)",
-                        }}
-                      >
-                        {item.unidad}
-                      </td>
-                      <td style={{ padding: "10px 14px" }}>
-                        {quiebre ? (
-                          <span
-                            style={{
-                              padding: "4px 8px",
-                              background: "rgba(231, 76, 60, 0.1)",
-                              color: "#e74c3c",
-                              borderRadius: "4px",
-                              fontSize: "10px",
-                              fontWeight: 700,
-                              textTransform: "uppercase",
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: "4px",
-                            }}
-                          >
-                            <AlertTriangle size={10} /> Quiebre Inminente
-                          </span>
-                        ) : (
-                          <span
-                            style={{
-                              padding: "4px 8px",
-                              background: "rgba(46, 204, 113, 0.1)",
-                              color: "#2ecc71",
-                              borderRadius: "4px",
-                              fontSize: "10px",
-                              fontWeight: 700,
-                              textTransform: "uppercase",
-                            }}
-                          >
-                            Stock Saludable
-                          </span>
-                        )}
-                      </td>
-                      <td style={{ padding: "10px 14px" }}>
-                        <div style={{ display: "flex", gap: "4px" }}>
-                          <button
-                            onClick={() => adjustStock(item.id, -1)}
-                            style={{
-                              width: "24px",
-                              height: "24px",
-                              borderRadius: "4px",
-                              border: "1px solid var(--border-default)",
-                              background: "var(--bg-base)",
-                              color: "var(--text-primary)",
-                              cursor: "pointer",
-                              fontWeight: 800,
-                            }}
-                          >
-                            -
-                          </button>
-                          <button
-                            onClick={() => adjustStock(item.id, 1)}
-                            style={{
-                              width: "24px",
-                              height: "24px",
-                              borderRadius: "4px",
-                              border: "1px solid var(--border-default)",
-                              background: "var(--bg-base)",
-                              color: "var(--text-primary)",
-                              cursor: "pointer",
-                              fontWeight: 800,
-                            }}
-                          >
-                            +
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        <td
+                          style={{
+                            padding: "10px 14px",
+                            fontSize: "12px",
+                            color: "var(--text-secondary)",
+                            fontFamily: "monospace",
+                          }}
+                        >
+                          {item.codigo}
+                        </td>
+                        <td
+                          style={{
+                            padding: "10px 14px",
+                            fontSize: "13px",
+                            color: "var(--text-primary)",
+                            fontWeight: 600,
+                          }}
+                        >
+                          {item.descripcion}
+                        </td>
+                        <td
+                          style={{
+                            padding: "10px 14px",
+                            fontSize: "12px",
+                            color: "var(--text-primary)",
+                          }}
+                        >
+                          {item.bodega}
+                        </td>
+                        <td
+                          style={{
+                            padding: "10px 14px",
+                            fontSize: "14px",
+                            color: quiebre ? "#e74c3c" : "var(--text-primary)",
+                            fontWeight: 800,
+                          }}
+                        >
+                          {item.stockActual}
+                        </td>
+                        <td
+                          style={{
+                            padding: "10px 14px",
+                            fontSize: "12px",
+                            color: "var(--text-secondary)",
+                          }}
+                        >
+                          {item.unidad}
+                        </td>
+                        <td style={{ padding: "10px 14px" }}>
+                          {quiebre ? (
+                            <span
+                              style={{
+                                padding: "4px 8px",
+                                background: "rgba(231, 76, 60, 0.1)",
+                                color: "#e74c3c",
+                                borderRadius: "4px",
+                                fontSize: "10px",
+                                fontWeight: 700,
+                                textTransform: "uppercase",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: "4px",
+                              }}
+                            >
+                              <AlertTriangle size={10} /> Quiebre Inminente
+                            </span>
+                          ) : (
+                            <span
+                              style={{
+                                padding: "4px 8px",
+                                background: "rgba(46, 204, 113, 0.1)",
+                                color: "#2ecc71",
+                                borderRadius: "4px",
+                                fontSize: "10px",
+                                fontWeight: 700,
+                                textTransform: "uppercase",
+                              }}
+                            >
+                              Stock Saludable
+                            </span>
+                          )}
+                        </td>
+                        <td style={{ padding: "10px 14px" }}>
+                          <div style={{ display: "flex", gap: "4px" }}>
+                            <button
+                              onClick={() => adjustStock(item.id, -1)}
+                              style={{
+                                width: "24px",
+                                height: "24px",
+                                borderRadius: "4px",
+                                border: "1px solid var(--border-default)",
+                                background: "var(--bg-base)",
+                                color: "var(--text-primary)",
+                                cursor: "pointer",
+                                fontWeight: 800,
+                              }}
+                            >
+                              -
+                            </button>
+                            <button
+                              onClick={() => adjustStock(item.id, 1)}
+                              style={{
+                                width: "24px",
+                                height: "24px",
+                                borderRadius: "4px",
+                                border: "1px solid var(--border-default)",
+                                background: "var(--bg-base)",
+                                color: "var(--text-primary)",
+                                cursor: "pointer",
+                                fontWeight: 800,
+                              }}
+                            >
+                              +
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         )
       )}

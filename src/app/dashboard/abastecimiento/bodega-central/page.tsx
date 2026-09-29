@@ -461,171 +461,173 @@ export default function BodegaCentralPage() {
           </div>
 
           <div style={{ overflowX: "auto" }}>
-            <table
-              style={{
-                width: "100%",
-                borderCollapse: "collapse",
-                textAlign: "left",
-              }}
-            >
-              <thead>
-                <tr
-                  style={{
-                    background: "var(--bg-elevated)",
-                    borderBottom: "1px solid var(--border-default)",
-                  }}
-                >
-                  {[
-                    "Código",
-                    "Descripción",
-                    "Familia",
-                    "Unidad",
-                    "Stock Actual",
-                    "Mínimo",
-                    "Estado",
-                  ].map((h) => (
-                    <th
-                      key={h}
-                      style={{
-                        padding: "12px 16px",
-                        fontSize: "10px",
-                        textTransform: "uppercase",
-                        letterSpacing: "0.12em",
-                        color: "var(--text-muted)",
-                        fontWeight: 700,
-                        whiteSpace: "nowrap",
-                        textAlign:
-                          h === "Stock Actual" || h === "Mínimo"
-                            ? "right"
-                            : "left",
-                      }}
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {(sinProyecto || loading || filtered.length === 0) && (
-                  <tr>
-                    <td
-                      colSpan={7}
-                      style={{
-                        padding: "48px 16px",
-                        textAlign: "center",
-                        color: "var(--text-muted)",
-                        fontSize: "13px",
-                      }}
-                    >
-                      {sinProyecto
-                        ? "Selecciona un proyecto activo para ver su bodega."
-                        : loading
-                          ? "Cargando inventario…"
-                          : "Bodega sin inventario. Registra el primer ingreso de material."}
-                    </td>
+            <div className="overflow-x-auto">
+              <table
+                style={{
+                  width: "100%",
+                  borderCollapse: "collapse",
+                  textAlign: "left",
+                }}
+              >
+                <thead>
+                  <tr
+                    style={{
+                      background: "var(--bg-elevated)",
+                      borderBottom: "1px solid var(--border-default)",
+                    }}
+                  >
+                    {[
+                      "Código",
+                      "Descripción",
+                      "Familia",
+                      "Unidad",
+                      "Stock Actual",
+                      "Mínimo",
+                      "Estado",
+                    ].map((h) => (
+                      <th
+                        key={h}
+                        style={{
+                          padding: "12px 16px",
+                          fontSize: "10px",
+                          textTransform: "uppercase",
+                          letterSpacing: "0.12em",
+                          color: "var(--text-muted)",
+                          fontWeight: 700,
+                          whiteSpace: "nowrap",
+                          textAlign:
+                            h === "Stock Actual" || h === "Mínimo"
+                              ? "right"
+                              : "left",
+                        }}
+                      >
+                        {h}
+                      </th>
+                    ))}
                   </tr>
-                )}
-                {!sinProyecto &&
-                  !loading &&
-                  filtered.map((item, i) => {
-                    const status = getStockStatus(item.stock, item.minimo);
-                    const alerta = item.stock <= item.minimo;
-                  return (
-                    <motion.tr
-                      key={item.id}
-                      initial={{ opacity: 0, y: 5 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: i * 0.05 }}
-                      style={{
-                        borderBottom: "1px solid var(--border-subtle)",
-                        cursor: "pointer",
-                      }}
-                      onMouseEnter={(e) =>
-                        ((
-                          e.currentTarget as HTMLTableRowElement
-                        ).style.background = "var(--bg-elevated)")
-                      }
-                      onMouseLeave={(e) =>
-                        ((
-                          e.currentTarget as HTMLTableRowElement
-                        ).style.background = "transparent")
-                      }
-                    >
+                </thead>
+                <tbody>
+                  {(sinProyecto || loading || filtered.length === 0) && (
+                    <tr>
                       <td
+                        colSpan={7}
                         style={{
-                          padding: "16px",
-                          fontFamily: "monospace",
-                          fontWeight: 700,
+                          padding: "48px 16px",
+                          textAlign: "center",
                           color: "var(--text-muted)",
                           fontSize: "13px",
                         }}
                       >
-                        {item.id}
+                        {sinProyecto
+                          ? "Selecciona un proyecto activo para ver su bodega."
+                          : loading
+                            ? "Cargando inventario…"
+                            : "Bodega sin inventario. Registra el primer ingreso de material."}
                       </td>
-                      <td
+                    </tr>
+                  )}
+                  {!sinProyecto &&
+                    !loading &&
+                    filtered.map((item, i) => {
+                      const status = getStockStatus(item.stock, item.minimo);
+                      const alerta = item.stock <= item.minimo;
+                    return (
+                      <motion.tr
+                        key={item.id}
+                        initial={{ opacity: 0, y: 5 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: i * 0.05 }}
                         style={{
-                          padding: "16px",
-                          fontWeight: 600,
-                          color: "var(--text-primary)",
-                          fontSize: "13px",
+                          borderBottom: "1px solid var(--border-subtle)",
+                          cursor: "pointer",
                         }}
+                        onMouseEnter={(e) =>
+                          ((
+                            e.currentTarget as HTMLTableRowElement
+                          ).style.background = "var(--bg-elevated)")
+                        }
+                        onMouseLeave={(e) =>
+                          ((
+                            e.currentTarget as HTMLTableRowElement
+                          ).style.background = "transparent")
+                        }
                       >
-                        {item.nombre}
-                      </td>
-                      <td
-                        style={{
-                          padding: "16px",
-                          color: "var(--text-secondary)",
-                          fontSize: "13px",
-                        }}
-                      >
-                        {item.familia}
-                      </td>
-                      <td
-                        style={{
-                          padding: "16px",
-                          color: "var(--text-muted)",
-                          fontSize: "13px",
-                        }}
-                      >
-                        {item.unidad}
-                      </td>
-                      <td
-                        style={{
-                          padding: "16px",
-                          fontFamily: "monospace",
-                          fontWeight: 700,
-                          textAlign: "right",
-                          color: alerta
-                            ? "var(--accent)"
-                            : "var(--text-primary)",
-                          fontSize: "13px",
-                        }}
-                      >
-                        {item.stock.toLocaleString("es-CL")}
-                      </td>
-                      <td
-                        style={{
-                          padding: "16px",
-                          fontFamily: "monospace",
-                          textAlign: "right",
-                          color: "var(--text-muted)",
-                          fontSize: "13px",
-                        }}
-                      >
-                        {item.minimo.toLocaleString("es-CL")}
-                      </td>
-                      <td style={{ padding: "16px" }}>
-                        <StatusBadge
-                          status={status.label}
-                          variant={status.variant}
-                        />
-                      </td>
-                    </motion.tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        <td
+                          style={{
+                            padding: "16px",
+                            fontFamily: "monospace",
+                            fontWeight: 700,
+                            color: "var(--text-muted)",
+                            fontSize: "13px",
+                          }}
+                        >
+                          {item.id}
+                        </td>
+                        <td
+                          style={{
+                            padding: "16px",
+                            fontWeight: 600,
+                            color: "var(--text-primary)",
+                            fontSize: "13px",
+                          }}
+                        >
+                          {item.nombre}
+                        </td>
+                        <td
+                          style={{
+                            padding: "16px",
+                            color: "var(--text-secondary)",
+                            fontSize: "13px",
+                          }}
+                        >
+                          {item.familia}
+                        </td>
+                        <td
+                          style={{
+                            padding: "16px",
+                            color: "var(--text-muted)",
+                            fontSize: "13px",
+                          }}
+                        >
+                          {item.unidad}
+                        </td>
+                        <td
+                          style={{
+                            padding: "16px",
+                            fontFamily: "monospace",
+                            fontWeight: 700,
+                            textAlign: "right",
+                            color: alerta
+                              ? "var(--accent)"
+                              : "var(--text-primary)",
+                            fontSize: "13px",
+                          }}
+                        >
+                          {item.stock.toLocaleString("es-CL")}
+                        </td>
+                        <td
+                          style={{
+                            padding: "16px",
+                            fontFamily: "monospace",
+                            textAlign: "right",
+                            color: "var(--text-muted)",
+                            fontSize: "13px",
+                          }}
+                        >
+                          {item.minimo.toLocaleString("es-CL")}
+                        </td>
+                        <td style={{ padding: "16px" }}>
+                          <StatusBadge
+                            status={status.label}
+                            variant={status.variant}
+                          />
+                        </td>
+                      </motion.tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         </EngineeringCard>
       )}
@@ -636,99 +638,101 @@ export default function BodegaCentralPage() {
           variant="orange"
         >
           <div style={{ overflowX: "auto" }}>
-            <table
-              style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}
-            >
-              <thead>
-                <tr
-                  style={{
-                    background: "var(--bg-elevated)",
-                    borderBottom: "1px solid var(--border-default)",
-                  }}
-                >
-                  {[
-                    "Fecha",
-                    "Material",
-                    "Cantidad",
-                    "Stock Resultante",
-                    tab === "ingresos" ? "Orden de Compra" : "Partida",
-                    "Responsable",
-                  ].map((h) => (
-                    <th
-                      key={h}
-                      style={{
-                        padding: "12px 16px",
-                        fontSize: "10px",
-                        textTransform: "uppercase",
-                        letterSpacing: "0.12em",
-                        color: "var(--text-muted)",
-                        fontWeight: 700,
-                        whiteSpace: "nowrap",
-                        textAlign:
-                          h === "Cantidad" || h === "Stock Resultante"
-                            ? "right"
-                            : "left",
-                      }}
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {(sinProyecto || loading || movimientosTab.length === 0) && (
-                  <tr>
-                    <td
-                      colSpan={6}
-                      style={{
-                        padding: "48px 16px",
-                        textAlign: "center",
-                        color: "var(--text-muted)",
-                        fontSize: "13px",
-                      }}
-                    >
-                      {sinProyecto
-                        ? "Selecciona un proyecto activo para ver su bodega."
-                        : loading
-                          ? "Cargando movimientos…"
-                          : tab === "ingresos"
-                            ? "Aún no hay ingresos registrados en esta bodega."
-                            : "Aún no hay egresos registrados en esta bodega."}
-                    </td>
+            <div className="overflow-x-auto">
+              <table
+                style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}
+              >
+                <thead>
+                  <tr
+                    style={{
+                      background: "var(--bg-elevated)",
+                      borderBottom: "1px solid var(--border-default)",
+                    }}
+                  >
+                    {[
+                      "Fecha",
+                      "Material",
+                      "Cantidad",
+                      "Stock Resultante",
+                      tab === "ingresos" ? "Orden de Compra" : "Partida",
+                      "Responsable",
+                    ].map((h) => (
+                      <th
+                        key={h}
+                        style={{
+                          padding: "12px 16px",
+                          fontSize: "10px",
+                          textTransform: "uppercase",
+                          letterSpacing: "0.12em",
+                          color: "var(--text-muted)",
+                          fontWeight: 700,
+                          whiteSpace: "nowrap",
+                          textAlign:
+                            h === "Cantidad" || h === "Stock Resultante"
+                              ? "right"
+                              : "left",
+                        }}
+                      >
+                        {h}
+                      </th>
+                    ))}
                   </tr>
-                )}
-                {!sinProyecto &&
-                  !loading &&
-                  movimientosTab.map((m) => (
-                    <tr
-                      key={m.id}
-                      style={{ borderBottom: "1px solid var(--border-subtle)" }}
-                    >
-                      <td style={{ padding: "12px 16px", fontSize: "13px", color: "var(--text-secondary)", whiteSpace: "nowrap" }}>
-                        {fmtFecha(m.fecha)}
-                      </td>
-                      <td style={{ padding: "12px 16px", fontSize: "13px", color: "var(--text-primary)", fontWeight: 600 }}>
-                        {m.itemNombre}
-                      </td>
-                      <td style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 700, textAlign: "right", color: tab === "ingresos" ? "#10b981" : "#ef4444", whiteSpace: "nowrap" }}>
-                        {tab === "ingresos" ? "+" : "−"}
-                        {m.cantidad}
-                      </td>
-                      <td style={{ padding: "12px 16px", fontSize: "13px", textAlign: "right", color: "var(--text-secondary)" }}>
-                        {m.stockResultante}
-                      </td>
-                      <td style={{ padding: "12px 16px", fontSize: "13px", color: "var(--text-secondary)" }}>
-                        {tab === "ingresos"
-                          ? m.ocNumero ?? "—"
-                          : m.partidaCodigo ?? "—"}
-                      </td>
-                      <td style={{ padding: "12px 16px", fontSize: "13px", color: "var(--text-secondary)" }}>
-                        {m.responsableNombre}
+                </thead>
+                <tbody>
+                  {(sinProyecto || loading || movimientosTab.length === 0) && (
+                    <tr>
+                      <td
+                        colSpan={6}
+                        style={{
+                          padding: "48px 16px",
+                          textAlign: "center",
+                          color: "var(--text-muted)",
+                          fontSize: "13px",
+                        }}
+                      >
+                        {sinProyecto
+                          ? "Selecciona un proyecto activo para ver su bodega."
+                          : loading
+                            ? "Cargando movimientos…"
+                            : tab === "ingresos"
+                              ? "Aún no hay ingresos registrados en esta bodega."
+                              : "Aún no hay egresos registrados en esta bodega."}
                       </td>
                     </tr>
-                  ))}
-              </tbody>
-            </table>
+                  )}
+                  {!sinProyecto &&
+                    !loading &&
+                    movimientosTab.map((m) => (
+                      <tr
+                        key={m.id}
+                        style={{ borderBottom: "1px solid var(--border-subtle)" }}
+                      >
+                        <td style={{ padding: "12px 16px", fontSize: "13px", color: "var(--text-secondary)", whiteSpace: "nowrap" }}>
+                          {fmtFecha(m.fecha)}
+                        </td>
+                        <td style={{ padding: "12px 16px", fontSize: "13px", color: "var(--text-primary)", fontWeight: 600 }}>
+                          {m.itemNombre}
+                        </td>
+                        <td style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 700, textAlign: "right", color: tab === "ingresos" ? "#10b981" : "#ef4444", whiteSpace: "nowrap" }}>
+                          {tab === "ingresos" ? "+" : "−"}
+                          {m.cantidad}
+                        </td>
+                        <td style={{ padding: "12px 16px", fontSize: "13px", textAlign: "right", color: "var(--text-secondary)" }}>
+                          {m.stockResultante}
+                        </td>
+                        <td style={{ padding: "12px 16px", fontSize: "13px", color: "var(--text-secondary)" }}>
+                          {tab === "ingresos"
+                            ? m.ocNumero ?? "—"
+                            : m.partidaCodigo ?? "—"}
+                        </td>
+                        <td style={{ padding: "12px 16px", fontSize: "13px", color: "var(--text-secondary)" }}>
+                          {m.responsableNombre}
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </EngineeringCard>
       )}

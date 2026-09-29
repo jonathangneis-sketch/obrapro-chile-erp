@@ -15,102 +15,91 @@ import { PremiumModuleCard } from "@/components/ui/PremiumModuleCard";
 
 export default function ConfiguracionHubPage() {
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-[#050505] pb-24 pt-12">
-      <div className="max-w-[1400px] mx-auto px-6 md:px-12">
-        {/* Header Ethereal */}
-        <div className="relative mb-14">
-          <div className="absolute -top-20 -left-20 w-64 h-64 bg-amber-500/10 blur-[100px] pointer-events-none rounded-full" />
-          
-          <div className="flex items-center gap-3 mb-6 relative z-10">
-            <div className="relative flex items-center justify-center w-8 h-8 rounded-xl border bg-amber-500/10 border-amber-500/20">
-              <Settings size={16} className="text-amber-500 relative z-10" />
+    <div className="flex flex-col p-4 md:p-6 lg:p-8 bg-[var(--bg-surface)] min-h-[100dvh]">
+      <div className="max-w-[1400px] mx-auto w-full space-y-8">
+        {/* ── ROW 1: Header ── */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[var(--text-primary)] pb-6">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-gray-100 border border-[var(--text-primary)] mb-4">
+              <span className="w-2 h-2 bg-amber-500" />
+              <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-primary)]">
+                Sistema / Configuración
+              </p>
             </div>
-            <span className="text-[11px] font-black uppercase tracking-[0.25em] text-[var(--text-muted)]">
-              Sistema / Configuración
-            </span>
+            
+            <h1 className="text-4xl md:text-5xl font-mono font-black text-[var(--text-primary)] uppercase tracking-tight">
+              Configuración del Sistema
+            </h1>
+            <p className="text-sm font-mono text-[var(--text-primary)] mt-4 max-w-3xl leading-relaxed">
+              Parámetros globales, acceso del equipo, datos maestros e integraciones de la organización.
+            </p>
           </div>
-          <h1 className="text-4xl md:text-5xl font-black tracking-tighter leading-[1.1] text-[var(--text-primary)] mb-4 font-sora relative z-10">
-            Configuración del{" "}
-            <span className="italic font-serif font-normal text-amber-500">
-              Sistema
-            </span>
-          </h1>
-          <p className="text-base text-[var(--text-secondary)] leading-relaxed font-medium max-w-3xl relative z-10">
-            Parámetros globales, acceso del equipo, datos maestros e integraciones
-            de la organización.
-          </p>
         </div>
 
-        {/* Bento Grid */}
-        <BentoGrid className="grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+        {/* ── ROW 2: Módulos del Sistema ── */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
           
           {/* Acceso y Seguridad */}
-          <BentoGridItem className="lg:col-span-1">
-            <PremiumModuleCard
-              title="Acceso y Seguridad"
-              icon={<ShieldCheck size={24} />}
-              themeColor="blue"
-              links={[
-                {
-                  label: "Equipo y Usuarios",
-                  icon: <Users size={16} />,
-                  href: "/dashboard/configuracion/equipo",
-                  badge: "Activo"
-                },
-                {
-                  label: "Roles y Accesos (RBAC)",
-                  icon: <ShieldCheck size={16} />,
-                  href: "/dashboard/configuracion/roles-rbac",
-                }
-              ]}
-            />
-          </BentoGridItem>
+          <PremiumModuleCard
+            title="Acceso y Seguridad"
+            icon={<ShieldCheck size={24} />}
+            themeColor="blue"
+            links={[
+              {
+                label: "Equipo y Usuarios",
+                icon: <Users size={16} />,
+                href: "/dashboard/configuracion/equipo",
+                badge: "Activo"
+              },
+              {
+                label: "Roles y Accesos (RBAC)",
+                icon: <ShieldCheck size={16} />,
+                href: "/dashboard/configuracion/roles-rbac",
+              }
+            ]}
+          />
 
           {/* Operación y Datos Maestros */}
-          <BentoGridItem className="lg:col-span-1">
-            <PremiumModuleCard
-              title="Datos Maestros"
-              icon={<Boxes size={24} />}
-              themeColor="blue"
-              links={[
-                {
-                  label: "Parámetros Maestros",
-                  icon: <SlidersHorizontal size={16} />,
-                  href: "/dashboard/configuracion/parametros",
-                  badge: "Global"
-                },
-                {
-                  label: "Catálogos Base",
-                  icon: <Boxes size={16} />,
-                  href: "/dashboard/catalogo",
-                },
-                {
-                  label: "Integraciones API",
-                  icon: <Plug size={16} />,
-                  href: "/dashboard/configuracion/integraciones",
-                }
-              ]}
-            />
-          </BentoGridItem>
+          <PremiumModuleCard
+            title="Datos Maestros"
+            icon={<Boxes size={24} />}
+            themeColor="blue"
+            links={[
+              {
+                label: "Parámetros Maestros",
+                icon: <SlidersHorizontal size={16} />,
+                href: "/dashboard/configuracion/parametros",
+                badge: "Global"
+              },
+              {
+                label: "Catálogos Base",
+                icon: <Boxes size={16} />,
+                href: "/dashboard/catalogo",
+              },
+              {
+                label: "Integraciones API",
+                icon: <Plug size={16} />,
+                href: "/dashboard/configuracion/integraciones",
+              }
+            ]}
+          />
 
           {/* Cuenta */}
-          <BentoGridItem className="lg:col-span-1">
-            <PremiumModuleCard
-              title="Cuenta Corporativa"
-              icon={<CreditCard size={24} />}
-              themeColor="amber"
-              links={[
-                {
-                  label: "Suscripción y Pagos",
-                  icon: <CreditCard size={16} />,
-                  href: "/dashboard/billing",
-                  badge: "Pro"
-                }
-              ]}
-            />
-          </BentoGridItem>
+          <PremiumModuleCard
+            title="Cuenta Corporativa"
+            icon={<CreditCard size={24} />}
+            themeColor="amber"
+            links={[
+              {
+                label: "Suscripción y Pagos",
+                icon: <CreditCard size={16} />,
+                href: "/dashboard/billing",
+                badge: "Pro"
+              }
+            ]}
+          />
 
-        </BentoGrid>
+        </div>
       </div>
     </div>
   );

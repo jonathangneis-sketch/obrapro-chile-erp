@@ -416,90 +416,92 @@ export default function EquipoPage() {
             Miembros activos ({miembros.length})
           </span>
         </div>
-        <table className="w-full">
-          <thead>
-            <tr className="border-b border-[var(--border-subtle)]">
-              <th className="text-left px-5 py-3 text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
-                Usuario
-              </th>
-              <th className="text-left px-5 py-3 text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
-                Rol
-              </th>
-              <th className="px-5 py-3" />
-            </tr>
-          </thead>
-          <tbody>
-            {miembros.map((m) => {
-              const isMe = m.uid === user?.uid;
-              const color = ROL_COLOR[m.rol] ?? "var(--text-muted)";
-              return (
-                <tr
-                  key={m.uid}
-                  className="border-t border-[var(--border-subtle)] hover:bg-[var(--bg-base)]/40 transition-colors"
-                >
-                  <td className="px-5 py-4">
-                    <div className="flex items-center gap-3">
-                      <div
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white"
-                        style={{ background: color }}
-                      >
-                        {m.rol === "owner" || m.rol === "SUPER_ADMIN" ? (
-                          <Crown size={14} />
-                        ) : (
-                          m.uid.slice(0, 2).toUpperCase()
-                        )}
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-[var(--border-subtle)]">
+                <th className="text-left px-5 py-3 text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+                  Usuario
+                </th>
+                <th className="text-left px-5 py-3 text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+                  Rol
+                </th>
+                <th className="px-5 py-3" />
+              </tr>
+            </thead>
+            <tbody>
+              {miembros.map((m) => {
+                const isMe = m.uid === user?.uid;
+                const color = ROL_COLOR[m.rol] ?? "var(--text-muted)";
+                return (
+                  <tr
+                    key={m.uid}
+                    className="border-t border-[var(--border-subtle)] hover:bg-[var(--bg-base)]/40 transition-colors"
+                  >
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-3">
+                        <div
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white"
+                          style={{ background: color }}
+                        >
+                          {m.rol === "owner" || m.rol === "SUPER_ADMIN" ? (
+                            <Crown size={14} />
+                          ) : (
+                            m.uid.slice(0, 2).toUpperCase()
+                          )}
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium text-[var(--text-primary)]">
+                            {isMe
+                              ? "Tú (esta cuenta)"
+                              : (m.displayName || `Usuario ${m.uid.slice(0, 8)}…`)}
+                          </p>
+                          <p className="text-xs text-[var(--text-muted)] font-mono">
+                            {m.email || `${m.uid.slice(0, 16)}…`}
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="text-sm font-medium text-[var(--text-primary)]">
-                          {isMe
-                            ? "Tú (esta cuenta)"
-                            : (m.displayName || `Usuario ${m.uid.slice(0, 8)}…`)}
-                        </p>
-                        <p className="text-xs text-[var(--text-muted)] font-mono">
-                          {m.email || `${m.uid.slice(0, 16)}…`}
-                        </p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-5 py-4">
-                    <span
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold"
-                      style={{ background: `${color}18`, color }}
-                    >
-                      <Shield size={11} />
-                      {ROL_LABEL[m.rol] ?? m.rol}
-                    </span>
-                  </td>
-                  <td className="px-5 py-4 text-right">
-                    {esAdmin && !isMe && m.rol !== "owner" && (
-                      <button
-                        onClick={() => void removerMiembro(m.uid)}
-                        disabled={removiendo === m.uid}
-                        title={
-                          confirmandoUid === m.uid
-                            ? "Perderá acceso inmediatamente — click de nuevo para confirmar"
-                            : undefined
-                        }
-                        className={`inline-flex items-center gap-1 text-xs font-semibold border px-3 py-1.5 rounded-lg transition-all disabled:opacity-50 ${
-                          confirmandoUid === m.uid
-                            ? "text-white bg-red-500 border-red-500 hover:bg-red-600"
-                            : "text-red-400 hover:text-red-300 border-red-400/30 hover:border-red-400/60"
-                        }`}
+                    </td>
+                    <td className="px-5 py-4">
+                      <span
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold"
+                        style={{ background: `${color}18`, color }}
                       >
-                        <X size={12} />
-                        {removiendo === m.uid
-                          ? "Removiendo…"
-                          : confirmandoUid === m.uid
-                            ? "¿Confirmar?"
-                            : "Remover"}
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                        <Shield size={11} />
+                        {ROL_LABEL[m.rol] ?? m.rol}
+                      </span>
+                    </td>
+                    <td className="px-5 py-4 text-right">
+                      {esAdmin && !isMe && m.rol !== "owner" && (
+                        <button
+                          onClick={() => void removerMiembro(m.uid)}
+                          disabled={removiendo === m.uid}
+                          title={
+                            confirmandoUid === m.uid
+                              ? "Perderá acceso inmediatamente — click de nuevo para confirmar"
+                              : undefined
+                          }
+                          className={`inline-flex items-center gap-1 text-xs font-semibold border px-3 py-1.5 rounded-lg transition-all disabled:opacity-50 ${
+                            confirmandoUid === m.uid
+                              ? "text-white bg-red-500 border-red-500 hover:bg-red-600"
+                              : "text-red-400 hover:text-red-300 border-red-400/30 hover:border-red-400/60"
+                          }`}
+                        >
+                          <X size={12} />
+                          {removiendo === m.uid
+                            ? "Removiendo…"
+                            : confirmandoUid === m.uid
+                              ? "¿Confirmar?"
+                              : "Remover"}
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* Invitaciones pendientes */}
@@ -516,65 +518,67 @@ export default function EquipoPage() {
             <strong>“Invitar Miembro”</strong> para generar un enlace.
           </div>
         ) : (
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-[var(--border-subtle)]">
-                <th className="text-left px-5 py-3 text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
-                  Email / Token
-                </th>
-                <th className="text-left px-5 py-3 text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
-                  Rol Asignado
-                </th>
-                <th className="text-left px-5 py-3 text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
-                  Expira
-                </th>
-                <th className="px-5 py-3" />
-              </tr>
-            </thead>
-            <tbody>
-              {pendientes.map((p) => {
-                const color = ROL_COLOR[p.rol] ?? "var(--text-muted)";
-                return (
-                  <tr
-                    key={p.id}
-                    className="border-t border-[var(--border-subtle)] hover:bg-[var(--bg-base)]/40 transition-colors"
-                  >
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-2 text-sm text-[var(--text-primary)]">
-                        <Mail size={13} className="text-[var(--text-muted)]" />
-                        {p.email || "(Enlace genérico)"}
-                      </div>
-                    </td>
-                    <td className="px-5 py-4">
-                      <span
-                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold"
-                        style={{ background: `${color}18`, color }}
-                      >
-                        {ROL_LABEL[p.rol] ?? p.rol}
-                      </span>
-                    </td>
-                    <td className="px-5 py-4 text-xs text-[var(--text-secondary)]">
-                      {p.expiresAt
-                        ? new Date(p.expiresAt).toLocaleDateString("es-CL")
-                        : "—"}
-                    </td>
-                    <td className="px-5 py-4 text-right">
-                      {esAdmin && (
-                        <button
-                          onClick={() => void revocar(p.id)}
-                          disabled={revocando === p.id}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-red-400 hover:text-red-300 border border-red-400/30 hover:border-red-400/60 px-3 py-1.5 rounded-lg transition-all disabled:opacity-50"
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-[var(--border-subtle)]">
+                  <th className="text-left px-5 py-3 text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+                    Email / Token
+                  </th>
+                  <th className="text-left px-5 py-3 text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+                    Rol Asignado
+                  </th>
+                  <th className="text-left px-5 py-3 text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+                    Expira
+                  </th>
+                  <th className="px-5 py-3" />
+                </tr>
+              </thead>
+              <tbody>
+                {pendientes.map((p) => {
+                  const color = ROL_COLOR[p.rol] ?? "var(--text-muted)";
+                  return (
+                    <tr
+                      key={p.id}
+                      className="border-t border-[var(--border-subtle)] hover:bg-[var(--bg-base)]/40 transition-colors"
+                    >
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-2 text-sm text-[var(--text-primary)]">
+                          <Mail size={13} className="text-[var(--text-muted)]" />
+                          {p.email || "(Enlace genérico)"}
+                        </div>
+                      </td>
+                      <td className="px-5 py-4">
+                        <span
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold"
+                          style={{ background: `${color}18`, color }}
                         >
-                          <X size={12} />
-                          {revocando === p.id ? "Revocando…" : "Revocar"}
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                          {ROL_LABEL[p.rol] ?? p.rol}
+                        </span>
+                      </td>
+                      <td className="px-5 py-4 text-xs text-[var(--text-secondary)]">
+                        {p.expiresAt
+                          ? new Date(p.expiresAt).toLocaleDateString("es-CL")
+                          : "—"}
+                      </td>
+                      <td className="px-5 py-4 text-right">
+                        {esAdmin && (
+                          <button
+                            onClick={() => void revocar(p.id)}
+                            disabled={revocando === p.id}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-red-400 hover:text-red-300 border border-red-400/30 hover:border-red-400/60 px-3 py-1.5 rounded-lg transition-all disabled:opacity-50"
+                          >
+                            <X size={12} />
+                            {revocando === p.id ? "Revocando…" : "Revocar"}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 

@@ -422,94 +422,96 @@ export function MatrizAsistenciaView({ projectId }: { projectId: string }) {
       ) : (
         <div style={sty.tableWrap}>
           <div style={sty.tableScroll}>
-            <table style={sty.table}>
-              <thead style={sty.thead}>
-                <tr>
-                  <th style={sty.thNombre}>Trabajador</th>
-                  {diasArray.map((dia) => (
-                    <th
-                      key={dia}
-                      style={esFinDeSemana(dia) ? sty.thDayWend : sty.thDay}
+            <div className="overflow-x-auto">
+              <table style={sty.table}>
+                <thead style={sty.thead}>
+                  <tr>
+                    <th style={sty.thNombre}>Trabajador</th>
+                    {diasArray.map((dia) => (
+                      <th
+                        key={dia}
+                        style={esFinDeSemana(dia) ? sty.thDayWend : sty.thDay}
+                      >
+                        {dia}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {trabajadores.map((t) => (
+                    <tr
+                      key={t.id}
+                      style={{ borderBottom: "1px solid var(--border-subtle)" }}
                     >
-                      {dia}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {trabajadores.map((t) => (
-                  <tr
-                    key={t.id}
-                    style={{ borderBottom: "1px solid var(--border-subtle)" }}
-                  >
-                    <td style={sty.tdNombre}>
-                      <div
-                        style={{
-                          fontWeight: 700,
-                          color: "var(--text-primary)",
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                          maxWidth: 200,
-                        }}
-                      >
-                        {t.nombres} {t.apellidos}
-                      </div>
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "0.25rem",
-                          color: "var(--text-muted)",
-                          fontSize: "0.65rem",
-                          marginTop: 2,
-                        }}
-                      >
-                        <UserCheck size={10} /> {t.cargoId}
-                      </div>
-                    </td>
-                    {diasArray.map((dia) => {
-                      const diaStr = dia.toString().padStart(2, "0");
-                      const estadoActual = asistencia?.matriz?.[t.id]?.[
-                        diaStr
-                      ] as CodigoAsistencia | undefined;
-                      const finde = esFinDeSemana(dia);
-
-                      return (
-                        <td
-                          key={dia}
-                          style={finde ? sty.tdDayWend : sty.tdDay}
-                          onClick={() => {
-                            if (!finde) toggleCelda(t.id, diaStr);
+                      <td style={sty.tdNombre}>
+                        <div
+                          style={{
+                            fontWeight: 700,
+                            color: "var(--text-primary)",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                            maxWidth: 200,
                           }}
                         >
-                          <div
-                            style={{
-                              ...sty.cell,
-                              background: finde
-                                ? "var(--bg-base)"
-                                : "transparent",
+                          {t.nombres} {t.apellidos}
+                        </div>
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "0.25rem",
+                            color: "var(--text-muted)",
+                            fontSize: "0.65rem",
+                            marginTop: 2,
+                          }}
+                        >
+                          <UserCheck size={10} /> {t.cargoId}
+                        </div>
+                      </td>
+                      {diasArray.map((dia) => {
+                        const diaStr = dia.toString().padStart(2, "0");
+                        const estadoActual = asistencia?.matriz?.[t.id]?.[
+                          diaStr
+                        ] as CodigoAsistencia | undefined;
+                        const finde = esFinDeSemana(dia);
+  
+                        return (
+                          <td
+                            key={dia}
+                            style={finde ? sty.tdDayWend : sty.tdDay}
+                            onClick={() => {
+                              if (!finde) toggleCelda(t.id, diaStr);
                             }}
                           >
-                            {estadoActual && (
-                              <div
-                                style={{
-                                  ...sty.badge,
-                                  background: ESTADOS[estadoActual].bg,
-                                  color: ESTADOS[estadoActual].color,
-                                }}
-                              >
-                                {estadoActual}
-                              </div>
-                            )}
-                          </div>
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                            <div
+                              style={{
+                                ...sty.cell,
+                                background: finde
+                                  ? "var(--bg-base)"
+                                  : "transparent",
+                              }}
+                            >
+                              {estadoActual && (
+                                <div
+                                  style={{
+                                    ...sty.badge,
+                                    background: ESTADOS[estadoActual].bg,
+                                    color: ESTADOS[estadoActual].color,
+                                  }}
+                                >
+                                  {estadoActual}
+                                </div>
+                              )}
+                            </div>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}

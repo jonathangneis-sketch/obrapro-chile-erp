@@ -1,6 +1,5 @@
 "use client";
 import { toast } from "sonner";
-
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { ProyectoRepository } from "@/lib/repositories/ProyectoRepository";
@@ -9,21 +8,26 @@ import {
   Search,
   MapPin,
   Building,
-  ChevronRight,
   Activity,
-  Clock,
   Briefcase,
   BarChart,
   FolderOpen,
-  CalendarCheck,
-  Trophy,
   ChevronLeft,
-  AlertOctagon,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
+import {
+  B2BHeader,
+  B2BButton,
+  B2BTable,
+  B2BTableHeader,
+  B2BTableBody,
+  B2BTableRow,
+  B2BInput,
+  B2BSelect,
+} from "@/components/b2b";
 
 interface Proyecto {
   id: string;
@@ -133,188 +137,167 @@ export default function MisProyectosPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[var(--bg-base)]/50 flex justify-center items-center">
-        <div className="w-5 h-5 border-2 border-[var(--border-subtle)] border-t-slate-800 rounded-full animate-spin" />
+      <div className="min-h-screen bg-white flex justify-center items-center">
+        <div className="w-5 h-5 border-2 border-gray-200 border-t-[#050505] rounded-none animate-spin" />
       </div>
     );
   }
 
   const getStatusBadge = (estado: string) => {
-    const baseClasses = "px-2.5 py-1 rounded-md text-[11px] font-semibold tracking-wide flex items-center gap-1.5 border";
+    const baseClasses = "px-2 py-1 text-[10px] font-mono font-bold uppercase tracking-widest border";
     switch (estado) {
       case "licitacion":
-        return <span className={cn(baseClasses, "bg-blue-50 text-blue-700 border-blue-200")}><span className="w-1.5 h-1.5 rounded-full bg-blue-500" /> Estudio</span>;
+        return <span className={cn(baseClasses, "bg-gray-50 text-[#050505] border-[#050505]")}>ESTUDIO</span>;
       case "ejecucion":
       case "activo":
-        return <span className={cn(baseClasses, "bg-emerald-50 text-emerald-700 border-emerald-200")}><span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Ejecución</span>;
+        return <span className={cn(baseClasses, "bg-[#050505] text-white border-[#050505]")}>EJECUCIÓN</span>;
       case "pausado":
-        return <span className={cn(baseClasses, "bg-amber-50 text-amber-700 border-amber-200")}><span className="w-1.5 h-1.5 rounded-full bg-amber-500" /> Detenido</span>;
+        return <span className={cn(baseClasses, "bg-gray-100 text-gray-500 border-gray-300")}>DETENIDO</span>;
       default:
-        return <span className={cn(baseClasses, "bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-subtle)]")}><span className="w-1.5 h-1.5 rounded-full bg-[var(--bg-elevated)]" /> {estado || "Borrador"}</span>;
+        return <span className={cn(baseClasses, "bg-white text-gray-500 border-[#050505]")}>{estado || "BORRADOR"}</span>;
     }
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] pb-32 font-sans selection:bg-blue-100">
-      
-      {/* ── TOP NAV / BREADCRUMB ── */}
-      <div className="border-b border-[var(--border-default)] bg-[var(--bg-surface)]/80 backdrop-blur-md sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-6 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
-            <Link href="/dashboard/proyectos" className="hover:text-[var(--text-primary)] transition-colors flex items-center gap-1">
-              <ChevronLeft size={16} /> Volver a Proyectos
-            </Link>
-          </div>
-          <Link
-            href="/dashboard/proyectos/nuevo"
-            className="flex items-center gap-2 bg-[var(--bg-surface)] text-white px-4 py-1.5 rounded-md text-xs font-semibold hover:bg-[var(--bg-surface)] transition-colors shadow-sm"
-          >
-            <Plus size={14} />
-            Crear Proyecto
-          </Link>
-        </div>
-      </div>
-
-      <div className="max-w-7xl mx-auto pt-10 px-6">
+    <div className="min-h-screen bg-gray-50 text-[#050505] pb-32">
+      <div className="max-w-7xl mx-auto pt-10 px-6 space-y-8">
         
         {/* HEADER */}
-        <div className="mb-8">
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] mb-1">
-            Portafolio de Obras
-          </h1>
-          <p className="text-[var(--text-secondary)] text-sm">
-            Monitor consolidado de rendimiento financiero y progreso operativo.
-          </p>
-        </div>
+        <B2BHeader 
+          title="PORTAFOLIO DE OBRAS" 
+          subtitle="Monitor consolidado de rendimiento financiero y progreso operativo." 
+        >
+          <Link href="/dashboard/proyectos/nuevo">
+            <B2BButton icon={Plus}>CREAR PROYECTO</B2BButton>
+          </Link>
+        </B2BHeader>
 
         {/* KPIs SUPERIORES */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-0 border-t border-l border-[#050505] bg-white">
           {/* KPI 1 */}
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] p-5 rounded-xl shadow-sm">
+          <div className="border-r border-b border-[#050505] p-6">
             <div className="flex items-center gap-2 mb-2">
-              <Building size={16} className="text-[var(--text-muted)]" />
-              <p className="text-xs text-[var(--text-secondary)] font-semibold uppercase tracking-wider">Obras Activas</p>
+              <Building size={14} className="text-[#050505]" />
+              <p className="text-[10px] font-mono font-bold text-gray-500 uppercase tracking-widest">OBRAS ACTIVAS</p>
             </div>
-            <p className="text-3xl font-bold text-[var(--text-primary)] tracking-tight">{totalActivos}</p>
+            <p className="text-3xl font-mono font-black text-[#050505] tracking-tight">{totalActivos}</p>
           </div>
 
           {/* KPI 2 */}
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] p-5 rounded-xl shadow-sm">
+          <div className="border-r border-b border-[#050505] p-6">
             <div className="flex items-center gap-2 mb-2">
-              <BarChart size={16} className="text-[var(--text-muted)]" />
-              <p className="text-xs text-[var(--text-secondary)] font-semibold uppercase tracking-wider">Backlog Financiero</p>
+              <BarChart size={14} className="text-[#050505]" />
+              <p className="text-[10px] font-mono font-bold text-gray-500 uppercase tracking-widest">BACKLOG FINANCIERO</p>
             </div>
-            <p className="text-3xl font-bold text-[var(--text-primary)] tracking-tight">{formatCLP(presupuestoTotal)}</p>
+            <p className="text-3xl font-mono font-black text-[#050505] tracking-tight">{formatCLP(presupuestoTotal)}</p>
           </div>
 
           {/* KPI 3 */}
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] p-5 rounded-xl shadow-sm">
+          <div className="border-r border-b border-[#050505] p-6">
             <div className="flex items-center gap-2 mb-2">
-              <Activity size={16} className="text-[var(--text-muted)]" />
-              <p className="text-xs text-[var(--text-secondary)] font-semibold uppercase tracking-wider">Avance Promedio</p>
+              <Activity size={14} className="text-[#050505]" />
+              <p className="text-[10px] font-mono font-bold text-gray-500 uppercase tracking-widest">AVANCE PROMEDIO</p>
             </div>
-            <p className="text-3xl font-bold text-[var(--text-primary)] tracking-tight">{avancePromedio.toFixed(1)}%</p>
+            <p className="text-3xl font-mono font-black text-[#050505] tracking-tight">{avancePromedio.toFixed(1)}%</p>
           </div>
         </div>
 
         {/* FILTROS Y BUSQUEDA */}
-        <div className="flex flex-col md:flex-row gap-3 mb-6">
-          <div className="relative w-full md:w-[400px]">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-            <input
+        <div className="flex flex-col md:flex-row gap-4">
+          <div className="w-full md:w-[400px]">
+            <B2BInput 
+              icon={Search}
               type="text"
-              placeholder="Buscar por nombre, cliente..."
+              placeholder="BUSCAR POR NOMBRE O CLIENTE..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg py-2 pl-9 pr-4 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] outline-none transition-shadow shadow-sm"
             />
           </div>
-          <select
-            value={filtroEstado}
-            onChange={(e) => setFiltroEstado(e.target.value)}
-            className="w-full md:w-48 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg py-2 px-3 text-sm text-[var(--text-primary)] focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] outline-none transition-shadow shadow-sm"
-          >
-            <option value="todos">Todos los estados</option>
-            <option value="ejecucion">En Ejecución</option>
-            <option value="licitacion">En Licitación</option>
-            <option value="pausado">Detenidos</option>
-          </select>
+          <div className="w-full md:w-48">
+            <B2BSelect
+              value={filtroEstado}
+              onChange={(e) => setFiltroEstado(e.target.value)}
+            >
+              <option value="todos">TODOS LOS ESTADOS</option>
+              <option value="ejecucion">EN EJECUCIÓN</option>
+              <option value="licitacion">EN LICITACIÓN</option>
+              <option value="pausado">DETENIDOS</option>
+            </B2BSelect>
+          </div>
         </div>
 
-        {/* LISTADO DE PROYECTOS (ESTILO TABLA EN GRID) */}
+        {/* LISTADO DE PROYECTOS */}
         {filteredItems.length === 0 ? (
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] border-dashed rounded-xl p-12 flex flex-col items-center justify-center text-center shadow-sm">
-            <div className="w-12 h-12 rounded-full bg-[var(--bg-base)] border border-[var(--border-subtle)] flex items-center justify-center mb-4">
-              <FolderOpen size={20} className="text-[var(--text-muted)]" />
+          <div className="bg-white border border-[#050505] p-12 flex flex-col items-center justify-center text-center">
+            <div className="w-12 h-12 border border-[#050505] bg-gray-50 flex items-center justify-center mb-4">
+              <FolderOpen size={20} className="text-[#050505]" />
             </div>
-            <h3 className="text-sm font-bold text-[var(--text-primary)] mb-1">No se encontraron proyectos</h3>
-            <p className="text-[var(--text-secondary)] text-sm max-w-sm mb-6">
+            <h3 className="text-[11px] font-mono font-bold text-[#050505] uppercase tracking-widest mb-1">NO SE ENCONTRARON PROYECTOS</h3>
+            <p className="text-[11px] font-mono text-gray-500 max-w-sm mb-6 uppercase">
               {items.length === 0
-                ? "Aún no tienes proyectos registrados en el portafolio. Comienza creando tu primera obra."
-                : "No hay resultados para tu búsqueda actual."}
+                ? "AÚN NO TIENES PROYECTOS REGISTRADOS EN EL PORTAFOLIO. COMIENZA CREANDO TU PRIMERA OBRA."
+                : "NO HAY RESULTADOS PARA TU BÚSQUEDA ACTUAL."}
             </p>
             {items.length === 0 && (
-              <Link href="/dashboard/proyectos/nuevo" className="bg-[var(--bg-surface)] text-white px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-[var(--bg-surface)] transition-colors shadow-sm">
-                Crear Proyecto
+              <Link href="/dashboard/proyectos/nuevo">
+                <B2BButton>CREAR PROYECTO</B2BButton>
               </Link>
             )}
           </div>
         ) : (
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl overflow-hidden shadow-sm">
-            {/* Table Header */}
-            <div className="grid grid-cols-12 gap-4 p-4 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/80 text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider">
-              <div className="col-span-5 md:col-span-4">Proyecto</div>
-              <div className="col-span-3 hidden md:block">Cliente</div>
-              <div className="col-span-3 hidden md:block">Presupuesto</div>
-              <div className="col-span-3">Progreso</div>
-              <div className="col-span-4 md:col-span-2 text-right">Estado</div>
-            </div>
+          <B2BTable>
+            <B2BTableHeader>
+              <div className="col-span-5 md:col-span-4">PROYECTO</div>
+              <div className="col-span-3 hidden md:block">CLIENTE</div>
+              <div className="col-span-3 hidden md:block">PRESUPUESTO</div>
+              <div className="col-span-3">PROGRESO</div>
+              <div className="col-span-4 md:col-span-2 text-right">ESTADO</div>
+            </B2BTableHeader>
             
-            {/* Table Rows */}
-            <div className="divide-y divide-[var(--border-subtle)]">
+            <B2BTableBody>
               {filteredItems.map((item) => (
                 <Link
                   key={item.id}
                   href={`/dashboard/proyectos/${item.id}/resumen`}
-                  className="grid grid-cols-12 gap-4 p-4 items-center hover:bg-[var(--bg-base)] transition-colors group"
+                  className="block group"
                 >
-                  <div className="col-span-5 md:col-span-4">
-                    <p className="text-sm font-semibold text-[var(--text-primary)] group-hover:text-blue-600 transition-colors truncate">
-                      {item.nombre || "Proyecto Sin Nombre"}
-                    </p>
-                    <p className="text-xs text-[var(--text-secondary)] mt-1.5 truncate flex items-center gap-1.5">
-                      <MapPin size={12} className="text-[var(--text-muted)]" /> {[item.comuna, item.region].filter(Boolean).join(", ") || "Ubicación no definida"}
-                    </p>
-                  </div>
-                  
-                  <div className="col-span-3 hidden md:flex items-center gap-2 text-sm text-[var(--text-secondary)]">
-                    <Briefcase size={14} className="text-[var(--text-muted)]" />
-                    <span className="truncate">{item.cliente || "No especificado"}</span>
-                  </div>
-                  
-                  <div className="col-span-3 hidden md:block text-sm text-[var(--text-primary)] font-medium">
-                    {formatCLP(item.presupuestoTotal)}
-                  </div>
+                  <B2BTableRow className="grid-cols-12">
+                    <div className="col-span-12 lg:col-span-4">
+                      <p className="text-[13px] font-mono font-bold text-[#050505] group-hover:underline uppercase tracking-wide truncate">
+                        {item.nombre || "PROYECTO SIN NOMBRE"}
+                      </p>
+                      <p className="text-[10px] font-mono text-gray-500 mt-1 truncate flex items-center gap-1.5 uppercase">
+                        <MapPin size={12} className="text-[#050505]" /> {[item.comuna, item.region].filter(Boolean).join(", ") || "UBICACIÓN NO DEFINIDA"}
+                      </p>
+                    </div>
+                    
+                    <div className="hidden lg:flex lg:col-span-3 items-center gap-2 text-[11px] font-mono text-[#050505] uppercase">
+                      <Briefcase size={14} className="text-gray-400" />
+                      <span className="truncate">{item.cliente || "NO ESPECIFICADO"}</span>
+                    </div>
+                    
+                    <div className="hidden lg:flex lg:col-span-2 items-center text-[11px] font-mono font-bold text-[#050505]">
+                      {formatCLP(item.presupuestoTotal)}
+                    </div>
 
-                  <div className="col-span-3">
-                    <div className="flex items-center gap-3">
-                      <span className="text-xs font-semibold text-[var(--text-primary)] w-8">{item.avance || 0}%</span>
-                      <div className="h-2 w-full max-w-[80px] bg-[var(--bg-elevated)] rounded-full overflow-hidden">
+                    <div className="col-span-12 lg:col-span-2 flex items-center gap-3">
+                      <span className="text-[11px] font-mono font-bold text-[#050505] w-8">{item.avance || 0}%</span>
+                      <div className="h-1.5 w-full max-w-[80px] bg-gray-200 overflow-hidden">
                         <div 
-                          className="h-full bg-blue-500 rounded-full"
+                          className="h-full bg-[#050505]"
                           style={{ width: `${item.avance || 0}%` }}
                         />
                       </div>
                     </div>
-                  </div>
 
-                  <div className="col-span-4 md:col-span-2 flex justify-end">
-                    {getStatusBadge(item.estado)}
-                  </div>
+                    <div className="col-span-12 lg:col-span-1 flex lg:justify-end mt-2 lg:mt-0">
+                      {getStatusBadge(item.estado)}
+                    </div>
+                  </B2BTableRow>
                 </Link>
               ))}
-            </div>
-          </div>
+            </B2BTableBody>
+          </B2BTable>
         )}
       </div>
     </div>

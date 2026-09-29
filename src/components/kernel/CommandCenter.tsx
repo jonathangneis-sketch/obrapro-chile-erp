@@ -3,30 +3,23 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import {
   Bell,
-  Clock,
   User,
-  HelpCircle,
   Search,
   Zap,
   Droplets,
-  ShieldCheck,
   Gavel,
-  GraduationCap,
   Briefcase,
   X,
-  ArrowRight,
   FileText,
-  BookOpen,
   CalendarDays,
-  Cpu,
   Users,
   HardHat,
-  LogOut,
-  Settings,
-  Command,
   ChevronRight,
   Sparkles,
   CheckCircle2,
+  Command,
+  Menu,
+  Palette,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
@@ -37,8 +30,10 @@ import {
   PopoverContent,
 } from "@/components/ui/popover";
 import Link from "next/link";
-import ThemeToggle from "@/components/ui/ThemeToggle";
 import { motion, AnimatePresence } from "framer-motion";
+import { useWorkspace } from "@/contexts/WorkspaceContext";
+import ThemeSelector from "@/components/kernel/ThemeSelector";
+import { useNotifications } from "@/contexts/NotificationContext";
 
 const projectRepo = new ProjectRepository();
 
@@ -135,26 +130,18 @@ const STATIC_ITEMS: SearchItem[] = [
 
 export default function CommandCenter() {
   const { user, signOut } = useAuth();
+  const { workspaceActivo } = useWorkspace();
   const router = useRouter();
-  const [time, setTime] = useState("");
+  
   const [searchOpen, setSearchOpen] = useState(false);
-  const [hasUnread, setHasUnread] = useState(true);
-  const [scrolled, setScrolled] = useState(false);
+  const [themeSelectorOpen, setThemeSelectorOpen] = useState(false);
+  const { notifications, unreadCount, markAllAsRead, markAsRead } = useNotifications();
   const [searchQuery, setSearchQuery] = useState("");
   const [results, setResults] = useState<SearchItem[]>(
-    STATIC_ITEMS.slice(0, 7)
+    STATIC_ITEMS.slice(0, 7),
   );
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
-  const overlayRef = useRef<HTMLDivElement>(null);
-
-  // Reloj en vivo
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setTime(new Date().toLocaleTimeString("es-CL", { hour12: false }));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   // Atajos de teclado
   useEffect(() => {
@@ -191,7 +178,7 @@ export default function CommandCenter() {
       const filtered = STATIC_ITEMS.filter(
         (item) =>
           item.label.toLowerCase().includes(lower) ||
-          (item.sublabel?.toLowerCase().includes(lower) ?? false)
+          (item.sublabel?.toLowerCase().includes(lower) ?? false),
       );
       if (user) {
         try {
@@ -207,7 +194,7 @@ export default function CommandCenter() {
             .filter(
               (p) =>
                 p.label.toLowerCase().includes(lower) ||
-                (p.sublabel?.toLowerCase().includes(lower) ?? false)
+                (p.sublabel?.toLowerCase().includes(lower) ?? false),
             );
           setResults([...filtered, ...projectItems]);
         } catch {
@@ -218,7 +205,7 @@ export default function CommandCenter() {
       }
       setActiveIndex(0);
     },
-    [user]
+    [user],
   );
 
   useEffect(() => {
@@ -231,7 +218,7 @@ export default function CommandCenter() {
       setSearchOpen(false);
       setSearchQuery("");
     },
-    [router]
+    [router],
   );
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -250,266 +237,153 @@ export default function CommandCenter() {
 
   return (
     <React.Fragment>
-      <header
-        className="h-[4.5rem] flex items-center justify-between px-6 lg:px-8 relative z-40 flex-shrink-0 backdrop-blur-md"
-        style={{
-          background: "rgba(var(--bg-base-rgb), 0.7)",
-          borderBottom: "1px solid rgba(128, 128, 128, 0.15)",
-        }}
-      >
-        {/* Search Bar - Look Vercel/Linear */}
-        <button
-          onClick={() => setSearchOpen(true)}
-          className="w-10 h-10 md:w-auto md:h-auto md:flex-1 max-w-[420px] flex items-center justify-center md:justify-start gap-0 md:gap-3 p-0 md:px-4 md:py-2.5 rounded-2xl text-left transition-all duration-300 group shadow-none hover:shadow-sm"
-          style={{
-            background: "var(--bg-surface)",
-            border: "1px solid var(--border-default)",
-          }}
-        >
-          <Search
-            size={16}
-            style={{ color: "var(--text-muted)" }}
-            className="flex-shrink-0 group-hover:text-[var(--primary)] transition-colors"
-          />
-          <span
-            className="hidden md:block text-[13px] flex-1 font-medium tracking-tight"
-            style={{ color: "var(--text-secondary)" }}
+      <header className="flex w-full h-full bg-[var(--bg-base)] relative z-40">
+        
+        {/* Celda Hamburguesa: Solo móvil */}
+        <div className="lg:hidden flex items-center border-r border-[var(--border-default)] px-3 shrink-0">
+          <button
+            onClick={() => window.dispatchEvent(new CustomEvent("open-mobile-menu"))}
+            className="w-10 h-10 flex items-center justify-center border border-[var(--border-default)] hover:bg-[var(--bg-elevated)] transition-colors text-[var(--text-primary)]"
+            aria-label="Abrir menú"
           >
-            Busca un proyecto, acción o comando...
-          </span>
-          <div className="hidden lg:flex items-center gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
-            <kbd
-              className="px-1.5 py-0.5 rounded-[4px] text-[10px] font-bold shadow-sm"
-              style={{
-                background: "var(--bg-elevated)",
-                color: "var(--text-muted)",
-                border: "1px solid var(--border-default)",
-              }}
-            >
-              ⌘
-            </kbd>
-            <kbd
-              className="px-1.5 py-0.5 rounded-[4px] text-[10px] font-bold shadow-sm"
-              style={{
-                background: "var(--bg-elevated)",
-                color: "var(--text-muted)",
-                border: "1px solid var(--border-default)",
-              }}
-            >
-              K
-            </kbd>
-          </div>
-        </button>
+            <Menu size={18} />
+          </button>
+        </div>
 
-        <div className="flex items-center gap-2 lg:gap-4 ml-4">
-          {/* Reloj Premium */}
-          <div
-            className="hidden xl:flex items-center gap-2.5 px-4 py-2 rounded-2xl shadow-none"
-            style={{
-              background: "var(--bg-surface)",
-              border: "1px solid var(--border-default)",
-            }}
+        {/* Celda 1: Search */}
+        <div className="flex-1 flex items-center px-3 md:px-6 border-r border-[var(--border-default)] min-w-[60px]">
+          <button
+            onClick={() => setSearchOpen(true)}
+            className="w-full max-w-md flex items-center justify-center md:justify-between px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-md text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] transition-colors group"
           >
-            <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span
-              className="text-xs font-bold tracking-[0.15em] tabular-nums"
-              style={{ color: "var(--text-primary)" }}
-            >
-              {time || "00:00:00"}
+            <div className="flex items-center gap-2 overflow-hidden">
+              <Search size={16} className="group-hover:text-[var(--text-primary)] transition-colors shrink-0" />
+              <span className="text-sm font-medium truncate hidden sm:inline">Buscar proyectos, herramientas...</span>
+              <span className="text-sm font-medium truncate sm:hidden">Buscar...</span>
+            </div>
+            <kbd className="hidden md:flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-[var(--bg-base)] border border-[var(--border-subtle)] shrink-0">
+              <Command size={10} /> K
+            </kbd>
+          </button>
+        </div>
+
+        {/* Celda 2: Organización (Movida a la derecha) */}
+        <div className="hidden lg:flex min-w-[180px] border-r border-[var(--border-default)] px-6 py-3 flex-col justify-center">
+          <span className="text-[9px] font-mono tracking-[0.2em] text-[#64748b] uppercase">
+            Organización
+          </span>
+          <span className="text-xs font-mono font-bold tracking-widest text-[var(--text-primary)] uppercase mt-1 truncate">
+            {workspaceActivo?.nombre ?? "—"}
+          </span>
+        </div>
+
+        {/* Celda 3: Plan */}
+        <div className="hidden md:flex w-[180px] border-r border-[var(--border-default)] px-6 py-3 flex-col justify-center">
+          <span className="text-[9px] font-mono tracking-[0.2em] text-[#64748b] uppercase">
+            Suscripción
+          </span>
+          <div className="flex items-center gap-2 mt-1">
+            <span className="px-1.5 py-0.5 border border-[#3b82f6] text-[#3b82f6] text-[9px] font-bold tracking-widest uppercase bg-blue-500/10">
+              PRO
+            </span>
+            <span className="text-xs font-mono font-bold tracking-widest text-[var(--text-primary)] uppercase">
+              Activa
             </span>
           </div>
+        </div>
 
-          <div className="flex items-center gap-1.5">
-            <ThemeToggle />
+        {/* Celda 4: Selector de Tema */}
+        <div className="w-[60px] md:w-[72px] border-r border-[var(--border-default)] flex items-center justify-center relative shrink-0">
+          <button
+            onClick={() => setThemeSelectorOpen(true)}
+            className="w-10 h-10 flex items-center justify-center border border-[var(--border-default)] hover:bg-[var(--bg-elevated)] transition-colors text-[var(--text-primary)] rounded-full"
+            aria-label="Seleccionar tema"
+          >
+            <Palette size={16} />
+          </button>
+        </div>
 
-            {/* Notificaciones Premium */}
-            <Popover>
-              <PopoverTrigger
-                className="w-10 h-10 rounded-2xl flex items-center justify-center transition-all relative outline-none bg-transparent border border-transparent cursor-pointer hover:bg-[var(--bg-elevated)] hover:border-[var(--border-default)]"
-                style={{ color: "var(--text-muted)" }}
+        {/* Celda 5: Notificaciones */}
+        <div className="w-[60px] md:w-[72px] border-r border-[var(--border-default)] flex items-center justify-center hover:bg-[var(--bg-surface)] cursor-pointer transition-colors relative shrink-0">
+          <Popover>
+            <PopoverTrigger className="w-full h-full flex items-center justify-center outline-none bg-transparent border-none cursor-pointer">
+              <Bell size={20} className="text-[var(--text-primary)]" />
+              {unreadCount > 0 && (
+                <span className="absolute top-1/2 right-1/2 translate-x-2 -translate-y-3 w-4 h-4 bg-[#F97316] text-white text-[9px] font-bold flex items-center justify-center rounded-full">
+                  {unreadCount}
+                </span>
+              )}
+            </PopoverTrigger>
+            <PopoverContent
+              align="end"
+              className="w-[340px] p-0 rounded-none overflow-hidden"
+              style={{
+                background: "var(--bg-surface)",
+                border: "1px solid var(--border-default)",
+                boxShadow: "8px 8px 0px var(--border-default)",
+              }}
+            >
+              <div
+                className="flex items-center justify-between px-5 py-4"
+                style={{ borderBottom: "1px solid var(--border-subtle)" }}
               >
-                <Bell size={18} />
-                {hasUnread && (
-                  <span className="absolute top-2 right-2.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-[var(--bg-base)]" />
-                )}
-              </PopoverTrigger>
-              <PopoverContent
-                align="end"
-                className="w-[340px] p-0 rounded-2xl overflow-hidden"
-                style={{
-                  background: "var(--bg-surface)",
-                  border: "1px solid var(--border-default)",
-                  boxShadow: "8px 8px 0px var(--border-default)",
-                }}
-              >
-                <div
-                  className="flex items-center justify-between px-5 py-4"
-                  style={{ borderBottom: "1px solid var(--border-subtle)" }}
+                <span
+                  className="text-sm font-bold tracking-tight"
+                  style={{ color: "var(--text-primary)" }}
                 >
-                  <span
-                    className="text-sm font-bold tracking-tight"
-                    style={{ color: "var(--text-primary)" }}
+                  Bandeja de Entrada
+                </span>
+                {unreadCount > 0 && (
+                  <button
+                    onClick={() => markAllAsRead()}
+                    className="text-[11px] font-semibold flex items-center gap-1.5 transition-opacity hover:opacity-80 text-[#F97316]"
                   >
-                    Bandeja de Entrada
-                  </span>
-                  {hasUnread && (
-                    <button
-                      onClick={() => setHasUnread(false)}
-                      className="text-[11px] font-semibold flex items-center gap-1.5 transition-opacity hover:opacity-80"
-                      style={{ color: "var(--primary)" }}
-                    >
-                      <CheckCircle2 size={12} />
-                      Marcar todo
-                    </button>
-                  )}
-                </div>
-                <div className="max-h-[360px] overflow-y-auto p-2 space-y-1">
-                  {hasUnread ? (
-                    <>
-                      <div className="p-3 rounded-xl transition-colors cursor-pointer hover:bg-[var(--bg-elevated)] flex gap-3 items-start relative overflow-hidden group">
-                        <div className="absolute left-0 top-0 bottom-0 w-1 bg-red-500 opacity-0 group-hover:opacity-100 transition-opacity" />
-                        <div className="w-8 h-8 rounded-full bg-red-500/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-                          <FileText size={14} className="text-red-500" />
-                        </div>
-                        <div>
-                          <p
-                            className="text-xs font-semibold leading-tight"
-                            style={{ color: "var(--text-primary)" }}
-                          >
-                            Requiere tu firma urgente
-                          </p>
-                          <p
-                            className="text-[11px] mt-1 line-clamp-2"
-                            style={{ color: "var(--text-secondary)" }}
-                          >
-                            Contrato de Subcontrato &quot;Instalaciones Eléctricas&quot; - Empresa Ingeniería SPA.
-                          </p>
-                          <p className="text-[9px] font-medium text-red-500 mt-2 uppercase tracking-widest">
-                            Hace 10 min
-                          </p>
-                        </div>
-                      </div>
-                      <div className="p-3 rounded-xl transition-colors cursor-pointer hover:bg-[var(--bg-elevated)] flex gap-3 items-start relative group">
-                        <div className="absolute left-0 top-0 bottom-0 w-1 bg-blue-500 opacity-0 group-hover:opacity-100 transition-opacity" />
-                        <div className="w-8 h-8 rounded-full bg-blue-500/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-                          <Cpu size={14} className="text-blue-500" />
-                        </div>
-                        <div>
-                          <p
-                            className="text-xs font-semibold leading-tight"
-                            style={{ color: "var(--text-primary)" }}
-                          >
-                            Actualización del Sistema
-                          </p>
-                          <p
-                            className="text-[11px] mt-1 line-clamp-2"
-                            style={{ color: "var(--text-secondary)" }}
-                          >
-                            Se han desplegado mejoras en el Centro de Operaciones y nuevos flujos RRHH.
-                          </p>
-                          <p className="text-[9px] font-medium mt-2 uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>
-                            Hace 1 hora
-                          </p>
-                        </div>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="py-12 flex flex-col items-center justify-center text-center">
-                      <div className="w-12 h-12 rounded-full bg-[var(--bg-elevated)] flex items-center justify-center mb-3">
-                        <CheckCircle2 size={24} style={{ color: "var(--text-muted)" }} opacity={0.5} />
-                      </div>
-                      <p className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>Estás al día</p>
-                      <p className="text-[11px] mt-1" style={{ color: "var(--text-secondary)" }}>No tienes notificaciones pendientes.</p>
-                    </div>
-                  )}
-                </div>
-              </PopoverContent>
-            </Popover>
-
-            {/* Ayuda Premium */}
-            <Popover>
-              <PopoverTrigger
-                className="w-10 h-10 rounded-2xl flex items-center justify-center transition-all outline-none bg-transparent border border-transparent cursor-pointer hover:bg-[var(--bg-elevated)] hover:border-[var(--border-default)]"
-                style={{ color: "var(--text-muted)" }}
-              >
-                <HelpCircle size={18} />
-              </PopoverTrigger>
-              <PopoverContent
-                align="end"
-                className="w-56 p-1.5 rounded-2xl"
-                style={{
-                  background: "var(--bg-surface)",
-                  border: "1px solid var(--border-default)",
-                  boxShadow: "8px 8px 0px var(--border-default)",
-                }}
-              >
-                <div className="flex flex-col">
-                  <div className="px-3 py-2">
-                    <p className="text-[10px] font-bold uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>Soporte</p>
-                  </div>
-                  {[
-                    { icon: BookOpen, label: "Centro de Ayuda" },
-                    { icon: Sparkles, label: "Novedades" },
-                  ].map(({ icon: Icon, label }) => (
-                    <button
-                      key={label}
-                      className="w-full flex items-center gap-3 px-3 py-2.5 text-[13px] font-medium rounded-xl transition-colors text-left hover:bg-[var(--bg-elevated)]"
+                    <CheckCircle2 size={12} />
+                    Marcar todo
+                  </button>
+                )}
+              </div>
+              <div className="max-h-[300px] overflow-y-auto">
+                {notifications.length === 0 ? (
+                  <div className="py-8 flex flex-col items-center justify-center text-center">
+                    <p
+                      className="text-[11px] mt-1"
                       style={{ color: "var(--text-secondary)" }}
                     >
-                      <Icon size={15} style={{ color: "var(--text-muted)" }} />
-                      {label}
-                    </button>
-                  ))}
-                  <div className="h-px my-1.5 mx-2" style={{ background: "var(--border-subtle)" }} />
-                  <button
-                    className="w-full flex items-center justify-between px-3 py-2.5 text-[13px] font-medium rounded-xl transition-colors text-left hover:bg-[var(--bg-elevated)]"
-                    style={{ color: "var(--text-secondary)" }}
-                  >
-                    <div className="flex items-center gap-3">
-                      <Command size={15} style={{ color: "var(--text-muted)" }} />
-                      Atajos
-                    </div>
-                    <kbd className="px-1.5 py-0.5 rounded-[4px] text-[9px] font-black" style={{ background: "var(--bg-elevated)", color: "var(--text-muted)" }}>⌘K</kbd>
-                  </button>
-                </div>
-              </PopoverContent>
-            </Popover>
-          </div>
-
-          <div
-            className="h-8 w-px hidden sm:block mx-1"
-            style={{ background: "var(--border-default)" }}
-          />
-
-          {/* Perfil de Usuario Premium (Look Linear/Notion) */}
-          <Popover>
-            <PopoverTrigger className="flex items-center gap-3 cursor-pointer group outline-none bg-transparent border-none p-0 rounded-full hover:opacity-80 transition-opacity">
-              <div className="text-right hidden md:block">
-                <div className="flex items-center justify-end gap-2">
-                  <span
-                    className="text-[13px] font-bold tracking-tight block leading-none"
-                    style={{ color: "var(--text-primary)" }}
-                  >
-                    {user?.displayName?.split(" ")[0] || "Operador"}
-                  </span>
-                  <span className="px-1.5 py-0.5 rounded-[4px] text-[8px] font-black uppercase tracking-wider bg-orange-500/10 text-orange-600 border border-orange-500/20">
-                    Pro
-                  </span>
-                </div>
-                <p
-                  className="text-[10px] font-semibold tracking-wider mt-1 opacity-70"
-                  style={{ color: "var(--text-muted)" }}
-                >
-                  {user?.email?.split("@")[0] ?? "Ing. Civil"}
-                </p>
+                      No tienes notificaciones pendientes.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="flex flex-col">
+                    {notifications.map((notif) => (
+                      <div
+                        key={notif.id}
+                        className={`flex flex-col px-5 py-4 border-b border-[var(--border-subtle)] cursor-pointer hover:bg-[var(--bg-elevated)] transition-colors ${!notif.read ? 'bg-[var(--primary-muted)]/20' : ''}`}
+                        onClick={() => markAsRead(notif.id)}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className={`text-[13px] font-bold ${!notif.read ? 'text-[var(--primary)]' : 'text-[var(--text-primary)]'}`}>
+                            {notif.title}
+                          </span>
+                          {!notif.read && <span className="w-2 h-2 rounded-full bg-[var(--primary)]" />}
+                        </div>
+                        <p className="text-[11px] mt-1 text-[var(--text-secondary)] leading-relaxed">
+                          {notif.message}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
-              <div
-                className="w-10 h-10 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-105 overflow-hidden shadow-none"
-                style={{
-                  background: "var(--bg-surface)",
-                  border: "1px solid var(--border-default)",
-                }}
-              >
+            </PopoverContent>
+          </Popover>
+        </div>
+
+        {/* Celda 6: Perfil de Usuario */}
+        <div className="w-[60px] md:w-auto md:min-w-[180px] lg:min-w-[200px] flex items-center justify-center px-0 md:px-6 hover:bg-[var(--bg-surface)] cursor-pointer transition-colors shrink-0">
+          <Popover>
+            <PopoverTrigger className="w-full h-full flex items-center justify-center md:justify-start gap-3 md:gap-4 outline-none bg-transparent border-none cursor-pointer">
+              <div className="w-9 h-9 md:w-10 md:h-10 border border-[var(--border-default)] flex items-center justify-center overflow-hidden bg-white shrink-0">
                 {user?.photoURL ? (
                   <img
                     src={user.photoURL}
@@ -517,55 +391,52 @@ export default function CommandCenter() {
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <div className="w-full h-full bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white font-bold text-sm">
-                    {user?.displayName?.charAt(0) || "O"}
-                  </div>
+                  <User size={18} className="text-[var(--text-primary)]" />
                 )}
+              </div>
+              <div className="hidden md:flex flex-col items-start min-w-0">
+                <span className="text-xs font-mono font-bold tracking-widest text-[var(--text-primary)] uppercase truncate max-w-[100px] lg:max-w-[130px]">
+                  {user?.displayName || "Jonathan Orellana"}
+                </span>
+                <span className="text-[9px] font-mono tracking-[0.2em] text-[#64748b] uppercase mt-0.5 truncate max-w-[100px] lg:max-w-[130px]">
+                  Gerente
+                </span>
               </div>
             </PopoverTrigger>
             <PopoverContent
               align="end"
-              className="w-64 p-1.5 rounded-2xl mt-2"
+              className="w-64 p-0 rounded-none mt-2"
               style={{
                 background: "var(--bg-surface)",
                 border: "1px solid var(--border-default)",
                 boxShadow: "8px 8px 0px var(--border-default)",
               }}
             >
-              <div className="px-3 py-3 mb-1" style={{ borderBottom: "1px solid var(--border-subtle)" }}>
-                <p className="text-sm font-bold" style={{ color: "var(--text-primary)" }}>{user?.displayName || "Cuenta Empresa"}</p>
-                <p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>{user?.email || "operaciones@obrapro.cl"}</p>
+              <div className="px-4 py-4 border-b border-[var(--border-subtle)]">
+                <p
+                  className="text-xs font-mono font-bold tracking-widest uppercase"
+                  style={{ color: "var(--text-primary)" }}
+                >
+                  {user?.displayName || "Jonathan Orellana"}
+                </p>
+                <p className="text-[10px] font-mono mt-1 text-[var(--text-muted)]">
+                  {user?.email || "operaciones@obrapro.cl"}
+                </p>
               </div>
-              <div className="flex flex-col gap-0.5">
+              <div className="flex flex-col">
                 <Link
                   href="/dashboard/perfil"
-                  className="w-full flex items-center justify-between px-3 py-2.5 text-[13px] font-medium rounded-xl transition-colors hover:bg-[var(--bg-elevated)]"
+                  className="w-full flex items-center px-4 py-3 text-xs font-mono tracking-widest hover:bg-[var(--bg-elevated)] uppercase"
                   style={{ color: "var(--text-primary)" }}
                 >
-                  <div className="flex items-center gap-2.5">
-                    <Settings size={15} style={{ color: "var(--text-muted)" }} />
-                    Ajustes de cuenta
-                  </div>
+                  Ajustes de cuenta
                 </Link>
-                <Link
-                  href="/dashboard/empresa"
-                  className="w-full flex items-center justify-between px-3 py-2.5 text-[13px] font-medium rounded-xl transition-colors hover:bg-[var(--bg-elevated)]"
-                  style={{ color: "var(--text-primary)" }}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Briefcase size={15} style={{ color: "var(--text-muted)" }} />
-                    Mi Organización
-                  </div>
-                </Link>
-                <div className="h-px my-1 mx-2" style={{ background: "var(--border-subtle)" }} />
+                <div className="border-t border-[var(--border-subtle)]" />
                 <button
                   onClick={signOut}
-                  className="w-full flex items-center justify-between px-3 py-2.5 text-[13px] font-semibold rounded-xl transition-colors hover:bg-red-500/10 text-red-500 group"
+                  className="w-full flex items-center justify-start text-left px-4 py-3 text-xs font-mono tracking-widest hover:bg-red-500/10 text-red-500 uppercase"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <LogOut size={15} className="text-red-500/70 group-hover:text-red-500 transition-colors" />
-                    Cerrar Sesión
-                  </div>
+                  Cerrar Sesión
                 </button>
               </div>
             </PopoverContent>
@@ -596,11 +467,12 @@ export default function CommandCenter() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: -10 }}
               transition={{ type: "spring", damping: 25, stiffness: 300 }}
-              className="relative w-full max-w-2xl rounded-2xl overflow-hidden"
+              className="relative w-full max-w-2xl rounded-none overflow-hidden"
               style={{
                 background: "var(--bg-surface)",
                 border: "none",
-                boxShadow: "0 0 0 1px rgba(128, 128, 128, 0.1), 0 32px 64px rgba(0, 0, 0, 0.2)",
+                boxShadow:
+                  "0 0 0 1px rgba(128, 128, 128, 0.1), 0 32px 64px rgba(0, 0, 0, 0.2)",
               }}
             >
               <div
@@ -636,7 +508,7 @@ export default function CommandCenter() {
                     setSearchOpen(false);
                     setSearchQuery("");
                   }}
-                  className="text-[10px] font-black px-2 py-1 rounded-[6px] cursor-pointer transition-colors hover:bg-[var(--border-subtle)]"
+                  className="text-[10px] font-black px-2 py-1 rounded-none cursor-pointer transition-colors hover:bg-[var(--border-subtle)]"
                   style={{
                     background: "var(--bg-elevated)",
                     color: "var(--text-muted)",
@@ -650,11 +522,21 @@ export default function CommandCenter() {
               <div className="max-h-[360px] overflow-y-auto p-2 scrollbar-thin">
                 {results.length === 0 ? (
                   <div className="px-4 py-16 flex flex-col items-center justify-center">
-                    <Search size={32} style={{ color: "var(--border-default)" }} className="mb-3" />
-                    <p className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
+                    <Search
+                      size={32}
+                      style={{ color: "var(--border-default)" }}
+                      className="mb-3"
+                    />
+                    <p
+                      className="text-sm font-semibold"
+                      style={{ color: "var(--text-primary)" }}
+                    >
                       No se encontraron resultados
                     </p>
-                    <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>
+                    <p
+                      className="text-xs mt-1"
+                      style={{ color: "var(--text-muted)" }}
+                    >
                       Intenta con otra palabra clave.
                     </p>
                   </div>
@@ -683,7 +565,7 @@ export default function CommandCenter() {
                                 key={item.href}
                                 onMouseEnter={() => setActiveIndex(idx)}
                                 onClick={() => navigate(item.href)}
-                                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all text-left relative group/item"
+                                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-none transition-all text-left relative group/item"
                                 style={{
                                   background: isActive
                                     ? "rgba(45,107,228,0.06)"
@@ -693,13 +575,19 @@ export default function CommandCenter() {
                                 {isActive && (
                                   <motion.div
                                     layoutId="activeSearch"
-                                    className="absolute inset-0 rounded-xl"
-                                    style={{ background: "rgba(45,107,228,0.06)" }}
-                                    transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
+                                    className="absolute inset-0 rounded-none"
+                                    style={{
+                                      background: "rgba(45,107,228,0.06)",
+                                    }}
+                                    transition={{
+                                      type: "spring",
+                                      bounce: 0.2,
+                                      duration: 0.6,
+                                    }}
                                   />
                                 )}
                                 <div
-                                  className="relative z-10 w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors shadow-sm"
+                                  className="relative z-10 w-9 h-9 rounded-none flex items-center justify-center flex-shrink-0 transition-colors shadow-none"
                                   style={
                                     isActive
                                       ? {
@@ -709,7 +597,8 @@ export default function CommandCenter() {
                                       : {
                                           background: "var(--bg-elevated)",
                                           color: "var(--text-secondary)",
-                                          border: "1px solid var(--border-default)",
+                                          border:
+                                            "1px solid var(--border-default)",
                                         }
                                   }
                                 >
@@ -745,7 +634,7 @@ export default function CommandCenter() {
                                   </div>
                                   <ChevronRight
                                     size={16}
-                                    className={`transition-all ${isActive ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-2'}`}
+                                    className={`transition-all ${isActive ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-2"}`}
                                     style={{ color: "var(--primary)" }}
                                   />
                                 </div>
@@ -777,7 +666,7 @@ export default function CommandCenter() {
                       style={{ color: "var(--text-muted)" }}
                     >
                       <kbd
-                        className="px-1.5 py-0.5 rounded-[4px] text-[10px] font-bold shadow-sm"
+                        className="px-1.5 py-0.5 rounded-none text-[10px] font-bold shadow-none"
                         style={{
                           background: "var(--bg-surface)",
                           border: "1px solid var(--border-default)",
@@ -789,7 +678,10 @@ export default function CommandCenter() {
                     </span>
                   ))}
                 </div>
-                <span className="text-[10px] font-bold uppercase tracking-widest" style={{ color: "var(--primary)" }}>
+                <span
+                  className="text-[10px] font-bold uppercase tracking-widest"
+                  style={{ color: "var(--primary)" }}
+                >
                   ObraPro OS
                 </span>
               </div>
@@ -797,6 +689,8 @@ export default function CommandCenter() {
           </motion.div>
         )}
       </AnimatePresence>
+      <ThemeSelector isOpen={themeSelectorOpen} onClose={() => setThemeSelectorOpen(false)} />
     </React.Fragment>
   );
 }
+

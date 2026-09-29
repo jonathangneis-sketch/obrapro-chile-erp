@@ -28,7 +28,7 @@ export default function AuditorIAPage() {
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6" data-theme="midnight">
       {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 bg-[var(--bg-base)] border border-[var(--border-default)]/80 p-6 rounded-[2rem] shadow-2xl">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 bg-[var(--bg-base)] border border-[var(--border-default)]/80 p-6 rounded-none shadow-2xl">
         <div>
           <div className="flex items-center gap-3 text-purple-500 mb-2">
             <BrainCircuit size={20} />
@@ -47,7 +47,7 @@ export default function AuditorIAPage() {
         </div>
       </div>
 
-      <div className="h-[420px] border-2 border-dashed border-[var(--border-default)] bg-[var(--bg-base)]/50 rounded-[2.5rem] flex flex-col items-center justify-center p-8 text-center">
+      <div className="h-[420px] border-2 border-dashed border-[var(--border-default)] bg-[var(--bg-base)]/50 rounded-none flex flex-col items-center justify-center p-8 text-center">
         <div className="w-24 h-24 bg-[var(--bg-surface)] rounded-full flex items-center justify-center mb-6">
           <Wrench size={36} className="text-amber-400" />
         </div>

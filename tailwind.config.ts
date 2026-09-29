@@ -24,7 +24,10 @@ const config: Config = {
         jetbrains: ['var(--font-jetbrains)', 'monospace'],
       },
       borderRadius: {
-        'premium': '2.5rem',
+        // Era 2.5rem: el único radio del proyecto que seguía redondeando
+        // a propósito, contra un sistema que es todo esquina recta.
+        // Se deja declarado (hay componentes que lo usan) pero alineado.
+        'premium': '0px',
       },
       boxShadow: {
         'premium': '0 12px 48px rgba(0,0,0,0.05)',

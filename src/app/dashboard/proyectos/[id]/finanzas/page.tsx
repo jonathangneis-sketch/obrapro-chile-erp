@@ -69,7 +69,7 @@ export default function FinanzasProyectoHubPage() {
           <Link
             key={idx}
             href={mod.href}
-            className={`group relative flex flex-col p-8 rounded-[2rem] bg-[var(--bg-surface)] dark:bg-[#0B0F17] border border-[var(--border-default)] /[0.05] shadow-xl shadow-slate-200/50 dark:shadow-none overflow-hidden transition-all duration-500 hover:-translate-y-1 ${mod.bgHover}`}
+            className={`group relative flex flex-col p-8 rounded-none bg-[var(--bg-surface)] dark:bg-[#0B0F17] border border-[var(--border-default)] /[0.05] shadow-xl shadow-slate-200/50 dark:shadow-none overflow-hidden transition-all duration-500 hover:-translate-y-1 ${mod.bgHover}`}
           >
             <div className="flex items-start justify-between mb-16 relative z-10">
               <div

@@ -314,7 +314,7 @@ export default function FacturacionPage() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="bg-[var(--bg-surface)] border border-[var(--border-default)]/40 rounded-[2rem] p-8 shadow-2xl shadow-black/5 relative overflow-hidden"
+            className="bg-[var(--bg-surface)] border border-[var(--border-default)]/40 rounded-none p-8 shadow-2xl shadow-black/5 relative overflow-hidden"
           >
             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[var(--primary)] to-[var(--accent)]" />
             
@@ -428,7 +428,7 @@ export default function FacturacionPage() {
                         onChange={(e) => setEmitirDteAutomatico(e.target.checked)}
                         className="peer sr-only"
                       />
-                      <div className="w-5 h-5 rounded-[6px] border-2 border-blue-500/30 peer-checked:bg-blue-500 peer-checked:border-blue-500 flex items-center justify-center transition-all">
+                      <div className="w-5 h-5 rounded-none border-2 border-blue-500/30 peer-checked:bg-blue-500 peer-checked:border-blue-500 flex items-center justify-center transition-all">
                         <Check size={14} className="text-white opacity-0 peer-checked:opacity-100 scale-50 peer-checked:scale-100 transition-all duration-300" />
                       </div>
                     </div>
@@ -473,7 +473,7 @@ export default function FacturacionPage() {
 
       {/* Listado */}
       {items.length === 0 && !showForm ? (
-        <div className="p-16 text-center bg-[var(--bg-surface)] border-2 border-dashed border-[var(--border-subtle)] rounded-[2rem]">
+        <div className="p-16 text-center bg-[var(--bg-surface)] border-2 border-dashed border-[var(--border-subtle)] rounded-none">
           <FileText size={40} className="mx-auto mb-4 text-[var(--text-muted)] opacity-50" />
           <p className="text-[14px] font-medium text-[var(--text-muted)] uppercase tracking-wider m-0">
             No hay facturas en el sistema contable.
@@ -481,7 +481,7 @@ export default function FacturacionPage() {
         </div>
       ) : (
         items.length > 0 && (
-          <div className="bg-[var(--bg-surface)] rounded-[2rem] border border-[var(--border-subtle)] shadow-sm overflow-hidden flex-1">
+          <div className="bg-[var(--bg-surface)] rounded-none border border-[var(--border-subtle)] shadow-sm overflow-hidden flex-1">
             <div className="overflow-x-auto">
               <table className="w-full border-collapse">
                 <thead>

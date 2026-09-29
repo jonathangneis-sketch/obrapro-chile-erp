@@ -364,10 +364,10 @@ export default function NuevoProyectoPage() {
                         <div className="pt-0.5">
                           <input type="checkbox" className="sr-only" checked={aiLegal} onChange={() => setAiLegal(!aiLegal)} />
                           <div className={cn(
-                            "w-4 h-4 rounded-[4px] border flex items-center justify-center transition-all",
+                            "w-4 h-4 rounded-none border flex items-center justify-center transition-all",
                             aiLegal ? "bg-blue-500 border-blue-500" : "border-zinc-300 dark:border-zinc-700 group-hover:border-zinc-500"
                           )}>
-                            {aiLegal && <div className="w-1.5 h-1.5 bg-white rounded-[1px]" />}
+                            {aiLegal && <div className="w-1.5 h-1.5 bg-white rounded-none" />}
                           </div>
                         </div>
                         <div className="flex-1">
@@ -391,10 +391,10 @@ export default function NuevoProyectoPage() {
                     <div className="pt-0.5">
                       <input type="checkbox" className="sr-only" checked={autoApu} onChange={() => setAutoApu(!autoApu)} />
                       <div className={cn(
-                        "w-4 h-4 rounded-[4px] border flex items-center justify-center transition-all",
+                        "w-4 h-4 rounded-none border flex items-center justify-center transition-all",
                         autoApu ? "bg-blue-500 border-blue-500" : "border-zinc-300 dark:border-zinc-700 group-hover:border-zinc-500"
                       )}>
-                        {autoApu && <div className="w-1.5 h-1.5 bg-white rounded-[1px]" />}
+                        {autoApu && <div className="w-1.5 h-1.5 bg-white rounded-none" />}
                       </div>
                     </div>
                     <div className="flex-1">

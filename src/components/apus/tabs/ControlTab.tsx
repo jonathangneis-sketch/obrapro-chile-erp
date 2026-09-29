@@ -1,0 +1,118 @@
+import React from "react";
+import { useApuPptoStore, CtrlRecurso, PptoRow } from "@/hooks/useApuPptoStore";
+
+export function ControlTab() {
+  const store = useApuPptoStore();
+
+  const cantPartida = (cod: string) => {
+    const row = store.rows.find((r: PptoRow) => r.t === "P" && r.c === cod);
+    return row ? row.q : 0;
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <section className="bg-[#f4ecda] border-2 border-[#2b2318] shadow-[5px_6px_0_rgba(0,0,0,0.18)] relative">
+        <div className="absolute -top-3 left-3 bg-[#ff6b35] text-[#f4ecda] text-[10px] font-bold px-2 py-1 uppercase font-oswald border-2 border-[#2b2318]">
+          Control
+        </div>
+        
+        <div className="p-4 pt-6">
+          <h2 className="font-oswald text-sm font-bold uppercase tracking-wide border-b-2 border-[#2b2318] pb-2 mb-4">Techo de recursos (APU × cantidad)</h2>
+          
+          <p className="mb-6 text-[10px] text-[#5c5138] leading-relaxed bg-[#eee2c6] p-2 border-l-2 border-[#ff6b35]">
+            <strong className="font-oswald uppercase text-[#2b2318]">Factor de ajuste de obra:</strong> presupuesto disponible para un recurso = rendimiento APU (ajustado) × cantidad de la partida. Si compras más, te sales del APU.
+          </p>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-sm mb-6">
+            <Field label="Factor de ajuste global" value={store.ctrlAjuste} onChange={(v: any) => store.setField("ctrlAjuste", Number(v))} type="number" step="0.01" />
+          </div>
+
+          <div className="flex flex-col gap-2 mb-6">
+            {store.recursos.map((rc: CtrlRecurso) => {
+              const cant = cantPartida(rc.codPartida);
+              const need = rc.rend * store.ctrlAjuste * cant;
+              const disp = need * rc.punit;
+              const gast = rc.gastado || 0;
+              const sal = disp - gast;
+              const pct = disp > 0 ? Math.min(100, Math.round((gast / disp) * 100)) : 0;
+              const warn = sal < 0;
+
+              return (
+                <div key={rc.id} className={`flex flex-col md:flex-row justify-between items-start md:items-center gap-2 p-2 bg-[#eee2c6] border-l-[3px] ${warn ? "border-[#a53410]" : "border-[#2d6a4f]"} text-xs flex-wrap`}>
+                  <div className="flex-1">
+                    <strong className="font-oswald tracking-wide uppercase">{rc.name}</strong><br />
+                    <span className="text-[#5c5138] text-[10px] font-mono">
+                      {need.toLocaleString("es-CL", { maximumFractionDigits: 2 })} {rc.und} · techo ${Math.round(disp).toLocaleString("es-CL")}
+                      {warn && <strong className="text-[#a53410]"> · ¡SOBRE APU!</strong>}
+                    </span>
+                  </div>
+                  <div className="w-full md:w-32 h-2 bg-[#d1d5db] rounded-full overflow-hidden shrink-0 mt-2 md:mt-0">
+                    <div className={`h-full ${warn ? "bg-[#a53410]" : "bg-[#2d6a4f]"}`} style={{ width: `${pct}%` }}></div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs min-w-[900px]">
+              <thead>
+                <tr>
+                  <th className="text-left font-oswald uppercase text-[#5c5138] border-b-2 border-[#2b2318] pb-1 px-1">Recurso</th>
+                  <th className="text-center font-oswald uppercase text-[#5c5138] border-b-2 border-[#2b2318] pb-1 px-1 w-16">Und</th>
+                  <th className="text-right font-oswald uppercase text-[#5c5138] border-b-2 border-[#2b2318] pb-1 px-1 w-20">Rend.APU</th>
+                  <th className="text-right font-oswald uppercase text-[#5c5138] border-b-2 border-[#2b2318] pb-1 px-1 w-20">Cant.Partida</th>
+                  <th className="text-right font-oswald uppercase text-[#5c5138] border-b-2 border-[#2b2318] pb-1 px-1 w-24">Necesidad</th>
+                  <th className="text-right font-oswald uppercase text-[#5c5138] border-b-2 border-[#2b2318] pb-1 px-1 w-28">$ Disponible</th>
+                  <th className="text-right font-oswald uppercase text-[#5c5138] border-b-2 border-[#2b2318] pb-1 px-1 w-28">$ Gastado</th>
+                  <th className="text-right font-oswald uppercase text-[#5c5138] border-b-2 border-[#2b2318] pb-1 px-1 w-28">Saldo $</th>
+                </tr>
+              </thead>
+              <tbody>
+                {store.recursos.map((rc: CtrlRecurso) => {
+                  const cant = cantPartida(rc.codPartida);
+                  const need = rc.rend * store.ctrlAjuste * cant;
+                  const disp = need * rc.punit;
+                  const gast = rc.gastado || 0;
+                  const sal = disp - gast;
+
+                  return (
+                    <tr key={rc.id} className="border-b border-dashed border-[#cabb96]">
+                      <td className="p-1 font-bold">{rc.name}</td>
+                      <td className="p-1 text-center">{rc.und}</td>
+                      <td className="p-1 text-right font-mono">{rc.rend}</td>
+                      <td className="p-1 text-right font-mono">{cant}</td>
+                      <td className="p-1 text-right font-mono">{need.toLocaleString("es-CL", { maximumFractionDigits: 2 })}</td>
+                      <td className="p-1 text-right font-mono">${Math.round(disp).toLocaleString("es-CL")}</td>
+                      <td className="p-1">
+                        <input type="number" className="w-full bg-transparent outline-none border-b border-[#2b2318] focus:border-b-2 focus:border-[#ff6b35] text-right font-mono font-bold text-[#a53410]" value={rc.gastado || ""} onChange={(e) => store.updateCtrlRecurso(rc.id, Number(e.target.value))} />
+                      </td>
+                      <td className={`p-1 text-right font-mono font-bold ${sal < 0 ? "text-[#a53410]" : "text-[#2d6a4f]"}`}>${Math.round(sal).toLocaleString("es-CL")}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function Field({ label, value, onChange, type = "text", step }: any) {
+  return (
+    <div className="flex flex-col gap-1">
+      <label className="font-oswald text-[10px] font-bold text-[#5c5138] uppercase tracking-wider">
+        {label}
+      </label>
+      <input 
+        type={type} 
+        step={step}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full bg-transparent border-b-2 border-[#2b2318] py-1 px-1 font-mono text-[14px] text-[#2b2318] focus:outline-none focus:border-[#ff6b35] focus:border-b-4 transition-all"
+      />
+    </div>
+  );
+}

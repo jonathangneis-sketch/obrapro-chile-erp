@@ -1086,7 +1086,7 @@ export default function LicitacionesEstudiosPage() {
                 return (
                   <div
                     key={etapa}
-                    className="w-[340px] shrink-0 bg-white/40 dark:bg-[#0A0A0A]/40 backdrop-blur-xl border border-zinc-200/80 dark:border-zinc-800/80 rounded-[22px] flex flex-col max-h-[76vh] shadow-sm"
+                    className="w-[340px] shrink-0 bg-white/40 dark:bg-[#0A0A0A]/40 backdrop-blur-xl border border-zinc-200/80 dark:border-zinc-800/80 rounded-none flex flex-col max-h-[76vh] shadow-sm"
                   >
                     {/* Header columna */}
                     <div className="p-4 flex flex-col border-b border-zinc-100/50 dark:border-zinc-800/50">
@@ -1115,7 +1115,7 @@ export default function LicitacionesEstudiosPage() {
                         <div
                           ref={provided.innerRef}
                           {...provided.droppableProps}
-                          className={`flex-1 p-3 overflow-y-auto space-y-3 custom-scrollbar transition-colors rounded-b-[22px] ${
+                          className={`flex-1 p-3 overflow-y-auto space-y-3 custom-scrollbar transition-colors rounded-b-none ${
                             snap.isDraggingOver
                               ? config.bgDrop + " ring-1 ring-inset ring-violet-300/30"
                               : ""

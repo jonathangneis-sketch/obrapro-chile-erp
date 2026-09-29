@@ -146,7 +146,7 @@ export function WorkerPortal() {
             transition={{ duration: 0.7, ease: EASE_CUSTOM }}
             className="relative flex justify-center lg:justify-end"
           >
-            <div className="relative w-full max-w-[380px] aspect-[9/19] p-3 shadow-2xl rounded-[3rem]"
+            <div className="relative w-full max-w-[380px] aspect-[9/19] p-3 shadow-2xl rounded-none"
                  style={{ background: "rgba(10,10,10,0.5)", border: `1px solid rgba(255,255,255,0.1)`, backdropFilter: "blur(40px)" }}>
               
               <div className="absolute top-0 inset-x-0 h-10 flex justify-center items-start pt-3 z-20">
@@ -154,7 +154,7 @@ export function WorkerPortal() {
               </div>
 
               {/* Pantalla del teléfono */}
-              <div className="w-full h-full overflow-hidden relative rounded-[2.5rem]"
+              <div className="w-full h-full overflow-hidden relative rounded-none"
                    style={{ background: D.surface, backdropFilter: "blur(20px)" }}>
                 
                 <div className="p-6 pt-16 flex flex-col h-full">

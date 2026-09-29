@@ -178,3 +178,42 @@ describe("camposLegacyDesdeItems — vista derivada para lectores antiguos", () 
     expect(legacy.asignacionColacion).toBe(0);
   });
 });
+
+describe("calcularLiquidacionCompleta — feriado legal (Art. 71 CT)", () => {
+  // Durante el feriado se paga la remuneración íntegra, imponible y tributable,
+  // como sueldo normal. Los días de vacaciones NO generan un haber adicional:
+  // una versión anterior agregaba "Feriado Legal" NO imponible por
+  // sueldo/30 × días, lo que pagaba esos días dos veces y los sacaba de
+  // cotizaciones e impuesto.
+  const base = {
+    sueldoBase: 900_000,
+    diasTrabajados: 30,
+    horasExtras: 0,
+    tasaAFP: AFP_HABITAT,
+    tipoContrato: "indefinido" as const,
+    valorUF: 38_000,
+    utmVigente: 71_721,
+    periodo: "2026-09",
+  };
+  const sinVacaciones = calcularLiquidacionCompleta(base);
+  const conVacaciones = calcularLiquidacionCompleta({ ...base, diasVacacionesPeriodo: 10 });
+
+  it("no agrega dinero: haberes, imponible y líquido son idénticos con o sin feriado", () => {
+    expect(conVacaciones.totalHaberes).toBe(sinVacaciones.totalHaberes);
+    expect(conVacaciones.totalImponible).toBe(sinVacaciones.totalImponible);
+    expect(conVacaciones.totalNoImponible).toBe(sinVacaciones.totalNoImponible);
+    expect(conVacaciones.alcanceLiquido).toBe(sinVacaciones.alcanceLiquido);
+  });
+
+  it("no rebaja cotizaciones ni impuesto por estar de vacaciones", () => {
+    expect(conVacaciones.descuentoAFP.monto).toBe(sinVacaciones.descuentoAFP.monto);
+    expect(conVacaciones.descuentoSalud.monto).toBe(sinVacaciones.descuentoSalud.monto);
+    expect(conVacaciones.impuestoUnico).toBe(sinVacaciones.impuestoUnico);
+  });
+
+  it("conserva los días como dato informativo, sin monto ni ítem", () => {
+    expect(conVacaciones.diasVacacionesPeriodo).toBe(10);
+    expect(conVacaciones.montoVacaciones).toBe(0);
+    expect(conVacaciones.itemsHaberesNoImponibles.some((i) => /feriado/i.test(i.concepto))).toBe(false);
+  });
+});

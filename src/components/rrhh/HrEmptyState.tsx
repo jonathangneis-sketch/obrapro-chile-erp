@@ -22,7 +22,7 @@ export function HrEmptyState({ title, description, actionLabel, icon }: HrEmptyS
       <div className="flex flex-col gap-4 max-w-5xl mx-auto w-full">
         <BackLink href="/dashboard/rrhh" label="Centro de Operaciones" />
         
-        <div className="mt-6 flex flex-col items-center justify-center text-center p-12 md:p-24 bg-white dark:bg-zinc-900/50 border border-black/[0.04] dark:border-white/[0.05] rounded-[2rem] shadow-sm relative overflow-hidden">
+        <div className="mt-6 flex flex-col items-center justify-center text-center p-12 md:p-24 bg-white dark:bg-zinc-900/50 border border-black/[0.04] dark:border-white/[0.05] rounded-none shadow-sm relative overflow-hidden">
           
           {/* Ethereal Glow */}
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[300px] h-[300px] bg-blue-500/10 blur-[80px] rounded-full pointer-events-none" />

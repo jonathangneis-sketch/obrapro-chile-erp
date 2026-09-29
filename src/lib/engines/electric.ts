@@ -4,6 +4,7 @@ import {
   FACTORES_TEMPERATURA_RIC4,
   FACTORES_AGRUPAMIENTO_RIC4,
 } from "../data/electricData";
+import { runRicRules, RicRuleContext } from "./ricRules";
 
 // --- V3 ENTERPRISE TYPES ---
 export type RICType =
@@ -12,6 +13,7 @@ export type RICType =
   | "FUERZA"
   | "IRVE"
   | "INDUSTRIAL"
+  | "CLIMATIZACION"
   | "EMERGENCIA";
 
 export const LIMITES_RIC = {
@@ -32,6 +34,15 @@ export interface RICCircuitInput {
   type: RICType;
   location: "INTERIOR" | "EXTERIOR" | "BNUP";
   phases: 1 | 3;
+  
+  // Campos avanzados Anexo 18.4
+  centrosPort?: number;
+  centrosEnch?: number;
+  centrosOtros?: number;
+  motorHp?: number;
+  motorKw?: number;
+  motorIn?: number;
+  partida?: "Directa" | "Indirecta";
 }
 
 export interface RICCircuitComputed extends RICCircuitInput {
@@ -103,6 +114,7 @@ export interface TableroAuditResult {
       infraction: string;
       ref: string;
     }>;
+    ricRules: Array<any>;
   };
   /** Caída de tensión acumulada del alimentador + circuito más desfavorable */
   caidaTotalMaxPct: number;
@@ -110,6 +122,16 @@ export interface TableroAuditResult {
   requiresOmnipolar: boolean;
   /** Advertencias de capacidad/agrupamiento de diferenciales */
   diferentialWarnings: string[];
+  /** Cubicación de Materiales (Bill of Materials) extraída automáticamente */
+  bom: BOMItem[];
+}
+
+export interface BOMItem {
+  id: string; // e.g., "CABLE_EVA_2.5"
+  category: "CONDUCTOR" | "CANALIZACION" | "PROTECCION" | "TABLERO" | "ACCESORIO";
+  description: string;
+  quantity: number;
+  unit: "m" | "un";
 }
 
 // ── Nuevas interfaces — Alimentador, IP, BPC ─────────────────────────────────
@@ -297,6 +319,108 @@ export class ElectricalEngine {
       restante -= tramo;
     }
     return demanda * 1000;
+  }
+
+  /**
+   * RIC N°03 - Dimensionamiento de Alimentadores y Subalimentadores
+   * Verifica la sección del conductor, capacidad del disyuntor y caída de tensión.
+   */
+  public static auditAlimentador(input: AlimentadorInput): AlimentadorResult {
+    // 1. Factor de Demanda
+    const tipo = input.tipoEdificio === "VIVIENDA" ? "CASA_HABITACION" : "COMERCIAL_OFICINA";
+    const potenciaDemandadaW = this.calculateDemandedPower(input.potenciaTotalW, tipo as TipoConsumidorRIC03);
+    const factorDemanda = input.potenciaTotalW > 0 ? (potenciaDemandadaW / input.potenciaTotalW) : 1;
+
+    // 2. Cálculo de Corriente de Diseño (Id)
+    const tension = input.fases === 3 ? 380 : 220;
+    const fp = 0.93;
+    const corrienteA = input.fases === 3 
+      ? potenciaDemandadaW / (1.732 * tension * fp)
+      : potenciaDemandadaW / (tension * fp);
+
+    // 3. Selección de conductor base (Grupo B1/B2 típico, ducto embutido)
+    const tempFactor = this.getTempFactor(input.temperaturaAmbC);
+    const numCondFactor = this.getAgrupamientoFactor(input.numCondDucto);
+    
+    let seccionMm2 = 1.5;
+    let izBase = 0;
+    let izCorregidaA = 0;
+    let conductorTipo = "RZ1-K"; // Conductor libre de halógenos típico RIC 4
+
+    for (const cond of CONDUCTORES_RIC_4) {
+      if (cond.tipo === "RZ1-K") {
+        const izCalculada = cond.capacidadAmp * tempFactor * numCondFactor;
+        if (izCalculada >= corrienteA) {
+          seccionMm2 = cond.seccionMm2;
+          izBase = cond.capacidadAmp;
+          izCorregidaA = izCalculada;
+          break;
+        }
+      }
+    }
+
+    // 4. Caída de Tensión (ΔV) - Alimentador (máximo 3.0%)
+    const vDrop = input.fases === 3 
+      ? (1.732 * this.RHO_COPPER * input.longitudM * corrienteA) / seccionMm2 
+      : (2 * this.RHO_COPPER * input.longitudM * corrienteA) / seccionMm2;
+    
+    let voltageDropPct = (vDrop / tension) * 100;
+    
+    // Si excede 3.0%, aumentamos sección hasta que cumpla
+    while (voltageDropPct > LIMITES_RIC.caidaTensionAlimentadorMaxPct) {
+      const nextIndex = CONDUCTORES_RIC_4.findIndex(c => c.seccionMm2 > seccionMm2 && c.tipo === "RZ1-K");
+      if (nextIndex === -1) break;
+      const nextCond = CONDUCTORES_RIC_4[nextIndex];
+      seccionMm2 = nextCond.seccionMm2;
+      izBase = nextCond.capacidadAmp;
+      izCorregidaA = izBase * tempFactor * numCondFactor;
+      
+      const newVDrop = input.fases === 3 
+        ? (1.732 * this.RHO_COPPER * input.longitudM * corrienteA) / seccionMm2 
+        : (2 * this.RHO_COPPER * input.longitudM * corrienteA) / seccionMm2;
+      voltageDropPct = (newVDrop / tension) * 100;
+    }
+
+    // 5. Selección de Disyuntor (In)
+    // Regla de Oro: Id <= In <= Iz_corr
+    const DISYUNTORES = [6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 400];
+    let disyuntorAmp = 0;
+    for (const inNom of DISYUNTORES) {
+      if (inNom >= corrienteA && inNom <= izCorregidaA) {
+        disyuntorAmp = inNom;
+        break;
+      }
+    }
+    
+    // Fallback
+    if (disyuntorAmp === 0) {
+      const posibles = DISYUNTORES.filter(d => d <= izCorregidaA);
+      disyuntorAmp = posibles.length > 0 ? posibles[posibles.length - 1] : DISYUNTORES[0];
+    }
+
+    const cumpleVDrop = voltageDropPct <= LIMITES_RIC.caidaTensionAlimentadorMaxPct;
+    const warnings: string[] = [];
+    
+    if (!cumpleVDrop) {
+      warnings.push(`Caída de tensión (${voltageDropPct.toFixed(1)}%) excede el máximo permitido del ${LIMITES_RIC.caidaTensionAlimentadorMaxPct}% (Art. 5.1.3 RIC N°03).`);
+    }
+    if (corrienteA > disyuntorAmp) {
+      warnings.push(`Regla de Oro incumplida: Corriente de diseño (${corrienteA.toFixed(1)}A) es mayor que la capacidad del disyuntor (${disyuntorAmp}A).`);
+    }
+
+    return {
+      factorDemanda,
+      potenciaDemandadaW,
+      corrienteA,
+      seccionMm2,
+      conductorTipo,
+      disyuntorAmp,
+      voltageDropPct,
+      izCorregidaA,
+      cumpleVDrop,
+      warnings,
+      normRef: "RIC N°03 - Art. 4.1 y 5.1",
+    };
   }
 
   private static calcularDucto(
@@ -642,10 +766,30 @@ export class ElectricalEngine {
         })),
       );
 
+    const ctx: RicRuleContext = {
+      tot: { pi: potenciaTotalWatts, pd: potenciaDemandadaWatts, I: corrienteTotalAmp, n: circuitResults.length },
+      circuitos: computedCircuits,
+      tablero: {
+        nombre: input.name,
+        tipo: "distribucion",
+        ip: "IP44",
+        altura: 1.5,
+        omnipolar: computedCircuits.length >= 4,
+        piloto: computedCircuits.length >= 4,
+        instrumentos: corrienteTotalAmp >= 100,
+        itm_general: empalmeAmp,
+        icu_gen: 6
+      },
+      empalme: { icc_valor: 6, icc_origen: "estimado" },
+      sistema: { tipo_uso: "vivienda" },
+      meta: { tipo_trabajo: "nueva", licencia: "D" }
+    };
+
     const complianceSummary = {
       totalCircuits: circuitResults.length,
       compliantCircuits: circuitResults.filter((r) => r.isValid).length,
       infractions,
+      ricRules: runRicRules(ctx),
     };
 
     const allCircuitsValid = circuitResults.every((r) => r.isValid);
@@ -670,6 +814,106 @@ export class ElectricalEngine {
       }
     });
 
+    // ── Extracción Automática de Cubicación (BOM) ──────────────────────────
+    const bomMap = new Map<string, BOMItem>();
+
+    const addBom = (
+      id: string,
+      category: BOMItem["category"],
+      description: string,
+      quantity: number,
+      unit: "m" | "un"
+    ) => {
+      if (bomMap.has(id)) {
+        bomMap.get(id)!.quantity += quantity;
+      } else {
+        bomMap.set(id, { id, category, description, quantity, unit });
+      }
+    };
+
+    // 1. Conductores y Canalizaciones de cada circuito
+    computedCircuits.forEach((c) => {
+      const wireMeters = c.lengthMeters * c.numConductores;
+      addBom(
+        `COND_${c.conductorTipo}_${c.sectionMm2}`,
+        "CONDUCTOR",
+        `Conductor ${c.conductorTipo} ${c.sectionMm2}mm²`,
+        wireMeters,
+        "m"
+      );
+      
+      const groundMm2 = c.sectionMm2 > 16 ? c.sectionMm2 / 2 : c.sectionMm2;
+      addBom(
+        `COND_TIERRA_${groundMm2}`,
+        "CONDUCTOR",
+        `Conductor Tierra (Verde) ${groundMm2}mm²`,
+        c.lengthMeters,
+        "m"
+      );
+
+      if (c.canalizacionId) {
+        addBom(
+          `CANAL_${c.canalizacionId}`,
+          "CANALIZACION",
+          `Canalización ${c.canalizacionId.replace("_", " ")}`,
+          c.lengthMeters,
+          "m"
+        );
+      }
+
+      const curve = "Curva C";
+      const poles = c.phases === 1 ? "1P" : "3P";
+      addBom(
+        `DISY_${poles}_${c.disyuntorAmp}A`,
+        "PROTECCION",
+        `Disyuntor Termomagnético ${poles} ${c.disyuntorAmp}A ${curve}`,
+        1,
+        "un"
+      );
+    });
+
+    // 2. Diferenciales
+    diferenciales.forEach((d) => {
+      addBom(
+        `DIF_2P_${d.capacidadAmp}A_${d.sensibilidadMa}mA`,
+        "PROTECCION",
+        `Interruptor Diferencial 2P ${d.capacidadAmp}A ${d.sensibilidadMa}mA`,
+        1,
+        "un"
+      );
+    });
+
+    // 3. Tablero General
+    if (requiresOmnipolar) {
+      addBom(
+        `OMNIPOLAR_2P_${empalmeAmp}A`,
+        "PROTECCION",
+        `Corte Omnipolar General 2P ${empalmeAmp}A`,
+        1,
+        "un"
+      );
+    }
+    
+    const totalModules = computedCircuits.reduce((sum, c) => sum + (c.phases === 1 ? 1 : 3), 0) 
+                       + (diferenciales.length * 2) 
+                       + (requiresOmnipolar ? 2 : 0);
+                       
+    let cabinetSize = 8;
+    if (totalModules > 8) cabinetSize = 12;
+    if (totalModules > 12) cabinetSize = 24;
+    if (totalModules > 24) cabinetSize = 36;
+    if (totalModules > 36) cabinetSize = 48;
+
+    addBom(
+      `TABLERO_${cabinetSize}MOD`,
+      "TABLERO",
+      `Gabinete Tablero Distribución ${cabinetSize} Módulos (Ocupados: ${totalModules})`,
+      1,
+      "un"
+    );
+
+    const bom = Array.from(bomMap.values());
+
     return {
       isValid: allCircuitsValid && warnings.length === 0,
       potenciaTotalWatts,
@@ -683,6 +927,7 @@ export class ElectricalEngine {
       caidaTotalMaxPct,
       requiresOmnipolar,
       diferentialWarnings,
+      bom,
     };
   }
 

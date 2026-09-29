@@ -9,7 +9,11 @@ import type { LiquidacionSueldo } from "@/lib/domain/hr/remuneracionesTypes";
 import type { Trabajador } from "@/types/rrhh";
 import type { ProjectRecord } from "@/lib/repositories/ProjectRepository";
 import { getTasaCesantiaEmpleador, TASA_MUTUAL_BASICA, TASA_SIS_EMPLEADOR, aplicarTopeImponible, TOPE_IMPONIBLE_UF, TOPE_IMPONIBLE_CESANTIA_UF } from "@/lib/domain/hr/previredIndicadores";
-import { indicadoresEconomicosService } from "@/lib/services/indicadoresEconomicosService";
+import {
+  indicadoresEconomicosService,
+  esIndicadorDeRespaldo,
+} from "@/lib/services/indicadoresEconomicosService";
+import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
 import { Building2, Search, Filter, Loader2, ArrowDownCircle, Info, Download } from "lucide-react";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
@@ -35,6 +39,8 @@ export default function CostosPorObraPage() {
   const { user, sesion } = useAuth();
   
   const [loading, setLoading] = useState(true);
+  /** true si la UF del período vino del respaldo local y no del cron. */
+  const [indicadoresEnRespaldo, setIndicadoresEnRespaldo] = useState(false);
   const [filtroPeriodo, setFiltroPeriodo] = useState(() => new Date().toISOString().slice(0, 7));
   const [search, setSearch] = useState("");
   
@@ -48,7 +54,9 @@ export default function CostosPorObraPage() {
   useEffect(() => {
     let cancelado = false;
     indicadoresEconomicosService.getDelPeriodoOFallback(filtroPeriodo).then((ind) => {
-      if (!cancelado) setValorUF(ind.uf || null);
+      if (cancelado) return;
+      setValorUF(ind.uf || null);
+      setIndicadoresEnRespaldo(esIndicadorDeRespaldo(ind.fuente));
     });
     return () => {
       cancelado = true;
@@ -210,6 +218,7 @@ export default function CostosPorObraPage() {
 
   return (
     <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-8 font-sans pb-24">
+      {indicadoresEnRespaldo && <AvisoIndicadoresRespaldo periodo={filtroPeriodo} />}
       {/* HEADER */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-2">
         <div>
@@ -273,7 +282,7 @@ export default function CostosPorObraPage() {
 
       {/* TABLE */}
       {filtered.length === 0 ? (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-[var(--bg-surface)] px-10 py-20 text-center border border-dashed border-[var(--border-default)] rounded-[2rem]">
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-[var(--bg-surface)] px-10 py-20 text-center border border-dashed border-[var(--border-default)] rounded-none">
           <Building2 size={48} className="text-[var(--text-muted)]/50 mx-auto mb-4" />
           <h3 className="text-lg font-bold text-[var(--text-primary)] mb-2">No hay datos para {filtroPeriodo}</h3>
           <p className="text-sm text-[var(--text-secondary)] mb-6 max-w-md mx-auto">
@@ -282,7 +291,7 @@ export default function CostosPorObraPage() {
           </p>
         </motion.div>
       ) : (
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[2rem] overflow-hidden shadow-sm">
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-none overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">

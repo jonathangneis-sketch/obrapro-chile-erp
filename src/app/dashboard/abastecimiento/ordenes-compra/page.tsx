@@ -553,127 +553,129 @@ export default function OrdenesCompraPage() {
           {step === 2 && (
             <div>
               <div style={{ overflowX: "auto" }}>
-                <table
-                  style={{
-                    width: "100%",
-                    borderCollapse: "collapse",
-                    fontSize: 12,
-                  }}
-                >
-                  <thead>
-                    <tr>
-                      {[
-                        "Descripción",
-                        "Unidad",
-                        "Cantidad",
-                        "P. Unitario",
-                        "Desc. %",
-                        "Total",
-                      ].map((h) => (
-                        <th key={h} style={thStyle}>
-                          {h}
-                        </th>
-                      ))}
-                      <th style={thStyle} />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {wizard.items.map((item, idx) => (
-                      <tr key={idx}>
-                        <td style={{ padding: "4px" }}>
-                          <input
-                            value={item.descripcion}
-                            onChange={(e) =>
-                              updateItem(idx, "descripcion", e.target.value)
-                            }
-                            placeholder="Descripción"
-                            style={{ ...inputSt, minWidth: 140 }}
-                          />
-                        </td>
-                        <td style={{ padding: "4px" }}>
-                          <input
-                            value={item.unidad}
-                            onChange={(e) =>
-                              updateItem(idx, "unidad", e.target.value)
-                            }
-                            style={{ ...inputSt, width: 50 }}
-                          />
-                        </td>
-                        <td style={{ padding: "4px" }}>
-                          <input
-                            type="number"
-                            min={0}
-                            value={item.cantidad}
-                            onChange={(e) =>
-                              updateItem(
-                                idx,
-                                "cantidad",
-                                Number(e.target.value),
-                              )
-                            }
-                            style={{ ...inputSt, width: 70 }}
-                          />
-                        </td>
-                        <td style={{ padding: "4px" }}>
-                          <input
-                            type="number"
-                            min={0}
-                            value={item.precioUnitario}
-                            onChange={(e) =>
-                              updateItem(
-                                idx,
-                                "precioUnitario",
-                                Number(e.target.value),
-                              )
-                            }
-                            style={{ ...inputSt, width: 100 }}
-                          />
-                        </td>
-                        <td style={{ padding: "4px" }}>
-                          <input
-                            type="number"
-                            min={0}
-                            max={100}
-                            value={item.descuento}
-                            onChange={(e) =>
-                              updateItem(
-                                idx,
-                                "descuento",
-                                Number(e.target.value),
-                              )
-                            }
-                            style={{ ...inputSt, width: 55 }}
-                          />
-                        </td>
-                        <td
-                          style={{
-                            padding: "4px 8px",
-                            fontFamily: "var(--font-mono)",
-                            fontSize: 12,
-                            color: "var(--text-primary)",
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          {formatearMonto(item.total, wizard.moneda)}
-                        </td>
-                        <td>
-                          <button
-                            onClick={() => removeItem(idx)}
+                <div className="overflow-x-auto">
+                  <table
+                    style={{
+                      width: "100%",
+                      borderCollapse: "collapse",
+                      fontSize: 12,
+                    }}
+                  >
+                    <thead>
+                      <tr>
+                        {[
+                          "Descripción",
+                          "Unidad",
+                          "Cantidad",
+                          "P. Unitario",
+                          "Desc. %",
+                          "Total",
+                        ].map((h) => (
+                          <th key={h} style={thStyle}>
+                            {h}
+                          </th>
+                        ))}
+                        <th style={thStyle} />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {wizard.items.map((item, idx) => (
+                        <tr key={idx}>
+                          <td style={{ padding: "4px" }}>
+                            <input
+                              value={item.descripcion}
+                              onChange={(e) =>
+                                updateItem(idx, "descripcion", e.target.value)
+                              }
+                              placeholder="Descripción"
+                              style={{ ...inputSt, minWidth: 140 }}
+                            />
+                          </td>
+                          <td style={{ padding: "4px" }}>
+                            <input
+                              value={item.unidad}
+                              onChange={(e) =>
+                                updateItem(idx, "unidad", e.target.value)
+                              }
+                              style={{ ...inputSt, width: 50 }}
+                            />
+                          </td>
+                          <td style={{ padding: "4px" }}>
+                            <input
+                              type="number"
+                              min={0}
+                              value={item.cantidad}
+                              onChange={(e) =>
+                                updateItem(
+                                  idx,
+                                  "cantidad",
+                                  Number(e.target.value),
+                                )
+                              }
+                              style={{ ...inputSt, width: 70 }}
+                            />
+                          </td>
+                          <td style={{ padding: "4px" }}>
+                            <input
+                              type="number"
+                              min={0}
+                              value={item.precioUnitario}
+                              onChange={(e) =>
+                                updateItem(
+                                  idx,
+                                  "precioUnitario",
+                                  Number(e.target.value),
+                                )
+                              }
+                              style={{ ...inputSt, width: 100 }}
+                            />
+                          </td>
+                          <td style={{ padding: "4px" }}>
+                            <input
+                              type="number"
+                              min={0}
+                              max={100}
+                              value={item.descuento}
+                              onChange={(e) =>
+                                updateItem(
+                                  idx,
+                                  "descuento",
+                                  Number(e.target.value),
+                                )
+                              }
+                              style={{ ...inputSt, width: 55 }}
+                            />
+                          </td>
+                          <td
                             style={{
-                              background: "none",
-                              border: "none",
-                              cursor: "pointer",
-                              color: "var(--text-muted)",
-                              padding: 4,
+                              padding: "4px 8px",
+                              fontFamily: "var(--font-mono)",
+                              fontSize: 12,
+                              color: "var(--text-primary)",
+                              whiteSpace: "nowrap",
                             }}
                           >
-                            <Trash2 size={13} />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                            {formatearMonto(item.total, wizard.moneda)}
+                          </td>
+                          <td>
+                            <button
+                              onClick={() => removeItem(idx)}
+                              style={{
+                                background: "none",
+                                border: "none",
+                                cursor: "pointer",
+                                color: "var(--text-muted)",
+                                padding: 4,
+                              }}
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
 
               <button

@@ -19,6 +19,9 @@ import { cn } from "@/lib/utils";
 import { estadoHerramientaService } from "@/lib/services/estadoHerramientaService";
 import type { NodoGantt } from "@/lib/domain/programacion/timelineEngine";
 import { presupuestoMaestroService } from "@/lib/services/presupuestoMaestroService";
+import dynamic from "next/dynamic";
+
+const GanttChart = dynamic(() => import("./DhtmlxGantt"), { ssr: false });
 
 export default function GanttView({ projectId }: { projectId: string }) {
   const { sesion } = useAuth();
@@ -28,6 +31,7 @@ export default function GanttView({ projectId }: { projectId: string }) {
     tareas,
     loading,
     guardarTareas,
+    scheduleGuardarTareas,
     tareasSimuladas,
     modoSimulacion,
     rutaCritica,
@@ -80,6 +84,74 @@ export default function GanttView({ projectId }: { projectId: string }) {
         return t;
       })
     : tareasActivas;
+
+  const ganttData = React.useMemo(() => {
+    const data = displayTareas.map((t) => ({
+      id: t.tareaId,
+      text: t.partidaId || "Tarea",
+      start_date: t.inicioEstimado ? new Date(t.inicioEstimado).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+      duration: t.duracionDias,
+      progress: (t.avanceReal || 0) / 100,
+    }));
+
+    const links: any[] = [];
+    displayTareas.forEach((t) => {
+      if (t.predecesoras) {
+        t.predecesoras.forEach((pred, idx) => {
+          links.push({
+            id: `${pred}-${t.tareaId}-${idx}`,
+            source: pred,
+            target: t.tareaId,
+            type: "0" // finish-to-start
+          });
+        });
+      }
+    });
+
+    return { data, links };
+  }, [displayTareas]);
+
+  const handleGanttDataUpdate = (action: string, entityType: string, id: string, item: any) => {
+    let nuevasTareas = [...tareasActivas];
+    
+    if (entityType === "task") {
+      const idx = nuevasTareas.findIndex(t => t.tareaId === id);
+      if (idx >= 0) {
+        if (action === "update") {
+          nuevasTareas[idx] = {
+            ...nuevasTareas[idx],
+            duracionDias: item.duration,
+            avanceReal: Math.round((item.progress || 0) * 100),
+            inicioEstimado: new Date(item.start_date)
+          };
+        }
+      }
+    } else if (entityType === "link") {
+      if (action === "create" || action === "update") {
+        const targetIdx = nuevasTareas.findIndex(t => t.tareaId === item.target);
+        if (targetIdx >= 0) {
+          const preds = nuevasTareas[targetIdx].predecesoras || [];
+          if (!preds.includes(item.source)) {
+            nuevasTareas[targetIdx] = {
+              ...nuevasTareas[targetIdx],
+              predecesoras: [...preds, item.source]
+            };
+          }
+        }
+      } else if (action === "delete") {
+        const targetIdx = nuevasTareas.findIndex(t => t.tareaId === item.target);
+        if (targetIdx >= 0) {
+          nuevasTareas[targetIdx] = {
+            ...nuevasTareas[targetIdx],
+            predecesoras: (nuevasTareas[targetIdx].predecesoras || []).filter(p => p !== item.source)
+          };
+        }
+      }
+    }
+    
+    scheduleGuardarTareas(nuevasTareas, "Actualización manual desde Gantt");
+  };
+
 
   const handleGuardarRealidad = async () => {
     try {
@@ -188,270 +260,27 @@ export default function GanttView({ projectId }: { projectId: string }) {
       </div>
 
       {/* Workspace Gantt */}
-      <div
-        className={cn(
-          "flex-1 overflow-auto p-8 transition-colors duration-500",
-        )}
-        style={
-          modoSimulacion
-            ? {
-                background: "var(--bg-base)",
-                border: "3px solid rgba(45,107,228,0.3)",
-              }
-            : { background: "var(--bg-base)" }
-        }
-      >
-        {modoSimulacion && (
-          <div
-            className="mb-6 inline-flex items-center gap-2 px-4 py-2 rounded-lg font-mono text-sm font-bold animate-pulse"
-            style={{
-              background: "var(--primary-muted)",
-              color: "var(--primary)",
-              border: "1px solid rgba(45,107,228,0.3)",
-            }}
-          >
-            <Activity size={16} /> MODO SIMULACIÓN ACTIVO
+      <div className="flex-1 w-full bg-white relative">
+        {loading ? (
+          <div className="flex items-center justify-center h-full text-gray-500 font-mono">Cargando Gantt...</div>
+        ) : displayTareas.length === 0 ? (
+          <div className="flex flex-col items-center justify-center h-full gap-4">
+             <ListTodo size={48} className="text-gray-400" />
+             <p className="text-lg font-bold">Sin tareas programadas</p>
+             <button
+               onClick={handleImportarItemizado}
+               disabled={importing}
+               className="flex items-center gap-2 px-6 py-3 rounded bg-black text-white font-bold"
+             >
+               <Download size={18} />
+               {importing ? "Importando..." : "Importar Presupuesto Maestro"}
+             </button>
           </div>
-        )}
-
-        {/* Loading skeleton */}
-        {loading && (
-          <div className="grid grid-cols-12 gap-6">
-            {[...Array(2)].map((_, i) => (
-              <div
-                key={i}
-                className={cn(
-                  i === 0 ? "col-span-4" : "col-span-8",
-                  "rounded-2xl",
-                )}
-                style={{
-                  background: "var(--bg-surface)",
-                  border: "1px solid var(--border-subtle)",
-                  height: 320,
-                }}
-              >
-                <div className="p-4 space-y-3">
-                  {[...Array(5)].map((__, j) => (
-                    <div
-                      key={j}
-                      style={{
-                        height: 28,
-                        borderRadius: 6,
-                        background: "var(--bg-elevated)",
-                        opacity: 1 - j * 0.15,
-                      }}
-                    />
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Empty state */}
-        {!loading && displayTareas.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-24 gap-4">
-            <div
-              style={{
-                width: 56,
-                height: 56,
-                borderRadius: 16,
-                background: "var(--bg-surface)",
-                border: "1px solid var(--border-subtle)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <ListTodo size={28} style={{ color: "var(--text-muted)" }} />
-            </div>
-            <p
-              className="font-semibold text-base"
-              style={{ color: "var(--text-primary)", margin: 0 }}
-            >
-              Sin tareas programadas
-            </p>
-            <p
-              className="text-sm text-center max-w-xs"
-              style={{ color: "var(--text-muted)", margin: 0 }}
-            >
-              Importa las partidas del Presupuesto Maestro o agrega tareas manualmente
-              para comenzar la programación.
-            </p>
-            <button
-              onClick={handleImportarItemizado}
-              disabled={importing}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold mt-2"
-              style={{
-                background: "var(--primary)",
-                color: "#fff",
-                border: "none",
-                cursor: importing ? "wait" : "pointer",
-              }}
-            >
-              <Download size={16} />
-              {importing ? "Importando..." : "Importar desde Presupuesto"}
-            </button>
-          </div>
-        )}
-
-        {!loading && displayTareas.length > 0 && (
-          <div className="grid grid-cols-12 gap-6">
-            {/* Listado de Tareas (Izquierda) */}
-            <div
-              className="col-span-4 rounded-2xl overflow-hidden"
-              style={{
-                background: "var(--bg-surface)",
-                border: "1px solid var(--border-subtle)",
-              }}
-            >
-              <div
-                className="grid grid-cols-4 gap-2 p-3 text-xs font-bold uppercase tracking-wider"
-                style={{
-                  background: "var(--bg-elevated)",
-                  borderBottom: "1px solid var(--border-subtle)",
-                  color: "var(--text-muted)",
-                }}
-              >
-                <div className="col-span-2">Partida / Tarea</div>
-                <div>Dur.</div>
-                <div>Avance</div>
-              </div>
-              <div className="p-2 space-y-1">
-                {displayTareas.map((tarea) => (
-                  <div
-                    key={tarea.tareaId}
-                    className="grid grid-cols-4 gap-2 items-center p-2 rounded-lg transition-colors text-sm"
-                    style={{ color: "var(--text-secondary)" }}
-                    onMouseEnter={(e) =>
-                      (e.currentTarget.style.background = "var(--bg-elevated)")
-                    }
-                    onMouseLeave={(e) =>
-                      (e.currentTarget.style.background = "transparent")
-                    }
-                  >
-                    <div
-                      className="col-span-2 font-semibold truncate flex items-center gap-2"
-                      style={{ color: "var(--text-primary)" }}
-                    >
-                      {tarea.tareaId}
-                      {(tarea as { isSimulada?: boolean }).isSimulada && (
-                        <span
-                          className="text-[10px] px-1 rounded"
-                          style={{
-                            background: "rgba(6,182,212,0.15)",
-                            color: "var(--primary)",
-                          }}
-                        >
-                          MODIFICADA
-                        </span>
-                      )}
-                    </div>
-                    <div
-                      className="font-mono"
-                      style={{ color: "var(--text-muted)" }}
-                    >
-                      {tarea.duracionDias}d
-                    </div>
-                    <div
-                      className="font-mono"
-                      style={{ color: "var(--text-muted)" }}
-                    >
-                      {tarea.avanceReal}%
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Gráfico Gantt Visual (Derecha) */}
-            <div
-              className="col-span-8 rounded-2xl p-4 overflow-x-auto"
-              style={{
-                background: "var(--bg-surface)",
-                border: "1px solid var(--border-subtle)",
-              }}
-            >
-              <div className="min-w-[800px]">
-                {/* Timeline Header (Mocked scale) */}
-                <div
-                  className="flex pb-2 mb-4 text-xs font-mono"
-                  style={{
-                    borderBottom: "1px solid var(--border-default)",
-                    color: "var(--text-muted)",
-                  }}
-                >
-                  <div className="flex-1">Semana 1</div>
-                  <div className="flex-1">Semana 2</div>
-                  <div className="flex-1">Semana 3</div>
-                  <div className="flex-1">Semana 4</div>
-                  <div className="flex-1">Semana 5</div>
-                </div>
-
-                {/* Tareas Barras */}
-                <div className="space-y-4">
-                  {displayTareas.map((tarea, index) => {
-                    const leftPercent = (index / displayTareas.length) * 50;
-                    const widthPercent = (tarea.duracionDias / 30) * 100;
-                    const isCritica = rutaCritica.includes(tarea.tareaId);
-                    const isSimulada = (tarea as { isSimulada?: boolean })
-                      .isSimulada;
-
-                    return (
-                      <div
-                        key={tarea.tareaId}
-                        className="relative h-8 flex items-center group"
-                      >
-                        <div
-                          className="absolute h-6 rounded-md shadow-lg transition-all duration-300 flex items-center px-2 cursor-col-resize"
-                          style={{
-                            left: `${leftPercent}%`,
-                            width: `${widthPercent}%`,
-                            background:
-                              modoSimulacion && isSimulada
-                                ? `linear-gradient(to right, var(--primary), #22d3ee)`
-                                : isCritica && !modoSimulacion
-                                  ? "var(--status-error)"
-                                  : "var(--bg-elevated)",
-                            border:
-                              modoSimulacion && isSimulada
-                                ? "1px solid rgba(34,211,238,0.5)"
-                                : isCritica && !modoSimulacion
-                                  ? "2px solid var(--status-error)"
-                                  : "1px solid var(--border-default)",
-                            opacity: modoSimulacion && isSimulada ? 0.7 : 1,
-                            transform:
-                              modoSimulacion && isSimulada
-                                ? "translateX(1rem)"
-                                : undefined,
-                          }}
-                          onClick={() =>
-                            modoSimulacion
-                              ? simularAtraso(tarea.tareaId, 2)
-                              : toast("Activa el Simualador para modificar")
-                          }
-                        >
-                          {modoSimulacion && (
-                            <div className="absolute right-0 translate-x-full pl-2 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
-                              <span
-                                className="text-xs font-bold px-2 py-1 rounded"
-                                style={{
-                                  color: "var(--primary)",
-                                  background: "var(--bg-elevated)",
-                                }}
-                              >
-                                Click para +2 Días (Arrastrar)
-                              </span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          </div>
+        ) : (
+          <GanttChart 
+            tasks={ganttData} 
+            onDataUpdated={handleGanttDataUpdate}
+          />
         )}
       </div>
 

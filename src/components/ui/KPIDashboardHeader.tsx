@@ -34,11 +34,11 @@ export function KPIGlassCard({
   return (
     <div
       className={cn(
-        "relative p-5 rounded-[2rem] backdrop-blur-xl border transition-all duration-300 hover:scale-[1.02]",
+        "relative p-5 rounded-none backdrop-blur-xl border transition-all duration-300 hover:scale-[1.02]",
         statusColors[status],
       )}
     >
-      <div className="absolute inset-0 bg-gradient-to-br from-white/40 to-transparent dark:from-white/5 dark:to-transparent rounded-[2rem] pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-br from-white/40 to-transparent dark:from-white/5 dark:to-transparent rounded-none pointer-events-none" />
       <div className="relative flex items-center gap-3 mb-3">
         {icon && (
           <div className="p-2.5 rounded-2xl bg-[var(--bg-elevated)] dark:bg-[var(--bg-surface)]/10 shadow-inner">
@@ -98,7 +98,7 @@ export function KPIDashboardHeader({
       </div>
 
       {/* Collapsible Content Area */}
-      <div className="bg-[var(--bg-surface)]/60/40 backdrop-blur-2xl border border-[var(--border-subtle)] dark:border-white/10 rounded-[2.5rem] overflow-hidden shadow-2xl relative">
+      <div className="bg-[var(--bg-surface)]/60/40 backdrop-blur-2xl border border-[var(--border-subtle)] dark:border-white/10 rounded-none overflow-hidden shadow-2xl relative">
         <div className="absolute inset-0 pointer-events-none bg-gradient-to-br from-white/20 to-transparent dark:from-white/5 dark:to-transparent" />
         <button
           onClick={() => setIsOpen(!isOpen)}

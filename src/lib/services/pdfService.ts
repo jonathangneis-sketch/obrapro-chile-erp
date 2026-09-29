@@ -221,7 +221,9 @@ export const PDFService = {
       doc.text(`Página ${page} de ${totalPages}`, pageWidth - 40, footerY);
     }
 
-    doc.save(`MPV_MEMORIA_${Date.now()}.pdf`);
+    // En lugar de forzar descarga, abrimos el PDF en una nueva pestaña
+    // para permitir visualización, ajustes de impresión (tamaño hoja), etc.
+    window.open(doc.output("bloburl"), "_blank");
   },
 
   /**
@@ -321,7 +323,257 @@ export const PDFService = {
       doc.text(`Página ${page} de ${totalPages}`, pageWidth - 40, footerY);
     }
 
-    doc.save(`MPV_PRESUPUESTO_${Date.now()}.pdf`);
+    // En lugar de forzar descarga, abrimos el PDF en una nueva pestaña
+    // para permitir visualización, ajustes de impresión (tamaño hoja), etc.
+    window.open(doc.output("bloburl"), "_blank");
+  },
+
+  /**
+   * Generates a detailed Unit Price Analysis (APU) PDF
+   */
+  async generateApuPDF(apu: any, proyectoNombre: string) {
+    const docApu = new jsPDF("portrait", "pt", "letter");
+    const pageWidth = docApu.internal.pageSize.getWidth();
+    const pageHeight = docApu.internal.pageSize.getHeight();
+    const margin = 30;
+
+    // Colores corporativos (Blueprint Brutalism)
+    const orange = [249, 115, 22] as [number, number, number];
+    const black = [0, 0, 0] as [number, number, number];
+    const lightGray = [240, 240, 240] as [number, number, number];
+
+    const formatMoney = (v: number) => `$ ${Math.round(v || 0).toLocaleString("es-CL")}`;
+    const formatNum = (v: number) => (v || 0).toLocaleString("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+
+    // --- 1. MARCO PRINCIPAL ---
+    docApu.setDrawColor(...black);
+    docApu.setLineWidth(2);
+    docApu.rect(margin, margin, pageWidth - margin * 2, pageHeight - margin * 2);
+
+    // --- 2. HEADER ---
+    docApu.setFillColor(...black);
+    docApu.rect(margin, margin, pageWidth - margin * 2, 45, "F");
+    
+    docApu.setFont("courier", "bold");
+    docApu.setFontSize(14);
+    docApu.setTextColor(255, 255, 255);
+    docApu.text("ANÁLISIS DE PRECIO UNITARIO (APU)", pageWidth / 2, margin + 28, { align: "center", charSpace: 2 });
+
+    // --- 3. METADATA GRID ---
+    docApu.setTextColor(...black);
+    let currentY = margin + 45;
+
+    docApu.setLineWidth(1.5);
+    const rh = 25; // row height
+    // Horizontales
+    docApu.line(margin, currentY + rh, pageWidth - margin, currentY + rh);
+    docApu.line(margin, currentY + rh * 2, pageWidth - margin, currentY + rh * 2);
+    docApu.line(margin, currentY + rh * 3, pageWidth - margin, currentY + rh * 3);
+
+    // Verticales
+    const col1 = margin + 70;
+    const col2 = pageWidth / 2 + 10;
+    const col3 = col2 + 70;
+    docApu.line(col1, currentY, col1, currentY + rh * 3);
+    docApu.line(col2, currentY, col2, currentY + rh * 3);
+    docApu.line(col3, currentY, col3, currentY + rh * 3);
+
+    // Data Helpers
+    const drawLabel = (t: string, x: number, y: number) => {
+      docApu.setFontSize(9);
+      docApu.setFont("courier", "bold");
+      docApu.text(t, x, y);
+    };
+    const drawValue = (t: string, x: number, y: number) => {
+      docApu.setFontSize(9);
+      docApu.setFont("courier", "normal");
+      docApu.text(t, x, y);
+    };
+
+    // Fila 1
+    drawLabel("PROYECTO", margin + 5, currentY + 16);
+    drawValue((proyectoNombre || "SIN NOMBRE").toUpperCase(), col1 + 5, currentY + 16);
+    drawLabel("FECHA", col2 + 5, currentY + 16);
+    drawValue(new Date().toLocaleDateString("es-CL"), col3 + 5, currentY + 16);
+
+    currentY += rh;
+    // Fila 2
+    drawLabel("PARTIDA", margin + 5, currentY + 16);
+    docApu.setFont("courier", "bold"); // Partida siempre bold
+    docApu.text((apu.descripcion || "SIN DESCRIPCIÓN").toUpperCase(), col1 + 5, currentY + 16);
+    drawLabel("CÓDIGO", col2 + 5, currentY + 16);
+    drawValue((apu.codigo || "-").toUpperCase(), col3 + 5, currentY + 16);
+
+    currentY += rh;
+    // Fila 3
+    drawLabel("UNIDAD", margin + 5, currentY + 16);
+    drawValue((apu.unidad || "UN").toUpperCase(), col1 + 5, currentY + 16);
+    drawLabel("CANTIDAD", col2 + 5, currentY + 16);
+    drawValue(String(apu.cantidad || 1), col3 + 5, currentY + 16);
+
+    currentY += 45;
+
+    // --- 4. CONFIGURACIÓN DE TABLAS (Brutalism AutoTable) ---
+    const tableConfig = {
+      theme: "plain" as const,
+      styles: { 
+        font: "courier", 
+        fontSize: 8, 
+        textColor: black,
+        cellPadding: 4,
+      },
+      headStyles: { 
+        fontStyle: "bold" as const, 
+        fillColor: black,
+        textColor: [255, 255, 255] as [number,number,number],
+        halign: "left" as const, 
+      },
+      footStyles: { 
+        fontStyle: "bold" as const,
+        fillColor: lightGray,
+        textColor: black,
+      },
+      columnStyles: {
+        0: { halign: "left" as const },
+        1: { halign: "center" as const, cellWidth: 50 },
+        2: { halign: "right" as const, cellWidth: 70 },
+        3: { halign: "right" as const, cellWidth: 75 },
+        4: { halign: "right" as const, cellWidth: 85 }
+      },
+      margin: { left: margin + 10, right: margin + 10 },
+      tableLineWidth: 1.5,
+      tableLineColor: black,
+    };
+
+    const renderTable = (title: string, dataBody: any[][], subTotal: number) => {
+      if (dataBody.length === 0) dataBody.push(["(SIN REGISTROS)", "-", "-", "-", "-"]);
+      autoTable(docApu, {
+        ...tableConfig,
+        startY: currentY,
+        head: [[title, "UND.", "RENDIM.", "P. UNIT.", "SUBTOTAL"]],
+        body: dataBody,
+        foot: [["", "", "", "SUBTOTAL", formatMoney(subTotal)]],
+      });
+      currentY = (docApu as any).lastAutoTable.finalY + 15;
+    };
+
+    // 1. MATERIALES
+    const matBody = (apu.materiales || []).map((m: any) => [
+      (m.descripcion || "").toUpperCase(), 
+      (m.unidad || "UN").toUpperCase(), 
+      formatNum(m.consumo), 
+      formatMoney(m.precioComercial), 
+      formatMoney(m.costoUnitario)
+    ]);
+    renderTable("1. MATERIALES", matBody, apu.costoMateriales || 0);
+
+    // 2. EQUIPOS
+    const eqBody = (apu.herramientas || []).map((e: any) => [
+      (e.descripcion || "").toUpperCase(), 
+      (e.unidad || "UN").toUpperCase(), 
+      formatNum(e.factorDesgaste), 
+      formatMoney(e.precioHerramienta), 
+      formatMoney(e.costoUnitario)
+    ]);
+    renderTable("2. MAQUINARIAS Y EQUIPOS", eqBody, apu.costoHerramientas || 0);
+
+    // 3. MANO DE OBRA
+    const moBody = (apu.manoObra || []).map((mo: any) => [
+      (mo.cargo || "").toUpperCase(), 
+      "DÍA", 
+      formatNum(mo.rendimientoHD), 
+      formatMoney(mo.sueldoDiarioCLP), 
+      formatMoney(mo.costoUnitario)
+    ]);
+    if (apu.manoObra && apu.manoObra.length > 0) {
+      const lsPct = apu.leyesSocialesPct || 0;
+      const lsCost = (apu.costoManoObra || 0) - ((apu.costoManoObra || 0) / (1 + lsPct));
+      moBody.push([
+        `LEYES SOCIALES (${Math.round(lsPct * 100)}%)`, 
+        "%", 
+        formatNum(lsPct), 
+        "-", 
+        formatMoney(lsCost)
+      ]);
+    }
+    renderTable("3. MANO DE OBRA", moBody, apu.costoManoObra || 0);
+
+    // 4. SUBCONTRATOS
+    const subBody = (apu.subcontratos || []).map((s: any) => [
+      (s.descripcion || "").toUpperCase(), 
+      (s.unidad || "GL").toUpperCase(), 
+      formatNum(s.cantidad), 
+      formatMoney(s.precioUnitario), 
+      formatMoney(s.costoUnitario)
+    ]);
+    renderTable("4. SUB-CONTRATOS", subBody, apu.costoSubcontratos || 0);
+
+    // --- 5. TOTAL FOOTER ---
+    const costoDirecto = Math.round(apu.precioUnitario || 0);
+    const totalPartida = costoDirecto * (apu.cantidad || 1);
+    
+    // Si el pie de página no cabe, añadir página
+    if (currentY > pageHeight - margin - 80) {
+      docApu.addPage();
+      currentY = margin + 20;
+      docApu.setDrawColor(...black);
+      docApu.setLineWidth(2);
+      docApu.rect(margin, margin, pageWidth - margin * 2, pageHeight - margin * 2);
+    }
+
+    currentY += 10;
+    
+    // Sombra brutalista
+    docApu.setFillColor(...black);
+    docApu.rect(margin + 13, currentY + 3, pageWidth - margin * 2 - 20, 35, "F");
+
+    // Caja Naranja
+    docApu.setFillColor(...orange);
+    docApu.rect(margin + 10, currentY, pageWidth - margin * 2 - 20, 35, "F");
+    
+    // Borde negro caja naranja
+    docApu.setDrawColor(...black);
+    docApu.setLineWidth(2);
+    docApu.rect(margin + 10, currentY, pageWidth - margin * 2 - 20, 35, "S");
+
+    docApu.setFont("courier", "bold");
+    docApu.setFontSize(11);
+    docApu.setTextColor(255, 255, 255);
+    docApu.text(`COSTO DIRECTO UNITARIO: ${formatMoney(costoDirecto)}`, margin + 25, currentY + 22);
+    docApu.text(`TOTAL NETO PARTIDA: ${formatMoney(totalPartida)}`, pageWidth - margin - 25, currentY + 22, { align: "right" });
+
+    // --- 6. ANEXO DE LEYES SOCIALES ---
+    if (apu.leyesSocialesPct && apu.leyesSocialesPct > 0) {
+      currentY += 60;
+      if (currentY > pageHeight - margin - 150) {
+        docApu.addPage();
+        currentY = margin + 20;
+        docApu.setDrawColor(...black);
+        docApu.setLineWidth(2);
+        docApu.rect(margin, margin, pageWidth - margin * 2, pageHeight - margin * 2);
+      }
+      
+      const lsPct = apu.leyesSocialesPct;
+      autoTable(docApu, {
+        ...tableConfig,
+        startY: currentY,
+        head: [["ANEXO: JUSTIFICACIÓN LEYES SOCIALES (M.O.)", "MARCO LEGAL / REFERENCIA", "FACTOR ESTIMADO"]],
+        body: [
+          ["Carga Base (Gratificación, Feriado, Aguinaldos)", "Art. 47 y 67 CT, CChC", "39.5%"],
+          ["Aportes Empleador (SIS, Seguro Cesantía)", "Ley 21.735, Ley 19.728", "6.5%"],
+          ["Riesgo Accidente (Mutualidad) e Improductividad", "Ley 16.744 D.S. N°67, ONDAC", "Variable por Riesgo"],
+          ["Viáticos, Colación, Movilización y Otros", "CT Art. 41", "Variable por Faena"],
+        ],
+        foot: [["", "TOTAL LEYES SOCIALES APLICADO", `${Math.round(lsPct * 100)}%`]],
+        columnStyles: {
+          0: { halign: "left" },
+          1: { halign: "left", cellWidth: 200 },
+          2: { halign: "right", cellWidth: 120 }
+        }
+      });
+    }
+
+    window.open(docApu.output("bloburl"), "_blank");
   },
 
   async exportToExcel(data: Record<string, unknown>[], filename: string) {

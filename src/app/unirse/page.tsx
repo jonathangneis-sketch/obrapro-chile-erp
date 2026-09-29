@@ -263,7 +263,7 @@ function UnirseContenido() {
         </div>
 
         <div
-          className="w-full rounded-[28px] p-8 sm:p-10 border border-white/10"
+          className="w-full rounded-none p-8 sm:p-10 border border-white/10"
           style={{
             background: "rgba(24, 24, 27, 0.55)",
             backdropFilter: "blur(24px)",

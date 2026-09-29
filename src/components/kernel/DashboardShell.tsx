@@ -328,7 +328,11 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           display: "flex",
           flexDirection: "column",
           flex: 1,
+          minWidth: 0,
+          maxWidth: "100%",
+          overflowX: "hidden",
         }}
+        className="dashboard-content-wrapper"
       >
         <RouteGuard>{children}</RouteGuard>
       </div>

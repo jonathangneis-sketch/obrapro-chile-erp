@@ -430,11 +430,11 @@ function TarjetaLiquidacion({ liquidacion }: { liquidacion: LiquidacionDTO | nul
         <div className="flex gap-[2px] h-3.5" role="img"
              aria-label={`Del total de ${fmt(total)} en haberes, ${fmt(liquido)} son líquido y ${fmt(descuentos)} descuentos.`}>
           <div
-            className="rounded-l-[4px] bg-[var(--pt-serie-liquido)]"
+            className="rounded-l-none bg-[var(--pt-serie-liquido)]"
             style={{ width: `${pctLiquido}%`, borderTopRightRadius: pctDescuentos === 0 ? 4 : 0, borderBottomRightRadius: pctDescuentos === 0 ? 4 : 0 }}
           />
           {pctDescuentos > 0 && (
-            <div className="rounded-r-[4px] bg-[var(--pt-serie-descuento)]" style={{ width: `${pctDescuentos}%` }} />
+            <div className="rounded-r-none bg-[var(--pt-serie-descuento)]" style={{ width: `${pctDescuentos}%` }} />
           )}
         </div>
 
@@ -473,7 +473,7 @@ function TarjetaLiquidacion({ liquidacion }: { liquidacion: LiquidacionDTO | nul
 function LeyendaMonto({ color, etiqueta, monto }: { color: string; etiqueta: string; monto: string }) {
   return (
     <div className="flex items-center gap-2.5">
-      <span className="w-2.5 h-2.5 rounded-[3px] shrink-0" style={{ background: color }} />
+      <span className="w-2.5 h-2.5 rounded-none shrink-0" style={{ background: color }} />
       <div>
         <div className="text-[11.5px] font-semibold text-[var(--pt-text-muted)] leading-none">{etiqueta}</div>
         <div className="pt-num mt-1 text-[14px] font-bold text-[var(--pt-text)] leading-none">{monto}</div>

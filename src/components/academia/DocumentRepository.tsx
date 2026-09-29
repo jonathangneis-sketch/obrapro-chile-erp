@@ -183,7 +183,7 @@ export default function DocumentRepository({
   };
 
   return (
-    <div className="bg-[var(--bg-surface)]/40 border border-[var(--border-subtle)] rounded-[2rem] p-6 shadow-sm flex flex-col backdrop-blur-md overflow-auto">
+    <div className="bg-[var(--bg-surface)]/40 border border-[var(--border-subtle)] rounded-none p-6 shadow-sm flex flex-col backdrop-blur-md overflow-auto">
       <h3 className="text-[11px] font-black text-[var(--text-secondary)] uppercase tracking-widest flex items-center gap-2 mb-6">
         <UploadCloud size={14} /> Biblioteca Interactiva Local
       </h3>

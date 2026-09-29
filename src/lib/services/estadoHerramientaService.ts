@@ -29,6 +29,8 @@ export type HerramientaId =
   | "apu"
   | "presupuesto"
   | "electrico"
+  | "puesta_tierra"
+  | "alimentador"
   | "gas"
   | "sanitario"
   | "termico"

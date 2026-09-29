@@ -76,9 +76,9 @@ export function FinanceModuleCard({ title, icon, themeColor, links }: FinanceMod
 
   return (
     // Outer Shell (Double-Bezel architecture)
-    <div className="p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-[2rem] shadow-sm hover:shadow-xl transition-shadow duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] group/card">
+    <div className="p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-none shadow-sm hover:shadow-xl transition-shadow duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] group/card">
       {/* Inner Core */}
-      <div className="bg-white dark:bg-zinc-900 rounded-[calc(2rem-0.375rem)] overflow-hidden shadow-[inset_0_1px_1px_rgba(255,255,255,0.8)] dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.05)] h-full flex flex-col border border-black/[0.03] dark:border-white/[0.02]">
+      <div className="bg-white dark:bg-zinc-900 rounded-none overflow-hidden shadow-[inset_0_1px_1px_rgba(255,255,255,0.8)] dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.05)] h-full flex flex-col border border-black/[0.03] dark:border-white/[0.02]">
         
         {/* Header con gradiente premium */}
         <div className={cn("p-6 flex items-center gap-4 bg-gradient-to-br relative overflow-hidden", t.gradient)}>

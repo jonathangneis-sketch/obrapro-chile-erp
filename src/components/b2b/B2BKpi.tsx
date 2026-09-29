@@ -1,0 +1,78 @@
+import React from "react";
+import { cn } from "@/lib/utils";
+import { B2BPanel } from "./B2BPanel";
+
+/**
+ * Tarjeta de indicador: etiqueta en mono arriba, cifra grande, nota abajo.
+ *
+ * La cifra va en mono a propósito. En un tablero de ERP las cifras se leen en
+ * columna y se comparan entre sí; con tipografía proporcional los dígitos
+ * bailan de ancho y la comparación vertical se pierde.
+ *
+ * `alerta` NO cambia el número, solo el marco y la nota: el dato es el mismo,
+ * lo que cambia es que exige atención.
+ */
+export interface B2BKpiProps {
+  etiqueta: string;
+  valor: React.ReactNode;
+  /** Unidad o detalle al lado de la cifra ("/ 31", "emitidas", "%"). */
+  unidad?: React.ReactNode;
+  nota?: React.ReactNode;
+  icono?: React.ElementType;
+  alerta?: boolean;
+  className?: string;
+}
+
+export function B2BKpi({
+  etiqueta,
+  valor,
+  unidad,
+  nota,
+  icono: Icono,
+  alerta = false,
+  className,
+}: B2BKpiProps) {
+  return (
+    <B2BPanel
+      className={cn(
+        "p-5",
+        alerta && "border-[var(--primary)]",
+        className,
+      )}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+          {etiqueta}
+        </span>
+        {Icono && (
+          <Icono
+            size={16}
+            className={alerta ? "text-[var(--primary)]" : "text-[var(--text-muted)]"}
+          />
+        )}
+      </div>
+
+      <div className="mt-4 flex items-baseline gap-2">
+        <span className="font-mono text-[32px] font-black leading-none tracking-tight text-[var(--text-primary)]">
+          {valor}
+        </span>
+        {unidad && (
+          <span className="font-mono text-[11px] uppercase tracking-widest text-[var(--text-muted)]">
+            {unidad}
+          </span>
+        )}
+      </div>
+
+      {nota && (
+        <p
+          className={cn(
+            "mt-3 font-mono text-[10.5px] uppercase tracking-wide",
+            alerta ? "text-[var(--primary)]" : "text-[var(--text-muted)]",
+          )}
+        >
+          {nota}
+        </p>
+      )}
+    </B2BPanel>
+  );
+}

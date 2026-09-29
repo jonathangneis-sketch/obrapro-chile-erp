@@ -45,11 +45,18 @@
   --font-mono:    var(--font-jetbrains), "Fira Code", monospace;
 
   /* ── Bordes ─────────────────────────────────────────────────── */
-  --radius-sm:  6px;
-  --radius-md:  10px;
-  --radius-lg:  14px;
-  --radius-xl:  18px;
-  --radius-2xl: 24px;
+  --radius-sm:  0px;
+  --radius-md:  0px;
+  --radius-lg:  0px;
+  --radius-xl:  0px;
+  --radius-2xl: 0px;
+  /* 3xl y 4xl faltaban en esta lista. Tailwind v4 cae a su valor por
+     defecto (1.5rem / 2rem) cuando el token no está declarado, así que
+     cada `rounded-3xl` del proyecto se redondeaba pese a que el sistema
+     entero es de esquina recta. Declararlos acá corrige todos los usos
+     sin tocar un solo componente — auditoría de diseño 22-sep-2026. */
+  --radius-3xl: 0px;
+  --radius-4xl: 0px;
 
   /* ── Duraciones ─────────────────────────────────────────────── */
   --duration-fast:   100ms;
@@ -66,48 +73,51 @@
    ══════════════════════════════════════════════════════════════════ */
 :root {
   /* Superficies */
-  --bg-base:        #F4F6F9;
-  --bg-surface:     rgba(255,255,255,0.92);
-  --bg-elevated:    #F8FAFC;
-  --bg-overlay:     rgba(248,250,252,0.9);
-  --bg-subtle:      rgba(30,58,95,0.03);
+  --bg-base:        #F4F4F0;
+  --bg-surface:     #FFFFFF;
+  --bg-elevated:    #FAFAFA;
+  --bg-overlay:     rgba(255,255,255,0.9);
+  --bg-subtle:      rgba(0,0,0,0.03);
 
   /* Bordes */
-  --border-subtle:  rgba(226,232,240,0.6);
-  --border-default: #E2E8F0;
-  --border-strong:  #CBD5E1;
-  --border-focus:   rgba(45,107,228,0.6);
+  --border-subtle:  #E2E8F0;
+  --border-default: #CBD5E1;
+  --border-strong:  #94A3B8;
+  --border-focus:   #F97316;
 
-  /* Texto — contraste WCAG AA sobre --bg-base #F4F6F9
-     (antes secondary #64748B ~4.0:1 y muted #94A3B8 ~2.3:1 fallaban AA) */
-  --text-primary:   #1E3A5F;
-  --text-secondary: #475569;  /* slate-600 ~7:1 */
-  --text-muted:     #64748B;  /* slate-500 ~4.6:1 */
+  /* Texto */
+  --text-primary:   #050505;
+  --text-secondary: #475569; 
+  --text-muted:     #64748B; 
   --text-inverse:   #FFFFFF;
+  /* Tinta de marca: bloques/botones negros con texto blanco. Se define SOLO
+     aquí a propósito: ningún tema la sobreescribe, así que un bloque de tinta
+     sigue negro con texto blanco en cualquier tema (claro u oscuro). */
+  --ink:            #050505;
 
-  /* Acento primario (Blueprint Blue) */
-  --primary:        #2D6BE4;
-  --primary-hover:  #1D5BD4;
-  --primary-muted:  rgba(45,107,228,0.08);
-  --primary-glow:   rgba(45,107,228,0.15);
+  /* Acento primario (ObraPro Orange) */
+  --primary:        #F97316;
+  --primary-hover:  #EA580C;
+  --primary-muted:  rgba(249,115,22,0.1);
+  --primary-glow:   rgba(249,115,22,0.2);
 
-  /* Acento secundario (ObraPro Orange) */
-  --accent:         #FF6B2B;
-  --accent-hover:   #E55A1C;
-  --accent-muted:   rgba(255,107,43,0.08);
+  /* Acento secundario (Slate) */
+  --accent:         #475569;
+  --accent-hover:   #334155;
+  --accent-muted:   rgba(71,85,105,0.1);
 
-  /* Sombras Glass UI */
-  --shadow-card:    0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(30,58,95,0.06);
-  --shadow-lifted:  0 4px 12px rgba(30,58,95,0.10), 0 12px 32px rgba(30,58,95,0.07);
-  --shadow-modal:   0 8px 32px rgba(30,58,95,0.14), 0 24px 56px rgba(30,58,95,0.09);
-  --shadow-glow:    0 0 20px rgba(45,107,228,0.10), 0 0 40px rgba(45,107,228,0.06);
+  /* Sombras Glass UI -> Eliminadas para Brutalism */
+  --shadow-card:    none;
+  --shadow-lifted:  none;
+  --shadow-modal:   0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  --shadow-glow:    none;
 
-  /* Sidebar ObraPro — navy */
-  --sidebar-bg:          #1E3A5F;
-  --sidebar-border:      rgba(255,255,255,0.08);
-  --sidebar-text:        rgba(255,255,255,0.55);
-  --sidebar-active:      rgba(45,107,228,0.20);
-  --sidebar-active-text: #2D6BE4;
+  /* Sidebar ObraPro */
+  --sidebar-bg:          #FFFFFF;
+  --sidebar-border:      #CBD5E1;
+  --sidebar-text:        #475569;
+  --sidebar-active:      rgba(249,115,22,0.1);
+  --sidebar-active-text: #F97316;
 
   /* Status */
   --status-success: #16A34A;

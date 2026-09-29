@@ -7,8 +7,12 @@ import {
   ResourceCategory,
   ResourceSnapshot,
 } from "@/types/apu";
-import { Save, Plus, Trash2, CheckCircle2, AlertCircle } from "lucide-react";
+import { Save, Plus, Trash2, CheckCircle2, AlertCircle, Send, Loader2 } from "lucide-react";
 import ResourcePickerModal from "./ResourcePickerModal";
+import ProjectPickerModal from "./ProjectPickerModal";
+import { toast } from "sonner";
+import { enviarAPUAPresupuesto } from "@/lib/services/presupuestoMaestroBridge";
+import type { APUDetallado } from "@/lib/engines/apuEngine";
 
 interface APUCanvasProps {
   initialApu: APU;
@@ -17,6 +21,8 @@ interface APUCanvasProps {
 export default function APUCanvas({ initialApu }: APUCanvasProps) {
   const [apu, setApu] = useState<APU>(initialApu);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isProjectPickerOpen, setIsProjectPickerOpen] = useState(false);
+  const [isSendingToBudget, setIsSendingToBudget] = useState(false);
   const [savingState, setSavingState] = useState<
     "IDLE" | "SAVING" | "SAVED" | "ERROR"
   >("IDLE");
@@ -75,6 +81,53 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
       setSavingState("ERROR");
     }
   }
+
+  const handleSendToBudget = async (proyectoId: string, nombre: string) => {
+    setIsProjectPickerOpen(false);
+    setIsSendingToBudget(true);
+    try {
+      const detallado: APUDetallado = {
+        id: apu.id,
+        codigo: apu.codigo,
+        descripcion: apu.descripcion,
+        unidad: apu.unidad,
+        cantidad: 1, 
+        materiales: apu.detalles
+          .filter(d => d.recurso.categoria === "MATERIAL")
+          .map(d => ({
+            id: d.id,
+            descripcion: d.recurso.descripcion,
+            unidad: d.recurso.unidad,
+            precioComercial: d.recurso.precioSnapshot,
+            consumo: d.rendimiento * d.factorAjuste,
+          })),
+        manoObra: apu.detalles
+          .filter(d => d.recurso.categoria === "MANO_OBRA")
+          .map(d => ({
+            id: d.id,
+            cargo: d.recurso.descripcion,
+            sueldoDiarioCLP: d.recurso.precioSnapshot,
+            rendimientoHD: d.rendimiento * d.factorAjuste,
+          })),
+        herramientas: apu.detalles
+          .filter(d => d.recurso.categoria === "EQUIPO" || d.recurso.categoria === "SUBCONTRATO")
+          .map(d => ({
+            id: d.id,
+            descripcion: d.recurso.descripcion,
+            precioHerramienta: d.recurso.precioSnapshot,
+            factorDesgaste: d.rendimiento * d.factorAjuste,
+          })),
+      };
+
+      const res = await enviarAPUAPresupuesto(proyectoId, detallado, apu.leyesSocialesPct);
+      toast.success(`APU enviado al presupuesto de "${nombre}" (${res.codigoAsignado})`);
+    } catch (err) {
+      console.error(err);
+      toast.error("Error al enviar el APU al presupuesto.");
+    } finally {
+      setIsSendingToBudget(false);
+    }
+  };
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const handleUpdateHeader = (field: keyof APU, value: any) => {
@@ -194,99 +247,101 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
               No hay recursos en esta categoría.
             </div>
           ) : (
-            <table className="w-full text-left">
-              <thead
-                className="bg-[var(--bg-base)] text-[10px] uppercase font-bold tracking-[0.2em] text-[var(--text-secondary)] border-b border-[var(--border-subtle)]"
-              >
-                <tr>
-                  <th className="px-6 py-4 w-1/3">Recurso (Snapshot)</th>
-                  <th className="px-6 py-4 text-center">Unidad</th>
-                  <th className="px-6 py-4 text-right">Rendimiento</th>
-                  <th className="px-6 py-4 text-right">Ajuste (%)</th>
-                  <th className="px-6 py-4 text-right">P. Unitario</th>
-                  <th className="px-6 py-4 text-right">Subtotal</th>
-                  <th className="px-6 py-4 text-center w-16"></th>
-                </tr>
-              </thead>
-              <tbody className="bg-[var(--bg-surface)] divide-y divide-[var(--border-subtle)]">
-                {items.map((detail) => (
-                  <tr
-                    key={detail.id}
-                    style={{ borderBottom: "1px solid var(--border-subtle)" }}
-                    onMouseEnter={(e) =>
-                      (e.currentTarget.style.background = "var(--bg-elevated)")
-                    }
-                    onMouseLeave={(e) =>
-                      (e.currentTarget.style.background = "transparent")
-                    }
-                  >
-                    <td className="px-6 py-4">
-                      <p className="font-bold text-[13px] text-[var(--text-primary)] mb-1">{detail.recurso.descripcion}</p>
-                      <p className="text-[11px] font-mono text-[var(--text-muted)] bg-[var(--bg-base)] inline-block px-1.5 py-0.5 rounded">{detail.recurso.codigo}</p>
-                    </td>
-                    <td className="px-6 py-4 text-center">
-                      <span className="text-[11px] font-medium text-[var(--text-secondary)] bg-[var(--bg-base)] px-2 py-1 rounded border border-[var(--border-default)]">
-                        {detail.recurso.unidad}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.0001"
-                        value={detail.rendimiento}
-                        onChange={(e) =>
-                          handleUpdateDetail(
-                            detail.id,
-                            "rendimiento",
-                            Number(e.target.value),
-                          )
-                        }
-                        className="w-24 text-right px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 transition-shadow bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[13px] font-bold text-[var(--text-primary)] shadow-inner"
-                      />
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <input
-                        type="number"
-                        min="0"
-                        step="1"
-                        value={Math.round((detail.factorAjuste - 1) * 100)}
-                        onChange={(e) => {
-                          const val = Number(e.target.value);
-                          handleUpdateDetail(
-                            detail.id,
-                            "factorAjuste",
-                            1 + val / 100,
-                          );
-                        }}
-                        className="w-20 text-right px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 transition-shadow bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[13px] font-bold text-[var(--text-primary)] shadow-inner"
-                      />
-                    </td>
-                    <td className="px-6 py-4 text-right text-[13px] font-medium text-[var(--text-secondary)]">
-                      ${detail.recurso.precioSnapshot.toLocaleString("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </td>
-                    <td className="px-6 py-4 text-right text-[14px] font-black tracking-tight text-[var(--text-primary)]">
-                      ${detail.subtotal.toLocaleString("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </td>
-                    <td className="px-4 py-2 text-center">
-                      <button
-                        onClick={() => handleDeleteDetail(detail.id)}
-                        className="p-1 transition-colors rounded"
-                        style={{ color: "var(--text-muted)" }}
-                        onMouseEnter={(e) =>
-                          (e.currentTarget.style.color = "#ef4444")
-                        }
-                        onMouseLeave={(e) =>
-                          (e.currentTarget.style.color = "var(--text-muted)")
-                        }
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </td>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead
+                  className="bg-[var(--bg-base)] text-[10px] uppercase font-bold tracking-[0.2em] text-[var(--text-secondary)] border-b border-[var(--border-subtle)]"
+                >
+                  <tr>
+                    <th className="px-6 py-4 w-1/3">Recurso (Snapshot)</th>
+                    <th className="px-6 py-4 text-center">Unidad</th>
+                    <th className="px-6 py-4 text-right">Rendimiento</th>
+                    <th className="px-6 py-4 text-right">Ajuste (%)</th>
+                    <th className="px-6 py-4 text-right">P. Unitario</th>
+                    <th className="px-6 py-4 text-right">Subtotal</th>
+                    <th className="px-6 py-4 text-center w-16"></th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="bg-[var(--bg-surface)] divide-y divide-[var(--border-subtle)]">
+                  {items.map((detail) => (
+                    <tr
+                      key={detail.id}
+                      style={{ borderBottom: "1px solid var(--border-subtle)" }}
+                      onMouseEnter={(e) =>
+                        (e.currentTarget.style.background = "var(--bg-elevated)")
+                      }
+                      onMouseLeave={(e) =>
+                        (e.currentTarget.style.background = "transparent")
+                      }
+                    >
+                      <td className="px-6 py-4">
+                        <p className="font-bold text-[13px] text-[var(--text-primary)] mb-1">{detail.recurso.descripcion}</p>
+                        <p className="text-[11px] font-mono text-[var(--text-muted)] bg-[var(--bg-base)] inline-block px-1.5 py-0.5 rounded">{detail.recurso.codigo}</p>
+                      </td>
+                      <td className="px-6 py-4 text-center">
+                        <span className="text-[11px] font-medium text-[var(--text-secondary)] bg-[var(--bg-base)] px-2 py-1 rounded border border-[var(--border-default)]">
+                          {detail.recurso.unidad}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.0001"
+                          value={detail.rendimiento}
+                          onChange={(e) =>
+                            handleUpdateDetail(
+                              detail.id,
+                              "rendimiento",
+                              Number(e.target.value),
+                            )
+                          }
+                          className="w-24 text-right px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 transition-shadow bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[13px] font-bold text-[var(--text-primary)] shadow-inner"
+                        />
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={Math.round((detail.factorAjuste - 1) * 100)}
+                          onChange={(e) => {
+                            const val = Number(e.target.value);
+                            handleUpdateDetail(
+                              detail.id,
+                              "factorAjuste",
+                              1 + val / 100,
+                            );
+                          }}
+                          className="w-20 text-right px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 transition-shadow bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[13px] font-bold text-[var(--text-primary)] shadow-inner"
+                        />
+                      </td>
+                      <td className="px-6 py-4 text-right text-[13px] font-medium text-[var(--text-secondary)]">
+                        ${detail.recurso.precioSnapshot.toLocaleString("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </td>
+                      <td className="px-6 py-4 text-right text-[14px] font-black tracking-tight text-[var(--text-primary)]">
+                        ${detail.subtotal.toLocaleString("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </td>
+                      <td className="px-4 py-2 text-center">
+                        <button
+                          onClick={() => handleDeleteDetail(detail.id)}
+                          className="p-1 transition-colors rounded"
+                          style={{ color: "var(--text-muted)" }}
+                          onMouseEnter={(e) =>
+                            (e.currentTarget.style.color = "#ef4444")
+                          }
+                          onMouseLeave={(e) =>
+                            (e.currentTarget.style.color = "var(--text-muted)")
+                          }
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       </div>
@@ -349,13 +404,23 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
         </div>
 
         <div className="flex justify-between items-center mt-6 pt-6 border-t border-[var(--border-subtle)]/50">
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="text-[12px] px-5 py-2.5 rounded-full flex items-center gap-2 transition-all font-bold shadow-sm bg-[var(--primary)]/10 text-[var(--primary)] border border-[var(--primary)]/20 hover:bg-[var(--primary)]/20 hover:shadow-md hover:-translate-y-0.5"
-          >
-            <Plus className="w-4 h-4" />
-            Inyectar Recurso desde Catálogo
-          </button>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="text-[12px] px-5 py-2.5 rounded-full flex items-center gap-2 transition-all font-bold shadow-sm bg-[var(--primary)]/10 text-[var(--primary)] border border-[var(--primary)]/20 hover:bg-[var(--primary)]/20 hover:shadow-md hover:-translate-y-0.5"
+            >
+              <Plus className="w-4 h-4" />
+              Inyectar Recurso desde Catálogo
+            </button>
+            <button
+              onClick={() => setIsProjectPickerOpen(true)}
+              disabled={isSendingToBudget}
+              className="text-[12px] px-5 py-2.5 rounded-full flex items-center gap-2 transition-all font-bold shadow-sm bg-orange-500/10 text-orange-600 border border-orange-500/20 hover:bg-orange-500/20 hover:shadow-md hover:-translate-y-0.5 disabled:opacity-50"
+            >
+              {isSendingToBudget ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+              Enviar al Presupuesto Maestro
+            </button>
+          </div>
 
           <div className="flex items-center gap-4 bg-[var(--bg-elevated)] px-4 py-2 rounded-full border border-[var(--border-subtle)] shadow-inner">
             <div className="text-[11px] font-bold uppercase tracking-wider flex items-center gap-2 min-w-[150px] justify-end text-[var(--text-muted)]">
@@ -422,6 +487,11 @@ export default function APUCanvas({ initialApu }: APUCanvasProps) {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSelect={handleAddResource}
+      />
+      <ProjectPickerModal
+        isOpen={isProjectPickerOpen}
+        onClose={() => setIsProjectPickerOpen(false)}
+        onSelect={handleSendToBudget}
       />
     </div>
   );

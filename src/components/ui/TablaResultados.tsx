@@ -96,154 +96,156 @@ export const TablaResultados: React.FC<TablaResultadosProps> = ({
 
       {/* Tabla */}
       <div style={{ overflowX: "auto" }}>
-        <table
-          style={{ width: "100%", borderCollapse: "collapse", fontSize: fs }}
-        >
-          <thead>
-            <tr
-              style={{
-                background: DS.colors.primary,
-                color: "#ffffff",
-              }}
-            >
-              <th
+        <div className="overflow-x-auto">
+          <table
+            style={{ width: "100%", borderCollapse: "collapse", fontSize: fs }}
+          >
+            <thead>
+              <tr
                 style={{
-                  ...thStyle,
-                  paddingTop: 11,
-                  paddingBottom: 11,
-                  paddingLeft: 20,
-                  width: "34%",
+                  background: DS.colors.primary,
+                  color: "#ffffff",
                 }}
               >
-                Parámetro / Descripción
-              </th>
-              <th style={{ ...thStyle, width: "16%" }}>Valor Calculado</th>
-              <th style={{ ...thStyle, width: "16%" }}>Límite / Exigencia</th>
-              <th style={{ ...thStyle, width: "22%" }}>Referencia Normativa</th>
-              <th style={{ ...thStyle, textAlign: "center", width: "12%" }}>
-                Estado
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {resultados.map((res, idx) => {
-              const isEven = idx % 2 === 0;
-              return (
-                <tr
-                  key={idx}
+                <th
                   style={{
-                    background: isEven ? "#ffffff" : DS.colors.surfaceAlt,
-                    borderBottom: `1px solid ${DS.colors.borderLight}`,
-                    transition: "background 0.15s",
+                    ...thStyle,
+                    paddingTop: 11,
+                    paddingBottom: 11,
+                    paddingLeft: 20,
+                    width: "34%",
                   }}
                 >
-                  {/* Descripción */}
-                  <td
+                  Parámetro / Descripción
+                </th>
+                <th style={{ ...thStyle, width: "16%" }}>Valor Calculado</th>
+                <th style={{ ...thStyle, width: "16%" }}>Límite / Exigencia</th>
+                <th style={{ ...thStyle, width: "22%" }}>Referencia Normativa</th>
+                <th style={{ ...thStyle, textAlign: "center", width: "12%" }}>
+                  Estado
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {resultados.map((res, idx) => {
+                const isEven = idx % 2 === 0;
+                return (
+                  <tr
+                    key={idx}
                     style={{
-                      padding: `${py} ${px} ${py} 20px`,
-                      color: DS.colors.text,
-                      fontWeight: 500,
-                      lineHeight: 1.5,
-                      verticalAlign: "top",
+                      background: isEven ? "#ffffff" : DS.colors.surfaceAlt,
+                      borderBottom: `1px solid ${DS.colors.borderLight}`,
+                      transition: "background 0.15s",
                     }}
                   >
-                    {res.descripcion}
-                    {res.nota && (
-                      <div
-                        style={{
-                          marginTop: 3,
-                          fontSize: 10,
-                          color: DS.colors.textFaint,
-                          fontStyle: "italic",
-                        }}
-                      >
-                        {res.nota}
-                      </div>
-                    )}
-                  </td>
-
-                  {/* Valor Calculado */}
-                  <td
-                    style={{
-                      padding: `${py} ${px}`,
-                      fontFamily: DS.fonts.mono,
-                      fontWeight: 700,
-                      fontSize: fs,
-                      color: DS.colors.textSecondary,
-                      verticalAlign: "top",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {res.valorCalculado}
-                    {res.unidad && (
-                      <span
-                        style={{
-                          fontWeight: 400,
-                          color: DS.colors.textMuted,
-                          fontSize: fs - 1,
-                          marginLeft: 4,
-                        }}
-                      >
-                        {res.unidad}
-                      </span>
-                    )}
-                  </td>
-
-                  {/* Límite */}
-                  <td
-                    style={{
-                      padding: `${py} ${px}`,
-                      fontFamily: DS.fonts.mono,
-                      fontSize: fs,
-                      color: DS.colors.textMuted,
-                      verticalAlign: "top",
-                    }}
-                  >
-                    {res.limiteNormativo === "N/A" ? (
-                      <span
-                        style={{ color: DS.colors.textFaint, fontSize: fs - 1 }}
-                      >
-                        Informativo
-                      </span>
-                    ) : (
-                      res.limiteNormativo
-                    )}
-                  </td>
-
-                  {/* Normativa */}
-                  <td
-                    style={{
-                      padding: `${py} ${px}`,
-                      fontSize: 10,
-                      color: DS.colors.textMuted,
-                      verticalAlign: "top",
-                      lineHeight: 1.5,
-                    }}
-                  >
-                    {res.normativa}
-                  </td>
-
-                  {/* Estado */}
-                  <td
-                    style={{
-                      padding: `${py} ${px}`,
-                      textAlign: "center",
-                      verticalAlign: "top",
-                    }}
-                  >
-                    {res.limiteNormativo === "N/A" ? (
-                      <EstadoBadge variant="info" />
-                    ) : res.cumple ? (
-                      <EstadoBadge variant="success" />
-                    ) : (
-                      <EstadoBadge variant="danger" />
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                    {/* Descripción */}
+                    <td
+                      style={{
+                        padding: `${py} ${px} ${py} 20px`,
+                        color: DS.colors.text,
+                        fontWeight: 500,
+                        lineHeight: 1.5,
+                        verticalAlign: "top",
+                      }}
+                    >
+                      {res.descripcion}
+                      {res.nota && (
+                        <div
+                          style={{
+                            marginTop: 3,
+                            fontSize: 10,
+                            color: DS.colors.textFaint,
+                            fontStyle: "italic",
+                          }}
+                        >
+                          {res.nota}
+                        </div>
+                      )}
+                    </td>
+  
+                    {/* Valor Calculado */}
+                    <td
+                      style={{
+                        padding: `${py} ${px}`,
+                        fontFamily: DS.fonts.mono,
+                        fontWeight: 700,
+                        fontSize: fs,
+                        color: DS.colors.textSecondary,
+                        verticalAlign: "top",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {res.valorCalculado}
+                      {res.unidad && (
+                        <span
+                          style={{
+                            fontWeight: 400,
+                            color: DS.colors.textMuted,
+                            fontSize: fs - 1,
+                            marginLeft: 4,
+                          }}
+                        >
+                          {res.unidad}
+                        </span>
+                      )}
+                    </td>
+  
+                    {/* Límite */}
+                    <td
+                      style={{
+                        padding: `${py} ${px}`,
+                        fontFamily: DS.fonts.mono,
+                        fontSize: fs,
+                        color: DS.colors.textMuted,
+                        verticalAlign: "top",
+                      }}
+                    >
+                      {res.limiteNormativo === "N/A" ? (
+                        <span
+                          style={{ color: DS.colors.textFaint, fontSize: fs - 1 }}
+                        >
+                          Informativo
+                        </span>
+                      ) : (
+                        res.limiteNormativo
+                      )}
+                    </td>
+  
+                    {/* Normativa */}
+                    <td
+                      style={{
+                        padding: `${py} ${px}`,
+                        fontSize: 10,
+                        color: DS.colors.textMuted,
+                        verticalAlign: "top",
+                        lineHeight: 1.5,
+                      }}
+                    >
+                      {res.normativa}
+                    </td>
+  
+                    {/* Estado */}
+                    <td
+                      style={{
+                        padding: `${py} ${px}`,
+                        textAlign: "center",
+                        verticalAlign: "top",
+                      }}
+                    >
+                      {res.limiteNormativo === "N/A" ? (
+                        <EstadoBadge variant="info" />
+                      ) : res.cumple ? (
+                        <EstadoBadge variant="success" />
+                      ) : (
+                        <EstadoBadge variant="danger" />
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* Resumen de verificación */}

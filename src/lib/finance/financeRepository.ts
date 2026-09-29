@@ -1,4 +1,4 @@
-import { db } from "@/lib/firebaseAdmin";
+import { adminDb } from "@/lib/firebaseAdmin";
 
 export class FinanceRepository {
   private readonly collectionName = "invoices";
@@ -12,22 +12,23 @@ export class FinanceRepository {
   }
 
   async getInvoices() {
-    const snapshot = await db
+    const snapshot = await adminDb()
       .collection(this.collectionName)
       .where("organizationId", "==", this.organizationId)
       .orderBy("createdAt", "desc")
       .get();
 
-    return snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    return snapshot.docs.map((doc: FirebaseFirestore.QueryDocumentSnapshot) => ({ id: doc.id, ...doc.data() }));
   }
 
-  async createInvoice(data: any) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  async createInvoice(data: Record<string, unknown>) {
     const newDoc = {
       ...data,
       organizationId: this.organizationId,
       createdAt: new Date(),
     };
-    const docRef = await db.collection(this.collectionName).add(newDoc);
+    const docRef = await adminDb().collection(this.collectionName).add(newDoc);
     return { id: docRef.id, ...newDoc };
   }
 }

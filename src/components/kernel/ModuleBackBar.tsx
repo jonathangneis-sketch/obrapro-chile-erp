@@ -27,9 +27,6 @@ export function ModuleBackBar({
   if (!pathname.startsWith(root + "/")) return null; // índice u otra ruta
   if (skip.some((s) => pathname.includes(s))) return null;
 
-  return (
-    <div className="w-full max-w-[1400px] mx-auto px-4 md:px-8 pt-6 pb-1">
-      <BackLink href={root} label={`Volver a ${label}`} />
-    </div>
-  );
+  // Eliminado para evitar redundancia con GlobalBreadcrumbs (solicitado por usuario)
+  return null;
 }

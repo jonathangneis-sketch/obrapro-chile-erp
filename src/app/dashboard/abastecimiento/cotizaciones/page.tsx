@@ -686,72 +686,74 @@ function ModalRegistrarOferta({
                 overflow: "hidden",
               }}
             >
-              <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                <thead>
-                  <tr style={{ background: "var(--bg-subtle)" }}>
-                    {["Material", "Cant.", "Precio unitario", "No disp."].map((h) => (
-                      <th
-                        key={h}
-                        style={{
-                          ...celdaSt,
-                          textAlign: "left",
-                          fontSize: 11,
-                          color: "var(--text-secondary)",
-                        }}
-                      >
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {solicitud.items.map((item) => {
-                    const l = lineas[item.id];
-                    const off = !!l?.noDisponible;
-                    return (
-                      <tr key={item.id} style={{ opacity: off ? 0.45 : 1 }}>
-                        <td style={{ ...celdaSt, whiteSpace: "normal", color: "var(--text-primary)" }}>
-                          {item.descripcion}
-                          <span style={{ color: "var(--text-muted)" }}>
-                            {" "}
-                            ({item.cantidad} {item.unidad})
-                          </span>
-                        </td>
-                        <td style={celdaSt}>
-                          <input
-                            type="number"
-                            min={0}
-                            disabled={off}
-                            value={l?.cantidad ?? ""}
-                            onChange={(e) => setLinea(item.id, { cantidad: e.target.value })}
-                            style={{ ...inputSt, width: 90 }}
-                          />
-                        </td>
-                        <td style={celdaSt}>
-                          <input
-                            type="number"
-                            min={0}
-                            disabled={off}
-                            value={l?.precio ?? ""}
-                            onChange={(e) => setLinea(item.id, { precio: e.target.value })}
-                            placeholder="0"
-                            style={{ ...inputSt, width: 130 }}
-                          />
-                        </td>
-                        <td style={{ ...celdaSt, textAlign: "center" }}>
-                          <input
-                            type="checkbox"
-                            checked={off}
-                            onChange={(e) =>
-                              setLinea(item.id, { noDisponible: e.target.checked })
-                            }
-                          />
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              <div className="overflow-x-auto">
+                <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                  <thead>
+                    <tr style={{ background: "var(--bg-subtle)" }}>
+                      {["Material", "Cant.", "Precio unitario", "No disp."].map((h) => (
+                        <th
+                          key={h}
+                          style={{
+                            ...celdaSt,
+                            textAlign: "left",
+                            fontSize: 11,
+                            color: "var(--text-secondary)",
+                          }}
+                        >
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {solicitud.items.map((item) => {
+                      const l = lineas[item.id];
+                      const off = !!l?.noDisponible;
+                      return (
+                        <tr key={item.id} style={{ opacity: off ? 0.45 : 1 }}>
+                          <td style={{ ...celdaSt, whiteSpace: "normal", color: "var(--text-primary)" }}>
+                            {item.descripcion}
+                            <span style={{ color: "var(--text-muted)" }}>
+                              {" "}
+                              ({item.cantidad} {item.unidad})
+                            </span>
+                          </td>
+                          <td style={celdaSt}>
+                            <input
+                              type="number"
+                              min={0}
+                              disabled={off}
+                              value={l?.cantidad ?? ""}
+                              onChange={(e) => setLinea(item.id, { cantidad: e.target.value })}
+                              style={{ ...inputSt, width: 90 }}
+                            />
+                          </td>
+                          <td style={celdaSt}>
+                            <input
+                              type="number"
+                              min={0}
+                              disabled={off}
+                              value={l?.precio ?? ""}
+                              onChange={(e) => setLinea(item.id, { precio: e.target.value })}
+                              placeholder="0"
+                              style={{ ...inputSt, width: 130 }}
+                            />
+                          </td>
+                          <td style={{ ...celdaSt, textAlign: "center" }}>
+                            <input
+                              type="checkbox"
+                              checked={off}
+                              onChange={(e) =>
+                                setLinea(item.id, { noDisponible: e.target.checked })
+                              }
+                            />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
             <p style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>
               Marcar &quot;no disponible&quot; excluye la línea del total y deja
@@ -1215,119 +1217,156 @@ function CuadroComparativo({
 
       {/* Tabla comparativa: filas = atributos, columnas = proveedores */}
       <div style={{ overflowX: "auto", border: "1px solid var(--border-default)", borderRadius: 10 }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 520 }}>
-          <thead>
-            <tr>
-              <th
-                style={{
-                  ...celdaSt,
-                  textAlign: "left",
-                  background: "var(--bg-subtle)",
-                  color: "var(--text-secondary)",
-                  fontSize: 11,
-                  minWidth: 190,
-                }}
-              >
-                Concepto
-              </th>
-              {resultado.ranking.map((o, idx) => {
-                const esRecomendada =
-                  resultado.recomendada?.proveedorId === o.proveedorId;
-                return (
-                  <th
-                    key={o.proveedorId}
-                    style={{
-                      ...celdaSt,
-                      textAlign: "left",
-                      minWidth: 190,
-                      background: esRecomendada
-                        ? `color-mix(in srgb, ${COLOR_OK} 12%, var(--bg-subtle))`
-                        : "var(--bg-subtle)",
-                      borderTop: esRecomendada ? `2px solid ${COLOR_OK}` : undefined,
-                      borderLeft: esRecomendada ? `2px solid ${COLOR_OK}` : undefined,
-                      borderRight: esRecomendada ? `2px solid ${COLOR_OK}` : undefined,
-                    }}
-                  >
-                    <div
+        <div className="overflow-x-auto">
+          <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 520 }}>
+            <thead>
+              <tr>
+                <th
+                  style={{
+                    ...celdaSt,
+                    textAlign: "left",
+                    background: "var(--bg-subtle)",
+                    color: "var(--text-secondary)",
+                    fontSize: 11,
+                    minWidth: 190,
+                  }}
+                >
+                  Concepto
+                </th>
+                {resultado.ranking.map((o, idx) => {
+                  const esRecomendada =
+                    resultado.recomendada?.proveedorId === o.proveedorId;
+                  return (
+                    <th
+                      key={o.proveedorId}
                       style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 6,
-                        fontSize: 13,
-                        color: "var(--text-primary)",
+                        ...celdaSt,
+                        textAlign: "left",
+                        minWidth: 190,
+                        background: esRecomendada
+                          ? `color-mix(in srgb, ${COLOR_OK} 12%, var(--bg-subtle))`
+                          : "var(--bg-subtle)",
+                        borderTop: esRecomendada ? `2px solid ${COLOR_OK}` : undefined,
+                        borderLeft: esRecomendada ? `2px solid ${COLOR_OK}` : undefined,
+                        borderRight: esRecomendada ? `2px solid ${COLOR_OK}` : undefined,
                       }}
                     >
-                      <span style={{ color: "var(--text-muted)", fontSize: 11 }}>
-                        #{idx + 1}
-                      </span>
-                      {o.proveedorNombre}
-                    </div>
-                    <div style={{ display: "flex", gap: 5, marginTop: 4, flexWrap: "wrap" }}>
-                      {esRecomendada && (
-                        <span
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 4,
-                            fontSize: 10,
-                            fontWeight: 700,
-                            padding: "2px 7px",
-                            borderRadius: 99,
-                            color: COLOR_OK,
-                            border: `1px solid ${COLOR_OK}`,
-                            background: `color-mix(in srgb, ${COLOR_OK} 15%, transparent)`,
-                          }}
-                        >
-                          <Trophy size={10} /> Recomendada
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 6,
+                          fontSize: 13,
+                          color: "var(--text-primary)",
+                        }}
+                      >
+                        <span style={{ color: "var(--text-muted)", fontSize: 11 }}>
+                          #{idx + 1}
                         </span>
-                      )}
-                      {!o.completa && (
-                        <span
-                          style={{
-                            fontSize: 10,
-                            fontWeight: 700,
-                            padding: "2px 7px",
-                            borderRadius: 99,
-                            color: COLOR_ERROR,
-                            border: `1px solid ${COLOR_ERROR}`,
-                            background: `color-mix(in srgb, ${COLOR_ERROR} 12%, transparent)`,
-                          }}
-                        >
-                          Incompleta
-                        </span>
-                      )}
-                      {cotizacion.proveedorAdjudicadoId === o.proveedorId && (
-                        <span
-                          style={{
-                            fontSize: 10,
-                            fontWeight: 700,
-                            padding: "2px 7px",
-                            borderRadius: 99,
-                            color: "var(--primary)",
-                            border: "1px solid var(--primary)",
-                          }}
-                        >
-                          Adjudicada
-                        </span>
-                      )}
-                    </div>
-                  </th>
-                );
-              })}
-            </tr>
-          </thead>
-          <tbody>
-            {filas.map((fila) => (
-              <tr key={fila.label}>
+                        {o.proveedorNombre}
+                      </div>
+                      <div style={{ display: "flex", gap: 5, marginTop: 4, flexWrap: "wrap" }}>
+                        {esRecomendada && (
+                          <span
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 4,
+                              fontSize: 10,
+                              fontWeight: 700,
+                              padding: "2px 7px",
+                              borderRadius: 99,
+                              color: COLOR_OK,
+                              border: `1px solid ${COLOR_OK}`,
+                              background: `color-mix(in srgb, ${COLOR_OK} 15%, transparent)`,
+                            }}
+                          >
+                            <Trophy size={10} /> Recomendada
+                          </span>
+                        )}
+                        {!o.completa && (
+                          <span
+                            style={{
+                              fontSize: 10,
+                              fontWeight: 700,
+                              padding: "2px 7px",
+                              borderRadius: 99,
+                              color: COLOR_ERROR,
+                              border: `1px solid ${COLOR_ERROR}`,
+                              background: `color-mix(in srgb, ${COLOR_ERROR} 12%, transparent)`,
+                            }}
+                          >
+                            Incompleta
+                          </span>
+                        )}
+                        {cotizacion.proveedorAdjudicadoId === o.proveedorId && (
+                          <span
+                            style={{
+                              fontSize: 10,
+                              fontWeight: 700,
+                              padding: "2px 7px",
+                              borderRadius: 99,
+                              color: "var(--primary)",
+                              border: "1px solid var(--primary)",
+                            }}
+                          >
+                            Adjudicada
+                          </span>
+                        )}
+                      </div>
+                    </th>
+                  );
+                })}
+              </tr>
+            </thead>
+            <tbody>
+              {filas.map((fila) => (
+                <tr key={fila.label}>
+                  <td
+                    style={{
+                      ...celdaSt,
+                      color: "var(--text-secondary)",
+                      background: "var(--bg-elevated)",
+                      fontWeight: 600,
+                    }}
+                  >
+                    {fila.label}
+                  </td>
+                  {resultado.ranking.map((o) => {
+                    const esRecomendada =
+                      resultado.recomendada?.proveedorId === o.proveedorId;
+                    return (
+                      <td
+                        key={o.proveedorId}
+                        style={{
+                          ...celdaSt,
+                          color: "var(--text-secondary)",
+                          background: esRecomendada
+                            ? `color-mix(in srgb, ${COLOR_OK} 7%, transparent)`
+                            : "transparent",
+                          borderLeft: esRecomendada ? `2px solid ${COLOR_OK}` : undefined,
+                          borderRight: esRecomendada ? `2px solid ${COLOR_OK}` : undefined,
+                        }}
+                      >
+                        {fila.valor(o)}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+  
+              {/* Acción por oferta */}
+              <tr>
                 <td
                   style={{
                     ...celdaSt,
                     color: "var(--text-secondary)",
                     background: "var(--bg-elevated)",
                     fontWeight: 600,
+                    borderBottom: "none",
                   }}
                 >
-                  {fila.label}
+                  Decisión
                 </td>
                 {resultado.ranking.map((o) => {
                   const esRecomendada =
@@ -1337,7 +1376,7 @@ function CuadroComparativo({
                       key={o.proveedorId}
                       style={{
                         ...celdaSt,
-                        color: "var(--text-secondary)",
+                        borderBottom: "none",
                         background: esRecomendada
                           ? `color-mix(in srgb, ${COLOR_OK} 7%, transparent)`
                           : "transparent",
@@ -1345,62 +1384,27 @@ function CuadroComparativo({
                         borderRight: esRecomendada ? `2px solid ${COLOR_OK}` : undefined,
                       }}
                     >
-                      {fila.valor(o)}
+                      <button
+                        type="button"
+                        disabled={!puedeEscribir || cerrada}
+                        onClick={() => onAdjudicar(o)}
+                        style={{
+                          ...(esRecomendada ? btnPrimSt : btnSecSt),
+                          padding: "6px 10px",
+                          fontSize: 12,
+                          opacity: !puedeEscribir || cerrada ? 0.5 : 1,
+                          cursor: !puedeEscribir || cerrada ? "not-allowed" : "pointer",
+                        }}
+                      >
+                        <Gavel size={12} /> Adjudicar
+                      </button>
                     </td>
                   );
                 })}
               </tr>
-            ))}
-
-            {/* Acción por oferta */}
-            <tr>
-              <td
-                style={{
-                  ...celdaSt,
-                  color: "var(--text-secondary)",
-                  background: "var(--bg-elevated)",
-                  fontWeight: 600,
-                  borderBottom: "none",
-                }}
-              >
-                Decisión
-              </td>
-              {resultado.ranking.map((o) => {
-                const esRecomendada =
-                  resultado.recomendada?.proveedorId === o.proveedorId;
-                return (
-                  <td
-                    key={o.proveedorId}
-                    style={{
-                      ...celdaSt,
-                      borderBottom: "none",
-                      background: esRecomendada
-                        ? `color-mix(in srgb, ${COLOR_OK} 7%, transparent)`
-                        : "transparent",
-                      borderLeft: esRecomendada ? `2px solid ${COLOR_OK}` : undefined,
-                      borderRight: esRecomendada ? `2px solid ${COLOR_OK}` : undefined,
-                    }}
-                  >
-                    <button
-                      type="button"
-                      disabled={!puedeEscribir || cerrada}
-                      onClick={() => onAdjudicar(o)}
-                      style={{
-                        ...(esRecomendada ? btnPrimSt : btnSecSt),
-                        padding: "6px 10px",
-                        fontSize: 12,
-                        opacity: !puedeEscribir || cerrada ? 0.5 : 1,
-                        cursor: !puedeEscribir || cerrada ? "not-allowed" : "pointer",
-                      }}
-                    >
-                      <Gavel size={12} /> Adjudicar
-                    </button>
-                  </td>
-                );
-              })}
-            </tr>
-          </tbody>
-        </table>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* Justificación auto-generada: es lo que hace auditable la decisión */}

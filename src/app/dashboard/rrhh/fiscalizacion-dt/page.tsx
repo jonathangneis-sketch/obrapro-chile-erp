@@ -529,38 +529,40 @@ export default function FiscalizacionDTPage() {
             {contratos.length === 0 ? (
               <p className="text-[13px] text-[var(--text-muted)] text-center py-8">No hay contratos registrados.</p>
             ) : (
-              <table className="w-full text-left">
-                <thead className="sticky top-0 bg-[var(--bg-surface)]">
-                  <tr className="border-b border-[var(--border-subtle)]">
-                    <th className="pb-2 text-[10px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-muted)]">Trabajador</th>
-                    <th className="pb-2 text-[10px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-muted)]">Inicio</th>
-                    <th className="pb-2 text-right text-[10px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-muted)]">XML</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border-subtle)]">
-                  {contratos.map((c) => (
-                    <tr key={c.id} className="hover:bg-[var(--bg-elevated)] transition-colors">
-                      <td className="py-2.5 pr-3">
-                        <div className="text-[12px] font-semibold text-[var(--text-primary)]">{c.trabajadorNombre}</div>
-                        <div className="text-[11px] font-mono text-[var(--text-muted)]">{c.trabajadorRut}</div>
-                      </td>
-                      <td className="py-2.5 text-[12px] font-mono text-[var(--text-secondary)]">
-                        {c.fechaInicio?.toDate?.()?.toLocaleDateString("es-CL") ?? "—"}
-                      </td>
-                      <td className="py-2.5 text-right">
-                        <button
-                          onClick={() => handleExportarContrato(c)}
-                          disabled={!!descargando[c.id]}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--primary)] text-white text-[11px] font-bold hover:bg-blue-700 disabled:opacity-50 transition-colors"
-                        >
-                          {descargando[c.id] ? <Loader2 size={11} className="animate-spin" /> : <FileText size={11} />}
-                          Exportar
-                        </button>
-                      </td>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left">
+                  <thead className="sticky top-0 bg-[var(--bg-surface)]">
+                    <tr className="border-b border-[var(--border-subtle)]">
+                      <th className="pb-2 text-[10px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-muted)]">Trabajador</th>
+                      <th className="pb-2 text-[10px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-muted)]">Inicio</th>
+                      <th className="pb-2 text-right text-[10px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-muted)]">XML</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
+                    {contratos.map((c) => (
+                      <tr key={c.id} className="hover:bg-[var(--bg-elevated)] transition-colors">
+                        <td className="py-2.5 pr-3">
+                          <div className="text-[12px] font-semibold text-[var(--text-primary)]">{c.trabajadorNombre}</div>
+                          <div className="text-[11px] font-mono text-[var(--text-muted)]">{c.trabajadorRut}</div>
+                        </td>
+                        <td className="py-2.5 text-[12px] font-mono text-[var(--text-secondary)]">
+                          {c.fechaInicio?.toDate?.()?.toLocaleDateString("es-CL") ?? "—"}
+                        </td>
+                        <td className="py-2.5 text-right">
+                          <button
+                            onClick={() => handleExportarContrato(c)}
+                            disabled={!!descargando[c.id]}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--primary)] text-white text-[11px] font-bold hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                          >
+                            {descargando[c.id] ? <Loader2 size={11} className="animate-spin" /> : <FileText size={11} />}
+                            Exportar
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </div>
         </SectionCard>
@@ -579,43 +581,45 @@ export default function FiscalizacionDTPage() {
             {finiquitos.length === 0 ? (
               <p className="text-[13px] text-[var(--text-muted)] text-center py-8">No hay finiquitos registrados.</p>
             ) : (
-              <table className="w-full text-left">
-                <thead className="sticky top-0 bg-[var(--bg-surface)]">
-                  <tr className="border-b border-[var(--border-subtle)]">
-                    <th className="pb-2 text-[10px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-muted)]">Trabajador</th>
-                    <th className="pb-2 text-[10px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-muted)]">Término</th>
-                    <th className="pb-2 text-right text-[10px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-muted)]">XML</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border-subtle)]">
-                  {finiquitos.map((f) => {
-                    const tr = trabajadores[f.trabajadorId];
-                    return (
-                      <tr key={f.id} className="hover:bg-[var(--bg-elevated)] transition-colors">
-                        <td className="py-2.5 pr-3">
-                          <div className="text-[12px] font-semibold text-[var(--text-primary)]">
-                            {tr ? `${tr.nombres} ${tr.apellidos}` : f.trabajadorId}
-                          </div>
-                          <div className="text-[11px] font-mono text-[var(--text-muted)]">{tr?.rut ?? "—"}</div>
-                        </td>
-                        <td className="py-2.5 text-[12px] font-mono text-[var(--text-secondary)]">
-                          {f.fechaTermino?.toDate?.()?.toLocaleDateString("es-CL") ?? "—"}
-                        </td>
-                        <td className="py-2.5 text-right">
-                          <button
-                            onClick={() => handleExportarFiniquito(f)}
-                            disabled={!!descargando[f.id]}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500 text-white text-[11px] font-bold hover:bg-amber-600 disabled:opacity-50 transition-colors"
-                          >
-                            {descargando[f.id] ? <Loader2 size={11} className="animate-spin" /> : <Download size={11} />}
-                            Exportar
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left">
+                  <thead className="sticky top-0 bg-[var(--bg-surface)]">
+                    <tr className="border-b border-[var(--border-subtle)]">
+                      <th className="pb-2 text-[10px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-muted)]">Trabajador</th>
+                      <th className="pb-2 text-[10px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-muted)]">Término</th>
+                      <th className="pb-2 text-right text-[10px] font-extrabold uppercase tracking-[0.15em] text-[var(--text-muted)]">XML</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
+                    {finiquitos.map((f) => {
+                      const tr = trabajadores[f.trabajadorId];
+                      return (
+                        <tr key={f.id} className="hover:bg-[var(--bg-elevated)] transition-colors">
+                          <td className="py-2.5 pr-3">
+                            <div className="text-[12px] font-semibold text-[var(--text-primary)]">
+                              {tr ? `${tr.nombres} ${tr.apellidos}` : f.trabajadorId}
+                            </div>
+                            <div className="text-[11px] font-mono text-[var(--text-muted)]">{tr?.rut ?? "—"}</div>
+                          </td>
+                          <td className="py-2.5 text-[12px] font-mono text-[var(--text-secondary)]">
+                            {f.fechaTermino?.toDate?.()?.toLocaleDateString("es-CL") ?? "—"}
+                          </td>
+                          <td className="py-2.5 text-right">
+                            <button
+                              onClick={() => handleExportarFiniquito(f)}
+                              disabled={!!descargando[f.id]}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500 text-white text-[11px] font-bold hover:bg-amber-600 disabled:opacity-50 transition-colors"
+                            >
+                              {descargando[f.id] ? <Loader2 size={11} className="animate-spin" /> : <Download size={11} />}
+                              Exportar
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             )}
           </div>
         </SectionCard>

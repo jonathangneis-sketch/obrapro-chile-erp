@@ -8,7 +8,7 @@
  *  2. Sincronizacion con Firestore cuando el usuario esta autenticado.
  *  3. No causa FOUC: el script inline en layout.tsx aplica el tema en el DOM
  *     antes del primer paint; este Provider se sincroniza con ese valor.
- *  4. Escucha cambios en prefers-color-scheme para usuarios sin preferencia guardada.
+ *  4. Sin preferencia guardada aplica DEFAULT_THEME (no sigue el modo del SO).
  */
 "use client";
 
@@ -28,7 +28,6 @@ import {
   THEME_STORAGE_KEY,
   getThemeDefinition,
   applyThemeToDOM,
-  readThemeFromStorage,
   isValidThemeId,
   resolveInitialTheme,
 } from "./_definitions";
@@ -110,22 +109,11 @@ export function ThemeProvider({ children, uid = null }: ThemeProviderProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uid]);
 
-  // Escuchar cambios en prefers-color-scheme del sistema (solo si no hay preferencia guardada)
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const handler = (e: MediaQueryListEvent) => {
-      const hasStoredPreference = !!readThemeFromStorage();
-      if (!hasStoredPreference) {
-        const newTheme: ThemeId = e.matches
-          ? DEFAULT_THEME
-          : "light-enterprise";
-        applyThemeToDOM(newTheme);
-        setThemeState(newTheme);
-      }
-    };
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  }, []);
+  // Sin preferencia guardada se usa SIEMPRE el tema oficial (DEFAULT_THEME),
+  // sin seguir el modo claro/oscuro del sistema operativo. Antes, un sistema
+  // oscuro aterrizaba en "graphite" y uno claro en "light-enterprise" (azul
+  // marino): ningún usuario nuevo veía el diseño oficial. Los temas oscuros
+  // siguen disponibles como elección explícita en el selector.
 
   const setTheme = useCallback(
     (id: ThemeId) => {

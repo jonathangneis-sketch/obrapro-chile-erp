@@ -617,190 +617,192 @@ export default function IperTab({
                   overflow: "hidden",
                 }}
               >
-                <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                  <thead>
-                    <tr style={{ background: "var(--bg-elevated)" }}>
-                      {[
-                        "Tarea / Peligro",
-                        "Riesgo",
-                        "P",
-                        "C",
-                        "NR",
-                        "Clasificación",
-                        "Control",
-                        "Estado",
-                        "",
-                      ].map((h) => (
-                        <th
-                          key={h}
-                          style={{
-                            padding: "10px 12px",
-                            textAlign: "left",
-                            fontSize: "10px",
-                            fontWeight: 700,
-                            color: "var(--text-muted)",
-                            textTransform: "uppercase",
-                            letterSpacing: "0.05em",
-                            borderBottom: "1px solid var(--border-default)",
-                          }}
-                        >
-                          {h}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {iperConNivel.map((item, idx) => (
-                      <tr
-                        key={item.id}
-                        style={{
-                          borderBottom:
-                            idx < iperConNivel.length - 1
-                              ? "1px solid var(--border-subtle)"
-                              : "none",
-                          opacity: item.estado === "cerrado" ? 0.55 : 1,
-                        }}
-                      >
-                        <td style={{ padding: "10px 12px" }}>
-                          <div style={{ fontSize: "12px", fontWeight: 600 }}>
-                            {item.tarea}
-                          </div>
-                          <div
+                <div className="overflow-x-auto">
+                  <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                    <thead>
+                      <tr style={{ background: "var(--bg-elevated)" }}>
+                        {[
+                          "Tarea / Peligro",
+                          "Riesgo",
+                          "P",
+                          "C",
+                          "NR",
+                          "Clasificación",
+                          "Control",
+                          "Estado",
+                          "",
+                        ].map((h) => (
+                          <th
+                            key={h}
                             style={{
+                              padding: "10px 12px",
+                              textAlign: "left",
                               fontSize: "10px",
+                              fontWeight: 700,
                               color: "var(--text-muted)",
+                              textTransform: "uppercase",
+                              letterSpacing: "0.05em",
+                              borderBottom: "1px solid var(--border-default)",
                             }}
                           >
-                            {item.peligro}
-                          </div>
-                        </td>
-                        <td
+                            {h}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {iperConNivel.map((item, idx) => (
+                        <tr
+                          key={item.id}
                           style={{
-                            padding: "10px 12px",
-                            fontSize: "11px",
-                            color: "var(--text-secondary)",
-                            maxWidth: 140,
+                            borderBottom:
+                              idx < iperConNivel.length - 1
+                                ? "1px solid var(--border-subtle)"
+                                : "none",
+                            opacity: item.estado === "cerrado" ? 0.55 : 1,
                           }}
                         >
-                          {item.riesgo}
-                        </td>
-                        <td
-                          style={{ padding: "10px 12px", textAlign: "center" }}
-                        >
-                          <span
+                          <td style={{ padding: "10px 12px" }}>
+                            <div style={{ fontSize: "12px", fontWeight: 600 }}>
+                              {item.tarea}
+                            </div>
+                            <div
+                              style={{
+                                fontSize: "10px",
+                                color: "var(--text-muted)",
+                              }}
+                            >
+                              {item.peligro}
+                            </div>
+                          </td>
+                          <td
                             style={{
-                              fontFamily: "var(--font-mono, monospace)",
-                              fontWeight: 700,
-                              fontSize: "13px",
-                            }}
-                          >
-                            {item.probabilidad}
-                          </span>
-                        </td>
-                        <td
-                          style={{ padding: "10px 12px", textAlign: "center" }}
-                        >
-                          <span
-                            style={{
-                              fontFamily: "var(--font-mono, monospace)",
-                              fontWeight: 700,
-                              fontSize: "13px",
-                            }}
-                          >
-                            {item.consecuencia}
-                          </span>
-                        </td>
-                        <td
-                          style={{ padding: "10px 12px", textAlign: "center" }}
-                        >
-                          <span
-                            style={{
-                              fontFamily: "var(--font-mono, monospace)",
-                              fontWeight: 800,
-                              fontSize: "16px",
-                              color: item.resultado.color,
-                            }}
-                          >
-                            {item.resultado.nivelRiesgo}
-                          </span>
-                        </td>
-                        <td style={{ padding: "10px 12px" }}>
-                          <ClasifBadge
-                            clasificacion={labelClasificacion(
-                              item.resultado.clasificacion,
-                            )}
-                            color={item.resultado.color}
-                          />
-                        </td>
-                        <td
-                          style={{
-                            padding: "10px 12px",
-                            fontSize: "10px",
-                            color: "var(--text-secondary)",
-                            maxWidth: 180,
-                          }}
-                        >
-                          {item.medidasControl}
-                        </td>
-                        <td style={{ padding: "10px 12px" }}>
-                          <select
-                            value={item.estado}
-                            onChange={(e) =>
-                              cambiarEstadoIPER(
-                                item.id,
-                                e.target.value as IPERItem["estado"],
-                              )
-                            }
-                            style={{
-                              background: "var(--bg-elevated)",
-                              border: "1px solid var(--border-default)",
-                              borderRadius: 5,
-                              padding: "4px 8px",
+                              padding: "10px 12px",
                               fontSize: "11px",
-                              color: "var(--text-primary)",
-                              cursor: "pointer",
+                              color: "var(--text-secondary)",
+                              maxWidth: 140,
                             }}
                           >
-                            <option value="pendiente">Pendiente</option>
-                            <option value="en_proceso">En proceso</option>
-                            <option value="cerrado">Cerrado</option>
-                          </select>
-                        </td>
-                        <td style={{ padding: "10px 12px" }}>
-                          <button
-                            onClick={() => eliminarIPER(item.id)}
+                            {item.riesgo}
+                          </td>
+                          <td
+                            style={{ padding: "10px 12px", textAlign: "center" }}
+                          >
+                            <span
+                              style={{
+                                fontFamily: "var(--font-mono, monospace)",
+                                fontWeight: 700,
+                                fontSize: "13px",
+                              }}
+                            >
+                              {item.probabilidad}
+                            </span>
+                          </td>
+                          <td
+                            style={{ padding: "10px 12px", textAlign: "center" }}
+                          >
+                            <span
+                              style={{
+                                fontFamily: "var(--font-mono, monospace)",
+                                fontWeight: 700,
+                                fontSize: "13px",
+                              }}
+                            >
+                              {item.consecuencia}
+                            </span>
+                          </td>
+                          <td
+                            style={{ padding: "10px 12px", textAlign: "center" }}
+                          >
+                            <span
+                              style={{
+                                fontFamily: "var(--font-mono, monospace)",
+                                fontWeight: 800,
+                                fontSize: "16px",
+                                color: item.resultado.color,
+                              }}
+                            >
+                              {item.resultado.nivelRiesgo}
+                            </span>
+                          </td>
+                          <td style={{ padding: "10px 12px" }}>
+                            <ClasifBadge
+                              clasificacion={labelClasificacion(
+                                item.resultado.clasificacion,
+                              )}
+                              color={item.resultado.color}
+                            />
+                          </td>
+                          <td
                             style={{
-                              background: "transparent",
-                              border: "none",
-                              cursor: "pointer",
-                              color: "var(--text-muted)",
-                              padding: 4,
-                              display: "flex",
+                              padding: "10px 12px",
+                              fontSize: "10px",
+                              color: "var(--text-secondary)",
+                              maxWidth: 180,
                             }}
                           >
-                            <Trash2 size={13} />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                    {iperItems.length === 0 && (
-                      <tr>
-                        <td
-                          colSpan={9}
-                          style={{
-                            padding: "32px",
-                            textAlign: "center",
-                            color: "var(--text-muted)",
-                            fontSize: "13px",
-                          }}
-                        >
-                          Sin ítems IPER registrados. Agrega el primer peligro
-                          identificado.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
+                            {item.medidasControl}
+                          </td>
+                          <td style={{ padding: "10px 12px" }}>
+                            <select
+                              value={item.estado}
+                              onChange={(e) =>
+                                cambiarEstadoIPER(
+                                  item.id,
+                                  e.target.value as IPERItem["estado"],
+                                )
+                              }
+                              style={{
+                                background: "var(--bg-elevated)",
+                                border: "1px solid var(--border-default)",
+                                borderRadius: 5,
+                                padding: "4px 8px",
+                                fontSize: "11px",
+                                color: "var(--text-primary)",
+                                cursor: "pointer",
+                              }}
+                            >
+                              <option value="pendiente">Pendiente</option>
+                              <option value="en_proceso">En proceso</option>
+                              <option value="cerrado">Cerrado</option>
+                            </select>
+                          </td>
+                          <td style={{ padding: "10px 12px" }}>
+                            <button
+                              onClick={() => eliminarIPER(item.id)}
+                              style={{
+                                background: "transparent",
+                                border: "none",
+                                cursor: "pointer",
+                                color: "var(--text-muted)",
+                                padding: 4,
+                                display: "flex",
+                              }}
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                      {iperItems.length === 0 && (
+                        <tr>
+                          <td
+                            colSpan={9}
+                            style={{
+                              padding: "32px",
+                              textAlign: "center",
+                              color: "var(--text-muted)",
+                              fontSize: "13px",
+                            }}
+                          >
+                            Sin ítems IPER registrados. Agrega el primer peligro
+                            identificado.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </motion.div>
 );

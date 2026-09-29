@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { Calendar as CalendarIcon, CheckCircle2, XCircle, Clock, Save, FileText, BriefcaseMedical, Baby, Palmtree, RefreshCw, AlertTriangle } from "lucide-react";
+import { Calendar as CalendarIcon, CheckCircle2, XCircle, FileText, RefreshCw, AlertTriangle, InfoIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useProyectoActivo } from "@/hooks/useProyectoActivo";
 import { rrhhDocumentosApplicationService as RRHHDocumentosService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { motion, AnimatePresence } from "framer-motion";
+import { B2BHeader, B2BButton, B2BTable, B2BTableHeader, B2BTableBody, B2BTableRow } from "@/components/b2b";
 
 export default function VacacionesPage() {
   const { proyectoId } = useProyectoActivo();
@@ -65,8 +66,8 @@ export default function VacacionesPage() {
     if (!proyectoId) return;
     
     confirmAction(
-      "Aprobar Solicitud",
-      "¿Seguro que deseas aprobar esta solicitud? Se descontarán los días del saldo del trabajador.",
+      "APROBAR SOLICITUD",
+      "¿SEGURO QUE DESEAS APROBAR ESTA SOLICITUD? SE DESCONTARÁN LOS DÍAS DEL SALDO DEL TRABAJADOR.",
       async () => {
         try {
           const { auth } = await import("@/lib/firebase");
@@ -98,241 +99,197 @@ export default function VacacionesPage() {
 
   const handleRechazar = async (id: string) => {
     if (!proyectoId) return;
-
     confirmAction(
-      "Rechazar Solicitud",
-      "¿Seguro que deseas RECHAZAR esta solicitud?",
+      "RECHAZAR SOLICITUD",
+      "¿ESTÁS SEGURO DE RECHAZAR ESTA SOLICITUD?",
       async () => {
         try {
-          await RRHHDocumentosService.actualizarEstadoVacaciones(id, "Rechazado");
-          toast.error("Solicitud rechazada.");
-          cargarSolicitudes(); 
-        } catch (error) {
+          const { auth } = await import("@/lib/firebase");
+          const user = auth.currentUser;
+          if (!user) throw new Error("No autenticado");
+          const token = await user.getIdToken();
+
+          const res = await fetch(`/api/rrhh/vacaciones/${id}/rechazar`, {
+            method: "POST",
+            headers: {
+              "Authorization": `Bearer ${token}`,
+              "Content-Type": "application/json"
+            }
+          });
+          
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Error al rechazar");
+
+          toast.success("Solicitud rechazada.");
+          cargarSolicitudes();
+        } catch (error: any) {
           console.error(error);
-          toast.error("Error al rechazar la solicitud.");
+          toast.error(error.message || "Error al rechazar la solicitud.");
         }
       },
       "reject"
     );
   };
 
-  const getTipoIcon = (tipo: string) => {
-    const t = tipo?.toLowerCase() || "";
-    if (t.includes("vacaciones") || t.includes("feriado legal")) return <Palmtree size={18} className="text-emerald-500" />;
-    if (t.includes("fallecimiento") || t.includes("médico") || t.includes("enfermedad")) return <BriefcaseMedical size={18} className="text-zinc-500" />;
-    if (t.includes("goce")) return <Clock size={18} className="text-amber-500" />;
-    if (t.includes("nacimiento")) return <Baby size={18} className="text-blue-500" />;
-    return <FileText size={18} className="text-indigo-500" />;
-  };
-
-  const enVacaciones = solicitudes.filter(s => s.estado === "Aprobado" || s.estado === "Aprobada").length;
+  const enVacaciones = solicitudes.filter(s => s.estado === "Aprobado").length;
   const pendientes = solicitudes.filter(s => s.estado === "Pendiente").length;
 
+  const getTipoLabel = (tipo: string) => {
+    switch(tipo) {
+      case "licencia": return "LICENCIA MÉDICA";
+      case "permiso_sin_goce": return "PERMISO SIN GOCE";
+      case "permiso_con_goce": return "PERMISO CON GOCE";
+      default: return "FERIADO LEGAL";
+    }
+  };
+
   return (
-    <div 
-      className="min-h-screen p-4 md:p-8 font-sans transition-colors duration-200"
-      style={{ backgroundColor: 'var(--bg-surface)' }}
-    >
+    <div className="min-h-screen bg-gray-50 text-[#050505] pb-24">
       <motion.div 
-        className="max-w-7xl mx-auto space-y-6"
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3 }}
+        className="max-w-7xl mx-auto px-4 sm:px-6 pt-10"
       >
-        
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="px-3 py-1 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-400 text-xs font-bold rounded-full border border-emerald-200 dark:border-emerald-800">
-                Art. 67 (Código del Trabajo)
-              </span>
-            </div>
-            <h1 className="text-3xl font-black tracking-tight" style={{ color: 'var(--text-primary)' }}>
-              Vacaciones y Permisos
-            </h1>
-            <p className="mt-1" style={{ color: 'var(--text-secondary)' }}>
-              Gestión de Feriado Legal (15 días hábiles al año) y Permisos Especiales de los trabajadores.
-            </p>
-          </div>
-          
-          <div className="flex items-center gap-3">
-            <button 
-              onClick={cargarSolicitudes}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl shadow-sm transition-colors border"
-              style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-color)', color: 'var(--text-primary)' }}
-            >
-              <RefreshCw size={18} className={cargando ? "animate-spin" : ""} />
-            </button>
-            <button 
-              onClick={() => setModalOpen(true)}
-              className="flex items-center gap-2 px-6 py-2.5 font-bold rounded-xl shadow-sm transition-transform"
-              style={{ backgroundColor: 'var(--text-primary)', color: 'var(--bg-surface)' }}
-            >
-              <CalendarIcon size={18} />
-              Nueva Solicitud
-            </button>
-          </div>
-        </div>
+        <B2BHeader 
+          title="VACACIONES Y PERMISOS" 
+          subtitle="GESTIÓN DE FERIADO LEGAL Y PERMISOS ESPECIALES DE LOS TRABAJADORES."
+          className="mb-8"
+        >
+          <B2BButton variant="outline" onClick={cargarSolicitudes} icon={RefreshCw}>
+            {cargando ? "ACTUALIZANDO" : "ACTUALIZAR"}
+          </B2BButton>
+          <B2BButton onClick={() => setModalOpen(true)} icon={CalendarIcon}>
+            NUEVA SOLICITUD
+          </B2BButton>
+        </B2BHeader>
 
         {/* KPIs */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div 
-            className="p-5 rounded-2xl border shadow-sm flex flex-col"
-            style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-color)' }}
-          >
-            <span className="text-sm font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--text-secondary)' }}>Trabajadores Aprobados</span>
-            <span className="text-3xl font-black text-emerald-600 dark:text-emerald-400">{enVacaciones}</span>
-            <span className="text-xs mt-2" style={{ color: 'var(--text-secondary)' }}>Histórico de aprobados</span>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-0 border-t border-l border-[#050505] bg-white mb-8">
+          <div className="border-r border-b border-[#050505] p-6">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-gray-500 mb-2 block">TRABAJADORES APROBADOS</span>
+            <span className="text-3xl font-mono font-black text-[#050505]">{enVacaciones}</span>
+            <span className="text-[10px] font-mono text-gray-500 mt-2 block uppercase">HISTÓRICO DE APROBADOS</span>
           </div>
-          <div 
-            className="p-5 rounded-2xl border shadow-sm flex flex-col"
-            style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-color)' }}
-          >
-            <span className="text-sm font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--text-secondary)' }}>Solicitudes Pendientes</span>
-            <span className="text-3xl font-black text-amber-600 dark:text-amber-400">{pendientes}</span>
-            <span className="text-xs mt-2" style={{ color: 'var(--text-secondary)' }}>Esperando revisión de RRHH</span>
+          <div className="border-r border-b border-[#050505] p-6">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-gray-500 mb-2 block">SOLICITUDES PENDIENTES</span>
+            <span className="text-3xl font-mono font-black text-[#050505]">{pendientes}</span>
+            <span className="text-[10px] font-mono text-gray-500 mt-2 block uppercase">ESPERANDO REVISIÓN DE RRHH</span>
           </div>
-          <div 
-            className="p-5 rounded-2xl border shadow-sm flex flex-col md:col-span-2 justify-center"
-            style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-color)' }}
-          >
+          <div className="md:col-span-2 border-r border-b border-[#050505] p-6 flex flex-col justify-center">
             <div className="flex items-start gap-4">
-              <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-xl text-blue-600 dark:text-blue-400">
-                <FileText size={24} />
+              <div className="p-3 bg-gray-50 border border-[#050505] text-[#050505]">
+                <FileText size={20} />
               </div>
               <div>
-                <h4 className="font-bold" style={{ color: 'var(--text-primary)' }}>Alerta de Feriado Progresivo</h4>
-                <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>Revisa periódicamente el saldo de los trabajadores para evitar que acumulen más de 2 períodos de vacaciones (30 días). Según la DT, se debe acordar su uso para evitar contingencias.</p>
+                <h4 className="text-[11px] font-mono font-bold text-[#050505] uppercase tracking-widest">ALERTA DE FERIADO PROGRESIVO</h4>
+                <p className="text-[10px] font-mono mt-1 text-gray-500 uppercase">Revisa periódicamente el saldo de los trabajadores para evitar que acumulen más de 2 períodos de vacaciones (30 días). Según la DT, se debe acordar su uso.</p>
               </div>
             </div>
           </div>
         </div>
 
         {/* Tabla Solicitudes */}
-        <div 
-          className="border rounded-2xl shadow-sm overflow-hidden"
-          style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-color)' }}
-        >
-          <div 
-            className="p-5 border-b"
-            style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-color)' }}
-          >
-            <h2 className="font-bold" style={{ color: 'var(--text-primary)' }}>Bandeja de Solicitudes</h2>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b" style={{ borderColor: 'var(--border-color)' }}>
-                  <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>Trabajador</th>
-                  <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>Tipo de Permiso</th>
-                  <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-center" style={{ color: 'var(--text-secondary)' }}>Días</th>
-                  <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-center" style={{ color: 'var(--text-secondary)' }}>Fechas</th>
-                  <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>Observaciones</th>
-                  <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-center" style={{ color: 'var(--text-secondary)' }}>Estado</th>
-                  <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-right" style={{ color: 'var(--text-secondary)' }}>Acciones</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y" style={{ borderColor: 'var(--border-color)' }}>
-                {cargando ? (
-                  <tr>
-                    <td colSpan={7} className="px-6 py-12 text-center font-medium" style={{ color: 'var(--text-secondary)' }}>Cargando solicitudes...</td>
-                  </tr>
-                ) : solicitudes.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="px-6 py-12 text-center font-medium" style={{ color: 'var(--text-secondary)' }}>No hay solicitudes registradas.</td>
-                  </tr>
-                ) : (
-                  solicitudes.map((s) => (
-                    <tr key={s.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/20 transition-colors">
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <p className="font-bold" style={{ color: 'var(--text-primary)' }}>{s.trabajadorNombre}</p>
-                        <p className="text-xs font-mono" style={{ color: 'var(--text-secondary)' }}>{s.trabajadorRut}</p>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="flex items-center gap-2">
-                          {getTipoIcon(s.tipo)}
-                          <span className="font-medium" style={{ color: 'var(--text-primary)' }}>{s.tipo || "Feriado Legal (Vacaciones)"}</span>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 text-center font-black whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>
-                        {s.diasHabiles || s.dias}
-                      </td>
-                      <td className="px-6 py-4 text-center whitespace-nowrap">
-                        <p className="text-sm font-mono" style={{ color: 'var(--text-secondary)' }}>
-                          {typeof s.fechaInicio === "string" ? s.fechaInicio : s.fechaInicio?.toDate ? s.fechaInicio.toDate().toLocaleDateString("es-CL") : "-"}
-                        </p>
-                        <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                          al {typeof s.fechaFin === "string" ? s.fechaFin : s.fechaFin?.toDate ? s.fechaFin.toDate().toLocaleDateString("es-CL") : "-"}
-                        </p>
-                      </td>
-                      <td className="px-6 py-4">
-                        <p className="text-sm line-clamp-2 max-w-xs" style={{ color: 'var(--text-secondary)' }} title={s.observaciones}>
-                          {s.observaciones || "-"}
-                        </p>
-                      </td>
-                      <td className="px-6 py-4 text-center whitespace-nowrap">
-                        {s.estado === "Pendiente" && <span className="px-3 py-1 bg-amber-100 text-amber-800 text-xs font-bold rounded-full dark:bg-amber-900/30 dark:text-amber-400">Pendiente</span>}
-                        {s.estado === "Aprobado" && <span className="px-3 py-1 bg-emerald-100 text-emerald-800 text-xs font-bold rounded-full dark:bg-emerald-900/30 dark:text-emerald-400">Aprobado</span>}
-                        {s.estado === "Rechazado" && <span className="px-3 py-1 bg-red-100 text-red-800 text-xs font-bold rounded-full dark:bg-red-900/30 dark:text-red-400">Rechazado</span>}
-                      </td>
-                      <td className="px-6 py-4 text-right whitespace-nowrap">
-                        {s.estado === "Pendiente" ? (
-                          <div className="flex items-center justify-end gap-2">
-                            <button onClick={() => handleRechazar(s.id)} className="p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl transition-colors" title="Rechazar">
-                              <XCircle size={20} />
-                            </button>
-                            <button onClick={() => handleAprobar(s.id)} className="p-2 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 rounded-xl transition-colors" title="Aprobar Permiso">
-                              <CheckCircle2 size={20} />
-                            </button>
-                          </div>
-                        ) : (
-                          <span className="text-xs font-bold" style={{ color: 'var(--text-secondary)' }}>Procesado</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+        <div className="mb-6">
+          <h2 className="text-[11px] font-mono font-bold uppercase tracking-widest text-[#050505] mb-4">BANDEJA DE SOLICITUDES</h2>
+          <B2BTable>
+            <B2BTableHeader>
+              <div className="col-span-3">TRABAJADOR</div>
+              <div className="col-span-2">TIPO DE PERMISO</div>
+              <div className="col-span-1 text-center">DÍAS</div>
+              <div className="col-span-2 text-center">FECHAS</div>
+              <div className="col-span-2">OBSERVACIONES</div>
+              <div className="col-span-1 text-center">ESTADO</div>
+              <div className="col-span-1 text-right">ACCIONES</div>
+            </B2BTableHeader>
+            
+            <B2BTableBody>
+              {cargando ? (
+                <div className="p-12 text-center text-[11px] font-mono text-gray-500 uppercase tracking-widest">CARGANDO SOLICITUDES...</div>
+              ) : solicitudes.length === 0 ? (
+                <div className="p-12 text-center text-[11px] font-mono text-gray-500 uppercase tracking-widest">NO HAY SOLICITUDES REGISTRADAS.</div>
+              ) : (
+                solicitudes.map((s) => (
+                  <B2BTableRow key={s.id} className="grid-cols-12 items-center">
+                    <div className="col-span-12 lg:col-span-3">
+                      <p className="text-[12px] font-mono font-bold text-[#050505] uppercase truncate">{s.trabajadorNombre}</p>
+                      <p className="text-[10px] font-mono text-gray-500 uppercase">{s.trabajadorRut}</p>
+                    </div>
+                    <div className="col-span-12 lg:col-span-2">
+                      <span className="text-[10px] font-mono font-bold text-[#050505] uppercase">{getTipoLabel(s.tipo)}</span>
+                    </div>
+                    <div className="col-span-12 lg:col-span-1 lg:text-center text-[11px] font-mono font-bold text-[#050505]">
+                      {s.diasHabiles || s.dias}
+                    </div>
+                    <div className="col-span-12 lg:col-span-2 lg:text-center">
+                      <p className="text-[10px] font-mono text-[#050505] uppercase">
+                        {typeof s.fechaInicio === "string" ? s.fechaInicio : s.fechaInicio?.toDate ? s.fechaInicio.toDate().toLocaleDateString("es-CL") : "-"}
+                      </p>
+                      <p className="text-[9px] font-mono text-gray-500 uppercase">
+                        AL {typeof s.fechaFin === "string" ? s.fechaFin : s.fechaFin?.toDate ? s.fechaFin.toDate().toLocaleDateString("es-CL") : "-"}
+                      </p>
+                    </div>
+                    <div className="col-span-12 lg:col-span-2">
+                      <p className="text-[10px] font-mono text-gray-500 uppercase line-clamp-2" title={s.observaciones}>
+                        {s.observaciones || "-"}
+                      </p>
+                    </div>
+                    <div className="col-span-12 lg:col-span-1 lg:text-center">
+                      {s.estado === "Pendiente" && <span className="px-2 py-1 bg-white border border-[#050505] text-[#050505] text-[9px] font-mono font-bold uppercase tracking-widest">PENDIENTE</span>}
+                      {s.estado === "Aprobado" && <span className="px-2 py-1 bg-[#050505] text-white text-[9px] font-mono font-bold uppercase tracking-widest border border-[#050505]">APROBADO</span>}
+                      {s.estado === "Rechazado" && <span className="px-2 py-1 bg-gray-100 text-gray-500 text-[9px] font-mono font-bold uppercase tracking-widest border border-gray-300">RECHAZADO</span>}
+                    </div>
+                    <div className="col-span-12 lg:col-span-1 lg:text-right flex items-center justify-end gap-2">
+                      {s.estado === "Pendiente" ? (
+                        <>
+                          <button onClick={() => handleRechazar(s.id)} className="p-1.5 border border-[#050505] text-[#050505] hover:bg-gray-100 transition-colors" title="RECHAZAR">
+                            <XCircle size={16} />
+                          </button>
+                          <button onClick={() => handleAprobar(s.id)} className="p-1.5 border border-[#050505] bg-[#050505] text-white hover:bg-gray-800 transition-colors" title="APROBAR PERMISO">
+                            <CheckCircle2 size={16} />
+                          </button>
+                        </>
+                      ) : (
+                        <span className="text-[9px] font-mono font-bold text-gray-400 uppercase tracking-widest">PROCESADO</span>
+                      )}
+                    </div>
+                  </B2BTableRow>
+                ))
+              )}
+            </B2BTableBody>
+          </B2BTable>
         </div>
 
-        {/* Modal Nueva Solicitud (Administrativa) */}
+        {/* Modal Nueva Solicitud */}
         <AnimatePresence>
           {modalOpen && (
-            <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="fixed inset-0 z-50 bg-white/80 backdrop-blur-sm flex items-center justify-center p-4">
               <motion.div 
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                className="w-full max-w-lg rounded-[2rem] shadow-2xl overflow-hidden flex flex-col border"
-                style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-color)' }}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 20 }}
+                className="w-full max-w-lg bg-white border border-[#050505] shadow-2xl flex flex-col rounded-none"
               >
-                <div className="p-6 border-b flex items-center justify-between" style={{ borderColor: 'var(--border-color)' }}>
-                  <h3 className="text-xl font-bold" style={{ color: 'var(--text-primary)' }}>Nueva Solicitud</h3>
-                  <button onClick={() => setModalOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-full transition-colors" style={{ backgroundColor: 'var(--bg-surface)', color: 'var(--text-secondary)' }}>
-                    ×
+                <div className="p-6 border-b border-[#050505] flex items-center justify-between bg-gray-50">
+                  <h3 className="text-[13px] font-mono font-black text-[#050505] uppercase tracking-widest">NUEVA SOLICITUD</h3>
+                  <button onClick={() => setModalOpen(false)} className="text-[#050505] hover:text-gray-500">
+                    <XCircle size={20} />
                   </button>
                 </div>
                 
-                <div className="p-6 text-center">
-                  <div className="w-16 h-16 bg-blue-50 dark:bg-blue-900/20 text-blue-500 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <InfoIcon size={24} />
+                <div className="p-8 text-center">
+                  <div className="w-16 h-16 border border-[#050505] bg-gray-50 text-[#050505] flex items-center justify-center mx-auto mb-6">
+                    <AlertTriangle size={24} />
                   </div>
-                  <h4 className="text-lg font-bold mb-2" style={{ color: 'var(--text-primary)' }}>Ingreso por Portal</h4>
-                  <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-                    Las solicitudes ahora deben ser ingresadas por el propio trabajador desde su <strong>Portal del Trabajador</strong>. Esto asegura que la firma y el registro queden debidamente documentados.
+                  <h4 className="text-[13px] font-mono font-bold mb-3 text-[#050505] uppercase tracking-widest">INGRESO POR PORTAL</h4>
+                  <p className="text-[11px] font-mono text-gray-500 uppercase leading-relaxed">
+                    LAS SOLICITUDES AHORA DEBEN SER INGRESADAS POR EL PROPIO TRABAJADOR DESDE SU <strong>PORTAL DEL TRABAJADOR</strong>. ESTO ASEGURA QUE LA FIRMA Y EL REGISTRO QUEDEN DEBIDAMENTE DOCUMENTADOS EN LA PLATAFORMA.
                   </p>
                 </div>
 
-                <div className="p-6 border-t flex justify-end" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-color)' }}>
-                  <button 
-                    onClick={() => setModalOpen(false)}
-                    className="px-6 py-2.5 bg-blue-600 text-white font-bold rounded-xl shadow-sm hover:bg-blue-700 transition-colors w-full"
-                  >
-                    Entendido
-                  </button>
+                <div className="p-6 border-t border-[#050505] flex justify-end bg-gray-50">
+                  <B2BButton onClick={() => setModalOpen(false)} className="w-full">
+                    ENTENDIDO
+                  </B2BButton>
                 </div>
               </motion.div>
             </div>
@@ -342,45 +299,36 @@ export default function VacacionesPage() {
         {/* Modal de Confirmación */}
         <AnimatePresence>
           {confirmDialog.isOpen && (
-            <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="fixed inset-0 z-50 bg-white/80 backdrop-blur-sm flex items-center justify-center p-4">
               <motion.div 
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                className="w-full max-w-sm rounded-[2rem] shadow-2xl overflow-hidden flex flex-col border"
-                style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-color)' }}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 20 }}
+                className="w-full max-w-sm bg-white border border-[#050505] shadow-2xl flex flex-col rounded-none"
               >
-                <div className="p-6 text-center flex flex-col items-center">
-                  <div className={`w-12 h-12 rounded-full flex items-center justify-center mb-4 ${
-                    confirmDialog.type === 'approve' 
-                      ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30' 
-                      : 'bg-red-100 text-red-600 dark:bg-red-900/30'
+                <div className="p-8 text-center flex flex-col items-center">
+                  <div className={`w-12 h-12 border border-[#050505] flex items-center justify-center mb-6 ${
+                    confirmDialog.type === 'approve' ? 'bg-gray-50 text-[#050505]' : 'bg-[#050505] text-white'
                   }`}>
-                    <AlertTriangle size={24} />
+                    <AlertTriangle size={20} />
                   </div>
-                  <h3 className="text-xl font-bold mb-2" style={{ color: 'var(--text-primary)' }}>{confirmDialog.title}</h3>
-                  <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{confirmDialog.message}</p>
+                  <h3 className="text-[13px] font-mono font-black mb-3 text-[#050505] uppercase tracking-widest">{confirmDialog.title}</h3>
+                  <p className="text-[10px] font-mono text-gray-500 uppercase leading-relaxed">{confirmDialog.message}</p>
                 </div>
 
-                <div className="p-6 border-t flex gap-3" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-color)' }}>
-                  <button 
-                    onClick={() => setConfirmDialog(prev => ({ ...prev, isOpen: false }))}
-                    className="flex-1 px-4 py-2.5 font-bold rounded-xl border transition-colors"
-                    style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-color)', color: 'var(--text-primary)' }}
-                  >
-                    Cancelar
-                  </button>
-                  <button 
+                <div className="p-6 border-t border-[#050505] flex gap-4 bg-gray-50">
+                  <B2BButton variant="outline" onClick={() => setConfirmDialog(prev => ({ ...prev, isOpen: false }))} className="flex-1">
+                    CANCELAR
+                  </B2BButton>
+                  <B2BButton 
                     onClick={async () => {
                       await confirmDialog.action();
                       setConfirmDialog(prev => ({ ...prev, isOpen: false }));
                     }}
-                    className={`flex-1 px-4 py-2.5 text-white font-bold rounded-xl shadow-sm transition-colors ${
-                      confirmDialog.type === 'approve' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-600 hover:bg-red-700'
-                    }`}
+                    className="flex-1"
                   >
-                    Confirmar
-                  </button>
+                    CONFIRMAR
+                  </B2BButton>
                 </div>
               </motion.div>
             </div>
@@ -389,13 +337,5 @@ export default function VacacionesPage() {
 
       </motion.div>
     </div>
-  );
-}
-
-function InfoIcon(props: any) {
-  return (
-    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
-    </svg>
   );
 }

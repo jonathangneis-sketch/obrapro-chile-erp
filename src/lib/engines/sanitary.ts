@@ -84,6 +84,8 @@ export interface SegmentAuditResult {
   qmpLmin: number;
   qmpLs: number;
   velocidadMs: number;
+  perdidaCargaTramoMca: number;
+  presionResidualMca: number;
   diametroCalculadoMm: number;
   diametroComercialMm: number;
   isValid: boolean;
@@ -100,11 +102,23 @@ export interface NetworkAuditResult {
 }
 
 export class SanitaryEngine {
-  // RIDAA Formula for QMP in L/min based on UEH
+  // RIDAA Formula for QMP in L/min based on UEH + NCh2485 Excepciones
   public static calculateQMP(ueh: number): number {
     if (ueh <= 0) return 0;
-    // Common RIDAA approximation: QMP = 1.7391 * UEH^0.6891
+    
+    // Common RIDAA approximation: QMP = 1.7391 * UEH^0.6891 (returns L/min)
     return 1.7391 * Math.pow(ueh, 0.6891);
+  }
+
+  // Pérdida en Medidor (MAP)
+  public static calcularPerdidaMedidor(qmpLmin: number, qmdLmin: number, diametroMedidorMm: number = 19): number {
+    const qmpLseg = qmpLmin / 60;
+    const qmdLseg = qmdLmin / 60;
+    
+    if (diametroMedidorMm === 13) {
+      return 0.035 * Math.pow(qmpLseg, 2) + 0.015 * qmdLseg;
+    }
+    return 0.008 * Math.pow(qmpLseg, 2) + 0.005 * qmdLseg;
   }
 
   // Medidor sugerido MAP
@@ -139,14 +153,32 @@ export class SanitaryEngine {
     type: SanitaryNetworkType,
     segments: SanitarySegment[],
   ): NetworkAuditResult {
-    const currentTotalUeh = 0;
     const segmentsAudit: SegmentAuditResult[] = [];
     let isValid = true;
 
-    // Process from furthest to origin to accumulate UEH, or assume they are given sequentially.
-    // For simplicity, we assume segments are listed such that they accumulate or are independent branches.
-    // Usually, you accumulate UEH. Here we just compute per segment.
+    // Calcular totales primero para sacar el medidor MAP y su pérdida
     let totalUehNetwork = 0;
+    for (const seg of segments) {
+      const art = SANITARY_ARTIFACTS.find((a) => a.id === seg.artefactoId);
+      let uehBase = 0;
+      if (art) {
+        if (type === "AGUA_FRIA") uehBase = art.uehFria;
+        if (type === "AGUA_CALIENTE") uehBase = art.uehCaliente;
+        if (type === "ALCANTARILLADO") uehBase = art.uehAlcantarillado;
+      }
+      totalUehNetwork += (uehBase * seg.cantidad);
+    }
+
+    const maxQmpLmin = this.calculateQMP(totalUehNetwork);
+    const medidorMm = this.calculateMAP(maxQmpLmin);
+    
+    // Asumimos presión matriz base = 15 m.c.a.
+    const presionBaseMatriz = 15.0; 
+    // QMD general asumido para el ejemplo
+    const qmdGeneral = maxQmpLmin * 0.4; 
+    const perdidaMAP = type === "AGUA_FRIA" ? this.calcularPerdidaMedidor(maxQmpLmin, qmdGeneral, medidorMm) : 0;
+    
+    let presionAcumulada = presionBaseMatriz - perdidaMAP;
 
     for (const seg of segments) {
       const art = SANITARY_ARTIFACTS.find((a) => a.id === seg.artefactoId);
@@ -157,7 +189,6 @@ export class SanitaryEngine {
         if (type === "ALCANTARILLADO") uehBase = art.uehAlcantarillado;
       }
       const segUeh = uehBase * seg.cantidad;
-      totalUehNetwork += segUeh;
 
       const qmpLmin = this.calculateQMP(segUeh);
       const qmpLs = qmpLmin / 60;
@@ -197,6 +228,18 @@ export class SanitaryEngine {
         segmentValid = false;
       }
 
+      // Fair-Whipple-Hsiao (J = 0.000695 * Q^1.75 / D^4.75) para agua a presión
+      let perdidaTramo = 0;
+      if (type !== "ALCANTARILLADO") {
+        const j = 0.000695 * (Math.pow(qmpLmin, 1.75) / Math.pow(dMmComercial, 4.75));
+        perdidaTramo = j * (seg.longitudCm / 100);
+        presionAcumulada -= perdidaTramo;
+        if (presionAcumulada < 4.0) {
+          warnings.push(`Presión residual muy baja (${presionAcumulada.toFixed(2)} m.c.a). Mínimo exigido 4 m.c.a.`);
+          segmentValid = false;
+        }
+      }
+
       segmentsAudit.push({
         segmentId: seg.id,
         longitudCm: seg.longitudCm,
@@ -206,6 +249,8 @@ export class SanitaryEngine {
         velocidadMs: actualVelocity,
         diametroCalculadoMm: dMmCalculated,
         diametroComercialMm: dMmComercial,
+        perdidaCargaTramoMca: perdidaTramo,
+        presionResidualMca: type === "ALCANTARILLADO" ? 0 : presionAcumulada,
         isValid: segmentValid,
         warnings,
       });
@@ -213,7 +258,6 @@ export class SanitaryEngine {
       if (!segmentValid) isValid = false;
     }
 
-    const maxQmpLmin = this.calculateQMP(totalUehNetwork);
 
     return {
       networkType: type,

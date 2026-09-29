@@ -1,136 +1,277 @@
-'use client';
-import { cn } from '@/lib/utils';
-import React from 'react';
-import { useDashboardData } from '@/hooks/useDashboardData';
-import { useFinanzasDashboard } from '@/hooks/useFinanzasDashboard';
-import { useAuth } from '@/contexts/AuthContext';
-import { useRiesgosKPIs } from '@/hooks/useRiesgosKPIs';
-import { motion } from 'framer-motion';
+"use client";
+
+/**
+ * OBRAPRO CHILE — Centro de Operaciones
+ *
+ * Consola de operación, no lanzador de menú. La diferencia importa: un
+ * lanzador dice dónde hacer clic, una consola responde las preguntas con que
+ * un jefe de obra abre el día — cuánta gente está en faena, quién no marcó,
+ * qué falta firmar, cuánto hay por cobrar.
+ *
+ * REGLA DE ESTA PANTALLA: ningún panel se dibuja con datos que no existen.
+ * Si un agregado no está disponible, el bloque se oculta. Un número de relleno
+ * en un tablero de gerencia es peor que un espacio vacío, porque nadie
+ * distingue el dato falso del real hasta que toma una decisión con él.
+ * Por eso el panel de asistencia mira `disponible` antes de renderizar, y la
+ * tabla de portafolio no trae las columnas "dotación" y "ejecutado" del
+ * diseño: esos agregados todavía no existen y no se van a simular.
+ */
+
+import React from "react";
+import Link from "next/link";
+import { motion } from "framer-motion";
+import { cn } from "@/lib/utils";
+import { useAuth } from "@/contexts/AuthContext";
+import { useDashboardData } from "@/hooks/useDashboardData";
+import { useFinanzasDashboard } from "@/hooks/useFinanzasDashboard";
+import { useRiesgosKPIs } from "@/hooks/useRiesgosKPIs";
+import { useAsistenciaHoy } from "@/hooks/useAsistenciaHoy";
+import { B2BPanel, B2BSectionTitle, B2BBadge } from "@/components/b2b";
 import {
-  FolderKanban, DollarSign, TrendingUp, AlertTriangle,
-  Building2, ArrowRight, Plus, ArrowUpRight, ShoppingCart,
-  Users, CalendarDays, HardHat, FileText, Loader2,
-  ShieldAlert, ClipboardX,
-} from 'lucide-react';
-import Link from 'next/link';
+  AlertTriangle,
+  ArrowRight,
+  ArrowUpRight,
+  Building2,
+  CalendarDays,
+  ClipboardX,
+  CreditCard,
+  DollarSign,
+  Download,
+  FileText,
+  Box,
+  LayoutGrid,
+  PieChart,
+  HardHat,
+  Loader2,
+  Plus,
+  QrCode,
+  ShieldAlert,
+  ShoppingCart,
+  TrendingUp,
+  UserPlus,
+  Users,
+} from "lucide-react";
 
-// Nuevos widgets Executive "WOW"
-import { HealthStatusWidget } from '@/components/dashboard/HealthStatusWidget';
-import { RRHHSemaphoreWidget } from '@/components/dashboard/RRHHSemaphoreWidget';
-import { EnterpriseExportWidget } from '@/components/dashboard/EnterpriseExportWidget';
-import { FinancialSnapshotWidget } from '@/components/dashboard/FinancialSnapshotWidget';
-import { ComplianceScoreWidget } from '@/components/dashboard/ComplianceScoreWidget';
-import { BentoGrid, BentoGridItem } from "@/components/ui/BentoGrid";
+/* ══════════════════════ Formato ══════════════════════ */
 
+const fmt = (n: number) =>
+  new Intl.NumberFormat("es-CL", {
+    style: "currency",
+    currency: "CLP",
+    maximumFractionDigits: 0,
+  }).format(n);
 
-const fmt  = (n: number) =>
-  new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(n);
+/** Abrevia sobre el millón: un tablero se lee de un vistazo, no se audita. */
 const fmtM = (n: number) => {
-  if (n >= 1_000_000_000) return `$${(n / 1_000_000_000).toFixed(1)}B`;
-  if (n >= 1_000_000)     return `$${(n / 1_000_000).toFixed(1)}M`;
+  if (Math.abs(n) >= 1_000_000_000) return `$${(n / 1_000_000_000).toFixed(1)}B`;
+  if (Math.abs(n) >= 1_000_000) return `$${(n / 1_000_000).toFixed(1)}M`;
   return fmt(n);
 };
 
-// ── KPI Bento (Rediseñado High-End) ──────────────────────────────────────────
+const ESTADO_PROYECTO: Record<string, { texto: string; color: string }> = {
+  ejecucion: { texto: "En ejecución", color: "bg-emerald-600" },
+  licitacion: { texto: "En licitación", color: "bg-[var(--primary)]" },
+  estudio: { texto: "En estudio", color: "bg-slate-400" },
+};
 
-function KPIBento({ label, value, sub, color, icon: Icon }: {
-  label: string; value: string | number; sub: string;
-  color: string; icon: React.ElementType;
+/* ══════════════════════ Piezas ══════════════════════ */
+
+function KPI({
+  etiqueta,
+  valor,
+  unidad,
+  nota,
+  alerta,
+  icono: Icono,
+}: {
+  etiqueta: string;
+  valor: string | number;
+  unidad?: string;
+  nota: string;
+  alerta?: boolean;
+  icono: React.ElementType;
 }) {
   return (
-    <div className="relative bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[2rem] p-6 flex flex-col justify-between gap-6 overflow-hidden transition-all duration-300 hover:shadow-md hover:border-[var(--border-default)] group">
-      {/* Decorative Blur */}
-      <div 
-        className="absolute -top-10 -right-10 w-32 h-32 rounded-full blur-3xl opacity-10 transition-opacity duration-300 group-hover:opacity-20 pointer-events-none"
-        style={{ background: color }}
-      />
-      <div className="flex items-center justify-between relative z-10">
-        <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">
-          {label}
-        </span>
-        <div 
-          className="w-10 h-10 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-105"
-          style={{ background: `${color}10`, color: color }}
+    <div
+      className={cn(
+        "flex flex-col justify-between gap-4 border bg-[var(--bg-surface)] p-5",
+        alerta ? "border-[#F97316]/50" : "border-[var(--border-default)]",
+      )}
+    >
+      <div className="flex items-center gap-3">
+        <div
+          className={cn(
+            "flex h-7 w-7 items-center justify-center border",
+            alerta
+              ? "border-[#F97316] text-[#F97316]"
+              : "border-[var(--border-default)] text-gray-400",
+          )}
         >
-          <Icon size={20} strokeWidth={2} />
+          <Icono size={14} strokeWidth={1.5} />
         </div>
+        <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-gray-500">
+          {etiqueta}
+        </span>
       </div>
-      <div className="relative z-10">
-        <div className="text-[36px] font-black text-[var(--text-primary)] tracking-tighter leading-none mb-1">
-          {value}
+      <div className="mt-2">
+        <div className="flex items-baseline gap-2">
+          <span
+            className={cn(
+              "font-mono text-[28px] font-bold leading-none tracking-tighter",
+              alerta ? "text-[#F97316]" : "text-gray-800",
+            )}
+          >
+            {valor}
+          </span>
+          {unidad && (
+            <span className="font-mono text-[11px] uppercase tracking-widest text-gray-400">
+              {unidad}
+            </span>
+          )}
         </div>
-        <div className="text-[12px] text-[var(--text-secondary)] font-medium">
-          {sub}
+        <div
+          className={cn(
+            "mt-1.5 font-mono text-[11px]",
+            alerta ? "text-[#F97316]" : "text-gray-500",
+          )}
+        >
+          {nota}
         </div>
       </div>
     </div>
   );
 }
 
-// ── Quick Action (Rediseñado Sleek) ──────────────────────────────────────────
-
-function QuickAction({ label, sub, href, icon: Icon, color }: {
-  label: string; sub: string; href: string; icon: React.ElementType; color: string;
+/** Fila del panel "Requieren acción": etiqueta + contador, destacado si hay algo que hacer. */
+function FilaAccion({
+  icono: Icono,
+  etiqueta,
+  cantidad,
+  href,
+}: {
+  icono: React.ElementType;
+  etiqueta: string;
+  cantidad: number;
+  href: string;
 }) {
+  const pendiente = cantidad > 0;
   return (
-    <Link href={href} className="block no-underline group">
-      <div className="bg-[var(--bg-surface)] rounded-2xl p-4 flex items-center gap-4 border border-[var(--border-subtle)] transition-all duration-300 hover:shadow-md hover:border-[var(--border-default)]">
-        <div 
-          className="w-11 h-11 rounded-[14px] shrink-0 flex items-center justify-center transition-transform duration-300 group-hover:scale-105"
-          style={{ background: `${color}10`, color: color }}
-        >
-          <Icon size={20} strokeWidth={2} />
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="text-[13px] font-bold text-[var(--text-primary)] leading-tight mb-0.5 group-hover:text-[var(--accent)] transition-colors">
-            {label}
-          </div>
-          <div className="text-[11px] text-[var(--text-muted)] truncate">{sub}</div>
-        </div>
-        <div className="w-8 h-8 rounded-full flex items-center justify-center bg-[var(--bg-subtle)] text-[var(--text-muted)] group-hover:bg-[var(--accent)] group-hover:text-white transition-colors">
-          <ArrowRight size={14} />
-        </div>
-      </div>
+    <Link
+      href={href}
+      className="group flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5 transition-colors last:border-b-0 hover:bg-gray-50"
+    >
+      <span className="flex items-center gap-3">
+        <Icono
+          size={16}
+          strokeWidth={1.5}
+          className={pendiente ? "text-[#F97316]" : "text-gray-400"}
+        />
+        <span className="text-[13px] text-gray-700 group-hover:underline">
+          {etiqueta}
+        </span>
+      </span>
+      <span
+        className={cn(
+          "flex h-6 min-w-[28px] items-center justify-center border px-1.5 font-mono text-[11px] font-bold",
+          pendiente
+            ? "border-[#F97316]/30 text-[#F97316]"
+            : "border-[var(--border-subtle)] text-gray-400",
+        )}
+      >
+        {cantidad}
+      </span>
     </Link>
   );
 }
 
-// ── Página Principal ─────────────────────────────────────────────────────────
+function AccesoRapido({
+  icono: Icono,
+  etiqueta,
+  href,
+  destacado,
+}: {
+  icono: React.ElementType;
+  etiqueta: string;
+  href: string;
+  destacado?: boolean;
+}) {
+  return (
+    <Link
+      href={href}
+      className={cn(
+        "flex flex-col items-center justify-center gap-3 border p-4 text-center transition-colors",
+        destacado
+          ? "border-[#F97316]/50 bg-orange-50/50 text-[#F97316] hover:bg-orange-50"
+          : "border-[var(--border-default)] bg-[var(--bg-surface)] text-gray-500 hover:bg-gray-50 hover:text-[#F97316] hover:border-orange-200",
+      )}
+    >
+      <Icono size={20} strokeWidth={1.5} />
+      <span className="font-mono text-[9px] font-bold uppercase leading-tight tracking-widest">
+        {etiqueta}
+      </span>
+    </Link>
+  );
+}
+
+/* ══════════════════════ Página ══════════════════════ */
 
 export default function DashboardPage() {
   const { user, sesion, loading: authLoading } = useAuth();
-  const { proyectosActivos, proyectosEnEstudio, presupuestoTotal, avancePromedio, topProyectos, alertasPlazos, loading } = useDashboardData();
-  const { ingresosRealesMes, pendienteCobro, facturasVencidasCount, loading: loadingFinanzas } = useFinanzasDashboard();
+  const {
+    proyectosActivos,
+    proyectosEnEstudio,
+    presupuestoTotal,
+    avancePromedio,
+    topProyectos,
+    alertasPlazos,
+    loading,
+  } = useDashboardData();
+  const {
+    pendienteCobro,
+    pendientePago,
+    ingresosRealesMes,
+    totalGastosMes,
+    facturasVencidasCount,
+    facturasPorPagarCount,
+    facturasPendientesCount,
+    loading: loadingFinanzas,
+  } = useFinanzasDashboard();
   const { rdiAbiertas, ncrPendientes } = useRiesgosKPIs();
+  const asistencia = useAsistenciaHoy();
 
-  const fecha = new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
+  const fecha = new Date().toLocaleDateString("es-CL", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
 
   if (loading || authLoading || loadingFinanzas) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 size={28} className="text-[var(--text-muted)] animate-spin" />
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <Loader2 size={28} className="animate-spin text-[var(--text-muted)]" />
       </div>
     );
   }
 
   if (!sesion?.organizationId) {
-    const isGuest = user?.isAnonymous || user?.uid?.startsWith('demo-');
+    const esInvitado = user?.isAnonymous || user?.uid?.startsWith("demo-");
     return (
-      <div className="flex items-center justify-center min-h-[70vh] p-6">
-        <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] p-12 max-w-[420px] text-center flex flex-col items-center rounded-3xl shadow-sm">
-          <div className="w-16 h-16 rounded-2xl bg-[var(--accent)]/10 flex items-center justify-center mb-6">
-            <Building2 size={28} className="text-[var(--accent)]" />
+      <div className="flex min-h-[70vh] items-center justify-center p-6">
+        <div className="flex max-w-[420px] flex-col items-center border border-[var(--text-primary)] bg-[var(--bg-surface)] p-12 text-center">
+          <div className="mb-6 flex h-16 w-16 items-center justify-center border border-[var(--text-primary)] bg-gray-50">
+            <Building2 size={28} className="text-[var(--primary)]" />
           </div>
-          <h1 className="text-2xl font-black text-[var(--text-primary)] mb-3 tracking-tight">
-            {isGuest ? 'Modo Demo' : 'Configura tu empresa'}
+          <h1 className="mb-3 font-mono text-2xl font-black uppercase tracking-tight text-[var(--text-primary)]">
+            {esInvitado ? "Modo Demo" : "Configura tu empresa"}
           </h1>
-          <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed mb-8">
-            {isGuest
-              ? 'Estás usando ObraPro sin cuenta. Crea tu cuenta para guardar proyectos y acceder al ERP completo.'
-              : 'Tu cuenta no tiene empresa asociada. Crea tu primer proyecto para comenzar.'}
+          <p className="mb-8 text-[13px] leading-relaxed text-[var(--text-secondary)]">
+            {esInvitado
+              ? "Estás usando ObraPro sin cuenta. Crea tu cuenta para guardar proyectos y acceder al ERP completo."
+              : "Tu cuenta no tiene empresa asociada. Crea tu primer proyecto para comenzar."}
           </p>
-          <Link href="/dashboard/proyectos/nuevo" 
-            className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--accent)] hover:bg-orange-600 text-white rounded-full font-bold text-[13px] transition-colors"
+          <Link
+            href="/dashboard/proyectos/nuevo"
+            className="inline-flex items-center gap-2 border border-[var(--primary)] bg-[var(--bg-surface)] px-6 py-3 font-mono text-[13px] font-bold uppercase tracking-wider text-[var(--primary)] transition-colors hover:bg-[var(--primary)] hover:text-white"
           >
             Crear primer proyecto <ArrowRight size={16} />
           </Link>
@@ -139,302 +280,447 @@ export default function DashboardPage() {
     );
   }
 
-  const horaActual = new Date().getHours();
-  let saludo = "Buenos días";
-  if (horaActual >= 12 && horaActual < 20) {
-    saludo = "Buenas tardes";
-  } else if (horaActual >= 20 || horaActual < 5) {
-    saludo = "Buenas noches";
-  }
+  const nombreUsuario = user?.displayName?.split(" ")[0] || "Operador";
 
-  const nombreUsuario = user?.displayName?.split(' ')[0] || 'Operador';
+  // Línea operativa del encabezado: se arma SOLO con lo que de verdad hay que
+  // atender. Sin pendientes reales no se inventa urgencia.
+  const pendientes: string[] = [];
+  if (asistencia.disponible && asistencia.sinMarca > 0) {
+    pendientes.push(
+      `${asistencia.sinMarca} ${asistencia.sinMarca === 1 ? "trabajador sin marca" : "trabajadores sin marca"}`,
+    );
+  }
+  if (alertasPlazos.length > 0) {
+    pendientes.push(
+      `${alertasPlazos.length} ${alertasPlazos.length === 1 ? "plazo DOM próximo" : "plazos DOM próximos"}`,
+    );
+  }
+  if (facturasVencidasCount > 0) {
+    pendientes.push(
+      `${facturasVencidasCount} ${facturasVencidasCount === 1 ? "factura vencida" : "facturas vencidas"}`,
+    );
+  }
+  const lineaOperativa =
+    pendientes.length > 0
+      ? `Hoy: ${pendientes.join(" · ")}.`
+      : "Sin pendientes registrados para hoy.";
+
+  const flujoDelMes = (ingresosRealesMes || 0) - (totalGastosMes || 0);
 
   return (
-    <div className="px-4 py-6 sm:px-6 md:px-12 md:py-10 pb-20 max-w-[1600px] mx-auto space-y-8">
-      
-      {/* ── Header ──────────────────────────────────────────────────────── */}
-      <motion.div initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
-        className="flex flex-wrap items-end justify-between gap-5"
+    <div className="mx-auto max-w-[1600px] space-y-6 px-4 py-6 pb-20 sm:px-6 md:px-12 md:py-10">
+      {/* ══ Encabezado ══ */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.35 }}
+        className="flex flex-col items-stretch border border-[var(--border-default)] bg-[var(--bg-surface)] lg:flex-row"
       >
-        <div>
-          <div className="flex items-center gap-2 mb-3">
-            <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981]" />
-            <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-[0.2em]">
-              Centro Operacional Conectado
-            </span>
+        <div className="flex flex-1 flex-col justify-center p-6 lg:p-8">
+          <div className="flex items-start gap-5">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-[#F97316]/50 bg-orange-50/30">
+              <Box size={24} className="text-[#F97316]" strokeWidth={1.5} />
+            </div>
+            <div className="flex flex-col">
+              <h1 className="mb-2 font-mono text-2xl font-bold uppercase tracking-tight text-gray-800 lg:text-3xl">
+                Centro de Operaciones
+              </h1>
+              <p className="text-[13px] text-gray-500">
+                Buenos días, {nombreUsuario}. <span className="text-gray-700">{lineaOperativa}</span>
+              </p>
+            </div>
           </div>
-          <h1 className="text-[clamp(1.75rem,6vw,3.5rem)] font-black text-[var(--text-primary)] tracking-tight leading-none mb-4">
-            {saludo},{' '}
-            <span className="italic font-normal text-[var(--accent)] font-serif">{nombreUsuario}</span>
-          </h1>
-          <p className="text-[11px] text-[var(--text-muted)] font-bold uppercase tracking-[0.16em]">
-            {fecha}
-          </p>
         </div>
-        <Link href="/dashboard/proyectos/nuevo" 
-          className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--primary)] text-white rounded-full font-bold text-[13px] shadow-[0_4px_16px_rgba(45,107,228,0.3)] transition-transform hover:scale-105"
-        >
-          <Plus size={16} /> Nuevo Proyecto
-        </Link>
+        <div className="flex flex-col justify-center border-t border-[var(--border-default)] p-6 lg:w-[320px] lg:border-l lg:border-t-0 lg:p-8">
+          <Link
+            href="/dashboard/proyectos/nuevo"
+            className="flex w-full items-center justify-center gap-2 border border-[#F97316] bg-[var(--bg-surface)] py-4 font-mono text-[13px] font-bold uppercase tracking-wider text-[#F97316] transition-colors hover:bg-orange-50"
+          >
+            <Plus size={16} strokeWidth={2.5} /> Nuevo Proyecto
+          </Link>
+        </div>
       </motion.div>
 
-      {/* ── Primeros pasos ─────────────────────────────────────────────── */}
-      {!loading && proyectosActivos === 0 && topProyectos.length === 0 && (
-        <motion.div
-          initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
-          className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-3xl p-8 md:p-10"
-        >
-          <div className="flex items-center gap-2 mb-2">
-            <div className="w-1.5 h-1.5 rounded-full bg-[var(--accent)]" />
-            <span className="text-[10px] font-bold text-[var(--accent)] uppercase tracking-[0.2em]">
-              Primeros pasos
-            </span>
-          </div>
-          <h2 className="text-2xl font-black text-[var(--text-primary)] mb-2 tracking-tight">
-            Aún no tienes obras. Así funciona ObraPro:
-          </h2>
-          <p className="text-[13.5px] text-[var(--text-secondary)] mb-8 max-w-[660px] leading-relaxed">
-            Creas la obra una vez y el sistema la lleva de punta a punta: cubicas,
-            el presupuesto se arma con cierre NCh 1156, el programa se genera desde
-            las partidas y exportas la propuesta lista para el mandante.
-          </p>
+      {/* ══ KPIs ══ */}
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <KPI
+          etiqueta="Cartera contratada"
+          valor={fmtM(presupuestoTotal || 0)}
+          nota={`${proyectosActivos} en ejecución · ${proyectosEnEstudio} en estudio`}
+          icono={LayoutGrid}
+        />
+        <KPI
+          etiqueta="Avance global"
+          valor={`${(avancePromedio || 0).toFixed(1)}`}
+          unidad="%"
+          nota="Ejecutado sobre contratado"
+          icono={PieChart}
+        />
+        {asistencia.disponible ? (
+          <KPI
+            etiqueta="Dotación en obra hoy"
+            valor={asistencia.presentes}
+            unidad={`/ ${asistencia.dotacionEsperada}`}
+            nota={
+              asistencia.sinMarca > 0
+                ? `${asistencia.sinMarca} sin marca registrada`
+                : "Dotación completa"
+            }
+            alerta={asistencia.sinMarca > 0}
+            icono={Users}
+          />
+        ) : (
+          <KPI
+            etiqueta="Pendiente de cobro"
+            valor={fmtM(pendienteCobro || 0)}
+            nota={`${facturasPendientesCount} facturas emitidas`}
+            icono={DollarSign}
+          />
+        )}
+        <KPI
+          etiqueta="Riesgos y calidad"
+          valor={rdiAbiertas + ncrPendientes}
+          unidad="vigentes"
+          nota={`${rdiAbiertas} RDIs · ${ncrPendientes} NCRs`}
+          alerta={rdiAbiertas + ncrPendientes > 0}
+          icono={AlertTriangle}
+        />
+      </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-            {[
-              { n: '1', t: 'Cubicación',  d: 'Partidas y cantidades trazables, con catálogo.', icon: HardHat },
-              { n: '2', t: 'Presupuesto', d: 'APU + cierre NCh 1156 (CD, GG, imprevistos, utilidad, IVA).', icon: DollarSign },
-              { n: '3', t: 'Programación', d: 'Las partidas se vuelven tareas del Gantt con ruta crítica.', icon: CalendarDays },
-              { n: '4', t: 'Propuesta',   d: 'Exportas el presupuesto y el programa en PDF.', icon: FileText },
-            ].map((p) => (
-              <div key={p.n} className="bg-[var(--bg-base)] border border-[var(--border-subtle)] rounded-2xl p-5">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="w-9 h-9 rounded-[10px] bg-[var(--primary-muted)] flex items-center justify-center">
-                    <p.icon size={18} className="text-[var(--primary)]" />
+      {/* ══ 01 Capital Humano · 02 Portafolio ══ */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        {/* El panel entero se omite si el agregado no está disponible: ver la
+            regla del encabezado del archivo. */}
+        {asistencia.disponible && (
+          <B2BPanel marcas className="xl:col-span-1">
+            <div className="border-b border-[var(--border-subtle)] px-5 py-4">
+              <B2BSectionTitle
+                numero="01"
+                titulo="Capital Humano"
+                accion={<B2BBadge tono="plan">Core</B2BBadge>}
+              />
+            </div>
+
+            <div className="p-5">
+              {asistencia.totalMarcas > 0 ? (
+                <>
+                  <div className="flex items-baseline justify-between">
+                    <span className="font-mono text-2xl font-black text-[var(--text-primary)]">
+                      {asistencia.primeraMarca ?? "—"}
+                    </span>
+                    <span className="font-mono text-2xl font-black text-[var(--text-muted)]">
+                      {asistencia.ultimaMarca ?? "—"}
+                    </span>
                   </div>
-                  <span className="text-2xl font-black text-[var(--border-default)] leading-none">{p.n}</span>
+                  <div className="mt-2 flex items-center gap-2">
+                    <span className="h-px flex-1 bg-[var(--ink)]" />
+                    <span className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
+                      {asistencia.totalMarcas} marcas
+                    </span>
+                    <span className="h-px flex-1 bg-[var(--ink)]" />
+                  </div>
+                  <div className="mt-1 flex justify-between font-mono text-[9px] uppercase tracking-widest text-[var(--text-muted)]">
+                    <span>Primera</span>
+                    <span>Última</span>
+                  </div>
+
+                  <dl className="mt-6 space-y-2.5">
+                    {[
+                      {
+                        etiqueta: "Marcadas por QR en faena",
+                        valor: asistencia.marcasPorQR,
+                        color: "bg-emerald-600",
+                      },
+                      {
+                        etiqueta: "Registradas por capataz",
+                        valor: asistencia.marcasPorCapataz,
+                        color: "bg-slate-400",
+                      },
+                      {
+                        etiqueta: "Corregidas por supervisor",
+                        valor: asistencia.marcasPorSupervisor,
+                        color: "bg-slate-300",
+                      },
+                      {
+                        etiqueta: "Sin marca",
+                        valor: asistencia.sinMarca,
+                        color: "bg-[var(--primary)]",
+                      },
+                    ].map((f) => (
+                      <div
+                        key={f.etiqueta}
+                        className="flex items-center justify-between"
+                      >
+                        <dt className="flex items-center gap-2.5 text-[12.5px] text-[var(--text-primary)]">
+                          <span className={cn("h-2 w-2 shrink-0", f.color)} />
+                          {f.etiqueta}
+                        </dt>
+                        <dd className="font-mono text-[13px] font-bold text-[var(--text-primary)]">
+                          {f.valor}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </>
+              ) : (
+                <div className="py-8 text-center">
+                  <p className="font-mono text-[12px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+                    Sin marcas hoy
+                  </p>
+                  <p className="mt-2 text-[12px] text-[var(--text-muted)]">
+                    {asistencia.dotacionEsperada > 0
+                      ? `${asistencia.dotacionEsperada} trabajadores activos, ninguno ha registrado asistencia.`
+                      : "No hay trabajadores activos registrados."}
+                  </p>
                 </div>
-                <div className="text-[13px] font-bold text-[var(--text-primary)] mb-1.5">{p.t}</div>
-                <div className="text-[11.5px] text-[var(--text-muted)] leading-relaxed">{p.d}</div>
+              )}
+            </div>
+          </B2BPanel>
+        )}
+
+        <B2BPanel
+          marcas
+          className={asistencia.disponible ? "xl:col-span-2" : "xl:col-span-3"}
+        >
+          <div className="border-b border-[var(--border-subtle)] px-5 py-4">
+            <B2BSectionTitle
+              numero="02"
+              titulo="Portafolio de Proyectos"
+              accion={
+                <Link href="/dashboard/proyectos" className="hover:underline">
+                  Ver todos
+                </Link>
+              }
+            />
+          </div>
+
+          {topProyectos.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead>
+                  <tr className="border-b border-[var(--border-subtle)]">
+                    {["Proyecto", "Estado", "Avance", "Contratado"].map((h, i) => (
+                      <th
+                        key={h}
+                        className={cn(
+                          "px-5 py-3 font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)]",
+                          i > 1 && "text-right",
+                        )}
+                      >
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {topProyectos.map((p) => {
+                    const estado =
+                      ESTADO_PROYECTO[p.fase] ?? {
+                        texto: p.fase,
+                        color: "bg-slate-300",
+                      };
+                    return (
+                      <tr
+                        key={p.id}
+                        className="border-b border-[var(--border-subtle)] last:border-b-0 hover:bg-gray-50"
+                      >
+                        <td className="px-5 py-3">
+                          <Link
+                            href={`/dashboard/proyectos/${p.id}/resumen`}
+                            className="text-[13px] font-medium text-[var(--text-primary)] hover:underline"
+                          >
+                            {p.nombre}
+                          </Link>
+                        </td>
+                        <td className="px-5 py-3">
+                          <span className="flex items-center gap-2 text-[12px] text-[var(--text-secondary)]">
+                            <span className={cn("h-2 w-2 shrink-0", estado.color)} />
+                            {estado.texto}
+                          </span>
+                        </td>
+                        <td className="px-5 py-3">
+                          <div className="flex items-center justify-end gap-3">
+                            <div className="h-1.5 w-24 bg-[var(--border-subtle)]">
+                              <div
+                                className="h-full bg-[var(--primary)]"
+                                style={{
+                                  width: `${Math.min(Math.max(p.avance, 0), 100)}%`,
+                                }}
+                              />
+                            </div>
+                            <span className="w-10 text-right font-mono text-[12px] font-bold text-[var(--text-primary)]">
+                              {p.avance.toFixed(0)}%
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-5 py-3 text-right font-mono text-[12.5px] text-[var(--text-primary)]">
+                          {fmt(p.presupuesto || 0)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="px-5 py-12 text-center">
+              <p className="font-mono text-[12px] font-bold uppercase tracking-widest text-[var(--text-primary)]">
+                Sin proyectos
+              </p>
+              <p className="mt-2 text-[12.5px] text-[var(--text-muted)]">
+                Crea el primero para ver avance, dotación y costos acá.
+              </p>
+            </div>
+          )}
+        </B2BPanel>
+      </div>
+
+      {/* ══ 03 Finanzas · 04 Requieren acción ══ */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <B2BPanel className="xl:col-span-2">
+          <div className="border-b border-[var(--border-subtle)] px-5 py-4">
+            <B2BSectionTitle
+              numero="03"
+              titulo="Finanzas y Tesorería"
+              accion={
+                <Link href="/dashboard/finanzas" className="hover:underline">
+                  Ver detalle
+                </Link>
+              }
+            />
+          </div>
+          <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-3">
+            {[
+              {
+                etiqueta: "Por cobrar",
+                valor: fmtM(pendienteCobro || 0),
+                nota: `${facturasPendientesCount} facturas emitidas`,
+                clase: "text-emerald-700",
+              },
+              {
+                etiqueta: "Por pagar",
+                valor: fmtM(pendientePago || 0),
+                nota: `${facturasPorPagarCount} documentos de proveedor`,
+                clase: "text-rose-600",
+              },
+              {
+                etiqueta: "Flujo del mes",
+                valor: `${flujoDelMes >= 0 ? "+" : "−"} ${fmtM(Math.abs(flujoDelMes))}`,
+                nota: "Ingresos menos gastos del mes",
+                clase: flujoDelMes >= 0 ? "text-[var(--text-primary)]" : "text-rose-600",
+              },
+            ].map((c) => (
+              <div key={c.etiqueta} className="border border-[var(--border-subtle)] p-4">
+                <div className="font-mono text-[9.5px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+                  {c.etiqueta}
+                </div>
+                <div
+                  className={cn(
+                    "mt-3 font-mono text-xl font-black tracking-tight",
+                    c.clase,
+                  )}
+                >
+                  {c.valor}
+                </div>
+                <div className="mt-1.5 text-[11px] text-[var(--text-muted)]">{c.nota}</div>
               </div>
             ))}
           </div>
+        </B2BPanel>
 
-          <div className="flex items-center gap-4 flex-wrap">
-            <Link href="/dashboard/proyectos/nuevo" className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--accent)] text-white rounded-full font-bold text-[13.5px] transition-transform hover:scale-105">
-              <Plus size={16} /> Crear mi primera obra <ArrowRight size={15} />
-            </Link>
-            <span className="text-[11px] text-[var(--text-muted)] font-medium">
-              Los pasos 1 a 4 aparecen en el menú al entrar a la obra.
-            </span>
-          </div>
-        </motion.div>
-      )}
-
-      {/* ── Alerta DOM ──────────────────────────────────────────────────── */}
-      {alertasPlazos.length > 0 && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-          className="bg-[var(--accent)]/5 border border-[var(--accent)]/20 rounded-3xl p-5 md:p-6 flex items-start gap-4"
-        >
-          <div className="w-10 h-10 rounded-2xl bg-[var(--accent)] flex items-center justify-center shrink-0">
-            <AlertTriangle size={20} className="text-white" />
+        <B2BPanel marcas className="xl:col-span-1">
+          <div className="border-b border-[var(--border-subtle)] px-5 py-4">
+            <B2BSectionTitle numero="04" titulo="Requieren acción" />
           </div>
           <div>
-            <div className="text-[13px] font-bold text-[var(--accent)] mb-2">
-              Plazos DOM próximos (Ley 21.718)
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {alertasPlazos.map((a, i) => (
-                <Link key={i} href={`/dashboard/proyectos/${a.proyectoId}`} 
-                  className="text-[12px] font-bold text-[var(--accent)] bg-[var(--accent)]/10 px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 transition-colors hover:bg-[var(--accent)]/20"
-                >
-                  {a.nombre} — {a.diasRestantes}d <ArrowUpRight size={12} />
-                </Link>
-              ))}
-            </div>
-          </div>
-        </motion.div>
-      )}
-
-      {/* ── Grid Principal (Elite B2B Layout) ────────────────────────────────────────────── */}
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.15 }}
-        className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start"
-      >
-        
-        {/* ── ROW 1: Resumen Ejecutivo (KPIs) ── */}
-        <div className="lg:col-span-3">
-          <BentoGrid className="grid-cols-1 sm:grid-cols-2 md:grid-cols-3">
-            <BentoGridItem>
-              <KPIBento label="Portafolio" value={fmtM(presupuestoTotal)} sub="Presupuesto activos" color="#10b981" icon={DollarSign} />
-            </BentoGridItem>
-            <BentoGridItem>
-              <KPIBento label="Obras Activas" value={proyectosActivos} sub={`${proyectosEnEstudio} en estudio`} color="#3b82f6" icon={FolderKanban} />
-            </BentoGridItem>
-            <BentoGridItem>
-              <KPIBento label="Avance Global" value={`${avancePromedio.toFixed(1)}%`} sub="Curva S consolidada" color="#8b5cf6" icon={TrendingUp} />
-            </BentoGridItem>
-          </BentoGrid>
-        </div>
-
-        {/* ── ROW 2: El Núcleo (Finanzas y Operaciones) ── */}
-        <div className="lg:col-span-2 flex flex-col h-full gap-6">
-          <div className="bg-[var(--bg-surface)] rounded-3xl border border-[var(--border-subtle)] overflow-hidden shadow-sm flex-1">
-            <FinancialSnapshotWidget />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            {/* CxC */}
-            <div className="bg-[var(--bg-surface)] rounded-3xl border border-[var(--border-subtle)] p-8 flex flex-col justify-between shadow-sm">
-              <div className="flex justify-between items-start mb-6">
-                <div>
-                  <div className="text-[10px] font-bold text-emerald-500 uppercase tracking-widest mb-2">
-                    Cuentas por Cobrar
-                  </div>
-                  <div className="text-4xl font-black text-[var(--text-primary)] tracking-tighter leading-none">
-                    {fmtM(pendienteCobro)}
-                  </div>
-                </div>
-                <Link href="/dashboard/finanzas/cxc" className="w-10 h-10 rounded-full bg-emerald-500/10 text-emerald-500 flex items-center justify-center transition-all hover:bg-emerald-500 hover:text-white shrink-0">
-                  <ArrowUpRight size={18} />
-                </Link>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="bg-[var(--bg-base)] p-4 rounded-2xl border border-[var(--border-subtle)]">
-                  <div className="text-[9px] text-[var(--text-muted)] font-bold uppercase tracking-widest mb-1">Mes</div>
-                  <div className="text-lg font-black text-[var(--text-primary)]">{fmtM(ingresosRealesMes)}</div>
-                </div>
-                <div className={cn("p-4 rounded-2xl border", facturasVencidasCount > 0 ? 'bg-rose-500/10 border-rose-500/20' : 'bg-[var(--bg-base)] border-[var(--border-subtle)]')}>
-                  <div className={cn("text-[9px] font-bold uppercase tracking-widest mb-1", facturasVencidasCount > 0 ? 'text-rose-500' : 'text-[var(--text-muted)]')}>
-                    {facturasVencidasCount > 0 ? 'Vencidas !' : 'Vencim.'}
-                  </div>
-                  <div className={cn("text-lg font-black", facturasVencidasCount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-[var(--text-primary)]')}>
-                    {facturasVencidasCount}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Riesgos */}
-            <div className="bg-[var(--bg-surface)] rounded-3xl border border-[var(--border-subtle)] p-8 flex flex-col justify-between shadow-sm">
-              <div>
-                <div className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest mb-4">
-                  Control de Riesgos
-                </div>
-                <div className="flex flex-col gap-3">
-                  {[
-                    { label: 'RDI Abiertas', value: rdiAbiertas, icon: ShieldAlert, alertColor: 'text-rose-500', alertBg: 'bg-rose-500/10', alertBorder: 'border-rose-500/20' },
-                    { label: 'NCR Pendientes', value: ncrPendientes, icon: ClipboardX, alertColor: 'text-amber-500', alertBg: 'bg-amber-500/10', alertBorder: 'border-amber-500/20' },
-                  ].map(r => {
-                    const hasAlert = r.value > 0;
-                    return (
-                      <div key={r.label}
-                        className={cn(
-                          "flex items-center justify-between p-4 rounded-2xl border transition-colors",
-                          hasAlert ? `${r.alertBg} ${r.alertBorder}` : "bg-[var(--bg-base)] border-[var(--border-subtle)]"
-                        )}
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className={cn("w-9 h-9 rounded-xl flex items-center justify-center border", hasAlert ? `${r.alertColor} ${r.alertBg} ${r.alertBorder}` : "text-[var(--text-muted)] bg-[var(--bg-subtle)] border-[var(--border-subtle)]")}>
-                            <r.icon size={16} />
-                          </div>
-                          <span className="text-[12px] font-bold text-[var(--text-primary)]">{r.label}</span>
-                        </div>
-                        <span className={cn("text-lg font-black", hasAlert ? r.alertColor : "text-[var(--text-muted)]")}>
-                          {r.value}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* ── ROW 3: Sidebar Derecha (Proyectos y Accesos) ── */}
-        <div className="lg:col-span-1 flex flex-col gap-6">
-          
-          <div className="bg-[var(--bg-surface)] rounded-3xl border border-[var(--border-subtle)] p-6 shadow-sm flex-1">
-            <div className="flex items-center justify-between mb-5">
-              <div className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">
-                Tus Proyectos
-              </div>
-              <Link href="/dashboard/proyectos" className="text-[10px] font-bold text-[var(--accent)] hover:underline">
-                Ver todos
-              </Link>
-            </div>
-
-            {topProyectos.length === 0 ? (
-              <div className="text-center opacity-50 py-10 flex flex-col items-center justify-center h-full">
-                <Building2 size={28} className="text-[var(--text-secondary)] mb-3" />
-                <div className="text-[12px] font-bold text-[var(--text-primary)]">Sin proyectos</div>
-                <div className="text-[11px] text-[var(--text-muted)] mt-1">Crea uno para ver el progreso.</div>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-2">
-                {topProyectos.slice(0, 5).map(p => (
-                  <Link key={p.id} href={`/dashboard/proyectos/${p.id}/resumen`} className="block no-underline group">
-                    <div className="p-4 bg-[var(--bg-base)] rounded-2xl border border-transparent transition-all duration-300 hover:border-[var(--border-default)] hover:bg-[var(--bg-surface)] hover:shadow-sm">
-                      <div className="flex justify-between items-start mb-2">
-                        <div className="text-[12px] font-bold text-[var(--text-primary)] leading-tight max-w-[85%] group-hover:text-[var(--accent)] transition-colors">
-                          {p.nombre}
-                        </div>
-                        <ArrowUpRight size={14} className="text-[var(--text-muted)] opacity-0 -translate-y-1 translate-x-1 group-hover:opacity-100 group-hover:translate-y-0 group-hover:translate-x-0 transition-all" />
-                      </div>
-                      <div className="flex justify-between items-end">
-                        <div className="flex-1 mr-4">
-                          <div className="w-full h-1 bg-[var(--border-subtle)] rounded-full overflow-hidden">
-                            <div className="h-full bg-[var(--accent)] rounded-full transition-all duration-500" style={{ width: `${Math.min(p.avance, 100)}%` }} />
-                          </div>
-                        </div>
-                        <div className="text-[10px] font-black text-[var(--text-primary)] leading-none">
-                          {p.avance.toFixed(0)}%
-                        </div>
-                      </div>
-                    </div>
-                  </Link>
-                ))}
-              </div>
+            {asistencia.disponible && (
+              <FilaAccion
+                icono={QrCode}
+                etiqueta="Sin marca de asistencia hoy"
+                cantidad={asistencia.sinMarca}
+                href="/dashboard/rrhh/asistencia"
+              />
             )}
+            <FilaAccion
+              icono={CalendarDays}
+              etiqueta="Plazos DOM próximos"
+              cantidad={alertasPlazos.length}
+              href="/dashboard/proyectos"
+            />
+            <FilaAccion
+              icono={CreditCard}
+              etiqueta="Facturas vencidas"
+              cantidad={facturasVencidasCount}
+              href="/dashboard/finanzas/cxc"
+            />
+            <FilaAccion
+              icono={ShieldAlert}
+              etiqueta="RDIs abiertas"
+              cantidad={rdiAbiertas}
+              href="/dashboard/proyectos"
+            />
+            <FilaAccion
+              icono={ClipboardX}
+              etiqueta="No conformidades"
+              cantidad={ncrPendientes}
+              href="/dashboard/proyectos"
+            />
           </div>
+        </B2BPanel>
+      </div>
 
-          <div className="bg-[var(--bg-surface)] rounded-3xl border border-[var(--border-subtle)] p-6 shadow-sm">
-            <div className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest mb-4">
-              Accesos Rápidos
-            </div>
-            <div className="flex flex-col gap-2">
-              <QuickAction label="RRHH / Remun."  sub="Previred y F30-1"      href="/dashboard/rrhh/previred-mutual"          icon={Users}        color="#8b5cf6" />
-              <QuickAction label="Gantt"          sub="Avance físico"         href="/dashboard/proyectos"                     icon={CalendarDays} color="#059669" />
-              <QuickAction label="Licitaciones"   sub="CDE y propuestas"      href="/dashboard/licitaciones-estudios"         icon={FileText}     color="#3b82f6" />
-              <QuickAction label="Órdenes Compra" sub="Abastecimiento"        href="/dashboard/abastecimiento/ordenes-compra" icon={ShoppingCart} color="#f97316" />
-            </div>
-          </div>
-
+      {/* ══ 05 Accesos rápidos ══ */}
+      <div className="space-y-3">
+        <B2BSectionTitle numero="05" titulo="Accesos rápidos" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-9">
+          <AccesoRapido
+            destacado
+            icono={QrCode}
+            etiqueta="QR Asistencia"
+            href="/dashboard/rrhh/asistencia"
+          />
+          <AccesoRapido
+            icono={LayoutGrid}
+            etiqueta="Nuevo proyecto"
+            href="/dashboard/proyectos/nuevo"
+          />
+          <AccesoRapido
+            icono={FileText}
+            etiqueta="Liquidaciones"
+            href="/dashboard/rrhh/liquidaciones"
+          />
+          <AccesoRapido
+            icono={Download}
+            etiqueta="Archivo Previred"
+            href="/dashboard/rrhh/previred-mutual"
+          />
+          <AccesoRapido
+            icono={Users}
+            etiqueta="Trabajadores"
+            href="/dashboard/rrhh/trabajadores"
+          />
+          <AccesoRapido
+            icono={DollarSign}
+            etiqueta="Estados de pago"
+            href="/dashboard/finanzas"
+          />
+          <AccesoRapido
+            icono={ShoppingCart}
+            etiqueta="Órdenes de compra"
+            href="/dashboard/abastecimiento/ordenes-compra"
+          />
+          <AccesoRapido
+            icono={HardHat}
+            etiqueta="Licitaciones"
+            href="/dashboard/licitaciones-estudios"
+          />
+          <AccesoRapido
+            icono={UserPlus}
+            etiqueta="Invitar usuario"
+            href="/dashboard/configuracion"
+          />
         </div>
-      </motion.div>
-
-      {/* ── ROW 4: Compliance y Salud (Secundarios) ── */}
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4, delay: 0.3 }}
-        className="pt-6 border-t border-[var(--border-subtle)] mt-8"
-      >
-        <div className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest mb-6 px-2">
-          Monitor de Cumplimiento
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-[var(--bg-surface)] rounded-2xl border border-[var(--border-subtle)] overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-            <HealthStatusWidget />
-          </div>
-          <div className="bg-[var(--bg-surface)] rounded-2xl border border-[var(--border-subtle)] overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-            <ComplianceScoreWidget />
-          </div>
-          <div className="bg-[var(--bg-surface)] rounded-2xl border border-[var(--border-subtle)] overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-            <RRHHSemaphoreWidget />
-          </div>
-          <div className="bg-[var(--bg-surface)] rounded-2xl border border-[var(--border-subtle)] overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-            <EnterpriseExportWidget />
-          </div>
-        </div>
-      </motion.div>
-
+      </div>
     </div>
   );
 }

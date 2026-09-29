@@ -386,178 +386,180 @@ export default function DocumentosEmpresaPage() {
               overflow: "hidden",
             }}
           >
-            <table style={{ width: "100%", borderCollapse: "collapse" }}>
-              <thead>
-                <tr style={{ background: "#0F172A" }}>
-                  {[
-                    "Documento",
-                    "Tipo",
-                    "Emisión",
-                    "Vencimiento",
-                    "Estado",
-                    "Acción",
-                  ].map((h) => (
-                    <th
-                      key={h}
-                      style={{
-                        padding: "10px 14px",
-                        textAlign: "left",
-                        fontSize: "9.5px",
-                        fontWeight: 900,
-                        color: "#64748B",
-                        textTransform: "uppercase",
-                        letterSpacing: "0.08em",
-                      }}
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item, i) => (
-                  <tr
-                    key={item.id}
-                    style={{
-                      borderTop: "1px solid var(--border-subtle)",
-                      background: i % 2 === 0 ? "#FAFBFC" : "#ffffff",
-                    }}
-                  >
-                    <td
-                      style={{
-                        padding: "10px 14px",
-                        fontSize: "12px",
-                        color: "var(--text-primary)",
-                        fontWeight: 500,
-                      }}
-                    >
-                      <div
+            <div className="overflow-x-auto">
+              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <thead>
+                  <tr style={{ background: "#0F172A" }}>
+                    {[
+                      "Documento",
+                      "Tipo",
+                      "Emisión",
+                      "Vencimiento",
+                      "Estado",
+                      "Acción",
+                    ].map((h) => (
+                      <th
+                        key={h}
                         style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "8px",
+                          padding: "10px 14px",
+                          textAlign: "left",
+                          fontSize: "9.5px",
+                          fontWeight: 900,
+                          color: "#64748B",
+                          textTransform: "uppercase",
+                          letterSpacing: "0.08em",
                         }}
                       >
-                        <FileText size={14} color="var(--primary)" />
-                        {item.nombre}
-                      </div>
-                    </td>
-                    <td
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((item, i) => (
+                    <tr
+                      key={item.id}
                       style={{
-                        padding: "10px 14px",
-                        fontSize: "12px",
-                        color: "var(--text-secondary)",
+                        borderTop: "1px solid var(--border-subtle)",
+                        background: i % 2 === 0 ? "#FAFBFC" : "#ffffff",
                       }}
                     >
-                      <span
+                      <td
                         style={{
-                          background: "var(--bg-base)",
-                          padding: "4px 8px",
-                          borderRadius: "4px",
-                          border: "1px solid var(--border-subtle)",
-                          fontSize: "11px",
-                        }}
-                      >
-                        {item.tipo}
-                      </span>
-                    </td>
-                    <td
-                      style={{
-                        padding: "10px 14px",
-                        fontSize: "12px",
-                        color: "var(--text-secondary)",
-                      }}
-                    >
-                      {item.fechaEmision
-                        ? new Date(item.fechaEmision).toLocaleDateString(
-                            "es-CL",
-                          )
-                        : "-"}
-                    </td>
-                    <td
-                      style={{
-                        padding: "10px 14px",
-                        fontSize: "12px",
-                        color: "var(--text-secondary)",
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "6px",
-                        }}
-                      >
-                        <Calendar size={12} color="var(--text-muted)" />
-                        {item.fechaVencimiento
-                          ? new Date(item.fechaVencimiento).toLocaleDateString(
-                              "es-CL",
-                            )
-                          : "Indefinido"}
-                      </div>
-                    </td>
-                    <td style={{ padding: "10px 14px", fontSize: "12px" }}>
-                      {item.fechaVencimiento ? (
-                        isVencido(item.fechaVencimiento) ? (
-                          <span
-                            style={{
-                              color: "#e74c3c",
-                              fontWeight: 600,
-                              fontSize: "11px",
-                            }}
-                          >
-                            Vencido
-                          </span>
-                        ) : (
-                          <span
-                            style={{
-                              color: "#2ecc71",
-                              fontWeight: 600,
-                              fontSize: "11px",
-                            }}
-                          >
-                            Vigente
-                          </span>
-                        )
-                      ) : (
-                        <span
-                          style={{
-                            color: "var(--text-muted)",
-                            fontSize: "11px",
-                          }}
-                        >
-                          N/A
-                        </span>
-                      )}
-                    </td>
-                    <td
-                      style={{
-                        padding: "10px 14px",
-                        fontSize: "12px",
-                        color: "var(--text-primary)",
-                      }}
-                    >
-                      <a
-                        href={item.archivoURL}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "4px",
-                          color: "var(--primary)",
-                          textDecoration: "none",
+                          padding: "10px 14px",
+                          fontSize: "12px",
+                          color: "var(--text-primary)",
                           fontWeight: 500,
                         }}
                       >
-                        <ExternalLink size={12} />
-                        Ver
-                      </a>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "8px",
+                          }}
+                        >
+                          <FileText size={14} color="var(--primary)" />
+                          {item.nombre}
+                        </div>
+                      </td>
+                      <td
+                        style={{
+                          padding: "10px 14px",
+                          fontSize: "12px",
+                          color: "var(--text-secondary)",
+                        }}
+                      >
+                        <span
+                          style={{
+                            background: "var(--bg-base)",
+                            padding: "4px 8px",
+                            borderRadius: "4px",
+                            border: "1px solid var(--border-subtle)",
+                            fontSize: "11px",
+                          }}
+                        >
+                          {item.tipo}
+                        </span>
+                      </td>
+                      <td
+                        style={{
+                          padding: "10px 14px",
+                          fontSize: "12px",
+                          color: "var(--text-secondary)",
+                        }}
+                      >
+                        {item.fechaEmision
+                          ? new Date(item.fechaEmision).toLocaleDateString(
+                              "es-CL",
+                            )
+                          : "-"}
+                      </td>
+                      <td
+                        style={{
+                          padding: "10px 14px",
+                          fontSize: "12px",
+                          color: "var(--text-secondary)",
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "6px",
+                          }}
+                        >
+                          <Calendar size={12} color="var(--text-muted)" />
+                          {item.fechaVencimiento
+                            ? new Date(item.fechaVencimiento).toLocaleDateString(
+                                "es-CL",
+                              )
+                            : "Indefinido"}
+                        </div>
+                      </td>
+                      <td style={{ padding: "10px 14px", fontSize: "12px" }}>
+                        {item.fechaVencimiento ? (
+                          isVencido(item.fechaVencimiento) ? (
+                            <span
+                              style={{
+                                color: "#e74c3c",
+                                fontWeight: 600,
+                                fontSize: "11px",
+                              }}
+                            >
+                              Vencido
+                            </span>
+                          ) : (
+                            <span
+                              style={{
+                                color: "#2ecc71",
+                                fontWeight: 600,
+                                fontSize: "11px",
+                              }}
+                            >
+                              Vigente
+                            </span>
+                          )
+                        ) : (
+                          <span
+                            style={{
+                              color: "var(--text-muted)",
+                              fontSize: "11px",
+                            }}
+                          >
+                            N/A
+                          </span>
+                        )}
+                      </td>
+                      <td
+                        style={{
+                          padding: "10px 14px",
+                          fontSize: "12px",
+                          color: "var(--text-primary)",
+                        }}
+                      >
+                        <a
+                          href={item.archivoURL}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "4px",
+                            color: "var(--primary)",
+                            textDecoration: "none",
+                            fontWeight: 500,
+                          }}
+                        >
+                          <ExternalLink size={12} />
+                          Ver
+                        </a>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )
       )}

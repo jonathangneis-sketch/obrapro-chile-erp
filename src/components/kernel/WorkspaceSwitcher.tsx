@@ -114,11 +114,11 @@ function WorkspaceItem({ org, activo, cargando, onClick }: WorkspaceItemProps) {
         </div>
         <div className="text-[10px] text-[var(--text-secondary)] font-medium flex items-center gap-1.5 mt-0.5">
           {org.tipo === "personal" ? (
-            <span className="bg-[var(--accent)]/20 text-[var(--accent)] px-1.5 py-[1px] rounded-[4px] text-[9px] font-bold">
+            <span className="bg-[var(--accent)]/20 text-[var(--accent)] px-1.5 py-[1px] rounded-none text-[9px] font-bold">
               PERSONAL
             </span>
           ) : (
-            <span className="bg-purple-500/20 text-purple-400 px-1.5 py-[1px] rounded-[4px] text-[9px] font-bold">
+            <span className="bg-purple-500/20 text-purple-400 px-1.5 py-[1px] rounded-none text-[9px] font-bold">
               EMPRESA
             </span>
           )}
@@ -203,7 +203,7 @@ export default function WorkspaceSwitcher() {
           {workspaceActivo ? (
             <WorkspaceAvatar org={workspaceActivo} size={30} fontSize={12} />
           ) : (
-            <div className="w-[30px] h-[30px] rounded-[9px] bg-[var(--bg-surface)]/10 flex items-center justify-center flex-shrink-0">
+            <div className="w-[30px] h-[30px] rounded-none bg-[var(--bg-surface)]/10 flex items-center justify-center flex-shrink-0">
               <User size={15} className="text-[var(--text-muted)]" />
             </div>
           )}
@@ -275,7 +275,7 @@ export default function WorkspaceSwitcher() {
                   setAbierto(false);
                   setModalEmpresa(true);
                 }}
-                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[9px] border border-dashed border-white/20 bg-transparent text-[var(--text-muted)] text-[12px] font-semibold transition-all duration-200 mb-0.5 hover:bg-[var(--bg-surface)]/5 hover:border-[var(--accent)]/50 hover:text-[var(--accent)]"
+                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-none border border-dashed border-white/20 bg-transparent text-[var(--text-muted)] text-[12px] font-semibold transition-all duration-200 mb-0.5 hover:bg-[var(--bg-surface)]/5 hover:border-[var(--accent)]/50 hover:text-[var(--accent)]"
               >
                 <Plus size={14} />
                 <span>Crear workspace de empresa</span>
@@ -288,7 +288,7 @@ export default function WorkspaceSwitcher() {
                   onClick={() => setAbierto(false)}
                   className="block group"
                 >
-                  <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-[9px] text-[var(--text-muted)] text-[11.5px] font-medium cursor-pointer transition-all duration-200 hover:bg-[var(--bg-surface)]/5 hover:text-[var(--text-secondary)]">
+                  <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-none text-[var(--text-muted)] text-[11.5px] font-medium cursor-pointer transition-all duration-200 hover:bg-[var(--bg-surface)]/5 hover:text-[var(--text-secondary)]">
                     <Settings size={13} />
                     <span>Configurar empresa</span>
                   </div>

@@ -381,190 +381,192 @@ export default function SubcontratosPage() {
         </div>
 
         <div style={{ overflowX: "auto" }}>
-          <table
-            style={{
-              width: "100%",
-              borderCollapse: "collapse",
-              textAlign: "left",
-            }}
-          >
-            <thead>
-              <tr
-                style={{
-                  background: "var(--bg-elevated)",
-                  borderBottom: "1px solid var(--border-default)",
-                }}
-              >
-                {[
-                  "ID Contrato",
-                  "Proveedor",
-                  "Especialidad",
-                  "Monto Total",
-                  "Avance",
-                  "Retenciones (5%)",
-                  "Estado F30",
-                  "Estado",
-                ].map((h) => (
-                  <th
-                    key={h}
-                    style={{
-                      padding: "12px 16px",
-                      fontSize: "10px",
-                      textTransform: "uppercase",
-                      letterSpacing: "0.12em",
-                      color: "var(--text-muted)",
-                      fontWeight: 700,
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {(loading || filtered.length === 0) && (
-                <tr>
-                  <td
-                    colSpan={8}
-                    style={{
-                      padding: "48px 16px",
-                      textAlign: "center",
-                      color: "var(--text-muted)",
-                      fontSize: "13px",
-                    }}
-                  >
-                    {loading
-                      ? "Cargando subcontratos…"
-                      : "Sin subcontratos registrados. Crea el primero para comenzar el control de contratos y F30."}
-                  </td>
-                </tr>
-              )}
-              {!loading &&
-                filtered.map((sub, i) => (
-                <motion.tr
-                  key={sub.id}
-                  initial={{ opacity: 0, y: 5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.05 }}
+          <div className="overflow-x-auto">
+            <table
+              style={{
+                width: "100%",
+                borderCollapse: "collapse",
+                textAlign: "left",
+              }}
+            >
+              <thead>
+                <tr
                   style={{
-                    borderBottom: "1px solid var(--border-subtle)",
-                    cursor: "pointer",
+                    background: "var(--bg-elevated)",
+                    borderBottom: "1px solid var(--border-default)",
                   }}
-                  onMouseEnter={(e) =>
-                    ((e.currentTarget as HTMLTableRowElement).style.background =
-                      "var(--bg-elevated)")
-                  }
-                  onMouseLeave={(e) =>
-                    ((e.currentTarget as HTMLTableRowElement).style.background =
-                      "transparent")
-                  }
                 >
-                  <td
-                    style={{
-                      padding: "16px",
-                      fontFamily: "monospace",
-                      fontWeight: 700,
-                      color: "var(--text-primary)",
-                      fontSize: "12px",
-                    }}
-                  >
-                    {sub.id}
-                  </td>
-                  <td
-                    style={{
-                      padding: "16px",
-                      fontWeight: 600,
-                      color: "var(--text-primary)",
-                      fontSize: "13px",
-                    }}
-                  >
-                    {sub.proveedor}
-                  </td>
-                  <td
-                    style={{
-                      padding: "16px",
-                      color: "var(--text-secondary)",
-                      fontSize: "13px",
-                    }}
-                  >
-                    {sub.especialidad}
-                  </td>
-                  <td
-                    style={{
-                      padding: "16px",
-                      fontFamily: "monospace",
-                      fontWeight: 700,
-                      color: "var(--text-primary)",
-                      fontSize: "13px",
-                    }}
-                  >
-                    {fmt(sub.monto)}
-                  </td>
-                  <td style={{ padding: "16px" }}>
-                    <div
+                  {[
+                    "ID Contrato",
+                    "Proveedor",
+                    "Especialidad",
+                    "Monto Total",
+                    "Avance",
+                    "Retenciones (5%)",
+                    "Estado F30",
+                    "Estado",
+                  ].map((h) => (
+                    <th
+                      key={h}
                       style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "8px",
+                        padding: "12px 16px",
+                        fontSize: "10px",
+                        textTransform: "uppercase",
+                        letterSpacing: "0.12em",
+                        color: "var(--text-muted)",
+                        fontWeight: 700,
+                        whiteSpace: "nowrap",
                       }}
                     >
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {(loading || filtered.length === 0) && (
+                  <tr>
+                    <td
+                      colSpan={8}
+                      style={{
+                        padding: "48px 16px",
+                        textAlign: "center",
+                        color: "var(--text-muted)",
+                        fontSize: "13px",
+                      }}
+                    >
+                      {loading
+                        ? "Cargando subcontratos…"
+                        : "Sin subcontratos registrados. Crea el primero para comenzar el control de contratos y F30."}
+                    </td>
+                  </tr>
+                )}
+                {!loading &&
+                  filtered.map((sub, i) => (
+                  <motion.tr
+                    key={sub.id}
+                    initial={{ opacity: 0, y: 5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.05 }}
+                    style={{
+                      borderBottom: "1px solid var(--border-subtle)",
+                      cursor: "pointer",
+                    }}
+                    onMouseEnter={(e) =>
+                      ((e.currentTarget as HTMLTableRowElement).style.background =
+                        "var(--bg-elevated)")
+                    }
+                    onMouseLeave={(e) =>
+                      ((e.currentTarget as HTMLTableRowElement).style.background =
+                        "transparent")
+                    }
+                  >
+                    <td
+                      style={{
+                        padding: "16px",
+                        fontFamily: "monospace",
+                        fontWeight: 700,
+                        color: "var(--text-primary)",
+                        fontSize: "12px",
+                      }}
+                    >
+                      {sub.id}
+                    </td>
+                    <td
+                      style={{
+                        padding: "16px",
+                        fontWeight: 600,
+                        color: "var(--text-primary)",
+                        fontSize: "13px",
+                      }}
+                    >
+                      {sub.proveedor}
+                    </td>
+                    <td
+                      style={{
+                        padding: "16px",
+                        color: "var(--text-secondary)",
+                        fontSize: "13px",
+                      }}
+                    >
+                      {sub.especialidad}
+                    </td>
+                    <td
+                      style={{
+                        padding: "16px",
+                        fontFamily: "monospace",
+                        fontWeight: 700,
+                        color: "var(--text-primary)",
+                        fontSize: "13px",
+                      }}
+                    >
+                      {fmt(sub.monto)}
+                    </td>
+                    <td style={{ padding: "16px" }}>
                       <div
                         style={{
-                          width: "64px",
-                          height: "6px",
-                          background: "var(--border-subtle)",
-                          borderRadius: "999px",
-                          overflow: "hidden",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "8px",
                         }}
                       >
                         <div
                           style={{
-                            height: "100%",
+                            width: "64px",
+                            height: "6px",
+                            background: "var(--border-subtle)",
                             borderRadius: "999px",
-                            background:
-                              sub.avance === 100 ? "#10b981" : "#8B5CF6",
-                            width: `${sub.avance}%`,
+                            overflow: "hidden",
                           }}
-                        />
+                        >
+                          <div
+                            style={{
+                              height: "100%",
+                              borderRadius: "999px",
+                              background:
+                                sub.avance === 100 ? "#10b981" : "#8B5CF6",
+                              width: `${sub.avance}%`,
+                            }}
+                          />
+                        </div>
+                        <span
+                          style={{
+                            fontSize: "10px",
+                            fontFamily: "monospace",
+                            color: "var(--text-muted)",
+                          }}
+                        >
+                          {sub.avance}%
+                        </span>
                       </div>
-                      <span
-                        style={{
-                          fontSize: "10px",
-                          fontFamily: "monospace",
-                          color: "var(--text-muted)",
-                        }}
-                      >
-                        {sub.avance}%
-                      </span>
-                    </div>
-                  </td>
-                  <td
-                    style={{
-                      padding: "16px",
-                      fontFamily: "monospace",
-                      color: "var(--text-secondary)",
-                      fontSize: "13px",
-                    }}
-                  >
-                    {fmt(sub.retencion)}
-                  </td>
-                  <td style={{ padding: "16px" }}>
-                    <StatusBadge
-                      status={sub.f30}
-                      variant={getF30Variant(sub.f30)}
-                    />
-                  </td>
-                  <td style={{ padding: "16px" }}>
-                    <StatusBadge
-                      status={sub.estado}
-                      variant={getEstadoVariant(sub.estado)}
-                    />
-                  </td>
-                </motion.tr>
-              ))}
-            </tbody>
-          </table>
+                    </td>
+                    <td
+                      style={{
+                        padding: "16px",
+                        fontFamily: "monospace",
+                        color: "var(--text-secondary)",
+                        fontSize: "13px",
+                      }}
+                    >
+                      {fmt(sub.retencion)}
+                    </td>
+                    <td style={{ padding: "16px" }}>
+                      <StatusBadge
+                        status={sub.f30}
+                        variant={getF30Variant(sub.f30)}
+                      />
+                    </td>
+                    <td style={{ padding: "16px" }}>
+                      <StatusBadge
+                        status={sub.estado}
+                        variant={getEstadoVariant(sub.estado)}
+                      />
+                    </td>
+                  </motion.tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </EngineeringCard>
 

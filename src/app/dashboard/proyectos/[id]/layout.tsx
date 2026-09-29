@@ -18,21 +18,7 @@ import ProjectSidebar from "@/components/kernel/ProjectSidebar";
  *  - /partidas/*    → breadcrumb propio
  *  - sufijos self-managed (presupuesto/apu, resumen, sso, etc.)
  */
-const SELF_MANAGED_SUFFIXES = [
-  "/finanzas/edp/crear",
-  "/permisos",
-  "/presupuesto/apu",
-  "/presupuesto/general",
-  "/presupuesto/itemizado",
-  "/resumen",
-  "/sso",
-  // FIX 07-ago-2026: faltaban estos dos. Ambas páginas ya renderizan su propio
-  // "Volver al Resumen del Proyecto" (ejecucion/page.tsx:50,
-  // presupuesto/page.tsx:35), así que el layout añadía un SEGUNDO botón encima
-  // — dos "Volver" apilados en la misma pantalla.
-  "/ejecucion",
-  "/presupuesto",
-];
+const SELF_MANAGED_SUFFIXES: string[] = [];
 
 /**
  * Rutas cuyo padre calculado (quitar el último segmento) NO tiene `page.tsx`,
@@ -131,9 +117,7 @@ export default function ProjectLayout({ children, params }: Props) {
 
   return (
     <ProjectProvider proyectoActivo={proyecto as ProjectRecord}>
-      {/* Riel de navegación contextual del proyecto + contenido.
-          `min-w-0` en la columna derecha evita que tablas anchas (cubicación,
-          presupuesto) empujen el riel fuera de la pantalla. */}
+      {/* Riel de navegación contextual del proyecto + contenido. */}
       <div className="flex flex-1 min-h-0 w-full">
         <ProjectSidebar proyectoId={resolvedParams.id} />
         <div className="flex flex-col flex-1 min-w-0">

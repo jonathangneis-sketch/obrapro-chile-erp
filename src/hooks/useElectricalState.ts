@@ -72,6 +72,9 @@ export interface ConductorSpec {
   sectionMm2: number;
   breakerLabel: string;
   breakerAmperes: number;
+  conductorTipo?: string;
+  canalizacionId?: string;
+  diferencialLabel?: string;
 }
 
 export interface VoltageDropResult {
@@ -91,13 +94,23 @@ export interface CircuitRow {
   type: CircuitType;
   quantity: string;
   powerW: string;
-  lengthCm: string;
+  lengthM: string;
   /** Fases del circuito: 1 = monofásico 220V, 3 = trifásico 380V */
   phases: 1 | 3;
   /** ID del ducto seleccionado — RIC N°04 Art. 8 */
   ductoId: string;
   /** Cantidad de conductores agrupados en el ducto — factor corrección agrupamiento */
   numConductoresAgrupados: number;
+
+  // Extensiones RIC 18
+  ubicacion?: string;
+  centrosPort?: string;
+  centrosEnch?: string;
+  centrosOtros?: string;
+  motorHp?: string;
+  motorKw?: string;
+  motorIn?: string;
+  partida?: "Directa" | "Indirecta";
 }
 
 export interface CircuitCalculated {
@@ -105,7 +118,7 @@ export interface CircuitCalculated {
   type: CircuitType;
   quantity: number;
   powerW: number;
-  lengthCm: number;
+  lengthM: number;
   totalPowerW: number;
   currentA: number;
   spec: ConductorSpec;
@@ -220,21 +233,7 @@ function parseInputSafe(raw: string): number {
   return Number.isNaN(n) ? -1 : n;
 }
 
-function calcMaxDemand(totalW: number): number {
-  if (!Number.isFinite(totalW) || totalW <= 0) return 0;
-  if (totalW <= DEMAND_THRESHOLD_W) return totalW * DEMAND_FACTOR_BASE;
-  return (
-    DEMAND_THRESHOLD_W * DEMAND_FACTOR_BASE +
-    (totalW - DEMAND_THRESHOLD_W) * DEMAND_FACTOR_EXCESS
-  );
-}
 
-function calcCurrent(
-  powerW: number,
-  voltage: number = SYSTEM_VOLTAGE_MONO,
-): number {
-  return powerW / voltage;
-}
 
 function calcVoltageDrop(
   lengthCm: number,
@@ -286,7 +285,7 @@ function filaToCircuitRow(fila: FilaCargas): CircuitRow {
     type: usoToCircuitType(fila.uso),
     quantity: String(fila.cantidad),
     powerW: String(fila.potenciaW),
-    lengthCm: "1500",
+    lengthM: "15",
     phases: (fila.fasesCount === 3 ? 3 : 1) as 1 | 3,
     ductoId: "pvc_20",
     numConductoresAgrupados: 3,
@@ -329,10 +328,18 @@ export function createEmptyRow(
     type,
     quantity: "",
     powerW: "",
-    lengthCm: "",
+    lengthM: "",
     phases: 1,
     ductoId: "pvc_20",
     numConductoresAgrupados: 3,
+    ubicacion: "",
+    centrosPort: "",
+    centrosEnch: "",
+    centrosOtros: "",
+    motorHp: "",
+    motorKw: "",
+    motorIn: "",
+    partida: "Directa",
   };
 }
 
@@ -341,19 +348,19 @@ const DEFAULT_ROWS: CircuitRow[] = [
     ...createEmptyRow(CircuitType.Iluminacion),
     quantity: "4",
     powerW: "60",
-    lengthCm: "1500",
+    lengthM: "15",
   },
   {
     ...createEmptyRow(CircuitType.EnchufesNormales),
     quantity: "6",
     powerW: "200",
-    lengthCm: "2000",
+    lengthM: "20",
   },
   {
     ...createEmptyRow(CircuitType.Empalme),
     quantity: "1",
     powerW: "4000",
-    lengthCm: "300",
+    lengthM: "15",
   },
 ];
 
@@ -466,18 +473,32 @@ export function useElectricalState(externalProjectId?: string) {
       id: "main-tablero",
       name: "Tablero Principal",
       phases: (hasTrifasico ? 3 : 1) as 1 | 3,
-      circuits: rows.map((r) => ({
+      circuits: rows.filter(r => r.type !== CircuitType.Empalme).map((r) => ({
         id: r.id,
-        name: `C-${r.id.slice(-4).toUpperCase()}`,
+        name: r.ubicacion || `C-${r.id.slice(-4).toUpperCase()}`,
         type:
           r.type === CircuitType.Iluminacion
             ? ("ALUMBRADO" as const)
+            : r.type === CircuitType.Fuerza
+            ? ("FUERZA" as const)
+            : r.type === CircuitType.Climatizacion
+            ? ("CLIMATIZACION" as const)
+            : r.type === CircuitType.CircuitoEspecial
+            ? ("INDUSTRIAL" as const)
             : ("ENCHUFES" as const),
-        powerWatts: parseInputSafe(r.powerW) * parseInputSafe(r.quantity),
-        lengthMeters: parseInputSafe(r.lengthCm) / 100,
+        powerWatts: parseInputSafe(r.powerW) * (parseInputSafe(r.quantity) || 1),
+        lengthMeters: parseInputSafe(r.lengthM) || 10,
         location: "INTERIOR" as const,
         phases: (r.phases || 1) as 1 | 3,
         cantidadCentros: parseInputSafe(r.quantity) || 1,
+        
+        centrosPort: parseInputSafe(r.centrosPort || "0"),
+        centrosEnch: parseInputSafe(r.centrosEnch || "0"),
+        centrosOtros: parseInputSafe(r.centrosOtros || "0"),
+        motorHp: parseInputSafe(r.motorHp || "0") || undefined,
+        motorKw: parseInputSafe(r.motorKw || "0") || undefined,
+        motorIn: parseInputSafe(r.motorIn || "0") || undefined,
+        partida: r.partida,
       })),
     };
 
@@ -486,7 +507,7 @@ export function useElectricalState(externalProjectId?: string) {
     const calcCircs: CircuitCalculated[] = rows.map((r) => {
       const q = parseInputSafe(r.quantity);
       const p = parseInputSafe(r.powerW);
-      const l = parseInputSafe(r.lengthCm);
+      const l = parseInputSafe(r.lengthM);
       const invalid = q < 1 || p <= 0 || l < 0;
 
       const comp = audit.computedTablero.circuits.find((c) => c.id === r.id);
@@ -498,7 +519,7 @@ export function useElectricalState(externalProjectId?: string) {
           type: r.type,
           quantity: Math.max(0, q),
           powerW: Math.max(0, p),
-          lengthCm: Math.max(0, l),
+          lengthM: Math.max(0, l),
           totalPowerW: 0,
           currentA: 0,
           spec: CONDUCTOR_SPECS[r.type],
@@ -517,25 +538,32 @@ export function useElectricalState(externalProjectId?: string) {
           : MAX_VOLTAGE_DROP_CIRCUIT_PCT;
       const exceeds = dropPct > maxPct;
 
-      const status = exceeds ? ComplianceStatus.CRITICAL : ComplianceStatus.OK;
-      const alerts: string[] = [];
-      if (exceeds)
+      const isReglaOroOk = res.reglaOroOk;
+      const status = (!isReglaOroOk || exceeds || !res.isValid) ? ComplianceStatus.CRITICAL : ComplianceStatus.OK;
+      const alerts: string[] = [...res.warnings, ...res.normativeRefs];
+      
+      if (exceeds) {
         alerts.push(
-          `RIC 10: Caída de tensión (${dropPct.toFixed(2)}%) supera el máximo del ${maxPct}%.`,
+          `RIC 03: Caída de tensión (${dropPct.toFixed(2)}%) supera el máximo permitido del ${maxPct}%.`
         );
-
+      }
+      const diff = audit.computedTablero.diferenciales.find(d => d.circuitIds.includes(r.id));
+      
       return {
         id: r.id,
         type: r.type,
         quantity: q,
         powerW: p,
-        lengthCm: l,
+        lengthM: l,
         totalPowerW: comp.powerWatts,
         currentA: res.currentIn,
         spec: {
           sectionMm2: comp.sectionMm2,
-          breakerLabel: `${comp.disyuntorAmp}A`,
+          breakerLabel: `${r.phases === 3 ? "3" : "1"}x${comp.disyuntorAmp}A, C, 6kA`,
           breakerAmperes: comp.disyuntorAmp,
+          conductorTipo: comp.conductorTipo,
+          canalizacionId: comp.canalizacionId,
+          diferencialLabel: diff ? `${r.phases === 3 ? "4" : "2"}x${diff.capacidadAmp}A, ${diff.sensibilidadMa}mA` : "—",
         },
         voltageDrop: {
           deltaV: 0,
@@ -548,11 +576,9 @@ export function useElectricalState(externalProjectId?: string) {
     });
 
     const totalInstalledW = audit.potenciaTotalWatts;
-    const maxDemandW = calcMaxDemand(totalInstalledW);
+    const maxDemandW = audit.potenciaDemandadaWatts;
     const circuitVoltage = systemVoltage;
-    const totalCurrentA = hasTrifasico
-      ? maxDemandW / (Math.sqrt(3) * circuitVoltage * 0.93)
-      : calcCurrent(maxDemandW, circuitVoltage);
+    const totalCurrentA = audit.corrienteTotalAmp;
     const criticalAlerts = calcCircs.filter(
       (c) => c.validation.status === ComplianceStatus.CRITICAL,
     ).length;

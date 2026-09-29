@@ -746,63 +746,65 @@ export default function APUPage() {
           </div>
 
           {/* Tabla oscura */}
-          <table className="w-full" style={{ background: "#1A2540" }}>
-            <tbody>
-              {[
-                {
-                  label: "Materiales",
-                  val: pesos(totales.totalMat),
-                  sub: `${totales.pctMat.toFixed(1)}% del costo directo`,
-                  color: "#0EA5E9",
-                },
-                {
-                  label: "Mano de Obra + LS",
-                  val: pesos(totales.totalMO),
-                  sub: `${totales.pctMO.toFixed(1)}% · LS ${(leyesPct * 100).toFixed(0)}% incluido`,
-                  color: "#F97316",
-                },
-                {
-                  label: "Herramientas",
-                  val: pesos(totales.totalHerr),
-                  sub: `${totales.pctHerr.toFixed(1)}% del costo directo`,
-                  color: "#A855F7",
-                },
-              ].map(({ label, val, sub, color }) => (
-                <tr key={label} style={{ borderBottom: "1px solid #1E2D4A" }}>
-                  <td
-                    style={{
-                      padding: "6px 20px",
-                      fontSize: "11.5px",
-                      color: "#A8B5C8",
-                    }}
-                  >
-                    {label}
-                  </td>
-                  <td
-                    style={{
-                      padding: "6px 20px",
-                      textAlign: "right",
-                      fontFamily: MONO,
-                      fontSize: "12.5px",
-                      fontWeight: 700,
-                      color,
-                    }}
-                  >
-                    {val}
-                  </td>
-                  <td
-                    style={{
-                      padding: "6px 16px",
-                      fontSize: "10.5px",
-                      color: "#94A3B8",
-                    }}
-                  >
-                    {sub}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="overflow-x-auto">
+            <table className="w-full" style={{ background: "#1A2540" }}>
+              <tbody>
+                {[
+                  {
+                    label: "Materiales",
+                    val: pesos(totales.totalMat),
+                    sub: `${totales.pctMat.toFixed(1)}% del costo directo`,
+                    color: "#0EA5E9",
+                  },
+                  {
+                    label: "Mano de Obra + LS",
+                    val: pesos(totales.totalMO),
+                    sub: `${totales.pctMO.toFixed(1)}% · LS ${(leyesPct * 100).toFixed(0)}% incluido`,
+                    color: "#F97316",
+                  },
+                  {
+                    label: "Herramientas",
+                    val: pesos(totales.totalHerr),
+                    sub: `${totales.pctHerr.toFixed(1)}% del costo directo`,
+                    color: "#A855F7",
+                  },
+                ].map(({ label, val, sub, color }) => (
+                  <tr key={label} style={{ borderBottom: "1px solid #1E2D4A" }}>
+                    <td
+                      style={{
+                        padding: "6px 20px",
+                        fontSize: "11.5px",
+                        color: "#A8B5C8",
+                      }}
+                    >
+                      {label}
+                    </td>
+                    <td
+                      style={{
+                        padding: "6px 20px",
+                        textAlign: "right",
+                        fontFamily: MONO,
+                        fontSize: "12.5px",
+                        fontWeight: 700,
+                        color,
+                      }}
+                    >
+                      {val}
+                    </td>
+                    <td
+                      style={{
+                        padding: "6px 16px",
+                        fontSize: "10.5px",
+                        color: "#94A3B8",
+                      }}
+                    >
+                      {sub}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
           {/* Bottom-line hero */}
           <div

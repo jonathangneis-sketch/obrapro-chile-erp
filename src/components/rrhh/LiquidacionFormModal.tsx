@@ -19,7 +19,11 @@ import type { EstadoLiquidacion } from "@/lib/domain/hr/remuneracionesTypes";
 import type { ResumenPeriodoAsistencia } from "@/lib/domain/hr/conciliacionJornada";
 import { rrhhApplicationService } from "@/lib/services/rrhhApplicationService";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
-import { indicadoresEconomicosService } from "@/lib/services/indicadoresEconomicosService";
+import {
+  indicadoresEconomicosService,
+  esIndicadorDeRespaldo,
+} from "@/lib/services/indicadoresEconomicosService";
+import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
 
 const fmt = (n: number) =>
   new Intl.NumberFormat("es-CL", {
@@ -180,6 +184,8 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
   // UF del día en que se apretaba el botón, no la del período, y la UTM del
   // impuesto único nunca se pasaba (siempre caía al fallback fijo del motor).
   const [indicadorPeriodo, setIndicadorPeriodo] = useState<{ uf: number; utm: number } | null>(null);
+  /** true si la UF/UTM del período vinieron del respaldo local y no del cron diario. */
+  const [indicadoresEnRespaldo, setIndicadoresEnRespaldo] = useState(false);
   /** Vacaciones del trabajador en el período, cargadas desde Firestore al seleccionar trabajador+período. */
   const [loadingVacaciones, setLoadingVacaciones] = useState(false);
 
@@ -189,7 +195,9 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
     if (!isOpen || !form.periodo) return;
     let cancelado = false;
     indicadoresEconomicosService.getDelPeriodoOFallback(form.periodo).then((ind) => {
-      if (!cancelado) setIndicadorPeriodo({ uf: ind.uf, utm: ind.utm });
+      if (cancelado) return;
+      setIndicadorPeriodo({ uf: ind.uf, utm: ind.utm });
+      setIndicadoresEnRespaldo(esIndicadorDeRespaldo(ind.fuente));
     });
     return () => {
       cancelado = true;
@@ -369,7 +377,7 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} onClick={onClose} className="absolute inset-0 bg-black/60 backdrop-blur-md" />
 
           <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} transition={{ type: "spring", damping: 30, stiffness: 400, mass: 0.8 }}
-            className="relative w-full max-w-5xl h-[90vh] bg-[var(--bg-surface)] rounded-[1.5rem] shadow-2xl border border-[var(--border-subtle)] flex flex-col overflow-hidden"
+            className="relative w-full max-w-5xl h-[90vh] bg-[var(--bg-surface)] rounded-none shadow-2xl border border-[var(--border-subtle)] flex flex-col overflow-hidden"
           >
             {/* HEADER */}
             <div className="flex items-center justify-between px-8 py-5 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] shrink-0">
@@ -389,6 +397,10 @@ export default function LiquidacionFormModal({ isOpen, onClose, onSave, trabajad
 
             <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto flex flex-col bg-[var(--bg-base)]">
               <div className="p-8 max-w-4xl mx-auto space-y-12 pb-16 w-full">
+
+                {indicadoresEnRespaldo && (
+                  <AvisoIndicadoresRespaldo periodo={form.periodo} />
+                )}
 
                 {/* 1. TRABAJADOR Y PERIODO */}
                 <section className="space-y-4">

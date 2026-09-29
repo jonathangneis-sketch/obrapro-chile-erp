@@ -69,15 +69,32 @@ type NavItem = {
   accent?: SectionAccent;
 };
 
-
-
 // Clases LITERALES (no armar `bg-${accent}-500/10` por template string: el
 // compilador JIT de Tailwind no las detecta si no existen tal cual en el código).
-const SECTION_ACCENT: Record<SectionAccent, { iconBg: string; iconText: string; iconBorder: string }> = {
-  blue: { iconBg: "bg-blue-500/10", iconText: "text-blue-500", iconBorder: "border-blue-500/20" },
-  emerald: { iconBg: "bg-emerald-500/10", iconText: "text-emerald-500", iconBorder: "border-emerald-500/20" },
-  purple: { iconBg: "bg-purple-500/10", iconText: "text-purple-500", iconBorder: "border-purple-500/20" },
-  amber: { iconBg: "bg-amber-500/10", iconText: "text-amber-500", iconBorder: "border-amber-500/20" },
+const SECTION_ACCENT: Record<
+  SectionAccent,
+  { iconBg: string; iconText: string; iconBorder: string }
+> = {
+  blue: {
+    iconBg: "bg-blue-500/10",
+    iconText: "text-blue-500",
+    iconBorder: "border-blue-500/20",
+  },
+  emerald: {
+    iconBg: "bg-emerald-500/10",
+    iconText: "text-emerald-500",
+    iconBorder: "border-emerald-500/20",
+  },
+  purple: {
+    iconBg: "bg-purple-500/10",
+    iconText: "text-purple-500",
+    iconBorder: "border-purple-500/20",
+  },
+  amber: {
+    iconBg: "bg-amber-500/10",
+    iconText: "text-amber-500",
+    iconBorder: "border-amber-500/20",
+  },
 };
 
 function SectionHeaderContent({
@@ -100,7 +117,7 @@ function SectionHeaderContent({
     <div className="flex items-center gap-3 w-full">
       <div
         className={cn(
-          "w-8 h-8 rounded-2xl flex items-center justify-center border flex-shrink-0 transition-transform duration-300",
+          "w-8 h-8 rounded-none flex items-center justify-center border flex-shrink-0 transition-transform duration-300",
           a.iconBg,
           a.iconText,
           a.iconBorder,
@@ -271,39 +288,42 @@ const MAIN_NAV: NavItem[] = [
 // numerado y en orden de trabajo: la navegación cuenta el flujo de valor.
 // "Calidad y SSOMA" + "Prevención SSO" se fusionan (SSOMA ya incluye SSO).
 
-
 // ── Badge ──────────────────────────────────────────────────────────────────
-function Badge({ tipo }: { tipo: "beta" | "pronto" | "pro" | "core" | "nuevo" | string }) {
+function Badge({
+  tipo,
+}: {
+  tipo: "beta" | "pronto" | "pro" | "core" | "nuevo" | string;
+}) {
   if (tipo === "core") {
     return (
-      <span className="text-[8px] font-extrabold px-[5px] py-[1.5px] rounded-[4px] tracking-wider uppercase flex-shrink-0 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+      <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-none tracking-widest uppercase flex-shrink-0 bg-[#dcfce7] text-[#15803d] border border-[#bbf7d0]">
         CORE
       </span>
     );
   }
   if (tipo === "pro") {
     return (
-      <span className="text-[8px] font-extrabold px-[5px] py-[1.5px] rounded-[4px] tracking-wider uppercase flex-shrink-0 bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+      <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-none tracking-widest uppercase flex-shrink-0 bg-[#dbeafe] text-[#1d4ed8] border border-[#bfdbfe]">
         PRO
       </span>
     );
   }
   if (tipo === "beta") {
     return (
-      <span className="text-[8px] font-extrabold px-[5px] py-[1.5px] rounded-[4px] tracking-wider uppercase flex-shrink-0 bg-[var(--accent)]/15 text-[var(--accent)] border border-[var(--accent)]/20">
+      <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-none tracking-widest uppercase flex-shrink-0 bg-orange-100 text-orange-700 border border-orange-200">
         BETA
       </span>
     );
   }
   if (tipo === "nuevo") {
     return (
-      <span className="text-[8px] font-extrabold px-[5px] py-[1.5px] rounded-[4px] tracking-wider uppercase flex-shrink-0 bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/20">
+      <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-none tracking-widest uppercase flex-shrink-0 bg-purple-100 text-purple-700 border border-purple-200">
         NUEVO
       </span>
     );
   }
   return (
-    <span className="text-[8px] font-extrabold px-[5px] py-[1.5px] rounded-[4px] tracking-wider uppercase flex-shrink-0 bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
+    <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-none tracking-widest uppercase flex-shrink-0 bg-gray-100 text-gray-500 border border-gray-200">
       {tipo === "pronto" ? "PRONTO" : tipo.toUpperCase()}
     </span>
   );
@@ -318,7 +338,7 @@ function LogoObraPro({ onClose }: { onClose?: () => void }) {
     >
       <div className="flex items-center gap-3">
         {/* Isotipo brutalista tecnico */}
-        <div className="relative flex items-center justify-center w-10 h-10 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-sm flex-shrink-0 group overflow-hidden">
+        <div className="relative flex items-center justify-center w-10 h-10 rounded-none bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-none flex-shrink-0 group overflow-hidden">
           <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-10 mix-blend-overlay"></div>
           <svg
             width="22"
@@ -327,17 +347,43 @@ function LogoObraPro({ onClose }: { onClose?: () => void }) {
             fill="none"
             className="text-[var(--primary)] relative z-10 transition-transform duration-500 ease-out group-hover:scale-110 group-hover:-rotate-3"
           >
-            <path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" fill="var(--bg-elevated)"/>
-            <path d="M12 22V12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-            <path d="M3 7l9 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-            <path d="M21 7l-9 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            <path
+              d="M12 2L3 7v10l9 5 9-5V7l-9-5z"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinejoin="round"
+              fill="var(--bg-elevated)"
+            />
+            <path
+              d="M12 22V12"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M3 7l9 5"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M21 7l-9 5"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
             <circle cx="12" cy="12" r="2" fill="currentColor" />
           </svg>
         </div>
         <div>
           <div className="text-[17px] font-extrabold tracking-tight leading-none flex items-baseline gap-[1px]">
             <span style={{ color: "var(--text-primary)" }}>OBRA</span>
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--accent)] to-[#FFA726]">PRO</span>
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--accent)] to-[#FFA726]">
+              PRO
+            </span>
           </div>
           <div className="text-[9px] font-bold text-[var(--text-muted)] tracking-[0.25em] uppercase mt-1 opacity-80">
             Enterprise OS
@@ -349,14 +395,19 @@ function LogoObraPro({ onClose }: { onClose?: () => void }) {
         {/* Toggle para ocultar sidebar (desktop) */}
         <button
           onClick={() => {
-            const isCollapsed = document.body.classList.contains("sidebar-collapsed");
+            const isCollapsed =
+              document.body.classList.contains("sidebar-collapsed");
             document.body.classList.toggle("sidebar-collapsed", !isCollapsed);
-            try { localStorage.setItem("obrapro_sidebar_collapsed", String(!isCollapsed)); } catch {}
+            guardarPreferenciaColapso(!isCollapsed);
           }}
-          className="hidden lg:flex p-1.5 transition-colors rounded-2xl hover:bg-[var(--bg-subtle)]"
+          className="hidden lg:flex p-1.5 transition-colors rounded-none hover:bg-[var(--bg-subtle)]"
           style={{ color: "var(--text-muted)" }}
-          onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text-primary)")}
-          onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-muted)")}
+          onMouseEnter={(e) =>
+            (e.currentTarget.style.color = "var(--text-primary)")
+          }
+          onMouseLeave={(e) =>
+            (e.currentTarget.style.color = "var(--text-muted)")
+          }
           title="Ocultar panel"
           id="btn-collapse-sidebar"
         >
@@ -368,8 +419,12 @@ function LogoObraPro({ onClose }: { onClose?: () => void }) {
             onClick={onClose}
             className="p-1 transition-colors lg:hidden"
             style={{ color: "var(--text-muted)" }}
-            onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text-primary)")}
-            onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-muted)")}
+            onMouseEnter={(e) =>
+              (e.currentTarget.style.color = "var(--text-primary)")
+            }
+            onMouseLeave={(e) =>
+              (e.currentTarget.style.color = "var(--text-muted)")
+            }
           >
             <X size={16} />
           </button>
@@ -440,7 +495,8 @@ function MainNav({ onClose }: { onClose?: () => void }) {
       if (!item.isSection) return true;
       const siguiente = items.slice(i + 1);
       const finDeSeccion = siguiente.findIndex((x) => x.isSection);
-      const hijos = finDeSeccion === -1 ? siguiente : siguiente.slice(0, finDeSeccion);
+      const hijos =
+        finDeSeccion === -1 ? siguiente : siguiente.slice(0, finDeSeccion);
       return hijos.length > 0;
     });
   }, [canAccess]);
@@ -508,7 +564,8 @@ function MainNav({ onClose }: { onClose?: () => void }) {
       (it) => !it.isSection && it.href && isActive(it.href),
     );
     const sec = activo ? sectionOfItem[activo.id] : "";
-    if (sec) setOpenSections((prev) => (prev[sec] ? prev : { ...prev, [sec]: true }));
+    if (sec)
+      setOpenSections((prev) => (prev[sec] ? prev : { ...prev, [sec]: true }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
@@ -521,10 +578,25 @@ function MainNav({ onClose }: { onClose?: () => void }) {
       style={{ borderRight: "1px solid var(--border-subtle)" }}
     >
       <ThemeSelector isOpen={showTheme} onClose={() => setShowTheme(false)} />
-      <LogoObraPro onClose={onClose} />
+
+      {/* Header mobile-only con botón cerrar */}
+      {onClose && (
+        <div className="lg:hidden flex items-center justify-between px-4 py-3 border-b border-[var(--border-default)]">
+          <div className="flex items-center gap-2">
+            <span className="text-[13px] font-black tracking-widest text-[var(--text-primary)] uppercase">OBRA</span>
+            <span className="text-[13px] font-black tracking-widest text-[#F97316] uppercase">PRO</span>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
 
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-          {visibleNav.map((item) => {
+        {visibleNav.map((item) => {
           if (item.isSection) {
             const abierta = openSections[item.id] ?? true;
             return (
@@ -564,31 +636,36 @@ function MainNav({ onClose }: { onClose?: () => void }) {
               >
                 <div
                   className={cn(
-                    "relative flex items-center gap-3.5 px-4 py-3 rounded-2xl text-[13px] transition-all duration-300 overflow-hidden",
+                    "relative flex items-center gap-3.5 px-4 py-3 rounded-none transition-all duration-300 overflow-hidden",
                     active
-                      ? "text-[var(--text-primary)] font-bold bg-gradient-to-r from-[var(--primary-muted)] to-transparent border border-[var(--primary-muted)]"
-                      : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] border border-transparent hover:border-[var(--border-subtle)]",
+                      ? "text-[#F97316] font-mono font-bold bg-white border border-[#F97316]"
+                      : "text-[var(--text-secondary)] font-mono hover:text-[#050505] bg-transparent border border-transparent",
                   )}
                 >
                   {active && (
-                    <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1.5 h-[50%] bg-[var(--primary)] rounded-2xl" />
+                    <div className="absolute left-0 top-0 bottom-0 w-1 bg-[#F97316] rounded-none" />
                   )}
                   <item.icon
                     size={18}
                     className={cn(
                       "flex-shrink-0 transition-all duration-300 relative z-10",
                       active
-                        ? "text-[var(--primary)] drop-shadow-[0_0_8px_rgba(255,107,0,0.5)]"
-                        : "text-[var(--text-muted)] group-hover:text-[var(--primary)] group-hover:drop-shadow-[0_0_6px_rgba(255,107,0,0.3)]",
+                        ? "text-[#F97316]"
+                        : "text-[var(--text-muted)] group-hover:text-[#050505]",
                     )}
                     strokeWidth={active ? 2.5 : 2}
                   />
-                  <span className="flex-1 relative z-10 tracking-wide font-sora text-[12.5px]">
+                  <span className="flex-1 relative z-10 tracking-wide text-xs">
                     {item.name}
                   </span>
-                  { /* show 'pronto' badge if configured */ }
+                  {/* show 'pronto' badge if configured */}
                   {(item.badge || sidebarConfig.pronto.includes(item.id)) && (
-                    <Badge tipo={item.badge ?? (sidebarConfig.pronto.includes(item.id) ? "pronto" : "")} />
+                    <Badge
+                      tipo={
+                        item.badge ??
+                        (sidebarConfig.pronto.includes(item.id) ? "pronto" : "")
+                      }
+                    />
                   )}
                 </div>
               </Link>
@@ -600,9 +677,9 @@ function MainNav({ onClose }: { onClose?: () => void }) {
               <button
                 onClick={() => toggle(item.id)}
                 className={cn(
-                  "w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl cursor-pointer transition-all duration-300 group",
+                  "w-full flex items-center gap-3.5 px-4 py-3 rounded-none cursor-pointer transition-all duration-300 group",
                   groupActive
-                    ? "text-[var(--text-primary)] bg-[var(--primary-muted)] font-bold shadow-sm"
+                    ? "text-[var(--text-primary)] bg-[var(--primary-muted)] font-bold shadow-none"
                     : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]",
                 )}
               >
@@ -611,8 +688,8 @@ function MainNav({ onClose }: { onClose?: () => void }) {
                   className={cn(
                     "flex-shrink-0 transition-all duration-300",
                     groupActive
-                      ? "text-[var(--primary)] drop-shadow-[0_0_8px_rgba(255,107,0,0.5)]"
-                      : "text-[var(--text-muted)] group-hover:text-[var(--primary)] group-hover:drop-shadow-[0_0_6px_rgba(255,107,0,0.3)]",
+                      ? "text-[var(--primary)] drop-shadow-none"
+                      : "text-[var(--text-muted)] group-hover:text-[var(--primary)] group-hover:drop-shadow-none",
                   )}
                   strokeWidth={groupActive ? 2.5 : 2}
                 />
@@ -632,7 +709,7 @@ function MainNav({ onClose }: { onClose?: () => void }) {
 
               {isExp && (
                 <div className="ml-[26px] pl-4 border-l-2 border-[var(--border-subtle)] mt-2 mb-3 space-y-1">
-                    {item.sub!.map((sub) => {
+                  {item.sub!.map((sub) => {
                     const sa = isSubActive(sub.href);
                     return (
                       <Link
@@ -643,19 +720,22 @@ function MainNav({ onClose }: { onClose?: () => void }) {
                       >
                         <div
                           className={cn(
-                            "flex items-center gap-3 px-3 py-2.5 rounded-2xl text-[12px] transition-all duration-300",
+                            "relative flex items-center gap-3 px-3 py-2.5 rounded-none transition-all duration-300",
                             sa
-                              ? "bg-[var(--primary-muted)] text-[var(--primary)] font-bold shadow-sm border border-[var(--primary-muted)]"
-                              : "text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] border border-transparent",
+                              ? "text-[#F97316] font-mono font-bold bg-white border border-[#F97316]"
+                              : "text-[var(--text-secondary)] font-mono hover:text-[#050505] hover:bg-transparent border border-transparent hover:border-[#050505]/10",
                           )}
                         >
+                          {sa && (
+                            <div className="absolute left-0 top-0 bottom-0 w-1 bg-[#F97316] rounded-none" />
+                          )}
                           <sub.icon
                             size={15}
                             className={cn(
-                              "flex-shrink-0 transition-all duration-300",
+                              "flex-shrink-0 transition-all duration-300 relative z-10",
                               sa
-                                ? "text-[var(--primary)] drop-shadow-[0_0_6px_rgba(255,107,0,0.4)]"
-                                : "text-[var(--text-muted)] group-hover:text-[var(--primary)]",
+                                ? "text-[#F97316]"
+                                : "text-[var(--text-muted)] group-hover:text-[#050505]",
                             )}
                             strokeWidth={sa ? 2.5 : 2}
                           />
@@ -663,7 +743,9 @@ function MainNav({ onClose }: { onClose?: () => void }) {
                             {sub.name}
                           </span>
                           {sub.badge && <Badge tipo={sub.badge} />}
-                          {sidebarConfig.pronto.includes(sub.href as unknown as string) && <Badge tipo="pronto" />}
+                          {sidebarConfig.pronto.includes(
+                            sub.href as unknown as string,
+                          ) && <Badge tipo="pronto" />}
                         </div>
                       </Link>
                     );
@@ -681,16 +763,21 @@ function MainNav({ onClose }: { onClose?: () => void }) {
         */}
         {ready && modulosOcultos.length > 0 && (
           <div
-            className="mt-4 mx-1 rounded-xl px-3 py-2.5 text-[11px] leading-relaxed"
+            className="mt-4 mx-1 rounded-none px-3 py-2.5 text-[11px] leading-relaxed"
             style={{
               background: "var(--bg-muted)",
               border: "1px solid var(--border-subtle)",
               color: "var(--text-muted)",
             }}
           >
-            <span className="font-bold" style={{ color: "var(--text-secondary)" }}>
+            <span
+              className="font-bold"
+              style={{ color: "var(--text-secondary)" }}
+            >
               {modulosOcultos.length}{" "}
-              {modulosOcultos.length === 1 ? "módulo oculto" : "módulos ocultos"}
+              {modulosOcultos.length === 1
+                ? "módulo oculto"
+                : "módulos ocultos"}
             </span>{" "}
             para el rol {getRole()}: {modulosOcultos.join(", ")}.{" "}
             <Link
@@ -706,46 +793,28 @@ function MainNav({ onClose }: { onClose?: () => void }) {
 
       {/* Footer: Workspace Switcher */}
       <div
-        className="p-4"
+        className="p-4 bg-[var(--bg-base)]"
         style={{
-          borderTop: "1px solid var(--border-subtle)",
-          background: "transparent",
+          borderTop: "1px solid var(--border-default)",
         }}
       >
         <WorkspaceSwitcher />
         <div className="flex items-center justify-between mt-4 px-1">
-          <div
-            className="text-[9px] font-bold font-sora uppercase tracking-[0.15em]"
-            style={{ color: "var(--text-muted)" }}
-          >
+          <div className="text-[9px] font-bold font-mono uppercase tracking-[0.15em] text-[#64748b]">
             ObraPro Chile v1.0 © 2026
           </div>
           <div className="flex items-center gap-2">
             <button
               onClick={() => setShowTheme(true)}
               title="Cambiar tema"
-              className="p-1.5 rounded-2xl transition-all duration-300 hover:bg-[var(--bg-subtle)] hover:shadow-none"
-              style={{ color: "var(--text-muted)" }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.color = "var(--text-primary)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.color = "var(--text-muted)";
-              }}
+              className="p-1.5 rounded-none transition-all duration-300 hover:bg-[var(--bg-surface)] hover:text-[#050505] text-[#64748b]"
             >
               <Palette size={15} />
             </button>
             <button
               onClick={() => signOut?.()}
               title="Cerrar sesión"
-              className="p-1.5 rounded-lg transition-all duration-300 hover:bg-[var(--bg-subtle)] hover:shadow-sm"
-              style={{ color: "var(--text-muted)" }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.color = "var(--text-primary)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.color = "var(--text-muted)";
-              }}
+              className="p-1.5 rounded-none transition-all duration-300 hover:bg-[var(--bg-surface)] hover:text-[#050505] text-[#64748b]"
             >
               <LogOut size={15} />
             </button>
@@ -773,77 +842,112 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
   const isInsideProject =
     !!currentProjectId && !excludedIds.includes(currentProjectId);
 
-  // Colapsar automáticamente al entrar a un proyecto
+  /**
+   * Dentro de un proyecto manda `ProjectSidebar`, así que el menú global se
+   * repliega. Pero eso es estado de CONTEXTO, no una preferencia: tiene que
+   * revertirse al salir y NO debe persistirse.
+   *
+   * Antes hacía las dos cosas mal —colapsaba y escribía "true" en
+   * localStorage, sin revertir nunca— y como el botón para desplegarlo vive
+   * DENTRO del propio sidebar, al salir del proyecto el menú quedaba
+   * invisible y sin forma de recuperarlo, también en las sesiones
+   * siguientes. Corregido 22-sep-2026.
+   */
   useEffect(() => {
-    if (isInsideProject && !document.body.classList.contains("sidebar-collapsed")) {
-      document.body.classList.add("sidebar-collapsed");
-      try { localStorage.setItem("obrapro_sidebar_collapsed", "true"); } catch {}
+    const body = document.body;
+    if (isInsideProject) {
+      body.classList.add("sidebar-collapsed");
+      return () => body.classList.remove("sidebar-collapsed");
     }
+    // Fuera de un proyecto solo manda la preferencia explícita del usuario.
+    if (leerPreferenciaColapso()) return;
+    body.classList.remove("sidebar-collapsed");
   }, [isInsideProject]);
 
   return <MainNav onClose={onClose} />;
 }
 
 // ── Export ─────────────────────────────────────────────────────────────────
+/**
+ * Preferencia EXPLÍCITA de colapso del menú global.
+ *
+ * La clave lleva sufijo `_v2`: la anterior (`obrapro_sidebar_collapsed`)
+ * quedó con "true" guardado por un colapso automático que no correspondía
+ * persistir, y dejaba el menú invisible sin forma de recuperarlo.
+ */
+const CLAVE_COLAPSO = "obrapro_sidebar_collapsed_v2";
+
+function leerPreferenciaColapso(): boolean {
+  try {
+    return localStorage.getItem(CLAVE_COLAPSO) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function guardarPreferenciaColapso(colapsado: boolean): void {
+  try {
+    localStorage.setItem(CLAVE_COLAPSO, String(colapsado));
+  } catch {}
+}
+
 export default function Sidebar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isCollapsedState, setIsCollapsedState] = useState(false);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem("obrapro_sidebar_collapsed");
-      if (saved === "true") {
-        document.body.classList.add("sidebar-collapsed");
-        setIsCollapsedState(true);
-      }
-    } catch {}
+    // Clave nueva a propósito: la anterior quedó envenenada con "true" por el
+    // colapso automático que sí se persistía. Cambiarla libera de una a todos
+    // los que quedaron con el menú invisible, sin código de migración.
+    if (leerPreferenciaColapso()) {
+      document.body.classList.add("sidebar-collapsed");
+      setIsCollapsedState(true);
+    }
 
     // Escuchar cambios en la clase body para sincronizar el botón flotante
     const observer = new MutationObserver(() => {
-      setIsCollapsedState(document.body.classList.contains("sidebar-collapsed"));
+      setIsCollapsedState(
+        document.body.classList.contains("sidebar-collapsed"),
+      );
     });
-    observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-    return () => observer.disconnect();
+    observer.observe(document.body, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+
+    // Evento personalizado para abrir menú desde CommandCenter
+    const handleOpenMenu = () => {
+      setMobileOpen(true);
+      // Salida de emergencia en escritorio: el botón de colapsar vive DENTRO
+      // del sidebar, así que una vez replegado no hay cómo volver desde ahí.
+      // El botón del CommandCenter es el único alcanzable siempre.
+      document.body.classList.remove("sidebar-collapsed");
+      guardarPreferenciaColapso(false);
+    };
+    window.addEventListener("open-mobile-menu", handleOpenMenu);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("open-mobile-menu", handleOpenMenu);
+    };
   }, []);
 
   return (
     <>
-      <style dangerouslySetInnerHTML={{__html: `
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
         body.sidebar-collapsed #main-sidebar-aside {
           width: 0px !important;
           opacity: 0 !important;
           margin-left: 0 !important;
           transform: translateX(-100%) !important;
         }
-      `}} />
+      `,
+        }}
+      />
 
-      <button
-        onClick={() => {
-          setMobileOpen(true);
-          if (document.body.classList.contains("sidebar-collapsed")) {
-            document.body.classList.remove("sidebar-collapsed");
-            try { localStorage.setItem("obrapro_sidebar_collapsed", "false"); } catch {}
-          }
-        }}
-        className={cn(
-          "fixed top-4 left-4 z-[60] p-2.5 rounded-xl shadow-[0_4px_12px_rgba(0,0,0,0.1)] backdrop-blur-md transition-colors",
-          isCollapsedState ? "flex" : "lg:hidden"
-        )}
-        style={{
-          background: "var(--bg-surface)",
-          border: "1px solid var(--border-default)",
-          color: "var(--text-secondary)",
-        }}
-        onMouseEnter={(e) =>
-          (e.currentTarget.style.color = "var(--text-primary)")
-        }
-        onMouseLeave={(e) =>
-          (e.currentTarget.style.color = "var(--text-secondary)")
-        }
-        title="Mostrar panel lateral"
-      >
-        <Menu size={18} />
-      </button>
+      {/* Botón flotante removido, ahora se abre desde el CommandCenter */}
 
       {mobileOpen && (
         <div
@@ -861,12 +965,36 @@ export default function Sidebar() {
           "transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
           mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
           "w-[270px]",
-          "h-full rounded-2xl overflow-hidden border-r border-[var(--border-default)]",
+          "h-full rounded-none overflow-hidden border-r border-[var(--border-default)]",
           "shadow-none backdrop-blur-none",
           "",
         )}
         style={{ background: "var(--bg-surface)" }}
       >
+        {/* Mobile Sidebar Logo Header */}
+        <div className="lg:hidden flex items-center justify-between px-5 py-4 border-b border-[var(--border-default)] shrink-0 bg-[var(--bg-base)]">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 border border-[var(--border-default)] flex items-center justify-center shrink-0">
+              <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="1.5" fill="none" className="text-[var(--text-primary)]">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                <line x1="12" y1="22.08" x2="12" y2="12" />
+              </svg>
+            </div>
+            <div>
+              <span className="text-[13px] font-black tracking-widest text-[var(--text-primary)] uppercase">OBRA</span>
+              <span className="text-[13px] font-black tracking-widest text-[#F97316] uppercase">PRO</span>
+            </div>
+          </div>
+          <button
+            onClick={() => setMobileOpen(false)}
+            className="p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+            aria-label="Cerrar menú"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
         <SidebarContent onClose={() => setMobileOpen(false)} />
       </aside>
 
@@ -881,19 +1009,31 @@ export default function Sidebar() {
           backdropFilter: "blur(12px)",
         }}
       >
-        <Link href="/dashboard" className="flex flex-col items-center gap-1 text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors w-16">
+        <Link
+          href="/dashboard"
+          className="flex flex-col items-center gap-1 text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors w-16"
+        >
           <Home size={20} />
           <span className="text-[9px] font-bold tracking-wide">Inicio</span>
         </Link>
-        <Link href="/dashboard/proyectos" className="flex flex-col items-center gap-1 text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors w-16">
+        <Link
+          href="/dashboard/proyectos"
+          className="flex flex-col items-center gap-1 text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors w-16"
+        >
           <LayoutGrid size={20} />
           <span className="text-[9px] font-bold tracking-wide">Obras</span>
         </Link>
-        <Link href="/dashboard/rrhh" className="flex flex-col items-center gap-1 text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors w-16">
+        <Link
+          href="/dashboard/rrhh"
+          className="flex flex-col items-center gap-1 text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors w-16"
+        >
           <Users size={20} />
           <span className="text-[9px] font-bold tracking-wide">RRHH</span>
         </Link>
-        <Link href="/dashboard/finanzas" className="flex flex-col items-center gap-1 text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors w-16">
+        <Link
+          href="/dashboard/finanzas"
+          className="flex flex-col items-center gap-1 text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors w-16"
+        >
           <DollarSign size={20} />
           <span className="text-[9px] font-bold tracking-wide">Pagos</span>
         </Link>
@@ -902,7 +1042,9 @@ export default function Sidebar() {
             setMobileOpen(true);
             if (document.body.classList.contains("sidebar-collapsed")) {
               document.body.classList.remove("sidebar-collapsed");
-              try { localStorage.setItem("obrapro_sidebar_collapsed", "false"); } catch {}
+              try {
+                guardarPreferenciaColapso(false);
+              } catch {}
             }
           }}
           className="flex flex-col items-center gap-1 text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors w-16"

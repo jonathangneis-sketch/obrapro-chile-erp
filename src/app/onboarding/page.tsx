@@ -203,7 +203,7 @@ export default function OnboardingPage() {
 
       {/* Logo */}
       <div className="flex items-center gap-2 mb-12">
-        <div className="w-7 h-7 rounded-[8px] bg-[var(--bg-base)] flex items-center justify-center">
+        <div className="w-7 h-7 rounded-none bg-[var(--bg-base)] flex items-center justify-center">
           <svg
             width="13"
             height="13"

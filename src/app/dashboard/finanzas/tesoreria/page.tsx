@@ -987,148 +987,150 @@ function TesoreriaModule() {
           </div>
         ) : (
           <div style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse" }}>
-              <thead>
-                <tr style={{ background: "var(--bg-elevated)" }}>
-                  {["Fecha", "Entidad", "Tipo", "Folio", "Estado", "Monto"].map(
-                    (h) => (
-                      <th
-                        key={h}
-                        style={{
-                          padding: "10px 16px",
-                          textAlign: h === "Monto" ? "right" : "left",
-                          fontSize: "9.5px",
-                          fontWeight: 800,
-                          color: "var(--text-muted)",
-                          textTransform: "uppercase",
-                          letterSpacing: "0.08em",
-                          whiteSpace: "nowrap",
-                          borderBottom: "1px solid var(--border-subtle)",
-                        }}
-                      >
-                        {h}
-                      </th>
-                    ),
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {movimientos.map((f, i) => {
-                  const esIngreso = isEmitida(f.tipo);
-                  return (
-                    <tr
-                      key={f.id}
-                      style={{
-                        borderBottom: "1px solid var(--border-subtle)",
-                        background:
-                          i % 2 === 0 ? "transparent" : "var(--bg-base)",
-                      }}
-                    >
-                      {/* Fecha */}
-                      <td
-                        style={{
-                          padding: "10px 16px",
-                          fontSize: "12px",
-                          color: "var(--text-secondary)",
-                          whiteSpace: "nowrap",
-                          fontFamily: "var(--font-mono, monospace)",
-                        }}
-                      >
-                        {new Date(f.fechaEmision).toLocaleDateString("es-CL")}
-                      </td>
-                      {/* Entidad */}
-                      <td
-                        style={{
-                          padding: "10px 16px",
-                          fontSize: "12px",
-                          color: "var(--text-primary)",
-                          fontWeight: 600,
-                        }}
-                      >
-                        {f.entidad}
-                      </td>
-                      {/* Tipo badge */}
-                      <td style={{ padding: "10px 16px" }}>
-                        <span
+            <div className="overflow-x-auto">
+              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <thead>
+                  <tr style={{ background: "var(--bg-elevated)" }}>
+                    {["Fecha", "Entidad", "Tipo", "Folio", "Estado", "Monto"].map(
+                      (h) => (
+                        <th
+                          key={h}
                           style={{
-                            display: "inline-block",
-                            padding: "3px 8px",
-                            borderRadius: "4px",
-                            fontSize: "10px",
+                            padding: "10px 16px",
+                            textAlign: h === "Monto" ? "right" : "left",
+                            fontSize: "9.5px",
                             fontWeight: 800,
-                            letterSpacing: "0.05em",
+                            color: "var(--text-muted)",
                             textTransform: "uppercase",
-                            background: esIngreso
-                              ? "rgba(22,163,74,0.12)"
-                              : "rgba(220,38,38,0.12)",
+                            letterSpacing: "0.08em",
+                            whiteSpace: "nowrap",
+                            borderBottom: "1px solid var(--border-subtle)",
+                          }}
+                        >
+                          {h}
+                        </th>
+                      ),
+                    )}
+                  </tr>
+                </thead>
+                <tbody>
+                  {movimientos.map((f, i) => {
+                    const esIngreso = isEmitida(f.tipo);
+                    return (
+                      <tr
+                        key={f.id}
+                        style={{
+                          borderBottom: "1px solid var(--border-subtle)",
+                          background:
+                            i % 2 === 0 ? "transparent" : "var(--bg-base)",
+                        }}
+                      >
+                        {/* Fecha */}
+                        <td
+                          style={{
+                            padding: "10px 16px",
+                            fontSize: "12px",
+                            color: "var(--text-secondary)",
+                            whiteSpace: "nowrap",
+                            fontFamily: "var(--font-mono, monospace)",
+                          }}
+                        >
+                          {new Date(f.fechaEmision).toLocaleDateString("es-CL")}
+                        </td>
+                        {/* Entidad */}
+                        <td
+                          style={{
+                            padding: "10px 16px",
+                            fontSize: "12px",
+                            color: "var(--text-primary)",
+                            fontWeight: 600,
+                          }}
+                        >
+                          {f.entidad}
+                        </td>
+                        {/* Tipo badge */}
+                        <td style={{ padding: "10px 16px" }}>
+                          <span
+                            style={{
+                              display: "inline-block",
+                              padding: "3px 8px",
+                              borderRadius: "4px",
+                              fontSize: "10px",
+                              fontWeight: 800,
+                              letterSpacing: "0.05em",
+                              textTransform: "uppercase",
+                              background: esIngreso
+                                ? "rgba(22,163,74,0.12)"
+                                : "rgba(220,38,38,0.12)",
+                              color: esIngreso
+                                ? "var(--status-success, #16A34A)"
+                                : "var(--status-error, #DC2626)",
+                            }}
+                          >
+                            {esIngreso ? "INGRESO" : "EGRESO"}
+                          </span>
+                        </td>
+                        {/* Folio */}
+                        <td
+                          style={{
+                            padding: "10px 16px",
+                            fontSize: "11px",
+                            color: "var(--text-muted)",
+                            fontFamily: "var(--font-mono, monospace)",
+                          }}
+                        >
+                          {f.numeroFactura || "—"}
+                        </td>
+                        {/* Estado */}
+                        <td style={{ padding: "10px 16px" }}>
+                          <span
+                            style={{
+                              display: "inline-block",
+                              padding: "3px 8px",
+                              borderRadius: "4px",
+                              fontSize: "10px",
+                              fontWeight: 700,
+                              textTransform: "uppercase",
+                              background:
+                                f.estado === "Pagada"
+                                  ? "rgba(22,163,74,0.10)"
+                                  : f.estado === "Pendiente"
+                                    ? "rgba(217,119,6,0.12)"
+                                    : "rgba(100,116,139,0.12)",
+                              color:
+                                f.estado === "Pagada"
+                                  ? "var(--status-success, #16A34A)"
+                                  : f.estado === "Pendiente"
+                                    ? "var(--status-warning, #D97706)"
+                                    : "var(--text-muted)",
+                            }}
+                          >
+                            {f.estado}
+                          </span>
+                        </td>
+                        {/* Monto */}
+                        <td
+                          style={{
+                            padding: "10px 16px",
+                            textAlign: "right",
+                            fontSize: "13px",
+                            fontWeight: 700,
+                            fontFamily: "var(--font-mono, monospace)",
                             color: esIngreso
                               ? "var(--status-success, #16A34A)"
                               : "var(--status-error, #DC2626)",
+                            whiteSpace: "nowrap",
                           }}
                         >
-                          {esIngreso ? "INGRESO" : "EGRESO"}
-                        </span>
-                      </td>
-                      {/* Folio */}
-                      <td
-                        style={{
-                          padding: "10px 16px",
-                          fontSize: "11px",
-                          color: "var(--text-muted)",
-                          fontFamily: "var(--font-mono, monospace)",
-                        }}
-                      >
-                        {f.numeroFactura || "—"}
-                      </td>
-                      {/* Estado */}
-                      <td style={{ padding: "10px 16px" }}>
-                        <span
-                          style={{
-                            display: "inline-block",
-                            padding: "3px 8px",
-                            borderRadius: "4px",
-                            fontSize: "10px",
-                            fontWeight: 700,
-                            textTransform: "uppercase",
-                            background:
-                              f.estado === "Pagada"
-                                ? "rgba(22,163,74,0.10)"
-                                : f.estado === "Pendiente"
-                                  ? "rgba(217,119,6,0.12)"
-                                  : "rgba(100,116,139,0.12)",
-                            color:
-                              f.estado === "Pagada"
-                                ? "var(--status-success, #16A34A)"
-                                : f.estado === "Pendiente"
-                                  ? "var(--status-warning, #D97706)"
-                                  : "var(--text-muted)",
-                          }}
-                        >
-                          {f.estado}
-                        </span>
-                      </td>
-                      {/* Monto */}
-                      <td
-                        style={{
-                          padding: "10px 16px",
-                          textAlign: "right",
-                          fontSize: "13px",
-                          fontWeight: 700,
-                          fontFamily: "var(--font-mono, monospace)",
-                          color: esIngreso
-                            ? "var(--status-success, #16A34A)"
-                            : "var(--status-error, #DC2626)",
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        {esIngreso ? "+" : "-"}
-                        {formatCLP(f.monto)}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                          {esIngreso ? "+" : "-"}
+                          {formatCLP(f.monto)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </motion.div>

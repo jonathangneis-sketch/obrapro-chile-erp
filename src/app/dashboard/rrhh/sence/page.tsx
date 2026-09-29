@@ -446,200 +446,202 @@ export default function SencePage() {
               overflow: "hidden",
             }}
           >
-            <table style={{ width: "100%", borderCollapse: "collapse" }}>
-              <thead>
-                <tr
-                  style={{
-                    background: "var(--bg-elevated)",
-                    borderBottom: "1px solid var(--border-default)",
-                  }}
-                >
-                  {[
-                    "Curso & OTEC",
-                    "Periodo",
-                    "Participantes",
-                    "Costo Facturado",
-                    "A Recuperar (SENCE)",
-                    "Estado",
-                  ].map((h) => (
-                    <th
-                      key={h}
-                      style={{
-                        padding: "12px 16px",
-                        textAlign: "left",
-                        fontSize: "10px",
-                        fontWeight: 900,
-                        color: "var(--text-muted)",
-                        textTransform: "uppercase",
-                        letterSpacing: "0.08em",
-                      }}
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {filteredItems.map((item, i) => (
+            <div className="overflow-x-auto">
+              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <thead>
                   <tr
-                    key={item.id}
                     style={{
-                      borderBottom: "1px solid var(--border-subtle)",
-                      background: "transparent",
-                      transition: "background 0.1s",
+                      background: "var(--bg-elevated)",
+                      borderBottom: "1px solid var(--border-default)",
                     }}
-                    onMouseEnter={(e) =>
-                      ((
-                        e.currentTarget as HTMLTableRowElement
-                      ).style.background = "var(--bg-elevated)")
-                    }
-                    onMouseLeave={(e) =>
-                      ((
-                        e.currentTarget as HTMLTableRowElement
-                      ).style.background = "transparent")
-                    }
                   >
-                    <td style={{ padding: "14px 16px" }}>
-                      <div
+                    {[
+                      "Curso & OTEC",
+                      "Periodo",
+                      "Participantes",
+                      "Costo Facturado",
+                      "A Recuperar (SENCE)",
+                      "Estado",
+                    ].map((h) => (
+                      <th
+                        key={h}
                         style={{
-                          display: "flex",
-                          alignItems: "flex-start",
-                          gap: "8px",
+                          padding: "12px 16px",
+                          textAlign: "left",
+                          fontSize: "10px",
+                          fontWeight: 900,
+                          color: "var(--text-muted)",
+                          textTransform: "uppercase",
+                          letterSpacing: "0.08em",
                         }}
                       >
-                        <Target
-                          size={14}
-                          color="var(--primary)"
-                          style={{ marginTop: "2px" }}
-                        />
-                        <div>
-                          <div
-                            style={{
-                              fontSize: "13px",
-                              fontWeight: 600,
-                              color: "var(--text-primary)",
-                            }}
-                          >
-                            {item.nombreCurso}
-                          </div>
-                          <div
-                            style={{
-                              fontSize: "11px",
-                              color: "var(--text-secondary)",
-                            }}
-                          >
-                            OTEC: {item.otec}
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredItems.map((item, i) => (
+                    <tr
+                      key={item.id}
+                      style={{
+                        borderBottom: "1px solid var(--border-subtle)",
+                        background: "transparent",
+                        transition: "background 0.1s",
+                      }}
+                      onMouseEnter={(e) =>
+                        ((
+                          e.currentTarget as HTMLTableRowElement
+                        ).style.background = "var(--bg-elevated)")
+                      }
+                      onMouseLeave={(e) =>
+                        ((
+                          e.currentTarget as HTMLTableRowElement
+                        ).style.background = "transparent")
+                      }
+                    >
+                      <td style={{ padding: "14px 16px" }}>
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "flex-start",
+                            gap: "8px",
+                          }}
+                        >
+                          <Target
+                            size={14}
+                            color="var(--primary)"
+                            style={{ marginTop: "2px" }}
+                          />
+                          <div>
+                            <div
+                              style={{
+                                fontSize: "13px",
+                                fontWeight: 600,
+                                color: "var(--text-primary)",
+                              }}
+                            >
+                              {item.nombreCurso}
+                            </div>
+                            <div
+                              style={{
+                                fontSize: "11px",
+                                color: "var(--text-secondary)",
+                              }}
+                            >
+                              OTEC: {item.otec}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </td>
-                    <td
-                      style={{
-                        padding: "14px 16px",
-                        fontSize: "12px",
-                        color: "var(--text-secondary)",
-                      }}
-                    >
-                      <div
+                      </td>
+                      <td
                         style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "4px",
+                          padding: "14px 16px",
+                          fontSize: "12px",
+                          color: "var(--text-secondary)",
                         }}
                       >
-                        <Calendar size={12} /> {item.fechaEjecucion}
-                      </div>
-                    </td>
-                    <td
-                      style={{
-                        padding: "14px 16px",
-                        fontSize: "12px",
-                        color: "var(--text-primary)",
-                        fontWeight: 500,
-                      }}
-                    >
-                      {item.participantes} Personas
-                    </td>
-                    <td
-                      style={{
-                        padding: "14px 16px",
-                        fontSize: "12px",
-                        color: "var(--text-primary)",
-                      }}
-                    >
-                      {formatCLP(item.costoTotal)}
-                    </td>
-                    <td
-                      style={{
-                        padding: "14px 16px",
-                        fontSize: "13px",
-                        color: "#10b981",
-                        fontWeight: 700,
-                      }}
-                    >
-                      <div
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "4px",
+                          }}
+                        >
+                          <Calendar size={12} /> {item.fechaEjecucion}
+                        </div>
+                      </td>
+                      <td
                         style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "4px",
+                          padding: "14px 16px",
+                          fontSize: "12px",
+                          color: "var(--text-primary)",
+                          fontWeight: 500,
                         }}
                       >
-                        <DollarSign size={12} color="#10b981" />{" "}
-                        {formatCLP(item.montoImputable)}
-                      </div>
-                    </td>
-                    <td style={{ padding: "14px 16px" }}>
-                      {item.estado === "Planificado" && (
-                        <span
+                        {item.participantes} Personas
+                      </td>
+                      <td
+                        style={{
+                          padding: "14px 16px",
+                          fontSize: "12px",
+                          color: "var(--text-primary)",
+                        }}
+                      >
+                        {formatCLP(item.costoTotal)}
+                      </td>
+                      <td
+                        style={{
+                          padding: "14px 16px",
+                          fontSize: "13px",
+                          color: "#10b981",
+                          fontWeight: 700,
+                        }}
+                      >
+                        <div
                           style={{
-                            padding: "4px 8px",
-                            background: "var(--bg-elevated)",
-                            color: "var(--text-secondary)",
-                            borderRadius: "4px",
-                            fontSize: "10px",
-                            fontWeight: 700,
-                            textTransform: "uppercase",
-                            border: "1px solid var(--border-subtle)",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "4px",
                           }}
                         >
-                          Planificado
-                        </span>
-                      )}
-                      {item.estado === "Ejecutado" && (
-                        <span
-                          style={{
-                            padding: "4px 8px",
-                            background: "rgba(243, 156, 18, 0.1)",
-                            color: "#f59e0b",
-                            borderRadius: "4px",
-                            fontSize: "10px",
-                            fontWeight: 700,
-                            textTransform: "uppercase",
-                          }}
-                        >
-                          Pendiente Liquidar
-                        </span>
-                      )}
-                      {item.estado === "Liquidado SENCE" && (
-                        <span
-                          style={{
-                            padding: "4px 8px",
-                            background: "rgba(46, 204, 113, 0.1)",
-                            color: "#10b981",
-                            borderRadius: "4px",
-                            fontSize: "10px",
-                            fontWeight: 700,
-                            textTransform: "uppercase",
-                          }}
-                        >
-                          Liquidado SII
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                          <DollarSign size={12} color="#10b981" />{" "}
+                          {formatCLP(item.montoImputable)}
+                        </div>
+                      </td>
+                      <td style={{ padding: "14px 16px" }}>
+                        {item.estado === "Planificado" && (
+                          <span
+                            style={{
+                              padding: "4px 8px",
+                              background: "var(--bg-elevated)",
+                              color: "var(--text-secondary)",
+                              borderRadius: "4px",
+                              fontSize: "10px",
+                              fontWeight: 700,
+                              textTransform: "uppercase",
+                              border: "1px solid var(--border-subtle)",
+                            }}
+                          >
+                            Planificado
+                          </span>
+                        )}
+                        {item.estado === "Ejecutado" && (
+                          <span
+                            style={{
+                              padding: "4px 8px",
+                              background: "rgba(243, 156, 18, 0.1)",
+                              color: "#f59e0b",
+                              borderRadius: "4px",
+                              fontSize: "10px",
+                              fontWeight: 700,
+                              textTransform: "uppercase",
+                            }}
+                          >
+                            Pendiente Liquidar
+                          </span>
+                        )}
+                        {item.estado === "Liquidado SENCE" && (
+                          <span
+                            style={{
+                              padding: "4px 8px",
+                              background: "rgba(46, 204, 113, 0.1)",
+                              color: "#10b981",
+                              borderRadius: "4px",
+                              fontSize: "10px",
+                              fontWeight: 700,
+                              textTransform: "uppercase",
+                            }}
+                          >
+                            Liquidado SII
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )
       )}

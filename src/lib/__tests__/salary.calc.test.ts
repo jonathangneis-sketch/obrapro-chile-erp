@@ -9,11 +9,10 @@ describe("Motor de Liquidaciones (salary.calc)", () => {
       diasTrabajados: 30,
       horasExtras: 0,
       tasaAFP: {
+        clave: "modelo",
         nombre: "Modelo",
-        tasaFondo: 0.1,
-        tasaSIS: 0.015,
-        comision: 0.0058,
         tasaTotal: 0.1058,
+        codigo: "34",
       },
       tipoContrato: "indefinido" as TipoContratoCesantia,
       valorUF: 38000,

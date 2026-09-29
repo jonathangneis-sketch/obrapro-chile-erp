@@ -370,128 +370,130 @@ export default function SucursalesPage() {
               overflow: "hidden",
             }}
           >
-            <table style={{ width: "100%", borderCollapse: "collapse" }}>
-              <thead>
-                <tr style={{ background: "#0F172A" }}>
-                  {[
-                    "Nombre",
-                    "Dirección",
-                    "Ubicación",
-                    "Contacto",
-                    "Encargado",
-                  ].map((h) => (
-                    <th
-                      key={h}
-                      style={{
-                        padding: "10px 14px",
-                        textAlign: "left",
-                        fontSize: "9.5px",
-                        fontWeight: 900,
-                        color: "#64748B",
-                        textTransform: "uppercase",
-                        letterSpacing: "0.08em",
-                      }}
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item, i) => (
-                  <tr
-                    key={item.id}
-                    style={{
-                      borderTop: "1px solid var(--border-subtle)",
-                      background: i % 2 === 0 ? "#FAFBFC" : "#ffffff",
-                    }}
-                  >
-                    <td
-                      style={{
-                        padding: "10px 14px",
-                        fontSize: "12px",
-                        color: "var(--text-primary)",
-                        fontWeight: 500,
-                      }}
-                    >
-                      <div
+            <div className="overflow-x-auto">
+              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <thead>
+                  <tr style={{ background: "#0F172A" }}>
+                    {[
+                      "Nombre",
+                      "Dirección",
+                      "Ubicación",
+                      "Contacto",
+                      "Encargado",
+                    ].map((h) => (
+                      <th
+                        key={h}
                         style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "6px",
+                          padding: "10px 14px",
+                          textAlign: "left",
+                          fontSize: "9.5px",
+                          fontWeight: 900,
+                          color: "#64748B",
+                          textTransform: "uppercase",
+                          letterSpacing: "0.08em",
                         }}
                       >
-                        <Building size={14} color="var(--text-muted)" />
-                        {item.nombre}
-                      </div>
-                    </td>
-                    <td
-                      style={{
-                        padding: "10px 14px",
-                        fontSize: "12px",
-                        color: "var(--text-secondary)",
-                      }}
-                    >
-                      {item.direccion}
-                    </td>
-                    <td
-                      style={{
-                        padding: "10px 14px",
-                        fontSize: "12px",
-                        color: "var(--text-secondary)",
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "6px",
-                        }}
-                      >
-                        <MapPin size={12} color="var(--text-muted)" />
-                        {item.comuna}, {item.region}
-                      </div>
-                    </td>
-                    <td
-                      style={{
-                        padding: "10px 14px",
-                        fontSize: "12px",
-                        color: "var(--text-secondary)",
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "6px",
-                        }}
-                      >
-                        <Phone size={12} color="var(--text-muted)" />
-                        {item.telefono || "-"}
-                      </div>
-                    </td>
-                    <td
-                      style={{
-                        padding: "10px 14px",
-                        fontSize: "12px",
-                        color: "var(--text-primary)",
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "6px",
-                        }}
-                      >
-                        <User size={12} color="var(--text-muted)" />
-                        {item.encargado || "Sin asignar"}
-                      </div>
-                    </td>
+                        {h}
+                      </th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {items.map((item, i) => (
+                    <tr
+                      key={item.id}
+                      style={{
+                        borderTop: "1px solid var(--border-subtle)",
+                        background: i % 2 === 0 ? "#FAFBFC" : "#ffffff",
+                      }}
+                    >
+                      <td
+                        style={{
+                          padding: "10px 14px",
+                          fontSize: "12px",
+                          color: "var(--text-primary)",
+                          fontWeight: 500,
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "6px",
+                          }}
+                        >
+                          <Building size={14} color="var(--text-muted)" />
+                          {item.nombre}
+                        </div>
+                      </td>
+                      <td
+                        style={{
+                          padding: "10px 14px",
+                          fontSize: "12px",
+                          color: "var(--text-secondary)",
+                        }}
+                      >
+                        {item.direccion}
+                      </td>
+                      <td
+                        style={{
+                          padding: "10px 14px",
+                          fontSize: "12px",
+                          color: "var(--text-secondary)",
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "6px",
+                          }}
+                        >
+                          <MapPin size={12} color="var(--text-muted)" />
+                          {item.comuna}, {item.region}
+                        </div>
+                      </td>
+                      <td
+                        style={{
+                          padding: "10px 14px",
+                          fontSize: "12px",
+                          color: "var(--text-secondary)",
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "6px",
+                          }}
+                        >
+                          <Phone size={12} color="var(--text-muted)" />
+                          {item.telefono || "-"}
+                        </div>
+                      </td>
+                      <td
+                        style={{
+                          padding: "10px 14px",
+                          fontSize: "12px",
+                          color: "var(--text-primary)",
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "6px",
+                          }}
+                        >
+                          <User size={12} color="var(--text-muted)" />
+                          {item.encargado || "Sin asignar"}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )
       )}

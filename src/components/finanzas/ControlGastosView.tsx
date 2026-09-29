@@ -522,206 +522,208 @@ export function ControlGastosView({ projectId }: { projectId: string }) {
         </div>
 
         <div style={{ overflowX: "auto" }}>
-          <table
-            style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}
-          >
-            <thead>
-              <tr style={{ background: "var(--bg-elevated)" }}>
-                {[
-                  "Fecha",
-                  "Documento",
-                  "Proveedor",
-                  "Categoría / Glosa",
-                  "Neto",
-                  "IVA",
-                  "Total",
-                  "Estado",
-                ].map((h) => (
-                  <th
-                    key={h}
-                    style={{
-                      padding: "10px 14px",
-                      textAlign:
-                        h === "Neto" || h === "IVA" || h === "Total"
-                          ? "right"
-                          : h === "Estado"
-                            ? "center"
-                            : "left",
-                      fontSize: 9.5,
-                      fontWeight: 800,
-                      color: "var(--text-muted)",
-                      textTransform: "uppercase",
-                      letterSpacing: "0.06em",
-                      borderBottom: "1px solid var(--border-subtle)",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={8}
-                    style={{
-                      padding: "48px 24px",
-                      textAlign: "center",
-                      color: "var(--text-muted)",
-                      fontSize: 13,
-                    }}
-                  >
-                    <FileText
-                      size={24}
-                      style={{
-                        margin: "0 auto 10px",
-                        opacity: 0.4,
-                        display: "block",
-                      }}
-                    />
-                    {search
-                      ? `Sin resultados para "${search}"`
-                      : "Sin gastos registrados aún — ingresa la primera factura."}
-                  </td>
-                </tr>
-              ) : (
-                filtered.map((g, i) => (
-                  <motion.tr
-                    key={g.id}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: i * 0.03 }}
-                    style={{ borderBottom: "1px solid var(--border-subtle)" }}
-                  >
-                    <td
+          <div className="overflow-x-auto">
+            <table
+              style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}
+            >
+              <thead>
+                <tr style={{ background: "var(--bg-elevated)" }}>
+                  {[
+                    "Fecha",
+                    "Documento",
+                    "Proveedor",
+                    "Categoría / Glosa",
+                    "Neto",
+                    "IVA",
+                    "Total",
+                    "Estado",
+                  ].map((h) => (
+                    <th
+                      key={h}
                       style={{
                         padding: "10px 14px",
-                        color: "var(--text-secondary)",
+                        textAlign:
+                          h === "Neto" || h === "IVA" || h === "Total"
+                            ? "right"
+                            : h === "Estado"
+                              ? "center"
+                              : "left",
+                        fontSize: 9.5,
+                        fontWeight: 800,
+                        color: "var(--text-muted)",
+                        textTransform: "uppercase",
+                        letterSpacing: "0.06em",
+                        borderBottom: "1px solid var(--border-subtle)",
                         whiteSpace: "nowrap",
-                        fontFamily: "var(--font-mono)",
-                        fontSize: 11,
                       }}
                     >
-                      {g.fechaEmision}
-                    </td>
-                    <td style={{ padding: "10px 14px" }}>
-                      <div
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={8}
+                      style={{
+                        padding: "48px 24px",
+                        textAlign: "center",
+                        color: "var(--text-muted)",
+                        fontSize: 13,
+                      }}
+                    >
+                      <FileText
+                        size={24}
                         style={{
-                          fontWeight: 700,
-                          color: "var(--text-primary)",
+                          margin: "0 auto 10px",
+                          opacity: 0.4,
+                          display: "block",
+                        }}
+                      />
+                      {search
+                        ? `Sin resultados para "${search}"`
+                        : "Sin gastos registrados aún — ingresa la primera factura."}
+                    </td>
+                  </tr>
+                ) : (
+                  filtered.map((g, i) => (
+                    <motion.tr
+                      key={g.id}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ delay: i * 0.03 }}
+                      style={{ borderBottom: "1px solid var(--border-subtle)" }}
+                    >
+                      <td
+                        style={{
+                          padding: "10px 14px",
+                          color: "var(--text-secondary)",
+                          whiteSpace: "nowrap",
                           fontFamily: "var(--font-mono)",
                           fontSize: 11,
                         }}
                       >
-                        N° {g.numeroDocumento}
-                      </div>
-                      <div
-                        style={{
-                          fontSize: 9.5,
-                          color: "var(--text-muted)",
-                          textTransform: "uppercase",
-                        }}
-                      >
-                        {g.tipoDocumento.replace(/_/g, " ")}
-                      </div>
-                      {g.ocId && (
+                        {g.fechaEmision}
+                      </td>
+                      <td style={{ padding: "10px 14px" }}>
                         <div
                           style={{
-                            marginTop: 3,
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 3,
-                            fontSize: 9.5,
                             fontWeight: 700,
-                            padding: "2px 6px",
-                            borderRadius: 4,
-                            background: "var(--bg-elevated)",
-                            color: "var(--accent)",
+                            color: "var(--text-primary)",
+                            fontFamily: "var(--font-mono)",
+                            fontSize: 11,
                           }}
-                          title="Vinculada a una OC: su costo ya entró por bodega, no se suma otra vez al incurrido."
                         >
-                          <Link2 size={9} />
-                          {ocs.find((o) => o.id === g.ocId)?.numero ?? "OC"}
+                          N° {g.numeroDocumento}
                         </div>
-                      )}
-                    </td>
-                    <td style={{ padding: "10px 14px" }}>
-                      <div
+                        <div
+                          style={{
+                            fontSize: 9.5,
+                            color: "var(--text-muted)",
+                            textTransform: "uppercase",
+                          }}
+                        >
+                          {g.tipoDocumento.replace(/_/g, " ")}
+                        </div>
+                        {g.ocId && (
+                          <div
+                            style={{
+                              marginTop: 3,
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 3,
+                              fontSize: 9.5,
+                              fontWeight: 700,
+                              padding: "2px 6px",
+                              borderRadius: 4,
+                              background: "var(--bg-elevated)",
+                              color: "var(--accent)",
+                            }}
+                            title="Vinculada a una OC: su costo ya entró por bodega, no se suma otra vez al incurrido."
+                          >
+                            <Link2 size={9} />
+                            {ocs.find((o) => o.id === g.ocId)?.numero ?? "OC"}
+                          </div>
+                        )}
+                      </td>
+                      <td style={{ padding: "10px 14px" }}>
+                        <div
+                          style={{
+                            fontWeight: 600,
+                            color: "var(--text-primary)",
+                          }}
+                        >
+                          {g.razonSocial}
+                        </div>
+                        <div
+                          style={{ fontSize: 9.5, color: "var(--text-muted)" }}
+                        >
+                          {g.rutProveedor}
+                        </div>
+                      </td>
+                      <td style={{ padding: "10px 14px", maxWidth: 200 }}>
+                        <div
+                          style={{
+                            color: "var(--text-primary)",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {g.descripcion}
+                        </div>
+                        <div
+                          style={{
+                            fontSize: 9.5,
+                            color: "var(--text-muted)",
+                            textTransform: "capitalize",
+                          }}
+                        >
+                          {g.categoria.replace(/_/g, " ")}
+                        </div>
+                      </td>
+                      <td
                         style={{
-                          fontWeight: 600,
+                          padding: "10px 14px",
+                          textAlign: "right",
+                          fontFamily: "var(--font-mono)",
+                          color: "var(--text-secondary)",
+                        }}
+                      >
+                        {fmt(g.montoNeto)}
+                      </td>
+                      <td
+                        style={{
+                          padding: "10px 14px",
+                          textAlign: "right",
+                          fontFamily: "var(--font-mono)",
+                          color: "var(--primary)",
+                        }}
+                      >
+                        {fmt(g.montoIva)}
+                      </td>
+                      <td
+                        style={{
+                          padding: "10px 14px",
+                          textAlign: "right",
+                          fontFamily: "var(--font-mono)",
+                          fontWeight: 700,
                           color: "var(--text-primary)",
                         }}
                       >
-                        {g.razonSocial}
-                      </div>
-                      <div
-                        style={{ fontSize: 9.5, color: "var(--text-muted)" }}
-                      >
-                        {g.rutProveedor}
-                      </div>
-                    </td>
-                    <td style={{ padding: "10px 14px", maxWidth: 200 }}>
-                      <div
-                        style={{
-                          color: "var(--text-primary)",
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        {g.descripcion}
-                      </div>
-                      <div
-                        style={{
-                          fontSize: 9.5,
-                          color: "var(--text-muted)",
-                          textTransform: "capitalize",
-                        }}
-                      >
-                        {g.categoria.replace(/_/g, " ")}
-                      </div>
-                    </td>
-                    <td
-                      style={{
-                        padding: "10px 14px",
-                        textAlign: "right",
-                        fontFamily: "var(--font-mono)",
-                        color: "var(--text-secondary)",
-                      }}
-                    >
-                      {fmt(g.montoNeto)}
-                    </td>
-                    <td
-                      style={{
-                        padding: "10px 14px",
-                        textAlign: "right",
-                        fontFamily: "var(--font-mono)",
-                        color: "var(--primary)",
-                      }}
-                    >
-                      {fmt(g.montoIva)}
-                    </td>
-                    <td
-                      style={{
-                        padding: "10px 14px",
-                        textAlign: "right",
-                        fontFamily: "var(--font-mono)",
-                        fontWeight: 700,
-                        color: "var(--text-primary)",
-                      }}
-                    >
-                      {fmt(g.montoTotal)}
-                    </td>
-                    <td style={{ padding: "10px 14px", textAlign: "center" }}>
-                      <EstadoBadge estado={g.estadoPago} />
-                    </td>
-                  </motion.tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                        {fmt(g.montoTotal)}
+                      </td>
+                      <td style={{ padding: "10px 14px", textAlign: "center" }}>
+                        <EstadoBadge estado={g.estadoPago} />
+                      </td>
+                    </motion.tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 

@@ -534,46 +534,48 @@ export default function ReportesAbastecimientoPage() {
                 </p>
               ) : (
                 <div style={{ overflowX: "auto" }}>
-                  <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                    <thead>
-                      <tr style={{ borderBottom: "1px solid var(--border-default)" }}>
-                        {["Proveedor", "OC", "Monto", "Ticket Prom."].map((h) => (
-                          <th
-                            key={h}
-                            style={{
-                              padding: "8px 12px",
-                              fontSize: "10px",
-                              textTransform: "uppercase",
-                              letterSpacing: "0.1em",
-                              color: "var(--text-muted)",
-                              fontWeight: 700,
-                              textAlign: h === "Proveedor" ? "left" : "right",
-                            }}
-                          >
-                            {h}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {proveedoresTop.map((p) => (
-                        <tr key={p.proveedorId} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
-                          <td style={{ padding: "10px 12px", fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>
-                            {p.proveedorNombre}
-                          </td>
-                          <td style={{ padding: "10px 12px", fontSize: "13px", textAlign: "right", color: "var(--text-secondary)" }}>
-                            {p.cantidadOC}
-                          </td>
-                          <td style={{ padding: "10px 12px", fontSize: "13px", fontFamily: "monospace", fontWeight: 700, textAlign: "right", color: "var(--text-primary)" }}>
-                            {fmtCLP(p.monto)}
-                          </td>
-                          <td style={{ padding: "10px 12px", fontSize: "13px", fontFamily: "monospace", textAlign: "right", color: "var(--text-muted)" }}>
-                            {fmtCLP(p.ticketPromedio)}
-                          </td>
+                  <div className="overflow-x-auto">
+                    <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
+                      <thead>
+                        <tr style={{ borderBottom: "1px solid var(--border-default)" }}>
+                          {["Proveedor", "OC", "Monto", "Ticket Prom."].map((h) => (
+                            <th
+                              key={h}
+                              style={{
+                                padding: "8px 12px",
+                                fontSize: "10px",
+                                textTransform: "uppercase",
+                                letterSpacing: "0.1em",
+                                color: "var(--text-muted)",
+                                fontWeight: 700,
+                                textAlign: h === "Proveedor" ? "left" : "right",
+                              }}
+                            >
+                              {h}
+                            </th>
+                          ))}
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {proveedoresTop.map((p) => (
+                          <tr key={p.proveedorId} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
+                            <td style={{ padding: "10px 12px", fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>
+                              {p.proveedorNombre}
+                            </td>
+                            <td style={{ padding: "10px 12px", fontSize: "13px", textAlign: "right", color: "var(--text-secondary)" }}>
+                              {p.cantidadOC}
+                            </td>
+                            <td style={{ padding: "10px 12px", fontSize: "13px", fontFamily: "monospace", fontWeight: 700, textAlign: "right", color: "var(--text-primary)" }}>
+                              {fmtCLP(p.monto)}
+                            </td>
+                            <td style={{ padding: "10px 12px", fontSize: "13px", fontFamily: "monospace", textAlign: "right", color: "var(--text-muted)" }}>
+                              {fmtCLP(p.ticketPromedio)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
             </EngineeringCard>

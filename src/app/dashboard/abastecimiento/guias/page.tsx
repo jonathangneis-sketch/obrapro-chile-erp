@@ -504,152 +504,154 @@ export default function GuiasDespachoPage() {
         </div>
 
         <div style={{ overflowX: "auto" }}>
-          <table
-            style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}
-          >
-            <thead>
-              <tr
-                style={{
-                  background: "var(--bg-elevated)",
-                  borderBottom: "1px solid var(--border-default)",
-                }}
-              >
-                {[
-                  "Fecha",
-                  "Ítem",
-                  "Cantidad",
-                  "OC Asociada",
-                  "Responsable",
-                  "Observación / N° Guía",
-                ].map((h) => (
-                  <th
-                    key={h}
-                    style={{
-                      ...TH_BASE,
-                      textAlign: h === "Cantidad" ? "right" : "left",
-                    }}
-                  >
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {(sinProyecto || loading || entradasFiltradas.length === 0) && (
-                <tr>
-                  <td
-                    colSpan={6}
-                    style={{
-                      padding: "48px 16px",
-                      textAlign: "center",
-                      color: "var(--text-muted)",
-                      fontSize: "13px",
-                    }}
-                  >
-                    {sinProyecto
-                      ? "Selecciona un proyecto activo para ver sus recepciones de material."
-                      : loading
-                        ? "Cargando recepciones…"
-                        : entradas.length === 0
-                          ? "Aún no hay entradas de material registradas en esta bodega."
-                          : "Ninguna recepción coincide con los filtros aplicados."}
-                  </td>
-                </tr>
-              )}
-              {!sinProyecto &&
-                !loading &&
-                entradasFiltradas.map((m) => {
-                  const tieneOC = !!m.ocId || !!m.ocNumero;
-                  return (
-                    <tr
-                      key={m.id}
+          <div className="overflow-x-auto">
+            <table
+              style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}
+            >
+              <thead>
+                <tr
+                  style={{
+                    background: "var(--bg-elevated)",
+                    borderBottom: "1px solid var(--border-default)",
+                  }}
+                >
+                  {[
+                    "Fecha",
+                    "Ítem",
+                    "Cantidad",
+                    "OC Asociada",
+                    "Responsable",
+                    "Observación / N° Guía",
+                  ].map((h) => (
+                    <th
+                      key={h}
                       style={{
-                        borderBottom: "1px solid var(--border-subtle)",
-                        // Separación visual sin depender del color: las
-                        // entradas sin OC llevan además una barra lateral y su
-                        // propio badge, para que se distingan en impresión y
-                        // para quien no percibe bien el contraste de tinte.
-                        background: tieneOC ? "transparent" : "rgba(255,107,43,0.05)",
-                        borderLeft: tieneOC
-                          ? "3px solid transparent"
-                          : "3px solid var(--accent)",
+                        ...TH_BASE,
+                        textAlign: h === "Cantidad" ? "right" : "left",
                       }}
                     >
-                      <td
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {(sinProyecto || loading || entradasFiltradas.length === 0) && (
+                  <tr>
+                    <td
+                      colSpan={6}
+                      style={{
+                        padding: "48px 16px",
+                        textAlign: "center",
+                        color: "var(--text-muted)",
+                        fontSize: "13px",
+                      }}
+                    >
+                      {sinProyecto
+                        ? "Selecciona un proyecto activo para ver sus recepciones de material."
+                        : loading
+                          ? "Cargando recepciones…"
+                          : entradas.length === 0
+                            ? "Aún no hay entradas de material registradas en esta bodega."
+                            : "Ninguna recepción coincide con los filtros aplicados."}
+                    </td>
+                  </tr>
+                )}
+                {!sinProyecto &&
+                  !loading &&
+                  entradasFiltradas.map((m) => {
+                    const tieneOC = !!m.ocId || !!m.ocNumero;
+                    return (
+                      <tr
+                        key={m.id}
                         style={{
-                          padding: "12px 16px",
-                          fontSize: "13px",
-                          color: "var(--text-secondary)",
-                          whiteSpace: "nowrap",
+                          borderBottom: "1px solid var(--border-subtle)",
+                          // Separación visual sin depender del color: las
+                          // entradas sin OC llevan además una barra lateral y su
+                          // propio badge, para que se distingan en impresión y
+                          // para quien no percibe bien el contraste de tinte.
+                          background: tieneOC ? "transparent" : "rgba(255,107,43,0.05)",
+                          borderLeft: tieneOC
+                            ? "3px solid transparent"
+                            : "3px solid var(--accent)",
                         }}
                       >
-                        {fmtFecha(m.fecha)}
-                      </td>
-                      <td
-                        style={{
-                          padding: "12px 16px",
-                          fontSize: "13px",
-                          fontWeight: 600,
-                          color: "var(--text-primary)",
-                        }}
-                      >
-                        {m.itemNombre}
-                      </td>
-                      <td
-                        style={{
-                          padding: "12px 16px",
-                          fontSize: "13px",
-                          fontFamily: "monospace",
-                          fontWeight: 700,
-                          textAlign: "right",
-                          color: "var(--text-primary)",
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        +{m.cantidad.toLocaleString("es-CL")}
-                      </td>
-                      <td style={{ padding: "12px 16px", whiteSpace: "nowrap" }}>
-                        {tieneOC ? (
-                          <span
-                            style={{
-                              fontSize: "13px",
-                              fontFamily: "monospace",
-                              fontWeight: 700,
-                              color: "var(--text-primary)",
-                            }}
-                          >
-                            {m.ocNumero ?? m.ocId}
-                          </span>
-                        ) : (
-                          <StatusBadge status="Sin OC" variant="orange" />
-                        )}
-                      </td>
-                      <td
-                        style={{
-                          padding: "12px 16px",
-                          fontSize: "13px",
-                          color: "var(--text-secondary)",
-                        }}
-                      >
-                        {m.responsableNombre || "—"}
-                      </td>
-                      <td
-                        style={{
-                          padding: "12px 16px",
-                          fontSize: "13px",
-                          color: m.observacion
-                            ? "var(--text-secondary)"
-                            : "var(--text-muted)",
-                          maxWidth: "320px",
-                        }}
-                      >
-                        {m.observacion || "Sin N° de guía registrado"}
-                      </td>
-                    </tr>
-                  );
-                })}
-            </tbody>
-          </table>
+                        <td
+                          style={{
+                            padding: "12px 16px",
+                            fontSize: "13px",
+                            color: "var(--text-secondary)",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {fmtFecha(m.fecha)}
+                        </td>
+                        <td
+                          style={{
+                            padding: "12px 16px",
+                            fontSize: "13px",
+                            fontWeight: 600,
+                            color: "var(--text-primary)",
+                          }}
+                        >
+                          {m.itemNombre}
+                        </td>
+                        <td
+                          style={{
+                            padding: "12px 16px",
+                            fontSize: "13px",
+                            fontFamily: "monospace",
+                            fontWeight: 700,
+                            textAlign: "right",
+                            color: "var(--text-primary)",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          +{m.cantidad.toLocaleString("es-CL")}
+                        </td>
+                        <td style={{ padding: "12px 16px", whiteSpace: "nowrap" }}>
+                          {tieneOC ? (
+                            <span
+                              style={{
+                                fontSize: "13px",
+                                fontFamily: "monospace",
+                                fontWeight: 700,
+                                color: "var(--text-primary)",
+                              }}
+                            >
+                              {m.ocNumero ?? m.ocId}
+                            </span>
+                          ) : (
+                            <StatusBadge status="Sin OC" variant="orange" />
+                          )}
+                        </td>
+                        <td
+                          style={{
+                            padding: "12px 16px",
+                            fontSize: "13px",
+                            color: "var(--text-secondary)",
+                          }}
+                        >
+                          {m.responsableNombre || "—"}
+                        </td>
+                        <td
+                          style={{
+                            padding: "12px 16px",
+                            fontSize: "13px",
+                            color: m.observacion
+                              ? "var(--text-secondary)"
+                              : "var(--text-muted)",
+                            maxWidth: "320px",
+                          }}
+                        >
+                          {m.observacion || "Sin N° de guía registrado"}
+                        </td>
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
+          </div>
         </div>
       </EngineeringCard>
     </div>

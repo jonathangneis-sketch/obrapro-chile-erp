@@ -174,7 +174,7 @@ export function useElectricalPdf({
         c.type.toUpperCase(),
         c.quantity.toString(),
         `${c.powerW} W`,
-        `${c.lengthCm} cm`,
+        `${c.lengthM} m`,
         fmtKW(c.totalPowerW),
         `${fmt(c.currentA)} A`,
         `${c.spec.sectionMm2} mm²`,

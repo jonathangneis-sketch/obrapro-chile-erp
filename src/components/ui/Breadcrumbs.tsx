@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
 
 export interface BreadcrumbItem {
   label: string;
@@ -12,7 +11,7 @@ interface BreadcrumbsProps {
 
 export function Breadcrumbs({ items }: BreadcrumbsProps) {
   return (
-    <nav className="flex items-center text-sm text-[var(--text-secondary)] mb-6 whitespace-nowrap overflow-x-auto pb-1">
+    <nav className="flex items-center text-[10px] font-mono tracking-widest uppercase mb-4 whitespace-nowrap overflow-x-auto pb-1">
       {items.map((item, index) => {
         const isLast = index === items.length - 1;
 
@@ -21,7 +20,7 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
             {item.href && !isLast ? (
               <Link
                 href={item.href}
-                className="hover:text-[var(--text-primary)] dark:text-zinc-300 transition-colors"
+                className="text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
               >
                 {item.label}
               </Link>
@@ -29,8 +28,8 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
               <span
                 className={
                   isLast
-                    ? "text-[var(--text-primary)] dark:text-zinc-100 font-medium"
-                    : "text-[var(--text-secondary)]"
+                    ? "text-[var(--primary)] font-bold"
+                    : "text-[var(--text-muted)]"
                 }
               >
                 {item.label}
@@ -38,7 +37,9 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
             )}
 
             {!isLast && (
-              <ChevronRight className="w-4 h-4 mx-2 text-[var(--text-primary)] flex-shrink-0" />
+              <span className="mx-2 text-[var(--border-strong)] font-bold">
+                /
+              </span>
             )}
           </div>
         );

@@ -26,105 +26,149 @@ import { HrAlertsPanel } from "@/components/rrhh/HrAlertsPanel";
 import { useAuth } from "@/contexts/AuthContext";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import { SubcontratoRepository } from "@/lib/repositories/SubcontratoRepo";
+import { useAsistenciaHoy } from "@/hooks/useAsistenciaHoy";
+import { useVencimientosRRHH } from "@/hooks/useVencimientosRRHH";
+import Link from "next/link";
 
 const subcontratoRepo = new SubcontratoRepository();
 
 export default function RrhhHubPage() {
   const { sesion } = useAuth();
-  const [dotacion, setDotacion] = React.useState<number | null>(null);
-  const [subcontratos, setSubcontratos] = React.useState<number | null>(null);
+  // null = cargando; "error" = la lectura falló (no se muestra un número falso).
+  const [dotacion, setDotacion] = React.useState<number | null | "error">(null);
+  const [subcontratos, setSubcontratos] = React.useState<number | null | "error">(null);
+  const asistencia = useAsistenciaHoy();
+  const vencimientos = useVencimientosRRHH();
 
   React.useEffect(() => {
     if (!sesion?.organizationId) return;
-    
+
     rrhhDocumentosApplicationService.listTrabajadoresActivos(sesion.organizationId)
       .then(trabajadores => setDotacion(trabajadores.length))
-      .catch(console.error);
-      
+      .catch((e) => { console.error(e); setDotacion("error"); });
+
     subcontratoRepo.listByOrganizationFlat(sesion.organizationId)
       .then(subs => setSubcontratos(subs.length))
-      .catch(console.error);
+      .catch((e) => { console.error(e); setSubcontratos("error"); });
   }, [sesion?.organizationId]);
 
-  return (
-    <div className="flex flex-col gap-8 p-6 md:p-12 min-h-[100dvh] relative overflow-hidden bg-zinc-50 dark:bg-[#050505]">
-      
-      {/* Ethereal Background glow */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-[1000px] h-[500px] opacity-20 pointer-events-none">
-        <div className="absolute inset-0 bg-gradient-to-b from-blue-500/20 via-transparent to-transparent blur-3xl rounded-full" />
-      </div>
+  const valor = (v: number | null | "error") => (v === null ? "…" : v === "error" ? "N/D" : v);
 
-      <div className="max-w-[1400px] mx-auto w-full relative z-10 space-y-12">
-        {/* Header */}
-        <div className="flex flex-col gap-6">
+  // Asistencia de hoy: presentes / dotación esperada.
+  const asistenciaTexto = asistencia.loading
+    ? "…"
+    : !asistencia.disponible
+      ? "N/D"
+      : asistencia.dotacionEsperada === 0
+        ? "Sin dotación"
+        : `${asistencia.presentes}/${asistencia.dotacionEsperada}`;
+  const asistenciaDetalle = asistencia.loading
+    ? "Cargando marcas de hoy"
+    : !asistencia.disponible
+      ? "No se pudo leer la asistencia"
+      : asistencia.dotacionEsperada === 0
+        ? "No hay trabajadores activos"
+        : asistencia.sinMarca === 0
+          ? "Todos marcaron hoy"
+          : `${asistencia.sinMarca} sin marca hoy`;
+
+  // Cumplimiento: vencidos + críticos + urgentes según vencimientosRRHHService
+  // (contratos a plazo, visas, acreditaciones, exámenes, ODI, EPP,
+  // cotizaciones, feriado acumulado).
+  const cumplimientoTexto = vencimientos.loading
+    ? "…"
+    : vencimientos.error
+      ? "N/D"
+      : vencimientos.pendientes === 0
+        ? "0"
+        : String(vencimientos.pendientes);
+  const cumplimientoDetalle = vencimientos.loading
+    ? "Verificando vencimientos"
+    : vencimientos.error
+      ? "No se pudo verificar"
+      : vencimientos.pendientes === 0
+        ? "Sin vencimientos pendientes"
+        : `pendientes · ${vencimientos.trabajadoresAfectados} trabajador(es)`;
+
+  return (
+    <div className="flex flex-col p-6 lg:p-8 bg-[var(--bg-surface)] min-h-[100dvh]">
+      <div className="max-w-[1400px] mx-auto w-full space-y-8">
+        {/* ── ROW 1: Header ── */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[var(--text-primary)] pb-6">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/[0.03] dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.05] mb-6">
-              <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-500 dark:text-zinc-400">
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-gray-100 border border-[var(--text-primary)] mb-4">
+              <span className="w-2 h-2 bg-[var(--primary)]" />
+              <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-primary)]">
                 Centro de Operaciones
               </p>
             </div>
             
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-black text-zinc-900 dark:text-white m-0 tracking-tighter">
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-mono font-black text-[var(--text-primary)] uppercase tracking-tight">
               Recursos Humanos
             </h1>
-            <p className="text-sm md:text-base text-zinc-500 dark:text-zinc-400 mt-4 max-w-2xl leading-relaxed font-medium">
+            <p className="text-sm md:text-base font-mono text-[var(--text-primary)] mt-4 max-w-2xl leading-relaxed">
               Gestión integral del talento. Nómina, remuneraciones, asistencia, ciclo de vida del empleado y cumplimiento laboral consolidado.
             </p>
           </div>
+        </div>
 
-          {/* Top KPI Cards row - Premium Nested Architecture */}
-          <div className="flex flex-wrap gap-4 items-stretch mt-4">
-            
-            {/* Dotación Activa */}
-            <div className="flex-1 min-w-[280px] p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-[1.5rem]">
-              <div className="bg-white dark:bg-zinc-900/50 rounded-[calc(1.5rem-0.375rem)] shadow-sm border border-black/[0.03] dark:border-white/[0.02] p-5 flex gap-8 items-center h-full">
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest flex items-center gap-1.5">
-                    <Users size={12} /> Dotación Activa
-                  </span>
-                  <div className="text-2xl font-black text-zinc-800 dark:text-zinc-100">
-                    {dotacion !== null ? dotacion : "—"}
-                  </div>
-                </div>
-                <div className="w-[1px] h-12 bg-black/[0.05] dark:bg-white/[0.05]" />
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">
-                    Subcontratos
-                  </span>
-                  <div className="text-xl font-bold text-zinc-700 dark:text-zinc-300">
-                    {subcontratos !== null ? subcontratos : "—"}
-                  </div>
-                </div>
+        {/* ── ROW 2: Métricas (KPIs) ── */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          
+          {/* Dotación Activa */}
+          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex items-center justify-between group hover:bg-[var(--ink)] transition-colors duration-300">
+            <div className="flex flex-col gap-2">
+              <span className="text-[10px] font-mono font-black text-gray-500 uppercase tracking-widest flex items-center gap-2 group-hover:text-gray-400">
+                <Users size={14} /> Dotación Activa
+              </span>
+              <div className="text-4xl font-mono font-black text-[var(--text-primary)] group-hover:text-white">
+                {valor(dotacion)}
               </div>
             </div>
-
-            {/* Asistencia Terreno */}
-            <div className="flex-1 min-w-[240px] p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-[1.5rem]">
-              <div className="bg-white dark:bg-zinc-900/50 rounded-[calc(1.5rem-0.375rem)] shadow-sm border border-black/[0.03] dark:border-white/[0.02] p-5 flex flex-col justify-center gap-1.5 h-full">
-                <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Asistencia Hoy</span>
-                <div title="Sin fuente de datos conectada" className="flex items-center gap-2 text-xs font-bold text-zinc-500 bg-zinc-500/10 px-2.5 py-1 rounded-md border border-zinc-500/20 w-fit cursor-help">
-                  <CheckSquare size={14} /> —
-                </div>
-              </div>
-            </div>
-
-            {/* Cumplimiento Legal */}
-            <div className="flex-1 min-w-[240px] p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-[1.5rem]">
-              <div className="bg-white dark:bg-zinc-900/50 rounded-[calc(1.5rem-0.375rem)] shadow-sm border border-black/[0.03] dark:border-white/[0.02] p-5 flex flex-col justify-center gap-1.5 h-full">
-                <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Cumplimiento Legal</span>
-                <div title="Sin fuente de datos conectada" className="flex items-center gap-2 text-xs font-bold text-zinc-500 bg-zinc-500/10 px-2.5 py-1 rounded-md border border-zinc-500/20 w-fit cursor-help">
-                  <CheckSquare size={14} /> —
-                </div>
+            <div className="flex flex-col items-end gap-2 text-right">
+              <span className="text-[10px] font-mono font-black text-gray-500 uppercase tracking-widest group-hover:text-gray-400">
+                Subcontratos
+              </span>
+              <div className="text-2xl font-mono font-bold text-[var(--text-primary)] group-hover:text-gray-300">
+                {valor(subcontratos)}
               </div>
             </div>
           </div>
+
+          {/* Asistencia de hoy */}
+          <Link
+            href="/dashboard/rrhh/asistencia"
+            className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex flex-col justify-center gap-2 group hover:bg-[var(--ink)] transition-colors duration-300"
+          >
+            <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest group-hover:text-gray-400">Asistencia Hoy</span>
+            <div className="text-4xl font-mono font-black text-[var(--text-primary)] group-hover:text-white">{asistenciaTexto}</div>
+            <span className="text-xs font-mono font-bold text-[var(--text-secondary)] group-hover:text-gray-300">{asistenciaDetalle}</span>
+          </Link>
+
+          {/* Cumplimiento legal */}
+          <Link
+            href="/dashboard/rrhh/vencimientos"
+            className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex flex-col justify-center gap-2 group hover:bg-[var(--ink)] transition-colors duration-300"
+          >
+            <span className="text-[10px] font-mono font-black text-[var(--text-muted)] uppercase tracking-widest group-hover:text-gray-400">Cumplimiento Legal</span>
+            <div
+              className={`text-4xl font-mono font-black group-hover:text-white ${
+                !vencimientos.loading && !vencimientos.error && vencimientos.pendientes > 0
+                  ? "text-[var(--status-error)]"
+                  : "text-[var(--text-primary)]"
+              }`}
+            >
+              {cumplimientoTexto}
+            </div>
+            <span className="text-xs font-mono font-bold text-[var(--text-secondary)] group-hover:text-gray-300">{cumplimientoDetalle}</span>
+          </Link>
         </div>
 
-        {/* Bento Grid */}
-        <BentoGrid className="max-w-none items-start">
-          {/* Left Column: 3 Cards */}
-          <BentoGridItem colSpan={3} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* ── ROW 3: Módulos del Sistema ── */}
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          
+          {/* Main Modules (Left Column) */}
+          <div className="lg:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-6">
             
             {/* 1. Personas y Expedientes */}
             <PremiumModuleCard
@@ -172,25 +216,18 @@ export default function RrhhHubPage() {
               themeColor="gray"
               links={[
                 { label: "Vencimientos y Alertas", href: "/dashboard/rrhh/vencimientos", icon: <Clock size={18} /> },
-                { label: "Portal Ley Karin", href: "/dashboard/rrhh/ley-karin", icon: <FileText size={18} />, badge: "Ley 21.643" },
                 { label: "Derechos ARCOP", href: "/dashboard/rrhh/derechos-arcop", icon: <FileEdit size={18} />, badge: "Ley 21.719" },
                 { label: "Comité Paritario", href: "/dashboard/rrhh/cphs", icon: <Users size={18} />, badge: "DS N°54" },
                 { label: "Capacitación SENCE", href: "/dashboard/rrhh/sence", icon: <GraduationCap size={18} /> },
               ]}
             />
+          </div>
 
-          </BentoGridItem>
-
-          {/* Right Column: Alerts Panel */}
-          <BentoGridItem colSpan={1}>
-            {/* Double-Bezel Wrapper for the legacy component or rewrite */}
-            <div className="p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-[2rem]">
-              <div className="bg-white dark:bg-zinc-900 rounded-[calc(2rem-0.375rem)] shadow-sm border border-black/[0.03] dark:border-white/[0.02] overflow-hidden">
-                <HrAlertsPanel />
-              </div>
-            </div>
-          </BentoGridItem>
-        </BentoGrid>
+          {/* Alerts Panel (Right Column) */}
+          <div className="lg:col-span-1 border border-[var(--text-primary)] bg-[var(--bg-surface)] overflow-hidden">
+            <HrAlertsPanel datos={vencimientos} />
+          </div>
+        </div>
       </div>
     </div>
   );

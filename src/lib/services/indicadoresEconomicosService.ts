@@ -32,6 +32,26 @@ import { formatFechaISO, ultimoDiaDelPeriodo } from "@/lib/domain/hr/fechaIndica
 
 export const COL_INDICADORES = "indicadores_economicos_chile";
 
+/**
+ * Valor de `fuente` cuando NO hubo dato histórico y se cayó al respaldo local.
+ * Vive acá, junto a quien lo escribe, para que ninguna pantalla tenga que
+ * adivinar el string.
+ */
+export const FUENTE_RESPALDO_LOCAL = "fallback-local (sin dato histórico)";
+
+/**
+ * true si el indicador vino del respaldo local en vez del cron diario.
+ *
+ * Cuando esto es true, la UF viene en 0 y la UTM es un valor congelado: los
+ * topes imponibles no se aplican y el impuesto único se calcula con una UTM
+ * que puede estar vencida. Toda pantalla que emita o proyecte plata tiene que
+ * avisarlo — antes el único rastro era un console.warn que nadie ve en
+ * producción.
+ */
+export function esIndicadorDeRespaldo(fuente: string | undefined | null): boolean {
+  return (fuente ?? "").startsWith("fallback-local");
+}
+
 export interface IndicadorDiarioChile {
   fecha: string; // YYYY-MM-DD
   uf: number;
@@ -59,7 +79,7 @@ function fallbackConAdvertencia(fecha: string): IndicadorDiarioChile {
     usd: 0,
     eur: 0,
     ipc: 0,
-    fuente: "fallback-local (sin dato histórico)",
+    fuente: FUENTE_RESPALDO_LOCAL,
     actualizadoEn: new Date().toISOString(),
   };
 }

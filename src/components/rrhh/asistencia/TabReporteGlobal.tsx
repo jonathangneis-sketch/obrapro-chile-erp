@@ -756,199 +756,201 @@ export default function TabReporteGlobal() {
                 </div>
               ) : (
                 <div style={{ overflowX: "auto" }}>
-                  <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                    <thead>
-                      <tr
-                        style={{
-                          background: "var(--bg-elevated)",
-                          borderBottom: "1px solid var(--border-default)",
-                        }}
-                      >
-                        {[
-                          "Trabajador",
-                          "Hora",
-                          "Tipo",
-                          "Método",
-                          "GPS",
-                          "Estado",
-                          "Hash",
-                        ].map((h) => (
-                          <th
-                            key={h}
-                            style={{
-                              padding: "12px 16px",
-                              fontSize: 10,
-                              fontWeight: 900,
-                              color: "var(--text-muted)",
-                              textTransform: "uppercase" as const,
-                              letterSpacing: "0.08em",
-                              textAlign: "left" as const,
-                            }}
-                          >
-                            {h}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {marcajes.map((m, i) => (
-                        <motion.tr
-                          key={m.id}
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          transition={{ delay: i * 0.02 }}
+                  <div className="overflow-x-auto">
+                    <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                      <thead>
+                        <tr
                           style={{
-                            borderBottom: "1px solid var(--border-subtle)",
-                            background: "transparent",
+                            background: "var(--bg-elevated)",
+                            borderBottom: "1px solid var(--border-default)",
                           }}
-                          onMouseEnter={(e) =>
-                            (e.currentTarget.style.background =
-                              "var(--bg-elevated)")
-                          }
-                          onMouseLeave={(e) =>
-                            (e.currentTarget.style.background = "transparent")
-                          }
                         >
-                          <td style={{ padding: "13px 16px" }}>
-                            <div
+                          {[
+                            "Trabajador",
+                            "Hora",
+                            "Tipo",
+                            "Método",
+                            "GPS",
+                            "Estado",
+                            "Hash",
+                          ].map((h) => (
+                            <th
+                              key={h}
                               style={{
+                                padding: "12px 16px",
+                                fontSize: 10,
+                                fontWeight: 900,
+                                color: "var(--text-muted)",
+                                textTransform: "uppercase" as const,
+                                letterSpacing: "0.08em",
+                                textAlign: "left" as const,
+                              }}
+                            >
+                              {h}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {marcajes.map((m, i) => (
+                          <motion.tr
+                            key={m.id}
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            transition={{ delay: i * 0.02 }}
+                            style={{
+                              borderBottom: "1px solid var(--border-subtle)",
+                              background: "transparent",
+                            }}
+                            onMouseEnter={(e) =>
+                              (e.currentTarget.style.background =
+                                "var(--bg-elevated)")
+                            }
+                            onMouseLeave={(e) =>
+                              (e.currentTarget.style.background = "transparent")
+                            }
+                          >
+                            <td style={{ padding: "13px 16px" }}>
+                              <div
+                                style={{
+                                  fontSize: 13,
+                                  fontWeight: 600,
+                                  color: "var(--text-primary)",
+                                }}
+                              >
+                                {m.trabajadorNombre}
+                              </div>
+                              <div
+                                style={{
+                                  fontSize: 10,
+                                  color: "var(--text-muted)",
+                                  fontFamily: "monospace",
+                                }}
+                              >
+                                {m.trabajadorId}
+                              </div>
+                            </td>
+                            <td
+                              style={{
+                                padding: "13px 16px",
+                                fontFamily: "monospace",
                                 fontSize: 13,
-                                fontWeight: 600,
+                                fontWeight: 700,
                                 color: "var(--text-primary)",
                               }}
                             >
-                              {m.trabajadorNombre}
-                            </div>
-                            <div
+                              {formatHora(m.timestamp)}
+                            </td>
+                            <td style={{ padding: "13px 16px" }}>
+                              <span
+                                style={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: 5,
+                                  padding: "3px 8px",
+                                  borderRadius: 6,
+                                  background: `${tipoColor(m.tipo)}15`,
+                                  border: `1px solid ${tipoColor(m.tipo)}30`,
+                                  color: tipoColor(m.tipo),
+                                  fontSize: 10,
+                                  fontWeight: 800,
+                                  textTransform: "uppercase" as const,
+                                }}
+                              >
+                                {m.tipo === "entrada" ? (
+                                  <LogIn size={10} />
+                                ) : m.tipo === "salida" ? (
+                                  <LogOut size={10} />
+                                ) : (
+                                  <Coffee size={10} />
+                                )}
+                                {TIPO_MARCAJE_LABELS[m.tipo]}
+                              </span>
+                            </td>
+                            <td
                               style={{
+                                padding: "13px 16px",
+                                fontSize: 11,
+                                color: "var(--text-secondary)",
+                              }}
+                            >
+                              {METODO_LABELS[m.metodo]}
+                            </td>
+                            <td style={{ padding: "13px 16px" }}>
+                              {m.dentroGeocerca === null ? (
+                                <span
+                                  style={{
+                                    fontSize: 11,
+                                    color: "var(--text-muted)",
+                                  }}
+                                >
+                                  —
+                                </span>
+                              ) : m.dentroGeocerca ? (
+                                <span
+                                  style={{
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: 4,
+                                    fontSize: 11,
+                                    color: "#10b981",
+                                    fontWeight: 600,
+                                  }}
+                                >
+                                  <CheckCircle2 size={11} /> En obra
+                                </span>
+                              ) : (
+                                <span
+                                  style={{
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: 4,
+                                    fontSize: 11,
+                                    color: "#f59e0b",
+                                    fontWeight: 600,
+                                  }}
+                                >
+                                  <AlertTriangle size={11} />{" "}
+                                  {m.distanciaMetros
+                                    ? `${Math.round(m.distanciaMetros)}m`
+                                    : "Fuera"}
+                                </span>
+                              )}
+                            </td>
+                            <td style={{ padding: "13px 16px" }}>
+                              <span
+                                style={{
+                                  padding: "3px 8px",
+                                  borderRadius: 4,
+                                  background:
+                                    m.estado === "valido"
+                                      ? "rgba(16,185,129,0.1)"
+                                      : "rgba(239,68,68,0.1)",
+                                  color:
+                                    m.estado === "valido" ? "#10b981" : "#ef4444",
+                                  fontSize: 9,
+                                  fontWeight: 800,
+                                  textTransform: "uppercase" as const,
+                                }}
+                              >
+                                {m.estado}
+                              </span>
+                            </td>
+                            <td
+                              style={{
+                                padding: "13px 16px",
+                                fontFamily: "monospace",
                                 fontSize: 10,
                                 color: "var(--text-muted)",
-                                fontFamily: "monospace",
                               }}
                             >
-                              {m.trabajadorId}
-                            </div>
-                          </td>
-                          <td
-                            style={{
-                              padding: "13px 16px",
-                              fontFamily: "monospace",
-                              fontSize: 13,
-                              fontWeight: 700,
-                              color: "var(--text-primary)",
-                            }}
-                          >
-                            {formatHora(m.timestamp)}
-                          </td>
-                          <td style={{ padding: "13px 16px" }}>
-                            <span
-                              style={{
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: 5,
-                                padding: "3px 8px",
-                                borderRadius: 6,
-                                background: `${tipoColor(m.tipo)}15`,
-                                border: `1px solid ${tipoColor(m.tipo)}30`,
-                                color: tipoColor(m.tipo),
-                                fontSize: 10,
-                                fontWeight: 800,
-                                textTransform: "uppercase" as const,
-                              }}
-                            >
-                              {m.tipo === "entrada" ? (
-                                <LogIn size={10} />
-                              ) : m.tipo === "salida" ? (
-                                <LogOut size={10} />
-                              ) : (
-                                <Coffee size={10} />
-                              )}
-                              {TIPO_MARCAJE_LABELS[m.tipo]}
-                            </span>
-                          </td>
-                          <td
-                            style={{
-                              padding: "13px 16px",
-                              fontSize: 11,
-                              color: "var(--text-secondary)",
-                            }}
-                          >
-                            {METODO_LABELS[m.metodo]}
-                          </td>
-                          <td style={{ padding: "13px 16px" }}>
-                            {m.dentroGeocerca === null ? (
-                              <span
-                                style={{
-                                  fontSize: 11,
-                                  color: "var(--text-muted)",
-                                }}
-                              >
-                                —
-                              </span>
-                            ) : m.dentroGeocerca ? (
-                              <span
-                                style={{
-                                  display: "inline-flex",
-                                  alignItems: "center",
-                                  gap: 4,
-                                  fontSize: 11,
-                                  color: "#10b981",
-                                  fontWeight: 600,
-                                }}
-                              >
-                                <CheckCircle2 size={11} /> En obra
-                              </span>
-                            ) : (
-                              <span
-                                style={{
-                                  display: "inline-flex",
-                                  alignItems: "center",
-                                  gap: 4,
-                                  fontSize: 11,
-                                  color: "#f59e0b",
-                                  fontWeight: 600,
-                                }}
-                              >
-                                <AlertTriangle size={11} />{" "}
-                                {m.distanciaMetros
-                                  ? `${Math.round(m.distanciaMetros)}m`
-                                  : "Fuera"}
-                              </span>
-                            )}
-                          </td>
-                          <td style={{ padding: "13px 16px" }}>
-                            <span
-                              style={{
-                                padding: "3px 8px",
-                                borderRadius: 4,
-                                background:
-                                  m.estado === "valido"
-                                    ? "rgba(16,185,129,0.1)"
-                                    : "rgba(239,68,68,0.1)",
-                                color:
-                                  m.estado === "valido" ? "#10b981" : "#ef4444",
-                                fontSize: 9,
-                                fontWeight: 800,
-                                textTransform: "uppercase" as const,
-                              }}
-                            >
-                              {m.estado}
-                            </span>
-                          </td>
-                          <td
-                            style={{
-                              padding: "13px 16px",
-                              fontFamily: "monospace",
-                              fontSize: 10,
-                              color: "var(--text-muted)",
-                            }}
-                          >
-                            {m.hash.slice(0, 8)}…
-                          </td>
-                        </motion.tr>
-                      ))}
-                    </tbody>
-                  </table>
+                              {m.hash.slice(0, 8)}…
+                            </td>
+                          </motion.tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
             </div>

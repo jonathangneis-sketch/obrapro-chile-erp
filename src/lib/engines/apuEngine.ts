@@ -81,8 +81,9 @@ export interface MaterialAPU {
   descripcion: string;
   unidad: string;
   precioComercial: number; // Precio en mercado (CLP) por unidad del insumo
-  consumo: number; // Unidades de insumo por unidad de partida (incluye merma)
-  // Calculado: costo_material = precioComercial × consumo
+  consumo: number; // Consumo Neto: Unidades de insumo por unidad de partida
+  mermaPct?: number; // Porcentaje de pérdida o merma (ej. 5%)
+  // Calculado: costo_material = precioComercial × consumo × (1 + mermaPct/100)
   costoUnitario?: number;
 }
 
@@ -92,6 +93,7 @@ export interface MaterialAPU {
 export interface ManoObraAPU {
   id: string;
   cargo: "oficial" | "ayudante" | "capataz" | "operador" | string;
+  unidad?: string;
   sueldoDiarioCLP?: number; // Precio de la jornada (HD) bruto, sin leyes sociales
   costoHoraHombreCLP?: number; // Alternativa: Costo por Hora Hombre (HH)
   rendimientoHD?: number; // HD por unidad de partida
@@ -114,6 +116,7 @@ export interface SubcontratoAPU {
 export interface HerramientaAPU {
   id: string;
   descripcion: string;
+  unidad?: string;
   precioHerramienta: number; // Precio comercial de la herramienta
   factorDesgaste: number; // Factor de desgaste por unidad (0.001 → 0.04)
   // Calculado: desgaste = precioHerramienta × factorDesgaste
@@ -195,15 +198,17 @@ export class APUEngine {
 
   /**
    * Calcula el costo de materiales para una partida (MODELO CONSUMO).
-   * Formula: costo_mat = Σ(precio_comercial × consumo)
-   * Donde consumo = unidades de insumo por unidad de partida (merma incluida, NCh 353).
+   * Formula: costo_mat = Σ(precio_comercial × consumo × (1 + merma/100))
    * Ref: NCh 1156 — estructura APU chilena
    */
   public static calcularMateriales(mats: MaterialAPU[]): MaterialAPU[] {
-    return mats.map((m) => ({
-      ...m,
-      costoUnitario: m.consumo > 0 ? m.precioComercial * m.consumo : 0,
-    }));
+    return mats.map((m) => {
+      const factorMerma = 1 + (m.mermaPct || 0) / 100;
+      return {
+        ...m,
+        costoUnitario: m.consumo > 0 ? m.precioComercial * m.consumo * factorMerma : 0,
+      };
+    });
   }
 
   /**

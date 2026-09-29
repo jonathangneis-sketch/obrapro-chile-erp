@@ -119,7 +119,7 @@ export default function CubicacionesBIMHubPage() {
               key={proyecto.id}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="group relative flex flex-col bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-[1.5rem] p-6 hover:border-blue-500/50 hover:shadow-[0_8px_30px_rgba(59,130,246,0.12)] transition-all cursor-pointer"
+              className="group relative flex flex-col bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-none p-6 hover:border-blue-500/50 hover:shadow-[0_8px_30px_rgba(59,130,246,0.12)] transition-all cursor-pointer"
               onClick={() => router.push(`/dashboard/proyectos/${proyecto.id}/cubicacion`)}
             >
               <div className="flex items-start justify-between mb-4">
@@ -160,7 +160,7 @@ export default function CubicacionesBIMHubPage() {
           ))}
           
           {filteredItems.length === 0 && (
-            <div className="col-span-full h-40 border-2 border-dashed border-zinc-200 dark:border-zinc-800 rounded-[1.5rem] flex flex-col items-center justify-center text-zinc-500 gap-2">
+            <div className="col-span-full h-40 border-2 border-dashed border-zinc-200 dark:border-zinc-800 rounded-none flex flex-col items-center justify-center text-zinc-500 gap-2">
               <Ruler size={24} className="opacity-50" />
               <p className="text-[13px] font-medium">No se encontraron proyectos para cubicación BIM.</p>
             </div>

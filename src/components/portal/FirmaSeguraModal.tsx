@@ -88,7 +88,7 @@ export function FirmaSeguraModal({
               animate={{ y: 0, opacity: 1, scale: 1 }}
               exit={{ y: "100%", opacity: 0, scale: 0.95 }}
               transition={{ type: "spring", damping: 25, stiffness: 300 }}
-              className="w-full sm:max-w-md bg-[#18181b] sm:rounded-[32px] rounded-t-[32px] overflow-hidden shadow-2xl flex flex-col pointer-events-auto border-t sm:border border-zinc-800"
+              className="w-full sm:max-w-md bg-[#18181b] sm:rounded-none rounded-t-none overflow-hidden shadow-2xl flex flex-col pointer-events-auto border-t sm:border border-zinc-800"
             >
               {/* Header */}
               <div className="flex justify-between items-start p-6 pb-2">
@@ -122,7 +122,7 @@ export function FirmaSeguraModal({
                   {[0, 1, 2, 3].map((i) => (
                     <div
                       key={i}
-                      className={`w-14 h-16 rounded-[16px] border-2 flex items-center justify-center transition-all duration-200 ${
+                      className={`w-14 h-16 rounded-none border-2 flex items-center justify-center transition-all duration-200 ${
                         pin.length > i
                           ? "bg-orange-500/10 border-orange-500 shadow-[0_0_15px_rgba(249,115,22,0.3)]"
                           : errorAnim

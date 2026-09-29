@@ -96,24 +96,26 @@ export function OCSlideOver({ oc, isOpen, onClose, onAprobar, onRechazar, onRece
                   Ítems de la Orden
                 </h3>
                 <div className="border border-[var(--border-subtle)] rounded-lg overflow-hidden bg-[var(--bg-surface)]">
-                  <table className="w-full text-left text-sm">
-                    <thead className="bg-[var(--bg-subtle)]">
-                      <tr>
-                        <th className="p-2 font-semibold text-[var(--text-secondary)]">Descripción</th>
-                        <th className="p-2 font-semibold text-[var(--text-secondary)] text-right">Cant.</th>
-                        <th className="p-2 font-semibold text-[var(--text-secondary)] text-right">Subtotal</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[var(--border-subtle)]">
-                      {oc.items?.map((item, idx) => (
-                        <tr key={idx}>
-                          <td className="p-2 text-[var(--text-primary)] truncate max-w-[200px]">{item.descripcion}</td>
-                          <td className="p-2 text-[var(--text-secondary)] text-right">{item.cantidad} {item.unidad}</td>
-                          <td className="p-2 font-medium text-[var(--text-primary)] text-right">${item.total?.toLocaleString("es-CL")}</td>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead className="bg-[var(--bg-subtle)]">
+                        <tr>
+                          <th className="p-2 font-semibold text-[var(--text-secondary)]">Descripción</th>
+                          <th className="p-2 font-semibold text-[var(--text-secondary)] text-right">Cant.</th>
+                          <th className="p-2 font-semibold text-[var(--text-secondary)] text-right">Subtotal</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--border-subtle)]">
+                        {oc.items?.map((item, idx) => (
+                          <tr key={idx}>
+                            <td className="p-2 text-[var(--text-primary)] truncate max-w-[200px]">{item.descripcion}</td>
+                            <td className="p-2 text-[var(--text-secondary)] text-right">{item.cantidad} {item.unidad}</td>
+                            <td className="p-2 font-medium text-[var(--text-primary)] text-right">${item.total?.toLocaleString("es-CL")}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               </div>
             </div>

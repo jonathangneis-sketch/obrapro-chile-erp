@@ -39,7 +39,7 @@ export default function ThemeToggle({
   }, []);
 
   const toggleTheme = () => {
-    setTheme(isDark ? "light-enterprise" : "graphite");
+    setTheme(isDark ? "obrapro-canvas" : "graphite");
   };
 
   // Previene el hydration mismatch renderizando un placeholder invisible del mismo tamaño durante SSR

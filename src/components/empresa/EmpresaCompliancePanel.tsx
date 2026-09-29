@@ -70,81 +70,81 @@ export function EmpresaCompliancePanel() {
   }, [sesion?.organizationId, authLoading, isAnonymous]);
 
   return (
-    <div className="flex flex-col h-full w-full bg-white dark:bg-zinc-900">
+    <div className="flex flex-col h-full w-full bg-[var(--bg-surface)]">
       {/* Cabecera */}
-      <div className="p-5 border-b border-black/[0.05] dark:border-white/[0.05] flex items-center gap-3 bg-zinc-50 dark:bg-zinc-900/50">
-        <div className="w-8 h-8 rounded-full bg-rose-500/10 flex items-center justify-center text-rose-600 dark:text-rose-400">
-          <ShieldAlert size={16} strokeWidth={2.5} />
+      <div className="p-4 md:p-6 border-b border-[var(--text-primary)] flex items-center gap-4 bg-[var(--bg-elevated)]">
+        <div className="w-10 h-10 border border-[var(--text-primary)] bg-rose-500/10 flex items-center justify-center text-rose-600">
+          <ShieldAlert size={20} strokeWidth={2.5} />
         </div>
         <div>
-          <h2 className="text-[15px] font-black text-zinc-800 dark:text-zinc-100 tracking-tight">
+          <h2 className="text-sm font-mono font-black text-[var(--text-primary)] uppercase tracking-widest">
             Compliance & Auditoría
           </h2>
-          <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-widest mt-0.5">
+          <p className="text-[10px] font-mono font-bold text-gray-500 uppercase tracking-widest mt-1">
             Monitor en Tiempo Real
           </p>
         </div>
       </div>
 
-      <div className="p-5 flex flex-col gap-6 overflow-y-auto flex-1">
+      <div className="p-4 md:p-6 flex flex-col gap-6 overflow-y-auto flex-1 bg-[var(--bg-surface)]">
         {/* KPIs rápidos */}
-        <div className="grid grid-cols-3 gap-3">
-          <div className="flex flex-col gap-1 p-3 rounded-xl bg-blue-50/60 dark:bg-blue-950/20 border border-blue-500/10">
-            <div className="flex items-center gap-1 text-blue-600 dark:text-blue-400">
-              <MapPin size={12} />
-              <span className="text-[9px] font-black uppercase tracking-widest">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="flex flex-col gap-2 p-4 border border-[var(--text-primary)] bg-[var(--bg-elevated)]">
+            <div className="flex items-center gap-2 text-blue-600">
+              <MapPin size={14} />
+              <span className="text-[10px] font-mono font-black uppercase tracking-widest">
                 Sucursales
               </span>
             </div>
-            <span className="text-[14px] font-black text-blue-700 dark:text-blue-300 leading-tight">
+            <span className="text-2xl font-mono font-black text-[var(--text-primary)] leading-none">
               {loading ? "--" : kpis.sucursales}
             </span>
           </div>
-          <div className="flex flex-col gap-1 p-3 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-500/10">
-            <div className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
-              <FileText size={12} />
-              <span className="text-[9px] font-black uppercase tracking-widest">
+          <div className="flex flex-col gap-2 p-4 border border-[var(--text-primary)] bg-[var(--bg-elevated)]">
+            <div className="flex items-center gap-2 text-emerald-600">
+              <FileText size={14} />
+              <span className="text-[10px] font-mono font-black uppercase tracking-widest">
                 Docs Legales
               </span>
             </div>
-            <span className="text-[14px] font-black text-emerald-700 dark:text-emerald-300 leading-tight">
+            <span className="text-2xl font-mono font-black text-[var(--text-primary)] leading-none">
               {loading ? "--" : kpis.documentos}
             </span>
           </div>
-          <div className="flex flex-col gap-1 p-3 rounded-xl bg-rose-50/60 dark:bg-rose-950/20 border border-rose-500/10">
-            <div className="flex items-center gap-1 text-rose-600 dark:text-rose-400">
-              <AlertTriangle size={12} />
-              <span className="text-[9px] font-black uppercase tracking-widest">
+          <div className="flex flex-col gap-2 p-4 border border-[var(--text-primary)] bg-[var(--bg-elevated)]">
+            <div className="flex items-center gap-2 text-rose-600">
+              <AlertTriangle size={14} />
+              <span className="text-[10px] font-mono font-black uppercase tracking-widest">
                 Alertas Audit
               </span>
             </div>
-            <span className="text-[14px] font-black text-rose-700 dark:text-rose-300 leading-tight">
+            <span className="text-2xl font-mono font-black text-[var(--text-primary)] leading-none">
               {loading ? "--" : kpis.auditoriasCriticas}
             </span>
           </div>
         </div>
 
         {/* Lista de alertas */}
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-2 pb-2 border-b border-black/[0.05] dark:border-white/[0.05]">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-            <h3 className="text-[12px] font-black text-zinc-800 dark:text-zinc-200 uppercase tracking-widest">
+        <div className="flex flex-col gap-4">
+          <div className="flex items-center gap-2 pb-2 border-b border-[var(--text-primary)]">
+            <span className="w-2 h-2 bg-amber-500" />
+            <h3 className="text-[10px] font-mono font-black text-[var(--text-primary)] uppercase tracking-widest">
               Vencimientos Documentales
             </h3>
           </div>
 
           {loading && (
-            <div className="text-[12px] text-zinc-400 text-center py-4">
+            <div className="text-[10px] font-mono font-bold text-gray-400 text-center py-4 uppercase">
               Cargando registros...
             </div>
           )}
 
           {!loading && alertasDocs.length === 0 && (
-            <div className="text-center py-6">
-              <div className="w-10 h-10 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center mx-auto mb-3">
-                <CheckCircle2 size={18} className="text-emerald-500" />
+            <div className="text-center py-8 border border-[var(--text-primary)] bg-[var(--bg-elevated)]">
+              <div className="w-12 h-12 border border-emerald-500 bg-emerald-500/10 flex items-center justify-center mx-auto mb-4 text-emerald-500">
+                <CheckCircle2 size={24} />
               </div>
-              <p className="text-[12px] font-semibold text-zinc-500 dark:text-zinc-400">
+              <p className="text-xs font-mono font-bold text-emerald-600 uppercase tracking-widest">
                 Documentos legales al día
               </p>
             </div>
@@ -158,35 +158,35 @@ export function EmpresaCompliancePanel() {
                 <Link
                   key={a.id}
                   href="/dashboard/empresa/documentos"
-                  className="group flex gap-3 p-3 rounded-xl hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors border border-transparent hover:border-black/[0.03] dark:hover:border-white/[0.03]"
+                  className="group flex gap-4 p-4 border border-[var(--text-primary)] hover:bg-[var(--ink)] transition-colors duration-300"
                 >
-                  <div className="mt-0.5 shrink-0">
+                  <div className="shrink-0 mt-0.5">
                     <AlertTriangle
-                      size={15}
+                      size={16}
                       className={
                         vencida
                           ? "text-red-500"
                           : urgente
                             ? "text-amber-500"
-                            : "text-zinc-400"
+                            : "text-gray-400 group-hover:text-gray-300"
                       }
                     />
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-[12px] font-bold text-zinc-700 dark:text-zinc-300 truncate">
+                  <div className="flex-1 min-w-0 flex flex-col gap-1">
+                    <p className="text-xs font-mono font-bold text-[var(--text-primary)] group-hover:text-white truncate">
                       {a.nombre}
                     </p>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-zinc-500/10 text-zinc-600 dark:text-zinc-400">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[9px] font-mono font-black px-2 py-0.5 border border-[var(--text-primary)] group-hover:border-white text-[var(--text-primary)] group-hover:text-white uppercase tracking-widest">
                         {a.tipo}
                       </span>
                       <span
-                        className={`text-[10px] font-bold ${
+                        className={`text-[9px] font-mono font-black uppercase tracking-widest ${
                           vencida
                             ? "text-red-500"
                             : urgente
                               ? "text-amber-500"
-                              : "text-zinc-500"
+                              : "text-gray-500 group-hover:text-gray-400"
                         }`}
                       >
                         {vencida
@@ -198,7 +198,7 @@ export function EmpresaCompliancePanel() {
                     </div>
                   </div>
                   <div className="text-right shrink-0 flex items-center">
-                    <ArrowRight size={14} className="text-zinc-300 group-hover:text-zinc-500 transition-colors" />
+                    <ArrowRight size={16} className="text-[var(--text-primary)] group-hover:text-white transition-colors" />
                   </div>
                 </Link>
               );
@@ -206,14 +206,14 @@ export function EmpresaCompliancePanel() {
         </div>
 
         {/* Acceso rápido */}
-        <div className="mt-auto">
-          <div className="flex items-center gap-2 pb-2 border-b border-black/[0.05] dark:border-white/[0.05] mb-3">
-            <span className="w-1.5 h-1.5 rounded-full bg-slate-500" />
-            <h3 className="text-[12px] font-black text-zinc-800 dark:text-zinc-200 uppercase tracking-widest">
+        <div className="mt-auto pt-4">
+          <div className="flex items-center gap-2 pb-2 border-b border-[var(--text-primary)] mb-4">
+            <span className="w-2 h-2 bg-slate-500" />
+            <h3 className="text-[10px] font-mono font-black text-[var(--text-primary)] uppercase tracking-widest">
               Accesos de Control
             </h3>
           </div>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-3">
             {[
               {
                 label: "Auditoría Interna",
@@ -229,17 +229,19 @@ export function EmpresaCompliancePanel() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="flex items-center justify-between p-3 rounded-xl bg-zinc-50/50 dark:bg-zinc-800/20 border border-black/[0.02] dark:border-white/[0.02] hover:bg-zinc-100/50 dark:hover:bg-zinc-800/40 transition-colors group"
+                className="flex items-center justify-between p-4 border border-[var(--text-primary)] hover:bg-[var(--ink)] group transition-colors duration-300"
               >
-                <div>
-                  <p className="text-[12px] font-bold text-zinc-700 dark:text-zinc-300">
+                <div className="flex flex-col gap-1">
+                  <p className="text-xs font-mono font-bold text-[var(--text-primary)] group-hover:text-white uppercase tracking-widest">
                     {item.label}
                   </p>
-                  <p className="text-[10px] text-zinc-400">{item.desc}</p>
+                  <p className="text-[10px] font-mono text-gray-500 group-hover:text-gray-400 uppercase tracking-widest">
+                    {item.desc}
+                  </p>
                 </div>
                 <ArrowRight
-                  size={14}
-                  className="text-zinc-400 group-hover:text-zinc-600 dark:group-hover:text-zinc-200 transition-colors"
+                  size={16}
+                  className="text-[var(--text-primary)] group-hover:text-white transition-colors"
                 />
               </Link>
             ))}

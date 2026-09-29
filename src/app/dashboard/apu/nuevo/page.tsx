@@ -264,30 +264,32 @@ export default function NuevoApuEditorPage() {
             {apuCore.materiales.length === 0 ? (
               <div className="p-6 text-center text-xs text-zinc-500">Haz clic en un material del catálogo para agregarlo.</div>
             ) : (
-              <table className="w-full text-sm text-left">
-                <thead className="text-xs text-zinc-500 bg-zinc-50 dark:bg-zinc-950">
-                  <tr>
-                    <th className="px-4 py-2 font-medium">Insumo</th>
-                    <th className="px-4 py-2 font-medium text-center">Consumo (inc. Merma)</th>
-                    <th className="px-4 py-2 font-medium text-right">Precio Un.</th>
-                    <th className="px-4 py-2 font-medium text-right">Total</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                  {apuCore.materiales.map((m, idx) => (
-                    <tr key={idx} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/30">
-                      <td className="px-4 py-3"><p className="font-bold text-xs">{m.descripcion}</p></td>
-                      <td className="px-4 py-3">
-                        <input type="number" step="any" value={m.consumo} onChange={e => actualizarMaterial(idx, "consumo", Number(e.target.value))} className="w-20 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded px-2 py-1 text-xs text-center font-mono mx-auto block" />
-                      </td>
-                      <td className="px-4 py-3 text-right font-mono text-xs">{formatMoney(m.precioComercial)}</td>
-                      <td className="px-4 py-3 text-right font-mono text-xs font-bold text-orange-600 dark:text-orange-400">{formatMoney(m.costoUnitario || 0)}</td>
-                      <td className="px-4 py-3 text-center"><button onClick={() => eliminarMaterial(idx)} className="text-red-400 hover:text-red-600"><Trash2 size={14}/></button></td>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm text-left">
+                  <thead className="text-xs text-zinc-500 bg-zinc-50 dark:bg-zinc-950">
+                    <tr>
+                      <th className="px-4 py-2 font-medium">Insumo</th>
+                      <th className="px-4 py-2 font-medium text-center">Consumo (inc. Merma)</th>
+                      <th className="px-4 py-2 font-medium text-right">Precio Un.</th>
+                      <th className="px-4 py-2 font-medium text-right">Total</th>
+                      <th></th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                    {apuCore.materiales.map((m, idx) => (
+                      <tr key={idx} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/30">
+                        <td className="px-4 py-3"><p className="font-bold text-xs">{m.descripcion}</p></td>
+                        <td className="px-4 py-3">
+                          <input type="number" step="any" value={m.consumo} onChange={e => actualizarMaterial(idx, "consumo", Number(e.target.value))} className="w-20 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded px-2 py-1 text-xs text-center font-mono mx-auto block" />
+                        </td>
+                        <td className="px-4 py-3 text-right font-mono text-xs">{formatMoney(m.precioComercial)}</td>
+                        <td className="px-4 py-3 text-right font-mono text-xs font-bold text-orange-600 dark:text-orange-400">{formatMoney(m.costoUnitario || 0)}</td>
+                        <td className="px-4 py-3 text-center"><button onClick={() => eliminarMaterial(idx)} className="text-red-400 hover:text-red-600"><Trash2 size={14}/></button></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </div>
 
@@ -300,28 +302,30 @@ export default function NuevoApuEditorPage() {
             {apuCore.manoObra.length === 0 ? (
               <div className="p-6 text-center text-xs text-zinc-500">Agrega Jornales o Maestros del catálogo.</div>
             ) : (
-              <table className="w-full text-sm text-left">
-                <thead className="text-xs text-zinc-500 bg-zinc-50 dark:bg-zinc-950">
-                  <tr>
-                    <th className="px-4 py-2 font-medium">Cargo</th>
-                    <th className="px-4 py-2 font-medium text-center">Rendimiento (HD)</th>
-                    <th className="px-4 py-2 font-medium text-right">Día Bruto</th>
-                    <th className="px-4 py-2 font-medium text-right">Total (+LS)</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                  {apuCore.manoObra.map((mo, idx) => (
-                    <tr key={idx} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/30">
-                      <td className="px-4 py-3"><p className="font-bold text-xs">{mo.cargo}</p></td>
-                      <td className="px-4 py-3 text-center font-mono text-xs">{Number(mo.rendimientoHD).toFixed(4)}</td>
-                      <td className="px-4 py-3 text-right font-mono text-xs">{formatMoney(mo.sueldoDiarioCLP || 0)}</td>
-                      <td className="px-4 py-3 text-right font-mono text-xs font-bold text-purple-600 dark:text-purple-400">{formatMoney(mo.costoUnitario || 0)}</td>
-                      <td className="px-4 py-3 text-center"><button onClick={() => eliminarManoObra(idx)} className="text-red-400 hover:text-red-600"><Trash2 size={14}/></button></td>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm text-left">
+                  <thead className="text-xs text-zinc-500 bg-zinc-50 dark:bg-zinc-950">
+                    <tr>
+                      <th className="px-4 py-2 font-medium">Cargo</th>
+                      <th className="px-4 py-2 font-medium text-center">Rendimiento (HD)</th>
+                      <th className="px-4 py-2 font-medium text-right">Día Bruto</th>
+                      <th className="px-4 py-2 font-medium text-right">Total (+LS)</th>
+                      <th></th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                    {apuCore.manoObra.map((mo, idx) => (
+                      <tr key={idx} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/30">
+                        <td className="px-4 py-3"><p className="font-bold text-xs">{mo.cargo}</p></td>
+                        <td className="px-4 py-3 text-center font-mono text-xs">{Number(mo.rendimientoHD).toFixed(4)}</td>
+                        <td className="px-4 py-3 text-right font-mono text-xs">{formatMoney(mo.sueldoDiarioCLP || 0)}</td>
+                        <td className="px-4 py-3 text-right font-mono text-xs font-bold text-purple-600 dark:text-purple-400">{formatMoney(mo.costoUnitario || 0)}</td>
+                        <td className="px-4 py-3 text-center"><button onClick={() => eliminarManoObra(idx)} className="text-red-400 hover:text-red-600"><Trash2 size={14}/></button></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </div>
 

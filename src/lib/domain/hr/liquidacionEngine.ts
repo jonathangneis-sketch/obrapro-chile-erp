@@ -71,10 +71,9 @@ export interface InputLiquidacionCompleta {
 
   /**
    * Días de feriado legal (vacaciones) que el trabajador tomó en este período.
-   * Art. 71 CT: durante el feriado el trabajador tiene derecho a remuneración
-   * íntegra — no se rebaja el imponible ni se descuenta. El motor los convierte
-   * en un ítem NO IMPONIBLE ("Feriado Legal" — monto = sueldo_pactado / 30 × días)
-   * que fluye por el mismo pipe que colación/movilización y queda trazado.
+   * SOLO INFORMATIVO. Art. 71 CT: durante el feriado se paga la remuneración
+   * íntegra, imponible y tributable, como sueldo normal — los días de feriado
+   * cuentan dentro de `diasTrabajados`. El motor NO genera un monto adicional.
    * Dejar en 0 o undefined si no hubo vacaciones en el período.
    */
   diasVacacionesPeriodo?: number;
@@ -131,7 +130,7 @@ export interface ResultadoLiquidacionCompleta {
 
   /** Días de feriado en el período (0 si no hubo vacaciones). Trazabilidad del ítem de vacaciones. */
   diasVacacionesPeriodo: number;
-  /** Monto pagado por concepto de feriado legal en el período (Art. 71 CT). Incluido en totalNoImponible. */
+  /** Siempre 0: el feriado se paga dentro del sueldo imponible, no como haber aparte (Art. 71 CT). Se mantiene por compatibilidad con liquidaciones guardadas. */
   montoVacaciones: number;
 
   itemsHaberesNoImponibles: ItemLiquidacion[];
@@ -198,28 +197,22 @@ export function calcularLiquidacionCompleta(
   const totalImponible = imponibleBruto + gratificacionLegal;
 
   // ── Feriado legal (Art. 71 CT) ─────────────────────────────────────────
-  // Los días de vacaciones se pagan con goce de remuneraciones íntegras.
-  // Se registran como ítem NO imponible (no cotizan previsión social por
-  // ser un concepto exento — la cotización ya la generó el imponible base).
-  // El monto diario = sueldo base pactado / 30 (criterio uniforme con
-  // finiquitoCalculos.ts para no tener dos fórmulas distintas del mismo valor).
+  // Durante el feriado el trabajador recibe su remuneración ÍNTEGRA, que ES
+  // imponible y tributable: se paga como sueldo normal, no como un haber
+  // adicional. Los días de vacaciones cuentan como días trabajados, así que
+  // `diasTrabajados` ya los cubre y el sueldo base del período ya los paga.
+  //
+  // Por eso NO se agrega ningún ítem en dinero: hacerlo pagaba esos días dos
+  // veces (sueldo completo + ítem) y, al ser NO imponible, además sacaba ese
+  // monto de las cotizaciones y del impuesto único. El único feriado que se
+  // paga aparte es la compensación al término del contrato (Art. 73), que
+  // vive en finiquitoCalculos.ts, no aquí.
+  //
+  // Los días se conservan solo como dato informativo para la liquidación.
   const diasVacacionesPeriodo = Math.max(0, Math.floor(input.diasVacacionesPeriodo ?? 0));
-  const montoVacaciones = diasVacacionesPeriodo > 0
-    ? Math.round((input.sueldoBase / 30) * diasVacacionesPeriodo)
-    : 0;
+  const montoVacaciones = 0;
 
-  // Construir el ítem de vacaciones y mezclarlo con los NO imponibles del llamador.
-  // Se antepone al array para que aparezca primero en el desglose del PDF.
-  const itemVacaciones: ItemLiquidacion[] = diasVacacionesPeriodo > 0
-    ? [{
-        id: "vac-feriado-legal",
-        tipo: "haber_no_imponible" as const,
-        concepto: "Feriado Legal",
-        monto: montoVacaciones,
-      }]
-    : [];
-
-  const itemsHaberesNoImponibles = [...itemVacaciones, ...(input.itemsHaberesNoImponibles ?? [])];
+  const itemsHaberesNoImponibles = input.itemsHaberesNoImponibles ?? [];
   const totalNoImponible = sumarHaberesNoImponibles(itemsHaberesNoImponibles);
   const totalHaberes = totalImponible + totalNoImponible;
 

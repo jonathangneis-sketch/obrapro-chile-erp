@@ -31,7 +31,7 @@ export interface GasMemoPayload {
 }
 
 export class GasMemoGenerator extends BasePdfGenerator<GasMemoPayload> {
-  public generate(data: GasMemoPayload): InstanceType<typeof jsPDF> {
+  public generate(data: GasMemoPayload): jsPDF {
     const year = new Date().getFullYear();
     const docCode = data.projectId
       ? `PROY-${year}-GAS-${data.projectId.toUpperCase()}`

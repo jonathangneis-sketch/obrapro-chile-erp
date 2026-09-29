@@ -622,174 +622,176 @@ function FlujoCajaModule() {
           </div>
         ) : (
           <div style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse" }}>
-              <thead>
-                <tr style={{ background: "var(--bg-elevated)" }}>
-                  {[
-                    "Vencimiento",
-                    "Días",
-                    "Entidad",
-                    "Tipo",
-                    "Folio",
-                    "Monto",
-                  ].map((h) => (
-                    <th
-                      key={h}
-                      style={{
-                        padding: "10px 16px",
-                        textAlign: h === "Monto" ? "right" : "left",
-                        fontSize: "9.5px",
-                        fontWeight: 800,
-                        color: "var(--text-muted)",
-                        textTransform: "uppercase",
-                        letterSpacing: "0.08em",
-                        whiteSpace: "nowrap",
-                        borderBottom: "1px solid var(--border-subtle)",
-                      }}
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {tablaAlertas.map((f, i) => {
-                  const vencida = f.dias < 0;
-                  const urgente = f.dias >= 0 && f.dias < 7;
-                  const esIngreso = isEmitida(f.tipo);
-
-                  const rowBackground = vencida
-                    ? "rgba(220,38,38,0.05)"
-                    : urgente
-                      ? "rgba(217,119,6,0.05)"
-                      : "transparent";
-
-                  const rowBorder = vencida
-                    ? "1px solid rgba(220,38,38,0.15)"
-                    : urgente
-                      ? "1px solid rgba(217,119,6,0.15)"
-                      : "1px solid var(--border-subtle)";
-
-                  return (
-                    <tr
-                      key={f.id}
-                      style={{
-                        background:
-                          i % 2 === 0 ? rowBackground : "var(--bg-base)",
-                        borderBottom: rowBorder,
-                      }}
-                    >
-                      {/* Vencimiento */}
-                      <td
+            <div className="overflow-x-auto">
+              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <thead>
+                  <tr style={{ background: "var(--bg-elevated)" }}>
+                    {[
+                      "Vencimiento",
+                      "Días",
+                      "Entidad",
+                      "Tipo",
+                      "Folio",
+                      "Monto",
+                    ].map((h) => (
+                      <th
+                        key={h}
                         style={{
                           padding: "10px 16px",
-                          fontSize: "12px",
-                          color: "var(--text-secondary)",
+                          textAlign: h === "Monto" ? "right" : "left",
+                          fontSize: "9.5px",
+                          fontWeight: 800,
+                          color: "var(--text-muted)",
+                          textTransform: "uppercase",
+                          letterSpacing: "0.08em",
                           whiteSpace: "nowrap",
-                          fontFamily: "var(--font-mono, monospace)",
+                          borderBottom: "1px solid var(--border-subtle)",
                         }}
                       >
-                        {new Date(f.fechaVencimiento).toLocaleDateString(
-                          "es-CL",
-                        )}
-                      </td>
-                      {/* Días */}
-                      <td style={{ padding: "10px 16px" }}>
-                        <span
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {tablaAlertas.map((f, i) => {
+                    const vencida = f.dias < 0;
+                    const urgente = f.dias >= 0 && f.dias < 7;
+                    const esIngreso = isEmitida(f.tipo);
+  
+                    const rowBackground = vencida
+                      ? "rgba(220,38,38,0.05)"
+                      : urgente
+                        ? "rgba(217,119,6,0.05)"
+                        : "transparent";
+  
+                    const rowBorder = vencida
+                      ? "1px solid rgba(220,38,38,0.15)"
+                      : urgente
+                        ? "1px solid rgba(217,119,6,0.15)"
+                        : "1px solid var(--border-subtle)";
+  
+                    return (
+                      <tr
+                        key={f.id}
+                        style={{
+                          background:
+                            i % 2 === 0 ? rowBackground : "var(--bg-base)",
+                          borderBottom: rowBorder,
+                        }}
+                      >
+                        {/* Vencimiento */}
+                        <td
                           style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: "4px",
-                            padding: "3px 8px",
-                            borderRadius: "4px",
-                            fontSize: "10.5px",
-                            fontWeight: 800,
-                            background: vencida
-                              ? "rgba(220,38,38,0.12)"
-                              : urgente
-                                ? "rgba(217,119,6,0.12)"
-                                : "rgba(100,116,139,0.08)",
-                            color: vencida
-                              ? "var(--status-error, #DC2626)"
-                              : urgente
-                                ? "var(--status-warning, #D97706)"
-                                : "var(--text-muted)",
+                            padding: "10px 16px",
+                            fontSize: "12px",
+                            color: "var(--text-secondary)",
+                            whiteSpace: "nowrap",
+                            fontFamily: "var(--font-mono, monospace)",
                           }}
                         >
-                          {vencida && <AlertTriangle size={10} />}
-                          {vencida
-                            ? `Vencida ${Math.abs(f.dias)}d`
-                            : f.dias === 0
-                              ? "Hoy"
-                              : `${f.dias}d`}
-                        </span>
-                      </td>
-                      {/* Entidad */}
-                      <td
-                        style={{
-                          padding: "10px 16px",
-                          fontSize: "12px",
-                          color: "var(--text-primary)",
-                          fontWeight: 600,
-                        }}
-                      >
-                        {f.entidad}
-                      </td>
-                      {/* Tipo */}
-                      <td style={{ padding: "10px 16px" }}>
-                        <span
+                          {new Date(f.fechaVencimiento).toLocaleDateString(
+                            "es-CL",
+                          )}
+                        </td>
+                        {/* Días */}
+                        <td style={{ padding: "10px 16px" }}>
+                          <span
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "4px",
+                              padding: "3px 8px",
+                              borderRadius: "4px",
+                              fontSize: "10.5px",
+                              fontWeight: 800,
+                              background: vencida
+                                ? "rgba(220,38,38,0.12)"
+                                : urgente
+                                  ? "rgba(217,119,6,0.12)"
+                                  : "rgba(100,116,139,0.08)",
+                              color: vencida
+                                ? "var(--status-error, #DC2626)"
+                                : urgente
+                                  ? "var(--status-warning, #D97706)"
+                                  : "var(--text-muted)",
+                            }}
+                          >
+                            {vencida && <AlertTriangle size={10} />}
+                            {vencida
+                              ? `Vencida ${Math.abs(f.dias)}d`
+                              : f.dias === 0
+                                ? "Hoy"
+                                : `${f.dias}d`}
+                          </span>
+                        </td>
+                        {/* Entidad */}
+                        <td
                           style={{
-                            display: "inline-block",
-                            padding: "3px 8px",
-                            borderRadius: "4px",
-                            fontSize: "10px",
-                            fontWeight: 800,
-                            textTransform: "uppercase",
-                            letterSpacing: "0.04em",
-                            background: esIngreso
-                              ? "rgba(22,163,74,0.12)"
-                              : "rgba(220,38,38,0.12)",
+                            padding: "10px 16px",
+                            fontSize: "12px",
+                            color: "var(--text-primary)",
+                            fontWeight: 600,
+                          }}
+                        >
+                          {f.entidad}
+                        </td>
+                        {/* Tipo */}
+                        <td style={{ padding: "10px 16px" }}>
+                          <span
+                            style={{
+                              display: "inline-block",
+                              padding: "3px 8px",
+                              borderRadius: "4px",
+                              fontSize: "10px",
+                              fontWeight: 800,
+                              textTransform: "uppercase",
+                              letterSpacing: "0.04em",
+                              background: esIngreso
+                                ? "rgba(22,163,74,0.12)"
+                                : "rgba(220,38,38,0.12)",
+                              color: esIngreso
+                                ? "var(--status-success, #16A34A)"
+                                : "var(--status-error, #DC2626)",
+                            }}
+                          >
+                            {esIngreso ? "COBRO" : "PAGO"}
+                          </span>
+                        </td>
+                        {/* Folio */}
+                        <td
+                          style={{
+                            padding: "10px 16px",
+                            fontSize: "11px",
+                            color: "var(--text-muted)",
+                            fontFamily: "var(--font-mono, monospace)",
+                          }}
+                        >
+                          {f.numeroFactura || "—"}
+                        </td>
+                        {/* Monto */}
+                        <td
+                          style={{
+                            padding: "10px 16px",
+                            textAlign: "right",
+                            fontSize: "13px",
+                            fontWeight: 700,
+                            fontFamily: "var(--font-mono, monospace)",
                             color: esIngreso
                               ? "var(--status-success, #16A34A)"
                               : "var(--status-error, #DC2626)",
+                            whiteSpace: "nowrap",
                           }}
                         >
-                          {esIngreso ? "COBRO" : "PAGO"}
-                        </span>
-                      </td>
-                      {/* Folio */}
-                      <td
-                        style={{
-                          padding: "10px 16px",
-                          fontSize: "11px",
-                          color: "var(--text-muted)",
-                          fontFamily: "var(--font-mono, monospace)",
-                        }}
-                      >
-                        {f.numeroFactura || "—"}
-                      </td>
-                      {/* Monto */}
-                      <td
-                        style={{
-                          padding: "10px 16px",
-                          textAlign: "right",
-                          fontSize: "13px",
-                          fontWeight: 700,
-                          fontFamily: "var(--font-mono, monospace)",
-                          color: esIngreso
-                            ? "var(--status-success, #16A34A)"
-                            : "var(--status-error, #DC2626)",
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        {esIngreso ? "+" : "-"}
-                        {formatCLP(f.monto)}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                          {esIngreso ? "+" : "-"}
+                          {formatCLP(f.monto)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </motion.div>

@@ -23,6 +23,7 @@ import {
 import { CAPITULOS_NCH1156 } from "@/lib/data/apuData";
 import { estadoHerramientaService } from "./estadoHerramientaService";
 import { presupuestoMaestroService } from "./presupuestoMaestroService";
+import type { BOMItem } from "@/lib/engines/electric";
 
 // Forma del estado de la herramienta "presupuesto" (la define su página).
 interface CapituloPresupuesto {
@@ -153,4 +154,58 @@ export async function enviarAPUAPresupuesto(
   });
 
   return { capituloId: capitulo.id, codigoAsignado, partida };
+}
+
+/**
+ * Importa la Cubicación (BOM) generada por el Motor Eléctrico SEC 
+ * y la convierte en partidas (ítems) en el Presupuesto Maestro.
+ * Agrupa todos los ítems bajo el capítulo "7" (Instalaciones) de la NCh 1156.
+ */
+export async function importarBOMElectricoAPresupuesto(
+  proyectoId: string,
+  bomItems: BOMItem[]
+): Promise<void> {
+  if (!proyectoId) throw new Error("Proyecto requerido");
+  
+  if (bomItems.length === 0) return;
+
+  // Obtenemos partidas actuales para saber el último código del capítulo 7
+  const partidasActuales = await presupuestoMaestroService.listPartidas(proyectoId);
+  
+  // Buscar partidas que empiecen con "7."
+  const partidasInstalaciones = partidasActuales.filter(p => p.codigo.startsWith("7."));
+  
+  // Extraer el último índice
+  let nextIndex = 1;
+  for (const p of partidasInstalaciones) {
+    const partes = p.codigo.split(".");
+    if (partes.length >= 2) {
+      const idx = parseInt(partes[1], 10);
+      if (!isNaN(idx) && idx >= nextIndex) {
+        nextIndex = idx + 1;
+      }
+    }
+  }
+
+  // Ahora procesamos cada BOM Item y lo guardamos
+  for (const item of bomItems) {
+    const id = crypto.randomUUID();
+    const codigo = `7.${nextIndex}`;
+    
+    // Precio unitario referencial (0) ya que la ingeniería solo saca cantidades. 
+    // Luego el ingeniero de estudio le pone el precio real en la vista de presupuesto.
+    await presupuestoMaestroService.savePartida(proyectoId, {
+      id,
+      codigo,
+      descripcion: item.description,
+      unidad: item.unit,
+      cantidad: Number(item.quantity.toFixed(2)),
+      precioUnitario: 0, 
+      subtotal: 0,
+      itemId: item.id, // Referencia para saber de qué ítem eléctrico provino
+      avancePct: 0,
+    });
+    
+    nextIndex++;
+  }
 }

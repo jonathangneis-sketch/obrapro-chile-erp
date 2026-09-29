@@ -32,7 +32,11 @@ import {
   camposLegacyDesdeItems,
   type ResultadoLiquidacionCompleta,
 } from "@/lib/domain/hr/liquidacionEngine";
-import { indicadoresEconomicosService } from "@/lib/services/indicadoresEconomicosService";
+import {
+  indicadoresEconomicosService,
+  esIndicadorDeRespaldo,
+} from "@/lib/services/indicadoresEconomicosService";
+import { AvisoIndicadoresRespaldo } from "@/components/rrhh/AvisoIndicadoresRespaldo";
 import { registrarEventoLiquidacion } from "@/lib/services/ComplianceGate";
 import {
   Plus,
@@ -433,6 +437,8 @@ function LiquidacionesInner() {
   const [items, setItems] = useState<LiquidacionSueldo[]>([]);
   const [trabajadores, setTrabajadores] = useState<TrabajadorOption[]>([]);
   const [loading, setLoading] = useState(true);
+  /** true si la UF/UTM del período vinieron del respaldo local y no del cron. */
+  const [indicadoresEnRespaldo, setIndicadoresEnRespaldo] = useState(false);
   const [saving, setSaving] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [showPreCierre, setShowPreCierre] = useState(false);
@@ -618,6 +624,7 @@ function LiquidacionesInner() {
         if (cancelado) return;
         setValorUF(ind.uf || null);
         setUtmVigente(ind.utm || null);
+        setIndicadoresEnRespaldo(esIndicadorDeRespaldo(ind.fuente));
       });
     return () => {
       cancelado = true;
@@ -1077,6 +1084,8 @@ function LiquidacionesInner() {
 
   return (
     <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-8">
+      {indicadoresEnRespaldo && <AvisoIndicadoresRespaldo periodo={filtroPeriodo} />}
+
       {/* HEADER */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-2">
         <div>
@@ -1203,7 +1212,7 @@ function LiquidacionesInner() {
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          className="bg-[var(--bg-surface)] px-10 py-20 text-center border border-dashed border-[var(--border-default)] rounded-[2rem]"
+          className="bg-[var(--bg-surface)] px-10 py-20 text-center border border-dashed border-[var(--border-default)] rounded-none"
         >
           <FileText
             size={48}
@@ -1241,7 +1250,7 @@ function LiquidacionesInner() {
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[2rem] overflow-hidden shadow-sm"
+          className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-none overflow-hidden shadow-sm"
         >
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">

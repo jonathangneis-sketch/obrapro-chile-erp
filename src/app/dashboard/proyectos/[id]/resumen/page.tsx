@@ -34,11 +34,18 @@ import {
   Sparkles,
   HardHat,
   Ruler,
-  ShieldCheck
+  ShieldCheck,
+  ArrowRight,
+  CalendarDays,
+  Calculator,
+  CalendarRange,
+  Receipt,
+  Stamp,
+  FolderOpen,
+  Box
 } from "lucide-react";
-import { PremiumModuleCard } from "@/components/ui/PremiumModuleCard";
-import { BentoGrid, BentoGridItem } from "@/components/ui/BentoGrid";
 import { motion } from "framer-motion";
+import { B2BPanel, B2BSectionTitle, B2BBadge, B2BKpi } from "@/components/b2b";
 
 interface ProyectoView {
   id: string;
@@ -75,41 +82,15 @@ function formatCLP(v: number) {
     : `$${v.toLocaleString("es-CL")}`;
 }
 
-const getStatusBadge = (estado: string) => {
+const getStatusTono = (estado: string) => {
   const isActivo = estado === "ejecucion" || estado === "activo" || estado === "Activo" || estado === "ACTIVO";
   const isEstudio = estado === "licitacion" || estado === "EN_ESTUDIO";
   const isPausado = estado === "pausado" || estado === "En pausa";
   
-  if (isActivo) {
-    return (
-      <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-full border border-emerald-500/20 shadow-sm">
-        <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-        Ejecución Activa
-      </div>
-    );
-  }
-  if (isEstudio) {
-    return (
-      <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-blue-600 dark:text-blue-400 bg-blue-500/10 px-3 py-1.5 rounded-full border border-blue-500/20 shadow-sm">
-        <div className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-        En Estudio
-      </div>
-    );
-  }
-  if (isPausado) {
-    return (
-      <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400 bg-amber-500/10 px-3 py-1.5 rounded-full border border-amber-500/20 shadow-sm">
-        <div className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-        Obra Detenida
-      </div>
-    );
-  }
-  return (
-    <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-zinc-600 dark:text-zinc-400 bg-zinc-500/10 px-3 py-1.5 rounded-full border border-zinc-500/20 shadow-sm">
-      <div className="w-1.5 h-1.5 rounded-full bg-zinc-500" />
-      {estado || "Borrador"}
-    </div>
-  );
+  if (isActivo) return "plan";
+  if (isEstudio) return "pro";
+  if (isPausado) return "alerta";
+  return "neutro";
 };
 
 export default function ProyectoResumenPage() {
@@ -173,21 +154,30 @@ export default function ProyectoResumenPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-zinc-50 dark:bg-[#050505] flex justify-center items-center">
-        <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+      <div className="flex min-h-[70vh] items-center justify-center p-6">
+        <div className="w-8 h-8 border-2 border-[var(--text-primary)] border-t-transparent animate-spin" />
       </div>
     );
   }
 
   if (!proyecto) {
     return (
-      <div className="min-h-screen bg-zinc-50 dark:bg-[#050505] flex justify-center items-center p-6">
-        <div className="border border-red-500/20 bg-red-500/5 backdrop-blur-xl rounded-2xl p-10 max-w-md text-center shadow-lg">
-          <ShieldAlert size={48} className="text-red-500 mx-auto mb-6 opacity-90" />
-          <h3 className="text-xl font-bold text-zinc-900 dark:text-white mb-2">Proyecto no disponible</h3>
-          <p className="text-zinc-500 text-sm mb-8">El proyecto no existe o no tienes credenciales suficientes para visualizar este centro de costo.</p>
-          <Link href="/dashboard/proyectos" className="bg-red-500 hover:bg-red-600 text-white px-6 py-3 rounded-xl text-sm font-bold transition-all shadow-[0_4px_14px_rgba(239,68,68,0.3)] hover:scale-105 inline-block">
-            Volver al Portafolio
+      <div className="flex min-h-[70vh] items-center justify-center p-6">
+        <div className="flex max-w-[420px] flex-col items-center border border-[var(--primary)] bg-[var(--bg-surface)] p-12 text-center">
+          <div className="mb-6 flex h-16 w-16 items-center justify-center border border-[var(--primary)] bg-[var(--primary)]/5">
+            <ShieldAlert size={28} className="text-[var(--primary)]" />
+          </div>
+          <h1 className="mb-3 font-mono text-2xl font-black uppercase tracking-tight text-[var(--text-primary)]">
+            Proyecto no disponible
+          </h1>
+          <p className="mb-8 text-[13px] leading-relaxed text-[var(--text-secondary)]">
+            El proyecto no existe o no tienes credenciales suficientes para visualizar este centro de costo.
+          </p>
+          <Link
+            href="/dashboard/proyectos"
+            className="inline-flex items-center gap-2 border border-[var(--primary)] bg-[var(--bg-surface)] px-6 py-3 font-mono text-[13px] font-bold uppercase tracking-wider text-[var(--primary)] transition-colors hover:bg-[var(--primary)] hover:text-white"
+          >
+            Volver al Portafolio <ArrowRight size={16} />
           </Link>
         </div>
       </div>
@@ -199,234 +189,244 @@ export default function ProyectoResumenPage() {
     : null;
 
   return (
-    <div className="min-h-[100dvh] relative overflow-hidden bg-zinc-50 dark:bg-[#050505] pb-32">
+    <div className="mx-auto max-w-[1600px] space-y-6 px-4 py-6 pb-20 sm:px-6 md:px-12 md:py-10">
       
-      {/* Ethereal Background glow */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-[1200px] h-[600px] opacity-20 pointer-events-none">
-        <div className="absolute inset-0 bg-gradient-to-b from-blue-500/20 via-blue-500/5 to-transparent blur-[100px] rounded-full" />
+      {/* ══ Encabezado Hero ══ */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.35 }}
+        className="flex flex-col items-stretch border border-[var(--text-primary)] bg-[var(--bg-surface)] lg:flex-row"
+      >
+        <div className="flex flex-1 flex-col justify-center p-6 lg:p-8">
+          <div className="mb-4 flex flex-wrap items-center gap-3">
+            <div className="flex h-8 w-8 items-center justify-center border border-[var(--border-default)] bg-gray-50">
+              <Box size={15} className="text-gray-500" />
+            </div>
+            <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-gray-500">
+              Centro de Mando
+            </span>
+            <div className="ml-1 sm:ml-4">
+              <B2BBadge tono={getStatusTono(proyecto.estado)}>
+                {proyecto.estado || "Borrador"}
+              </B2BBadge>
+            </div>
+            {proyecto.tipo && (
+              <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] border border-[var(--text-muted)] px-2 py-0.5 ml-1 sm:ml-2">
+                {proyecto.tipo}
+              </span>
+            )}
+          </div>
+          <h1 className="mb-2 font-sans text-3xl font-black tracking-tighter text-[var(--text-primary)] md:text-5xl lg:text-5xl max-w-5xl leading-[1.1]">
+            {proyecto.nombre}
+          </h1>
+          {(proyecto.comuna || proyecto.region) && (
+            <p className="flex items-center gap-2 text-[13px] text-[var(--text-muted)] mt-4">
+              <MapPin size={14} />
+              {[proyecto.comuna, proyecto.region].filter(Boolean).join(", ")}
+            </p>
+          )}
+        </div>
+      </motion.div>
+
+      {/* ══ KPIs Globales ══ */}
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <B2BKpi
+          etiqueta="Avance físico global"
+          valor={`${(proyecto.avance || 0).toFixed(1)}`}
+          unidad="%"
+          nota={`Inicio: ${proyecto.fechaInicio ? new Date(proyecto.fechaInicio).toLocaleDateString("es-CL") : "—"}`}
+          icono={TrendingUp}
+        />
+        <B2BKpi
+          etiqueta="Presupuesto asignado"
+          valor={formatCLP(proyecto.presupuestoTotal || proyecto.presupuesto || 0)}
+          nota="Monto total del contrato"
+          icono={DollarSign}
+        />
+        <B2BKpi
+          etiqueta="Dotación en terreno"
+          valor={stats.trabajadores}
+          unidad="personas"
+          nota="Personal activo en obra"
+          icono={Users}
+        />
+        <B2BKpi
+          etiqueta={diasRestantes !== null ? (diasRestantes >= 0 ? "Días restantes" : "Días vencido") : "Plazo de término"}
+          valor={diasRestantes !== null ? Math.abs(diasRestantes) : "—"}
+          nota={`Término: ${proyecto.fechaTermino ? new Date(proyecto.fechaTermino).toLocaleDateString("es-CL") : "—"}`}
+          alerta={diasRestantes !== null && diasRestantes < 0}
+          icono={CalendarDays}
+        />
       </div>
 
-      <div className="max-w-[1400px] mx-auto w-full relative z-10 px-6 md:px-12 pt-8">
+      {/* ══ Centro de Riesgos y Ficha Técnica ══ */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         
-        {/* HEADER HERO */}
-        <div className="flex flex-col gap-6 mb-12">
-          <div>
-            <div className="flex flex-wrap items-center gap-3 mb-6">
-              {getStatusBadge(proyecto.estado)}
-              {proyecto.tipo && (
-                <span className="px-3 py-1.5 rounded-full text-[10px] font-bold tracking-widest uppercase bg-zinc-100 dark:bg-zinc-800/50 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700/50">
-                  {proyecto.tipo}
-                </span>
-              )}
-            </div>
-            
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-black text-zinc-900 dark:text-white m-0 tracking-tighter leading-[1.1]">
-              {proyecto.nombre}
-            </h1>
-            
-            {(proyecto.comuna || proyecto.region) && (
-              <div className="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400 mt-6 font-medium">
-                <div className="w-8 h-8 rounded-full bg-black/5 dark:bg-white/5 flex items-center justify-center">
-                  <MapPin size={16} className="text-zinc-400" />
+        {/* Riesgos */}
+        <B2BPanel marcas>
+          <div className="border-b border-[var(--border-subtle)] px-5 py-4">
+            <B2BSectionTitle numero="01" titulo="Centro de Riesgos" />
+          </div>
+          <div className="p-5">
+            <div className="grid grid-cols-2 gap-4">
+              <div className={cn("border p-5", stats.rdiAbiertas > 0 ? "border-amber-500 bg-amber-50" : "border-[var(--text-primary)]")}>
+                <div className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)] mb-2">RDI Abiertos</div>
+                <div className={cn("font-mono text-3xl font-black", stats.rdiAbiertas > 0 ? "text-amber-600" : "text-[var(--text-primary)]")}>
+                  {stats.rdiAbiertas}
                 </div>
-                {[proyecto.comuna, proyecto.region].filter(Boolean).join(", ")}
+              </div>
+              <div className={cn("border p-5", stats.ncrAbiertas > 0 ? "border-[var(--primary)] bg-[var(--primary)]/5" : "border-[var(--text-primary)]")}>
+                <div className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)] mb-2">NCR Activas</div>
+                <div className={cn("font-mono text-3xl font-black", stats.ncrAbiertas > 0 ? "text-[var(--primary)]" : "text-[var(--text-primary)]")}>
+                  {stats.ncrAbiertas}
+                </div>
+              </div>
+            </div>
+            {stats.rdiAbiertas === 0 && stats.ncrAbiertas === 0 && (
+              <div className="mt-4 flex items-center gap-2 border border-emerald-500 bg-emerald-50 p-3">
+                <CheckCircle size={16} className="text-emerald-600" />
+                <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-700">Operación fluida. Cero hallazgos críticos.</span>
               </div>
             )}
           </div>
-        </div>
+        </B2BPanel>
 
-        {/* METRICS & PROGRESS SECTION */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-12 items-stretch">
-          
-          {/* Main Progress Card */}
-          <div className="lg:col-span-2 bg-white dark:bg-zinc-900/50 rounded-[1.5rem] border border-black/[0.04] dark:border-white/[0.05] p-8 shadow-sm flex flex-col justify-center relative overflow-hidden group">
-            {/* Soft inner glow */}
-            <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
-            
-            <div className="relative z-10">
-              <div className="flex justify-between items-end mb-6">
-                <span className="text-[11px] font-black uppercase tracking-[0.2em] text-zinc-400">Avance Físico Global</span>
-                <span className="text-5xl font-black text-blue-600 dark:text-blue-500 tracking-tighter">{proyecto.avance || 0}%</span>
-              </div>
-              
-              <div className="h-3 bg-black/5 dark:bg-white/5 rounded-full overflow-hidden mb-5 relative shadow-inner">
-                <motion.div 
-                  initial={{ width: 0 }}
-                  animate={{ width: `${Math.min(100, Math.max(0, proyecto.avance || 0))}%` }}
-                  transition={{ duration: 1.5, ease: "easeOut" }}
-                  className="h-full rounded-full relative bg-gradient-to-r from-blue-500 to-blue-400"
-                >
-                  <div className="absolute top-0 right-0 bottom-0 w-20 bg-gradient-to-r from-transparent to-white/30" />
-                </motion.div>
-              </div>
-              
-              <div className="flex justify-between text-xs font-bold text-zinc-400 tracking-wide uppercase">
-                <span>Inicio: {proyecto.fechaInicio ? new Date(proyecto.fechaInicio).toLocaleDateString("es-CL") : "—"}</span>
-                <span className="text-zinc-600 dark:text-zinc-300">Término: {proyecto.fechaTermino ? new Date(proyecto.fechaTermino).toLocaleDateString("es-CL") : "—"}</span>
-              </div>
-            </div>
+        {/* Ficha */}
+        <B2BPanel marcas>
+          <div className="border-b border-[var(--border-subtle)] px-5 py-4">
+            <B2BSectionTitle numero="02" titulo="Ficha Técnica" />
           </div>
-
-          {/* Quick KPIs */}
-          <div className="flex flex-col gap-4">
-            <div className="flex-1 bg-white dark:bg-zinc-900/50 rounded-[1.5rem] border border-black/[0.04] dark:border-white/[0.05] p-6 shadow-sm flex items-center justify-between group">
+          <div className="p-5">
+            <div className="grid grid-cols-2 gap-x-6 gap-y-4">
               <div>
-                <span className="text-[10px] font-black uppercase tracking-[0.15em] text-zinc-400 mb-1 block">Presupuesto Asignado</span>
-                <span className="text-2xl font-black text-zinc-800 dark:text-zinc-100 font-mono tracking-tight">{formatCLP(proyecto.presupuestoTotal || proyecto.presupuesto || 0)}</span>
+                <dt className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">Director de Obra</dt>
+                <dd className="mt-1 text-[13px] font-bold text-[var(--text-primary)]">{proyecto.encargado || "No Asignado"}</dd>
               </div>
-              <div className="w-12 h-12 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-600 group-hover:scale-110 transition-transform">
-                <DollarSign size={24} />
+              <div>
+                <dt className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">Mandante</dt>
+                <dd className="mt-1 text-[13px] font-bold text-[var(--text-primary)]">{proyecto.mandante || "No Especificado"}</dd>
+              </div>
+              <div>
+                <dt className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">I.T.O.</dt>
+                <dd className="mt-1 text-[13px] font-bold text-[var(--text-primary)]">{proyecto.ito || "No Definido"}</dd>
+              </div>
+              <div>
+                <dt className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">Contacto</dt>
+                <dd className="mt-1 text-[13px] font-bold text-[var(--text-primary)]">{proyecto.contacto?.telefono || "—"}</dd>
+              </div>
+              <div className="col-span-2">
+                <dt className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">RUT de la Obra</dt>
+                <dd className="mt-1 text-[13px] font-bold text-[var(--text-primary)]">{proyecto.rutObra || "Sin RUT propio"}</dd>
               </div>
             </div>
-            
-            <div className="flex-1 bg-white dark:bg-zinc-900/50 rounded-[1.5rem] border border-black/[0.04] dark:border-white/[0.05] p-6 shadow-sm flex items-center justify-between group">
-              <div>
-                <span className="text-[10px] font-black uppercase tracking-[0.15em] text-zinc-400 mb-1 block">Dotación en Terreno</span>
-                <span className="text-2xl font-black text-zinc-800 dark:text-zinc-100 font-mono tracking-tight">{stats.trabajadores} <span className="text-sm font-bold text-zinc-400">personas</span></span>
+            {proyecto.descripcion && (
+              <div className="mt-5 border-t border-[var(--border-subtle)] pt-4">
+                <p className="text-[12px] text-[var(--text-secondary)] leading-relaxed">
+                  {proyecto.descripcion}
+                </p>
               </div>
-              <div className="w-12 h-12 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-600 group-hover:scale-110 transition-transform">
-                <Users size={24} />
-              </div>
-            </div>
-
-            <div className="flex-1 bg-white dark:bg-zinc-900/50 rounded-[1.5rem] border border-black/[0.04] dark:border-white/[0.05] p-6 shadow-sm flex items-center justify-between group">
-              <div>
-                <span className="text-[10px] font-black uppercase tracking-[0.15em] text-zinc-400 mb-1 block">
-                  {diasRestantes !== null ? (diasRestantes >= 0 ? "Días Restantes" : "Días Vencido") : "Plazo"}
-                </span>
-                <span className={cn("text-2xl font-black font-mono tracking-tight", diasRestantes !== null && diasRestantes < 0 ? "text-red-500" : "text-zinc-800 dark:text-zinc-100")}>
-                  {diasRestantes !== null ? Math.abs(diasRestantes) : "—"}
-                </span>
-              </div>
-              <div className={cn("w-12 h-12 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform", diasRestantes !== null && diasRestantes < 0 ? "bg-red-500/10 text-red-500" : "bg-amber-500/10 text-amber-600")}>
-                <Calendar size={24} />
-              </div>
-            </div>
+            )}
           </div>
-        </div>
-
-        {/* ALERTS & INFO GRID */}
-        <BentoGrid className="max-w-none items-start mb-16">
-          <BentoGridItem colSpan={2} className="h-full">
-            <div className="h-full p-8 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="p-2 rounded-lg bg-red-500/10 text-red-500">
-                    <ShieldAlert size={20} />
-                  </div>
-                  <h3 className="text-[14px] font-black uppercase tracking-[0.1em] text-zinc-900 dark:text-white">Centro de Riesgos</h3>
-                </div>
-                
-                <div className="grid grid-cols-2 gap-4">
-                  <div className={cn("p-6 rounded-[1rem] border flex flex-col gap-2", stats.rdiAbiertas > 0 ? "bg-amber-500/5 border-amber-500/20" : "bg-black/5 dark:bg-white/5 border-transparent")}>
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">RDI Abiertos</span>
-                    <span className={cn("text-4xl font-black font-mono", stats.rdiAbiertas > 0 ? "text-amber-500" : "text-zinc-300 dark:text-zinc-700")}>{stats.rdiAbiertas}</span>
-                  </div>
-                  <div className={cn("p-6 rounded-[1rem] border flex flex-col gap-2", stats.ncrAbiertas > 0 ? "bg-red-500/5 border-red-500/20" : "bg-black/5 dark:bg-white/5 border-transparent")}>
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">NCR Activas</span>
-                    <span className={cn("text-4xl font-black font-mono", stats.ncrAbiertas > 0 ? "text-red-500" : "text-zinc-300 dark:text-zinc-700")}>{stats.ncrAbiertas}</span>
-                  </div>
-                </div>
-              </div>
-
-              {stats.rdiAbiertas === 0 && stats.ncrAbiertas === 0 && (
-                <div className="mt-6 flex items-center gap-3 p-4 rounded-xl bg-emerald-500/5 border border-emerald-500/20">
-                  <CheckCircle size={18} className="text-emerald-500" />
-                  <span className="text-[12px] font-bold text-emerald-600 dark:text-emerald-400">Operación fluida. Cero hallazgos críticos.</span>
-                </div>
-              )}
-            </div>
-          </BentoGridItem>
-
-          <BentoGridItem colSpan={2} className="h-full">
-            <div className="h-full p-8 flex flex-col">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="p-2 rounded-lg bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
-                  <Briefcase size={20} />
-                </div>
-                <h3 className="text-[14px] font-black uppercase tracking-[0.1em] text-zinc-900 dark:text-white">Ficha Técnica</h3>
-              </div>
-              
-              <div className="grid grid-cols-2 gap-x-8 gap-y-6">
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Director de Obra</span>
-                  <span className="text-[13px] font-bold text-zinc-900 dark:text-white">{proyecto.encargado || "No Asignado"}</span>
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Mandante</span>
-                  <span className="text-[13px] font-bold text-zinc-900 dark:text-white">{proyecto.mandante || "No Especificado"}</span>
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400">I.T.O.</span>
-                  <span className="text-[13px] font-bold text-zinc-900 dark:text-white">{proyecto.ito || "No Definido"}</span>
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Contacto</span>
-                  <span className="text-[13px] font-bold text-zinc-900 dark:text-white">{proyecto.contacto?.telefono || "—"}</span>
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400">RUT de la Obra</span>
-                  <span className="text-[13px] font-bold text-zinc-900 dark:text-white">{proyecto.rutObra || "Sin RUT propio (usa RUT empresa)"}</span>
-                </div>
-              </div>
-              
-              {proyecto.descripcion && (
-                <div className="mt-8 pt-6 border-t border-black/5 dark:border-white/5">
-                  <p className="text-[13px] text-zinc-500 dark:text-zinc-400 leading-relaxed font-medium">
-                    {proyecto.descripcion}
-                  </p>
-                </div>
-              )}
-            </div>
-          </BentoGridItem>
-        </BentoGrid>
-
-        {/* ── MÓDULOS DEL CENTRO DE COSTO (PREMIUM) ── */}
-        <div>
-          <h3 className="text-[14px] font-black uppercase tracking-[0.15em] text-zinc-400 mb-6 px-2">Acceso a Módulos</h3>
-          
-          <BentoGrid className="max-w-none">
-            <BentoGridItem colSpan={4} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 !p-0 !bg-transparent !border-0 !shadow-none">
-              
-              <PremiumModuleCard
-                title="Ejecución y Terreno"
-                icon={<HardHat size={22} />}
-                themeColor="amber"
-                links={[
-                  { label: "Panel de Ejecución", href: `/dashboard/proyectos/${id}/ejecucion`, icon: <Activity size={18} /> },
-                  { label: "Plan Semanal Lean", href: `/dashboard/proyectos/${id}/plan-semanal`, icon: <Kanban size={18} /> },
-                  { label: "Bodega y Pañol", href: `/dashboard/proyectos/${id}/bodega`, icon: <Package size={18} /> },
-                ]}
-              />
-
-              <PremiumModuleCard
-                title="Estudios e Ingeniería"
-                icon={<Layers size={22} />}
-                themeColor="blue"
-                links={[
-                  { label: "Presupuesto y APUs", href: `/dashboard/proyectos/${id}/presupuesto`, icon: <DollarSign size={18} /> },
-                  { label: "Programación Gantt", href: `/dashboard/proyectos/${id}/programacion`, icon: <Calendar size={18} /> },
-                  { label: "Cubicaciones", href: `/dashboard/proyectos/${id}/cubicacion`, icon: <Ruler size={18} /> },
-                ]}
-              />
-
-              <PremiumModuleCard
-                title="Control y Finanzas"
-                icon={<ShieldCheck size={22} />}
-                themeColor="gray"
-                links={[
-                  { label: "Flujo de Finanzas", href: `/dashboard/proyectos/${id}/finanzas`, icon: <Wallet size={18} /> },
-                  { label: "Aprobaciones OC", href: `/dashboard/proyectos/${id}/abastecimiento/aprobaciones`, icon: <ShoppingCart size={18} /> },
-                  { label: "Calidad PAC", href: `/dashboard/proyectos/${id}/calidad`, icon: <ShieldAlert size={18} /> },
-                  { label: "Copiloto IA", href: `/dashboard/proyectos/${id}/ia`, icon: <Sparkles size={18} /> },
-                ]}
-              />
-
-            </BentoGridItem>
-          </BentoGrid>
-        </div>
-
+        </B2BPanel>
       </div>
+
+      {/* ══ Navegación de Módulos (Acceso a Módulos) ══ */}
+      <B2BPanel marcas>
+        <div className="border-b border-[var(--border-default)] px-5 py-4">
+          <B2BSectionTitle numero="03" titulo="Módulos del Proyecto" />
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[var(--border-default)]">
+          
+          {/* Estudio y Propuesta */}
+          <div className="p-6 bg-white dark:bg-[#050505]">
+            <div className="flex items-center gap-3 mb-5">
+              <Layers size={18} className="text-[#F97316]" strokeWidth={1.5} />
+              <h4 className="font-mono text-[12px] font-bold uppercase tracking-wider text-gray-800">Estudio y propuesta</h4>
+            </div>
+            <div className="flex flex-col gap-2">
+              <Link href={`/dashboard/proyectos/${id}/cubicacion`} className="group flex items-center justify-between border border-transparent hover:border-orange-200 bg-gray-50 p-3 transition-colors hover:bg-orange-50/30">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-gray-600"><Ruler size={16} strokeWidth={1.5} /> Cubicación</div>
+                <ArrowRight size={14} className="text-[#F97316] opacity-0 group-hover:opacity-100 transition-opacity" />
+              </Link>
+              <Link href={`/dashboard/proyectos/${id}/presupuesto`} className="group flex items-center justify-between border border-transparent hover:border-orange-200 bg-gray-50 p-3 transition-colors hover:bg-orange-50/30">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-gray-600"><Calculator size={16} strokeWidth={1.5} /> Presupuesto</div>
+                <ArrowRight size={14} className="text-[#F97316] opacity-0 group-hover:opacity-100 transition-opacity" />
+              </Link>
+              <Link href={`/dashboard/proyectos/${id}/programacion`} className="group flex items-center justify-between border border-transparent hover:border-orange-200 bg-gray-50 p-3 transition-colors hover:bg-orange-50/30">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-gray-600"><CalendarDays size={16} strokeWidth={1.5} /> Programación</div>
+                <ArrowRight size={14} className="text-[#F97316] opacity-0 group-hover:opacity-100 transition-opacity" />
+              </Link>
+              <Link href={`/dashboard/proyectos/${id}/ingenieria`} className="group flex items-center justify-between border border-transparent hover:border-orange-200 bg-gray-50 p-3 transition-colors hover:bg-orange-50/30">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-gray-600"><Layers size={16} strokeWidth={1.5} /> Ingeniería</div>
+                <ArrowRight size={14} className="text-[#F97316] opacity-0 group-hover:opacity-100 transition-opacity" />
+              </Link>
+            </div>
+          </div>
+
+          {/* Obra */}
+          <div className="p-6 bg-white dark:bg-[#050505]">
+            <div className="flex items-center gap-3 mb-5">
+              <HardHat size={18} className="text-[#F97316]" strokeWidth={1.5} />
+              <h4 className="font-mono text-[12px] font-bold uppercase tracking-wider text-gray-800">Obra</h4>
+            </div>
+            <div className="flex flex-col gap-2">
+              <Link href={`/dashboard/proyectos/${id}/ejecucion`} className="group flex items-center justify-between border border-transparent hover:border-orange-200 bg-gray-50 p-3 transition-colors hover:bg-orange-50/30">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-gray-600"><HardHat size={16} strokeWidth={1.5} /> Ejecución</div>
+                <ArrowRight size={14} className="text-[#F97316] opacity-0 group-hover:opacity-100 transition-opacity" />
+              </Link>
+              <Link href={`/dashboard/proyectos/${id}/plan-semanal`} className="group flex items-center justify-between border border-transparent hover:border-orange-200 bg-gray-50 p-3 transition-colors hover:bg-orange-50/30">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-gray-600"><CalendarRange size={16} strokeWidth={1.5} /> Plan semanal</div>
+                <ArrowRight size={14} className="text-[#F97316] opacity-0 group-hover:opacity-100 transition-opacity" />
+              </Link>
+              <Link href={`/dashboard/proyectos/${id}/calidad`} className="group flex items-center justify-between border border-transparent hover:border-orange-200 bg-gray-50 p-3 transition-colors hover:bg-orange-50/30">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-gray-600"><ShieldCheck size={16} strokeWidth={1.5} /> Calidad</div>
+                <ArrowRight size={14} className="text-[#F97316] opacity-0 group-hover:opacity-100 transition-opacity" />
+              </Link>
+              <Link href={`/dashboard/proyectos/${id}/sso`} className="group flex items-center justify-between border border-transparent hover:border-orange-200 bg-gray-50 p-3 transition-colors hover:bg-orange-50/30">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-gray-600"><ShieldAlert size={16} strokeWidth={1.5} /> Prevención SSO</div>
+                <ArrowRight size={14} className="text-[#F97316] opacity-0 group-hover:opacity-100 transition-opacity" />
+              </Link>
+              <Link href={`/dashboard/proyectos/${id}/bodega`} className="group flex items-center justify-between border border-transparent hover:border-orange-200 bg-gray-50 p-3 transition-colors hover:bg-orange-50/30">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-gray-600"><Package size={16} strokeWidth={1.5} /> Bodega y pañol</div>
+                <ArrowRight size={14} className="text-[#F97316] opacity-0 group-hover:opacity-100 transition-opacity" />
+              </Link>
+            </div>
+          </div>
+
+          {/* Administración */}
+          <div className="p-6 bg-white dark:bg-[#050505]">
+            <div className="flex items-center gap-3 mb-5">
+              <Receipt size={18} className="text-[#F97316]" strokeWidth={1.5} />
+              <h4 className="font-mono text-[12px] font-bold uppercase tracking-wider text-gray-800">Administración</h4>
+            </div>
+            <div className="flex flex-col gap-2">
+              <Link href={`/dashboard/proyectos/${id}/finanzas`} className="group flex items-center justify-between border border-transparent hover:border-orange-200 bg-gray-50 p-3 transition-colors hover:bg-orange-50/30">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-gray-600"><Receipt size={16} strokeWidth={1.5} /> Finanzas</div>
+                <ArrowRight size={14} className="text-[#F97316] opacity-0 group-hover:opacity-100 transition-opacity" />
+              </Link>
+              <Link href={`/dashboard/proyectos/${id}/abastecimiento/aprobaciones`} className="group flex items-center justify-between border border-transparent hover:border-orange-200 bg-gray-50 p-3 transition-colors hover:bg-orange-50/30">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-gray-600"><ShoppingCart size={16} strokeWidth={1.5} /> Aprobaciones OC</div>
+                <ArrowRight size={14} className="text-[#F97316] opacity-0 group-hover:opacity-100 transition-opacity" />
+              </Link>
+              <Link href={`/dashboard/proyectos/${id}/permisos`} className="group flex items-center justify-between border border-transparent hover:border-orange-200 bg-gray-50 p-3 transition-colors hover:bg-orange-50/30">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-gray-600"><Stamp size={16} strokeWidth={1.5} /> Permisos</div>
+                <ArrowRight size={14} className="text-[#F97316] opacity-0 group-hover:opacity-100 transition-opacity" />
+              </Link>
+              <Link href={`/dashboard/proyectos/${id}/documentacion`} className="group flex items-center justify-between border border-transparent hover:border-orange-200 bg-gray-50 p-3 transition-colors hover:bg-orange-50/30">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-gray-600"><FolderOpen size={16} strokeWidth={1.5} /> Documentación</div>
+                <ArrowRight size={14} className="text-[#F97316] opacity-0 group-hover:opacity-100 transition-opacity" />
+              </Link>
+              <Link href={`/dashboard/proyectos/${id}/ia`} className="group flex items-center justify-between border border-[#F97316] bg-orange-50/30 p-3 transition-colors hover:bg-orange-50">
+                <div className="flex items-center gap-2 text-[13px] font-bold text-[#F97316]"><Sparkles size={16} strokeWidth={2} /> Copiloto IA</div>
+                <ArrowRight size={14} className="text-[#F97316] opacity-0 group-hover:opacity-100 transition-opacity" />
+              </Link>
+            </div>
+          </div>
+          
+        </div>
+      </B2BPanel>
+
     </div>
   );
 }

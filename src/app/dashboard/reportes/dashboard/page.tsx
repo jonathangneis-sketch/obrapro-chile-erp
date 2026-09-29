@@ -94,7 +94,7 @@ export default function DashboardReportesPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-zinc-50 dark:bg-[#050505] flex justify-center items-center">
+      <div className="min-h-screen bg-zinc-50 dark:bg-[var(--ink)] flex justify-center items-center">
         <p className="text-[var(--text-muted)] animate-pulse font-medium">Cargando métricas corporativas...</p>
       </div>
     );
@@ -119,7 +119,7 @@ export default function DashboardReportesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-[#050505] pb-24 pt-12">
+    <div className="min-h-screen bg-zinc-50 dark:bg-[var(--ink)] pb-24 pt-12">
       <div className="max-w-[1400px] mx-auto px-6 md:px-12 flex flex-col gap-8">
         
         {/* Header Ethereal */}
@@ -145,8 +145,8 @@ export default function DashboardReportesPage() {
         {/* KPIs BentoGrid */}
         <BentoGrid className="grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
           <BentoGridItem>
-            <div className="p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-[2rem] h-full transition-shadow duration-500 hover:shadow-xl">
-              <div className="bg-white dark:bg-zinc-900 rounded-[calc(2rem-0.375rem)] h-full p-6 flex flex-col gap-4 border border-black/[0.03] dark:border-white/[0.02]">
+            <div className="p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-none h-full transition-shadow duration-500 hover:shadow-xl">
+              <div className="bg-[var(--bg-surface)] dark:bg-zinc-900 rounded-none h-full p-6 flex flex-col gap-4 border border-black/[0.03] dark:border-white/[0.02]">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
                     <BarChart3 size={20} />
@@ -159,8 +159,8 @@ export default function DashboardReportesPage() {
           </BentoGridItem>
           
           <BentoGridItem>
-            <div className="p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-[2rem] h-full transition-shadow duration-500 hover:shadow-xl">
-              <div className="bg-white dark:bg-zinc-900 rounded-[calc(2rem-0.375rem)] h-full p-6 flex flex-col gap-4 border border-black/[0.03] dark:border-white/[0.02]">
+            <div className="p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-none h-full transition-shadow duration-500 hover:shadow-xl">
+              <div className="bg-[var(--bg-surface)] dark:bg-zinc-900 rounded-none h-full p-6 flex flex-col gap-4 border border-black/[0.03] dark:border-white/[0.02]">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center">
                     <TrendingUp size={20} />
@@ -173,8 +173,8 @@ export default function DashboardReportesPage() {
           </BentoGridItem>
 
           <BentoGridItem>
-            <div className="p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-[2rem] h-full transition-shadow duration-500 hover:shadow-xl">
-              <div className="bg-white dark:bg-zinc-900 rounded-[calc(2rem-0.375rem)] h-full p-6 flex flex-col gap-4 border border-black/[0.03] dark:border-white/[0.02]">
+            <div className="p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-none h-full transition-shadow duration-500 hover:shadow-xl">
+              <div className="bg-[var(--bg-surface)] dark:bg-zinc-900 rounded-none h-full p-6 flex flex-col gap-4 border border-black/[0.03] dark:border-white/[0.02]">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
                     <Users size={20} />
@@ -187,8 +187,8 @@ export default function DashboardReportesPage() {
           </BentoGridItem>
 
           <BentoGridItem>
-            <div className="p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-[2rem] h-full transition-shadow duration-500 hover:shadow-xl">
-              <div className="bg-white dark:bg-zinc-900 rounded-[calc(2rem-0.375rem)] h-full p-6 flex flex-col gap-4 border border-black/[0.03] dark:border-white/[0.02]">
+            <div className="p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-none h-full transition-shadow duration-500 hover:shadow-xl">
+              <div className="bg-[var(--bg-surface)] dark:bg-zinc-900 rounded-none h-full p-6 flex flex-col gap-4 border border-black/[0.03] dark:border-white/[0.02]">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-500 flex items-center justify-center">
                     <FileWarning size={20} />
@@ -206,8 +206,8 @@ export default function DashboardReportesPage() {
           
           {/* Proyectos Table */}
           <BentoGridItem className="lg:col-span-3">
-            <div className="p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-[2rem] shadow-sm flex flex-col">
-              <div className="bg-white dark:bg-zinc-900 rounded-[calc(2rem-0.375rem)] overflow-hidden shadow-[inset_0_1px_1px_rgba(255,255,255,0.8)] dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.05)] border border-black/[0.03] dark:border-white/[0.02]">
+            <div className="p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-none shadow-sm flex flex-col">
+              <div className="bg-[var(--bg-surface)] dark:bg-zinc-900 rounded-none overflow-hidden shadow-[inset_0_1px_1px_rgba(255,255,255,0.8)] dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.05)] border border-black/[0.03] dark:border-white/[0.02]">
                 <div className="p-6 border-b border-[var(--border-subtle)]">
                   <h2 className="text-lg font-bold text-[var(--text-primary)] tracking-tight">Estado de Proyectos</h2>
                 </div>
@@ -263,8 +263,8 @@ export default function DashboardReportesPage() {
 
           {/* Fuerza Laboral Table */}
           <BentoGridItem className="lg:col-span-2">
-            <div className="p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-[2rem] shadow-sm flex flex-col h-full">
-              <div className="bg-white dark:bg-zinc-900 rounded-[calc(2rem-0.375rem)] overflow-hidden shadow-[inset_0_1px_1px_rgba(255,255,255,0.8)] dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.05)] border border-black/[0.03] dark:border-white/[0.02] h-full flex flex-col">
+            <div className="p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-none shadow-sm flex flex-col h-full">
+              <div className="bg-[var(--bg-surface)] dark:bg-zinc-900 rounded-none overflow-hidden shadow-[inset_0_1px_1px_rgba(255,255,255,0.8)] dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.05)] border border-black/[0.03] dark:border-white/[0.02] h-full flex flex-col">
                 <div className="p-6 border-b border-[var(--border-subtle)]">
                   <h2 className="text-lg font-bold text-[var(--text-primary)] tracking-tight">Fuerza Laboral (Top 10)</h2>
                 </div>
@@ -303,8 +303,8 @@ export default function DashboardReportesPage() {
 
           {/* Alertas */}
           <BentoGridItem className="lg:col-span-1">
-            <div className="p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-[2rem] shadow-sm flex flex-col h-full">
-              <div className="bg-white dark:bg-zinc-900 rounded-[calc(2rem-0.375rem)] overflow-hidden shadow-[inset_0_1px_1px_rgba(255,255,255,0.8)] dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.05)] border border-black/[0.03] dark:border-white/[0.02] h-full flex flex-col">
+            <div className="p-1.5 bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.04] dark:border-white/[0.05] rounded-none shadow-sm flex flex-col h-full">
+              <div className="bg-[var(--bg-surface)] dark:bg-zinc-900 rounded-none overflow-hidden shadow-[inset_0_1px_1px_rgba(255,255,255,0.8)] dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.05)] border border-black/[0.03] dark:border-white/[0.02] h-full flex flex-col">
                 <div className="p-6 border-b border-[var(--border-subtle)] flex items-center gap-3">
                   <AlertTriangle size={20} className="text-amber-500" />
                   <h2 className="text-lg font-bold text-[var(--text-primary)] tracking-tight">Alertas Activas</h2>
@@ -319,7 +319,7 @@ export default function DashboardReportesPage() {
                   ) : (
                     <>
                       {alertSubcontratos.map((s) => (
-                        <div key={s.id} className="p-4 bg-white dark:bg-zinc-800 rounded-xl border border-rose-500/20 shadow-sm relative overflow-hidden group">
+                        <div key={s.id} className="p-4 bg-[var(--bg-surface)] dark:bg-zinc-800 rounded-xl border border-rose-500/20 shadow-sm relative overflow-hidden group">
                           <div className="absolute top-0 left-0 w-1 h-full bg-rose-500" />
                           <p className="text-[12px] font-black uppercase text-rose-600 mb-1">Subcontrato Riesgoso</p>
                           <p className="text-[13px] text-[var(--text-primary)] font-medium leading-relaxed">
@@ -329,7 +329,7 @@ export default function DashboardReportesPage() {
                       ))}
 
                       {alertProyectos.map((p) => (
-                        <div key={p.id} className="p-4 bg-white dark:bg-zinc-800 rounded-xl border border-amber-500/20 shadow-sm relative overflow-hidden group">
+                        <div key={p.id} className="p-4 bg-[var(--bg-surface)] dark:bg-zinc-800 rounded-xl border border-amber-500/20 shadow-sm relative overflow-hidden group">
                           <div className="absolute top-0 left-0 w-1 h-full bg-amber-500" />
                           <p className="text-[12px] font-black uppercase text-amber-600 mb-1">Cierre Próximo</p>
                           <p className="text-[13px] text-[var(--text-primary)] font-medium leading-relaxed">
