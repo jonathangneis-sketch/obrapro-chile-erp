@@ -105,9 +105,18 @@ export class SanitaryEngine {
   // RIDAA Formula for QMP in L/min based on UEH + NCh2485 Excepciones
   public static calculateQMP(ueh: number): number {
     if (ueh <= 0) return 0;
-    
-    // Common RIDAA approximation: QMP = 1.7391 * UEH^0.6891 (returns L/min)
-    return 1.7391 * Math.pow(ueh, 0.6891);
+
+    // FIX (29-sep-2026): NCh 2485 fuerza caudales de excepción para cargas
+    // muy bajas (1, 2 y 3 UEH) porque la curva de Hunter continua los
+    // subestima groseramente ahí. La curva continua solo aplica para
+    // UEH > 3, y se calibra (constante K) para empalmar sin salto brusco
+    // con el valor de excepción en UEH = 3 (15.0 L/min).
+    if (ueh <= 1) return 8.0;
+    if (ueh <= 2) return 12.0;
+    if (ueh <= 3) return 15.0;
+
+    const K = 15.0 / Math.pow(3, 0.6891); // ≈ 7.037 — empalma en UEH=3
+    return K * Math.pow(ueh, 0.6891);
   }
 
   // Pérdida en Medidor (MAP)
