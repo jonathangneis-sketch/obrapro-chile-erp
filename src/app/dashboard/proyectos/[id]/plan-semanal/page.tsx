@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import { useProject } from "@/contexts/ProjectContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import {
   CheckCircle2,
@@ -16,20 +17,66 @@ import {
   BarChart3,
   ListTodo,
   Activity,
-  ArrowRight
+  ArrowRight,
+  X
 } from "lucide-react";
 import { TarjetaLean, EstadoTarjetaLean } from "@/types/leanTypes";
-import { getTarjetasLean, moverTarjetaLean } from "@/lib/services/leanService";
+import {
+  getTarjetasLean,
+  moverTarjetaLean,
+  asignarResponsableTarjeta,
+  crearTarjetaLean,
+} from "@/lib/services/leanService";
+import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
+import { doc, getDoc, collection, getDocs } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 import { cn } from "@/lib/utils";
 import { MobileFieldNav } from "@/components/obra/MobileFieldNav";
+
+interface MiembroAsignable {
+  uid: string;
+  nombre: string;
+}
+
+interface TareaGanttOpcion {
+  id: string;
+  nombre: string;
+}
+
+const inputClase =
+  "w-full text-sm px-3 py-2 bg-white border-2 border-[var(--text-primary)] text-[var(--text-primary)] font-mono outline-none focus:border-[#F97316]";
+const labelClase =
+  "block text-[10px] font-mono font-black uppercase tracking-widest text-zinc-500 mb-1.5";
 
 export default function PlanSemanalPage() {
   const params = useParams();
   const projectId = params?.id as string;
   const { activeProject } = useProject();
 
+  const { sesion } = useAuth();
+
   const [tarjetas, setTarjetas] = useState<TarjetaLean[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // ── Responsable por tarjeta (auditoría 24-sep-2026: TarjetaLean no tenía
+  // ningún campo de responsable — no había forma de decir "esta tarea es de
+  // Juan" dentro del sistema) ──
+  const [miembros, setMiembros] = useState<MiembroAsignable[]>([]);
+  const [asignandoId, setAsignandoId] = useState<string | null>(null);
+
+  // ── Nueva Tarea (auditoría 24-sep-2026: el botón existía pero sin
+  // ninguna acción — no había forma de crear una tarjeta desde la UI) ──
+  const [mostrarModalNueva, setMostrarModalNueva] = useState(false);
+  const [tareasGantt, setTareasGantt] = useState<TareaGanttOpcion[]>([]);
+  const [guardandoNueva, setGuardandoNueva] = useState(false);
+  const [nuevaTarea, setNuevaTarea] = useState({
+    tareaGanttId: "",
+    nombreTarea: "",
+    descripcion: "",
+    cuadrilla: "",
+    fechaInicioPropuesta: "",
+    fechaFinPropuesta: "",
+  });
 
   useEffect(() => {
     async function load() {
@@ -47,6 +94,120 @@ export default function PlanSemanalPage() {
     }
     load();
   }, [projectId]);
+
+  useEffect(() => {
+    async function cargarTareasGantt() {
+      if (!projectId) return;
+      try {
+        const snap = await getDocs(collection(db, "proyectos", projectId, "cronograma"));
+        setTareasGantt(
+          snap.docs.map((d) => ({ id: d.id, nombre: (d.data().nombre as string) ?? d.id })),
+        );
+      } catch (error) {
+        console.error("Error cargando tareas de Gantt", error);
+      }
+    }
+    cargarTareasGantt();
+  }, [projectId]);
+
+  // Miembros de la organización para el selector de responsable (mismo
+  // patrón de resolución de nombre que configuracion/equipo).
+  useEffect(() => {
+    async function cargarMiembros() {
+      const orgId = sesion?.organizationId;
+      if (!orgId) return;
+      try {
+        const data = await organizacionRepository.getPerfil(orgId);
+        const membersMap = (data?.members ?? {}) as Record<string, string>;
+        const resueltos = await Promise.all(
+          Object.keys(membersMap).map(async (uid) => {
+            try {
+              const userDoc = await getDoc(doc(db, "usuarios", uid));
+              const nombre = userDoc.exists()
+                ? (userDoc.data().displayName as string) ?? (userDoc.data().email as string) ?? uid
+                : uid;
+              return { uid, nombre };
+            } catch {
+              return { uid, nombre: uid };
+            }
+          }),
+        );
+        setMiembros(resueltos);
+      } catch (error) {
+        console.error("Error cargando miembros para asignación", error);
+      }
+    }
+    cargarMiembros();
+  }, [sesion?.organizationId]);
+
+  const handleAsignar = async (tarjeta: TarjetaLean, miembro: MiembroAsignable | null) => {
+    setAsignandoId(null);
+    const previo = tarjeta.asignadoA;
+    setTarjetas((prev) =>
+      prev.map((t) =>
+        t.id === tarjeta.id
+          ? { ...t, asignadoA: miembro ? { uid: miembro.uid, nombre: miembro.nombre } : undefined }
+          : t,
+      ),
+    );
+    try {
+      await asignarResponsableTarjeta(
+        projectId,
+        tarjeta.id,
+        miembro ? { uid: miembro.uid, nombre: miembro.nombre } : null,
+      );
+    } catch (error) {
+      console.error("Error asignando responsable", error);
+      toast.error("No se pudo asignar el responsable.");
+      setTarjetas((prev) =>
+        prev.map((t) => (t.id === tarjeta.id ? { ...t, asignadoA: previo } : t)),
+      );
+    }
+  };
+
+  const abrirModalNueva = () => {
+    setNuevaTarea({
+      tareaGanttId: "",
+      nombreTarea: "",
+      descripcion: "",
+      cuadrilla: "",
+      fechaInicioPropuesta: new Date().toISOString().slice(0, 10),
+      fechaFinPropuesta: "",
+    });
+    setMostrarModalNueva(true);
+  };
+
+  const handleCrearTarjeta = async () => {
+    if (!nuevaTarea.nombreTarea.trim()) {
+      toast.error("La tarea necesita un nombre.");
+      return;
+    }
+    if (!nuevaTarea.fechaInicioPropuesta || !nuevaTarea.fechaFinPropuesta) {
+      toast.error("Indica fecha de inicio y término propuestas.");
+      return;
+    }
+    setGuardandoNueva(true);
+    try {
+      await crearTarjetaLean(projectId, {
+        tareaGanttId: nuevaTarea.tareaGanttId || "sin-vincular",
+        nombreTarea: nuevaTarea.nombreTarea.trim(),
+        descripcion: nuevaTarea.descripcion.trim(),
+        estado: "POR_HACER",
+        cuadrilla: nuevaTarea.cuadrilla.trim() || "Sin cuadrilla",
+        fechaInicioPropuesta: nuevaTarea.fechaInicioPropuesta,
+        fechaFinPropuesta: nuevaTarea.fechaFinPropuesta,
+        porcentajeAvance: 0,
+      });
+      setTarjetas(await getTarjetasLean(projectId));
+      setMostrarModalNueva(false);
+      toast.success("Tarea creada.");
+    } catch (error) {
+      console.error("Error creando tarjeta Lean", error);
+      toast.error("No se pudo crear la tarea.");
+    } finally {
+      setGuardandoNueva(false);
+    }
+  };
 
   // Drag and Drop Logic (Desktop)
   const handleDragStart = (e: React.DragEvent, id: string) => {
@@ -166,7 +327,7 @@ export default function PlanSemanalPage() {
               GESTIÓN VISUAL DE CUADRILLAS, RESTRICCIONES (CNC) Y LIBERACIÓN DE TERRENO.
             </p>
           </div>
-          <button className="h-12 px-6 bg-[var(--text-primary)] text-white font-mono font-black text-xs uppercase flex items-center justify-center gap-2 hover:bg-zinc-800 transition-colors shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
+          <button onClick={abrirModalNueva} className="h-12 px-6 bg-[var(--text-primary)] text-white font-mono font-black text-xs uppercase flex items-center justify-center gap-2 hover:bg-zinc-800 transition-colors shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
             <Plus size={16} /> NUEVA TAREA
           </button>
         </div>
@@ -243,8 +404,11 @@ export default function PlanSemanalPage() {
               </div>
               <p className="text-xs font-medium text-zinc-600 mb-4">{tarea.descripcion}</p>
               <div className="flex items-center justify-between border-t border-dashed border-zinc-300 pt-3">
-                <div className="flex items-center gap-1 font-mono text-[10px] font-bold text-zinc-500 uppercase">
-                  <User size={12}/> {tarea.cuadrilla}
+                <div className="flex flex-col gap-1 font-mono text-[10px] font-bold text-zinc-500 uppercase min-w-0">
+                  <span className="flex items-center gap-1"><User size={12}/> {tarea.cuadrilla}</span>
+                  <span className={cn("truncate", tarea.asignadoA ? "text-[var(--text-primary)]" : "text-zinc-400")}>
+                    Resp.: {tarea.asignadoA?.nombre ?? "sin asignar"}
+                  </span>
                 </div>
                 {tarea.estado !== "BLOQUEADA" && (
                   <button 
@@ -348,6 +512,40 @@ export default function PlanSemanalPage() {
                           {tarea.fechaFinPropuesta}
                         </div>
                       </div>
+
+                      {/* Responsable */}
+                      <div className="mt-2" onMouseDown={(e) => e.stopPropagation()}>
+                        {asignandoId === tarea.id ? (
+                          <select
+                            autoFocus
+                            className="w-full text-[10px] font-mono font-bold uppercase border-2 border-[var(--text-primary)] bg-white px-2 py-1"
+                            value={tarea.asignadoA?.uid ?? ""}
+                            onBlur={() => setAsignandoId(null)}
+                            onChange={(e) => {
+                              const m = miembros.find((x) => x.uid === e.target.value) ?? null;
+                              handleAsignar(tarea, m);
+                            }}
+                          >
+                            <option value="">Sin responsable</option>
+                            {miembros.map((m) => (
+                              <option key={m.uid} value={m.uid}>{m.nombre}</option>
+                            ))}
+                          </select>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setAsignandoId(tarea.id)}
+                            className={cn(
+                              "w-full text-left text-[10px] font-mono font-bold uppercase px-2 py-1 border truncate",
+                              tarea.asignadoA
+                                ? "border-[var(--text-primary)] text-[var(--text-primary)] bg-white"
+                                : "border-dashed border-zinc-400 text-zinc-400 hover:border-[#F97316] hover:text-[#F97316]",
+                            )}
+                          >
+                            Resp.: {tarea.asignadoA?.nombre ?? "asignar responsable"}
+                          </button>
+                        )}
+                      </div>
                     </div>
                   ))}
 
@@ -363,6 +561,109 @@ export default function PlanSemanalPage() {
           })}
         </div>
       </div>
+      {/* ── MODAL NUEVA TAREA ── */}
+      {mostrarModalNueva && (
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4"
+          onClick={() => setMostrarModalNueva(false)}
+        >
+          <div
+            className="w-full sm:max-w-lg max-h-[90dvh] overflow-y-auto bg-white border-2 border-[var(--text-primary)] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b-2 border-black pb-3 mb-5">
+              <h2 className="font-mono font-black text-lg uppercase tracking-tighter">Nueva Tarea</h2>
+              <button onClick={() => setMostrarModalNueva(false)} aria-label="Cerrar">
+                <X size={18} />
+              </button>
+            </div>
+            <div className="space-y-4">
+              <div>
+                <label className={labelClase}>Vincular a tarea del Gantt (opcional)</label>
+                <select
+                  className={inputClase}
+                  value={nuevaTarea.tareaGanttId}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    const t = tareasGantt.find((x) => x.id === id);
+                    setNuevaTarea((p) => ({
+                      ...p,
+                      tareaGanttId: id,
+                      nombreTarea: p.nombreTarea || t?.nombre || "",
+                    }));
+                  }}
+                >
+                  <option value="">Sin vincular</option>
+                  {tareasGantt.map((t) => (
+                    <option key={t.id} value={t.id}>{t.nombre}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={labelClase}>Nombre de la tarea</label>
+                <input
+                  className={inputClase}
+                  value={nuevaTarea.nombreTarea}
+                  onChange={(e) => setNuevaTarea((p) => ({ ...p, nombreTarea: e.target.value }))}
+                />
+              </div>
+              <div>
+                <label className={labelClase}>Descripción</label>
+                <textarea
+                  rows={3}
+                  className={inputClase}
+                  value={nuevaTarea.descripcion}
+                  onChange={(e) => setNuevaTarea((p) => ({ ...p, descripcion: e.target.value }))}
+                />
+              </div>
+              <div>
+                <label className={labelClase}>Cuadrilla</label>
+                <input
+                  className={inputClase}
+                  value={nuevaTarea.cuadrilla}
+                  onChange={(e) => setNuevaTarea((p) => ({ ...p, cuadrilla: e.target.value }))}
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className={labelClase}>Inicio propuesto</label>
+                  <input
+                    type="date"
+                    className={inputClase}
+                    value={nuevaTarea.fechaInicioPropuesta}
+                    onChange={(e) => setNuevaTarea((p) => ({ ...p, fechaInicioPropuesta: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <label className={labelClase}>Término propuesto</label>
+                  <input
+                    type="date"
+                    className={inputClase}
+                    value={nuevaTarea.fechaFinPropuesta}
+                    onChange={(e) => setNuevaTarea((p) => ({ ...p, fechaFinPropuesta: e.target.value }))}
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="mt-6 flex flex-col-reverse sm:flex-row gap-3 sm:justify-end">
+              <button
+                onClick={() => setMostrarModalNueva(false)}
+                className="h-11 px-5 border-2 border-[var(--text-primary)] font-mono font-black text-xs uppercase"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleCrearTarjeta}
+                disabled={guardandoNueva}
+                className="h-11 px-5 bg-[var(--text-primary)] text-white font-mono font-black text-xs uppercase shadow-[4px_4px_0px_0px_#F97316] disabled:opacity-50"
+              >
+                {guardandoNueva ? "Guardando..." : "Crear Tarea"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <MobileFieldNav projectId={projectId} />
     </div>
   );

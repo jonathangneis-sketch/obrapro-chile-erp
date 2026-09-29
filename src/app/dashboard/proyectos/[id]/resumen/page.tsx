@@ -9,6 +9,7 @@ import { ProjectRepository, type ProjectRecord as Proyecto } from "@/lib/reposit
 import { DashboardRepository } from "@/lib/repositories/DashboardRepository";
 import { FinanzasRepository } from "@/lib/repositories/FinanzasRepository";
 import { cn } from "@/lib/utils";
+import { parsearFechaLocal } from "@/lib/domain/permisos/plazos";
 import {
   Calendar,
   DollarSign,
@@ -92,6 +93,37 @@ const getStatusTono = (estado: string) => {
   if (isPausado) return "alerta";
   return "neutro";
 };
+
+/**
+ * Fechas "YYYY-MM-DD" a mediodía local. `new Date("2026-09-24")` se interpreta
+ * como medianoche UTC y en Chile se muestra como el día anterior — mismo bug
+ * de fechas ya documentado en el repo (ver lib/domain/permisos/plazos.ts).
+ */
+function fechaLocal(f: string): Date {
+  return parsearFechaLocal(f.slice(0, 10));
+}
+
+/**
+ * Plazo transcurrido de la obra: "Día X de Y" y % del plazo consumido, para
+ * poder compararlo con el avance físico (auditoría 24-sep-2026: el sistema
+ * mostraba las fechas pero nunca cuánto plazo se había consumido).
+ */
+function calcularPlazoObra(fechaInicio?: string, fechaTermino?: string) {
+  if (!fechaInicio) return null;
+  const hoy = new Date();
+  const hoyLocal = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate(), 12, 0, 0);
+  const msPorDia = 86_400_000;
+  const inicio = fechaLocal(fechaInicio);
+  const transcurridos = Math.floor((hoyLocal.getTime() - inicio.getTime()) / msPorDia);
+  if (transcurridos < 0) return { dia: `Parte en ${Math.abs(transcurridos)} día(s)`, pct: null as number | null };
+  if (!fechaTermino) return { dia: `Día ${transcurridos + 1}`, pct: null as number | null };
+  const totales = Math.round((fechaLocal(fechaTermino).getTime() - inicio.getTime()) / msPorDia);
+  if (totales <= 0) return { dia: `Día ${transcurridos + 1}`, pct: null as number | null };
+  return {
+    dia: `Día ${transcurridos + 1} de ${totales}`,
+    pct: Math.min(100, Math.round(((transcurridos + 1) / totales) * 100)),
+  };
+}
 
 export default function ProyectoResumenPage() {
   const { id } = useParams<{ id: string }>();
@@ -184,9 +216,12 @@ export default function ProyectoResumenPage() {
     );
   }
 
+  const hoyMediodia = new Date();
+  hoyMediodia.setHours(12, 0, 0, 0);
   const diasRestantes = proyecto.fechaTermino
-    ? Math.ceil((new Date(proyecto.fechaTermino).getTime() - Date.now()) / 86_400_000)
+    ? Math.round((fechaLocal(proyecto.fechaTermino).getTime() - hoyMediodia.getTime()) / 86_400_000)
     : null;
+  const plazo = calcularPlazoObra(proyecto.fechaInicio, proyecto.fechaTermino);
 
   return (
     <div className="mx-auto max-w-[1600px] space-y-6 px-4 py-6 pb-20 sm:px-6 md:px-12 md:py-10">
@@ -235,7 +270,7 @@ export default function ProyectoResumenPage() {
           etiqueta="Avance físico global"
           valor={`${(proyecto.avance || 0).toFixed(1)}`}
           unidad="%"
-          nota={`Inicio: ${proyecto.fechaInicio ? new Date(proyecto.fechaInicio).toLocaleDateString("es-CL") : "—"}`}
+          nota={`Inicio: ${proyecto.fechaInicio ? fechaLocal(proyecto.fechaInicio).toLocaleDateString("es-CL") : "—"}${plazo?.pct != null ? ` · Plazo consumido: ${plazo.pct}%` : ""}`}
           icono={TrendingUp}
         />
         <B2BKpi
@@ -254,7 +289,7 @@ export default function ProyectoResumenPage() {
         <B2BKpi
           etiqueta={diasRestantes !== null ? (diasRestantes >= 0 ? "Días restantes" : "Días vencido") : "Plazo de término"}
           valor={diasRestantes !== null ? Math.abs(diasRestantes) : "—"}
-          nota={`Término: ${proyecto.fechaTermino ? new Date(proyecto.fechaTermino).toLocaleDateString("es-CL") : "—"}`}
+          nota={`Término: ${proyecto.fechaTermino ? fechaLocal(proyecto.fechaTermino).toLocaleDateString("es-CL") : "—"}${plazo ? ` · ${plazo.dia}` : ""}`}
           alerta={diasRestantes !== null && diasRestantes < 0}
           icono={CalendarDays}
         />
