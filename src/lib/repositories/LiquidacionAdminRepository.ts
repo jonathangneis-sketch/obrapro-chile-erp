@@ -25,6 +25,7 @@ const LIQUIDACIONES = "liquidaciones_sueldo";
 const TRABAJADORES = "trabajadores";
 const ORGANIZACIONES = "organizaciones";
 const VACACIONES = "vacaciones";
+const CONTRATOS_TRABAJO = "contratos_trabajo";
 
 export interface DatosOrganizacion {
   id: string;
@@ -258,6 +259,40 @@ export class LiquidacionAdminRepository {
       const dias = Number(data.dias);
       if (!trabajadorId || !Number.isFinite(dias) || dias <= 0) continue;
       porTrabajador.set(trabajadorId, (porTrabajador.get(trabajadorId) ?? 0) + dias);
+    }
+    return porTrabajador;
+  }
+
+  /**
+   * Cuenta cuántos contratos históricos tiene registrado cada trabajador de
+   * la organización (`contratos_trabajo`, uno por cada alta/renovación —
+   * `RRHHDocumentosRepository.crearContrato` agrega un documento nuevo por
+   * cada renovación, nunca sobrescribe el anterior).
+   *
+   * Alimenta `alertasDeTrabajador`'s `contratosPrevios`: hasta esta
+   * auditoría (2026-09-30) los tres consumidores en producción
+   * (`/api/rrhh/vencimientos`, `/api/cron/vencimientos-rrhh`,
+   * `vencimientos/page.tsx`) llamaban a `calcularVencimientosNomina` sin
+   * pasarlo, así que quedaba fijo en 0 vía el parámetro hardcodeado en el
+   * propio servicio — la alerta legal de "segunda renovación de plazo fijo
+   * se vuelve indefinido de pleno derecho" (Art. 159 N°4 CT), aunque estaba
+   * bien calculada y probada, nunca podía dispararse en la práctica.
+   *
+   * Una sola consulta para toda la nómina, mismo patrón que
+   * `diasFeriadoUsadosPorOrganizacion`, para evitar el N+1 de consultar por
+   * trabajador desde el cron diario.
+   */
+  async contratosPreviosPorOrganizacion(organizationId: string): Promise<Map<string, number>> {
+    const snap = await adminDb()
+      .collection(CONTRATOS_TRABAJO)
+      .where("organizationId", "==", organizationId)
+      .get();
+
+    const porTrabajador = new Map<string, number>();
+    for (const doc of snap.docs) {
+      const trabajadorId = doc.data().trabajadorId as string | undefined;
+      if (!trabajadorId) continue;
+      porTrabajador.set(trabajadorId, (porTrabajador.get(trabajadorId) ?? 0) + 1);
     }
     return porTrabajador;
   }

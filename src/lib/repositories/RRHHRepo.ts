@@ -5,7 +5,6 @@ import {
   getDoc,
   getDocs,
   setDoc,
-  updateDoc,
   query,
   where,
   orderBy,
@@ -62,32 +61,10 @@ export class RRHHRepository {
     return trabajadores;
   }
 
-  async addTrabajador(
-    organizationId: string,
-    rut: string,
-    data: Omit<Trabajador, "id" | "organizationId" | "_ts">,
-  ): Promise<void> {
-    // ID determinístico = RUT (clave natural del trabajador en Chile).
-    // Idempotente: re-crear con el mismo RUT actualiza en vez de duplicar.
-    const ref = doc(db, "trabajadores", rut);
-    await setDoc(ref, {
-      ...data,
-      organizationId,
-      _ts: serverTimestamp(),
-    });
-  }
-
-  async updateTrabajador(
-    organizationId: string,
-    rut: string,
-    data: Partial<Omit<Trabajador, "id" | "organizationId" | "_ts">>,
-  ): Promise<void> {
-    const ref = doc(db, "trabajadores", rut);
-    await updateDoc(ref, {
-      ...data,
-      _ts: serverTimestamp(),
-    });
-  }
+  // addTrabajador / updateTrabajador eliminados (2026-09-30): cero callers,
+  // usaban RUT como ID de documento en vez de auto-id (mismo trap que el bug
+  // histórico de Subcontrato), y no validaban tenant. La escritura de fichas
+  // la maneja LiquidacionAdminRepository.actualizarTrabajador (Admin SDK).
 
   // ────────────────────────────────────────────────────────────
   //  ASISTENCIA MENSUAL (resumen agregado, nivel proyecto)

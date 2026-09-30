@@ -91,6 +91,7 @@ export default function VencimientosPage() {
   const { sesion } = useAuth();
   const [trabajadores, setTrabajadores] = useState<Trabajador[]>([]);
   const [diasUsadosPorTrabajador, setDiasUsadosPorTrabajador] = useState<Map<string, number>>(new Map());
+  const [contratosPreviosPorTrabajador, setContratosPreviosPorTrabajador] = useState<Map<string, number>>(new Map());
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filtroNivel, setFiltroNivel] = useState<NivelVencimiento | "todos">("todos");
@@ -111,8 +112,13 @@ export default function VencimientosPage() {
         estado?: string;
         dias?: number;
       }>(orgId),
+      // Alimenta la alerta de segunda renovación (Art. 159 N°4 CT) con el
+      // conteo real de contratos históricos — antes de esta auditoría
+      // (2026-09-30) esta página no lo pasaba, dejando esa alerta legal
+      // muerta pese a estar bien calculada y probada.
+      rrhhDocumentosApplicationService.listContratos<{ trabajadorId?: string }>(orgId),
     ])
-      .then(([listaTrabajadores, solicitudes]) => {
+      .then(([listaTrabajadores, solicitudes, contratos]) => {
         setTrabajadores(listaTrabajadores);
         const porTrabajador = new Map<string, number>();
         for (const s of solicitudes) {
@@ -122,14 +128,25 @@ export default function VencimientosPage() {
           porTrabajador.set(s.trabajadorId, (porTrabajador.get(s.trabajadorId) ?? 0) + dias);
         }
         setDiasUsadosPorTrabajador(porTrabajador);
+
+        const contratosPorTrabajador = new Map<string, number>();
+        for (const c of contratos) {
+          if (!c.trabajadorId) continue;
+          contratosPorTrabajador.set(c.trabajadorId, (contratosPorTrabajador.get(c.trabajadorId) ?? 0) + 1);
+        }
+        setContratosPreviosPorTrabajador(contratosPorTrabajador);
       })
-      .catch(() => { setTrabajadores([]); setDiasUsadosPorTrabajador(new Map()); })
+      .catch(() => {
+        setTrabajadores([]);
+        setDiasUsadosPorTrabajador(new Map());
+        setContratosPreviosPorTrabajador(new Map());
+      })
       .finally(() => setLoading(false));
   }, [sesion]);
 
   const alertas = useMemo(
-    () => calcularVencimientosNomina(trabajadores, new Date(), diasUsadosPorTrabajador),
-    [trabajadores, diasUsadosPorTrabajador],
+    () => calcularVencimientosNomina(trabajadores, new Date(), diasUsadosPorTrabajador, contratosPreviosPorTrabajador),
+    [trabajadores, diasUsadosPorTrabajador, contratosPreviosPorTrabajador],
   );
   const resumen = useMemo(() => resumirVencimientos(alertas), [alertas]);
 

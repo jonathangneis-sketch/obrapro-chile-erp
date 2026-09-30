@@ -292,15 +292,28 @@ const ORDEN_NIVEL: Record<NivelVencimiento, number> = {
  *   vacaciones aprobados, para que `feriado_acumulado` no dependa solo del
  *   devengo desde el ingreso. Opcional: si no se pasa, equivale a 0 para
  *   todos (ver la nota de `alertasDeTrabajador`).
+ * @param contratosPreviosPorTrabajador Mapa trabajadorId -> cantidad de
+ *   contratos historicos (altas + renovaciones) en `contratos_trabajo`, para
+ *   que la alerta de "segunda renovacion se vuelve indefinida" (Art. 159 N4
+ *   CT) pueda dispararse de verdad. Opcional: si no se pasa, equivale a 0
+ *   para todos y esa alerta especifica queda desactivada — asi era el
+ *   comportamiento antes de conectar este dato (2026-09-30), no se cambia
+ *   el default para no romper el test que llama sin este parametro.
  */
 export function calcularVencimientosNomina(
   trabajadores: Trabajador[],
   hoy: Date = new Date(),
   diasFeriadoUsadosPorTrabajador?: Map<string, number>,
+  contratosPreviosPorTrabajador?: Map<string, number>,
 ): AlertaVencimientoRRHH[] {
   let cotizacionesYaEmitida = false;
   const todas = trabajadores.flatMap((t) => {
-    const alertas = alertasDeTrabajador(t, hoy, 0, diasFeriadoUsadosPorTrabajador?.get(t.id) ?? 0);
+    const alertas = alertasDeTrabajador(
+      t,
+      hoy,
+      contratosPreviosPorTrabajador?.get(t.id) ?? 0,
+      diasFeriadoUsadosPorTrabajador?.get(t.id) ?? 0,
+    );
     // Deduplicar cotizaciones: solo la primera instancia
     const filtradas = alertas.filter((a) => {
       if (a.tipo === "cotizaciones_mes") {

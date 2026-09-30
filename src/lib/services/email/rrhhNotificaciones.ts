@@ -38,6 +38,16 @@ interface NotificacionVacacionesParams {
   comprobanteUrl: string;
 }
 
+interface NotificacionVacacionesRechazadasParams {
+  destinatario: string;
+  nombreTrabajador: string;
+  fechaInicio: string;
+  fechaFin: string;
+  diasHabiles: number;
+  motivo?: string;
+  portalUrl: string;
+}
+
 interface EmailResult {
   ok: boolean;
   error?: string;
@@ -150,6 +160,49 @@ function htmlVacacionesAprobadas({ nombreTrabajador, fechaInicio, fechaFin, dias
 </body></html>`;
 }
 
+function htmlVacacionesRechazadas({
+  nombreTrabajador,
+  fechaInicio,
+  fechaFin,
+  diasHabiles,
+  motivo,
+  portalUrl,
+}: NotificacionVacacionesRechazadasParams): string {
+  return `<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="UTF-8"/><title>Solicitud de vacaciones rechazada — ObraPro</title></head>
+<body style="margin:0;padding:0;background:#F4F6F9;font-family:'Inter',Arial,sans-serif;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#F4F6F9;padding:40px 0;">
+  <tr><td align="center">
+    <table width="560" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08);">
+      <tr><td style="background:#0F2A4A;padding:28px 36px;">
+        <span style="font-size:20px;font-weight:700;color:#fff;">ObraPro</span>
+        <span style="font-size:12px;color:#8EB4E8;margin-left:8px;">Centro de RRHH</span>
+      </td></tr>
+      <tr><td style="padding:36px;">
+        <p style="margin:0 0 8px;font-size:13px;color:#6B7280;text-transform:uppercase;letter-spacing:.8px;font-weight:600;">Solicitud de feriado legal</p>
+        <h1 style="margin:0 0 20px;font-size:22px;font-weight:700;color:#111827;">Hola, ${nombreTrabajador}</h1>
+        <p style="margin:0 0 16px;font-size:14px;color:#4B5563;line-height:1.6;">Tu solicitud de feriado legal fue <strong style="color:#B91C1C">rechazada</strong>. Tu saldo de días disponibles no se vio afectado.</p>
+        <div style="background:#FEF2F2;border:1px solid #EF4444;border-radius:8px;padding:16px;margin-bottom:24px;">
+          <table width="100%" cellpadding="0" cellspacing="0">
+            <tr><td style="font-size:13px;color:#B91C1C;font-weight:600;">Período solicitado:</td><td style="font-size:13px;color:#991B1B;text-align:right;font-weight:700;">${fechaInicio} → ${fechaFin}</td></tr>
+            <tr><td style="font-size:13px;color:#B91C1C;font-weight:600;padding-top:8px;">Días hábiles:</td><td style="font-size:13px;color:#991B1B;text-align:right;font-weight:700;padding-top:8px;">${diasHabiles} días</td></tr>
+          </table>
+          ${motivo ? `<p style="margin:12px 0 0;font-size:13px;color:#991B1B;white-space:pre-wrap;"><strong>Motivo:</strong> ${motivo}</p>` : ""}
+        </div>
+        <table cellpadding="0" cellspacing="0"><tr><td style="border-radius:8px;background:#15448C;">
+          <a href="${portalUrl}" style="display:inline-block;padding:13px 28px;font-size:14px;font-weight:700;color:#fff;text-decoration:none;">Ver en el portal →</a>
+        </td></tr></table>
+      </td></tr>
+      <tr><td style="background:#F9FAFB;border-top:1px solid #E5E7EB;padding:20px 36px;">
+        <p style="margin:0;font-size:11px;color:#9CA3AF;">ObraPro Chile · Sistema de Recursos Humanos</p>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body></html>`;
+}
+
 /* ── Función de envío base ────────────────────────────────────────────────── */
 
 async function enviar(destinatario: string, asunto: string, html: string): Promise<EmailResult> {
@@ -196,6 +249,16 @@ export async function notificarVacacionesAprobadas(params: NotificacionVacacione
     params.destinatario,
     "Tu solicitud de vacaciones fue aprobada — ObraPro",
     htmlVacacionesAprobadas(params),
+  );
+}
+
+export async function notificarVacacionesRechazadas(
+  params: NotificacionVacacionesRechazadasParams,
+): Promise<EmailResult> {
+  return enviar(
+    params.destinatario,
+    "Tu solicitud de vacaciones fue rechazada — ObraPro",
+    htmlVacacionesRechazadas(params),
   );
 }
 

@@ -90,9 +90,19 @@ export async function GET(req: NextRequest) {
       // ── 4. Calcular alertas y filtrar las que merecen correo ───────────────
       // El mapa de días usados alimenta la alerta de feriado acumulado
       // (Art. 70): sin él, asumiría 0 días usados para todos y sobre-alertaría
-      // a cualquiera que sí haya tomado vacaciones aprobadas.
-      const diasUsadosPorTrabajador = await liquidacionAdminRepository.diasFeriadoUsadosPorOrganizacion(orgId);
-      const todasLasAlertas = calcularVencimientosNomina(trabajadores, new Date(), diasUsadosPorTrabajador);
+      // a cualquiera que sí haya tomado vacaciones aprobadas. El de contratos
+      // previos alimenta la de segunda renovación (Art. 159 N°4) — antes de
+      // esta auditoría (2026-09-30) el cron no lo pasaba, dejándola muerta.
+      const [diasUsadosPorTrabajador, contratosPreviosPorTrabajador] = await Promise.all([
+        liquidacionAdminRepository.diasFeriadoUsadosPorOrganizacion(orgId),
+        liquidacionAdminRepository.contratosPreviosPorOrganizacion(orgId),
+      ]);
+      const todasLasAlertas = calcularVencimientosNomina(
+        trabajadores,
+        new Date(),
+        diasUsadosPorTrabajador,
+        contratosPreviosPorTrabajador,
+      );
       const alertasUrgentes = todasLasAlertas.filter((a) =>
         NIVELES_QUE_NOTIFICAN.has(a.nivel),
       );

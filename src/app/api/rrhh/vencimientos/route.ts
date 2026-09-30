@@ -73,9 +73,21 @@ export async function GET(req: NextRequest) {
     );
 
     // Alimenta la alerta de feriado acumulado (Art. 70) con lo realmente
-    // aprobado, para no sobre-alertar a quien sí ha tomado sus vacaciones.
-    const diasUsadosPorTrabajador = await liquidacionAdminRepository.diasFeriadoUsadosPorOrganizacion(organizationId);
-    const alertas = calcularVencimientosNomina(trabajadores, new Date(), diasUsadosPorTrabajador);
+    // aprobado, para no sobre-alertar a quien sí ha tomado sus vacaciones, y
+    // la de segunda renovación (Art. 159 N°4) con el conteo real de
+    // contratos históricos — antes de esta auditoría (2026-09-30) siempre
+    // se pasaba 0, dejando esa alerta legal muerta pese a estar bien
+    // calculada y probada.
+    const [diasUsadosPorTrabajador, contratosPreviosPorTrabajador] = await Promise.all([
+      liquidacionAdminRepository.diasFeriadoUsadosPorOrganizacion(organizationId),
+      liquidacionAdminRepository.contratosPreviosPorOrganizacion(organizationId),
+    ]);
+    const alertas = calcularVencimientosNomina(
+      trabajadores,
+      new Date(),
+      diasUsadosPorTrabajador,
+      contratosPreviosPorTrabajador,
+    );
     const resumen = resumirVencimientos(alertas);
     const cumpleanos = calcularCumpleanosNomina(trabajadores);
 

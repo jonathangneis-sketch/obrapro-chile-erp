@@ -23,8 +23,23 @@ function generarRutMock(): string {
   return `${cuerpo}-${dvActual}`;
 }
 
+// ⚠ Auditoría "OBRAPRO Enterprise OS" (2026-09-30): este endpoint siembra
+// trabajadores y asistencia FALSOS. Tenía autenticación de staff (no era
+// anónimo) pero ningún guard de entorno — cualquier usuario staff autenticado
+// podía sembrar datos mock en CUALQUIER entorno, incluida producción, solo
+// por conocer la ruta. Un guard explícito es más seguro que confiar en que
+// nadie descubra /api/dev/* en producción.
+const ES_PRODUCCION = process.env.NODE_ENV === "production";
+
 export async function POST(req: Request) {
   try {
+    if (ES_PRODUCCION) {
+      return NextResponse.json(
+        { error: "Este endpoint de datos de prueba no está disponible en producción." },
+        { status: 404 },
+      );
+    }
+
     const sesion = await verificarSesionStaff(req);
     if (!sesion.ok) {
       return NextResponse.json({ error: sesion.error }, { status: sesion.status });
