@@ -178,7 +178,7 @@ const MAIN_NAV: NavItem[] = [
     icon: Gavel,
     permission: "crm",
     href: "/dashboard/licitaciones-estudios",
-    badge: "pronto",
+    badge: "core",
   },
   {
     id: "crm",
@@ -186,7 +186,7 @@ const MAIN_NAV: NavItem[] = [
     icon: Briefcase,
     permission: "crm",
     href: "/dashboard/crm",
-    badge: "pronto",
+    badge: "core",
   },
 
   {
@@ -203,7 +203,7 @@ const MAIN_NAV: NavItem[] = [
     icon: ShoppingCart,
     permission: "abastecimiento",
     href: "/dashboard/abastecimiento",
-    badge: "pronto",
+    badge: "core",
   },
 
   {
@@ -236,7 +236,7 @@ const MAIN_NAV: NavItem[] = [
     name: "Inteligencia y Reportes",
     icon: Sparkles,
     isSection: true,
-    description: "Reportes, normativa y asistente IA",
+    description: "Reportes y análisis de datos",
     accent: "purple",
   },
   {
@@ -245,14 +245,6 @@ const MAIN_NAV: NavItem[] = [
     icon: PieChart,
     href: "/dashboard/reportes/dashboard",
     badge: "pro",
-  },
-  {
-    id: "ia",
-    name: "Asistente IA ObrasPro",
-    icon: Sparkles,
-    permission: "ia",
-    href: "/dashboard/ia/chat",
-    badge: "pronto",
   },
 
   {

@@ -85,18 +85,17 @@ const STATIC_ITEMS: SearchItem[] = [
   },
   {
     label: "Programación de Obra",
-    sublabel: "Gantt CPM y ruta crítica",
-    href: "/dashboard/programacion",
+    sublabel: "Gantt CPM y ruta crítica por proyecto",
+    href: "/dashboard/proyectos",
     icon: CalendarDays,
     group: "Planificación",
   },
   {
-    label: "IA ObraPro Copiloto",
-    sublabel: "Análisis normativo inteligente",
-    href: "/dashboard/ia/chat",
+    label: "Reportes y BI",
+    sublabel: "Indicadores de proyectos, RRHH y finanzas",
+    href: "/dashboard/reportes/dashboard",
     icon: Sparkles,
     group: "Inteligencia",
-    badge: "Beta",
   },
   {
     label: "Expediente y Contratos",

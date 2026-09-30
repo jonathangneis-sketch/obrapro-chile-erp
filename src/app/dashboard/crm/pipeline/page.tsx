@@ -17,7 +17,6 @@ import {
   X,
   TrendingUp,
   FileSpreadsheet,
-  FileSignature,
 } from "lucide-react";
 
 const ETAPAS: EtapaPipeline[] = [
@@ -530,14 +529,6 @@ export default function CRMPipelinePage() {
                             className="mt-1 flex items-center justify-center gap-1.5 text-[11px] font-bold text-[var(--primary)] hover:underline py-1.5"
                           >
                             <FileSpreadsheet size={12} /> Generar Propuesta
-                          </Link>
-                        )}
-                        {item.etapaActual === "contrato_firmado" && (
-                          <Link
-                            href={`/dashboard/crm/contratos?oportunidadId=${item.id}&cliente=${encodeURIComponent(item.clienteRazonSocial)}&proyecto=${encodeURIComponent(item.nombreProyecto)}&monto=${item.montoEstimadoNeto}`}
-                            className="mt-1 flex items-center justify-center gap-1.5 text-[11px] font-bold text-emerald-500 hover:underline py-1.5"
-                          >
-                            <FileSignature size={12} /> Generar Contrato
                           </Link>
                         )}
                       </div>

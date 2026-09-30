@@ -221,8 +221,6 @@ import {
   ShoppingCart,
   Tractor,
   Users2,
-  Scale,
-  Bot,
   CreditCard,
   Building2,
   PieChart,
@@ -233,9 +231,7 @@ import {
   MapPin,
   FileSpreadsheet,
   HeadphonesIcon,
-  Gavel,
   Shield,
-  Library,
   BarChart4,
   Link as LinkIcon,
   Headphones,
@@ -321,33 +317,11 @@ export const NAV_MODULES: NavModule[] = [
     badgeColor: "blue",
   },
   {
-    id: "legal",
-    label: "Legal y Permisos DOM",
-    description: "Contratos, ITO y permisos municipales",
-    href: "/dashboard/legal",
-    icon: Scale,
-    permission: "view_dashboard",
-    group: "Centro de Operaciones",
-    badge: "PRO",
-    badgeColor: "blue",
-  },
-  {
     id: "reportes",
     label: "Reportes y BI",
     description: "Dashboard ejecutivo y KPIs de obra",
     href: "/dashboard/reportes",
     icon: BarChart3,
-    permission: "view_dashboard",
-    group: "Centro de Operaciones",
-    badge: "CORE",
-    badgeColor: "emerald",
-  },
-  {
-    id: "ia",
-    label: "Asistente IA y Biblioteca",
-    description: "Biblioteca, BI y Asistente IA",
-    href: "/dashboard/ia",
-    icon: Sparkles,
     permission: "view_dashboard",
     group: "Centro de Operaciones",
     badge: "CORE",
@@ -424,9 +398,9 @@ export const NAV_MODULES: NavModule[] = [
   // --- 03 Terreno y Obra ---
   {
     id: "rrhh-reloj",
-    label: "Reloj Control",
-    description: "Control QR, geocerca, marcaje masivo",
-    href: "/dashboard/rrhh/reloj-control",
+    label: "Libro de Asistencia",
+    description: "Asistencia, jornada y horas extra",
+    href: "/dashboard/rrhh/asistencia",
     icon: Clock,
     permission: "view_dashboard",
     badge: "NUEVO",
@@ -436,8 +410,8 @@ export const NAV_MODULES: NavModule[] = [
   {
     id: "rrhh-subcontratos",
     label: "Subcontratistas",
-    description: "Auditoría de F30-1 y Previred",
-    href: "/dashboard/rrhh/subcontratistas",
+    description: "Contratos, F30-1 y cumplimiento",
+    href: "/dashboard/abastecimiento/subcontratos",
     icon: UsersRound,
     permission: "view_dashboard",
     badge: "NUEVO",
@@ -491,19 +465,11 @@ export const NAV_MODULES: NavModule[] = [
   { id: "act-tra", label: "Traslados", description: "Ubicaciones", href: "/dashboard/activos/traslados", icon: MapPin, permission: "view_dashboard", group: "Ubicación en Obra" },
 
   // --- CRM ---
-  { id: "crm-cli", label: "Clientes", description: "Prospectos", href: "/dashboard/crm/clientes", icon: Users2, permission: "view_dashboard", group: "Gestión Comercial" },
+  { id: "crm-cli", label: "Clientes", description: "Prospectos", href: "/dashboard/crm/pipeline", icon: Users2, permission: "view_dashboard", group: "Gestión Comercial" },
   { id: "crm-pro", label: "Cotizaciones", description: "Propuestas", href: "/dashboard/crm/propuestas", icon: FileSpreadsheet, permission: "view_dashboard", group: "Cotizaciones" },
-  { id: "crm-pos", label: "Postventa", description: "Tickets", href: "/dashboard/crm/postventa", icon: Headphones, permission: "view_dashboard", group: "Servicio al Cliente" },
 
-  // --- LEGAL ---
-  { id: "leg-con", label: "Contratos", description: "Corporativos", href: "/dashboard/legal/contratos", icon: Scale, permission: "view_dashboard", group: "Área Contractual" },
-  { id: "leg-jui", label: "Juicios", description: "Causas y demandas", href: "/dashboard/legal/juicios", icon: Gavel, permission: "view_dashboard", group: "Litigios" },
-  { id: "leg-gar", label: "Pólizas", description: "Garantías", href: "/dashboard/legal/garantias", icon: Shield, permission: "view_dashboard", group: "Pólizas" },
-
-  // --- IA ---
-  { id: "ia-bib", label: "Biblioteca", description: "Documentos", href: "/dashboard/biblioteca", icon: Library, permission: "view_dashboard", group: "Gestión Documental" },
+  // --- REPORTES ---
   { id: "ia-bi", label: "Reportes BI", description: "Rentabilidad", href: "/dashboard/reportes/dashboard", icon: BarChart4, permission: "view_dashboard", group: "Business Intelligence" },
-  { id: "ia-chat", label: "Asistente", description: "Consultas", href: "/dashboard/ia/chat", icon: Bot, permission: "view_dashboard", group: "Inteligencia Artificial" },
 
   // --- CONFIG ---
   { id: "conf-usu", label: "Gestión de Equipo", description: "Miembros y roles", href: "/dashboard/configuracion/equipo", icon: Users, permission: "view_dashboard", group: "Control de Accesos" },

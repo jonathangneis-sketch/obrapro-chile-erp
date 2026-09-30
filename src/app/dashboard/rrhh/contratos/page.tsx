@@ -260,7 +260,7 @@ export default function ContratosPage() {
                       <button onClick={() => handleRenovar(contrato)} className="flex-1 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-white text-xs font-bold py-2 rounded-lg transition-colors">
                         Renovar Contrato
                       </button>
-                      <button onClick={() => toast("Iniciando cálculo de finiquito...")} className="flex-1 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-900/20 dark:hover:bg-rose-900/40 text-xs font-bold py-2 rounded-lg transition-colors border border-rose-200/50">
+                      <button onClick={() => router.push("/dashboard/rrhh/finiquitos")} className="flex-1 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-900/20 dark:hover:bg-rose-900/40 text-xs font-bold py-2 rounded-lg transition-colors border border-rose-200/50">
                         Liquidar / Finiquitar
                       </button>
                     </div>

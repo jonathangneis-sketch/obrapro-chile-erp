@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Users, FileSignature, AlertTriangle, FileText, CheckCircle } from "lucide-react";
+import { Users, AlertTriangle, FileText } from "lucide-react";
 import { CPHSRepo } from "@/lib/repositories/CPHSRepo";
 import { CPHSRegistro } from "@/types/rrhh/compliance";
 import { useAuth } from "@/contexts/AuthContext";
@@ -54,13 +54,6 @@ export default function CPHSDashboard() {
           <h1 className="text-3xl font-black text-slate-900 dark:text-white">Comité Paritario (CPHS)</h1>
           <p className="text-sm text-slate-500 mt-1">Gestión de integrantes, cursos y actas mensuales</p>
         </div>
-        <button
-          onClick={() => toast.info("Funcionalidad de carga de actas en construcción")}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl font-bold bg-blue-600 hover:bg-blue-700 text-white transition-colors"
-        >
-          <FileSignature size={18} />
-          Subir Acta Firmada
-        </button>
       </motion.div>
 
       {loading ? (
@@ -70,14 +63,8 @@ export default function CPHSDashboard() {
       ) : comites.length === 0 ? (
         <div className="text-center py-12 bg-white dark:bg-[#1a1d24] rounded-2xl border border-slate-200 dark:border-slate-800">
           <Users size={48} className="text-slate-300 dark:text-slate-700 mx-auto mb-4" />
-          <h3 className="text-lg font-bold text-slate-700 dark:text-slate-300">No hay comités activos</h3>
-          <p className="text-sm text-slate-500 mb-4">Las empresas con más de 25 trabajadores deben tener un CPHS.</p>
-          <button
-            onClick={() => toast.info("Formulario de registro de CPHS en construcción")}
-            className="px-4 py-2 rounded-lg font-bold text-sm bg-blue-600 hover:bg-blue-700 text-white transition-colors"
-          >
-            Registrar CPHS
-          </button>
+          <h3 className="text-lg font-bold text-slate-700 dark:text-slate-300">No hay comités registrados</h3>
+          <p className="text-sm text-slate-500">Las empresas con más de 25 trabajadores en una faena deben constituir un CPHS (DS N°54).</p>
         </div>
       ) : (
         <div className="space-y-6">

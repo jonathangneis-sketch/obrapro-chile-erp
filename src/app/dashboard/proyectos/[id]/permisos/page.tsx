@@ -630,26 +630,17 @@ export default function PermisosPage() {
           </p>
           <div className="flex flex-wrap gap-4">
             {[
-              {
-                icon: FileText,
-                label: "Ley 20.016",
-                href: "/dashboard/normativas",
-              },
-              {
-                icon: Scale,
-                label: "OGUC 2026",
-                href: "/dashboard/normativas",
-              },
-              { icon: Building2, label: "LGUC", href: "/dashboard/normativas" },
-            ].map(({ icon: Icon, label, href }) => (
-              <Link
+              { icon: FileText, label: "Ley 20.016" },
+              { icon: Scale, label: "OGUC 2026" },
+              { icon: Building2, label: "LGUC" },
+            ].map(({ icon: Icon, label }) => (
+              <span
                 key={label}
-                href={href}
-                className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest transition-all hover:opacity-70"
+                className="flex items-center gap-1.5 text-[9.5px] font-black uppercase tracking-widest"
                 style={{ color: "var(--brand-primary)" }}
               >
-                <Icon size={11} /> {label} →
-              </Link>
+                <Icon size={11} /> {label}
+              </span>
             ))}
           </div>
         </TechnicalGlass>
