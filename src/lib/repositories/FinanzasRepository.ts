@@ -15,7 +15,7 @@ import {
   DocumentData,
   onSnapshot,
 } from "firebase/firestore";
-import { Gasto, EstadoDePago } from "@/types/finanzas";
+import { Gasto, EstadoDePago, NotaDTE, NotaDTEInput } from "@/types/finanzas";
 
 // ─── Tipos locales de facturación ─────────────────────────────────────────────
 
@@ -120,6 +120,7 @@ const COL_FACT = "finanzas_facturacion";
 const COL_CXC = "cuentas_por_cobrar";
 const COL_CUENTAS_BANCARIAS = "finanzas_cuentas_bancarias";
 const COL_MOVIMIENTOS = "finanzas_movimientos_bancarios";
+const COL_NOTAS_DTE = "finanzas_notas_dte";
 
 // ─── Repository ───────────────────────────────────────────────────────────────
 
@@ -419,5 +420,65 @@ export class FinanzasRepository {
       // de caja, que sí quiere a todos. El filtro por obra es del llamador.
       proyectoId: d.data()?.proyectoId as string | undefined,
     }));
+  }
+
+  // ── Notas de Crédito / Débito (DTE 61 y 56) ──────────────────────────────
+
+  /** Lista todas las notas DTE de la organización, más recientes primero */
+  static async getNotasDTE(orgId: string): Promise<NotaDTE[]> {
+    const q = query(
+      collection(db, COL_NOTAS_DTE),
+      where("organizationId", "==", orgId),
+      orderBy("fechaEmision", "desc"),
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as NotaDTE);
+  }
+
+  /** Obtiene una nota DTE por su id */
+  static async getNotaDTE(notaId: string): Promise<NotaDTE | null> {
+    const snap = await getDoc(doc(db, COL_NOTAS_DTE, notaId));
+    if (!snap.exists()) return null;
+    return { id: snap.id, ...snap.data() } as NotaDTE;
+  }
+
+  /** Crea una nota DTE (Crédito o Débito) */
+  static async crearNotaDTE(
+    orgId: string,
+    data: Omit<NotaDTEInput, "organizationId">,
+  ): Promise<NotaDTE> {
+    const payload = {
+      ...data,
+      organizationId: orgId,
+      _ts: serverTimestamp(),
+    };
+    const ref = await addDoc(collection(db, COL_NOTAS_DTE), payload);
+    return { id: ref.id, ...data, organizationId: orgId };
+  }
+
+  /** Anula una nota DTE (estado terminal — no se puede revertir) */
+  static async anularNotaDTE(notaId: string): Promise<void> {
+    await updateDoc(doc(db, COL_NOTAS_DTE, notaId), {
+      estado: "anulada",
+      updatedAt: new Date().toISOString(),
+    });
+  }
+
+  /**
+   * Lista notas DTE que referencian una factura específica.
+   * Usado por el 3-way match y para calcular el monto neto vigente de una
+   * factura (monto original − suma de notas de crédito + notas de débito).
+   */
+  static async getNotasPorFactura(
+    orgId: string,
+    facturaId: string,
+  ): Promise<NotaDTE[]> {
+    const q = query(
+      collection(db, COL_NOTAS_DTE),
+      where("organizationId", "==", orgId),
+      where("facturaReferenciaId", "==", facturaId),
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as NotaDTE);
   }
 }

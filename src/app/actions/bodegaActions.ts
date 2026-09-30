@@ -443,24 +443,37 @@ export async function procesarRecepcionOCAction(
       fecha: FieldValue.serverTimestamp(),
     });
 
-    // ── LIBERACIÓN DE COMPROMISO (Paso 3, 2026-08-13) ─────────────────────────
-    // Al recibir el material, el dinero deja de estar "comprometido en el aire"
-    // y se vuelve stock valorizado (y luego incurrido al salir de bodega).
-    // Disminuimos el costoComprometido en la caché (presupuesto_partidas) e 
-    // insertamos una entrada negativa de COMPROMETIDO en el Cost Ledger.
+    // ── LIBERACIÓN DE COMPROMISO + INCURRIDO (Pasos 3-4, 2026-08-13 / 2026-09-30) ──
+    //
+    // Al recibir el material ocurren DOS movimientos contables simultáneos:
+    //
+    //   1. LIBERAR COMPROMISO: el dinero deja de estar "comprometido en el aire"
+    //      (entrada negativa de COMPROMETIDO en el Cost Ledger y decremento en el
+    //      rollup legacy de la partida).
+    //
+    //   2. REGISTRAR INCURRIDO: en construcción, la recepción en obra ES el evento
+    //      de consumo — el material comprado llega al sitio y se incorpora a la
+    //      partida. El costo se reconoce aquí, no al salir de bodega (SALIDA solo
+    //      registra movimiento físico si el material se redistribuye). Esto evita
+    //      el hueco que existía antes: materiales recibidos pero nunca formalmente
+    //      "sacados" de bodega aparecían con costo $0 en la partida.
+    //
+    // Ambos movimientos van en el MISMO batch atómico: si uno falla, ninguno se
+    // escribe, y la idempotencyKey de cada uno impide duplicados en reintentos.
     const enOC = porId.get(itemRec.itemOCId);
     if (enOC && enOC.partidaId && enOC.precioUnitario) {
       const { CostEntryType, CostEntryCategory, CostEntryOriginType } = await import("@/lib/finance/domain/enums/CostLedgerTypes");
       const { IdempotencyKey } = await import("@/lib/finance/domain/value-objects/IdempotencyKey");
 
-      const montoLiberado = Math.round(
+      const montoRecibido = Math.round(
         itemRec.cantidadRecibida * enOC.precioUnitario * (1 - (enOC.descuento || 0) / 100)
       );
 
-      if (montoLiberado > 0) {
+      if (montoRecibido > 0) {
         const orgId = ocData.organizationId;
         if (orgId) {
-          const idKey = IdempotencyKey.build({
+          // ── Paso 3: Liberar COMPROMETIDO (signo=-1) ───────────────────────
+          const idKeyComp = IdempotencyKey.build({
             origenTipo: CostEntryOriginType.RECEPCION,
             origenId: movId,
             tipo: CostEntryType.COMPROMETIDO,
@@ -469,20 +482,20 @@ export async function procesarRecepcionOCAction(
             categoria: CostEntryCategory.MATERIALES,
           });
 
-          const ledgerRef = adminDb()
+          const ledgerRefComp = adminDb()
             .collection("organizaciones")
             .doc(orgId)
             .collection("cost_ledger")
-            .doc(idKey.value);
+            .doc(idKeyComp.value);
 
-          batch.set(ledgerRef, {
-            id: ledgerRef.id,
+          batch.set(ledgerRefComp, {
+            id: ledgerRefComp.id,
             orgId,
             obraId: proyectoId,
             partidaId: enOC.partidaId,
             tipo: CostEntryType.COMPROMETIDO,
             categoria: CostEntryCategory.MATERIALES,
-            monto: montoLiberado,
+            monto: montoRecibido,
             moneda: "CLP",
             signo: -1, // Libera compromiso
             origenTipo: CostEntryOriginType.RECEPCION,
@@ -491,13 +504,53 @@ export async function procesarRecepcionOCAction(
             fecha: new Date().toISOString().split("T")[0],
             creadoEn: FieldValue.serverTimestamp(),
             creadoPor: responsableUid,
-            idempotencyKey: idKey.value,
+            idempotencyKey: idKeyComp.value,
+          });
+
+          // ── Paso 4: Registrar INCURRIDO (signo=+1) ────────────────────────
+          // En construcción, recepción en obra = costo incurrido. El material
+          // se incorpora a la partida del presupuesto al ser recibido.
+          const idKeyInc = IdempotencyKey.build({
+            origenTipo: CostEntryOriginType.RECEPCION,
+            origenId: movId,
+            tipo: CostEntryType.INCURRIDO,
+            obraId: proyectoId,
+            partidaId: enOC.partidaId,
+            categoria: CostEntryCategory.MATERIALES,
+          });
+
+          const ledgerRefInc = adminDb()
+            .collection("organizaciones")
+            .doc(orgId)
+            .collection("cost_ledger")
+            .doc(idKeyInc.value);
+
+          batch.set(ledgerRefInc, {
+            id: ledgerRefInc.id,
+            orgId,
+            obraId: proyectoId,
+            partidaId: enOC.partidaId,
+            tipo: CostEntryType.INCURRIDO,
+            categoria: CostEntryCategory.MATERIALES,
+            monto: montoRecibido,
+            moneda: "CLP",
+            signo: 1,
+            origenTipo: CostEntryOriginType.RECEPCION,
+            origenId: movId,
+            origenNumero: ocNumero,
+            fecha: new Date().toISOString().split("T")[0],
+            creadoEn: FieldValue.serverTimestamp(),
+            creadoPor: responsableUid,
+            idempotencyKey: idKeyInc.value,
           });
         }
 
+        // Rollup Legacy: liberar compromiso + registrar incurrido
         const partidaRef = adminDb().collection("proyectos").doc(proyectoId).collection("presupuesto_partidas").doc(enOC.partidaId);
         batch.update(partidaRef, {
-          costoComprometido: FieldValue.increment(-montoLiberado),
+          costoComprometido: FieldValue.increment(-montoRecibido),
+          costoIncurridoMateriales: FieldValue.increment(montoRecibido),
+          costoIncurridoTotal: FieldValue.increment(montoRecibido),
           actualizadoEn: FieldValue.serverTimestamp(),
         });
       }
@@ -531,4 +584,87 @@ export async function procesarRecepcionOCAction(
   });
 
   await batch.commit();
+
+  // ── AUTO-CREAR CUENTA POR PAGAR (CxP) — 2026-09-30 ────────────────────────
+  //
+  // Al recibir materiales, la empresa contrae una obligación de pago con el
+  // proveedor. Antes, este pasivo solo existía si alguien lo digitaba a mano en
+  // Finanzas → Facturación, lo que casi nunca ocurría antes de que llegara la
+  // factura real: las cuentas por pagar estaban sistemáticamente sub-reportadas
+  // y la proyección de flujo de caja no veía la deuda hasta que era tarde.
+  //
+  // Ahora se genera automáticamente una factura recibida "provisoria" en
+  // `finanzas_facturacion` con el monto de lo efectivamente recibido (no de
+  // toda la OC — puede ser una recepción parcial), vinculada a la OC vía
+  // `ocId`. Cuando llegue la factura real del proveedor, el usuario la
+  // reconcilia contra esta entrada (o la reemplaza); el punto es que la deuda
+  // existe en el sistema desde el momento en que se recibe el material, no
+  // desde que llega el papel.
+  //
+  // Se escribe DESPUÉS del batch.commit() y no DENTRO del batch porque:
+  //   - La colección `finanzas_facturacion` es a nivel de organización (flat
+  //     tenancy), no de proyecto, y mezclar escrituras cross-collection en un
+  //     batch admin puede causar conflictos de contención en Firestore
+  //   - Si falla la creación de la CxP, la recepción ya quedó registrada
+  //     correctamente; la CxP faltante es un error menor recuperable, no una
+  //     inconsistencia de inventario
+  try {
+    const orgId = ocData.organizationId as string | undefined;
+    if (orgId) {
+      // Calcular monto de lo recibido en ESTA recepción (no de toda la OC)
+      let montoRecepcion = 0;
+      for (const itemRec of items) {
+        if (itemRec.cantidadRecibida <= 0) continue;
+        const enOC = porId.get(itemRec.itemOCId);
+        if (enOC && enOC.precioUnitario) {
+          montoRecepcion += Math.round(
+            itemRec.cantidadRecibida * enOC.precioUnitario * (1 - (enOC.descuento || 0) / 100),
+          );
+        }
+      }
+
+      if (montoRecepcion > 0) {
+        const hoy = new Date().toISOString().split("T")[0];
+
+        // Calcular fecha de vencimiento según condiciones de pago de la OC
+        const diasVencimiento = parsearDiasVencimiento(ocData.condicionesPago);
+        const fVenc = new Date();
+        fVenc.setDate(fVenc.getDate() + diasVencimiento);
+        const vencimientoISO = fVenc.toISOString().split("T")[0];
+
+        const iva = Math.round(montoRecepcion * 0.19);
+
+        await adminDb().collection("finanzas_facturacion").add({
+          organizationId: orgId,
+          numeroFactura: `REC-${ocNumero}-${hoy.replace(/-/g, "")}`,
+          entidad: ocData.proveedorNombre || "Proveedor",
+          tipo: "Recibida (Compra)",
+          monto: montoRecepcion + iva,
+          fechaEmision: hoy,
+          fechaVencimiento: vencimientoISO,
+          estado: "Pendiente",
+          ocId,
+          creadoEn: FieldValue.serverTimestamp(),
+        });
+      }
+    }
+  } catch (err) {
+    // No lanzar: la recepción ya se completó exitosamente. La CxP faltante
+    // se puede crear manualmente o se detectará en la conciliación.
+    console.error("[procesarRecepcionOCAction] Error creando CxP automática:", err);
+  }
+}
+
+/**
+ * Extrae los días de vencimiento de las condiciones de pago de una OC.
+ * Soporta formatos comunes: "30 días", "contado", "60 días", "contra entrega".
+ * Si no puede parsear, asume 30 días (estándar en construcción chilena).
+ */
+function parsearDiasVencimiento(condiciones?: string): number {
+  if (!condiciones) return 30;
+  const lower = condiciones.toLowerCase().trim();
+  if (lower === "contado" || lower === "contra entrega" || lower === "al contado") return 0;
+  const match = lower.match(/(\d+)\s*d[ií]as?/);
+  if (match) return parseInt(match[1], 10);
+  return 30;
 }

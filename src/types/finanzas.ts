@@ -116,6 +116,132 @@ export interface EstadoDePago {
   _ts?: unknown;
 }
 
+// ── Notas de Crédito y Débito ────────────────────────────────────────────────
+//
+// Documentos tributarios electrónicos (DTE) que corrigen o modifican una
+// factura ya emitida. Regulados por el SII (Res. Ex. 61/2017):
+//
+//   - Nota de Crédito (tipo 61): anula total o parcialmente una factura.
+//     Genera un contra-asiento en el Libro de Ventas/Compras y reduce la
+//     obligación IVA del periodo.
+//
+//   - Nota de Débito (tipo 56): recarga una factura (cobros adicionales,
+//     diferencias de precio). Genera un asiento positivo.
+//
+// Ambas DEBEN referenciar la factura original por folio y fecha. Sin esa
+// referencia, el SII rechaza la declaración del F29.
+
+export type TipoNotaDTE = "nota_credito" | "nota_debito";
+
+/**
+ * Motivo legal de la corrección. Corresponde a los códigos del SII para el
+ * campo "Tipo de documento de referencia" en el DTE electrónico.
+ */
+export type MotivoNotaCredito =
+  /** Anulación total de la factura (la más frecuente) */
+  | "anulacion_total"
+  /** Corrección de monto (diferencia de precio, descuento posterior) */
+  | "correccion_monto"
+  /** Devolución de mercadería (parcial o total) */
+  | "devolucion"
+  /** Corrección de texto (RUT, razón social, giro — no afecta monto) */
+  | "correccion_texto";
+
+export type MotivoNotaDebito =
+  /** Cobro adicional por diferencia de precio */
+  | "diferencia_precio"
+  /** Intereses por mora */
+  | "intereses_mora"
+  /** Corrección de monto previamente rebajado de más */
+  | "correccion_rebaja";
+
+export interface NotaDTE {
+  id: string;
+  organizationId: string;
+
+  // Clasificación
+  tipo: TipoNotaDTE;
+  motivo: MotivoNotaCredito | MotivoNotaDebito;
+
+  // Documento propio
+  folio: number | string;
+  fechaEmision: string; // ISO 8601
+
+  // Referencia a la factura original (obligatorio SII)
+  facturaReferenciaId: string; // ID en Firestore de la factura original
+  facturaReferenciaFolio: number | string;
+  facturaReferenciaFecha: string; // ISO 8601
+
+  // Montos
+  montoNeto: number;
+  montoIva: number;
+  montoTotal: number;
+
+  // Entidad (proveedor o cliente, copiado de la factura original)
+  rutEntidad: string;
+  razonSocial: string;
+
+  // Glosa obligatoria: el SII la exige y es parte de la auditoría interna
+  glosa: string;
+
+  // Estado
+  estado: "emitida" | "anulada";
+
+  // Auditoría
+  creadoPor: string; // uid
+  _ts?: unknown; // Firestore serverTimestamp
+}
+
+export type NotaDTEInput = Omit<NotaDTE, "id" | "_ts">;
+
+// ── Libro de Compras y Ventas ───────────────────────────────────────────────
+//
+// Estructura para el Libro de Compras (tipo 30 SII) y Libro de Ventas
+// (tipo 33 SII) electrónicos. Agrupa facturas y notas del periodo mensual
+// en el formato que el SII espera para el F29 y la declaración de IVA.
+//
+// NO es una colección de Firestore: se calcula al vuelo desde las facturas
+// y notas ya existentes. Es un VIEW, no una tabla.
+
+export type TipoMovimientoLibro =
+  | "factura" // DTE 33 (afecta) o 34 (exenta)
+  | "nota_credito" // DTE 61
+  | "nota_debito" // DTE 56
+  | "boleta"; // DTE 39/41
+
+export interface LineaLibro {
+  /** ID del documento origen (factura o nota) */
+  documentoId: string;
+  tipoDocumento: TipoMovimientoLibro;
+  folio: number | string;
+  fechaEmision: string;
+  rutContraparte: string;
+  razonSocial: string;
+  montoExento: number;
+  montoNeto: number;
+  montoIva: number;
+  montoTotal: number;
+  /** true si es un movimiento que resta (nota de crédito) */
+  esAnulacion: boolean;
+}
+
+export interface LibroResumen {
+  /** "compras" | "ventas" */
+  tipo: "compras" | "ventas";
+  /** Periodo mensual YYYY-MM */
+  periodo: string;
+  lineas: LineaLibro[];
+  // Totales calculados
+  totalExento: number;
+  totalNeto: number;
+  totalIva: number;
+  totalGeneral: number;
+  /** Cantidad de documentos incluidos */
+  cantidadDocumentos: number;
+}
+
+// ── F29 Resumen Tributario ──────────────────────────────────────────────────
+
 export interface F29Resumen {
   mesCorte: string; // Formato YYYY-MM
 

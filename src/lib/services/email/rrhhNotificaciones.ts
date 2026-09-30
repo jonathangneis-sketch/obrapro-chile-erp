@@ -528,3 +528,158 @@ export async function notificarSolicitudArcopResuelta(
     htmlSolicitudArcopResuelta(params),
   );
 }
+
+/* ── Finiquito ─────────────────────────────────────────────────────────────── */
+
+export interface NotificacionFiniquitoParams {
+  destinatario: string;
+  nombreTrabajador: string;
+  empresaNombre: string;
+  /** Fecha efectiva de término (Art. 162 CT). */
+  fechaTermino: string;
+  /** Causal legal aplicada (Art. 159/160/161). */
+  causalLabel: string;
+  /** Monto total del finiquito, CLP. */
+  montoTotal: number;
+  portalUrl: string;
+}
+
+function htmlFiniquito({
+  nombreTrabajador,
+  empresaNombre,
+  fechaTermino,
+  causalLabel,
+  montoTotal,
+  portalUrl,
+}: NotificacionFiniquitoParams): string {
+  const fmt = (n: number) =>
+    n.toLocaleString("es-CL", {
+      style: "currency",
+      currency: "CLP",
+      maximumFractionDigits: 0,
+    });
+  return `<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="UTF-8"/><title>Finiquito disponible — ObraPro</title></head>
+<body style="margin:0;padding:0;background:#F4F6F9;font-family:'Inter',Arial,sans-serif;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#F4F6F9;padding:40px 0;">
+  <tr><td align="center">
+    <table width="560" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08);">
+      <tr><td style="background:#0F2A4A;padding:28px 36px;">
+        <span style="font-size:20px;font-weight:700;color:#fff;">ObraPro</span>
+        <span style="font-size:12px;color:#8EB4E8;margin-left:8px;">Centro de RRHH</span>
+      </td></tr>
+      <tr><td style="padding:36px;">
+        <p style="margin:0 0 8px;font-size:13px;color:#6B7280;text-transform:uppercase;letter-spacing:.8px;font-weight:600;">Finiquito disponible</p>
+        <h1 style="margin:0 0 20px;font-size:22px;font-weight:700;color:#111827;">Hola, ${nombreTrabajador}</h1>
+        <p style="margin:0 0 16px;font-size:14px;color:#4B5563;line-height:1.6;"><strong>${empresaNombre}</strong> ha generado tu finiquito laboral. Revisa los detalles y firma electrónicamente en el portal.</p>
+        <div style="background:#FEF2F2;border:1px solid #EF4444;border-radius:8px;padding:16px;margin-bottom:24px;">
+          <table width="100%" cellpadding="0" cellspacing="0">
+            <tr><td style="font-size:13px;color:#B91C1C;font-weight:600;">Fecha de término:</td><td style="font-size:13px;color:#991B1B;text-align:right;font-weight:700;">${fechaTermino}</td></tr>
+            <tr><td style="font-size:13px;color:#B91C1C;font-weight:600;padding-top:8px;">Causal:</td><td style="font-size:13px;color:#991B1B;text-align:right;font-weight:700;padding-top:8px;">${causalLabel}</td></tr>
+            <tr><td style="font-size:13px;color:#B91C1C;font-weight:600;padding-top:8px;">Monto total:</td><td style="font-size:13px;color:#991B1B;text-align:right;font-weight:700;padding-top:8px;">${fmt(montoTotal)}</td></tr>
+          </table>
+        </div>
+        <p style="margin:0 0 16px;font-size:13px;color:#6B7280;line-height:1.5;">Tienes derecho a ser asesorado por un ministro de fe (notario, inspector del trabajo, o delegado sindical) antes de firmar. El finiquito debe ser ratificado dentro de los 10 días hábiles siguientes a la fecha de término (Art. 177 CT).</p>
+        <table cellpadding="0" cellspacing="0"><tr><td style="border-radius:8px;background:#15448C;">
+          <a href="${portalUrl}" style="display:inline-block;padding:13px 28px;font-size:14px;font-weight:700;color:#fff;text-decoration:none;">Ver mi finiquito →</a>
+        </td></tr></table>
+      </td></tr>
+      <tr><td style="background:#F9FAFB;border-top:1px solid #E5E7EB;padding:20px 36px;">
+        <p style="margin:0;font-size:11px;color:#9CA3AF;">ObraPro Chile · Sistema de Recursos Humanos</p>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body></html>`;
+}
+
+/**
+ * Notifica al trabajador que su finiquito está disponible para revisión y
+ * firma electrónica en el portal. Se dispara al generar el finiquito.
+ *
+ * Referencia legal: Art. 177 del Código del Trabajo — el finiquito debe ser
+ * ratificado ante un ministro de fe dentro de 10 días hábiles.
+ */
+export async function notificarFiniquito(
+  params: NotificacionFiniquitoParams,
+): Promise<EmailResult> {
+  return enviar(
+    params.destinatario,
+    `Tu finiquito laboral está disponible — ${params.empresaNombre}`,
+    htmlFiniquito(params),
+  );
+}
+
+/* ── Contrato nuevo ──────────────────────────────────────────────────────── */
+
+export interface NotificacionContratoParams {
+  destinatario: string;
+  nombreTrabajador: string;
+  empresaNombre: string;
+  tipoContrato: string;
+  cargo: string;
+  fechaInicio: string;
+  portalUrl: string;
+}
+
+function htmlContratoCreado({
+  nombreTrabajador,
+  empresaNombre,
+  tipoContrato,
+  cargo,
+  fechaInicio,
+  portalUrl,
+}: NotificacionContratoParams): string {
+  return `<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="UTF-8"/><title>Contrato de trabajo — ObraPro</title></head>
+<body style="margin:0;padding:0;background:#F4F6F9;font-family:'Inter',Arial,sans-serif;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#F4F6F9;padding:40px 0;">
+  <tr><td align="center">
+    <table width="560" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08);">
+      <tr><td style="background:#0F2A4A;padding:28px 36px;">
+        <span style="font-size:20px;font-weight:700;color:#fff;">ObraPro</span>
+        <span style="font-size:12px;color:#8EB4E8;margin-left:8px;">Centro de RRHH</span>
+      </td></tr>
+      <tr><td style="padding:36px;">
+        <p style="margin:0 0 8px;font-size:13px;color:#6B7280;text-transform:uppercase;letter-spacing:.8px;font-weight:600;">Contrato de trabajo</p>
+        <h1 style="margin:0 0 20px;font-size:22px;font-weight:700;color:#111827;">Bienvenido/a, ${nombreTrabajador}</h1>
+        <p style="margin:0 0 16px;font-size:14px;color:#4B5563;line-height:1.6;"><strong>${empresaNombre}</strong> ha generado tu contrato de trabajo. Revísalo y fírmalo electrónicamente en el portal.</p>
+        <div style="background:#EFF6FF;border:1px solid #3B82F6;border-radius:8px;padding:16px;margin-bottom:24px;">
+          <table width="100%" cellpadding="0" cellspacing="0">
+            <tr><td style="font-size:13px;color:#1D4ED8;font-weight:600;">Tipo de contrato:</td><td style="font-size:13px;color:#1E40AF;text-align:right;font-weight:700;">${tipoContrato}</td></tr>
+            <tr><td style="font-size:13px;color:#1D4ED8;font-weight:600;padding-top:8px;">Cargo:</td><td style="font-size:13px;color:#1E40AF;text-align:right;font-weight:700;padding-top:8px;">${cargo}</td></tr>
+            <tr><td style="font-size:13px;color:#1D4ED8;font-weight:600;padding-top:8px;">Inicio:</td><td style="font-size:13px;color:#1E40AF;text-align:right;font-weight:700;padding-top:8px;">${fechaInicio}</td></tr>
+          </table>
+        </div>
+        <p style="margin:0 0 16px;font-size:13px;color:#6B7280;line-height:1.5;">De acuerdo al Art. 9 del Código del Trabajo, el contrato debe ser firmado dentro de los primeros 15 días de incorporación (5 días para contratos por obra o faena).</p>
+        <table cellpadding="0" cellspacing="0"><tr><td style="border-radius:8px;background:#15448C;">
+          <a href="${portalUrl}" style="display:inline-block;padding:13px 28px;font-size:14px;font-weight:700;color:#fff;text-decoration:none;">Revisar y firmar contrato →</a>
+        </td></tr></table>
+      </td></tr>
+      <tr><td style="background:#F9FAFB;border-top:1px solid #E5E7EB;padding:20px 36px;">
+        <p style="margin:0;font-size:11px;color:#9CA3AF;">ObraPro Chile · Sistema de Recursos Humanos</p>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body></html>`;
+}
+
+/**
+ * Notifica al trabajador que su contrato de trabajo ha sido generado y
+ * está disponible para firma electrónica en el portal.
+ *
+ * Referencia legal: Art. 9 del Código del Trabajo — el contrato debe
+ * firmarse dentro de 15 días (5 para contratos por obra/faena).
+ */
+export async function notificarContratoCreado(
+  params: NotificacionContratoParams,
+): Promise<EmailResult> {
+  return enviar(
+    params.destinatario,
+    `Tu contrato de trabajo en ${params.empresaNombre} está listo para firmar`,
+    htmlContratoCreado(params),
+  );
+}
