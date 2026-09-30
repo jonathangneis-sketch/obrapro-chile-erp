@@ -27,8 +27,8 @@
 > Revisado de nuevo el 2026-09-10 contra el filesystem: desde agosto se
 > crearon de verdad `construccion/` y `perfil/` (la nota de arriba las daba por
 > inexistentes, hoy existen), y faltaban en la lista `apu/`, `catalogo/` y
-> `licitaciones-estudios/`. Corregido arriba. Total real hoy: 153 páginas de
-> dashboard y 79 rutas de API.
+> `licitaciones-estudios/`. Corregido arriba. Total real hoy (30-sep-2026): 142 páginas de
+> dashboard y 94 rutas de API.
 
 ```
 src/
@@ -41,11 +41,11 @@ src/
 │   │   ├── billing/            # Suscripción y facturación (Flow)
 │   │   ├── catalogo/           # Catálogo de partidas
 │   │   ├── configuracion/      # Equipo, roles, parámetros maestros
-│   │   ├── construccion/       # Parte diario de obra
+│   │   ├── construccion/       # (sin enlaces: parte diario vive en proyectos/[id]; pendiente de borrar)
 │   │   ├── crm/                # Clientes, pipeline comercial
 │   │   ├── empresa/            # Legal y societario
 │   │   ├── finanzas/           # Cuentas por pagar/cobrar, flujo de caja
-│   │   ├── ia/                 # Asistente IA (chat, BI, biblioteca)
+│   │   ├── ia/                 # BI (la raíz redirige a reportes/dashboard; chat y biblioteca se retiraron)
 │   │   ├── licitacion/         # Licitaciones
 │   │   ├── licitaciones-estudios/  # Licitaciones y estudios (ruta del menú)
 │   │   ├── perfil/             # Mi cuenta

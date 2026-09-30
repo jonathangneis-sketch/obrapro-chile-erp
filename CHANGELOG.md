@@ -60,6 +60,40 @@ antes de fijar versión (corresponde `0.12.0`).
 - Eliminados `FinanceModuleCard` (sin uso) y la página "Control Center"
   (marcador "Próximamente" expuesto).
 
+**Navegación y rutas (auditoría de cierre, sep-2026)**
+- Rutas muertas y cascarones reconectados a pantallas reales o eliminados:
+  `ia` → Reportes, `crm/clientes|embudo` → Pipeline, `crm/cotizaciones` →
+  Propuestas. Sin pantallas "Próximamente" ni 404 en el menú. CRM, Licitaciones
+  y Centro de Abastecimiento vuelven a mostrarse en el menú.
+- Retiradas las acciones y APIs de maqueta (`/api/email/enviar`,
+  `/api/ia/sugerir-partidas` responden 501 explícito) y los toasts que
+  simulaban éxito; `alert()` reemplazado por notificaciones.
+
+**Correcciones de datos / servidor** (causa raíz: repositorios con SDK de
+cliente invocados desde el servidor, o colecciones sin regla en Firestore)
+- CRM: propuestas y cotizaciones sin reglas de Firestore (se denegaban todas);
+  lectura normalizada de las dos formas históricas de propuesta y editor manual
+  de ítems. **Requiere desplegar `firestore.rules`.**
+- CPHS (comités paritarios) usaba `organizacionId` y no tenía regla; cierre de
+  periodos de RRHH tampoco estaba autorizado.
+- APU y maestro de recursos: `/api/apus` y `/api/resources` usan Admin SDK
+  (antes fallaban sin sesión); el servidor calcula `costoDirecto` y el índice
+  `recursosIds` al crear un APU.
+- RRHH: PDF/generación/aviso de contratos y finiquitos por Admin SDK.
+- Ley Karin: consulta pública de estado por Admin SDK con código aleatorio.
+- Creación de proyecto desde el cliente (la acción de servidor fallaba).
+
+**Diseño**
+- 185 archivos del dashboard migrados de colores Tailwind estáticos a tokens
+  del design system (`--bg-*`, `--text-*`, `--status-*`). Las páginas públicas
+  (landing, auth) conservan su paleta propia a propósito.
+
+**Pendiente (manual)**
+- Borrar código sin enlaces: `dashboard/construccion`, `proyectos/gantt-demo`,
+  `proyectos/[id]/compras`, `components/abastecimiento/PanelAbastecimientoProyecto.tsx`,
+  `src/app/(finanzas)`, `src/components/finance`.
+- Emisión al SII de NC/ND (hoy solo se registran).
+
 ---
 
 ## [0.11.0] — 2026-09-20
