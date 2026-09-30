@@ -50,4 +50,5 @@ export const PERMISSIONS: Record<string, RolObrasPro[]> = {
     "ITO",
   ],
   ia: ["SUPER_ADMIN", "ADMIN", "GERENTE_PROYECTO", "PRESUPUESTADOR"],
+  licitaciones: ["SUPER_ADMIN", "ADMIN", "GERENTE_PROYECTO", "PRESUPUESTADOR"],
 };

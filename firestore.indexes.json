@@ -201,6 +201,14 @@
         { "fieldPath": "partidaId", "order": "ASCENDING" },
         { "fieldPath": "fecha",     "order": "DESCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "crm_propuestas",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "organizationId", "order": "ASCENDING" },
+        { "fieldPath": "creadoEn", "order": "DESCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []
