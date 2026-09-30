@@ -80,7 +80,7 @@ export function PremiumModuleCard({ title, icon, links }: PremiumModuleCardProps
               <div className="flex items-center gap-3 shrink-0 ml-2">
                 {link.badge && (
                   <span 
-                    className="px-2 py-0.5 text-[9px] font-mono font-black uppercase tracking-widest transition-colors duration-200 group-hover/link:bg-[#F97316] group-hover/link:border-[#F97316] group-hover/link:text-white shrink-0"
+                    className="px-2 py-0.5 text-[9px] font-mono font-black uppercase tracking-widest transition-colors duration-200 group-hover/link:bg-[var(--primary)] group-hover/link:border-[var(--primary)] group-hover/link:text-[var(--bg-surface)] shrink-0"
                     style={{
                       background: "var(--bg-elevated)",
                       border: "1px solid var(--border-default)",
@@ -129,7 +129,7 @@ export function PremiumModuleCard({ title, icon, links }: PremiumModuleCardProps
                 href={link.href} 
                 className={cn(
                   commonClasses, 
-                  "hover:!bg-[#050505] hover:!text-white dark:hover:!bg-white dark:hover:!text-[#050505]"
+                  "hover:!bg-[var(--text-primary)] hover:!text-[var(--bg-surface)]"
                 )}
                 style={{ 
                   borderColor: "var(--border-default)",
@@ -146,7 +146,7 @@ export function PremiumModuleCard({ title, icon, links }: PremiumModuleCardProps
               key={i} 
               className={cn(
                 commonClasses, 
-                "hover:!bg-[#050505] hover:!text-white dark:hover:!bg-white dark:hover:!text-[#050505]"
+                "hover:!bg-[var(--text-primary)] hover:!text-[var(--bg-surface)]"
               )} 
               onClick={link.onClick}
               style={{ 

@@ -159,6 +159,14 @@ export interface NotaDTE {
   id: string;
   organizationId: string;
 
+  /**
+   * Libro al que pertenece: `"compras"` si corrige una factura recibida (la NC
+   * reduce el crédito fiscal), `"ventas"` si corrige una emitida (reduce el
+   * débito). Se deriva de la factura referenciada al crear la nota; sin este
+   * dato una NC de compra aparecería también en el Libro de Ventas.
+   */
+  ambito: "compras" | "ventas";
+
   // Clasificación
   tipo: TipoNotaDTE;
   motivo: MotivoNotaCredito | MotivoNotaDebito;

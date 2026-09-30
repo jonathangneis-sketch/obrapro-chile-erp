@@ -84,6 +84,7 @@ const MODULO_POR_COLECCION: Record<string, ModuloPlan> = {
   finanzas_movimientos_bancarios: "finanzas",
   finanzas_presupuestos: "finanzas",
   cuentas_por_cobrar: "finanzas",
+  finanzas_notas_dte: "finanzas",
   // Abastecimiento
   ordenes_compra: "abastecimiento",
   solicitudes_materiales: "abastecimiento",

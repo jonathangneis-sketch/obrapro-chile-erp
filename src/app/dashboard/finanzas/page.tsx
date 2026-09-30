@@ -1,85 +1,221 @@
 "use client";
 
-import React from "react";
-import { 
-  FileText, 
-  DollarSign, 
-  CreditCard, 
-  Building2, 
-  PieChart, 
-  LineChart, 
-  Wallet, 
-  LayoutDashboard,
-  CheckSquare,
-  Activity,
-  ArrowRightLeft
+import React, { useEffect, useState } from "react";
+import {
+  FileText,
+  DollarSign,
+  CreditCard,
+  Building2,
+  PieChart,
+  LineChart,
+  Wallet,
+  BookOpen,
+  FileMinus2,
+  AlertOctagon,
+  Receipt,
 } from "lucide-react";
 import { PremiumModuleCard } from "@/components/ui/PremiumModuleCard";
 import { FinanzasAlertsPanel } from "@/components/finanzas/FinanzasAlertsPanel";
+import { useAuth } from "@/contexts/AuthContext";
+import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
+import type { FacturaFinanzas } from "@/lib/repositories/FinanzasRepository";
+
+const fmt = (n: number) =>
+  new Intl.NumberFormat("es-CL", {
+    style: "currency",
+    currency: "CLP",
+    maximumFractionDigits: 0,
+  }).format(n);
+
+interface ResumenHub {
+  pendientesCobro: number;
+  pendientesPago: number;
+  vencidas: number;
+  montoVencido: number;
+}
+
+const RESUMEN_VACIO: ResumenHub = {
+  pendientesCobro: 0,
+  pendientesPago: 0,
+  vencidas: 0,
+  montoVencido: 0,
+};
+
+function calcularResumen(facturas: FacturaFinanzas[]): ResumenHub {
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+  const r = { ...RESUMEN_VACIO };
+  for (const f of facturas) {
+    if (f.estado !== "Pendiente") continue;
+    if (f.tipo.toLowerCase().startsWith("emitida")) r.pendientesCobro += 1;
+    else r.pendientesPago += 1;
+    const venc = new Date(f.fechaVencimiento);
+    venc.setHours(0, 0, 0, 0);
+    if (!isNaN(venc.getTime()) && venc < hoy) {
+      r.vencidas += 1;
+      r.montoVencido += f.monto;
+    }
+  }
+  return r;
+}
 
 export default function FinanzasHubPage() {
+  const { sesion, isAnonymous, loading: authLoading } = useAuth();
+  const [resumen, setResumen] = useState<ResumenHub>(RESUMEN_VACIO);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (isAnonymous || !sesion?.organizationId) {
+      setLoading(false);
+      return;
+    }
+    let cancelado = false;
+    finanzasApplicationService
+      .listarFacturas(sesion.organizationId)
+      .then((docs) => {
+        if (!cancelado) setResumen(calcularResumen(docs));
+      })
+      .catch((e: unknown) => console.error("[FinanzasHub]", e))
+      .finally(() => {
+        if (!cancelado) setLoading(false);
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [sesion?.organizationId, authLoading, isAnonymous]);
+
+  const val = (n: number) => (loading ? "--" : String(n));
+
   return (
-    <div className="flex flex-col p-6 lg:p-8 bg-[var(--bg-surface)] min-h-[100dvh]">
+    <div
+      className="flex flex-col p-6 lg:p-8 min-h-[100dvh]"
+      style={{ background: "var(--bg-surface)" }}
+    >
       <div className="max-w-[1400px] mx-auto w-full space-y-8">
         {/* ── ROW 1: Header ── */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[var(--text-primary)] pb-6">
+        <div
+          className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6"
+          style={{ borderBottom: "1px solid var(--text-primary)" }}
+        >
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-gray-100 border border-[var(--text-primary)] mb-4">
-              <span className="w-2 h-2 bg-blue-500" />
-              <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--text-primary)]">
+            <div
+              className="inline-flex items-center gap-2 px-3 py-1 mb-4"
+              style={{
+                background: "var(--bg-elevated)",
+                border: "1px solid var(--text-primary)",
+              }}
+            >
+              <span className="w-2 h-2" style={{ background: "var(--primary)" }} />
+              <p
+                className="text-[10px] font-mono font-bold uppercase tracking-widest"
+                style={{ color: "var(--text-primary)" }}
+              >
                 Centro de Operaciones
               </p>
             </div>
-            
-            <h1 className="text-4xl md:text-5xl font-mono font-black text-[var(--text-primary)] uppercase tracking-tight">
+
+            <h1
+              className="text-4xl md:text-5xl font-mono font-black uppercase tracking-tight"
+              style={{ color: "var(--text-primary)" }}
+            >
               Dirección de Finanzas
             </h1>
-            <p className="text-sm font-mono text-[var(--text-primary)] mt-4 max-w-2xl leading-relaxed">
-              Control estructural de la salud financiera de la empresa. Facturación, cuentas por cobrar, presupuestos, proyecciones y consolidación tributaria unificados en una sola vista de alto rendimiento.
+            <p
+              className="text-sm font-mono mt-4 max-w-2xl leading-relaxed"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Facturación, cuentas por cobrar y pagar, notas de crédito y débito,
+              libros de compras y ventas, presupuestos, flujo de caja y
+              consolidación tributaria en una sola vista.
             </p>
           </div>
         </div>
 
-        {/* ── ROW 2: Métricas (KPIs) ── */}
+        {/* ── ROW 2: Métricas (datos reales de facturación) ── */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          
-          {/* Módulos Activos / Estado */}
-          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex items-center justify-between group hover:bg-[var(--ink)] transition-colors duration-300">
+          <div
+            className="p-6 flex items-center justify-between"
+            style={{
+              background: "var(--bg-surface)",
+              border: "1px solid var(--text-primary)",
+            }}
+          >
             <div className="flex flex-col gap-2">
-              <span className="text-[10px] font-mono font-black text-gray-500 uppercase tracking-widest flex items-center gap-2 group-hover:text-gray-400">
-                <LayoutDashboard size={14} /> Módulos Activos
+              <span
+                className="text-[10px] font-mono font-black uppercase tracking-widest flex items-center gap-2"
+                style={{ color: "var(--text-muted)" }}
+              >
+                <Receipt size={14} /> Por cobrar
               </span>
-              <div className="text-4xl font-mono font-black text-[var(--text-primary)] group-hover:text-white">
-                8<span className="text-lg text-gray-500">/8</span>
+              <div
+                className="text-4xl font-mono font-black"
+                style={{ color: "var(--text-primary)" }}
+              >
+                {val(resumen.pendientesCobro)}
+                <span className="text-lg" style={{ color: "var(--text-muted)" }}>
+                  {" "}
+                  fact.
+                </span>
               </div>
             </div>
-            <div className="flex flex-col items-end gap-2 text-right">
-              <span className="text-[10px] font-mono font-black text-gray-500 uppercase tracking-widest group-hover:text-gray-400">
-                Estado
-              </span>
-              <div className="inline-flex items-center gap-2 px-2 py-1 bg-gray-100 border border-[var(--text-primary)] text-[10px] font-mono font-bold text-[var(--text-primary)] group-hover:bg-[var(--primary)] group-hover:border-[var(--primary)] group-hover:text-white transition-colors">
-                <span className="w-1.5 h-1.5 bg-emerald-500 animate-pulse" /> Operativo
-              </div>
-            </div>
+            <span
+              className="text-[10px] font-mono font-bold uppercase tracking-widest"
+              style={{ color: "var(--text-muted)" }}
+            >
+              Emitidas pendientes
+            </span>
           </div>
 
-          {/* Cumplimiento Tributario */}
-          <div className="bg-[var(--bg-surface)] border border-[var(--text-primary)] p-6 flex flex-col justify-center gap-2 group hover:bg-[var(--ink)] transition-colors duration-300">
-            <span className="text-[10px] font-mono font-black text-gray-500 uppercase tracking-widest group-hover:text-gray-400">Cumplimiento Fiscal</span>
-            <div className="inline-flex items-center gap-2 px-3 py-2 bg-gray-100 border border-[var(--text-primary)] text-xs font-mono font-bold text-[var(--text-primary)] group-hover:bg-[var(--bg-surface)] group-hover:text-[var(--text-primary)] transition-colors w-fit">
-              <CheckSquare size={14} /> F29 Declarado
-            </div>
-          </div>
-          
-          {/* Alertas */}
-          <div className="bg-[var(--ink)] border border-[var(--text-primary)] p-6 flex items-center gap-6">
-            <div className="text-5xl font-mono font-black text-white">2</div>
-            <div className="flex flex-col">
-              <span className="text-[11px] font-mono font-bold text-gray-300 uppercase tracking-wider">
-                Pagos
+          <div
+            className="p-6 flex items-center justify-between"
+            style={{
+              background: "var(--bg-surface)",
+              border: "1px solid var(--text-primary)",
+            }}
+          >
+            <div className="flex flex-col gap-2">
+              <span
+                className="text-[10px] font-mono font-black uppercase tracking-widest flex items-center gap-2"
+                style={{ color: "var(--text-muted)" }}
+              >
+                <CreditCard size={14} /> Por pagar
               </span>
-              <span className="text-[11px] font-mono text-gray-500 uppercase tracking-wider">
-                Pendientes
+              <div
+                className="text-4xl font-mono font-black"
+                style={{ color: "var(--text-primary)" }}
+              >
+                {val(resumen.pendientesPago)}
+                <span className="text-lg" style={{ color: "var(--text-muted)" }}>
+                  {" "}
+                  fact.
+                </span>
+              </div>
+            </div>
+            <span
+              className="text-[10px] font-mono font-bold uppercase tracking-widest"
+              style={{ color: "var(--text-muted)" }}
+            >
+              Recibidas pendientes
+            </span>
+          </div>
+
+          {/* Tarjeta invertida: texto/fondo intercambiados para funcionar en todos los temas */}
+          <div
+            className="p-6 flex items-center gap-6"
+            style={{
+              background: "var(--text-primary)",
+              border: "1px solid var(--text-primary)",
+              color: "var(--bg-surface)",
+            }}
+          >
+            <div className="text-5xl font-mono font-black">{val(resumen.vencidas)}</div>
+            <div className="flex flex-col gap-1">
+              <span className="text-[11px] font-mono font-bold uppercase tracking-wider flex items-center gap-1">
+                <AlertOctagon size={12} /> Vencidas
+              </span>
+              <span className="text-[11px] font-mono uppercase tracking-wider opacity-70">
+                {loading ? "--" : fmt(resumen.montoVencido)}
               </span>
             </div>
           </div>
@@ -87,17 +223,16 @@ export default function FinanzasHubPage() {
 
         {/* ── ROW 3: Módulos del Sistema ── */}
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
-          
           {/* Main Modules (Left Column) */}
           <div className="xl:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
-            
             <PremiumModuleCard
               title="Ingresos y Cobranza"
               icon={<DollarSign size={22} />}
               themeColor="blue"
               links={[
-                { label: "Facturación", href: "/dashboard/finanzas/facturacion", icon: <FileText size={18} />, badge: "Registro Interno" },
+                { label: "Facturación", href: "/dashboard/finanzas/facturacion", icon: <FileText size={18} />, badge: "Registro y DTE" },
                 { label: "Cuentas por Cobrar", href: "/dashboard/finanzas/cxc", icon: <DollarSign size={18} />, badge: "Gestión" },
+                { label: "Notas de Crédito / Débito", href: "/dashboard/finanzas/notas", icon: <FileMinus2 size={18} />, badge: "DTE 61 · 56" },
               ]}
             />
 
@@ -108,6 +243,7 @@ export default function FinanzasHubPage() {
               links={[
                 { label: "Cuentas por Pagar", href: "/dashboard/finanzas/cxp", icon: <CreditCard size={18} />, badge: "Ley 21.131" },
                 { label: "Tributario / F29", href: "/dashboard/finanzas/tributario", icon: <Building2 size={18} />, badge: "DL 825 · IVA" },
+                { label: "Libros de Compras y Ventas", href: "/dashboard/finanzas/libros", icon: <BookOpen size={18} />, badge: "SII" },
               ]}
             />
 
@@ -129,11 +265,16 @@ export default function FinanzasHubPage() {
                 { label: "Tesorería", href: "/dashboard/finanzas/tesoreria", icon: <Wallet size={18} />, badge: "Conciliación" },
               ]}
             />
-
           </div>
 
           {/* Alerts Panel (Right Column) */}
-          <div className="xl:col-span-1 border border-[var(--text-primary)] bg-[var(--bg-surface)] overflow-hidden">
+          <div
+            className="xl:col-span-1 overflow-hidden"
+            style={{
+              border: "1px solid var(--text-primary)",
+              background: "var(--bg-surface)",
+            }}
+          >
             <FinanzasAlertsPanel />
           </div>
         </div>

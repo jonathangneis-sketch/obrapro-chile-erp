@@ -5,6 +5,11 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
+import { organizacionRepository } from "@/lib/repositories/OrganizacionRepository";
+import { validarRUT } from "@/lib/security/rut";
+import { getOrdenesCompra } from "@/lib/repositories/abastecimientoRepository";
+import type { OrdenCompra } from "@/types/abastecimiento";
+import { IVA_DIVISOR_BRUTO } from "@/lib/kernel/constants/tributario";
 import type {
   FacturaFinanzas,
   FacturaInput,
@@ -40,6 +45,9 @@ export default function FacturacionPage() {
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [emitirDteAutomatico, setEmitirDteAutomatico] = useState(false);
+  const [rutReceptor, setRutReceptor] = useState("");
+  const [ocId, setOcId] = useState("");
+  const [ocsDisponibles, setOcsDisponibles] = useState<OrdenCompra[]>([]);
 
   const [formData, setFormData] = useState<Partial<FacturaFinanzas>>({
     numeroFactura: "",
@@ -84,6 +92,27 @@ export default function FacturacionPage() {
     void fetchData();
   }, [user, sesion]);
 
+  // OC a las que se puede asociar una factura de compra (3-way match).
+  useEffect(() => {
+    if (!showForm || formData.tipo !== "Recibida (Compra)" || !sesion?.organizationId) {
+      return;
+    }
+    let cancelado = false;
+    getOrdenesCompra(sesion.organizationId)
+      .then((ocs) => {
+        if (cancelado) return;
+        setOcsDisponibles(
+          ocs.filter((o) =>
+            ["APROBADA", "ENVIADA", "RECEPCIONADA_PARCIAL", "RECEPCIONADA"].includes(o.estado),
+          ),
+        );
+      })
+      .catch((e: unknown) => console.error("Error cargando OCs", e));
+    return () => {
+      cancelado = true;
+    };
+  }, [showForm, formData.tipo, sesion?.organizationId]);
+
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) => {
@@ -106,29 +135,67 @@ export default function FacturacionPage() {
 
     setSaving(true);
     try {
-      // VIVEZA SENIOR: Si el usuario quiere emitir un DTE automático al SII,
-      // interceptamos la creación manual, disparamos la generación del DTE
-      // (que nos devuelve un Mock XML timbrado en Dev, o real en Prod), 
-      // y adjuntamos ese XML a la Factura en base de datos.
+      // Emisión opcional de DTE al SII. Todos los datos tributarios salen del
+      // perfil real de la empresa y del formulario: NO se inventan emisor,
+      // receptor ni folio (un DTE con datos de prueba es un documento falso).
       let xmlDteAsociado = undefined;
       let pdfUrlDte = undefined;
       let numeroFactura = formData.numeroFactura;
 
       if (emitirDteAutomatico && formData.tipo === "Emitida (Venta)") {
+        const perfil = (await organizacionRepository.getPerfil(
+          sesion.organizationId,
+        )) as Record<string, unknown> | null;
+        const str = (k: string) =>
+          typeof perfil?.[k] === "string" ? (perfil[k] as string).trim() : "";
+        const faltantes = (
+          [
+            ["rut", "RUT"],
+            ["razonSocial", "razón social"],
+            ["giro", "giro"],
+            ["direccion", "dirección"],
+            ["comuna", "comuna"],
+          ] as const
+        )
+          .filter(([k]) => !str(k))
+          .map(([, label]) => label);
+        if (faltantes.length > 0) {
+          throw new Error(
+            `Completa el perfil de la empresa antes de emitir un DTE. Falta: ${faltantes.join(", ")} (Empresa → Perfil).`,
+          );
+        }
+        if (!validarRUT(str("rut"))) {
+          throw new Error("El RUT de la empresa en el perfil no es válido.");
+        }
+        if (!validarRUT(rutReceptor)) {
+          throw new Error("El RUT del cliente (receptor) no es válido.");
+        }
+        const folioNumerico = Number(formData.numeroFactura);
+        if (!Number.isInteger(folioNumerico) || folioNumerico < 1) {
+          throw new Error(
+            "Para emitir un DTE el folio debe ser un número entero positivo (el asignado por tu rango de folios CAF).",
+          );
+        }
+        const montoTotal = formData.monto ?? 0;
+        // `monto` del formulario es el TOTAL con IVA; las facturas (33) reciben
+        // precioUnitario NETO. Enviar el total como neto emitía el DTE 19% más
+        // caro que la factura registrada.
+        const netoDte = Math.round(montoTotal / IVA_DIVISOR_BRUTO);
+
         const dtePayload = {
           tipo: 33, // Factura Electrónica
-          folio: Number(formData.numeroFactura) || Math.floor(Math.random() * 1000) + 1,
+          folio: folioNumerico,
           fecha: formData.fechaEmision,
           emisor: {
-            rut: "76.123.456-7", // Debería salir del perfil de Org
-            razonSocial: "Constructora Ejemplo SpA",
-            giro: "Construcción",
-            direccion: "Av. Falsa 123",
-            comuna: "Providencia",
-            ciudad: "Santiago"
+            rut: str("rut"),
+            razonSocial: str("razonSocial"),
+            giro: str("giro"),
+            direccion: str("direccion"),
+            comuna: str("comuna"),
+            ciudad: str("region") || str("comuna"),
           },
           receptor: {
-            rut: "77.777.777-7", // Receptor Genérico para pruebas
+            rut: rutReceptor.trim(),
             razonSocial: formData.entidad,
           },
           detalle: [
@@ -136,9 +203,9 @@ export default function FacturacionPage() {
               nombre: "Servicios prestados según avance",
               cantidad: 1,
               unidad: "GL",
-              precioUnitario: formData.monto ?? 0
-            }
-          ]
+              precioUnitario: netoDte,
+            },
+          ],
         };
 
         const token = await user?.getIdToken();
@@ -175,6 +242,12 @@ export default function FacturacionPage() {
               .toISOString()
               .slice(0, 10),
           estado: (formData.estado as FacturaFinanzas["estado"]) ?? "Pendiente",
+          ...(formData.tipo === "Recibida (Compra)" && ocId
+            ? {
+                ocId,
+                ocNumero: ocsDisponibles.find((o) => o.id === ocId)?.numero,
+              }
+            : {}),
           // metadata extra inyectada si se generó DTE
           ...(xmlDteAsociado ? { archivoURL: pdfUrlDte || `data:text/xml;charset=utf-8,${encodeURIComponent(xmlDteAsociado)}` } : {})
         },
@@ -194,6 +267,8 @@ export default function FacturacionPage() {
         estado: "Pendiente",
       });
       setEmitirDteAutomatico(false);
+      setRutReceptor("");
+      setOcId("");
       
       if (emitirDteAutomatico) {
         toast.success("¡DTE emitido exitosamente con el SII!");
@@ -418,9 +493,48 @@ export default function FacturacionPage() {
                 </div>
               </div>
 
+              {formData.tipo === "Recibida (Compra)" && (
+                <div className="mb-8 max-w-xl">
+                  <label className={labelClasses}>Orden de Compra asociada (opcional)</label>
+                  <select
+                    value={ocId}
+                    onChange={(e) => setOcId(e.target.value)}
+                    className={inputClasses}
+                  >
+                    <option value="">Sin OC (servicio, subcontrato, flete…)</option>
+                    {ocsDisponibles.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.numero} · {o.proveedorNombre} · {formatCLP(o.total)}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="mt-2 text-[11px] text-[var(--text-muted)]">
+                    Al asociarla se valida la factura contra lo pedido y lo recibido en bodega, y
+                    reemplaza la cuenta por pagar provisoria generada por la recepción.
+                  </p>
+                </div>
+              )}
+
+              {emitirDteAutomatico && formData.tipo === "Emitida (Venta)" && (
+                <div className="mb-8 max-w-sm">
+                  <label className={labelClasses}>RUT del cliente (receptor del DTE)</label>
+                  <input
+                    type="text"
+                    value={rutReceptor}
+                    onChange={(e) => setRutReceptor(e.target.value)}
+                    placeholder="12.345.678-5"
+                    className={inputClasses}
+                    required
+                  />
+                  <p className="mt-2 text-[11px] text-[var(--text-muted)]">
+                    Se valida el dígito verificador. Los datos del emisor salen del perfil de la empresa.
+                  </p>
+                </div>
+              )}
+
               <div className="flex flex-col md:flex-row justify-between items-center gap-4 pt-6 border-t border-[var(--border-subtle)]">
                 {formData.tipo === "Emitida (Venta)" ? (
-                  <label className="flex items-center gap-3 cursor-pointer group p-3 rounded-xl border border-blue-500/20 bg-blue-500/5 hover:bg-blue-500/10 transition-colors">
+                  <label className="flex items-center gap-3 cursor-pointer group p-3 rounded-xl border border-[color-mix(in_srgb,var(--status-info)_20%,transparent)] bg-[color-mix(in_srgb,var(--status-info)_5%,transparent)] hover:bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] transition-colors">
                     <div className="relative flex items-center">
                       <input
                         type="checkbox"
@@ -428,12 +542,12 @@ export default function FacturacionPage() {
                         onChange={(e) => setEmitirDteAutomatico(e.target.checked)}
                         className="peer sr-only"
                       />
-                      <div className="w-5 h-5 rounded-none border-2 border-blue-500/30 peer-checked:bg-blue-500 peer-checked:border-blue-500 flex items-center justify-center transition-all">
+                      <div className="w-5 h-5 rounded-none border-2 border-[color-mix(in_srgb,var(--status-info)_30%,transparent)] peer-checked:bg-[var(--status-info)] peer-checked:border-[var(--status-info)] flex items-center justify-center transition-all">
                         <Check size={14} className="text-white opacity-0 peer-checked:opacity-100 scale-50 peer-checked:scale-100 transition-all duration-300" />
                       </div>
                     </div>
                     <div className="flex flex-col">
-                      <span className="text-[13px] font-bold text-blue-600 dark:text-blue-400">
+                      <span className="text-[13px] font-bold text-[var(--status-info)] ">
                         Emitir DTE Automáticamente
                       </span>
                       <span className="text-[11px] text-[var(--text-muted)]">
@@ -516,7 +630,7 @@ export default function FacturacionPage() {
                         animate={{ opacity: 1 }}
                         className={`
                           border-b border-[var(--border-subtle)] last:border-0 transition-colors
-                          ${vencida ? "bg-red-500/5 hover:bg-red-500/10" : "hover:bg-[var(--bg-elevated)]"}
+                          ${vencida ? "bg-[color-mix(in_srgb,var(--status-error)_5%,transparent)] hover:bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)]" : "hover:bg-[var(--bg-elevated)]"}
                           ${item.estado === "Anulada" ? "opacity-50" : ""}
                         `}
                       >
@@ -528,11 +642,11 @@ export default function FacturacionPage() {
                         </td>
                         <td className="px-6 py-4">
                           {item.tipo.includes("Emitida") ? (
-                            <span className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-500">
+                            <span className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--status-success)]">
                               <ArrowUpRight size={14} /> Emitida (Por Cobrar)
                             </span>
                           ) : (
-                            <span className="flex items-center gap-1.5 text-[11px] font-bold text-red-500">
+                            <span className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--status-error)]">
                               <ArrowDownLeft size={14} /> Recibida (Por Pagar)
                             </span>
                           )}
@@ -540,7 +654,7 @@ export default function FacturacionPage() {
                         <td className="px-6 py-4">
                           <span className={`
                             flex items-center gap-1.5 text-[12px] font-medium
-                            ${vencida ? "text-red-500 font-bold" : "text-[var(--text-secondary)]"}
+                            ${vencida ? "text-[var(--status-error)] font-bold" : "text-[var(--text-secondary)]"}
                           `}>
                             {vencida && <AlertCircle size={14} />}
                             {new Date(item.fechaVencimiento).toLocaleDateString("es-CL")}
@@ -555,7 +669,7 @@ export default function FacturacionPage() {
                               href={item.archivoURL}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="mt-1 flex items-center gap-1 text-[11px] text-blue-500 font-bold hover:underline bg-blue-500/10 px-2 py-0.5 rounded-full w-fit"
+                              className="mt-1 flex items-center gap-1 text-[11px] text-[var(--status-info)] font-bold hover:underline bg-[color-mix(in_srgb,var(--status-info)_10%,transparent)] px-2 py-0.5 rounded-full w-fit"
                             >
                               <FileText size={12} /> DTE SII Generado
                             </a>
@@ -563,12 +677,12 @@ export default function FacturacionPage() {
                         </td>
                         <td className="px-6 py-4">
                           {item.estado === "Pendiente" && (
-                            <span className="px-2.5 py-1 bg-amber-500/10 text-amber-600 rounded-md text-[10px] font-bold uppercase tracking-wider">
+                            <span className="px-2.5 py-1 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] rounded-md text-[10px] font-bold uppercase tracking-wider">
                               Pendiente
                             </span>
                           )}
                           {item.estado === "Pagada" && (
-                            <span className="px-2.5 py-1 bg-emerald-500/10 text-emerald-600 rounded-md text-[10px] font-bold uppercase tracking-wider">
+                            <span className="px-2.5 py-1 bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] rounded-md text-[10px] font-bold uppercase tracking-wider">
                               Pagada
                             </span>
                           )}
@@ -582,7 +696,7 @@ export default function FacturacionPage() {
                           {item.estado === "Pendiente" ? (
                             <button
                               onClick={() => updateEstado(item, "Pagada")}
-                              className="px-3 py-1.5 border-2 border-emerald-500 text-emerald-500 hover:bg-emerald-500 hover:text-white rounded-lg text-[11px] font-bold transition-colors"
+                              className="px-3 py-1.5 border-2 border-[var(--status-success)] text-[var(--status-success)] hover:bg-[var(--status-success)] hover:text-[var(--bg-surface)] rounded-lg text-[11px] font-bold transition-colors"
                             >
                               Liquidar
                             </button>

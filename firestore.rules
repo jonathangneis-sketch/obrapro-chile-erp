@@ -170,7 +170,7 @@ service cloud.firestore {
       : collectionId in [
         'finanzas_facturacion', 'finanzas_cuentas_bancarias',
         'finanzas_movimientos_bancarios', 'finanzas_presupuestos',
-        'cuentas_por_cobrar'
+        'cuentas_por_cobrar', 'finanzas_notas_dte'
       ] ? 'finanzas'
       : collectionId in [
         'ordenes_compra', 'solicitudes_materiales', 'cotizaciones', 'subcontratos'
@@ -575,7 +575,7 @@ service cloud.firestore {
       return collectionId in [
         'liquidaciones_sueldo', 'finanzas_facturacion',
         'finanzas_cuentas_bancarias', 'finanzas_movimientos_bancarios',
-        'finanzas_presupuestos', 'cuentas_por_cobrar',
+        'finanzas_presupuestos', 'cuentas_por_cobrar', 'finanzas_notas_dte',
         'crm_clientes', 'crm_contratos', 'crm_postventa', 'crm_propuestas',
         'legal_auditorias', 'legal_contratos', 'legal_garantias',
         'legal_juicios', 'legal_normativas', 'expediente_docs',
@@ -594,7 +594,7 @@ service cloud.firestore {
         : collectionId in [
             'finanzas_facturacion', 'finanzas_cuentas_bancarias',
             'finanzas_movimientos_bancarios', 'finanzas_presupuestos',
-            'cuentas_por_cobrar'
+            'cuentas_por_cobrar', 'finanzas_notas_dte'
           ]
         ? ['SUPER_ADMIN', 'ADMIN', 'CONTADOR', 'GERENTE_PROYECTO']
         : collectionId in ['crm_clientes', 'crm_contratos', 'crm_postventa', 'crm_propuestas']

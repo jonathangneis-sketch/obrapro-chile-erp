@@ -1,5 +1,6 @@
 "use client";
 
+import { ModuleErrorBoundary } from "@/components/ui/ModuleErrorBoundary";
 import React, { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast, Toaster } from "sonner";
@@ -10,29 +11,6 @@ import type { CuentaPorCobrar } from "@/lib/repositories/FinanzasRepository";
 import { ArrowUpRight, Search, Wallet, Clock3, CheckCircle2, Loader2 } from "lucide-react";
 import { calcularResumenCobranza } from "@/lib/domain/finanzas/vencimientoCobranza";
 
-interface ErrorBoundaryProps { children: React.ReactNode; }
-interface ErrorBoundaryState { hasError: boolean; error: Error | null; }
-
-class LocalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
-  constructor(props: ErrorBoundaryProps) {
-    super(props);
-    this.state = { hasError: false, error: null };
-  }
-  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
-    return { hasError: true, error };
-  }
-  render() {
-    if (this.state.hasError) {
-      return (
-        <div className="p-6 bg-red-50 text-red-700 rounded-md border border-red-200">
-          <h2 className="font-bold text-lg">Error en el módulo</h2>
-          <p className="text-sm">{this.state.error?.message}</p>
-        </div>
-      );
-    }
-    return this.props.children;
-  }
-}
 
 // Fila normalizada — une facturas emitidas manuales (finanzas_facturacion)
 // y EDPs de proyecto aprobados por el mandante (cuentas_por_cobrar, via
@@ -207,7 +185,7 @@ function CxcModule() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] flex items-center justify-center">
               <Wallet size={24} />
             </div>
             <div>
@@ -227,13 +205,13 @@ function CxcModule() {
             </div>
           </div>
         </div>
-        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-rose-500/20 shadow-sm">
+        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] flex items-center justify-center">
               <Clock3 size={24} />
             </div>
             <div>
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-rose-500/80">
+              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-error)_80%,transparent)]">
                 Vencidos <span className="font-medium normal-case tracking-normal opacity-70">· plazo legal 30 días</span>
               </p>
               {/*
@@ -244,14 +222,14 @@ function CxcModule() {
                 atrasos de pago a constructoras como uno de los principales
                 riesgos del sector — este es el número que hay que mirar.
               */}
-              <p className="text-3xl font-black text-rose-500 tracking-tight mt-1">
+              <p className="text-3xl font-black text-[var(--status-error)] tracking-tight mt-1">
                 {loading ? "—" : fmt(kpis.montoVencido)}
               </p>
               {!loading && kpis.vencidas > 0 && (
                 <p className="text-[11px] text-[var(--text-muted)] mt-1">
                   {kpis.vencidas} {kpis.vencidas === 1 ? "documento" : "documentos"}
                   {kpis.diasMoraMaximo > 0 && (
-                    <> · hasta <b className="text-rose-500">{kpis.diasMoraMaximo} días</b> de mora</>
+                    <> · hasta <b className="text-[var(--status-error)]">{kpis.diasMoraMaximo} días</b> de mora</>
                   )}
                 </p>
               )}
@@ -303,7 +281,7 @@ function CxcModule() {
                 <tr key={`${f.origen}-${f.id}`} className="border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors">
                   <td className="px-6 py-4">
                     <span className={`px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider ${
-                      f.origen === "EDP Proyecto" ? "bg-indigo-500/10 text-indigo-500" : "bg-[var(--primary)]/10 text-[var(--primary)]"
+                      f.origen === "EDP Proyecto" ? "bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)]" : "bg-[var(--primary)]/10 text-[var(--primary)]"
                     }`}>
                       {f.origen}
                     </span>
@@ -313,12 +291,12 @@ function CxcModule() {
                   <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono">
                     {f.fecha ? new Date(f.fecha).toLocaleDateString("es-CL") : "—"}
                   </td>
-                  <td className="px-6 py-4 text-[13px] font-bold text-emerald-600 font-mono">{fmt(f.monto)}</td>
+                  <td className="px-6 py-4 text-[13px] font-bold text-[var(--status-success)] font-mono">{fmt(f.monto)}</td>
                   <td className="px-6 py-4">
                     <span className={`px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.05em] rounded-md border ${
                       f.cobrado
-                        ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
-                        : "bg-amber-500/10 text-amber-600 border-amber-500/20"
+                        ? "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]"
+                        : "bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]"
                     }`}>
                       {f.cobrado ? "Cobrado" : "Pendiente"}
                     </span>
@@ -328,7 +306,7 @@ function CxcModule() {
                       <button
                         onClick={() => marcarCobrado(f)}
                         disabled={marcando === f.id}
-                        className="flex items-center gap-1.5 ml-auto px-3 py-1.5 border-2 border-emerald-500 text-emerald-500 hover:bg-emerald-500 hover:text-white rounded-lg text-[11px] font-bold transition-colors disabled:opacity-50"
+                        className="flex items-center gap-1.5 ml-auto px-3 py-1.5 border-2 border-[var(--status-success)] text-[var(--status-success)] hover:bg-[var(--status-success)] hover:text-[var(--bg-surface)] rounded-lg text-[11px] font-bold transition-colors disabled:opacity-50"
                       >
                         {marcando === f.id ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle2 size={12} />}
                         Marcar Cobrado
@@ -354,7 +332,7 @@ function CxcModule() {
 
 export default function Page() {
   return (
-    <LocalErrorBoundary>
+    <ModuleErrorBoundary>
       <Toaster position="top-right" />
       <div className="p-6 md:p-8 max-w-7xl mx-auto">
         <div className="mb-8">
@@ -363,6 +341,6 @@ export default function Page() {
         </div>
         <CxcModule />
       </div>
-    </LocalErrorBoundary>
+    </ModuleErrorBoundary>
   );
 }

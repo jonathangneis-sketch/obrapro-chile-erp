@@ -332,7 +332,7 @@ function FlujoCajaModule() {
   const saldoColor =
     saldoFinal >= 0
       ? "var(--primary, #2D6BE4)"
-      : "var(--status-error, #DC2626)";
+      : "var(--status-error, var(--status-error))";
 
   // ── Loading ────────────────────────────────────────────────────────────────
   if (loading) {
@@ -395,9 +395,9 @@ function FlujoCajaModule() {
         </p>
 
         {sinSueldoCount > 0 && (
-          <div className="mt-4 p-3 bg-amber-500/10 border border-amber-500/20 rounded-lg flex items-center gap-3">
-            <AlertTriangle size={16} className="text-amber-600" />
-            <p className="text-xs font-semibold text-amber-700 m-0">
+          <div className="mt-4 p-3 bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] rounded-lg flex items-center gap-3">
+            <AlertTriangle size={16} className="text-[var(--status-warning)]" />
+            <p className="text-xs font-semibold text-[var(--status-warning)] m-0">
               {sinSueldoCount} trabajador{sinSueldoCount === 1 ? "" : "es"} sin sueldo registrado — la proyección de nómina no {sinSueldoCount === 1 ? "lo" : "los"} incluye.
             </p>
           </div>
@@ -438,7 +438,7 @@ function FlujoCajaModule() {
                 width: "34px",
                 height: "34px",
                 borderRadius: "8px",
-                background: "rgba(22,163,74,0.12)",
+                background: "color-mix(in srgb, var(--status-success) 12%, transparent)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -511,11 +511,11 @@ function FlujoCajaModule() {
                 width: "34px",
                 height: "34px",
                 borderRadius: "8px",
-                background: "rgba(220,38,38,0.12)",
+                background: "color-mix(in srgb, var(--status-error) 12%, transparent)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                color: "var(--status-error, #DC2626)",
+                color: "var(--status-error, var(--status-error))",
               }}
             >
               <TrendingDown size={17} />
@@ -537,7 +537,7 @@ function FlujoCajaModule() {
               fontFamily: "var(--font-mono, monospace)",
               fontSize: "26px",
               fontWeight: 700,
-              color: "var(--status-error, #DC2626)",
+              color: "var(--status-error, var(--status-error))",
               margin: 0,
             }}
           >
@@ -660,15 +660,15 @@ function FlujoCajaModule() {
                     const esIngreso = isEmitida(f.tipo);
   
                     const rowBackground = vencida
-                      ? "rgba(220,38,38,0.05)"
+                      ? "color-mix(in srgb, var(--status-error) 5%, transparent)"
                       : urgente
-                        ? "rgba(217,119,6,0.05)"
+                        ? "color-mix(in srgb, var(--status-warning) 5%, transparent)"
                         : "transparent";
   
                     const rowBorder = vencida
-                      ? "1px solid rgba(220,38,38,0.15)"
+                      ? "1px solid color-mix(in srgb, var(--status-error) 15%, transparent)"
                       : urgente
-                        ? "1px solid rgba(217,119,6,0.15)"
+                        ? "1px solid color-mix(in srgb, var(--status-warning) 15%, transparent)"
                         : "1px solid var(--border-subtle)";
   
                     return (
@@ -706,14 +706,14 @@ function FlujoCajaModule() {
                               fontSize: "10.5px",
                               fontWeight: 800,
                               background: vencida
-                                ? "rgba(220,38,38,0.12)"
+                                ? "color-mix(in srgb, var(--status-error) 12%, transparent)"
                                 : urgente
-                                  ? "rgba(217,119,6,0.12)"
-                                  : "rgba(100,116,139,0.08)",
+                                  ? "color-mix(in srgb, var(--status-warning) 12%, transparent)"
+                                  : "color-mix(in srgb, var(--text-muted) 8%, transparent)",
                               color: vencida
-                                ? "var(--status-error, #DC2626)"
+                                ? "var(--status-error, var(--status-error))"
                                 : urgente
-                                  ? "var(--status-warning, #D97706)"
+                                  ? "var(--status-warning, var(--status-warning))"
                                   : "var(--text-muted)",
                             }}
                           >
@@ -748,11 +748,11 @@ function FlujoCajaModule() {
                               textTransform: "uppercase",
                               letterSpacing: "0.04em",
                               background: esIngreso
-                                ? "rgba(22,163,74,0.12)"
-                                : "rgba(220,38,38,0.12)",
+                                ? "color-mix(in srgb, var(--status-success) 12%, transparent)"
+                                : "color-mix(in srgb, var(--status-error) 12%, transparent)",
                               color: esIngreso
                                 ? "var(--status-success, #16A34A)"
-                                : "var(--status-error, #DC2626)",
+                                : "var(--status-error, var(--status-error))",
                             }}
                           >
                             {esIngreso ? "COBRO" : "PAGO"}
@@ -779,7 +779,7 @@ function FlujoCajaModule() {
                             fontFamily: "var(--font-mono, monospace)",
                             color: esIngreso
                               ? "var(--status-success, #16A34A)"
-                              : "var(--status-error, #DC2626)",
+                              : "var(--status-error, var(--status-error))",
                             whiteSpace: "nowrap",
                           }}
                         >

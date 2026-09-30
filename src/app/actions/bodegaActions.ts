@@ -644,6 +644,9 @@ export async function procesarRecepcionOCAction(
           fechaVencimiento: vencimientoISO,
           estado: "Pendiente",
           ocId,
+          ocNumero,
+          // CxP provisoria: no es un DTE del proveedor (ver FacturaFinanzas.origen).
+          origen: "recepcion_oc",
           creadoEn: FieldValue.serverTimestamp(),
         });
       }

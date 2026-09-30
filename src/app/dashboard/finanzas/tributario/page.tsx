@@ -1,5 +1,6 @@
 "use client";
 
+import { ModuleErrorBoundary } from "@/components/ui/ModuleErrorBoundary";
 import React, { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast, Toaster } from "sonner";
@@ -10,29 +11,6 @@ import { F29Calculator } from "@/lib/domain/economia/f29Calculator";
 import type { Gasto, EstadoDePago, F29Resumen } from "@/types/finanzas";
 import { Receipt, Loader2, Calculator, TrendingUp, TrendingDown } from "lucide-react";
 
-interface ErrorBoundaryProps { children: React.ReactNode; }
-interface ErrorBoundaryState { hasError: boolean; error: Error | null; }
-
-class LocalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
-  constructor(props: ErrorBoundaryProps) {
-    super(props);
-    this.state = { hasError: false, error: null };
-  }
-  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
-    return { hasError: true, error };
-  }
-  render() {
-    if (this.state.hasError) {
-      return (
-        <div className="p-6 bg-red-50 text-red-700 rounded-md border border-red-200">
-          <h2 className="font-bold text-lg">Error en el módulo</h2>
-          <p className="text-sm">{this.state.error?.message}</p>
-        </div>
-      );
-    }
-    return this.props.children;
-  }
-}
 
 const fmt = (n: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
 const mesActual = () => new Date().toISOString().slice(0, 7);
@@ -168,13 +146,13 @@ function TributarioModule() {
             <div className="space-y-3">
               <div className="flex items-center justify-between p-4 bg-[var(--bg-base)] rounded-xl border border-[var(--border-subtle)]">
                 <span className="text-[12px] font-bold text-[var(--text-secondary)] flex items-center gap-2">
-                  <TrendingUp size={14} className="text-emerald-500" /> IVA Débito (Ventas)
+                  <TrendingUp size={14} className="text-[var(--status-success)]" /> IVA Débito (Ventas)
                 </span>
                 <span className="text-[14px] font-mono font-bold text-[var(--text-primary)]">{fmt(resumen.totalIvaDebito)}</span>
               </div>
               <div className="flex items-center justify-between p-4 bg-[var(--bg-base)] rounded-xl border border-[var(--border-subtle)]">
                 <span className="text-[12px] font-bold text-[var(--text-secondary)] flex items-center gap-2">
-                  <TrendingDown size={14} className="text-rose-500" /> IVA Crédito (Compras)
+                  <TrendingDown size={14} className="text-[var(--status-error)]" /> IVA Crédito (Compras)
                 </span>
                 <span className="text-[14px] font-mono font-bold text-[var(--text-primary)]">{fmt(resumen.totalIvaCredito)}</span>
               </div>
@@ -191,7 +169,7 @@ function TributarioModule() {
               <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)] mb-2">
                 {resumen.ivaAPagar < 0 ? "Remanente Próximo Mes" : "Impuesto Total a Pagar"}
               </p>
-              <p className={`text-4xl font-black font-sora tracking-tight ${resumen.ivaAPagar < 0 ? "text-emerald-500" : "text-[var(--primary)]"}`}>
+              <p className={`text-4xl font-black font-sora tracking-tight ${resumen.ivaAPagar < 0 ? "text-[var(--status-success)]" : "text-[var(--primary)]"}`}>
                 {fmt(resumen.ivaAPagar < 0 ? Math.abs(resumen.ivaAPagar) : resumen.impuestoTotalDeterminado)}
               </p>
               <p className="text-[11px] text-[var(--text-muted)] mt-2 text-center">
@@ -207,7 +185,7 @@ function TributarioModule() {
 
 export default function Page() {
   return (
-    <LocalErrorBoundary>
+    <ModuleErrorBoundary>
       <Toaster position="top-right" />
       <div className="p-6 md:p-8 max-w-7xl mx-auto">
         <div className="mb-8">
@@ -216,6 +194,6 @@ export default function Page() {
         </div>
         <TributarioModule />
       </div>
-    </LocalErrorBoundary>
+    </ModuleErrorBoundary>
   );
 }

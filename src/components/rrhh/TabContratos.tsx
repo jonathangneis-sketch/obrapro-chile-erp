@@ -5,7 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import type { ContratoTrabajo } from "@/types/rrhh";
 import { fechaCL } from "@/lib/shared/trabajador";
-import { Loader2, Search, CheckCircle2, Clock, FileText, Download } from "lucide-react";
+import { Loader2, Search, CheckCircle2, Clock, FileText, Download, Mail } from "lucide-react";
 import { toast } from "sonner";
 
 export default function TabContratos({ trabajadorId }: { trabajadorId: string }) {
@@ -13,6 +13,7 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
   const [contratos, setContratos] = useState<ContratoTrabajo[]>([]);
   const [loading, setLoading] = useState(true);
   const [generandoId, setGenerandoId] = useState<string | null>(null);
+  const [notificandoId, setNotificandoId] = useState<string | null>(null);
 
   const recargar = () => {
     if (!sesion?.organizationId || !trabajadorId) return;
@@ -62,6 +63,22 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
     }
   };
 
+  /** Avisa por correo al trabajador que su contrato está disponible en el portal. */
+  const handleNotificar = async (c: ContratoTrabajo) => {
+    if (!c.id) return;
+    setNotificandoId(c.id);
+    try {
+      const res = await fetch(`/api/rrhh/contratos/${encodeURIComponent(c.id)}/notificar`, { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error((data as { error?: string }).error || "No se pudo enviar el aviso");
+      toast.success((data as { mensaje?: string }).mensaje ?? "Aviso enviado al trabajador.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "No se pudo enviar el aviso");
+    } finally {
+      setNotificandoId(null);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex justify-center py-20">
@@ -84,7 +101,7 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
             <span className="text-sm font-semibold text-[var(--text-secondary)]">Búsqueda en resultados:</span>
             <div className="relative">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={14} />
-              <input type="text" className="pl-8 pr-3 py-1.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-md text-sm focus:border-blue-500 outline-none" />
+              <input type="text" className="pl-8 pr-3 py-1.5 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-md text-sm focus:border-[var(--status-info)] outline-none" />
             </div>
           </div>
         </div>
@@ -116,7 +133,7 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
                   return (
                   <tr key={c.id} className="hover:bg-[var(--bg-elevated)] transition-colors">
                     <td className="px-4 py-3 font-medium text-[var(--text-secondary)]">{i + 1}</td>
-                    <td className="px-4 py-3 font-semibold text-blue-600">{c.tipoContrato.replace("_", " ")}</td>
+                    <td className="px-4 py-3 font-semibold text-[var(--status-info)]">{c.tipoContrato.replace("_", " ")}</td>
                     <td className="px-4 py-3 text-[var(--text-secondary)]">{c.cargo || "—"}</td>
                     <td className="px-4 py-3 text-[var(--text-secondary)] capitalize">{c.tipoContrato.replace("_", " ")}</td>
                     <td className="px-4 py-3 text-[var(--text-secondary)] tabular-nums">{fechaCL(c.fechaInicio)}</td>
@@ -129,21 +146,32 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
                       {firmado ? (
                         <span
                           title={c.firmadaEn ? `Firmado el ${new Date(c.firmadaEn).toLocaleDateString("es-CL")}` : "Firmado"}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400 text-[11px] font-bold"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[var(--status-success)] text-[var(--status-success)]   text-[11px] font-bold"
                         >
                           <CheckCircle2 size={12} /> Firmado
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400 text-[11px] font-bold">
+                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[var(--status-warning)] text-[var(--status-warning)]   text-[11px] font-bold">
                           <Clock size={12} /> Pendiente
                         </span>
                       )}
                     </td>
                     <td className="px-4 py-3 text-right">
+                      <div className="inline-flex items-center gap-2">
+                      {!firmado && (
+                        <button
+                          onClick={() => handleNotificar(c)}
+                          disabled={notificandoId === c.id}
+                          title="Avisar al trabajador por correo que su contrato está disponible para firma en el portal"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] transition-colors text-xs font-bold disabled:opacity-50"
+                        >
+                          {notificandoId === c.id ? <Loader2 size={14} className="animate-spin" /> : <Mail size={14} />} Notificar
+                        </button>
+                      )}
                       <button 
                         onClick={() => handleGenerarOVerPDF(c)}
                         disabled={generandoId === c.id}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors text-xs font-bold disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[var(--text-muted)]  text-[var(--text-muted)]  rounded border border-[var(--text-muted)]  hover:bg-[var(--text-muted)]  transition-colors text-xs font-bold disabled:opacity-50"
                       >
                         {generandoId === c.id ? (
                           <><Loader2 size={14} className="animate-spin" /> Generando...</>
@@ -153,6 +181,7 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
                           <><FileText size={14} /> Generar PDF</>
                         )}
                       </button>
+                      </div>
                     </td>
                   </tr>
                   );
@@ -204,7 +233,7 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
               <tbody className="divide-y divide-[var(--border-subtle)]">
                   <tr className="hover:bg-[var(--bg-elevated)] transition-colors">
                     <td className="px-4 py-3 font-medium text-[var(--text-secondary)]">77</td>
-                    <td className="px-4 py-3 font-semibold text-blue-600">Anexo Actualización</td>
+                    <td className="px-4 py-3 font-semibold text-[var(--status-info)]">Anexo Actualización</td>
                     <td className="px-4 py-3 text-[var(--text-secondary)]">Técnico</td>
                     <td className="px-4 py-3 text-[var(--text-secondary)] capitalize">Indefinido</td>
                     <td className="px-4 py-3 text-[var(--text-secondary)] tabular-nums">02/01/2024</td>
@@ -214,10 +243,10 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
                     <td className="px-4 py-3 font-bold text-[var(--text-primary)] tabular-nums">0</td>
                     <td className="px-4 py-3 font-bold text-[var(--text-primary)] tabular-nums">0</td>
                     <td className="px-4 py-3 text-center">
-                      <span className="inline-flex w-5 h-5 rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400 items-center justify-center font-bold text-[10px]">1</span>
+                      <span className="inline-flex w-5 h-5 rounded-full bg-[var(--status-success)] text-[var(--status-success)]   items-center justify-center font-bold text-[10px]">1</span>
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <button className="px-3 py-1.5 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors text-xs font-bold">
+                      <button className="px-3 py-1.5 bg-[var(--text-muted)]  text-[var(--text-muted)]  rounded border border-[var(--text-muted)]  hover:bg-[var(--text-muted)]  transition-colors text-xs font-bold">
                         Ver
                       </button>
                     </td>
@@ -231,11 +260,11 @@ export default function TabContratos({ trabajadorId }: { trabajadorId: string })
               Mostrando 1 a 1 de 1 registros
             </div>
             <div className="flex items-center gap-1">
-              <button className="px-3 py-1 rounded border border-[var(--border-default)] text-xs font-semibold text-blue-600 disabled:opacity-50" disabled>Primero</button>
-              <button className="px-3 py-1 rounded border border-[var(--border-default)] text-xs font-semibold text-blue-600 disabled:opacity-50" disabled>Anterior</button>
-              <button className="px-3 py-1 rounded border border-blue-500 bg-blue-600 text-white text-xs font-bold shadow-sm">1</button>
-              <button className="px-3 py-1 rounded border border-[var(--border-default)] text-xs font-semibold text-blue-600 disabled:opacity-50" disabled>Siguiente</button>
-              <button className="px-3 py-1 rounded border border-[var(--border-default)] text-xs font-semibold text-blue-600 disabled:opacity-50" disabled>Último</button>
+              <button className="px-3 py-1 rounded border border-[var(--border-default)] text-xs font-semibold text-[var(--status-info)] disabled:opacity-50" disabled>Primero</button>
+              <button className="px-3 py-1 rounded border border-[var(--border-default)] text-xs font-semibold text-[var(--status-info)] disabled:opacity-50" disabled>Anterior</button>
+              <button className="px-3 py-1 rounded border border-[var(--status-info)] bg-[var(--status-info)] text-white text-xs font-bold shadow-sm">1</button>
+              <button className="px-3 py-1 rounded border border-[var(--border-default)] text-xs font-semibold text-[var(--status-info)] disabled:opacity-50" disabled>Siguiente</button>
+              <button className="px-3 py-1 rounded border border-[var(--border-default)] text-xs font-semibold text-[var(--status-info)] disabled:opacity-50" disabled>Último</button>
             </div>
           </div>
         </div>

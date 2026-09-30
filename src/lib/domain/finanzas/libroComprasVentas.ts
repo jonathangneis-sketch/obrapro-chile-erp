@@ -90,6 +90,11 @@ export function buildLibroCompras(
   for (const f of facturasRecibidas) {
     if (!perteneceAPeriodo(f.fechaEmision, periodo)) continue;
     if (f.estado === "Anulada") continue;
+    // Solo facturas reales: las CxP provisorias de recepción y las de nómina
+    // (sueldos, Previred) no son documentos tributarios ni dan crédito fiscal.
+    if (f.origen === "recepcion_oc" || f.origen === "nomina") continue;
+    // Registros anteriores a la marca `origen`: se reconocen por su prefijo.
+    if (/^(LIQ|PREV|REC)-/.test(f.numeroFactura)) continue;
     lineas.push({
       documentoId: f.id,
       tipoDocumento: "factura",
@@ -109,6 +114,7 @@ export function buildLibroCompras(
   for (const n of notasDTE) {
     if (!perteneceAPeriodo(n.fechaEmision, periodo)) continue;
     if (n.estado === "anulada") continue;
+    if (n.ambito !== "compras") continue;
     lineas.push({
       documentoId: n.id,
       tipoDocumento: n.tipo === "nota_credito" ? "nota_credito" : "nota_debito",
@@ -214,6 +220,7 @@ export function buildLibroVentas(
   for (const n of notasDTE) {
     if (!perteneceAPeriodo(n.fechaEmision, periodo)) continue;
     if (n.estado === "anulada") continue;
+    if (n.ambito !== "ventas") continue;
     lineas.push({
       documentoId: n.id,
       tipoDocumento: n.tipo === "nota_credito" ? "nota_credito" : "nota_debito",

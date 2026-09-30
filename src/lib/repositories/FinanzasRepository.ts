@@ -34,6 +34,22 @@ export interface FacturaFinanzas {
    * Requerido para el 3-way match (Factura contra Recepción de Bodega y OC).
    */
   ocId?: string;
+  /** Número legible de la OC (OC-2026-0001), desnormalizado para la UI. */
+  ocNumero?: string;
+  /**
+   * Origen del registro.
+   *   - `"manual"` (o ausente): factura real registrada por el usuario o DTE.
+   *   - `"recepcion_oc"`: CxP PROVISORIA generada automáticamente al recibir una
+   *     OC en bodega. Refleja la obligación con el proveedor, pero NO es un
+   *     documento tributario: no entra al Libro de Compras ni da crédito fiscal
+   *     hasta que se registre la factura real del proveedor, que la reemplaza.
+   *   - `"nomina"`: obligación generada por una liquidación (sueldo líquido,
+   *     Previred). Es una cuenta por pagar, no una compra con IVA: jamás entra
+   *     al Libro de Compras ni al crédito fiscal.
+   */
+  origen?: "manual" | "recepcion_oc" | "nomina";
+  /** Periodo YYYY-MM de la obligación (solo `origen: "nomina"`). */
+  periodo?: string;
   /**
    * Fecha ISO (YYYY-MM-DD) en que se registró el pago efectivo. Se estampa al
    * marcar la factura como "Pagada" (ver `FinanzasApplicationService`); ausente
@@ -426,13 +442,16 @@ export class FinanzasRepository {
 
   /** Lista todas las notas DTE de la organización, más recientes primero */
   static async getNotasDTE(orgId: string): Promise<NotaDTE[]> {
+    // Se ordena en cliente: `where + orderBy` exigiría un índice compuesto que
+    // habría que desplegar aparte, y el volumen de notas por organización es bajo.
     const q = query(
       collection(db, COL_NOTAS_DTE),
       where("organizationId", "==", orgId),
-      orderBy("fechaEmision", "desc"),
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as NotaDTE);
+    return snap.docs
+      .map((d) => ({ id: d.id, ...d.data() }) as NotaDTE)
+      .sort((a, b) => b.fechaEmision.localeCompare(a.fechaEmision));
   }
 
   /** Obtiene una nota DTE por su id */

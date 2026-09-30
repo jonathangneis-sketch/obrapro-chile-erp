@@ -30,6 +30,13 @@ function diasHasta(fechaISO: string): number {
   return Math.round((fecha.getTime() - hoy.getTime()) / (1000 * 60 * 60 * 24));
 }
 
+/** Color semántico del plazo: vencida → error, ≤3 días → warning, resto → muted. */
+function colorPlazo(dias: number): string {
+  if (dias < 0) return "var(--status-error)";
+  if (dias <= 3) return "var(--status-warning)";
+  return "var(--text-muted)";
+}
+
 interface AlertaItem {
   id: string;
   tipo: "cobro" | "pago";
@@ -39,11 +46,62 @@ interface AlertaItem {
   href: string;
 }
 
+interface KpiTileProps {
+  label: string;
+  value: string;
+  color: string;
+  icon: React.ReactNode;
+}
+
+/** Tile de KPI: fondo tintado con `color-mix` sobre el token de estado. */
+function KpiTile({ label, value, color, icon }: KpiTileProps) {
+  return (
+    <div
+      className="flex flex-col gap-1 p-3"
+      style={{
+        background: `color-mix(in srgb, ${color} 8%, var(--bg-surface))`,
+        border: `1px solid color-mix(in srgb, ${color} 25%, transparent)`,
+      }}
+    >
+      <div className="flex items-center gap-1" style={{ color }}>
+        {icon}
+        <span className="text-[9.5px] font-mono font-black uppercase tracking-widest">
+          {label}
+        </span>
+      </div>
+      <span
+        className="text-[12px] font-mono font-black leading-tight"
+        style={{ color: "var(--text-primary)" }}
+      >
+        {value}
+      </span>
+    </div>
+  );
+}
+
+function SectionTitle({ dot, children }: { dot: string; children: React.ReactNode }) {
+  return (
+    <div
+      className="flex items-center gap-2 pb-2"
+      style={{ borderBottom: "1px solid var(--border-subtle)" }}
+    >
+      <span className="w-1.5 h-1.5" style={{ background: dot }} />
+      <h3
+        className="text-[12px] font-mono font-black uppercase tracking-widest"
+        style={{ color: "var(--text-primary)" }}
+      >
+        {children}
+      </h3>
+    </div>
+  );
+}
+
 export function FinanzasAlertsPanel() {
   const { sesion, isAnonymous, loading: authLoading } = useAuth();
   const [alertas, setAlertas] = useState<AlertaItem[]>([]);
   const [kpis, setKpis] = useState({ porCobrar: 0, porPagar: 0, vencidas: 0 });
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (authLoading || isAnonymous || !sesion?.organizationId) {
@@ -51,35 +109,36 @@ export function FinanzasAlertsPanel() {
       return;
     }
     const orgId = sesion.organizationId;
+    let cancelado = false;
 
     finanzasApplicationService
       .listarFacturas(orgId)
       .then((docs: FacturaFinanzas[]) => {
+        if (cancelado) return;
         const pendientes = docs.filter((f) => f.estado === "Pendiente");
+        const esEmitida = (f: FacturaFinanzas) =>
+          f.tipo.toLowerCase().includes("emitida");
 
-        // KPIs de alto nivel
         const porCobrar = pendientes
-          .filter((f) => f.tipo.toLowerCase().includes("emitida"))
+          .filter(esEmitida)
           .reduce((s, f) => s + f.monto, 0);
         const porPagar = pendientes
-          .filter((f) => f.tipo.toLowerCase().includes("recibida"))
+          .filter((f) => !esEmitida(f))
           .reduce((s, f) => s + f.monto, 0);
         const vencidas = pendientes.filter(
-          (f) => new Date(f.fechaVencimiento) < new Date()
+          (f) => diasHasta(f.fechaVencimiento) < 0,
         ).length;
         setKpis({ porCobrar, porPagar, vencidas });
 
-        // Alertas proximas (vencen en <= 14 dias o ya vencidas)
+        // Alertas próximas (vencen en <= 14 días o ya vencidas)
         const items: AlertaItem[] = pendientes
           .map((f) => ({
             id: f.id,
-            tipo: f.tipo.toLowerCase().includes("emitida")
-              ? ("cobro" as const)
-              : ("pago" as const),
+            tipo: esEmitida(f) ? ("cobro" as const) : ("pago" as const),
             entidad: f.entidad,
             monto: f.monto,
             dias: diasHasta(f.fechaVencimiento),
-            href: f.tipo.toLowerCase().includes("emitida")
+            href: esEmitida(f)
               ? "/dashboard/finanzas/cxc"
               : "/dashboard/finanzas/cxp",
           }))
@@ -88,135 +147,168 @@ export function FinanzasAlertsPanel() {
           .slice(0, 5);
         setAlertas(items);
       })
-      .catch(console.error)
-      .finally(() => setLoading(false));
+      .catch((e: unknown) => {
+        console.error("[FinanzasAlertsPanel]", e);
+        if (!cancelado) {
+          setError("No se pudieron cargar las alertas financieras.");
+        }
+      })
+      .finally(() => {
+        if (!cancelado) setLoading(false);
+      });
+
+    return () => {
+      cancelado = true;
+    };
   }, [sesion?.organizationId, authLoading, isAnonymous]);
 
   return (
-    <div className="flex flex-col h-full w-full bg-white dark:bg-zinc-900">
+    <div
+      className="flex flex-col h-full w-full"
+      style={{ background: "var(--bg-surface)" }}
+    >
       {/* Cabecera */}
-      <div className="p-5 border-b border-black/[0.05] dark:border-white/[0.05] flex items-center gap-3 bg-zinc-50 dark:bg-zinc-900/50">
-        <div className="w-8 h-8 rounded-full bg-indigo-500/10 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+      <div
+        className="p-5 flex items-center gap-3"
+        style={{
+          borderBottom: "1px solid var(--border-subtle)",
+          background: "var(--bg-elevated)",
+        }}
+      >
+        <div
+          className="w-8 h-8 flex items-center justify-center"
+          style={{
+            background: "var(--primary-muted)",
+            color: "var(--primary)",
+          }}
+        >
           <BellRing size={16} strokeWidth={2.5} />
         </div>
         <div>
-          <h2 className="text-[15px] font-black text-zinc-800 dark:text-zinc-100 tracking-tight">
+          <h2
+            className="text-[15px] font-mono font-black tracking-tight"
+            style={{ color: "var(--text-primary)" }}
+          >
             Alertas Financieras
           </h2>
-          <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-widest mt-0.5">
-            Panel de Control Activo
+          <p
+            className="text-[10px] font-mono font-bold uppercase tracking-widest mt-0.5"
+            style={{ color: "var(--text-muted)" }}
+          >
+            Vencimientos y cartera
           </p>
         </div>
       </div>
 
       <div className="p-5 flex flex-col gap-6 overflow-y-auto flex-1">
-        {/* KPIs rapidos */}
+        {/* KPIs rápidos */}
         <div className="grid grid-cols-3 gap-3">
-          <div className="flex flex-col gap-1 p-3 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-500/10">
-            <div className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
-              <TrendingUp size={12} />
-              <span className="text-[9px] font-black uppercase tracking-widest">
-                Por Cobrar
-              </span>
-            </div>
-            <span className="text-[12px] font-black text-emerald-700 dark:text-emerald-300 leading-tight">
-              {loading ? "--" : fmt(kpis.porCobrar)}
-            </span>
-          </div>
-          <div className="flex flex-col gap-1 p-3 rounded-xl bg-rose-50/60 dark:bg-rose-950/20 border border-rose-500/10">
-            <div className="flex items-center gap-1 text-rose-600 dark:text-rose-400">
-              <TrendingDown size={12} />
-              <span className="text-[9px] font-black uppercase tracking-widest">
-                Por Pagar
-              </span>
-            </div>
-            <span className="text-[12px] font-black text-rose-700 dark:text-rose-300 leading-tight">
-              {loading ? "--" : fmt(kpis.porPagar)}
-            </span>
-          </div>
-          <div className="flex flex-col gap-1 p-3 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-500/10">
-            <div className="flex items-center gap-1 text-amber-600 dark:text-amber-400">
-              <Clock size={12} />
-              <span className="text-[9px] font-black uppercase tracking-widest">
-                Vencidas
-              </span>
-            </div>
-            <span className="text-[12px] font-black text-amber-700 dark:text-amber-300 leading-tight">
-              {loading ? "--" : kpis.vencidas}
-            </span>
-          </div>
+          <KpiTile
+            label="Por Cobrar"
+            value={loading ? "--" : fmt(kpis.porCobrar)}
+            color="var(--status-success)"
+            icon={<TrendingUp size={12} />}
+          />
+          <KpiTile
+            label="Por Pagar"
+            value={loading ? "--" : fmt(kpis.porPagar)}
+            color="var(--status-error)"
+            icon={<TrendingDown size={12} />}
+          />
+          <KpiTile
+            label="Vencidas"
+            value={loading ? "--" : String(kpis.vencidas)}
+            color="var(--status-warning)"
+            icon={<Clock size={12} />}
+          />
         </div>
 
         {/* Lista de alertas */}
         <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-2 pb-2 border-b border-black/[0.05] dark:border-white/[0.05]">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-            <h3 className="text-[12px] font-black text-zinc-800 dark:text-zinc-200 uppercase tracking-widest">
-              Vencimientos Proximos
-            </h3>
-          </div>
+          <SectionTitle dot="var(--status-warning)">Vencimientos próximos</SectionTitle>
 
           {loading && (
-            <div className="text-[12px] text-zinc-400 text-center py-4">
+            <div
+              className="text-[12px] text-center py-4"
+              style={{ color: "var(--text-muted)" }}
+            >
               Cargando alertas...
             </div>
           )}
 
-          {!loading && alertas.length === 0 && (
+          {!loading && error && (
+            <div
+              role="alert"
+              className="text-[12px] p-3"
+              style={{
+                color: "var(--status-error)",
+                background:
+                  "color-mix(in srgb, var(--status-error) 8%, var(--bg-surface))",
+                border:
+                  "1px solid color-mix(in srgb, var(--status-error) 30%, transparent)",
+              }}
+            >
+              {error}
+            </div>
+          )}
+
+          {!loading && !error && alertas.length === 0 && (
             <div className="text-center py-6">
-              <div className="w-10 h-10 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center mx-auto mb-3">
-                <TrendingUp size={18} className="text-emerald-500" />
+              <div
+                className="w-10 h-10 flex items-center justify-center mx-auto mb-3"
+                style={{
+                  background:
+                    "color-mix(in srgb, var(--status-success) 12%, var(--bg-surface))",
+                }}
+              >
+                <TrendingUp size={18} style={{ color: "var(--status-success)" }} />
               </div>
-              <p className="text-[12px] font-semibold text-zinc-500 dark:text-zinc-400">
-                Sin vencimientos en los proximos 14 dias
+              <p
+                className="text-[12px] font-semibold"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                Sin vencimientos en los próximos 14 días
               </p>
             </div>
           )}
 
           {!loading &&
+            !error &&
             alertas.map((a) => {
               const vencida = a.dias < 0;
-              const urgente = a.dias >= 0 && a.dias <= 3;
+              const color = colorPlazo(a.dias);
+              const tipoColor =
+                a.tipo === "cobro" ? "var(--status-success)" : "var(--status-error)";
               return (
                 <Link
                   key={a.id}
                   href={a.href}
-                  className="group flex gap-3 p-3 rounded-xl hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors border border-transparent hover:border-black/[0.03] dark:hover:border-white/[0.03]"
+                  className="flex gap-3 p-3 hover:bg-[var(--bg-elevated)]"
+                  style={{ border: "1px solid transparent" }}
                 >
                   <div className="mt-0.5 shrink-0">
-                    <AlertTriangle
-                      size={15}
-                      className={
-                        vencida
-                          ? "text-red-500"
-                          : urgente
-                            ? "text-amber-500"
-                            : "text-zinc-400"
-                      }
-                    />
+                    <AlertTriangle size={15} style={{ color }} />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-[12px] font-bold text-zinc-700 dark:text-zinc-300 truncate">
+                    <p
+                      className="text-[12px] font-bold truncate"
+                      style={{ color: "var(--text-primary)" }}
+                    >
                       {a.entidad}
                     </p>
                     <div className="flex items-center gap-2 mt-0.5">
                       <span
-                        className={`text-[10px] font-black px-1.5 py-0.5 rounded ${
-                          a.tipo === "cobro"
-                            ? "bg-emerald-500/10 text-emerald-600"
-                            : "bg-rose-500/10 text-rose-600"
-                        }`}
+                        className="text-[10px] font-mono font-black px-1.5 py-0.5"
+                        style={{
+                          color: tipoColor,
+                          background: `color-mix(in srgb, ${tipoColor} 12%, transparent)`,
+                        }}
                       >
                         {a.tipo === "cobro" ? "COBRO" : "PAGO"}
                       </span>
                       <span
-                        className={`text-[10px] font-bold ${
-                          vencida
-                            ? "text-red-500"
-                            : urgente
-                              ? "text-amber-500"
-                              : "text-zinc-400"
-                        }`}
+                        className="text-[10px] font-mono font-bold"
+                        style={{ color }}
                       >
                         {vencida
                           ? `Vencida ${Math.abs(a.dias)}d`
@@ -227,7 +319,10 @@ export function FinanzasAlertsPanel() {
                     </div>
                   </div>
                   <div className="text-right shrink-0">
-                    <p className="text-[12px] font-black font-mono text-zinc-700 dark:text-zinc-200">
+                    <p
+                      className="text-[12px] font-black font-mono"
+                      style={{ color: "var(--text-primary)" }}
+                    >
                       {fmt(a.monto)}
                     </p>
                   </div>
@@ -236,25 +331,22 @@ export function FinanzasAlertsPanel() {
             })}
         </div>
 
-        {/* Acceso rapido */}
+        {/* Acceso rápido */}
         <div className="mt-auto">
-          <div className="flex items-center gap-2 pb-2 border-b border-black/[0.05] dark:border-white/[0.05] mb-3">
-            <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-            <h3 className="text-[12px] font-black text-zinc-800 dark:text-zinc-200 uppercase tracking-widest">
-              Acceso Rapido
-            </h3>
+          <div className="mb-3">
+            <SectionTitle dot="var(--primary)">Acceso rápido</SectionTitle>
           </div>
           <div className="flex flex-col gap-2">
             {[
               {
                 label: "Flujo de Caja",
                 href: "/dashboard/finanzas/flujo-caja",
-                desc: "Proyeccion 8 semanas",
+                desc: "Proyección 8 semanas",
               },
               {
-                label: "Control Center CFO",
-                href: "/dashboard/finanzas/control-center",
-                desc: "Vista ejecutiva",
+                label: "Libros de Compras y Ventas",
+                href: "/dashboard/finanzas/libros",
+                desc: "Registro mensual para el SII",
               },
               {
                 label: "Tributario F29",
@@ -265,18 +357,21 @@ export function FinanzasAlertsPanel() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="flex items-center justify-between p-3 rounded-xl bg-zinc-50/50 dark:bg-zinc-800/20 border border-black/[0.02] dark:border-white/[0.02] hover:bg-zinc-100/50 dark:hover:bg-zinc-800/40 transition-colors group"
+                className="flex items-center justify-between p-3 hover:bg-[var(--bg-elevated)]"
+                style={{ border: "1px solid var(--border-subtle)" }}
               >
                 <div>
-                  <p className="text-[12px] font-bold text-zinc-700 dark:text-zinc-300">
+                  <p
+                    className="text-[12px] font-bold"
+                    style={{ color: "var(--text-primary)" }}
+                  >
                     {item.label}
                   </p>
-                  <p className="text-[10px] text-zinc-400">{item.desc}</p>
+                  <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>
+                    {item.desc}
+                  </p>
                 </div>
-                <ArrowRight
-                  size={14}
-                  className="text-zinc-400 group-hover:text-zinc-600 dark:group-hover:text-zinc-200 transition-colors"
-                />
+                <ArrowRight size={14} style={{ color: "var(--text-muted)" }} />
               </Link>
             ))}
           </div>

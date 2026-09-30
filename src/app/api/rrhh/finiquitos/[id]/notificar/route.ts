@@ -1,0 +1,82 @@
+/**
+ * POST /api/rrhh/finiquitos/[id]/notificar
+ *
+ * Avisa por correo al trabajador que su finiquito está disponible para revisión
+ * y firma. Es una acción explícita de RRHH (no automática): un finiquito se
+ * notifica recién cuando está revisado y listo para ratificar (Art. 177 CT).
+ *
+ * No escribe sobre el finiquito: es un documento legal y se trata como snapshot.
+ */
+import { NextRequest, NextResponse } from "next/server";
+import { verificarSesionStaff, ROLES_NOMINA } from "@/lib/auth/apiSession";
+import { adminDb } from "@/lib/firebaseAdmin";
+import { documentosLaboralesAdminRepository } from "@/lib/repositories/DocumentosLaboralesAdminRepository";
+import { organizacionService } from "@/lib/services/organizacionService";
+import { notificarFiniquito } from "@/lib/services/email/rrhhNotificaciones";
+import { correoDeTrabajador } from "@/lib/services/email/destinatarioTrabajador";
+import { CAUSALES_TERMINO_CONTRATO } from "@/lib/services/dtChileService";
+import { checkRateLimit } from "@/lib/infrastructure/rateLimiter";
+import { resolverAppOrigin } from "@/lib/utils/appOrigin";
+import type { Trabajador } from "@/types/rrhh";
+
+export const runtime = "nodejs";
+
+const LIMITE = { maxRequests: 10, windowMs: 60_000 };
+
+export async function POST(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id } = await params;
+  const auth = await verificarSesionStaff(request, ROLES_NOMINA);
+  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  const { sesion } = auth;
+
+  const limite = await checkRateLimit(`notificar-finiquito:${sesion.uid}`, LIMITE);
+  if (!limite.allowed) {
+    return NextResponse.json({ error: "Demasiados envíos seguidos. Espera un minuto." }, { status: 429 });
+  }
+
+  try {
+    const finiquito = await documentosLaboralesAdminRepository.getFiniquito(id, sesion.organizationId);
+    if (!finiquito) return NextResponse.json({ error: "Finiquito no encontrado." }, { status: 404 });
+
+    const tSnap = await adminDb().collection("trabajadores").doc(finiquito.trabajadorId).get();
+    const trabajador = tSnap.exists ? ({ id: tSnap.id, ...tSnap.data() } as Trabajador) : null;
+    if (!trabajador || (trabajador as { organizationId?: string }).organizationId !== sesion.organizationId) {
+      return NextResponse.json({ error: "Trabajador del finiquito no encontrado." }, { status: 404 });
+    }
+
+    const destinatario = correoDeTrabajador(trabajador);
+    if (!destinatario) {
+      return NextResponse.json(
+        { error: "El trabajador no tiene correo registrado. Agrégalo en su ficha para poder notificarle." },
+        { status: 422 },
+      );
+    }
+
+    const org = await organizacionService.obtener(sesion.organizationId);
+    const causal = CAUSALES_TERMINO_CONTRATO.find((c) => c.codigo === finiquito.causal);
+    const fechaTermino = finiquito.fechaTermino?.toDate?.()
+      ? finiquito.fechaTermino.toDate().toISOString().slice(0, 10)
+      : "—";
+
+    const resultado = await notificarFiniquito({
+      destinatario,
+      nombreTrabajador: `${trabajador.nombres} ${trabajador.apellidos}`.trim(),
+      empresaNombre: org?.razonSocial ?? org?.nombre ?? "Tu empleador",
+      fechaTermino,
+      causalLabel: causal ? `${causal.articulo} — ${causal.descripcion}` : String(finiquito.causal),
+      montoTotal: finiquito.total,
+      portalUrl: `${resolverAppOrigin(request)}/portal/documentos`,
+    });
+
+    if (!resultado.ok) {
+      return NextResponse.json({ ok: false, error: resultado.error ?? "No se pudo enviar el correo." }, { status: 502 });
+    }
+    return NextResponse.json({ ok: true, mensaje: `Aviso enviado a ${destinatario}.` });
+  } catch (error) {
+    console.error("[api/rrhh/finiquitos/notificar] Error:", error);
+    return NextResponse.json({ error: "No se pudo notificar al trabajador." }, { status: 500 });
+  }
+}

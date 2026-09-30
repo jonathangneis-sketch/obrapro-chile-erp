@@ -41,7 +41,9 @@ export async function onRemuneracionLiquidadaForPayables(event: DomainEvent) {
       monto: liquido,
       fechaEmision: emisionISO,
       fechaVencimiento: vencimientoISO,
-      estado: "Pendiente"
+      estado: "Pendiente",
+      origen: "nomina",
+      periodo,
     });
 
     // 2. Crear Cuenta por Pagar para Previred
@@ -59,7 +61,9 @@ export async function onRemuneracionLiquidadaForPayables(event: DomainEvent) {
         monto: montoPrevired,
         fechaEmision: emisionISO,
         fechaVencimiento: vencPreviredISO,
-        estado: "Pendiente"
+        estado: "Pendiente",
+        origen: "nomina",
+        periodo,
       });
     }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { ModuleErrorBoundary } from "@/components/ui/ModuleErrorBoundary";
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
@@ -12,29 +13,6 @@ import { getOrdenesCompra } from "@/lib/repositories/abastecimientoRepository";
 import { calcularResumenCostos } from "@/components/finanzas/ResumenDisponibleObra";
 import { PieChart, AlertTriangle, Loader2, ArrowRight, TrendingUp } from "lucide-react";
 
-interface ErrorBoundaryProps { children: React.ReactNode; }
-interface ErrorBoundaryState { hasError: boolean; error: Error | null; }
-
-class LocalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
-  constructor(props: ErrorBoundaryProps) {
-    super(props);
-    this.state = { hasError: false, error: null };
-  }
-  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
-    return { hasError: true, error };
-  }
-  render() {
-    if (this.state.hasError) {
-      return (
-        <div className="p-6 bg-red-50 text-red-700 rounded-md border border-red-200">
-          <h2 className="font-bold text-lg">Error en el módulo</h2>
-          <p className="text-sm">{this.state.error?.message}</p>
-        </div>
-      );
-    }
-    return this.props.children;
-  }
-}
 
 interface FilaPresupuesto {
   proyectoId: string;
@@ -135,7 +113,7 @@ function PresupuestosModule() {
         </div>
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-orange-500/10 text-orange-500 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
               <TrendingUp size={24} />
             </div>
             <div>
@@ -144,14 +122,14 @@ function PresupuestosModule() {
             </div>
           </div>
         </div>
-        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-amber-500/20 shadow-sm">
+        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
               <AlertTriangle size={24} />
             </div>
             <div>
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-amber-500/80">Proyectos Sobrepasados</p>
-              <p className="text-3xl font-black text-amber-500 tracking-tight mt-1">{loading ? "—" : kpis.sobrepasados}</p>
+              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-warning)_80%,transparent)]">Proyectos Sobrepasados</p>
+              <p className="text-3xl font-black text-[var(--status-warning)] tracking-tight mt-1">{loading ? "—" : kpis.sobrepasados}</p>
             </div>
           </div>
         </div>
@@ -201,12 +179,12 @@ function PresupuestosModule() {
                         {fmt(f.comprometido)}
                       </div>
                       {f.comprometidoSinImputar > 0 && (
-                        <div className="mt-1 inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/10 text-amber-600 border border-amber-500/20 uppercase tracking-widest">
+                        <div className="mt-1 inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] uppercase tracking-widest">
                           {fmt(f.comprometidoSinImputar)} sin imputar
                         </div>
                       )}
                     </td>
-                    <td className={`px-6 py-4 text-[13px] font-mono font-bold ${sobrepasado ? "text-red-500" : "text-emerald-500"}`}>
+                    <td className={`px-6 py-4 text-[13px] font-mono font-bold ${sobrepasado ? "text-[var(--status-error)]" : "text-[var(--status-success)]"}`}>
                       {sobrepasado ? "−" : "+"}{fmt(Math.abs(desviacion))}
                     </td>
                     <td className="px-6 py-4 text-right">
@@ -235,7 +213,7 @@ function PresupuestosModule() {
 
 export default function Page() {
   return (
-    <LocalErrorBoundary>
+    <ModuleErrorBoundary>
       <Toaster position="top-right" />
       <div className="p-6 md:p-8 max-w-7xl mx-auto">
         <div className="mb-8">
@@ -244,6 +222,6 @@ export default function Page() {
         </div>
         <PresupuestosModule />
       </div>
-    </LocalErrorBoundary>
+    </ModuleErrorBoundary>
   );
 }

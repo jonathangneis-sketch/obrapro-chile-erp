@@ -81,13 +81,13 @@ const sty = {
   twoCol: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" },
   debitBox: {
     background: "var(--bg-surface)",
-    border: "1px solid #F87171",
+    border: "1px solid var(--status-error)",
     borderRadius: "0.75rem",
     overflow: "hidden",
   },
   creditBox: {
     background: "var(--bg-surface)",
-    border: "1px solid #6EE7B7",
+    border: "1px solid var(--status-success)",
     borderRadius: "0.75rem",
     overflow: "hidden",
   },
@@ -397,24 +397,24 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
               {/* Débito / Crédito */}
               <div style={sty.twoCol}>
                 <div style={sty.debitBox}>
-                  <div style={{ ...sty.boxHead, color: "#DC2626" }}>
+                  <div style={{ ...sty.boxHead, color: "var(--status-error)" }}>
                     <TrendingUp size={16} />
                     Ventas (IVA Débito)
                   </div>
                   <div style={sty.boxBody}>
-                    <div style={{ ...sty.bigNum, color: "#DC2626" }}>
+                    <div style={{ ...sty.bigNum, color: "var(--status-error)" }}>
                       {formatCLP(resumen.totalIvaDebito)}
                     </div>
                     <div style={sty.numLabel}>IVA a favor del Fisco</div>
                   </div>
                 </div>
                 <div style={sty.creditBox}>
-                  <div style={{ ...sty.boxHead, color: "#059669" }}>
+                  <div style={{ ...sty.boxHead, color: "var(--status-success)" }}>
                     <TrendingDown size={16} />
                     Compras (IVA Crédito)
                   </div>
                   <div style={sty.boxBody}>
-                    <div style={{ ...sty.bigNum, color: "#059669" }}>
+                    <div style={{ ...sty.bigNum, color: "var(--status-success)" }}>
                       {formatCLP(resumen.totalIvaCredito)}
                     </div>
                     <div style={sty.numLabel}>IVA a favor de la Empresa</div>
@@ -456,7 +456,7 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
                       <span
                         style={{
                           fontFamily: "var(--font-mono, monospace)",
-                          color: "#059669",
+                          color: "var(--status-success)",
                           fontWeight: 600,
                         }}
                       >
@@ -475,9 +475,9 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
                       <span
                         style={{
                           fontFamily: "var(--font-mono, monospace)",
-                          color: "#059669",
-                          background: "rgba(16,185,129,0.1)",
-                          border: "1px solid rgba(16,185,129,0.3)",
+                          color: "var(--status-success)",
+                          background: "color-mix(in srgb, var(--status-success) 10%, transparent)",
+                          border: "1px solid color-mix(in srgb, var(--status-success) 30%, transparent)",
                           borderRadius: "0.25rem",
                           padding: "0.1rem 0.5rem",
                           fontWeight: 700,
@@ -489,7 +489,7 @@ export function F29ConsolidadoView({ projectId }: { projectId: string }) {
                       <span
                         style={{
                           fontFamily: "var(--font-mono, monospace)",
-                          color: "#DC2626",
+                          color: "var(--status-error)",
                           fontWeight: 700,
                         }}
                       >

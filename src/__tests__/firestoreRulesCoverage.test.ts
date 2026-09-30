@@ -58,6 +58,7 @@ const CON_REGLA_PROPIA = new Set([
   "finanzas_movimientos_bancarios",
   "finanzas_presupuestos",
   "cuentas_por_cobrar",
+  "finanzas_notas_dte",
   // Segunda pasada RBAC (ago-2026): CRM, Legal/DOM/ITO, Empresa, Activos y
   // Configuración — mismo mecanismo, ver rolesPermitidos() en firestore.rules.
   "crm_clientes",

@@ -25,9 +25,9 @@ import { IVA_TASA, IVA_DIVISOR_BRUTO } from "@/lib/kernel/constants/tributario";
 const COLUMNAS: { id: EstadoAprobacion; title: string; accent: string }[] = [
   { id: "recibido", title: "Recibido", accent: "var(--text-muted)" },
   { id: "vb_terreno", title: "V°B° Terreno", accent: "var(--primary)" },
-  { id: "vb_prevencion", title: "V°B° Prevención", accent: "#F59E0B" },
-  { id: "vb_finanzas", title: "V°B° Finanzas", accent: "#8B5CF6" },
-  { id: "pagado", title: "Pagado", accent: "#10B981" },
+  { id: "vb_prevencion", title: "V°B° Prevención", accent: "var(--status-warning)" },
+  { id: "vb_finanzas", title: "V°B° Finanzas", accent: "var(--status-info)" },
+  { id: "pagado", title: "Pagado", accent: "var(--status-success)" },
 ];
 
 const sty = {
@@ -103,7 +103,7 @@ const sty = {
   cardBlocked: {
     background: "var(--bg-elevated)",
     borderRadius: "0.5rem",
-    border: "1px solid #F87171",
+    border: "1px solid var(--status-error)",
     padding: "1rem",
   },
   empty: {
@@ -148,7 +148,7 @@ const sty = {
     alignItems: "center",
     gap: "0.25rem",
     fontSize: "0.65rem",
-    color: "#10B981",
+    color: "var(--status-success)",
   },
   btn: {
     width: "100%",
@@ -178,8 +178,8 @@ const sty = {
     fontWeight: 700,
     cursor: "not-allowed",
     border: "none",
-    background: "#FEE2E2",
-    color: "#991B1B",
+    background: "color-mix(in srgb, var(--status-error) 12%, var(--bg-surface))",
+    color: "var(--status-error)",
   },
   primaryBtn: {
     display: "flex",
@@ -240,8 +240,8 @@ const sty = {
     boxSizing: "border-box" as const,
   },
   alertBox: {
-    background: "#FEF3C7",
-    border: "1px solid #FCD34D",
+    background: "color-mix(in srgb, var(--status-warning) 12%, var(--bg-surface))",
+    border: "1px solid color-mix(in srgb, var(--status-warning) 45%, transparent)",
     borderRadius: "0.5rem",
     padding: "0.75rem 1rem",
     display: "flex",
@@ -449,9 +449,9 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
           >
             <AlertTriangle
               size={18}
-              style={{ color: "#D97706", flexShrink: 0 }}
+              style={{ color: "var(--status-warning)", flexShrink: 0 }}
             />
-            <div style={{ flex: 1, fontSize: "0.8rem", color: "#92400E" }}>
+            <div style={{ flex: 1, fontSize: "0.8rem", color: "var(--text-primary)" }}>
               <strong>Bloqueo de Compliance —</strong> {blockAlert}
             </div>
             <button
@@ -460,7 +460,7 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
                 background: "none",
                 border: "none",
                 cursor: "pointer",
-                color: "#92400E",
+                color: "var(--text-primary)",
               }}
             >
               <X size={16} />
@@ -528,8 +528,8 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
                               <span
                                 style={{
                                   ...sty.tag,
-                                  background: "#FEE2E2",
-                                  color: "#991B1B",
+                                  background: "color-mix(in srgb, var(--status-error) 12%, var(--bg-surface))",
+                                  color: "var(--status-error)",
                                 }}
                               >
                                 <ShieldAlert
@@ -673,7 +673,7 @@ export function KanbanAprobacionesView({ projectId }: { projectId: string }) {
 
               {subcList.length === 0 ? (
                 <div style={{ ...sty.alertBox, background: "var(--bg-base)" }}>
-                  <AlertTriangle size={16} style={{ color: "#D97706" }} />
+                  <AlertTriangle size={16} style={{ color: "var(--status-warning)" }} />
                   <p
                     style={{
                       fontSize: "0.8rem",

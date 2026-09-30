@@ -115,7 +115,42 @@ export class FinanzasApplicationService {
         );
       }
     }
-    return FinanzasRepository.crearFactura(organizationId, data);
+    const creada = await FinanzasRepository.crearFactura(organizationId, data);
+
+    // La factura real del proveedor reemplaza a las CxP provisorias que la
+    // recepción de bodega generó para la misma OC; si no, la deuda quedaría
+    // duplicada (la provisoria + la factura) en CxP y en el flujo de caja.
+    if (
+      data.ocId &&
+      data.origen !== "recepcion_oc" &&
+      data.tipo.toLowerCase().startsWith("recibida")
+    ) {
+      await this.reemplazarCxpProvisorias(organizationId, data.ocId, creada.id);
+    }
+    return creada;
+  }
+
+  /**
+   * Anula las CxP provisorias pendientes de una OC. Devuelve cuántas anuló.
+   * Las ya pagadas no se tocan (el pago real ocurrió y requiere revisión manual).
+   */
+  async reemplazarCxpProvisorias(
+    organizationId: string,
+    ocId: string,
+    facturaRealId: string,
+  ): Promise<number> {
+    const recibidas = await FinanzasRepository.getFacturasRecibidas(organizationId);
+    const provisorias = recibidas.filter(
+      (f) =>
+        f.ocId === ocId &&
+        f.origen === "recepcion_oc" &&
+        f.estado === "Pendiente" &&
+        f.id !== facturaRealId,
+    );
+    for (const f of provisorias) {
+      await FinanzasRepository.actualizarFactura(f.id, { estado: "Anulada" });
+    }
+    return provisorias.length;
   }
 
   /**
@@ -264,7 +299,7 @@ export class FinanzasApplicationService {
    * - `fechaEmision` no puede ser anterior a la fecha de la factura original.
    */
   async crearNotaDTEValidada(
-    data: Omit<NotaDTEInput, "organizationId">,
+    data: Omit<NotaDTEInput, "organizationId" | "ambito">,
     organizationId: string,
   ): Promise<NotaDTE> {
     // ── Validaciones de campo ─────────────────────────────────────────────
@@ -354,7 +389,14 @@ export class FinanzasApplicationService {
       }
     }
 
-    return FinanzasRepository.crearNotaDTE(organizationId, data);
+    // El libro se deduce de la factura referenciada, no lo elige el usuario.
+    const ambito: NotaDTE["ambito"] = facturaOriginal.tipo
+      .toLowerCase()
+      .startsWith("emitida")
+      ? "ventas"
+      : "compras";
+
+    return FinanzasRepository.crearNotaDTE(organizationId, { ...data, ambito });
   }
 
   /**

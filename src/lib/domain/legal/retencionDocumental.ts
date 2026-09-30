@@ -40,6 +40,8 @@ export const RETENCION_LEGAL: Readonly<Record<string, string>> = Object.freeze({
     "Registro de asistencia y determinación de horas de trabajo (Art. 33 Código del Trabajo; Res. Ex. N°38 de la Dirección del Trabajo).",
   finanzas_facturacion:
     "Documento tributario. Debe conservarse mientras esté pendiente el plazo de prescripción del Art. 200 del Código Tributario (hasta 6 años).",
+  finanzas_notas_dte:
+    "Notas de crédito y débito: documentos tributarios que modifican facturas; misma conservación que la factura que corrigen (Art. 17 y 200 Código Tributario).",
   cuentas_por_cobrar:
     "Respaldo de operaciones con efecto tributario, sujeto al mismo plazo de prescripción (Art. 17 y 200 Código Tributario).",
   finanzas_movimientos_bancarios:

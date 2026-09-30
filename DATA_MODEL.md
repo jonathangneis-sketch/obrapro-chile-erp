@@ -35,6 +35,14 @@ admin/Cloud Functions.
   la colección `liquidaciones` quedó deprecada)
 - `asistencia_diaria` — id `${trabajadorId}_${fecha}`, vía `HRRepository`
 - `contratos_trabajo`, `finiquitos`, `vacaciones`, `sence_capacitaciones`
+- Finanzas: `finanzas_facturacion` (facturas emitidas y recibidas; `origen` distingue
+  factura real, CxP provisoria de recepción de OC `recepcion_oc` y obligaciones de
+  nómina `nomina` — estas dos últimas nunca entran al Libro de Compras),
+  `finanzas_notas_dte` (notas de crédito/débito DTE 61/56, campo `ambito`
+  `compras|ventas` derivado de la factura referenciada; nunca se borran, solo se
+  anulan), `cuentas_por_cobrar`, `finanzas_cuentas_bancarias`,
+  `finanzas_movimientos_bancarios`. Los Libros de Compras y Ventas NO son colección:
+  se calculan al vuelo (`@/lib/domain/finanzas/libroComprasVentas`).
 - `crm_*`, `legal_*`, `activos_maquinaria`, `configuracion_*`, …
 - Colecciones legales: `legal_garantias`, `legal_contratos`, `legal_auditorias`,
   `legal_juicios`, `legal_normativas`, `permisos_dom`, `recepciones_dom`,

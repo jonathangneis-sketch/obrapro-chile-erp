@@ -5,7 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast, Toaster } from "sonner";
 import { rrhhDocumentosApplicationService } from "@/lib/services/rrhhDocumentosApplicationService";
 import type { Finiquito } from "@/types/rrhh";
-import { FileWarning, HandCoins, UserMinus, Search, Plus, Loader2, Download, Send, CheckCircle2 } from "lucide-react";
+import { FileWarning, HandCoins, UserMinus, Search, Plus, Loader2, Download, Send, CheckCircle2, Mail } from "lucide-react";
 import { motion } from "framer-motion";
 import FiniquitoFormModal from "@/components/rrhh/FiniquitoFormModal";
 import FiniquitoMasivoModal from "@/components/rrhh/FiniquitoMasivoModal";
@@ -32,6 +32,17 @@ async function descargarFiniquitoPDF(finiquitoId: string, rut: string): Promise<
   URL.revokeObjectURL(url);
 }
 
+/**
+ * Avisa por correo al trabajador que su finiquito está disponible para revisión
+ * y firma (Art. 177 CT). Devuelve el mensaje del servidor.
+ */
+async function notificarFiniquitoAlTrabajador(finiquitoId: string): Promise<string> {
+  const res = await fetch(`/api/rrhh/finiquitos/${encodeURIComponent(finiquitoId)}/notificar`, { method: "POST" });
+  const body = (await res.json().catch(() => ({}))) as { error?: string; mensaje?: string };
+  if (!res.ok) throw new Error(body.error ?? `Error ${res.status}`);
+  return body.mensaje ?? "Aviso enviado al trabajador.";
+}
+
 interface ErrorBoundaryProps { children: React.ReactNode; }
 interface ErrorBoundaryState { hasError: boolean; error: Error | null; }
 
@@ -46,7 +57,7 @@ class LocalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBounda
   render() {
     if (this.state.hasError) {
       return (
-        <div className="p-6 bg-red-50 text-red-700 rounded-md border border-red-200">
+        <div className="p-6 bg-[var(--status-error)] text-[var(--status-error)] rounded-md border border-[var(--status-error)]">
           <h2 className="font-bold text-lg">Error en el módulo</h2>
           <p className="text-sm">{this.state.error?.message}</p>
         </div>
@@ -80,6 +91,7 @@ function FiniquitosModule() {
   const [showMasivo, setShowMasivo] = useState(false);
   const [trabajadoresMap, setTrabajadoresMap] = useState<Record<string, { nombres: string; apellidos: string; rut: string }>>({});
   const [descargando, setDescargando] = useState<string | null>(null);
+  const [notificando, setNotificando] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
     if (authLoading || !organizationId || isAnonymous) return;
@@ -139,26 +151,26 @@ function FiniquitosModule() {
           </div>
         </div>
 
-        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-amber-500/20 shadow-sm relative overflow-hidden group">
+        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] shadow-sm relative overflow-hidden group">
           <div className="flex items-center gap-4 relative z-10">
-            <div className="w-12 h-12 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
               <HandCoins size={24} />
             </div>
             <div>
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-amber-500/80">Indemnizaciones Totales</p>
-              <p className="text-3xl font-black text-amber-500 tracking-tight mt-1">{loading ? "—" : fmt(kpis.totalIndemnizaciones)}</p>
+              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-warning)_80%,transparent)]">Indemnizaciones Totales</p>
+              <p className="text-3xl font-black text-[var(--status-warning)] tracking-tight mt-1">{loading ? "—" : fmt(kpis.totalIndemnizaciones)}</p>
             </div>
           </div>
         </div>
 
-        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-rose-500/20 shadow-sm relative overflow-hidden group">
+        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[color-mix(in_srgb,var(--status-error)_20%,transparent)] shadow-sm relative overflow-hidden group">
           <div className="flex items-center gap-4 relative z-10">
-            <div className="w-12 h-12 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] flex items-center justify-center">
               <FileWarning size={24} />
             </div>
             <div>
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-rose-500/80">Pendientes de Firma</p>
-              <p className="text-3xl font-black text-rose-500 tracking-tight mt-1">{loading ? "—" : kpis.pendientesFirma}</p>
+              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-error)_80%,transparent)]">Pendientes de Firma</p>
+              <p className="text-3xl font-black text-[var(--status-error)] tracking-tight mt-1">{loading ? "—" : kpis.pendientesFirma}</p>
             </div>
           </div>
         </div>
@@ -188,7 +200,7 @@ function FiniquitosModule() {
           <button
             onClick={() => setShowForm(true)}
             disabled={!organizationId}
-            className="flex items-center gap-2 bg-[var(--primary)] hover:bg-blue-600 disabled:opacity-50 text-white rounded-xl px-5 py-2.5 text-[13px] font-bold shadow-md hover:shadow-lg transition-all"
+            className="flex items-center gap-2 bg-[var(--primary)] hover:bg-[var(--status-info)] disabled:opacity-50 text-white rounded-xl px-5 py-2.5 text-[13px] font-bold shadow-md hover:shadow-lg transition-all"
           >
             <Plus size={16} strokeWidth={3} />
             Calcular Finiquito
@@ -236,12 +248,12 @@ function FiniquitosModule() {
                     <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono">
                       {f.fechaTermino?.toDate().toLocaleDateString("es-CL")}
                     </td>
-                    <td className="px-6 py-4 text-[12px] text-emerald-500 font-bold font-mono">{fmt(f.total)}</td>
+                    <td className="px-6 py-4 text-[12px] text-[var(--status-success)] font-bold font-mono">{fmt(f.total)}</td>
                     <td className="px-6 py-4">
                       <span className={`px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.05em] rounded-md border ${
                         f.firmado
-                          ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
-                          : "bg-amber-500/10 text-amber-600 border-amber-500/20"
+                          ? "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]"
+                          : "bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]"
                       }`}>
                         {f.firmado ? "Firmado" : "Pendiente Firma"}
                       </span>
@@ -262,15 +274,35 @@ function FiniquitosModule() {
                             p.finally(() => setDescargando(null));
                           }}
                           title="Descargar PDF oficial (generado en el servidor)"
-                          className="p-1.5 rounded-md hover:bg-blue-50 text-blue-600 transition-colors disabled:opacity-50 disabled:cursor-wait"
+                          className="p-1.5 rounded-md hover:bg-[var(--status-info)] text-[var(--status-info)] transition-colors disabled:opacity-50 disabled:cursor-wait"
                         >
                           {descargando === f.id
                             ? <Loader2 size={16} className="animate-spin" />
                             : <Download size={16} />}
                         </button>
 
+                        {!(f.firmado || f.firmadaEn) && (
+                          <button
+                            disabled={notificando === f.id}
+                            onClick={() => {
+                              setNotificando(f.id);
+                              const p = notificarFiniquitoAlTrabajador(f.id);
+                              toast.promise(p, {
+                                loading: "Enviando aviso al trabajador...",
+                                success: (m: string) => m,
+                                error: (e: Error) => e.message ?? "No se pudo enviar el aviso",
+                              });
+                              p.finally(() => setNotificando(null)).catch(() => undefined);
+                            }}
+                            title="Avisar al trabajador por correo que su finiquito está listo para revisión y firma"
+                            className="p-1.5 rounded-md hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] transition-colors disabled:opacity-50 disabled:cursor-wait"
+                          >
+                            {notificando === f.id ? <Loader2 size={16} className="animate-spin" /> : <Mail size={16} />}
+                          </button>
+                        )}
+
                         {(f.firmado || f.firmadaEn) && (
-                          <span title={`Firmado el ${f.firmadaEn ? new Date(f.firmadaEn).toLocaleDateString() : 'N/A'}`} className="p-1.5 text-emerald-500">
+                          <span title={`Firmado el ${f.firmadaEn ? new Date(f.firmadaEn).toLocaleDateString() : 'N/A'}`} className="p-1.5 text-[var(--status-success)]">
                             <CheckCircle2 size={16}/>
                           </span>
                         )}

@@ -22,6 +22,46 @@ perdió la trazabilidad.
 
 ---
 
+## [Sin publicar]
+
+Control financiero automatizado y pasada de diseño sobre todo el módulo de
+Finanzas. Pendiente de `npm run build` + `npm run test` en `C:\Estudios MVP`
+antes de fijar versión (corresponde `0.12.0`).
+
+**Control financiero**
+- La recepción de una OC en bodega imputa el costo INCURRIDO en el CostLedger y
+  crea la cuenta por pagar provisoria (`origen: "recepcion_oc"`). La factura real
+  del proveedor, asociada a la OC, reemplaza a la provisoria.
+- 3-way match Factura ↔ OC ↔ Recepción con badge en Cuentas por Pagar.
+- Notas de Crédito/Débito (`/dashboard/finanzas/notas`) con validación contra el
+  monto vigente de la factura y colección `finanzas_notas_dte` (reglas, plan y
+  retención documental registrados).
+- Libros de Compras y Ventas (`/dashboard/finanzas/libros`) con exportación CSV.
+  Excluyen CxP provisorias y obligaciones de nómina.
+- Se eliminó la cuenta por pagar duplicada que generaban dos suscriptores por cada
+  liquidación.
+- Avisos por correo de finiquito y contrato al trabajador, con botón explícito en
+  RRHH y endpoints propios.
+
+**Correcciones**
+- Emisión de DTE desde Facturación: dejaba de enviar emisor inventado, RUT
+  receptor de prueba y folio aleatorio; ahora usa el perfil de la empresa, el RUT
+  validado del cliente y un folio entero obligatorio. Además enviaba el total con
+  IVA como neto (el DTE salía 19% más caro que la factura registrada).
+- Las obligaciones de nómina (sueldo líquido, Previred) quedan marcadas
+  `origen: "nomina"`.
+
+**Diseño**
+- Hub, panel de alertas, Cuentas por Pagar/Cobrar, Facturación, Presupuestos,
+  Tributario, F29, Tesorería, Flujo de Caja y Kanban migrados a tokens del
+  sistema (`--status-*`); sin colores Tailwind estáticos ni hex de estado.
+- Hub con KPIs reales (antes eran números fijos). Error boundary compartido
+  (`ModuleErrorBoundary`). Tesorería responsive.
+- Eliminados `FinanceModuleCard` (sin uso) y la página "Control Center"
+  (marcador "Próximamente" expuesto).
+
+---
+
 ## [0.11.0] — 2026-09-20
 
 Auditoría del motor de remuneraciones y finiquitos contra las fuentes

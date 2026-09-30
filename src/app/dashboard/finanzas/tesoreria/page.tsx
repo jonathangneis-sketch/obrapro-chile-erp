@@ -164,7 +164,7 @@ function KpiCard({ icon, label, value, sub, color, index }: KpiCardProps) {
             borderRadius: "8px",
             background: color
               ? `${color}18`
-              : "var(--primary-muted, rgba(45,107,228,0.1))",
+              : "var(--primary-muted, color-mix(in srgb, var(--status-info) 10%, transparent))",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -381,7 +381,7 @@ function ModalConciliacion({
                             fontWeight: 700,
                             color: "var(--status-success)",
                             marginTop: "4px",
-                            background: "rgba(22,163,74,0.1)",
+                            background: "color-mix(in srgb, var(--status-success) 10%, transparent)",
                             padding: "2px 6px",
                             borderRadius: "4px",
                           }}
@@ -686,7 +686,7 @@ function TesoreriaModule() {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(4, 1fr)",
+            gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
             gap: "16px",
           }}
         >
@@ -724,7 +724,7 @@ function TesoreriaModule() {
         className="mb-8"
       >
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.8)]" />
+          <div className="w-2 h-2 rounded-full bg-[var(--status-success)] shadow-[0_0_10px_color-mix(in srgb, var(--status-success) 80%, transparent)]" />
           <span className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-[0.2em]">
             Dirección de Finanzas
           </span>
@@ -733,7 +733,7 @@ function TesoreriaModule() {
           <div>
             <h1 className="text-4xl md:text-6xl font-black text-[var(--text-primary)] tracking-tighter leading-none">
               Control de{" "}
-              <span className="text-emerald-500 italic font-serif font-normal">
+              <span className="text-[var(--status-success)] italic font-serif font-normal">
                 Tesorería
               </span>
             </h1>
@@ -756,7 +756,7 @@ function TesoreriaModule() {
               cursor: procesandoCSV ? "not-allowed" : "pointer",
               opacity: procesandoCSV ? 0.7 : 1,
               transition: "opacity 0.2s",
-              boxShadow: "0 4px 12px rgba(45, 107, 228, 0.2)",
+              boxShadow: "0 4px 12px color-mix(in srgb, var(--status-info) 20%, transparent)",
             }}
           >
             <UploadCloud size={18} />
@@ -776,7 +776,7 @@ function TesoreriaModule() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(4, 1fr)",
+          gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
           gap: "16px",
         }}
       >
@@ -788,7 +788,7 @@ function TesoreriaModule() {
           color={
             kpis.saldoDisponible >= 0
               ? "var(--status-success, #16A34A)"
-              : "var(--status-error, #DC2626)"
+              : "var(--status-error, var(--status-error))"
           }
           sub="Cobrado menos pagado"
         />
@@ -805,7 +805,7 @@ function TesoreriaModule() {
           icon={<TrendingDown size={18} />}
           label="Egresos del Mes"
           value={formatCLP(kpis.egresosMes)}
-          color="var(--status-error, #DC2626)"
+          color="var(--status-error, var(--status-error))"
           sub={`Mes ${mesActual}`}
         />
         <KpiCard
@@ -813,7 +813,7 @@ function TesoreriaModule() {
           icon={<Clock size={18} />}
           label="Pendiente por Cobrar"
           value={formatCLP(kpis.pendienteCobrar)}
-          color="var(--status-warning, #D97706)"
+          color="var(--status-warning, var(--status-warning))"
           sub="Facturas emitidas sin pagar"
         />
       </div>
@@ -891,7 +891,7 @@ function TesoreriaModule() {
             />
             <Bar
               dataKey="Egresos"
-              fill="var(--status-error, #DC2626)"
+              fill="var(--status-error, var(--status-error))"
               radius={[4, 4, 0, 0]}
               maxBarSize={32}
             />
@@ -1060,11 +1060,11 @@ function TesoreriaModule() {
                               letterSpacing: "0.05em",
                               textTransform: "uppercase",
                               background: esIngreso
-                                ? "rgba(22,163,74,0.12)"
-                                : "rgba(220,38,38,0.12)",
+                                ? "color-mix(in srgb, var(--status-success) 12%, transparent)"
+                                : "color-mix(in srgb, var(--status-error) 12%, transparent)",
                               color: esIngreso
                                 ? "var(--status-success, #16A34A)"
-                                : "var(--status-error, #DC2626)",
+                                : "var(--status-error, var(--status-error))",
                             }}
                           >
                             {esIngreso ? "INGRESO" : "EGRESO"}
@@ -1093,15 +1093,15 @@ function TesoreriaModule() {
                               textTransform: "uppercase",
                               background:
                                 f.estado === "Pagada"
-                                  ? "rgba(22,163,74,0.10)"
+                                  ? "color-mix(in srgb, var(--status-success) 10%, transparent)"
                                   : f.estado === "Pendiente"
-                                    ? "rgba(217,119,6,0.12)"
-                                    : "rgba(100,116,139,0.12)",
+                                    ? "color-mix(in srgb, var(--status-warning) 12%, transparent)"
+                                    : "color-mix(in srgb, var(--text-muted) 12%, transparent)",
                               color:
                                 f.estado === "Pagada"
                                   ? "var(--status-success, #16A34A)"
                                   : f.estado === "Pendiente"
-                                    ? "var(--status-warning, #D97706)"
+                                    ? "var(--status-warning, var(--status-warning))"
                                     : "var(--text-muted)",
                             }}
                           >
@@ -1118,7 +1118,7 @@ function TesoreriaModule() {
                             fontFamily: "var(--font-mono, monospace)",
                             color: esIngreso
                               ? "var(--status-success, #16A34A)"
-                              : "var(--status-error, #DC2626)",
+                              : "var(--status-error, var(--status-error))",
                             whiteSpace: "nowrap",
                           }}
                         >

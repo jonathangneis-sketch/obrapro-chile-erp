@@ -1,35 +1,16 @@
 "use client";
 
+import { ModuleErrorBoundary } from "@/components/ui/ModuleErrorBoundary";
 import React, { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast, Toaster } from "sonner";
 import { motion } from "framer-motion";
 import { finanzasApplicationService } from "@/lib/services/finanzasApplicationService";
-import { ArrowDownLeft, Search, Wallet, Clock3, CheckCircle2, Loader2 } from "lucide-react";
+import { getOrdenCompra } from "@/lib/repositories/abastecimientoRepository";
+import type { OrdenCompra } from "@/types/abastecimiento";
+import type { ThreeWayMatchResult } from "@/lib/domain/finanzas/threeWayMatch";
+import { ArrowDownLeft, Search, Wallet, Clock3, CheckCircle2, Loader2, ShieldCheck, ShieldAlert, ShieldX } from "lucide-react";
 
-interface ErrorBoundaryProps { children: React.ReactNode; }
-interface ErrorBoundaryState { hasError: boolean; error: Error | null; }
-
-class LocalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
-  constructor(props: ErrorBoundaryProps) {
-    super(props);
-    this.state = { hasError: false, error: null };
-  }
-  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
-    return { hasError: true, error };
-  }
-  render() {
-    if (this.state.hasError) {
-      return (
-        <div className="p-6 bg-red-50 text-red-700 rounded-md border border-red-200">
-          <h2 className="font-bold text-lg">Error en el módulo</h2>
-          <p className="text-sm">{this.state.error?.message}</p>
-        </div>
-      );
-    }
-    return this.props.children;
-  }
-}
 
 interface FacturaRecibida {
   id: string;
@@ -41,6 +22,36 @@ interface FacturaRecibida {
   /** Presente cuando la fila la generó el puente nómina → finanzas (ej. cotizaciones Previred), no un tercero. */
   origen?: string;
   periodo?: string;
+  ocId?: string;
+  ocNumero?: string;
+}
+
+/** Badge del 3-way match (Factura ↔ OC ↔ Recepción). */
+function MatchBadge({ r }: { r: ThreeWayMatchResult | undefined }) {
+  if (!r) return <span className="text-[11px] text-[var(--text-muted)]">—</span>;
+  const cfg = {
+    ok: { tok: "--status-success", Icon: ShieldCheck, label: "Coincide" },
+    warning: { tok: "--status-warning", Icon: ShieldAlert, label: "Revisar" },
+    error: { tok: "--status-error", Icon: ShieldX, label: "Discrepancia" },
+  }[r.severidadMaxima];
+  const detalle = r.issues
+    .filter((i) => i.severity !== "ok" || r.issues.length === 1)
+    .map((i) => i.mensaje)
+    .join("\n");
+  return (
+    <span
+      title={detalle}
+      className="inline-flex items-center gap-1.5 px-2 py-1 text-[10px] font-extrabold uppercase tracking-wider rounded-md border"
+      style={{
+        color: `var(${cfg.tok})`,
+        background: `color-mix(in srgb, var(${cfg.tok}) 10%, transparent)`,
+        borderColor: `color-mix(in srgb, var(${cfg.tok}) 25%, transparent)`,
+      }}
+    >
+      <cfg.Icon size={12} />
+      {cfg.label}
+    </span>
+  );
 }
 
 const fmt = (n: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
@@ -52,6 +63,7 @@ function CxpModule() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [pagando, setPagando] = useState<string | null>(null);
+  const [matches, setMatches] = useState<Record<string, ThreeWayMatchResult>>({});
 
   useEffect(() => {
     if (authLoading || !organizationId || isAnonymous) {
@@ -69,10 +81,29 @@ function CxpModule() {
             monto: f.monto,
             fechaVencimiento: f.fechaVencimiento,
             estado: f.estado,
-            origen: (f as unknown as { origen?: string }).origen,
-            periodo: (f as unknown as { periodo?: string }).periodo,
+            origen: f.origen,
+            periodo: f.periodo,
+            ocId: f.ocId,
+            ocNumero: f.ocNumero,
           })),
         );
+
+        // 3-way match: solo facturas reales (no provisorias ni de nómina) con OC.
+        const conOC = docs.filter(
+          (f) => f.ocId && f.origen !== "recepcion_oc" && f.origen !== "nomina",
+        );
+        const ocIds = [...new Set(conOC.map((f) => f.ocId as string))];
+        if (ocIds.length === 0) return;
+        return Promise.all(
+          ocIds.map((id) => getOrdenCompra(organizationId, id).catch(() => null)),
+        ).then((ocs) => {
+          const mapa = new Map<string, OrdenCompra>();
+          ocs.forEach((oc, i) => {
+            if (oc) mapa.set(ocIds[i], oc);
+          });
+          const res = finanzasApplicationService.validarThreeWayMatchBatch(conOC, mapa);
+          setMatches(Object.fromEntries(res));
+        });
       })
       .catch((err) => {
         console.error("Error cargando facturas recibidas:", err);
@@ -116,7 +147,7 @@ function CxpModule() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] text-[var(--status-error)] flex items-center justify-center">
               <Wallet size={24} />
             </div>
             <div>
@@ -136,14 +167,14 @@ function CxpModule() {
             </div>
           </div>
         </div>
-        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-amber-500/20 shadow-sm">
+        <div className="bg-[var(--bg-surface)] p-6 rounded-2xl border border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] flex items-center justify-center">
               <Clock3 size={24} />
             </div>
             <div>
-              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-amber-500/80">Vencidas</p>
-              <p className="text-3xl font-black text-amber-500 tracking-tight mt-1">{loading ? "—" : kpis.vencidas}</p>
+              <p className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-[color-mix(in_srgb,var(--status-warning)_80%,transparent)]">Vencidas</p>
+              <p className="text-3xl font-black text-[var(--status-warning)] tracking-tight mt-1">{loading ? "—" : kpis.vencidas}</p>
             </div>
           </div>
         </div>
@@ -169,7 +200,7 @@ function CxpModule() {
           <table className="w-full text-left">
             <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)]">
               <tr>
-                {["Folio", "Proveedor", "Vencimiento", "Monto", "Estado", ""].map((h) => (
+                {["Folio", "Proveedor", "Vencimiento", "Monto", "3-Way Match", "Estado", ""].map((h) => (
                   <th key={h} className="px-6 py-4 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--text-muted)]">
                     {h}
                   </th>
@@ -179,7 +210,7 @@ function CxpModule() {
             <tbody>
               {loading && (
                 <tr>
-                  <td colSpan={6} className="px-6 py-10 text-center text-[var(--text-muted)]">
+                  <td colSpan={7} className="px-6 py-10 text-center text-[var(--text-muted)]">
                     <Loader2 size={18} className="animate-spin inline-block mr-2" />
                     Cargando cuentas por pagar...
                   </td>
@@ -188,7 +219,7 @@ function CxpModule() {
               {!loading && filtered.map((f) => {
                 const vencida = f.estado === "Pendiente" && new Date(f.fechaVencimiento) < new Date();
                 return (
-                  <tr key={f.id} className={`border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors ${vencida ? "bg-red-500/5" : ""}`}>
+                  <tr key={f.id} className={`border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors ${vencida ? "bg-[color-mix(in_srgb,var(--status-error)_5%,transparent)]" : ""}`}>
                     <td className="px-6 py-4 text-[13px] font-mono font-bold text-[var(--text-primary)]">F-{f.numeroFactura}</td>
                     <td className="px-6 py-4 text-[13px] font-bold text-[var(--text-primary)]">
                       {f.entidad}
@@ -204,14 +235,28 @@ function CxpModule() {
                     <td className="px-6 py-4 text-[12px] text-[var(--text-secondary)] font-mono">
                       {new Date(f.fechaVencimiento).toLocaleDateString("es-CL")}
                     </td>
-                    <td className="px-6 py-4 text-[13px] font-bold text-rose-500 font-mono">{fmt(f.monto)}</td>
+                    <td className="px-6 py-4 text-[13px] font-bold text-[var(--status-error)] font-mono">{fmt(f.monto)}</td>
+                    <td className="px-6 py-4">
+                      {f.origen === "recepcion_oc" ? (
+                        <span
+                          title="Generada por la recepción en bodega. Registra la factura real del proveedor en Facturación y asócialo a la OC para validar y reemplazarla."
+                          className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--text-muted)]"
+                        >
+                          Provisoria · falta factura
+                        </span>
+                      ) : f.ocId ? (
+                        <MatchBadge r={matches[f.id]} />
+                      ) : (
+                        <span className="text-[11px] text-[var(--text-muted)]">Sin OC</span>
+                      )}
+                    </td>
                     <td className="px-6 py-4">
                       <span className={`px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.05em] rounded-md border ${
                         f.estado === "Pagada"
-                          ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
+                          ? "bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] text-[var(--status-success)] border-[color-mix(in_srgb,var(--status-success)_20%,transparent)]"
                           : f.estado === "Anulada"
-                          ? "bg-zinc-500/10 text-zinc-500 border-zinc-500/20"
-                          : "bg-amber-500/10 text-amber-600 border-amber-500/20"
+                          ? "bg-[color-mix(in_srgb,var(--text-muted)_10%,transparent)] text-[var(--text-muted)] border-[color-mix(in_srgb,var(--text-muted)_20%,transparent)]"
+                          : "bg-[color-mix(in_srgb,var(--status-warning)_10%,transparent)] text-[var(--status-warning)] border-[color-mix(in_srgb,var(--status-warning)_20%,transparent)]"
                       }`}>
                         {f.estado}
                       </span>
@@ -221,7 +266,7 @@ function CxpModule() {
                         <button
                           onClick={() => marcarPagada(f)}
                           disabled={pagando === f.id}
-                          className="flex items-center gap-1.5 ml-auto px-3 py-1.5 border-2 border-emerald-500 text-emerald-500 hover:bg-emerald-500 hover:text-white rounded-lg text-[11px] font-bold transition-colors disabled:opacity-50"
+                          className="flex items-center gap-1.5 ml-auto px-3 py-1.5 border-2 border-[var(--status-success)] text-[var(--status-success)] hover:bg-[var(--status-success)] hover:text-[var(--bg-surface)] rounded-lg text-[11px] font-bold transition-colors disabled:opacity-50"
                         >
                           {pagando === f.id ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle2 size={12} />}
                           Marcar Pagada
@@ -248,7 +293,7 @@ function CxpModule() {
 
 export default function Page() {
   return (
-    <LocalErrorBoundary>
+    <ModuleErrorBoundary>
       <Toaster position="top-right" />
       <div className="p-6 md:p-8 max-w-7xl mx-auto">
         <div className="mb-8">
@@ -257,6 +302,6 @@ export default function Page() {
         </div>
         <CxpModule />
       </div>
-    </LocalErrorBoundary>
+    </ModuleErrorBoundary>
   );
 }
